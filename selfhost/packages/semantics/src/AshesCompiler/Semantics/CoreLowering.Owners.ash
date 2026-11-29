@@ -136,7 +136,6 @@ export (
     value spliceInlineRelease,
     value emitInlineOwnerRelease,
     value emitOwnedLetRelease,
-    value emitOwnedLetReleaseAt,
     value emitRestoreAndReclaim,
     value operatorDefaultedVariables,
     value resultSurvivesReset,

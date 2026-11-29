@@ -31,7 +31,6 @@ export (
     value emitPlainCallCopyOut,
     value takenOverSettleBase,
     value letCopyReleaseBase,
-    value letCopyPinnedReleaseBase,
     value emitOwnFieldWalk,
     value resolvePendingTcoResets,
     value resolveLoweredPendingBlocks,
@@ -332,10 +331,6 @@ let keepTakenOverSettleRenamed (renames: List((Int, Int))) (resetId: Int) (state
 // scope exit, apart from the reset and settlement ids: the base plus the binding's slot.
 let letCopyReleaseBase = 4000000
 
-// The same placeholder for a binding whose scope-exit release is pinned behind its result's copy:
-// its release names no slot, so placement leaves it where the placeholder stands.
-let letCopyPinnedReleaseBase = 5000000
-
 // Whether a deferred copy-out, its type now settled, copies its result onto the reference-counted
 // heap and no owned slot of the function takes the result over (a self call's result of the
 // contract's types is one).
@@ -358,7 +353,7 @@ let recursive letReleaseCopyOut (slot: Int) (copyOuts: List(CorePendingCallCopyO
 // The release of a `let` binding of a deferred copy-out's reload that the copy-out resolved to a
 // copy onto the reference-counted heap: the binding owns that copy, released with the inline walk
 // stage 0's binding takes; nothing for any other resolution.
-let emitDeferredLetCopyRelease (slot: Int) (dropSlot: Int) (copyOuts: List(CorePendingCallCopyOut)) (state: CoreLoweringState) =
+let emitDeferredLetCopyRelease (slot: Int) (copyOuts: List(CorePendingCallCopyOut)) (state: CoreLoweringState) =
     match letReleaseCopyOut(slot)(copyOuts) with
         | Some(copyOut) ->
             if copyOutResolvesToHeapCopy(copyOut)(state)
@@ -370,7 +365,7 @@ let emitDeferredLetCopyRelease (slot: Int) (dropSlot: Int) (copyOuts: List(CoreP
                             (state with currentSpan = None)
                             |> withStateRuntimeOwners((slot, true) :: stateRuntimeOwners(state))
                             |> withStateOwnerReleasePlans((slot, resolved, OwnedReleasePlan(deepUnique = false, constructorName = None, matchFieldTransfer = None)) :: stateOwnerReleasePlans(state))
-                            |> emitOwnedLetReleaseAt(typeName)(slot)(dropSlot)
+                            |> emitOwnedLetRelease(typeName)(slot)
                             |> retireRuntimeOwner(slot)
                             |> (given (released: CoreLoweringState) -> released with currentSpan = state.currentSpan)
                         | None -> state
@@ -395,28 +390,22 @@ let recursive splicePendingBlocks (instructions: List(IrInstruction)) (resets: L
                 | None ->
                     match instruction with
                         | IrInstruction { instruction = TcoResetPending(resetId, _usedTemps, _readLocals) } ->
-                            if resetId >= letCopyPinnedReleaseBase
+                            if resetId >= letCopyReleaseBase
                             then
                                 state
-                                |> emitDeferredLetCopyRelease(resetId - letCopyPinnedReleaseBase)(-1)(copyOuts)
+                                |> emitDeferredLetCopyRelease(resetId - letCopyReleaseBase)(copyOuts)
                                 |> splicePendingBlocks(rest)(resets)(copyOuts)(renames)
                             else
-                                if resetId >= letCopyReleaseBase
-                                then
-                                    state
-                                    |> emitDeferredLetCopyRelease(resetId - letCopyReleaseBase)(resetId - letCopyReleaseBase)(copyOuts)
-                                    |> splicePendingBlocks(rest)(resets)(copyOuts)(renames)
-                                else
-                                    match lookupTcoReset(resetId)(resets) with
-                                        | Some(reset) ->
-                                            state
-                                            |> emitResolvedTcoReset(reset)
-                                            |> splicePendingBlocks(rest)(resets)(copyOuts)(renames)
-                                        | None ->
-                                            state
-                                            |> keepTakenOverSettleRenamed(renames)(resetId)
-                                            |> keepSplicedInstruction(renames)(instruction)
-                                            |> splicePendingBlocks(rest)(resets)(copyOuts)(renames)
+                                match lookupTcoReset(resetId)(resets) with
+                                    | Some(reset) ->
+                                        state
+                                        |> emitResolvedTcoReset(reset)
+                                        |> splicePendingBlocks(rest)(resets)(copyOuts)(renames)
+                                    | None ->
+                                        state
+                                        |> keepTakenOverSettleRenamed(renames)(resetId)
+                                        |> keepSplicedInstruction(renames)(instruction)
+                                        |> splicePendingBlocks(rest)(resets)(copyOuts)(renames)
                         | _ ->
                             state
                             |> keepSplicedInstruction(renames)(instruction)
