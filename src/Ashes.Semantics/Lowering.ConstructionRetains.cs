@@ -396,6 +396,38 @@ public sealed partial class Lowering
             && PatternOwnerAggregateDuplicates.Contains(storedTemp)
             && !ReleasedPatternOwnerDuplicates.Contains(storedTemp);
 
+    // The retains a constructor made of a runtime-managed loop parameter's reads for an arena cell
+    // (RetainRuntimeManagedTcoConstructorArguments), by loop. When the cell is the head of a cons
+    // successor the back edge copies, the copy takes its own reference, so such a retain is withdrawn
+    // even when it may be the empty list: no frame settles it, so it is no pending retain
+    // (`GRC_NO_CONSHEADPARAMETERRETAIN`).
+    private readonly Dictionary<TcoContext, HashSet<int>> _loopParameterAggregateRetainsByLoop = new(ReferenceEqualityComparer.Instance);
+
+    private void NoteLoopParameterAggregateRetain(int temp)
+    {
+        if (_tcoCtx is not { } loop)
+        {
+            return;
+        }
+
+        if (!_loopParameterAggregateRetainsByLoop.TryGetValue(loop, out HashSet<int>? temps))
+        {
+            temps = [];
+            _loopParameterAggregateRetainsByLoop[loop] = temps;
+        }
+
+        temps.Add(temp);
+    }
+
+    // The loop whose back edge is copying a cons head, while its retains are withdrawn.
+    private TcoContext? _consHeadWithdrawLoop;
+
+    private bool IsLoopParameterAggregateRetain(int temp)
+        => Environment.GetEnvironmentVariable("GRC_NO_CONSHEADPARAMETERRETAIN") is null
+            && _consHeadWithdrawLoop is { } loop
+            && _loopParameterAggregateRetainsByLoop.TryGetValue(loop, out HashSet<int>? temps)
+            && temps.Contains(temp);
+
     /// <summary>
     /// Withdraws the retain <paramref name="storedTemp"/> names when it reads a parameter of
     /// <paramref name="heldSlots"/> and the cell storing it is its only reader: a real retain becomes
@@ -417,7 +449,7 @@ public sealed partial class Lowering
 
         if (_inst[index] is IrInst.RcDup duplicate)
         {
-            if (duplicate.RuntimeManaged && !(keepPendingRetains && duplicate.MayBeEmpty) && (ReadsLoopParameter(duplicate.SourceTemp, heldSlots) || IsWithdrawablePatternOwnerDuplicate(storedTemp)) && TempUseCount(storedTemp, index) == 1)
+            if (duplicate.RuntimeManaged && !(keepPendingRetains && duplicate.MayBeEmpty && !IsLoopParameterAggregateRetain(storedTemp)) && (ReadsLoopParameter(duplicate.SourceTemp, heldSlots) || IsWithdrawablePatternOwnerDuplicate(storedTemp)) && TempUseCount(storedTemp, index) == 1)
             {
                 _inst[index] = duplicate with { RuntimeManaged = false, MayBeEmpty = false };
             }

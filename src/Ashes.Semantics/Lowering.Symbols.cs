@@ -1766,6 +1766,7 @@ public sealed partial class Lowering
                 argumentTemps[index] = EmitRuntimeManagedConstructorFieldRetain(
                     readTemp,
                     MayUseEmptyListRepresentation(argumentTypes[index]));
+                NoteLoopParameterAggregateRetain(argumentTemps[index]);
 
                 // An arena cell built as a call's argument is no successor cell: the call's result
                 // is. The retain is released after the call, as an arena tuple argument's is.
