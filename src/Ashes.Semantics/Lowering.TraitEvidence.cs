@@ -1590,6 +1590,9 @@ public sealed partial class Lowering
         return (resultTemp, resultType);
     }
 
+    private static bool OperatorCopyArenaStringEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_OPERATORCOPYARENASTRING") is null;
+
     private (int Temp, TypeRef Type)? TryLowerConcreteTraitOperatorSpecializedCall(
         string functionName,
         TypeRef functionType,
@@ -1634,10 +1637,21 @@ public sealed partial class Lowering
         }
 
         int applied = LowerTraitOperatorSpecializationClosure(label);
-        foreach (int argumentTemp in loweredArguments.Temps)
+        bool arenaStringResult = !takesOwnedResult && OperatorCopyArenaStringEnabled && resultType is TypeRef.TStr;
+        for (int i = 0; i < loweredArguments.Temps.Count; i++)
         {
             int next = NewTemp();
-            Emit(new IrInst.CallClosure(next, applied, argumentTemp));
+            if (arenaStringResult && i == loweredArguments.Temps.Count - 1)
+            {
+                // The copy returns its string on the reference-counted heap unless asked for an
+                // arena copy, and this call takes the result as an arena value.
+                EmitClosureCall(next, applied, loweredArguments.Temps[i], borrowsArgument: false, requestsArenaResult: true);
+            }
+            else
+            {
+                Emit(new IrInst.CallClosure(next, applied, loweredArguments.Temps[i]));
+            }
+
             applied = next;
         }
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
