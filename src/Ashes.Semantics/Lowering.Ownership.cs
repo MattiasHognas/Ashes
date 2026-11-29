@@ -2627,7 +2627,8 @@ public sealed partial class Lowering
             copyDest,
             resultTemp,
             staticSizeBytes,
-            normalizeToRuntimeOwnership);
+            normalizeToRuntimeOwnership,
+            resultType);
         if (normalizeToRuntimeOwnership)
         {
             MarkRuntimeManagedTemp(copyDest);
@@ -2680,10 +2681,14 @@ public sealed partial class Lowering
         int copyDest,
         int resultTemp,
         int staticSizeBytes,
-        bool runtimeManaged)
+        bool runtimeManaged,
+        TypeRef? resultType = null)
     {
         switch (copyOutKind)
         {
+            case CopyOutKind.Shallow when runtimeManaged && resultType is { } nullaryType && IsSoleNullaryConstructorType(nullaryType):
+                Emit(new IrInst.AllocAdt(copyDest, Tag: 0, FieldCount: 0, RuntimeManaged: true));
+                break;
             case CopyOutKind.Shallow:
                 Emit(new IrInst.CopyOutArena(
                     copyDest,

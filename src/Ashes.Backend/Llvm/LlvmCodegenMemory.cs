@@ -226,6 +226,8 @@ internal static partial class LlvmCodegen
             LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0), "rc_nullary_base");
         StoreMemory(state, createdBase, HeapLayouts.RcHeader.ReferenceCountOffsetBytes,
             LlvmApi.ConstInt(state.I64, RuntimeRcImmortalSentinel, 0), "rc_nullary_immortal");
+        // The shared cell is never released, like a static literal, so the leak count leaves it out.
+        EmitLeakCheckCount(state, -1, "rc_nullary_immortal");
         LlvmApi.BuildStore(builder, created, slot);
         LlvmApi.BuildBr(builder, readyBlock);
 
