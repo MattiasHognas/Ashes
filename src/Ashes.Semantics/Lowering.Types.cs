@@ -963,6 +963,13 @@ public sealed partial class Lowering
         public bool ResultMayViewValue { get; set; }
 
         /// <summary>
+        /// The closure literals that are every result of the scope this value's view may escape
+        /// through, when the scope returns a closure: each copies its text captures into its
+        /// environment, so the scope exit can release this value instead of keeping it alive.
+        /// </summary>
+        public List<Expr.Lambda>? ViewCopyingClosures { get; set; }
+
+        /// <summary>
         /// True once this value has been released by any means (closed, moved, or scope-exit dropped).
         /// Derived from <see cref="ReleaseKind"/> — there is no independent dropped flag to keep in
         /// sync. A live value is <see cref="ResourceReleaseKind.None"/>.

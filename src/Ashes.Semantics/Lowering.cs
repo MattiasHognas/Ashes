@@ -4217,6 +4217,7 @@ public sealed partial class Lowering
     private int StoreSequentialLetValue(Expr.Let let, int valueTemp, TypeRef valueType)
     {
         NoteGeneralRcOwnedSlotBinders(valueTemp, [let.Name]);
+        NoteHandedOverClosureBinding(valueTemp, let.Name);
         int slot = NewLocal();
         Emit(new IrInst.StoreLocal(slot, valueTemp));
         RecordLocalBytesProvenance(slot, valueTemp);
@@ -5569,6 +5570,14 @@ public sealed partial class Lowering
     // An arena-owned capture of a reference-counted closure: the arena it lives in is reclaimed
     // before the closure runs, so the environment holds a reference-counted copy its dropper
     // releases. Null for a capture the closure borrows or takes over as it is.
+    private int NormalizeLambdaCapture(Expr.Lambda lambda, string capture, int captureTemp, TypeRef captureType, LoweredValueRequest request)
+    {
+        int storedTemp = NormalizeArenaCapture(lambda, capture, captureTemp, request);
+        return _viewCopyingClosures.Contains(lambda)
+            ? CopyViewCapture(lambda, capture, captureTemp, storedTemp, captureType, request)
+            : storedTemp;
+    }
+
     private int NormalizeArenaCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request)
     {
         if (TakesOverMovedCapture(capture, request) && LookupOwnedValue(capture) is { } movedOwner)
@@ -6728,7 +6737,104 @@ public sealed partial class Lowering
             && LookupOwnedValue(let.Name) is { } owner)
         {
             owner.ResultMayViewValue = true;
+            RegisterViewCopyingClosures(owner, let.Body, valueType);
         }
+    }
+
+    private static bool ViewCopyingClosuresEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_VIEWCOPYINGCLOSURE") is null;
+
+    // The closure literals that are every result of a scope returning a closure. Each copies the
+    // text captures it may hold as views of the owner, so the owner is released at the scope exit.
+    private readonly HashSet<Expr.Lambda> _viewCopyingClosures = new(ReferenceEqualityComparer.Instance);
+
+    // The registered closures one of whose captures could not be copied into its environment: a
+    // reference-counted closure, or a capture whose type the arena deep copy cannot reproduce.
+    private readonly HashSet<Expr.Lambda> _viewCopyingClosureFailures = new(ReferenceEqualityComparer.Instance);
+
+    private void RegisterViewCopyingClosures(OwnershipInfo owner, Expr body, TypeRef valueType)
+    {
+        List<Expr.Lambda> closures = [];
+        if (!ViewCopyingClosuresEnabled
+            || Prune(valueType) is not (TypeRef.TStr or TypeRef.TBytes)
+            || !CollectResultClosureLiterals(body, closures, 0)
+            || closures.Count == 0)
+        {
+            return;
+        }
+
+        owner.ViewCopyingClosures = closures;
+        foreach (Expr.Lambda closure in closures)
+        {
+            _viewCopyingClosures.Add(closure);
+        }
+    }
+
+    // Whether every result of this expression is a closure literal, collecting them.
+    private static bool CollectResultClosureLiterals(Expr body, List<Expr.Lambda> closures, int depth)
+    {
+        if (depth > 16)
+        {
+            return false;
+        }
+
+        switch (body)
+        {
+            case Expr.Lambda lambda:
+                closures.Add(lambda);
+                return true;
+            case Expr.Let let:
+                return CollectResultClosureLiterals(let.Body, closures, depth + 1);
+            case Expr.If conditional:
+                return CollectResultClosureLiterals(conditional.Then, closures, depth + 1)
+                    && CollectResultClosureLiterals(conditional.Else, closures, depth + 1);
+            case Expr.Match match:
+                return match.Cases.All(matchCase => CollectResultClosureLiterals(matchCase.Body, closures, depth + 1));
+            default:
+                return false;
+        }
+    }
+
+    // A capture of a registered closure that may be a view of the owner is copied into the arena
+    // closure's environment, which lives exactly as long as the copy. A capture the arena closure's
+    // own normalization already copied is kept as it is, and so is an owned reference-counted value,
+    // which never holds a view.
+    private int CopyViewCapture(Expr.Lambda lambda, string capture, int captureTemp, int storedTemp, TypeRef captureType, LoweredValueRequest request)
+    {
+        TypeRef pruned = Prune(captureType);
+        bool unresolved = ContainsUnresolvedLayoutType(pruned, []);
+        if ((!unresolved && pruned is not TypeRef.TFun && !TypeCarriesTextBytes(pruned, []))
+            || (pruned is TypeRef.TStr or TypeRef.TBytes && LookupOwnedValue(capture) is { RuntimeManaged: true }))
+        {
+            return storedTemp;
+        }
+
+        if (unresolved
+            || request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
+            || !CanNormalizeRuntimeManagedResultIntoArena(pruned))
+        {
+            _viewCopyingClosureFailures.Add(lambda);
+            return storedTemp;
+        }
+
+        return storedTemp != captureTemp ? storedTemp : EmitDeepCopy(captureTemp, pruned);
+    }
+
+    // Whether every live owner the scope result may view returns only closures that copied their
+    // text captures, so none of them needs its backing kept alive.
+    private bool ScopeViewsCopiedIntoClosures()
+    {
+        foreach (var (_, info) in _ownershipScopes.Peek())
+        {
+            if (info is { IsDropped: false, ResultMayViewValue: true }
+                && (info.ViewCopyingClosures is not { } closures
+                    || closures.Any(closure => _viewCopyingClosureFailures.Contains(closure))))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // Whether a value of this type can hold bytes another value owns: only a string or a bytes value
@@ -8418,7 +8524,7 @@ public sealed partial class Lowering
         if (IsRuntimeManagedResultTemp(bodyTemp))
         {
             bool aggregatesRetain = !_normalizedParameterMovedLabels.Contains(label);
-            if (Prune(parameterType) is TypeRef.TStr
+            if ((Prune(parameterType) is TypeRef.TStr && !StringParameterOnlyCopiedByLiterals(lambda))
                 || !ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: true, aggregatesRetain))
             {
                 return bodyTemp;
@@ -8497,6 +8603,43 @@ public sealed partial class Lowering
         {
             RegisterGeneralRcOwnedSlot(argumentSlot, Prune(parameterType));
         }
+    }
+
+    // A string parameter the result reaches only through tuple elements and list literals
+    // (`Payload([(value, Borrowed)])`): those arena aggregates hold the read borrowed and the
+    // result's normalization retains the string of its own, so the parameter's reference is
+    // released behind the result. A direct constructor or record field read moves the owned
+    // string into the aggregate instead (`GRC_NO_STRINGPARAMLITERALCOPY`).
+    private bool StringParameterOnlyCopiedByLiterals(Expr.Lambda lambda)
+        => Environment.GetEnvironmentVariable("GRC_NO_STRINGPARAMLITERALCOPY") is null
+            && ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: false, aggregatesRetain: true)
+            && !StringParameterMovedIntoAggregate(lambda.Body, lambda.ParamName, 0);
+
+    private bool StringParameterMovedIntoAggregate(Expr expression, string name, int depth)
+    {
+        if (depth > 256)
+        {
+            return true;
+        }
+
+        switch (expression)
+        {
+            case Expr.Call:
+                List<Expr> arguments = [];
+                Expr root = CollectCallArgs(expression, arguments);
+                if (root is Expr.Var constructor
+                    && _constructorSymbols.ContainsKey(constructor.Name)
+                    && arguments.Exists(argument => IsVariableNamed(argument, name)))
+                {
+                    return true;
+                }
+
+                break;
+            case Expr.RecordLit record when record.Fields.Any(field => IsVariableNamed(field.Value, name)):
+                return true;
+        }
+
+        return EnumerateChildren(expression).Any(child => StringParameterMovedIntoAggregate(child, name, depth + 1));
     }
 
     private void EmitNormalizedParameterRelease(int argumentSlot, TypeRef parameterType)
@@ -10028,7 +10171,7 @@ public sealed partial class Lowering
                     _suppressTraitConstraintCollection = wasSuppressingTraitConstraints;
                 }
                 // store capTemp into [envPtr + i*8]
-                Emit(new IrInst.StoreMemOffset(envPtrTemp, i * 8, NormalizeArenaCapture(lam, captures[i], capture.capTemp, request)));
+                Emit(new IrInst.StoreMemOffset(envPtrTemp, i * 8, NormalizeLambdaCapture(lam, captures[i], capture.capTemp, capture.capTy, request)));
                 // Constrain types: the captured binding type should match capTy; already does.
                 fillRanges.Add(new CaptureFillRange(rangeStart, _inst.Count));
             }
@@ -15321,6 +15464,7 @@ public sealed partial class Lowering
             LowerCallApplyLoweredArgument(
                 call, rootExpr, collectedArgs, i, funType, argTemp, argType,
                 ref currentTemp, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp);
+            currentTemp = KeepHandedOverStageClosure(collectedArgs.Count, i, currentTemp, Prune(funType.Ret));
             EndAdoptionModeApplication(adoptionCall, modeApplication, collectedArgs, i, stageClosureTemp, currentTemp, consumedRuntimeArguments);
             currentType = Prune(funType.Ret);
             if (i < collectedArgs.Count - 1)
@@ -15439,7 +15583,7 @@ public sealed partial class Lowering
                 rootExpr, currentTemp, argTemp, needsResultOwnership,
                 RequestsArenaResult(funType.Ret)
                     || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
-                i == collectedArgs.Count - 1 ? CalleeTupleResultParts(rootExpr, collectedArgs.Count, resultType) : null,
+                AppliedArgumentTupleResultParts(rootExpr, collectedArgs.Count, i, resultType),
                 ref runtimeManagedResultFlagTemp);
             return;
         }
@@ -15449,9 +15593,51 @@ public sealed partial class Lowering
             needsResultOwnership,
             RequestsArenaResult(funType.Ret)
                 || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
-            i == collectedArgs.Count - 1 ? CalleeTupleResultParts(rootExpr, collectedArgs.Count, resultType) : null,
+            AppliedArgumentTupleResultParts(rootExpr, collectedArgs.Count, i, resultType),
             needsResultOwnership && IsNormalizableUncoveredRecord(resultType),
-            currentTemp, argTemp, argType, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp);
+            currentTemp, argTemp, argType, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp,
+            needsResultOwnership && RequestsArenaStringUnlessOwned(rootExpr, collectedArgs.Count, resultType));
+    }
+
+    // Only a result the call settles by the closure's header at run time: one known at compile
+    // time to come back on the reference-counted heap is taken owned and released, never copied.
+    private bool RequestsArenaStringUnlessOwned(Expr rootExpr, int argumentCount, TypeRef resultType)
+        => ArenaStringUnlessOwnedEnabled
+            && resultType is TypeRef.TStr
+            && !IsDirectRuntimeManagedFunctionCall(rootExpr, argumentCount, resultType)
+            && !AppliedLambdaResultRuntimeManaged(rootExpr, argumentCount, resultType);
+
+    // A closure whose header does not say its function returns the result owned may still return
+    // a string on the reference-counted heap (a generic function returning a trait method's result
+    // as it is); the caller copies such a result as an arena value, so it asks for the arena copy.
+    private static bool ArenaStringUnlessOwnedEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENASTRINGUNLESSOWNED") is null;
+
+    // The ownership word with the arena-result request (bit 1) set exactly when the closure's
+    // result-ownership flag is clear: a function that returns its result owned is never asked.
+    private int EmitArenaRequestUnlessOwnedWord(int runtimeManagedArgumentFlagTemp, int resultOwnedFlagTemp, bool requested)
+    {
+        if (!requested)
+        {
+            return runtimeManagedArgumentFlagTemp;
+        }
+
+        int oneTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(oneTemp, 1));
+        int notOwnedTemp = NewTemp();
+        Emit(new IrInst.XorInt(notOwnedTemp, resultOwnedFlagTemp, oneTemp));
+        int notOwnedBitTemp = NewTemp();
+        Emit(new IrInst.AndInt(notOwnedBitTemp, notOwnedTemp, oneTemp));
+        int requestTemp = NewTemp();
+        Emit(new IrInst.ShlInt(requestTemp, notOwnedBitTemp, oneTemp));
+        if (runtimeManagedArgumentFlagTemp < 0)
+        {
+            return requestTemp;
+        }
+
+        int wordTemp = NewTemp();
+        Emit(new IrInst.OrInt(wordTemp, runtimeManagedArgumentFlagTemp, requestTemp));
+        return wordTemp;
     }
 
     // A string passed to a generic parameter of a call whose final result holds no closure goes as
@@ -15651,6 +15837,21 @@ public sealed partial class Lowering
             && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.None
             && !IsGeneralRcValueType(resultType)
             && CanNormalizeRuntimeManagedResultIntoArena(resultType)
+            && (!TryResolveKnownFunctionLabel(rootExpr, out string label) || CalleeResultUnsettled(label, argumentCount))
+        || RequestsArenaScalarTupleResultFromUnknownCallee(rootExpr, argumentCount, resultType, needsResultOwnership);
+
+    // A tuple of scalars from a callee no compiled result answers for is kept as an arena value: the
+    // call reads no returns bit and its owner drop releases nothing. A callee that built the tuple on
+    // the reference-counted heap would hand over a cell nothing releases, so the call asks for an
+    // arena result, which such a callee copies into the arena before releasing its own.
+    private bool RequestsArenaScalarTupleResultFromUnknownCallee(Expr rootExpr, int argumentCount, TypeRef resultType, bool needsResultOwnership)
+        => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNCALLEESCALARTUPLEARENA") is null
+            && !needsResultOwnership
+            && rootExpr is not Expr.Lambda
+            && Prune(resultType) is TypeRef.TTuple tuple
+            && tuple.Elements.All(element => CanArenaReset(Prune(element)) && !IsGeneralRcValueType(element))
+            && !ContainsUnresolvedLayoutType(resultType, [])
+            && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.None
             && (!TryResolveKnownFunctionLabel(rootExpr, out string label) || CalleeResultUnsettled(label, argumentCount));
 
     // A callee whose label resolves but whose body has not been lowered yet (a function's non-tail call
@@ -15924,7 +16125,8 @@ public sealed partial class Lowering
         int argumentTemp,
         TypeRef argumentType,
         List<ConsumedRuntimeArgument> consumedRuntimeArguments,
-        ref int runtimeManagedResultFlagTemp)
+        ref int runtimeManagedResultFlagTemp,
+        bool requestsArenaStringUnlessOwned = false)
     {
         CheckClosureCapturesLiveAtApplication(rootExpr, closureTemp);
         NoteTakenOverArgument(rootExpr, argument, argumentIndex, argumentType);
@@ -15976,6 +16178,8 @@ public sealed partial class Lowering
         if (needsResultOwnership)
         {
             runtimeManagedResultFlagTemp = ResolveCallResultOwnershipFlag(closureTemp, rcStatus, pendingSlot);
+            bool asksUnlessOwned = requestsArenaStringUnlessOwned && !requestsArenaResult && tupleResultParts is null && rcStatus == AccessorArgumentRcStatus.NotRc;
+            runtimeManagedArgumentFlagTemp = EmitArenaRequestUnlessOwnedWord(runtimeManagedArgumentFlagTemp, runtimeManagedResultFlagTemp, asksUnlessOwned);
         }
 
         int target = NewTemp();

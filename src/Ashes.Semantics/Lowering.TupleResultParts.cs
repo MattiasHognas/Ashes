@@ -21,6 +21,15 @@ public sealed partial class Lowering
     // The bits of the ownership word a function forwards: the request and the caller's mask address.
     private const long TupleResultPartsForwardedBits = -4;
 
+    // The same with the caller's arena-result request (bit 1): a result returned as it is from the
+    // call is the one the caller asked to get as an arena copy. Withheld, a callee returning its
+    // result on the reference-counted heap unless asked (a string a trait method concatenated)
+    // handed it to a caller that took it as an arena value.
+    private const long ArenaResultRequestForwardedBits = -2;
+
+    private static bool ForwardsArenaResultRequest =>
+        Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDARENARESULTREQUEST") is null;
+
     // The bits of the ownership word that address the caller's mask.
     private const long TupleResultPartsMaskAddressBits = -8;
 
@@ -460,7 +469,7 @@ public sealed partial class Lowering
         return
         [
             new IrInst.LoadArgumentOwnership(wordTemp),
-            new IrInst.LoadConstInt(bitsTemp, TupleResultPartsForwardedBits),
+            new IrInst.LoadConstInt(bitsTemp, ForwardsArenaResultRequest ? ArenaResultRequestForwardedBits : TupleResultPartsForwardedBits),
             new IrInst.AndInt(target, wordTemp, bitsTemp),
         ];
     }
