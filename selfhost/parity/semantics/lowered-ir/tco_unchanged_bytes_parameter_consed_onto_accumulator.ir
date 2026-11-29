@@ -249,44 +249,44 @@ function lambda_2  [ClosureHelper from pieces]
     StoreLocal            Slot=2 Source=38   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:4:30)
     StoreLocal            Slot=1 Source=37   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:4:30)
     LoadLocal             Target=153 Slot=8
-    JumpIfFalse           CondTemp=153 Target=rc_tco_drop_inactive_113
+    JumpIfFalse           CondTemp=153 Target=rc_tco_drop_inactive_116
     StoreLocal            Slot=47 Source=42
-  rcdrop_list_114:
+  rcdrop_list_117:
     LoadLocal             Target=154 Slot=47
     LoadConstInt          Target=155 Value=0
     CmpIntNe              Target=156 Left=154 Right=155
-    JumpIfFalse           CondTemp=156 Target=rcdrop_list_end_116
+    JumpIfFalse           CondTemp=156 Target=rcdrop_list_end_119
     RcIsUnique            Target=157 SourceTemp=154
-    JumpIfFalse           CondTemp=157 Target=rcdrop_list_shared_115
+    JumpIfFalse           CondTemp=157 Target=rcdrop_list_shared_118
     LoadMemOffset         Target=158 BasePtr=154 OffsetBytes=0
     RcDrop                SourceTemp=158 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=159 BasePtr=154 OffsetBytes=8
     RcDrop                SourceTemp=154 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=47 Source=159
-    Jump                  Target=rcdrop_list_114
-  rcdrop_list_shared_115:
+    Jump                  Target=rcdrop_list_117
+  rcdrop_list_shared_118:
     RcDrop                SourceTemp=154 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_116
-  rcdrop_list_end_116:
-  rc_tco_drop_inactive_113:
+    Jump                  Target=rcdrop_list_end_119
+  rcdrop_list_end_119:
+  rc_tco_drop_inactive_116:
     StoreLocal            Slot=48 Source=39
-  rcdrop_list_117:
+  rcdrop_list_120:
     LoadLocal             Target=160 Slot=48
     LoadConstInt          Target=161 Value=0
     CmpIntNe              Target=162 Left=160 Right=161
-    JumpIfFalse           CondTemp=162 Target=rcdrop_list_end_119
+    JumpIfFalse           CondTemp=162 Target=rcdrop_list_end_122
     RcIsUnique            Target=163 SourceTemp=160
-    JumpIfFalse           CondTemp=163 Target=rcdrop_list_shared_118
+    JumpIfFalse           CondTemp=163 Target=rcdrop_list_shared_121
     LoadMemOffset         Target=164 BasePtr=160 OffsetBytes=0
     RcDrop                SourceTemp=164 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=165 BasePtr=160 OffsetBytes=8
     RcDrop                SourceTemp=160 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=48 Source=165
-    Jump                  Target=rcdrop_list_117
-  rcdrop_list_shared_118:
+    Jump                  Target=rcdrop_list_120
+  rcdrop_list_shared_121:
     RcDrop                SourceTemp=160 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_119
-  rcdrop_list_end_119:
+    Jump                  Target=rcdrop_list_end_122
+  rcdrop_list_end_122:
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=46
     StoreLocal            Slot=2 Source=38
     LoadConstInt          Target=166 Value=1
@@ -819,44 +819,44 @@ function lambda_8  [ClosureHelper from count]
     StoreLocal            Slot=2 Source=17   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:14:24)
     StoreLocal            Slot=1 Source=16   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:14:24)
     LoadLocal             Target=55 Slot=8
-    JumpIfFalse           CondTemp=55 Target=rc_tco_drop_inactive_120
+    JumpIfFalse           CondTemp=55 Target=rc_tco_drop_inactive_123
     StoreLocal            Slot=30 Source=20
-  rcdrop_list_121:
+  rcdrop_list_124:
     LoadLocal             Target=56 Slot=30
     LoadConstInt          Target=57 Value=0
     CmpIntNe              Target=58 Left=56 Right=57
-    JumpIfFalse           CondTemp=58 Target=rcdrop_list_end_123
+    JumpIfFalse           CondTemp=58 Target=rcdrop_list_end_126
     RcIsUnique            Target=59 SourceTemp=56
-    JumpIfFalse           CondTemp=59 Target=rcdrop_list_shared_122
+    JumpIfFalse           CondTemp=59 Target=rcdrop_list_shared_125
     LoadMemOffset         Target=60 BasePtr=56 OffsetBytes=0
     RcDrop                SourceTemp=60 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=61 BasePtr=56 OffsetBytes=8
     RcDrop                SourceTemp=56 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=30 Source=61
-    Jump                  Target=rcdrop_list_121
-  rcdrop_list_shared_122:
+    Jump                  Target=rcdrop_list_124
+  rcdrop_list_shared_125:
     RcDrop                SourceTemp=56 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_123
-  rcdrop_list_end_123:
-  rc_tco_drop_inactive_120:
+    Jump                  Target=rcdrop_list_end_126
+  rcdrop_list_end_126:
+  rc_tco_drop_inactive_123:
     StoreLocal            Slot=31 Source=18
-  rcdrop_list_124:
+  rcdrop_list_127:
     LoadLocal             Target=62 Slot=31
     LoadConstInt          Target=63 Value=0
     CmpIntNe              Target=64 Left=62 Right=63
-    JumpIfFalse           CondTemp=64 Target=rcdrop_list_end_126
+    JumpIfFalse           CondTemp=64 Target=rcdrop_list_end_129
     RcIsUnique            Target=65 SourceTemp=62
-    JumpIfFalse           CondTemp=65 Target=rcdrop_list_shared_125
+    JumpIfFalse           CondTemp=65 Target=rcdrop_list_shared_128
     LoadMemOffset         Target=66 BasePtr=62 OffsetBytes=0
     RcDrop                SourceTemp=66 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=67 BasePtr=62 OffsetBytes=8
     RcDrop                SourceTemp=62 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=31 Source=67
-    Jump                  Target=rcdrop_list_124
-  rcdrop_list_shared_125:
+    Jump                  Target=rcdrop_list_127
+  rcdrop_list_shared_128:
     RcDrop                SourceTemp=62 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_126
-  rcdrop_list_end_126:
+    Jump                  Target=rcdrop_list_end_129
+  rcdrop_list_end_129:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=29
     LoadConstInt          Target=68 Value=0
     StoreLocal            Slot=6 Source=68
@@ -914,7 +914,7 @@ function lambda_7  [SourceFunction from count]
     Return                Source=4   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:11:1)
 
 function _start_main  [ProgramEntry]
-  locals=24 temps=72
+  locals=27 temps=84
     LoadConstInt          Target=0 Value=0   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:1:1)
     MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:1:1)
     StoreLocal            Slot=0 Source=1   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:1:1)
@@ -931,20 +931,23 @@ function _start_main  [ProgramEntry]
     Alloc                 Target=9 SizeBytes=16   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:14)
     StoreMemOffset        BasePtr=9 OffsetBytes=0 Source=8   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:14)
     StoreMemOffset        BasePtr=9 OffsetBytes=8 Source=6   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:14)
+    StoreLocal            Slot=5 Source=8   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:14)
     LoadConstInt          Target=10 Value=2   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:59)
     BytesAllocate         Target=11 LengthTemp=10 RuntimeManaged=true   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:39)
     Alloc                 Target=12 SizeBytes=16   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:14)
     StoreMemOffset        BasePtr=12 OffsetBytes=0 Source=11   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:14)
     StoreMemOffset        BasePtr=12 OffsetBytes=8 Source=9   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:14)
+    StoreLocal            Slot=6 Source=11   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:14)
     LoadConstInt          Target=13 Value=1   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:35)
     BytesAllocate         Target=14 LengthTemp=13 RuntimeManaged=true   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:15)
     Alloc                 Target=15 SizeBytes=16   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:14)
     StoreMemOffset        BasePtr=15 OffsetBytes=0 Source=14   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:14)
     StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=12   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:14)
-    StoreLocal            Slot=5 Source=15   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:1)
-    SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
+    StoreLocal            Slot=7 Source=14   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:14)
+    StoreLocal            Slot=8 Source=15   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:1)
+    SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
     LoadLocal             Target=16 Slot=2   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
-    SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
+    SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
     LoadLocal             Target=17 Slot=0   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:7)
     LoadConstInt          Target=18 Value=7   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:34)
     BytesAllocate         Target=19 LengthTemp=18 RuntimeManaged=true   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:14)
@@ -954,14 +957,14 @@ function _start_main  [ProgramEntry]
     LoadConstInt          Target=23 Value=1   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:7)
     AndInt                Target=24 Left=22 Right=23   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:7)
     CallClosure           Target=25 ClosureTemp=17 ArgTemp=19 RuntimeManagedArgumentFlagTemp=24   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:7)
-    LoadLocal             Target=26 Slot=5   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:38)
+    LoadLocal             Target=26 Slot=8   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:38)
     Borrow                Target=27 SourceTemp=26
-    RcDup                 Target=71 SourceTemp=27   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:7)
+    RcDup                 Target=83 SourceTemp=27   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:7)
     CallClosure           Target=28 ClosureTemp=25 ArgTemp=27   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:7)
     LoadConstInt          Target=29 Value=0   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:46)
     CallClosure           Target=30 ClosureTemp=28 ArgTemp=29   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:7)
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=10
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=10
+    RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=13
+    ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=13
     JumpIfFalse           CondTemp=24 Target=rc_handed_over_not_adopted_103   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:7)
     Jump                  Target=rc_handed_over_done_104   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:7)
   rc_handed_over_not_adopted_103:
@@ -972,42 +975,42 @@ function _start_main  [ProgramEntry]
     ShrInt                Target=33 Left=31 Right=32   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     LoadConstInt          Target=34 Value=1   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     AndInt                Target=35 Left=33 Right=34   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
-    StoreLocal            Slot=11 Source=30   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
+    StoreLocal            Slot=14 Source=30   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     JumpIfFalse           CondTemp=35 Target=rc_call_argument_not_retained_105   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     RcDup                 Target=36 SourceTemp=30 RuntimeManaged=true MayBeEmpty=true
-    StoreLocal            Slot=11 Source=36   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
+    StoreLocal            Slot=14 Source=36   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
   rc_call_argument_not_retained_105:
-    LoadLocal             Target=37 Slot=11   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
+    LoadLocal             Target=37 Slot=14   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     CallClosure           Target=38 ClosureTemp=16 ArgTemp=37 RuntimeManagedArgumentFlagTemp=35   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
-    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
+    SaveArenaState        CursorLocalSlot=15 EndLocalSlot=16
     LoadLocal             Target=39 Slot=2   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
-    SaveArenaState        CursorLocalSlot=14 EndLocalSlot=15
+    SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
     LoadLocal             Target=40 Slot=1   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:57)
     LoadConstInt          Target=41 Value=3   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:63)
     CallClosure           Target=42 ClosureTemp=40 ArgTemp=41   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:57)
     LoadConstInt          Target=43 Value=0   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:66)
     CallClosure           Target=44 ClosureTemp=42 ArgTemp=43   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:57)
-    RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=16
-    ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=16
+    RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=19
+    ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=19
     LoadMemOffset         Target=45 BasePtr=39 OffsetBytes=16   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
     LoadConstInt          Target=46 Value=62   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
     ShrInt                Target=47 Left=45 Right=46   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
     LoadConstInt          Target=48 Value=1   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
     AndInt                Target=49 Left=47 Right=48   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
-    StoreLocal            Slot=17 Source=44   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
+    StoreLocal            Slot=20 Source=44   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
     JumpIfFalse           CondTemp=49 Target=rc_call_argument_not_retained_106   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
     RcDup                 Target=50 SourceTemp=44 RuntimeManaged=true MayBeEmpty=true
-    StoreLocal            Slot=17 Source=50   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
+    StoreLocal            Slot=20 Source=50   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
   rc_call_argument_not_retained_106:
-    LoadLocal             Target=51 Slot=17   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
+    LoadLocal             Target=51 Slot=20   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
     CallClosure           Target=52 ClosureTemp=39 ArgTemp=51 RuntimeManagedArgumentFlagTemp=49   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
     LoadConstInt          Target=53 Value=0   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:71)
     CallClosure           Target=54 ClosureTemp=52 ArgTemp=53   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
-    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=18
-    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=18
-    StoreLocal            Slot=19 Source=44   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
+    RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=21
+    ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=21
+    StoreLocal            Slot=22 Source=44   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
   rcdrop_list_107:
-    LoadLocal             Target=55 Slot=19   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
+    LoadLocal             Target=55 Slot=22   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
     LoadConstInt          Target=56 Value=0   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
     CmpIntNe              Target=57 Left=55 Right=56   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
     JumpIfFalse           CondTemp=57 Target=rcdrop_list_end_109   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
@@ -1017,18 +1020,18 @@ function _start_main  [ProgramEntry]
     RcDrop                SourceTemp=59 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=60 BasePtr=55 OffsetBytes=8   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
     RcDrop                SourceTemp=55 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=19 Source=60   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
+    StoreLocal            Slot=22 Source=60   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
     Jump                  Target=rcdrop_list_107   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
   rcdrop_list_shared_108:
     RcDrop                SourceTemp=55 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_109   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:51)
   rcdrop_list_end_109:
     CallClosure           Target=61 ClosureTemp=38 ArgTemp=54   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
-    RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=20
-    ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=20
-    StoreLocal            Slot=21 Source=30   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
+    RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=23
+    ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=23
+    StoreLocal            Slot=24 Source=30   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
   rcdrop_list_110:
-    LoadLocal             Target=62 Slot=21   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
+    LoadLocal             Target=62 Slot=24   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     LoadConstInt          Target=63 Value=0   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     CmpIntNe              Target=64 Left=62 Right=63   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     JumpIfFalse           CondTemp=64 Target=rcdrop_list_end_112   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
@@ -1038,18 +1041,45 @@ function _start_main  [ProgramEntry]
     RcDrop                SourceTemp=66 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=67 BasePtr=62 OffsetBytes=8   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     RcDrop                SourceTemp=62 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=21 Source=67   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
+    StoreLocal            Slot=24 Source=67   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     Jump                  Target=rcdrop_list_110   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
   rcdrop_list_shared_111:
     RcDrop                SourceTemp=62 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_112   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
   rcdrop_list_end_112:
     PrintInt              Source=61   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
-    RcDrop                SourceTemp=15 TypeName=List OwnerSlot=5
+    RcDrop                SourceTemp=15 TypeName=List OwnerSlot=8
     AllocAdt              Target=68 Tag=0 FieldCount=0   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
-    StoreLocal            Slot=22 Source=68   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:1)
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=23
+    StoreLocal            Slot=25 Source=68   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:1)
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=26
     AllocAdt              Target=70 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:1)
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=23
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=26
+    LoadLocal             Target=71 Slot=5
+    LoadConstInt          Target=72 Value=0
+    CmpIntNe              Target=73 Left=71 Right=72
+    JumpIfFalse           CondTemp=73 Target=general_rc_owned_absent_113
+    IsReferenceCounted    Target=74 SourceTemp=71
+    JumpIfFalse           CondTemp=74 Target=general_rc_owned_absent_113
+    RcDrop                SourceTemp=71 TypeName=Bytes RuntimeManaged=true
+    StoreLocal            Slot=5 Source=72
+  general_rc_owned_absent_113:
+    LoadLocal             Target=75 Slot=6
+    LoadConstInt          Target=76 Value=0
+    CmpIntNe              Target=77 Left=75 Right=76
+    JumpIfFalse           CondTemp=77 Target=general_rc_owned_absent_114
+    IsReferenceCounted    Target=78 SourceTemp=75
+    JumpIfFalse           CondTemp=78 Target=general_rc_owned_absent_114
+    RcDrop                SourceTemp=75 TypeName=Bytes RuntimeManaged=true
+    StoreLocal            Slot=6 Source=76
+  general_rc_owned_absent_114:
+    LoadLocal             Target=79 Slot=7
+    LoadConstInt          Target=80 Value=0
+    CmpIntNe              Target=81 Left=79 Right=80
+    JumpIfFalse           CondTemp=81 Target=general_rc_owned_absent_115
+    IsReferenceCounted    Target=82 SourceTemp=79
+    JumpIfFalse           CondTemp=82 Target=general_rc_owned_absent_115
+    RcDrop                SourceTemp=79 TypeName=Bytes RuntimeManaged=true
+    StoreLocal            Slot=7 Source=80
+  general_rc_owned_absent_115:
     Return                Source=70
 
