@@ -1155,14 +1155,15 @@ public sealed partial class Lowering
         int callWmEndSlot,
         int currentTemp,
         TypeRef callResultType,
-        bool calleeReturnsOwned)
+        bool calleeReturnsOwned,
+        bool keptUntilExit = false)
     {
         CancelArenaResultRequest(currentTemp);
         TupleResultPartsRequest? handedParts = TakeTupleResultPartsRequest(currentTemp, withdraw: calleeReturnsOwned);
         int ownedFlagTemp = calleeReturnsOwned ? -1 : TryEmitClosureReturnsGeneralRcOwnedFlag(currentTemp);
         int callPreRestoreEndSlot = NewLocal();
         int ownedSlot = NewLocal();
-        int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot);
+        int predecessorSlot = keptUntilExit ? -1 : SaveGeneralRcOwnedPredecessor(ownedSlot);
         Emit(new IrInst.StoreLocal(ownedSlot, currentTemp));
         EmitPostGuardedArenaRestore(callWmCursorSlot, callWmEndSlot, callPreRestoreEndSlot);
         if (!calleeReturnsOwned)
@@ -1189,9 +1190,39 @@ public sealed partial class Lowering
         }
 
         EmitPostGuardedArenaReclaim(callWmEndSlot, callPreRestoreEndSlot);
+        return keptUntilExit
+            ? KeepGeneralRcCallResultUntilExit(ownedSlot, callResultType)
+            : TakeGeneralRcCallResultSlot(ownedSlot, predecessorSlot, callResultType);
+    }
+
+    // The owned call result kept in its slot, released at the back edge or the function's exit.
+    private int TakeGeneralRcCallResultSlot(int ownedSlot, int predecessorSlot, TypeRef callResultType)
+    {
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(callResultType));
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(callResultType), owned.Binders, ownedSlot);
         NoteTakenOverOwnedSlotSource(owned);
+        int resultTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(resultTemp, ownedSlot));
+        return resultTemp;
+    }
+
+    // The owned call result kept until the function returns: a successor the loop keeps in the
+    // arena can borrow a part of it, so no back edge may release it. Each iteration's value is
+    // pushed onto a list of its own, an owned slot of the function released at its exit behind the
+    // result, which holds its own references by then.
+    private int KeepGeneralRcCallResultUntilExit(int ownedSlot, TypeRef callResultType)
+    {
+        int keptSlot = NewLocal();
+        int valueTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(valueTemp, ownedSlot));
+        int previousTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(previousTemp, keptSlot));
+        int cellTemp = NewTemp();
+        Emit(new IrInst.Alloc(cellTemp, 16, RuntimeManaged: true));
+        Emit(new IrInst.StoreMemOffset(cellTemp, 0, valueTemp));
+        Emit(new IrInst.StoreMemOffset(cellTemp, 8, previousTemp));
+        Emit(new IrInst.StoreLocal(keptSlot, cellTemp));
+        _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(keptSlot, new TypeRef.TList(Prune(callResultType)), Loop: null, Branches: []));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, ownedSlot));
         return resultTemp;
