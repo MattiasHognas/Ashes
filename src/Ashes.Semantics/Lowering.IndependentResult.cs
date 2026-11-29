@@ -22,9 +22,10 @@ public sealed partial class Lowering
 
     // A function of a contract result type: noted as owning its result, and, when asked, the result's
     // independence written into the caller's mask.
-    private void NoteOwnedContractResult(string label)
+    private void NoteOwnedContractResult(string label, TypeRef resultType)
     {
         _generalRcOwnedResultLabels.Add(label);
+        NoteOwnedContractResultType(label, resultType);
         if (!IndependentResultSignalEnabled || !TupleResultPartsEnabled || _inCoroutineBody)
         {
             return;
