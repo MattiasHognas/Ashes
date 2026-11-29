@@ -1031,13 +1031,22 @@ public sealed partial class Lowering
 
         var resolved = ResolveOwnershipAlias(name);
         if (_ownedValuesByName.TryGetValue(resolved, out List<OwnershipInfo>? resolvedValues)
-            && resolvedValues.Count > 0)
+            && resolvedValues.Count > 0
+            && !OwnerOfShadowingFrame(name, resolvedValues[^1]))
         {
             return resolvedValues[^1];
         }
 
         return null;
     }
+
+    // An enclosing function's owner of the same source name says nothing about a local of the
+    // function being lowered (a binder or parameter shadowing it), whose slot belongs to another
+    // frame; a captured name still finds the owner of the value its environment holds.
+    private bool OwnerOfShadowingFrame(string name, OwnershipInfo owner)
+        => owner.FrameDepth != _lambdaDepth
+            && Environment.GetEnvironmentVariable("GRC_NO_FRAMEOWNERLOOKUP") is null
+            && Lookup(name) is Binding.Local or Binding.Scheme;
 
     /// <summary>
     /// Marks an owned value as dropped (explicitly closed / released).

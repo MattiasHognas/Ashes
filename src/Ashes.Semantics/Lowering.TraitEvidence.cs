@@ -1979,16 +1979,23 @@ public sealed partial class Lowering
     private ((int Temp, TypeRef Type) Function, IReadOnlyList<TraitConstraint> Constraints)
         LowerTraitDictionaryCallRoot(Expr rootExpression)
     {
+        // The callee's own requirements are what its dictionaries are built from, so they are
+        // collected into this scope even inside a body whose requirements are not (a copy lowered
+        // at concrete types); the scope is popped here, so none of them reaches the enclosing one.
         PushTraitConstraintScope();
+        bool savedSuppressTraitConstraintCollection = _suppressTraitConstraintCollection;
+        _suppressTraitConstraintCollection = false;
         _suppressActiveTraitDictionaryReferenceDepth++;
         try
         {
             (int Temp, TypeRef Type) function = LowerExpr(rootExpression).AsPair();
+            _suppressTraitConstraintCollection = savedSuppressTraitConstraintCollection;
             IReadOnlyList<TraitConstraint> constraints = PopTraitConstraintScope();
             return (function, constraints);
         }
         finally
         {
+            _suppressTraitConstraintCollection = savedSuppressTraitConstraintCollection;
             _suppressActiveTraitDictionaryReferenceDepth--;
         }
     }
