@@ -4140,6 +4140,16 @@ public sealed partial class Lowering
         return result;
     }
 
+    // The value of a `let` is consumed by its binding, not by the consumer of the let's body: the
+    // body's ownership demand (a loop body's or a returned result's) does not reach it. Inherited, it
+    // made a constructor in the value take its pattern-owner children as an owning consumer would,
+    // retaining each into an arena cell that never releases it (`let entry = Some(part) in
+    // f(entry)`, the cell copied for the call and its duplicate kept).
+    private static LoweredValueRequest LetValueRequest(LoweredValueRequest request)
+        => Environment.GetEnvironmentVariable("GRC_NO_LETVALUEOWNERSHIP") is null
+            ? request.WithoutExpectedType() with { TransfersRuntimeManagedChildren = false, ConsumerCanOwn = false }
+            : request.WithoutExpectedType() with { TransfersRuntimeManagedChildren = false };
+
     private SequentialBindingFrame PushSequentialLet(
         Expr.Let let,
         LoweredValueRequest request)
@@ -4166,7 +4176,7 @@ public sealed partial class Lowering
         PushTraitConstraintScope();
         (int valueTemp, TypeRef valueType) value = LowerSequentialLetValueWithAffineArming(
             let,
-            request.WithoutExpectedType() with { TransfersRuntimeManagedChildren = false },
+            LetValueRequest(request),
             affineArm,
             out IReadOnlyList<TraitConstraint> writtenRequirements);
         IReadOnlyList<TraitConstraint> inferredRequirements = PopTraitConstraintScope(
