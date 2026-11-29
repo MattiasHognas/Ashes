@@ -14497,9 +14497,11 @@ public sealed partial class Lowering
             stableReuseResult,
             calleeCompiledResultVerifiedRuntimeManaged,
             runtimeManagedResultFlagTemp);
+        TupleResultPartsRequest? closureResultRequest = generalRcResult ? null : TakeWholeClosureResultRequest(currentTemp, callResultType);
         (currentTemp, bool resultNormalized, bool resultDeepCopied) = generalRcResult
             ? (LowerGeneralRcCallResult(callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, calleeReturnsOwned), true, true)
             : LowerCallRestoreArenaFor(rootExpr, collectedArgs.Count, callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, runtimeManagedResult || stableReuseResult, runtimeManagedResultFlagTemp);
+        currentTemp = KeepHandedOverClosureResult(currentTemp, callResultType, closureResultRequest);
         // An owned result of the general contract holds its own reference to every part it keeps.
         (resultCopySeversArgumentReferences, resultCopyFlagTemp) = DeepCopiedResultSevers(
             resultDeepCopied, generalRcResult ? -1 : runtimeManagedResultFlagTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);

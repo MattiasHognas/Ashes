@@ -74,7 +74,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(closureCopyLabel));
         if (closureCandidates.Count > 0)
         {
-            EmitClosureResultCopyHandOver(resultTemp, resultSlot, releasable, closureCandidates, doneLabel);
+            EmitClosureResultCopyHandOver(resultTemp, resultSlot, releasable, closureCandidates, keepLabel, doneLabel);
         }
 
         Emit(new IrInst.Label(keepLabel));
@@ -106,15 +106,57 @@ public sealed partial class Lowering
         int resultSlot,
         List<GeneralRcOwnedSlot> releasable,
         List<GeneralRcOwnedSlot> closureCandidates,
+        string keepLabel,
         string doneLabel)
     {
         int copyTemp = NewTemp();
         Emit(new IrInst.CopyOutClosure(copyTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        EmitSharedCaptureCopyDecline(copyTemp, keepLabel);
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
         EmitResultHandOverMask(WholeResultHandedOverBit);
         EmitGeneralRcOwnedSlotDrops(releasable);
         EmitGeneralRcOwnedSlotDrops(closureCandidates);
         Emit(new IrInst.Jump(doneLabel));
+    }
+
+    private static bool SharedCaptureCopyDeclineEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_SHAREDCAPTURECOPYDECLINE") is null;
+
+    private const long ClosureEnvironmentSizeMask = (1L << 59) - 1;
+
+    // A copy whose environment no normalizer copied (no dropper, a non-empty environment) shares
+    // the captures with the original, so the owned closures it may capture cannot be released
+    // behind it: the copy is freed again and the result kept as it was, unreleased.
+    private void EmitSharedCaptureCopyDecline(int copyTemp, string keepLabel)
+    {
+        if (!SharedCaptureCopyDeclineEnabled)
+        {
+            return;
+        }
+
+        string ownsLabel = NewLabel("closure_copy_owns_captures");
+        int dropperTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(dropperTemp, copyTemp, 24));
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int noDropperTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(noDropperTemp, dropperTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(noDropperTemp, ownsLabel));
+        int packedTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(packedTemp, copyTemp, 16));
+        int maskTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(maskTemp, ClosureEnvironmentSizeMask));
+        int sizeTemp = NewTemp();
+        Emit(new IrInst.AndInt(sizeTemp, packedTemp, maskTemp));
+        int emptyTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(emptyTemp, sizeTemp, zeroTemp));
+        string sharesLabel = NewLabel("closure_copy_shares_captures");
+        Emit(new IrInst.JumpIfFalse(emptyTemp, sharesLabel));
+        Emit(new IrInst.Jump(ownsLabel));
+        Emit(new IrInst.Label(sharesLabel));
+        Emit(new IrInst.RcDrop(copyTemp, "Function", RuntimeManaged: true));
+        Emit(new IrInst.Jump(keepLabel));
+        Emit(new IrInst.Label(ownsLabel));
     }
 
     // When `heldTemp` is the value `candidateTemp`: the copy `moveInto` makes, the mask, the
@@ -240,6 +282,59 @@ public sealed partial class Lowering
         }
 
         return [.. _generalRcOwnedSlots.Where(owned => !owned.Predecessor && owned.Loop is null && !releasable.Contains(owned))];
+    }
+
+    private static bool WholeClosureResultRequestEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_WHOLECLOSURERESULTREQUEST") is null;
+
+    // A closure result of a known callee that may hand it over whole is asked for: such a callee
+    // keeps a reference-counted closure in an owned slot (a constrained call's result, say) and,
+    // unasked, leaves it unreleased behind a caller that takes the closure as an arena value.
+    private bool RequestsWholeClosureResult(TypeRef resultType)
+        => WholeClosureResultRequestEnabled
+            && GeneralRcEnabled
+            && WholeResultHandOverEnabled
+            && !_inCoroutineBody
+            && Prune(resultType) is TypeRef.TFun;
+
+    // The whole-result request of the call producing a closure result, taken off the pending
+    // requests so the arena path does not withdraw it; null when it asked for none.
+    private TupleResultPartsRequest? TakeWholeClosureResultRequest(int resultTemp, TypeRef resultType)
+        => RequestsWholeClosureResult(resultType)
+            ? TakeTupleResultPartsRequest(resultTemp, withdraw: false)
+            : null;
+
+    // A closure the callee handed over whole is the caller's own reference-counted value: kept in
+    // an owned slot released at the function's exit (a loop releases the slot's earlier value at
+    // its back edge). A closure not handed over stays the arena value it was, and the slot holds
+    // nothing.
+    private int KeepHandedOverClosureResult(int resultTemp, TypeRef resultType, TupleResultPartsRequest? request)
+    {
+        if (request is null)
+        {
+            return resultTemp;
+        }
+
+        int maskTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(maskTemp, request.MaskCellTemp, 0));
+        int ownedSlot = NewLocal();
+        int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot);
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
+        string keptLabel = NewLabel("closure_result_not_handed_over");
+        int bitTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(bitTemp, WholeResultHandedOverBit));
+        int wholeTemp = NewTemp();
+        Emit(new IrInst.AndInt(wholeTemp, maskTemp, bitTemp));
+        int handedTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(handedTemp, wholeTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(handedTemp, keptLabel));
+        Emit(new IrInst.StoreLocal(ownedSlot, resultTemp));
+        Emit(new IrInst.Label(keptLabel));
+        GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
+        RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
+        return resultTemp;
     }
 
     // After a call that asked for its result's hand-over: falls through to the caller's own copy
