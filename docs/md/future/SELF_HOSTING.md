@@ -29,7 +29,7 @@ starts.
 | 1 | Finish round 8 on `selfhost/round11`, fix what breaks, merge PR #1161 | PR #1161 is merged | Done: merged as `3432916f` |
 | 2 | Bring every leak fix written so far onto main (no new leak fixes), measure the build with them, fix only what breaks | The fixes are on main and a round with them passes every check in "How a round is run" | Done: merged from `selfhost/round12` after round 12. Left out: the pass-through loop-parameter placement (it leaked 18,000 cells on one test). Merged but not yet effective in stage 1: the matched-tail rule and the self-call hand-over |
 | 3 | Give `Ashes.Task.Parallel` workers their own libc thread-local storage; replace step 8's rules that pay for themselves | A worker that calls into libc no longer corrupts the heap; no function body is lowered twice | Parallel runtime done. Step 8 entries 1–3, 5–9 and the copy-out port (8c) done. Double lowering: 2,422 body re-lowerings down to 291 (entry 4). Done; what is left of it is in task 5 |
-| 4 | All workers on leaks, highest impact first, measured and merged per batch: first the known wrong-output bugs, then what the exit census of a stage-1-built compiler shows by type and allocation site, then the test rows | The behaviour check reports no program differing in live cells, plain and under `ASHES_RC_POISON=1`, and a compiler built by either stage leaves no live cell after compiling the compiler | Not started |
+| 4 | All workers on leaks, highest impact first, measured and merged per batch: first the known wrong-output bugs, then what the exit census of a stage-1-built compiler shows by type and allocation site, then the test rows | The behaviour check reports no program differing in live cells, plain and under `ASHES_RC_POISON=1`, and a compiler built by either stage leaves no live cell after compiling the compiler | In progress, stage 0 first: every leak is fixed in the C# compiler from an exit census of the compiler it builds (`ASHES_RC_SITES`, reachability and holder tables), verified there, and measured by building stage 1 and taking the census; stage 1 follows by porting. Rounds 17 to 20 merged the first batches |
 
 ### Next
 
@@ -48,22 +48,22 @@ starts.
 
 ## Where the compiler stands
 
-Measured at round 16: main with scope types closed from the table at entry.
+Measured at round 20: main with the first leak batches.
 
 | Measure | Value |
 | --- | --- |
 | Stage 1 built by stage 0 | 27 min, 20 GiB |
-| Stage-1 behaviour against stage 0 (1,294 programs) | 1,172 same, 122 differ only in live cells at exit, 0 other |
-| The same under `ASHES_RC_POISON=1` | 1,166 same, 122 live cells only, 6 wrong output or crash (below) |
-| Stage 2 built by stage 1, defaults (16 partitions, 6 processes) | 500 s, 17.0 GiB |
+| Stage-1 behaviour against stage 0 (1,309 programs) | 1,199 same, 110 differ only in live cells at exit, 0 other |
+| The same under `ASHES_RC_POISON=1` | 1,199 same, 110 live cells only, 0 wrong output or crash |
+| Stage 2 built by stage 1, defaults (16 partitions, 6 processes) | 505 s, 16.8 GiB |
 | Stage 2 as a single module (`ASHES_LLVM_JOBS=1`) | 875 s, 14.7 GiB |
-| Stage 3 built by stage 2 | 516 s, byte-identical to stage 2 |
-| Stage 3 memory, resident plus swap | 22.9 GiB (40.4 GiB before step 8 stopped arena requests and copy-outs from pinning the caller's arena window) |
-| Live cells when a stage-1-built compiler finishes compiling the compiler | 368.0 million, 14.6 GiB resident (round 12; not remeasured) |
+| Stage 3 built by stage 2 | 520 s, byte-identical to stage 2 |
+| Stage 3 memory, resident plus swap | 21.2 GiB (40.4 GiB before step 8 stopped arena requests and copy-outs from pinning the caller's arena window) |
+| Live cells when the compiler finishes compiling the compiler (exit census, `selfhost/tests/behaviour/census`) | built by stage 1: 85.1 million (124.3 million before the leak work); built by stage 0: 41.8 million, of which 1.1 million unreachable (66.2 million and 22.9 million before the stage-0 batches) |
 | The same on the frontend test project: stage-1-built against stage-0-built | 20.6 million cells, 2.28 GB against 5.5 million, 1.21 GB |
 | Semantics suite | 98 of 99 groups (whole-program IR parity 32 of 95 differing) |
 | Backend suite | 497 of 499 (one live-cell count case, twice) |
-| C# tests | 3,092 of 3,093 (one memory-plateau test, below) |
+| C# tests | 3,099 passed, 2 skipped, 0 failed; language-server tests 88 of 88 |
 
 - Typed lowering is the only lowering the shipped compiler reaches, with no switch and no fallback.
   The raw lowering survives as a test-only path in `CoreLowering.Raw` until step 9.
@@ -72,23 +72,17 @@ Measured at round 16: main with scope types closed from the table at entry.
 
 ## Known open defects
 
-Wrong output, found by the behaviour check under `ASHES_RC_POISON=1` in round 12.
+Wrong output. The six cases the behaviour check found under `ASHES_RC_POISON=1` are fixed as of round 20; what remains:
 
 | Defect | Stage | Fix |
 | --- | --- | --- |
-| A view of a let-bound call result escaping in a record, tuple or closure read freed memory | 0 and 1 | Fixed for `uncons`, `unconsText` and `subView`; `fromText` still fails on stage 1 (`byte_views_of_let_bound_call_results_in_every_position`) |
-| `arena_record_result_owned_field_moves_into_copy`, `arena_record_result_read_before_return_moves_field` print 45 for 55 | 1 | Not written |
-| `rc_escaping_view_backing_released` prints garbage | 1 | Not written |
-| `mixed_tuple_join_taken_apart_into_constructor` segfaults | 1 | Not written |
-| A deep copy in a generic helper lowered before its type settles hands the caller's string over uncopied | 0 | Not written (stage 1 is right since step 8 entry 5) |
 | Regular expressions used by several `Ashes.Task.Parallel` workers at once crash or answer wrongly: the PCRE2 payload's `malloc` is a bump allocator over one region whose cursor is a plain global every thread shares | runtime, both | Not written; reproduction: `Ashes.Text.Regex.compile` and `isMatch` in a loop inside `Ashes.Task.Parallel.map` over eight elements |
 
 Leaks, as known:
 
-- One C# memory-plateau test still fails (`loop_rebuilding_list_of_lists_onto_matched_inner_lists`: a constructor-spine rebuild over a tuple scrutinee leaks the list of lists in stage 0).
-- Test corpus: 25 programs leave more live cells under stage 1 than under stage 0, about 97,000
-  cells in total, nearly all in three constrained-loop tests that wait on the matched-tail rule;
-  97 programs leave fewer.
+- Test corpus: 27 programs leave more live cells under stage 1 than under stage 0, all small; the
+  constrained-loop family (97,000 cells) is fixed. About a hundred programs leave more than one
+  live cell under stage 0 itself.
 - The leak fixes so far cleared the test corpus but not the compiler's own footprint: stage 3's peak
   moved from 42.2 to 40.3 GiB. Step 5 starts from a breakdown of the 368.0 million cells by type
   and allocation site.
