@@ -1903,7 +1903,8 @@ result as an arena value. A callee may still have normalized such a result onto 
 reference-counted heap (`match lookup(n) with | Some(r) -> r.name | None -> None` joins a field it
 read with a fresh `None`), which nothing would then release, so the call asks for an arena result
 the same way and the callee copies its result into the arena before releasing its own
-(`GRC_NO_UNKNOWNCALLEEARENA` switches this off). A lambda applied where it is written (`names |>
+(`GRC_NO_UNKNOWNCALLEEARENA` switches this off). A tuple result of such a closure (a callback
+returning a string list and a count) asks the same way (`GRC_NO_UNKNOWNCALLEETUPLEARENA`). A lambda applied where it is written (`names |>
 (given (xs) -> keep(xs))`) is compiled under its own label just before its call, so its body
 verifies its reference-counted result the way a named callee's does, and the list consumed by the
 pipe is released with its heads rather than spine-only (`GRC_NO_APPLIEDLAMBDAVERIFIED`). A call

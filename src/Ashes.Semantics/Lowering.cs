@@ -15636,13 +15636,18 @@ public sealed partial class Lowering
     // call copy-out cannot express (a tuple, a record) is kept as an arena value just the same, and a
     // callee that built it on the reference-counted heap would hand over a list nothing releases. A
     // known callee whose body is still being lowered (a non-tail self call) keeps its list result as
-    // before, so a recursive producer is not deep-copied once per level.
+    // before, so a recursive producer is not deep-copied once per level. A tuple result of such a
+    // closure (a callback returning a string list and a count) is kept as an arena value too.
+    private static bool UnknownCalleeTupleArenaEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNCALLEETUPLEARENA") is null;
+
     private bool RequestsArenaResultFromUnknownCallee(Expr rootExpr, int argumentCount, TypeRef resultType, bool needsResultOwnership)
         => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNCALLEEARENA") is null
             && !needsResultOwnership
             && rootExpr is not Expr.Lambda
             && (Prune(resultType) is TypeRef.TNamedType
-                || (Prune(resultType) is TypeRef.TList && !TryResolveKnownFunctionLabel(rootExpr, out _)))
+                || (Prune(resultType) is TypeRef.TList && !TryResolveKnownFunctionLabel(rootExpr, out _))
+                || (UnknownCalleeTupleArenaEnabled && Prune(resultType) is TypeRef.TTuple && !TryResolveKnownFunctionLabel(rootExpr, out _)))
             && !CanArenaReset(Prune(resultType))
             && !ContainsUnresolvedLayoutType(resultType, [])
             && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.None
