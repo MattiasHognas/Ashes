@@ -12429,6 +12429,17 @@ public sealed partial class Lowering
         return TryLowerTraitDictionaryFunctionCall(rootExpression, arguments, GetSpan(call), request.ExpectedType);
     }
 
+    // A reuse specialization rebuilds its accumulator in place as arena cells: an accumulator a call
+    // hands over owned on the reference-counted heap would have its cells rewritten without its
+    // references being released, and the specialization's arena-placed result is never owned by the
+    // caller. Such a call takes the ordinary path, which releases the argument behind its result.
+    private bool HandsReuseSpecializationOwnedAccumulator(List<Expr> arguments)
+        => GeneralRcEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_OWNEDACCUMULATORREUSEDECLINE") is null
+            && arguments.Count > 0
+            && arguments[^1] is Expr.Call accumulatorCall
+            && IsOwnedResultCall(accumulatorCall);
+
     private (int, TypeRef)? LowerCallTryParallelAndReuseForms(Expr.Call call, Expr rootExpr, List<Expr> collectedArgs)
     {
         // Work-conserving parallel reduce: a saturated `Parallel.reduce` call at a concrete result
@@ -12470,6 +12481,7 @@ public sealed partial class Lowering
         }
 
         if (qualification.Accepted && !CannotAttemptHigherOrderReuse(collectedArgs, qualification.FunctionType)
+            && !HandsReuseSpecializationOwnedAccumulator(collectedArgs)
             && !SpecializationHandsResultOverCounted(qualification.TargetFunction, qualification.FunctionType!, collectedArgs.Count, call))
         {
             return LowerReuseSpecializedCall(
