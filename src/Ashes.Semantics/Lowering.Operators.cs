@@ -189,7 +189,20 @@ public sealed partial class Lowering
 
         return DefinitionOf(temp) is IrInst.LoadLocal load
             && (_generalRcOwnedSlots.Any(owned => owned.Slot == load.Slot)
-                || _ownershipScopes.Any(scope => scope.Values.Any(owned => owned.Slot == load.Slot && !owned.IsDropped)));
+                || CurrentFunctionOwnershipScopes().Any(scope => scope.Values.Any(owned => owned.Slot == load.Slot && !owned.IsDropped)));
+    }
+
+    // The ownership scopes opened by the function being lowered, innermost first; an enclosing
+    // function's scopes name slots of its own frame.
+    private IEnumerable<Dictionary<string, OwnershipInfo>> CurrentFunctionOwnershipScopes()
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_FUNCTIONOWNERSCOPES") is not null
+            || _functionOwnershipScopeBases.Count == 0)
+        {
+            return _ownershipScopes;
+        }
+
+        return _ownershipScopes.Take(Math.Max(0, _ownershipScopes.Count - _functionOwnershipScopeBases.Peek()));
     }
 
     // Resolve type variables: prefer the other side's concrete type, defaulting to Int

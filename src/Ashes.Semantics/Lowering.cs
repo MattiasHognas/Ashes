@@ -144,6 +144,10 @@ public sealed partial class Lowering
     // Each scope level tracks owned values introduced at that level.
     private readonly Stack<Dictionary<string, OwnershipInfo>> _ownershipScopes = new();
 
+    // The ownership-scope depth at which each function being lowered starts: a nested lambda's
+    // body sees the enclosing function's scopes on the stack, whose local slots name another frame.
+    private readonly Stack<int> _functionOwnershipScopeBases = new();
+
     // Ownership scopes are intentionally sparse, so looking up a name by walking every lexical
     // level is expensive in deeply nested programs. Keep the live entries for each source name in
     // outer-to-inner order while retaining the scope dictionaries as the cleanup authority.
@@ -10135,6 +10139,7 @@ public sealed partial class Lowering
         }
 
         _lambdaDepth++;
+        _functionOwnershipScopeBases.Push(_ownershipScopes.Count);
 
         // A lambda body is its own function and is NOT run through StateMachineTransform, so an `await`
         // inside it must lower to a blocking RunTask, not a coroutine-split AwaitTask. Only the body of
@@ -11614,6 +11619,7 @@ public sealed partial class Lowering
         }
 
         _lambdaDepth--;
+        _functionOwnershipScopeBases.Pop();
         _inCoroutineBody = frame.InCoroutineBody;
 
         _linearReuseNames = frame.LinearReuseNames;
