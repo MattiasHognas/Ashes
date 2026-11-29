@@ -1784,6 +1784,11 @@ its environment takes the owner over and an arena-owned capture beside it is cop
 by its dropper. An arena environment would borrow an owner whose release runs first
 (`GRC_NO_ESCAPINGCLOSUREOWNS`). The self-hosted compiler makes no RC closures yet, so it still borrows
 the owner in both escapes.
+A curry stage's arena closure that a function or `let` returns over an owned value it reads
+(`sumList(makeList(n))`, the stage's closure borrowing the list) is copied onto the
+reference-counted heap through its environment normalizer when it has one, so the copy holds a
+reference of its own, the owner is released behind it, and the caller owns the closure
+(`GRC_NO_STAGECLOSURERESULTOWNS`).
 Such a closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for
 (`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). An `if`
 choosing between closures that take the same owner over moves it on both branches, and the branch

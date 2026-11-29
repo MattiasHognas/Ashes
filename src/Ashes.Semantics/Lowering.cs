@@ -4117,6 +4117,7 @@ public sealed partial class Lowering
             if (frame.Kind == SequentialBindingKind.Ordinary && frame.Binding is Expr.Let settledLet)
             {
                 SettleLetScopedTakenOver(settledLet);
+                result = OwnStageClosureLetResult(settledLet.Name, result);
             }
 
             _currentSourceExpr = frame.Binding ?? enclosingSourceExpr;
@@ -14405,7 +14406,7 @@ public sealed partial class Lowering
                 consumedRuntimeArguments,
                 runtimeManagedResultFlagTemp,
                 _discardedResultCalls.Contains(call));
-            ReleaseIntermediateStageClosures(rootExpr, stageClosures, result.Value.Item2);
+            FinishCallStageClosures(rootExpr, stageClosures, collectedArgs.Count, result.Value);
             return result.Value;
         }
         finally
