@@ -62,11 +62,19 @@ public sealed partial class Lowering
             EmitHandOverIfSame(resultTemp, valueTemp, releasable, doneLabel, () => { });
         }
 
-        Emit(new IrInst.Jump(keepLabel));
+        List<GeneralRcOwnedSlot> closureCandidates = ClosureResultCopyCandidates(resultType, candidates);
+        string closureCopyLabel = NewLabel("whole_result_closure_copy");
+        Emit(new IrInst.Jump(closureCandidates.Count > 0 ? closureCopyLabel : keepLabel));
         Emit(new IrInst.Label(arenaLabel));
         foreach (WrappedResultConstructor wrapper in wrappers)
         {
             EmitWrappedResultHandOver(resultTemp, resultSlot, wrapper, candidates, releasable, keepLabel, doneLabel);
+        }
+
+        Emit(new IrInst.Label(closureCopyLabel));
+        if (closureCandidates.Count > 0)
+        {
+            EmitClosureResultCopyHandOver(resultTemp, resultSlot, releasable, closureCandidates, doneLabel);
         }
 
         Emit(new IrInst.Label(keepLabel));
@@ -77,6 +85,36 @@ public sealed partial class Lowering
         int handedTemp = NewTemp();
         Emit(new IrInst.LoadLocal(handedTemp, resultSlot));
         return handedTemp;
+    }
+
+    private static bool ClosureResultCopyEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_CLOSURERESULTCOPY") is null;
+
+    // The owned closures a function result that is none of them may still point into: the closures
+    // a function applied to its static evidence keeps, say, while returning another closure.
+    private List<GeneralRcOwnedSlot> ClosureResultCopyCandidates(TypeRef resultType, List<GeneralRcOwnedSlot> candidates)
+        => ClosureResultCopyEnabled && Prune(resultType) is TypeRef.TFun
+            ? [.. candidates.Where(candidate => candidate.Type is TypeRef.TFun)]
+            : [];
+
+    // A requested closure result that is none of the owned closures: copied onto the
+    // reference-counted heap, where it holds its own references to whatever it captured, so the
+    // owned closures are released behind it, and the copy is handed over in its place. Kept as it
+    // was, the owned closures were left to leak.
+    private void EmitClosureResultCopyHandOver(
+        int resultTemp,
+        int resultSlot,
+        List<GeneralRcOwnedSlot> releasable,
+        List<GeneralRcOwnedSlot> closureCandidates,
+        string doneLabel)
+    {
+        int copyTemp = NewTemp();
+        Emit(new IrInst.CopyOutClosure(copyTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        EmitResultHandOverMask(WholeResultHandedOverBit);
+        EmitGeneralRcOwnedSlotDrops(releasable);
+        EmitGeneralRcOwnedSlotDrops(closureCandidates);
+        Emit(new IrInst.Jump(doneLabel));
     }
 
     // When `heldTemp` is the value `candidateTemp`: the copy `moveInto` makes, the mask, the
