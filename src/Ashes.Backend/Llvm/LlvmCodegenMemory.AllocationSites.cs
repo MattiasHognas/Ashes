@@ -22,8 +22,15 @@ internal static partial class LlvmCodegen
     private const int AllocationSiteWordOffsetBytes = -8;
     private const int AllocationSiteSizeWordOffsetBytes = -16;
 
+    // ASHES_RC_SITES=callers attributes through every known call instead, to the immediate caller:
+    // each call records the calling function, so an allocation names the function it happened in and
+    // the function that called that one, which tells the callers of a shared library function apart.
+    private static bool AllocationSiteCallersEnabled
+        => string.Equals(Environment.GetEnvironmentVariable("ASHES_RC_SITES"), "callers", StringComparison.Ordinal);
+
     private static bool AllocationSitesEnabled
-        => string.Equals(Environment.GetEnvironmentVariable("ASHES_RC_SITES"), "1", StringComparison.Ordinal);
+        => string.Equals(Environment.GetEnvironmentVariable("ASHES_RC_SITES"), "1", StringComparison.Ordinal)
+            || AllocationSiteCallersEnabled;
 
     private static void AddAllocationSiteGlobal(LlvmTargetContext target, LlvmTypeHandle i64)
     {
@@ -140,7 +147,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle own = LlvmApi.BuildPtrToInt(builder, state.Function, state.I64, "rc_site_own_caller");
         LlvmValueHandle outermost = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, saved,
             LlvmApi.ConstInt(state.I64, 0, 0), "rc_site_outermost");
-        LlvmApi.BuildStore(builder, LlvmApi.BuildSelect(builder, outermost, own, saved, "rc_site_caller_word"), global);
+        LlvmApi.BuildStore(builder, AllocationSiteCallersEnabled ? own : LlvmApi.BuildSelect(builder, outermost, own, saved, "rc_site_caller_word"), global);
         T result = emitCall();
         LlvmApi.BuildStore(state.Target.Builder, saved, global);
         return result;
@@ -164,6 +171,11 @@ internal static partial class LlvmCodegen
 
 internal static partial class LlvmCodegen
 {
+    // A function's call to itself keeps the caller word its own caller recorded, so a recursive
+    // routine's allocations still name the function that called the routine.
+    private static bool CallsItself(LlvmCodegenState state, string label)
+        => state.LiftedFunctions.TryGetValue(label, out LlvmValueHandle callee) && callee.Ptr == state.Function.Ptr;
+
     // A known call, attributed to the calling function when it calls a normalizer with allocation
     // sites on; a fused tail call has no point after it to restore the caller word, so it is not.
     private static LlvmValueHandle EmitCallKnownWithSite(LlvmCodegenState state, IrInst.CallKnown callKnown, LlvmTailCallKind tailCallKind)
@@ -172,7 +184,10 @@ internal static partial class LlvmCodegen
             LoadRuntimeManagedArgumentFlag(state, callKnown.RuntimeManagedArgumentFlagTemp),
             tailCallKind: tailCallKind);
 
-        return tailCallKind is not (LlvmTailCallKind.Tail or LlvmTailCallKind.MustTail) && callKnown.FuncLabel.StartsWith("__rcnorm_", StringComparison.Ordinal)
+        return tailCallKind is not (LlvmTailCallKind.Tail or LlvmTailCallKind.MustTail)
+            && (AllocationSiteCallersEnabled
+                ? !CallsItself(state, callKnown.FuncLabel)
+                : callKnown.FuncLabel.StartsWith("__rcnorm_", StringComparison.Ordinal))
             ? EmitSiteAttributedCall(state, EmitCall)
             : EmitCall();
     }
