@@ -25,5 +25,15 @@ tally='key == "via" && $6 == "-" {next} {k = key == "shape" ? $1"_"$2 : key == "
   | awk -v key=site -v total=/dev/null "$tally" | sort -k1 -n -r > "$out/by-site.txt"
 sleep 1
 [ -f "$map.names" ] && awk 'NR==FNR {split($0, f, "\t"); n[f[1]]=f[3]; next} {print $0, ($3 in n ? n[$3] : "")}' "$map.names" "$out/by-site.txt" > "$out/by-site-named.txt"
+# With RCMARK_HOLDERS set, rcmark also credits every unreachable cell to the leak root holding it,
+# and by-holder.txt lists "<cells> <bytes> <cell function> <root function>" per pair (named from
+# <linkmap>.names when that file exists): the structure a site's leaked cells hang under.
+if [ -n "$RCMARK_HOLDERS" ] && [ -f "$RCMARK_HOLDERS" ]; then
+  gawk 'function find(a,   lo, hi, mid) {lo = 1; hi = n; while (lo <= hi) {mid = int((lo + hi) / 2); if (s[mid] <= a) {if (a < s[mid] + z[mid]) return f[mid]; lo = mid + 1} else hi = mid - 1} return "?"}
+    FILENAME == ARGV[1] {n++; s[n] = $1; z[n] = $2; f[n] = $3; next}
+    {print $1, $2, find(strtonum("0x"$3)), find(strtonum("0x"$4))}' <(gawk '{printf "%d %d %s\n", strtonum("0x"$1), strtonum("0x"$2), $3}' "$map" | sort -n -k1) "$RCMARK_HOLDERS" \
+    | sort -k1 -n -r > "$out/by-holder.txt"
+  [ -f "$map.names" ] && awk 'NR==FNR {split($0, f, "\t"); n[f[1]]=f[3]; next} {print $1, $2, ($3 in n ? n[$3] : $3), ($4 in n ? n[$4] : $4)}' "$map.names" "$out/by-holder.txt" > "$out/by-holder-named.txt"
+fi
 [ -f "$(dirname "$dump")/roots.log" ] && cat "$(dirname "$dump")/roots.log"
 cat "$out/walk.log" "$out/total.txt"; head -30 "$out/by-shape.txt"; echo; head -30 "$out/by-site.txt"

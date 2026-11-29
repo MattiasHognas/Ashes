@@ -161,6 +161,81 @@ static void flagInner(void) {
     }
 }
 
+// RCMARK_HOLDERS=<file>: every unreachable cell is credited to the leak root whose structure holds
+// it, the first one in address order that reaches it through other unreachable cells, and the file
+// gets one line per (cell site, root site) pair, "<cells> <bytes> <cell-site-hex> <root-site-hex>":
+// where a structure's cells were allocated beside where its missing release belongs.
+typedef struct { uint64_t cellSite, rootSite, cells, bytes; } Pair;
+static Pair *pairs; static uint64_t pairCapacity, pairCount;
+static uint8_t *owned;
+
+static void creditPair(uint64_t cellSite, uint64_t rootSite, uint64_t bytes) {
+    if (pairCount * 2 >= pairCapacity) {
+        uint64_t oldCapacity = pairCapacity; Pair *old = pairs;
+        pairCapacity = pairCapacity ? pairCapacity * 2 : 1 << 16;
+        pairs = calloc(pairCapacity, sizeof(Pair));
+        if (!pairs) { perror("rcmark: holders"); exit(1); }
+        pairCount = 0;
+        for (uint64_t k = 0; k < oldCapacity; k++) if (old[k].cells) {
+            uint64_t h = (old[k].cellSite * 0x9e3779b97f4a7c15ULL ^ old[k].rootSite) & (pairCapacity - 1);
+            while (pairs[h].cells) h = (h + 1) & (pairCapacity - 1);
+            pairs[h] = old[k]; pairCount++;
+        }
+        free(old);
+    }
+    uint64_t h = (cellSite * 0x9e3779b97f4a7c15ULL ^ rootSite) & (pairCapacity - 1);
+    while (pairs[h].cells && (pairs[h].cellSite != cellSite || pairs[h].rootSite != rootSite)) h = (h + 1) & (pairCapacity - 1);
+    if (!pairs[h].cells) { pairs[h].cellSite = cellSite; pairs[h].rootSite = rootSite; pairCount++; }
+    pairs[h].cells++; pairs[h].bytes += bytes;
+}
+
+static uint64_t siteOf(uint64_t i) { return *(const uint64_t *)(d + i * 16 - 24); }
+
+static void ownFrom(uint64_t rootIndex) {
+    uint64_t rootSite = siteOf(rootIndex);
+    depth = 0;
+    set(owned, rootIndex);
+    stack[depth++] = rootIndex;
+    while (depth > 0) {
+        uint64_t i = stack[--depth];
+        const uint64_t *header = (const uint64_t *)(d + i * 16 - 16);
+        uint64_t size = header[1];
+        if (i * 16 + size > len) size = len - i * 16;
+        creditPair(siteOf(i), rootSite, size + 16);
+        const uint64_t *payload = header + 2;
+        for (uint64_t k = 0; k < size / 8; k++) {
+            uint64_t t = payload[k] & 0xffffffffffffULL;
+            if (t < base + 32 || t >= base + len || (t & 15) != 0) continue;
+            uint64_t j = (t - base) / 16;
+            if (!bit(live, j)) { if (j + 1 < slots && bit(live, j + 1)) j++; else continue; }
+            if (bit(marked, j) || bit(owned, j)) continue;
+            set(owned, j);
+            if (depth == capacity) { capacity = capacity ? capacity * 2 : 1 << 20; stack = realloc(stack, capacity * 8); if (!stack) { perror("rcmark: stack"); exit(1); } }
+            stack[depth++] = j;
+        }
+    }
+}
+
+static void writeHolders(const char *path) {
+    owned = calloc(slots / 8 + 1, 1);
+    if (!owned) { perror("rcmark: holders"); exit(1); }
+    if (capacity == 0) { capacity = 1 << 20; stack = malloc(capacity * 8); if (!stack) { perror("rcmark: stack"); exit(1); } }
+    uint64_t o = 0, bytes;
+    while (o + 32 <= len) {
+        const uint64_t *w = (const uint64_t *)(d + o);
+        int kind = plausible(w, o, &bytes);
+        if (kind <= 0) { o += 16; continue; }
+        uint64_t i = (o + 32) / 16;
+        if (kind == 1 && !bit(marked, i) && !bit(inner, i) && !bit(owned, i)) ownFrom(i);
+        o += bytes;
+    }
+    FILE *f = fopen(path, "w");
+    if (!f) { perror("rcmark: holders file"); exit(1); }
+    for (uint64_t k = 0; k < pairCapacity; k++) if (pairs[k].cells)
+        fprintf(f, "%llu %llu %llx %llx\n", (unsigned long long)pairs[k].cells, (unsigned long long)pairs[k].bytes, (unsigned long long)pairs[k].cellSite, (unsigned long long)pairs[k].rootSite);
+    fclose(f);
+}
+
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: rcmark <dump> <roots-dir> [base-hex]\n"); return 2; }
     base = argc > 3 ? strtoull(argv[3], 0, 16) : 0x100000000000ULL;
@@ -186,6 +261,7 @@ int main(int argc, char **argv) {
     }
     scanRoots(argv[2]);
     flagInner();
+    if (getenv("RCMARK_HOLDERS")) writeHolders(getenv("RCMARK_HOLDERS"));
     uint64_t reached = 0, reachedBytes = 0, lostBytes = 0, leakRoots = 0;
     o = 0;
     while (o + 32 <= len) {
