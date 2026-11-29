@@ -334,7 +334,7 @@ internal static partial class LlvmCodegen
 
         LlvmValueHandle armUnit = EmitUnitValue(state);
         LlvmValueHandle armRight = LoadMemory(state, desc, ParallelDescRightClosure, "worker_right");
-        LlvmValueHandle armResult = EmitCallClosure(state, armRight, armUnit);
+        LlvmValueHandle armResult = EmitCallClosure(state, armRight, armUnit, ParallelRightThunkOwnershipWord(state));
         StoreMemory(state, desc, ParallelDescResult, armResult, "worker_result");
         // Publish the worker's heap-arena end so the parent can walk+free its chunks on cleanup
         // (it can't read it from the TLS block without the link-time tprel offset).
@@ -393,7 +393,7 @@ internal static partial class LlvmCodegen
 
         LlvmValueHandle unit = EmitUnitValue(state);
         LlvmValueHandle rightClosure = LoadMemory(state, desc, ParallelDescRightClosure, "worker_right");
-        LlvmValueHandle result = EmitCallClosure(state, rightClosure, unit);
+        LlvmValueHandle result = EmitCallClosure(state, rightClosure, unit, ParallelRightThunkOwnershipWord(state));
         StoreMemory(state, desc, ParallelDescResult, result, "worker_result");
         // Release the worker slot now that this worker's user work is complete (see the arm64 branch
         // above): the cap bounds running workers, so the slot may be reused before this result is joined.
@@ -518,11 +518,19 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, mergeBlock);
     }
 
+    // The right thunk's result is deep-copied into the parent's arena at the join and the thunk's own
+    // value is never released, so the call asks the thunk for an arena result (bit 1 of the
+    // ownership word), which a thunk whose result the arena copy reproduces makes before releasing
+    // its reference-counted original.
+    private static LlvmValueHandle ParallelRightThunkOwnershipWord(LlvmCodegenState state)
+        => LlvmApi.ConstInt(state.I64,
+            Environment.GetEnvironmentVariable("GRC_NO_PARALLELRIGHTARENARESULT") is null ? 2UL : 0UL, 0);
+
     /// <summary>Runs the right thunk inline and records its result + done flag in the descriptor.</summary>
     private static void EmitParallelForkInline(LlvmCodegenState state, LlvmValueHandle desc, LlvmValueHandle rightClosure)
     {
         LlvmValueHandle unit = EmitUnitValue(state);
-        LlvmValueHandle result = EmitCallClosure(state, rightClosure, unit);
+        LlvmValueHandle result = EmitCallClosure(state, rightClosure, unit, ParallelRightThunkOwnershipWord(state));
         StoreMemory(state, desc, ParallelDescResult, result, "par_inline_result");
         StoreMemory(state, desc, ParallelDescDone, LlvmApi.ConstInt(state.I64, 1, 0), "par_inline_done");
         StoreMemory(state, desc, ParallelDescMode, LlvmApi.ConstInt(state.I64, 0, 0), "par_inline_mode");
@@ -637,6 +645,7 @@ internal static partial class LlvmCodegen
             ? LoadMemory(state, desc, ParallelDescWorkerRcArenaEnd, "par_cleanup_rc_arena_end")
             : LoadMemory(state, workerTcb, (int)TcbRcArenaEndOffset, "par_cleanup_rc_arena_end");
         EmitFreeWorkerArenaChunks(state, arenaEnd);
+        EmitLeakCheckForgetWorkerChunks(state, rcArenaEnd, "par_cleanup");
         EmitFreeWorkerArenaChunks(state, rcArenaEnd);
         EmitFreeWorkerControlRegion(state, workerTcb, "par_cleanup_tcb");
         LlvmApi.BuildBr(builder, doneBlock);
@@ -1798,6 +1807,7 @@ internal static partial class LlvmCodegen
             ? LoadMemory(state, recordAddr, ParallelDescWorkerRcArenaEnd, "parq_cleanup_rc_arena_end")
             : LoadMemory(state, workerTcb, (int)TcbRcArenaEndOffset, "parq_cleanup_rc_arena_end");
         EmitFreeWorkerArenaChunks(state, arenaEnd);
+        EmitLeakCheckForgetWorkerChunks(state, rcArenaEnd, "parq_cleanup");
         EmitFreeWorkerArenaChunks(state, rcArenaEnd);
         EmitFreeWorkerControlRegion(state, workerTcb, "parq_cleanup_tcb");
     }

@@ -571,10 +571,17 @@ public sealed partial class Lowering
     // included: the back edge copies the successor's children and releases the dying successor's
     // references to them, and then releases the old parameter's own children through its
     // structural walk, so a borrowed child would be freed twice.
+    // A parameter read the aggregate's field normalization already copied onto the reference-counted
+    // heap is a value just produced, owned by the aggregate that stores it: a retain on top of the copy
+    // left the copy one reference no one releases (a loop returning `(acc, rest)` leaked its token).
+    private static bool NormalizedParameterCopyKeptRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDPARAMETERCOPYKEPT") is null;
+
     private int DuplicateRuntimeManagedTcoParameterForAggregate(Expr element, int elementTemp, TypeRef elementType)
     {
         if (TryResolveTcoParameterRead(element, elementType, out bool isFieldRead) is not { } local
-            || !isFieldRead && _loweringTcoBackEdgeArguments && local.Slot == _loweringTcoBackEdgeArgumentSlot)
+            || !isFieldRead && _loweringTcoBackEdgeArguments && local.Slot == _loweringTcoBackEdgeArgumentSlot
+            || NormalizedParameterCopyKeptRuleEnabled && IsNewlyProducedRcTemp(elementTemp))
         {
             return elementTemp;
         }

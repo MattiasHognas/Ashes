@@ -505,6 +505,22 @@ public sealed partial class Lowering
         }
     }
 
+    private static bool ParallelThunkArenaResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELTHUNKARENARESULT") is null;
+
+    // The pair `both` builds is an arena tuple that releases nothing: a thunk handing it a
+    // reference-counted result (a list `map` rebuilt on the reference-counted heap) left that result
+    // with no owner once the tuple was read. The call asks for an arena result instead, which the
+    // thunk deep-copies before releasing its own, as a call that cannot own its result does.
+    private int ParallelThunkResultRequest(TypeRef resultType)
+        => ParallelThunkArenaResultEnabled
+            && GeneralRcEnabled
+            && !CanArenaReset(Prune(resultType))
+            && !ContainsUnresolvedLayoutType(resultType, [])
+            && CanNormalizeRuntimeManagedResultIntoArena(resultType)
+            ? EmitArenaResultRequestWord(-1)
+            : -1;
+
     private (int, TypeRef) LowerParallelBoth(Expr leftThunk, Expr rightThunk)
     {
         var savedTailPos = _tcoCtx?.InTailPosition ?? false;
@@ -529,7 +545,7 @@ public sealed partial class Lowering
         {
             int descTemp = NewTemp();
             Emit(new IrInst.ParallelFork(descTemp, rightTemp));
-            Emit(new IrInst.CallClosure(aTemp, leftTemp, leftUnit));
+            Emit(new IrInst.CallClosure(aTemp, leftTemp, leftUnit, ParallelThunkResultRequest(aType)));
             int bRawTemp = NewTemp();
             Emit(new IrInst.ParallelJoin(bRawTemp, descTemp));
             bTemp = EmitDeepCopy(bRawTemp, bType);
@@ -537,10 +553,10 @@ public sealed partial class Lowering
         }
         else
         {
-            Emit(new IrInst.CallClosure(aTemp, leftTemp, leftUnit));
+            Emit(new IrInst.CallClosure(aTemp, leftTemp, leftUnit, ParallelThunkResultRequest(aType)));
             var (rightUnit, _) = LowerUnitValue();
             bTemp = NewTemp();
-            Emit(new IrInst.CallClosure(bTemp, rightTemp, rightUnit));
+            Emit(new IrInst.CallClosure(bTemp, rightTemp, rightUnit, ParallelThunkResultRequest(bType)));
         }
 
         int tupleTemp = NewTemp();
@@ -2236,10 +2252,41 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
 
+        valueTemp = CopyCompletedTaskResultIntoArena(valueTemp, valueType);
         int okResultTemp = LowerSingleFieldConstructorValue(okConstructor, valueTemp);
         int taskTemp = NewTemp();
         Emit(new IrInst.CreateCompletedTask(taskTemp, okResultTemp));
         return (taskTemp, new TypeRef.TNamedType(taskSymbol, [new TypeRef.TStr(), Prune(valueType)]));
+    }
+
+    private static bool CompletedTaskResultCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKRESULTCOPY") is null;
+
+    // An await-free task stores its body's value as it is, and nothing releases what that value
+    // holds once the task is read: a reference-counted string the enclosing let still owns is
+    // released under the task (`let text = build(n) in async(text)` read freed bytes), and one the
+    // body's join retained for itself is never released. The value is copied into the arena, as a
+    // suspending task's body keeps its values region-backed, and a reference the body produced for
+    // the value is released behind the copy.
+    private int CopyCompletedTaskResultIntoArena(int valueTemp, TypeRef valueType)
+    {
+        TypeRef resultType = Prune(valueType);
+        if (!CompletedTaskResultCopyEnabled
+            || !GeneralRcEnabled
+            || CanArenaReset(resultType)
+            || !TypeCarriesTextBytes(resultType, [])
+            || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
+        {
+            return valueTemp;
+        }
+
+        int copyTemp = EmitDeepCopy(valueTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
+        if (OwnsReferenceCountedScopeResult(valueTemp))
+        {
+            EmitRuntimeManagedResultDrop(valueTemp, resultType);
+        }
+
+        return copyTemp;
     }
 
     /// <summary>

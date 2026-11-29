@@ -2270,11 +2270,35 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadConstInt(envPtr, 0));
             int closureTemp = NewTemp();
             Emit(new IrInst.MakeClosure(closureTemp, label, envPtr, 0));
-            return ApplyLoweredArgs(closureTemp, argTemps, resultType);
+            return ApplyParallelSpecializationArgs(closureTemp, argTemps, resultType);
         }
 
         var (combinatorTemp, _) = LowerVar(new Expr.Var(name));
         return ApplyLoweredArgs(combinatorTemp, argTemps, resultType);
+    }
+
+    private static bool ParallelSpecializationArenaResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELSPECARENARESULT") is null;
+
+    // The specialization's call is applied raw, so nothing takes its result over: a result its body
+    // built on the reference-counted heap (the list `map` rebuilds) was never released by the caller.
+    // The final call asks for an arena result instead, which the body deep-copies before releasing its
+    // own, as a call that cannot own its result does.
+    private (int, TypeRef) ApplyParallelSpecializationArgs(int closureTemp, int[] argTemps, TypeRef resultType)
+    {
+        if (!ParallelSpecializationArenaResultEnabled
+            || !GeneralRcEnabled
+            || argTemps.Length == 0
+            || CanArenaReset(Prune(resultType))
+            || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
+        {
+            return ApplyLoweredArgs(closureTemp, argTemps, resultType);
+        }
+
+        (int stageTemp, _) = ApplyLoweredArgs(closureTemp, argTemps[..^1], resultType);
+        int resultTemp = NewTemp();
+        Emit(new IrInst.CallClosure(resultTemp, stageTemp, argTemps[^1], EmitArenaResultRequestWord(-1)));
+        return (resultTemp, resultType);
     }
 
     private (int[] Temps, List<TypeRef> Types) LowerTypedSpecializationArguments(
@@ -2372,7 +2396,7 @@ public sealed partial class Lowering
         var savedTailPos = _tcoCtx?.InTailPosition ?? false;
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
-        (int[] argTemps, _) = LowerTypedSpecializationArguments(args, curType);
+        (int[] argTemps, List<TypeRef> argTypes) = LowerTypedSpecializationArguments(args, curType);
 
         var resultType = Prune(acc);
 
@@ -2387,8 +2411,23 @@ public sealed partial class Lowering
         }
 
         int resultTemp = LowerParallelReduceQueuedEmit(argTemps, resultType);
+        ReleaseQueuedReduceList(argTemps[3], argTypes[3]);
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
         return (resultTemp, resultType);
+    }
+
+    private static bool QueuedReduceListReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_QUEUEDREDUCELISTRELEASE") is null;
+
+    // The queue reads the list it was handed and keeps nothing of it once the merge root is copied
+    // out, so a list the call's argument just produced (`100 |> range(0) |> reduce(...)`) is released
+    // after the queue's cleanup instead of left with no owner.
+    private void ReleaseQueuedReduceList(int listTemp, TypeRef listType)
+    {
+        if (QueuedReduceListReleaseEnabled && IsNewlyProducedRcTemp(listTemp))
+        {
+            EmitRuntimeManagedResultDrop(listTemp, Prune(listType));
+        }
     }
 
     // Emits the runtime chunk queue for an already-lowered, worker-liftable reduce: start the queue,
