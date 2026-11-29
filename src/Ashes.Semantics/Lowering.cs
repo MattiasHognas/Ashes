@@ -13627,7 +13627,9 @@ public sealed partial class Lowering
     private (int Temp, TypeRef Type) LowerTcoArgumentForSlot(TcoContext tco, int index, Expr argument, LoweredValueRequest request)
     {
         (TcoContext Loop, int Slot)? savedDestination = _tcoArgumentDestination;
+        HashSet<Expr> savedCallLiterals = _tcoArgumentCallLiterals;
         _tcoArgumentDestination = index < tco.ParamSlots.Count ? (tco, tco.ParamSlots[index]) : null;
+        _tcoArgumentCallLiterals = TcoArgumentCallLiterals(argument);
         Expr? outerSuccessorJoin = _arenaSuccessorJoin;
         _arenaSuccessorJoin = index < tco.ParamSlots.Count && !tco.IsRuntimeManagedSlot(tco.ParamSlots[index]) ? SuccessorJoinOf(argument) : null;
         try
@@ -13640,7 +13642,59 @@ public sealed partial class Lowering
         finally
         {
             _tcoArgumentDestination = savedDestination;
+            _tcoArgumentCallLiterals = savedCallLiterals;
             _arenaSuccessorJoin = outerSuccessorJoin;
+        }
+    }
+
+    // The list literals of a tail self-call argument that are a function call's argument (`keep([f(x)])`,
+    // `[f(x)] |> wrap(acc)`) rather than cells of the parameter's new value: the call's result holds
+    // references of its own to whatever of the literal it keeps, as a call's outside a loop does, so
+    // the literal's fresh head goes to an owned slot like one there. A literal the argument builds
+    // into the parameter's value itself (directly, or as a constructor's field) is the parameter's.
+    private HashSet<Expr> _tcoArgumentCallLiterals = new(ReferenceEqualityComparer.Instance);
+
+    private HashSet<Expr> TcoArgumentCallLiterals(Expr argument)
+    {
+        HashSet<Expr> literals = new(ReferenceEqualityComparer.Instance);
+        if (Environment.GetEnvironmentVariable("GRC_NO_TCOCALLARGUMENTLITERAL") is null)
+        {
+            CollectTcoArgumentCallLiterals(argument, insideCall: false, literals);
+        }
+
+        return literals;
+    }
+
+    private void CollectTcoArgumentCallLiterals(Expr expression, bool insideCall, HashSet<Expr> literals)
+    {
+        switch (expression)
+        {
+            case Expr.Lambda:
+                return;
+            case Expr.Call call:
+                List<Expr> arguments = [];
+                Expr root = CollectCallArgs(call, arguments);
+                bool constructor = root switch
+                {
+                    Expr.Var rootVar => _constructorSymbols.ContainsKey(rootVar.Name) || char.IsUpper(rootVar.Name[0]),
+                    Expr.QualifiedVar qualified => char.IsUpper(qualified.Name[0]),
+                    _ => false,
+                };
+                CollectTcoArgumentCallLiterals(root, insideCall, literals);
+                foreach (Expr callArgument in arguments)
+                {
+                    CollectTcoArgumentCallLiterals(callArgument, insideCall || !constructor, literals);
+                }
+
+                return;
+            case Expr.ListLit when insideCall:
+                literals.Add(expression);
+                break;
+        }
+
+        foreach (Expr child in EnumerateChildren(expression))
+        {
+            CollectTcoArgumentCallLiterals(child, insideCall, literals);
         }
     }
 
@@ -18509,7 +18563,7 @@ public sealed partial class Lowering
                 ownTail: !tailIsReferenceCounted);
             tailIsReferenceCounted = IsFreshReferenceCountedCell(tailTemp);
             tailIsFreshCell = tailIsReferenceCounted;
-            if (!tailIsReferenceCounted && headTemp == head.Temp && _tcoArgumentDestination is null)
+            if (!tailIsReferenceCounted && headTemp == head.Temp && (_tcoArgumentDestination is null || _tcoArgumentCallLiterals.Contains(list)))
             {
                 KeepArenaListLiteralFreshHeadOwned(head);
             }
