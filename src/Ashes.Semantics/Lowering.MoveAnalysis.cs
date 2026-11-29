@@ -2916,7 +2916,7 @@ public sealed partial class Lowering
             state.AnyChoiceEdge[i] |= choiceEdge;
             state.HandedOnOrGrownEdges[i] = (state.HandedOnOrGrownEdges[i] ?? true)
                 && IsHandedOnOrGrownEdge(local, structural, parameterScope);
-            RecordWalkOrRefillEdge(state, i, local, structural, parameterScope);
+            RecordWalkOrRefillEdge(state, i, local, structural, parameterScope, IsCallResultPartRebuild(structural, passesParameterItself, state));
             RecordConsedTailEdge(state, i, local, structural, tailOwners, parameterScope);
             RecordInnerTailEdge(state, i, local, structural, passesParameterItself);
         }
@@ -3138,16 +3138,18 @@ public sealed partial class Lowering
         };
 
     // A walked-or-refilled list's edge passes the parameter's consumed tail, the parameter itself,
-    // a call's result, or an empty list. A list only ever handed on, emptied or refilled holds
-    // nothing older than its refills, so a walk among its edges is not required of it. A list walked
-    // as a stack, popped by its consumed tail and pushed by cells consed onto the parameter (or
-    // started afresh with elements reading no loop parameter), is walked and refilled by its pushes.
+    // a call's result or a part matched out of one, or an empty list. A list only ever handed on,
+    // emptied or refilled holds nothing older than its refills, so a walk among its edges is not
+    // required of it. A list walked as a stack, popped by its consumed tail and pushed by cells consed
+    // onto the parameter (or started afresh with elements reading no loop parameter), is walked and
+    // refilled by its pushes.
     private static void RecordWalkOrRefillEdge(
         TcoParamFactsState state,
         int ordinal,
         TcoSelfCallArgumentShape local,
         Expr structural,
-        IReadOnlyDictionary<string, int> parameterScope)
+        IReadOnlyDictionary<string, int> parameterScope,
+        bool callResultPart)
     {
         bool push = WalkedStacksEnabled
             && (local == TcoSelfCallArgumentShape.GrownCons
@@ -3158,7 +3160,7 @@ public sealed partial class Lowering
         bool walk = local == TcoSelfCallArgumentShape.ConsumedTail;
         bool refill = local != TcoSelfCallArgumentShape.ConsumedTail
             && local != TcoSelfCallArgumentShape.UnchangedPassthrough
-            && structural is Expr.Call;
+            && (structural is Expr.Call || (callResultPart && WalkRefillCallPartEnabled));
         bool emptied = RefillOnlyListsEnabled && structural is Expr.ListLit { Elements.Count: 0 };
         state.WalkOrRefillEdges[ordinal] = (state.WalkOrRefillEdges[ordinal] ?? true)
             && (walk || refill || emptied || push || local == TcoSelfCallArgumentShape.UnchangedPassthrough);
@@ -3166,6 +3168,8 @@ public sealed partial class Lowering
         state.AnyRefillEdge[ordinal] |= refill;
         state.AnyPushEdge[ordinal] |= push && local == TcoSelfCallArgumentShape.GrownCons;
     }
+
+    private static bool WalkRefillCallPartEnabled => Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLCALLPART") is null;
 
     private static bool WalkedStacksEnabled => Environment.GetEnvironmentVariable("GRC_NO_WALKEDSTACK") is null;
 
