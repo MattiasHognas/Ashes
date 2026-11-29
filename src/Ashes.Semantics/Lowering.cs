@@ -18162,6 +18162,12 @@ public sealed partial class Lowering
         return CreateLoweredValue(normalizedTemp, lowered.Type);
     }
 
+    // A reference-counted bytes value (a call's owned result, an owned binding) holds its own bytes,
+    // whatever its callee's summary says its result may view: the callee materialized any view into
+    // the block before releasing what it viewed. Copying it again left the original with no owner.
+    private static bool OwnedRuntimeBytesKeptRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDRUNTIMEBYTESKEPT") is null;
+
     private LoweredValue NormalizeRuntimeManagedBytesValue(LoweredValue lowered)
     {
         if (Prune(lowered.Type) is not TypeRef.TBytes
@@ -18169,8 +18175,9 @@ public sealed partial class Lowering
                 BuiltinRegistry.BytesOwnershipProvenance.Unknown
                 or BuiltinRegistry.BytesOwnershipProvenance.ProgramLifetimeView
             || lowered.Ownership.Representation == LoweredTempRepresentation.RuntimeRc
-                && lowered.Ownership.BytesProvenance
-                    == BuiltinRegistry.BytesOwnershipProvenance.FreshOwnedBuffer)
+                && (lowered.Ownership.BytesProvenance
+                    == BuiltinRegistry.BytesOwnershipProvenance.FreshOwnedBuffer
+                    || OwnedRuntimeBytesKeptRuleEnabled))
         {
             return lowered;
         }
