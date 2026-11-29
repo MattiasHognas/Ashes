@@ -307,6 +307,7 @@ internal static partial class LlvmCodegen
         IReadOnlyDictionary<string, string> externalLibraries = GetExternalLibraries(program);
         byte[] objectBytes = CompileLinuxObjectWithWorkerThreads(program, externalLibraries,
             libcThreads => CompileLinuxX64Object(program, options, libcThreads));
+        WriteLinkMapFiles(program, objectBytes);
         return CompilePhaseTiming.Measure("backend.link", () =>
             LlvmImageLinker.LinkLinuxExecutable(objectBytes, "entry", null, externalLibraries));
     }
@@ -810,6 +811,7 @@ internal static partial class LlvmCodegen
         // Process-wide on every flavor: the region is one reservation all threads allocate from.
         AddReferenceCountedRegionGlobals(target, i64);
         AddLeakCheckGlobal(target, i64);
+        AddAllocationSiteGlobal(target, i64);
         return EmitProgramModulePerThreadArenaGlobals(target, program, flavor, i64, arm64UsesTlsArena);
     }
 
@@ -2512,9 +2514,7 @@ internal static partial class LlvmCodegen
                     makeClosureStack.EnvSizeBytes, makeClosureStack.ReturnsRuntimeManaged, makeClosureStack.AcceptsRuntimeManagedArgument, makeClosureStack.ReturnsGeneralRcOwned)),
             IrInst.CallClosure callClosure => StoreTemp(state, callClosure.Target, EmitCallClosure(state, LoadTemp(state, callClosure.ClosureTemp), LoadTemp(state, callClosure.ArgTemp),
                 LoadRuntimeManagedArgumentFlag(state, callClosure.RuntimeManagedArgumentFlagTemp))),
-            IrInst.CallKnown callKnown => StoreTemp(state, callKnown.Target, EmitCallKnown(state, callKnown.FuncLabel, LoadTemp(state, callKnown.EnvTemp), LoadTemp(state, callKnown.ArgTemp),
-                LoadRuntimeManagedArgumentFlag(state, callKnown.RuntimeManagedArgumentFlagTemp),
-                tailCallKind: DetermineTailCallKind(state, callKnown, index, instructions))),
+            IrInst.CallKnown callKnown => StoreTemp(state, callKnown.Target, EmitCallKnownWithSite(state, callKnown, DetermineTailCallKind(state, callKnown, index, instructions))),
             IrInst.LoadArgumentOwnership loadOwnership => StoreTemp(
                 state,
                 loadOwnership.Target,
