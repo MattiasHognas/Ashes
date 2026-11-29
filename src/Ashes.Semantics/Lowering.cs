@@ -15777,7 +15777,8 @@ public sealed partial class Lowering
                     && !CompiledResultRuntimeManaged(rootExpr, argumentCount))
                 || IsSpecializedListResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
                 || CapturedSelfListResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
-                || LoopSelfCallAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType),
+                || LoopSelfCallAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
+                || UnknownCalleeDeepCopiedAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType),
             _ => false,
         };
 
@@ -17301,7 +17302,7 @@ public sealed partial class Lowering
         resultDeepCopied = false;
         if (runtimeManagedResultFlagTemp >= 0
             && Prune(callResultType) is TypeRef.TNamedType
-            && CanNormalizeIntoOwnedRuntimeValue(callResultType))
+            && (CanNormalizeIntoOwnedRuntimeValue(callResultType) || IsDeepCopiedOnlyCallResultAdt(callResultType)))
         {
             resultNormalized = true;
             return LowerCallConditionalNormalizeResult(

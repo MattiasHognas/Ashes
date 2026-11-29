@@ -50,6 +50,54 @@ public sealed partial class Lowering
             && CanNormalizeIntoOwnedRuntimeValue(named)
             && !CompiledResultRuntimeManaged(rootExpr, argumentCount);
 
+    /// <summary>
+    /// A call through a closure no label resolves (a function parameter, or the closure a function
+    /// returns from one of several branches) whose result is an ADT only the runtime-managed deep
+    /// copy expresses (a recursive tree): the call cannot ask the callee for an arena result, since
+    /// no arena copy exists for the type, so it reads the closure's returns bit instead. A
+    /// reference-counted result is taken over, an arena one is copied, and the caller owns it on
+    /// both paths. Unread, a callee building the value on the reference-counted heap handed over a
+    /// reference nothing released.
+    /// </summary>
+    private bool UnknownCalleeDeepCopiedAdtResultOwnedAtRunTime(Expr rootExpr, int argumentCount, TypeRef resultType)
+        => GeneralRcEnabled
+            && rootExpr is not Expr.Lambda
+            && !(_tcoCtx is { } tco && IsTcoSelfCallRoot(rootExpr, tco))
+            && !FinalStageLabelResolves(rootExpr, argumentCount)
+            && IsDeepCopiedOnlyCallResultAdt(resultType);
+
+    // Whether the function the last argument of the call reaches is known: the root's label, followed
+    // through the closures each earlier stage returns.
+    private bool FinalStageLabelResolves(Expr rootExpr, int argumentCount)
+    {
+        if (!TryResolveKnownFunctionLabel(rootExpr, out string label))
+        {
+            return false;
+        }
+
+        for (int stage = 1; stage < argumentCount; stage++)
+        {
+            if (!_functionReturnedClosureLabels.TryGetValue(label, out string? nextLabel))
+            {
+                return false;
+            }
+
+            label = nextLabel;
+        }
+
+        return true;
+    }
+
+    private bool IsDeepCopiedOnlyCallResultAdt(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNCALLEEDEEPADTRESULT") is null
+            && Prune(resultType) is TypeRef.TNamedType named
+            && !CanArenaReset(named)
+            && !ContainsUnresolvedLayoutType(named, [])
+            && !IsGeneralRcValueType(named)
+            && !CanNormalizeIntoOwnedRuntimeValue(named)
+            && !CanNormalizeRuntimeManagedResultIntoArena(named)
+            && (CanRuntimeManageTcoAdt(named) || NeedsRuntimeManagedAdtNormalizer(named));
+
     private bool CapturedSelfListResultOwnedAtRunTime(Expr rootExpr, int argumentCount, TypeRef resultType)
     {
         if (!GeneralRcEnabled
