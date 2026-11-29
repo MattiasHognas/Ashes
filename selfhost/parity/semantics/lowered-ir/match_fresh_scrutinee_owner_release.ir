@@ -240,7 +240,7 @@ function _start_main  [ProgramEntry]
     Jump                  Target=rcdrop_list_end_29   (match_fresh_scrutinee_owner_release.ash:10:1)
   rcdrop_list_end_29:
     RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=24
-    CopyOutArena          DestTemp=49 SrcTemp=41 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=49 Tag=0 FieldCount=0 RuntimeManaged=true   (match_fresh_scrutinee_owner_release.ash:10:1)
     ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=24
     StoreLocal            Slot=19 Source=49   (match_fresh_scrutinee_owner_release.ash:10:1)
     Jump                  Target=match_end_23   (match_fresh_scrutinee_owner_release.ash:10:1)
@@ -283,7 +283,7 @@ function _start_main  [ProgramEntry]
     Jump                  Target=rcdrop_list_end_33   (match_fresh_scrutinee_owner_release.ash:10:1)
   rcdrop_list_end_33:
     RestoreArenaState     CursorLocalSlot=26 EndLocalSlot=27 PreRestoreEndSlot=31
-    CopyOutArena          DestTemp=65 SrcTemp=56 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=65 Tag=0 FieldCount=0 RuntimeManaged=true   (match_fresh_scrutinee_owner_release.ash:10:1)
     ReclaimArenaChunks    SavedEndSlot=27 PreRestoreEndSlot=31
     StoreLocal            Slot=19 Source=65   (match_fresh_scrutinee_owner_release.ash:10:1)
     Jump                  Target=match_end_23   (match_fresh_scrutinee_owner_release.ash:10:1)

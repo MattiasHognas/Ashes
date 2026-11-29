@@ -102,7 +102,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=40 Slot=14   (match_arm_copy_out.ash:14:1)
     StoreLocal            Slot=20 Source=40   (match_arm_copy_out.ash:9:1)
     RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=21
-    CopyOutArena          DestTemp=42 SrcTemp=40 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=42 Tag=0 FieldCount=0 RuntimeManaged=true   (match_arm_copy_out.ash:9:1)
     ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=21
     Return                Source=42
 

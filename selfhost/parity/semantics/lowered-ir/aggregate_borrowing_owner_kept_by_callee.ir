@@ -1991,7 +1991,7 @@ function _start_main  [ProgramEntry]
     AllocAdt              Target=33 Tag=0 FieldCount=0   (aggregate_borrowing_owner_kept_by_callee.ash:47:1)
     StoreLocal            Slot=25 Source=33   (aggregate_borrowing_owner_kept_by_callee.ash:45:1)
     RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=26
-    CopyOutArena          DestTemp=35 SrcTemp=33 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=35 Tag=0 FieldCount=0 RuntimeManaged=true   (aggregate_borrowing_owner_kept_by_callee.ash:45:1)
     ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=26
     StoreLocal            Slot=27 Source=35   (aggregate_borrowing_owner_kept_by_callee.ash:32:1)
     LoadLocal             Target=36 Slot=13   (aggregate_borrowing_owner_kept_by_callee.ash:32:1)
