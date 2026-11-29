@@ -371,11 +371,13 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, tableIsNull, allocateBlock, readyBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, allocateBlock);
-        LlvmValueHandle allocatedTable = EmitAllocDynamic(
-            state,
-            LlvmApi.ConstInt(state.I64, (ulong)AllocationSiteAlignedSize((int)RuntimeRcFreeListTableSizeBytes), 0),
-            state.RcArenaCursorSlot,
-            state.RcArenaEndSlot);
+        LlvmValueHandle allocatedTable = LeakCheckWalksWorkerChunks
+            ? EmitLeakCheckFreeListTable(state, name)
+            : EmitAllocDynamic(
+                state,
+                LlvmApi.ConstInt(state.I64, (ulong)AllocationSiteAlignedSize((int)RuntimeRcFreeListTableSizeBytes), 0),
+                state.RcArenaCursorSlot,
+                state.RcArenaEndSlot);
         LlvmApi.BuildStore(builder, allocatedTable, state.RcFreeListSlot);
         LlvmApi.BuildStore(builder, allocatedTable, tableSlot);
         LlvmApi.BuildBr(builder, readyBlock);

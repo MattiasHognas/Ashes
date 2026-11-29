@@ -637,6 +637,7 @@ internal static partial class LlvmCodegen
             ? LoadMemory(state, desc, ParallelDescWorkerRcArenaEnd, "par_cleanup_rc_arena_end")
             : LoadMemory(state, workerTcb, (int)TcbRcArenaEndOffset, "par_cleanup_rc_arena_end");
         EmitFreeWorkerArenaChunks(state, arenaEnd);
+        EmitLeakCheckForgetWorkerChunks(state, rcArenaEnd, "par_cleanup");
         EmitFreeWorkerArenaChunks(state, rcArenaEnd);
         EmitFreeWorkerControlRegion(state, workerTcb, "par_cleanup_tcb");
         LlvmApi.BuildBr(builder, doneBlock);
@@ -1798,6 +1799,7 @@ internal static partial class LlvmCodegen
             ? LoadMemory(state, recordAddr, ParallelDescWorkerRcArenaEnd, "parq_cleanup_rc_arena_end")
             : LoadMemory(state, workerTcb, (int)TcbRcArenaEndOffset, "parq_cleanup_rc_arena_end");
         EmitFreeWorkerArenaChunks(state, arenaEnd);
+        EmitLeakCheckForgetWorkerChunks(state, rcArenaEnd, "parq_cleanup");
         EmitFreeWorkerArenaChunks(state, rcArenaEnd);
         EmitFreeWorkerControlRegion(state, workerTcb, "parq_cleanup_tcb");
     }
