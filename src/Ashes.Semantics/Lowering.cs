@@ -6958,9 +6958,14 @@ public sealed partial class Lowering
         LoweredValueRequest request)
     {
         using var diagnosticSpan = PushDiagnosticSpan(letResult);
-        if (!TryGetStandardResultParts(out var resultSymbol, out var okConstructor, out _))
+        if (!TryGetStandardResultParts(out var resultSymbol, out var okConstructor, out ConstructorSymbol errorConstructor))
         {
             return ReturnNeverWithDummyTemp();
+        }
+
+        if (OwnedResultLetResultMatch(letResult, okConstructor, errorConstructor) is { } match)
+        {
+            return LowerExpr(match, request).AsPair();
         }
 
         var savedTailPos = _tcoCtx?.InTailPosition ?? false;
@@ -7006,6 +7011,39 @@ public sealed partial class Lowering
         var resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         return (resultTemp, Prune(resultType));
+    }
+
+    private int _letResultErrorBinderCount;
+
+    // `let? name = value in body` over a call returning its Result owned on the reference-counted
+    // heap, as the match `match value with | Ok(name) -> body | Error(e) -> Error(e)`: the match
+    // releases the owned scrutinee behind its arms, where the plain tag test left the call's result,
+    // and the payload it holds, with no owner.
+    private Expr.Match? OwnedResultLetResultMatch(Expr.LetResult letResult, ConstructorSymbol okConstructor, ConstructorSymbol errorConstructor)
+    {
+        if (!GeneralRcEnabled
+            || Environment.GetEnvironmentVariable("GRC_NO_OWNEDLETRESULTMATCH") is not null
+            || letResult.Value is not Expr.Call call
+            || !IsOwnedResultCall(call)
+            || !_constructorSymbols.TryGetValue(okConstructor.Name, out ConstructorSymbol? ok) || !ReferenceEquals(ok, okConstructor)
+            || !_constructorSymbols.TryGetValue(errorConstructor.Name, out ConstructorSymbol? error) || !ReferenceEquals(error, errorConstructor))
+        {
+            return null;
+        }
+
+        string errorName = $"__let_result_error_{_letResultErrorBinderCount++}";
+        Pattern.Var okBinder = new(letResult.Name);
+        AstSpans.Set(okBinder, AstSpans.GetLetResultNameOrDefault(letResult));
+        Expr.Match match = new(
+            letResult.Value,
+            [
+                new MatchCase(new Pattern.Constructor(okConstructor.Name, [okBinder]), letResult.Body),
+                new MatchCase(
+                    new Pattern.Constructor(errorConstructor.Name, [new Pattern.Var(errorName)]),
+                    new Expr.Call(new Expr.Var(errorConstructor.Name), new Expr.Var(errorName))),
+            ]);
+        AstSpans.Set(match, GetSpan(letResult));
+        return match;
     }
 
     // Emits the Ok-tag test (jumping to errorLabel otherwise) and binds the Ok payload for the
@@ -12506,6 +12544,17 @@ public sealed partial class Lowering
         return TryLowerTraitDictionaryFunctionCall(rootExpression, arguments, GetSpan(call), request.ExpectedType);
     }
 
+    // A reuse specialization rebuilds its accumulator in place as arena cells: an accumulator a call
+    // hands over owned on the reference-counted heap would have its cells rewritten without its
+    // references being released, and the specialization's arena-placed result is never owned by the
+    // caller. Such a call takes the ordinary path, which releases the argument behind its result.
+    private bool HandsReuseSpecializationOwnedAccumulator(List<Expr> arguments)
+        => GeneralRcEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_OWNEDACCUMULATORREUSEDECLINE") is null
+            && arguments.Count > 0
+            && arguments[^1] is Expr.Call accumulatorCall
+            && IsOwnedResultCall(accumulatorCall);
+
     private (int, TypeRef)? LowerCallTryParallelAndReuseForms(Expr.Call call, Expr rootExpr, List<Expr> collectedArgs)
     {
         // Work-conserving parallel reduce: a saturated `Parallel.reduce` call at a concrete result
@@ -12547,6 +12596,7 @@ public sealed partial class Lowering
         }
 
         if (qualification.Accepted && !CannotAttemptHigherOrderReuse(collectedArgs, qualification.FunctionType)
+            && !HandsReuseSpecializationOwnedAccumulator(collectedArgs)
             && !SpecializationHandsResultOverCounted(qualification.TargetFunction, qualification.FunctionType!, collectedArgs.Count, call))
         {
             return LowerReuseSpecializedCall(

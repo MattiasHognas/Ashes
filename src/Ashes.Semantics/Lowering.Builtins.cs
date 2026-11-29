@@ -4618,7 +4618,19 @@ public sealed partial class Lowering
             leftTemp,
             rightTemp,
             request.EmitsRuntime(LoweredValueRuntimeRepresentation.Bytes)));
+        ReleaseCopiedBytesSource(leftTemp);
+        ReleaseCopiedBytesSource(rightTemp);
         return (target, new TypeRef.TBytes());
+    }
+
+    // Ashes.Byte.append and appendByte copy their operands into a buffer of their own, so a buffer
+    // produced on the reference-counted heap for the call alone (a call's result) is dead once copied.
+    private void ReleaseCopiedBytesSource(int bytesTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_BYTESAPPENDSOURCERELEASE") is null)
+        {
+            ReleaseConsumedOwnedBytesOperand(bytesTemp);
+        }
     }
 
     private (int, TypeRef) LowerBytesAppendByte(
@@ -4672,6 +4684,7 @@ public sealed partial class Lowering
             bytesTemp,
             byteTemp,
             request.EmitsRuntime(LoweredValueRuntimeRepresentation.Bytes)));
+        ReleaseCopiedBytesSource(bytesTemp);
         return (target, new TypeRef.TBytes());
     }
 
