@@ -1341,7 +1341,7 @@ let ownershipDecisionType (context: CoreCallContext) (resultType: SemanticType) 
 // A self call in tail position reads the bit as any other call does (stage 0's `needsResultOwnership`
 // has no tail condition): when its window closes, the bit decides whether the result is copied out
 // of the arena or taken over as the reference-counted value the callee returned.
-let readsResultOwnershipAtRunTime (context: CoreCallContext) (arity: Int) (openResultType: SemanticType) (state: CoreLoweringState) =
+let readsResultOwnershipDecided (context: CoreCallContext) (arity: Int) (openResultType: SemanticType) (state: CoreLoweringState) =
     (let resultType = ownershipDecisionType(context)(openResultType)(state)
     in
         match context with
@@ -1352,6 +1352,31 @@ let readsResultOwnershipAtRunTime (context: CoreCallContext) (arity: Int) (openR
                     if asyncIndependentRcPlacementAllowed(state) && arity == 1 && knownResultRuntimeManaged(facts)(resultType)(state) == false
                     then resultOwnershipReadAtRunTime(context)(resultType)(state)
                     else (state, false, false))
+
+// The last application of a self or group-member call whose result type is still open here, while
+// the inference table records the call's result as a type with a fixed copy-out (an unannotated
+// group's `List(Str)`): the call takes that type before its ownership is decided, as stage 0's
+// call does once an earlier arm has unified the result. It then reads the callee's returns bit and
+// copies the result out only on the bit's arena branch, with no arena request: asked for an arena
+// result, the callee's reference-counted result was copied unconditionally and never released.
+let tableSettledSelfResult (context: CoreCallContext) (arity: Int) (resultType: SemanticType) (state: CoreLoweringState) =
+    if arity == 1 && context.selfCallee && containsUnresolvedLayout(resultType)(state)
+    then
+        match (stateNodeTypes(state), recordedInstantiatedSiteType(state)) with
+            | (Some(_table), Some(recorded)) ->
+                if containsUnresolvedLayout(recorded)(state) == false && hasCallCopyOut(recorded)(state)
+                then
+                    match bindType(resultType)(recorded)(state) with
+                        | (bound, None) -> bound
+                        | (_failed, Some(_error)) -> state
+                else state
+            | _ -> state
+    else state
+
+let readsResultOwnershipAtRunTime (context: CoreCallContext) (arity: Int) (openResultType: SemanticType) (state: CoreLoweringState) =
+    state
+    |> tableSettledSelfResult(context)(arity)(openResultType)
+    |> readsResultOwnershipDecided(context)(arity)(openResultType)
 
 let emitResultOwnershipFlag (reads: Bool) (functionTemp: Int) (state: CoreLoweringState) =
     if reads
