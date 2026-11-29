@@ -19297,6 +19297,13 @@ public sealed partial class Lowering
     // unplaced let-bound one takes a reference when it is reference-counted or a copy when it is not.
     private static bool PatternBoundTailsOwnedEnabled => Environment.GetEnvironmentVariable("GRC_NO_PATTERNTAILOWNED") is null;
 
+    // A pattern-bound tail whose read already retained it, its last use taking a reference before
+    // the binding's owner is released: that retain is the cell's reference, and a second one leaked
+    // the list (a loop rebuilding a list of lists kept every predecessor's inner lists).
+    private bool IsRetainedPatternTail(int tailTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDPATTERNTAIL") is null
+            && DefinitionOf(tailTemp) is IrInst.RcDup;
+
     private int PrepareRuntimeRcConsTail(Expr tail, int tailTemp, TypeRef tailType, LoweredValueRequest request)
     {
         // A back edge's cell takes the accumulator over from the iteration it replaces. The cell the
@@ -19320,7 +19327,7 @@ public sealed partial class Lowering
             && Prune(tailType) is TypeRef.TList patternList)
         {
             int patternTemp = tailTemp;
-            return EmitReferenceOrCopy(patternTemp, () => EmitRuntimeManagedTcoParamCopyByCopy(patternTemp, patternList));
+            return EmitReferenceOrCopy(patternTemp, () => EmitRuntimeManagedTcoParamCopyByCopy(patternTemp, patternList), IsRetainedPatternTail(patternTemp));
         }
 
         tailTemp = PrepareRuntimeRcListTail(tail, tailTemp, request);

@@ -29,7 +29,7 @@ public sealed partial class Lowering
     /// An owned reference to <paramref name="sourceTemp"/>: a retain when the value lies in the
     /// reference-counted region, <paramref name="emitCopy"/> otherwise.
     /// </summary>
-    private int EmitReferenceOrCopy(int sourceTemp, Func<int> emitCopy)
+    private int EmitReferenceOrCopy(int sourceTemp, Func<int> emitCopy, bool sourceRetained = false)
     {
         int referenceCountedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, sourceTemp));
@@ -38,8 +38,15 @@ public sealed partial class Lowering
         string copyLabel = NewLabel("rc_representation_copy");
         string doneLabel = NewLabel("rc_representation_done");
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, copyLabel));
-        int retainedTemp = NewTemp();
-        Emit(new IrInst.RcDup(retainedTemp, sourceTemp, RuntimeManaged: true));
+        // A source that already is a retain of its own (a pattern binding's last read, taken before
+        // its owner's release) is the reference itself.
+        int retainedTemp = sourceTemp;
+        if (!sourceRetained)
+        {
+            retainedTemp = NewTemp();
+            Emit(new IrInst.RcDup(retainedTemp, sourceTemp, RuntimeManaged: true));
+        }
+
         Emit(new IrInst.StoreLocal(resultSlot, retainedTemp));
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));
