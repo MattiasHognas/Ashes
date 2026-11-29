@@ -1559,7 +1559,7 @@ public sealed partial class Lowering
         {
             return (argTemps[0], resultType);
         }
-        runtimeManagedCandidate = runtimeManagedCandidate || (!stackAllocate && resultType is TypeRef.TNamedType placedType && PlaceConstructorOwningFreshChild(args, argTemps, argTypes, placedType));
+        runtimeManagedCandidate = runtimeManagedCandidate || PlacesCellOwningFreshChildren(args, argTemps, argTypes, resultType, stackAllocate);
         KeepLoopResultPartDuplicatesOfArenaCell(partDuplicates, runtimeManagedCandidate);
         PrepareConstructorArgumentOwnership(
             args,
