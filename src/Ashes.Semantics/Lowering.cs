@@ -8956,6 +8956,14 @@ public sealed partial class Lowering
 
     private static bool OwnsKeptPiece(int piece) => OwnsKeptParameters && Environment.GetEnvironmentVariable("GRC_OWN_KEPT_NO" + piece) is null;
 
+    // A record or variant with a closure field stays outside the reference-counted contract: it is
+    // built in the arena and releases nothing, so a parameter the result reaches only through such
+    // a value is left the caller's, as a list cell's head is (`GRC_NO_CLOSURERECORDPARAM`).
+    private bool IsClosureFieldConstructor(string constructorName)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURERECORDPARAM") is null
+            && _constructorSymbols.TryGetValue(constructorName, out ConstructorSymbol? constructor)
+            && constructor.ParameterTypes.Any(field => Prune(field) is TypeRef.TFun);
+
     private bool ResultAlwaysReachesVariable(
         Expr expression,
         string variableName,
@@ -8985,6 +8993,8 @@ public sealed partial class Lowering
                     && match.Cases.All(matchCase =>
                         !PatternBinds(matchCase.Pattern, variableName)
                         && ResultAlwaysReachesVariable(matchCase.Body, variableName, callDepth, throughCells));
+            case Expr.RecordLit record when IsClosureFieldConstructor(record.TypeName):
+                return false;
             case Expr.RecordLit record:
                 return record.Fields.Any(field =>
                     ResultAlwaysReachesVariable(field.Value, variableName, callDepth, throughCells));
@@ -9024,8 +9034,9 @@ public sealed partial class Lowering
         if (root is Expr.Var constructor
             && _constructorSymbols.ContainsKey(constructor.Name))
         {
-            return arguments.Any(argument =>
-                ResultAlwaysReachesVariable(argument, variableName, callDepth));
+            return !IsClosureFieldConstructor(constructor.Name)
+                && arguments.Any(argument =>
+                    ResultAlwaysReachesVariable(argument, variableName, callDepth));
         }
 
         if (!TryResolveKnownFunctionLabel(root, out string label)
