@@ -866,8 +866,14 @@ public sealed partial class Lowering
                     Representation: LoweredTempRepresentation.RuntimeRc,
                     Ownership: LoweredTempOwnershipKind.NewlyProduced,
                     Type: { } argumentType,
-                } || Prune(argumentType) is not TypeRef.TStr)
+                })
             {
+                continue;
+            }
+
+            if (Prune(argumentType) is not TypeRef.TStr)
+            {
+                ReleaseFreshHeapArgumentOfTraitMethod(argumentTemp, Prune(argumentType), result);
                 continue;
             }
 
@@ -887,6 +893,54 @@ public sealed partial class Lowering
             Emit(new IrInst.JumpIfFalse(notSameTemp, keptLabel));
             ReleaseConsumedOwnedOperand(argumentTemp);
             Emit(new IrInst.Label(keptLabel));
+        }
+    }
+
+    // A newly produced list, tuple or data value handed to a borrowing trait method
+    // (`show(build(3))`) is dead once the call returns when the result cannot hold any part of it:
+    // a scalar result, or a string result beside an argument with no string anywhere in its type
+    // (a `Show` of a wrapper may return the very string it wraps). Released whole by its type
+    // (GRC_NO_TRAITMETHODHEAPARGUMENTRELEASE).
+    private void ReleaseFreshHeapArgumentOfTraitMethod(int argumentTemp, TypeRef argumentType, TypeRef result)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODHEAPARGUMENTRELEASE") is not null
+            || argumentType is not (TypeRef.TList or TypeRef.TTuple or TypeRef.TNamedType)
+            || ContainsUnresolvedLayoutType(argumentType, [])
+            || IsResourceBearing(argumentType)
+            || (result is TypeRef.TStr && TypeMayHoldString(argumentType, [])))
+        {
+            return;
+        }
+
+        EmitRuntimeManagedChildDrop(argumentTemp, argumentType);
+        _tempOwnershipFacts[argumentTemp] = _tempOwnershipFacts[argumentTemp] with
+        {
+            Ownership = LoweredTempOwnershipKind.Transferred,
+        };
+    }
+
+    private bool TypeMayHoldString(TypeRef type, HashSet<TypeSymbol> seen)
+    {
+        switch (Prune(type))
+        {
+            case TypeRef.TStr or TypeRef.TVar or TypeRef.TFun or TypeRef.TOpaque:
+                return true;
+            case TypeRef.TList list:
+                return TypeMayHoldString(list.Element, seen);
+            case TypeRef.TTuple tuple:
+                return tuple.Elements.Any(element => TypeMayHoldString(element, seen));
+            case TypeRef.TNamedType named:
+                if (!seen.Add(named.Symbol))
+                {
+                    return false;
+                }
+
+                return named.TypeArgs.Any(argument => TypeMayHoldString(argument, seen))
+                    || named.Symbol.Constructors.Any(constructor =>
+                        Enumerable.Range(0, constructor.Arity).Any(index =>
+                            TypeMayHoldString(InstantiateConstructorParameterType(constructor, index, named), seen)));
+            default:
+                return false;
         }
     }
 
