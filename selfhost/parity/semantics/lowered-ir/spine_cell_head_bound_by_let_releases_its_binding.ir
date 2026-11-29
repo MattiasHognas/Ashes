@@ -570,7 +570,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=39 Slot=2   (spine_cell_head_bound_by_let_releases_its_binding.ash:9:1)
     CleanupResource       SourceTemp=39 TypeName=Function
     RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=14
-    CopyOutArena          DestTemp=40 SrcTemp=38 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=40 Tag=0 FieldCount=0 RuntimeManaged=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:9:1)
     ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=14
     Return                Source=40
 

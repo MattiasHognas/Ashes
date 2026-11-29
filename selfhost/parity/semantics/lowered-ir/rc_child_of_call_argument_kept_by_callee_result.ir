@@ -1775,7 +1775,7 @@ function _start_main  [ProgramEntry]
     AllocAdt              Target=63 Tag=0 FieldCount=0   (rc_child_of_call_argument_kept_by_callee_result.ash:79:32)
     StoreLocal            Slot=28 Source=63   (rc_child_of_call_argument_kept_by_callee_result.ash:78:1)
     RestoreArenaState     CursorLocalSlot=29 EndLocalSlot=30 PreRestoreEndSlot=39
-    CopyOutArena          DestTemp=65 SrcTemp=63 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=65 Tag=0 FieldCount=0 RuntimeManaged=true   (rc_child_of_call_argument_kept_by_callee_result.ash:78:1)
     ReclaimArenaChunks    SavedEndSlot=30 PreRestoreEndSlot=39
     StoreLocal            Slot=28 Source=65   (rc_child_of_call_argument_kept_by_callee_result.ash:78:1)
     Jump                  Target=match_end_170   (rc_child_of_call_argument_kept_by_callee_result.ash:78:1)

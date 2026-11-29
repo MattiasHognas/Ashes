@@ -148,7 +148,7 @@ function _start_main  [ProgramEntry]
     AllocAdt              Target=14 Tag=0 FieldCount=0   (lambda_returns_record.ash:10:32)
     StoreLocal            Slot=10 Source=14   (lambda_returns_record.ash:9:1)
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=14
-    CopyOutArena          DestTemp=16 SrcTemp=14 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=16 Tag=0 FieldCount=0 RuntimeManaged=true   (lambda_returns_record.ash:9:1)
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=14
     StoreLocal            Slot=10 Source=16   (lambda_returns_record.ash:9:1)
     Jump                  Target=match_end_12   (lambda_returns_record.ash:9:1)

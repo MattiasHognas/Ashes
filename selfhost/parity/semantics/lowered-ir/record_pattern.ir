@@ -70,7 +70,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=10 Slot=2   (record_pattern.ash:5:1)
     CleanupResource       SourceTemp=10 TypeName=Function
     RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=7
-    CopyOutArena          DestTemp=11 SrcTemp=9 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=11 Tag=0 FieldCount=0 RuntimeManaged=true   (record_pattern.ash:5:1)
     ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=7
     Return                Source=11
 

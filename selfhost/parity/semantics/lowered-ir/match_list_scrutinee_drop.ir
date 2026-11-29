@@ -147,7 +147,7 @@ function _start_main  [ProgramEntry]
     AllocAdt              Target=52 Tag=0 FieldCount=0   (match_list_scrutinee_drop.ash:18:1)
     StoreLocal            Slot=31 Source=52   (match_list_scrutinee_drop.ash:9:1)
     RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=32
-    CopyOutArena          DestTemp=54 SrcTemp=52 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=54 Tag=0 FieldCount=0 RuntimeManaged=true   (match_list_scrutinee_drop.ash:9:1)
     ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=32
     Return                Source=54
   _start_main_rc_edge_2_4:

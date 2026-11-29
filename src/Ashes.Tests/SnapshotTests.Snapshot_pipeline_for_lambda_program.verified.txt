@@ -293,10 +293,9 @@
           CoroutineLoop: false
         },
         {
-          DestTemp: 10,
-          SrcTemp: 8,
-          StaticSizeBytes: 8,
-          RuntimeManaged: true
+          Target: 10,
+          RuntimeManaged: true,
+          Tagless: false
         },
         {
           SavedEndSlot: 1,
@@ -467,5 +466,5 @@
     UsesAsync: false,
     TraitEvidence: {}
   },
-  ElfSha256: 8E2DA260A8BFD744ED5A11A9E65410A4987105FBC8DBEEDD5999E57FCAEDC29D
+  ElfSha256: 3FFD230EDC7F030AD672630FE339534BA4CDFA9990F41A9F294770BB97F835CA
 }

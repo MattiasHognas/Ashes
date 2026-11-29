@@ -1012,7 +1012,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=28 Slot=4   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     CleanupResource       SourceTemp=28 TypeName=Function
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=10
-    CopyOutArena          DestTemp=29 SrcTemp=27 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=29 Tag=0 FieldCount=0 RuntimeManaged=true   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=10
     Return                Source=29
 

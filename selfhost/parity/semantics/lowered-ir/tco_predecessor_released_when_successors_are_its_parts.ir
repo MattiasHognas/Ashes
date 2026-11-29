@@ -1164,7 +1164,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=32 Slot=7   (tco_predecessor_released_when_successors_are_its_parts.ash:24:1)
     CleanupResource       SourceTemp=32 TypeName=Function
     RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=13
-    CopyOutArena          DestTemp=33 SrcTemp=31 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=33 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_predecessor_released_when_successors_are_its_parts.ash:24:1)
     ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=13
     StoreLocal            Slot=14 Source=33   (tco_predecessor_released_when_successors_are_its_parts.ash:14:1)
     LoadLocal             Target=34 Slot=3   (tco_predecessor_released_when_successors_are_its_parts.ash:14:1)
