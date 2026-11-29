@@ -726,11 +726,12 @@ let shapeIsCallResultPart (argument: Expr) (shadowed: List(Str)) (tailOwners: Li
         | _ -> false
 
 // Per parameter position, whether every self-call so far passed the parameter's consumed tail, the
-// parameter itself, a call's result, or an empty list, whether one passed the consumed tail,
-// whether one passed a call's result, and whether every one passed the parameter itself or a fresh
-// list or a part a match bound out of a call's result, and whether one pushed onto the parameter (a
-// cons onto it; a fresh list reading no loop parameter is a push edge as well), stage 0's
-// `WalkOrRefillEdges`, `AnyWalkEdge`, `AnyRefillEdge`, `FreshOrHandedOnListRebuild` and `AnyPushEdge`.
+// parameter itself, a call's result or a part a match bound out of one, or an empty list, whether one
+// passed the consumed tail, whether one passed a call's result or such a part, and whether every one
+// passed the parameter itself or a fresh list or a part a match bound out of a call's result, and
+// whether one pushed onto the parameter (a cons onto it; a fresh list reading no loop parameter is a
+// push edge as well), stage 0's `WalkOrRefillEdges`, `AnyWalkEdge`, `AnyRefillEdge`,
+// `FreshOrHandedOnListRebuild` and `AnyPushEdge`.
 let recursive shapeObserveWalks (arguments: List(Expr)) (index: Int) (shadowed: List(Str)) (tailOwners: List((Str, Int))) (letValues: List((Str, Expr))) (parameters: List(Str)) (callParts: List(Str)) (walks: List((Bool, Bool, Bool, Bool, Bool))) =
     match (arguments, walks) with
         | (argument :: restArguments, (everyEdge, anyWalk, anyRefill, everyFreshOrHandedOn, anyPush) :: restWalks) ->
@@ -741,7 +742,7 @@ let recursive shapeObserveWalks (arguments: List(Expr)) (index: Int) (shadowed: 
                     |> shapeStructuralArgument(argument)(shadowed)(tailOwners)(letValues)
                     |> shapeUnspan with
                         | ExprCall(_function, _argument, _sugar, _layout) -> true
-                        | _ -> false)
+                        | _ -> shapeIsCallResultPart(argument)(shadowed)(tailOwners)(letValues)(parameters)(callParts))
                 in
                     let walk = local == TcoConsumedTailShape
                     in
