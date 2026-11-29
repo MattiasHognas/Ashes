@@ -9452,6 +9452,7 @@ public sealed partial class Lowering
 
     private void PromoteRuntimeManagedStringConcats(IReadOnlySet<int> managedTemps, Func<int, bool> promotable)
     {
+        HashSet<int> promotedConcats = [];
         for (int index = 0; index < _inst.Count; index++)
         {
             if (_inst[index] is IrInst.ConcatStr { RuntimeManaged: false } concat
@@ -9461,6 +9462,7 @@ public sealed partial class Lowering
                 IrInst promoted = concat with { RuntimeManaged = true };
                 _inst[index] = promoted;
                 ReplaceEmittedTempOwnership(concat, promoted);
+                promotedConcats.Add(concat.Target);
             }
             else if (_inst[index] is IrInst.ConcatStrTip { RuntimeManaged: false } concatTip
                 && managedTemps.Contains(concatTip.Target))
@@ -9468,6 +9470,66 @@ public sealed partial class Lowering
                 IrInst promoted = concatTip with { RuntimeManaged = true };
                 _inst[index] = promoted;
                 ReplaceEmittedTempOwnership(concatTip, promoted);
+            }
+        }
+
+        PromoteConcatLetOwnerReleases(promotedConcats);
+    }
+
+    // A `let` bound to a concatenation promoted here was tracked as an arena owner when it was
+    // lowered, so its releases are erased markers and every consumer that keeps the value (the
+    // back edge normalizing it into the loop parameter) took a reference of its own. The binding
+    // now holds the concatenation's own reference, so its releases become real ones; left erased,
+    // each iteration's string was never released. The back edges emit their releases after this
+    // point, so the binding's slot is recorded and its markers are settled again when the function
+    // is finished.
+    private readonly Dictionary<List<IrInst>, HashSet<int>> _promotedConcatOwnerSlotsByBody =
+        new(ReferenceEqualityComparer.Instance);
+
+    private void PromoteConcatLetOwnerReleases(HashSet<int> promotedConcats)
+    {
+        if (promotedConcats.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_PROMOTEDCONCATOWNER") is not null)
+        {
+            return;
+        }
+
+        HashSet<int> ownerSlots = [];
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.StoreLocal store && promotedConcats.Contains(store.Source))
+            {
+                ownerSlots.Add(store.Slot);
+            }
+        }
+
+        if (ownerSlots.Count == 0)
+        {
+            return;
+        }
+
+        if (!_promotedConcatOwnerSlotsByBody.TryGetValue(_inst, out HashSet<int>? recorded))
+        {
+            recorded = [];
+            _promotedConcatOwnerSlotsByBody[_inst] = recorded;
+        }
+
+        recorded.UnionWith(ownerSlots);
+        SettlePromotedConcatOwnerReleases();
+    }
+
+    private void SettlePromotedConcatOwnerReleases()
+    {
+        if (!_promotedConcatOwnerSlotsByBody.TryGetValue(_inst, out HashSet<int>? ownerSlots))
+        {
+            return;
+        }
+
+        for (int index = 0; index < _inst.Count; index++)
+        {
+            if (_inst[index] is IrInst.RcDrop { RuntimeManaged: false, OwnerSlot: >= 0 } marker
+                && ownerSlots.Contains(marker.OwnerSlot))
+            {
+                _inst[index] = marker with { TypeName = "String", RuntimeManaged = true };
             }
         }
     }
@@ -11446,6 +11508,8 @@ public sealed partial class Lowering
     private IrFunction LowerLambdaCoreFinishFunction(string label, IrFunctionOrigin origin)
     {
         _elementSpecializationActiveLabels.Remove(label);
+        SettlePromotedConcatOwnerReleases();
+        _promotedConcatOwnerSlotsByBody.Remove(_inst);
         var func = new IrFunction(
             Label: label,
             Instructions: _collectInferredTraitElaboration ? [] : new List<IrInst>(_inst),
