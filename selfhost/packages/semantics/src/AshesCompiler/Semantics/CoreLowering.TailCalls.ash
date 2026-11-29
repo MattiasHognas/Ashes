@@ -1200,6 +1200,7 @@ let scheduleTcoReset (frame: CoreTcoLoopFrame) (arguments: List(Expr)) (temps: L
                                 |> length,
                                 argumentTypes = argumentTypes,
                                 ownedDrops = drops,
+                                pinnedOwnedDrops = [],
                                 generalRcPredecessorDrops = predecessorDrops,
                                 generalRcSlotFacts = slotFacts,
                                 generalRcSlotUnnamed = generalRcSlotUnnamedOf(slotFacts)(knownSetup)(arguments)(frame)(state),

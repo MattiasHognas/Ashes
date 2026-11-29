@@ -2531,7 +2531,7 @@ let emitRuntimeManagedTcoReset (reset: CoreTcoReset) (arguments: List(TcoResetAr
                     |> dropRuntimeManagedBackEdgePredecessors(arguments)
                     |> emitTransferredRootDrops(reset.transferredRootDrops)
                     |> emitLateCopiedCellHeadDrops(reverse(reset.lateCopiedCellHeads))(arguments)
-                    |> emitResolvedOwnedDrops(reset.ownedDrops)
+                    |> emitResolvedOwnedDrops(reset.pinnedOwnedDrops)(reset.ownedDrops)
                     |> emitBackEdgeGeneralRcOwnedSlotDrops(reset)(arguments)(true)
                     |> emitGuardedRuntimeManagedTcoRestore(reset)(arguments)(preRestoreSlot)
                     |> emitRuntimeManagedBackEdgeStores(stores)
@@ -3160,7 +3160,7 @@ let emitArenaTcoReset (reset: CoreTcoReset) (frame: CoreTcoLoopFrame) (arguments
             allocated
             |> emitTransferredRootDrops(reset.transferredRootDrops)
             |> (given (rootsReleased: CoreLoweringState) ->
-                emitResolvedOwnedDrops(ownedDropsLeftByArenaSuccessors(reset.ownedDrops)(reset.ownedDropFacts)(arguments)(rootsReleased))(rootsReleased))
+                emitResolvedOwnedDrops(reset.pinnedOwnedDrops)(ownedDropsLeftByArenaSuccessors(reset.ownedDrops)(reset.ownedDropFacts)(arguments)(rootsReleased))(rootsReleased))
             |> emitBackEdgeGeneralRcOwnedSlotDrops(reset)(arguments)(false)
             |> (given (released: CoreLoweringState) ->
                 if allArgumentsSurvivePlainReset(arguments)(released)
@@ -3194,7 +3194,7 @@ let emitRuntimeManagedSuccessorsWithoutReset (reset: CoreTcoReset) (arguments: L
                     |> dropRuntimeManagedBackEdgePredecessors(arguments)
                     |> emitTransferredRootDrops(reset.transferredRootDrops)
                     |> emitLateCopiedCellHeadDrops(reverse(reset.lateCopiedCellHeads))(arguments)
-                    |> emitResolvedOwnedDrops(reset.ownedDrops)
+                    |> emitResolvedOwnedDrops(reset.pinnedOwnedDrops)(reset.ownedDrops)
                     |> emitBackEdgeGeneralRcOwnedSlotDrops(reset)(arguments)(true)
                     |> emitRuntimeManagedBackEdgeStores(stores)
 
