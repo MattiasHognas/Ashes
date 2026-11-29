@@ -4933,7 +4933,24 @@ public sealed partial class Lowering
             listTemp,
             request.EmitsRuntime(LoweredValueRuntimeRepresentation.Bytes),
             reversed));
+        ReleaseConsumedFreshByteList(listTemp, prunedElem);
         return (target, new TypeRef.TBytes());
+    }
+
+    // The buffer Ashes.Byte.fromList builds copies the list's bytes and keeps no reference to it, so
+    // a list produced on the reference-counted heap for the call alone (a call's result) is dead once
+    // the buffer is built and is released here; a borrowed or arena list is left to its owner.
+    private void ReleaseConsumedFreshByteList(int listTemp, TypeRef elementType)
+    {
+        if (!GeneralRcEnabled
+            || Environment.GetEnvironmentVariable("GRC_NO_BYTESFROMLISTRELEASE") is not null
+            || !IsNewlyProducedRcTemp(listTemp))
+        {
+            return;
+        }
+
+        EmitRuntimeManagedListDrop(listTemp, elementType);
+        MarkTempTransferred(listTemp);
     }
 
     private (int, TypeRef) LowerBytesU16Le(
