@@ -1853,11 +1853,16 @@ below their call watermark, and each cons rebuild overwrites its matched
 untagged cell. Pointer-bearing list heads require an additional conditional
 child-transfer proof before they use this path: a unique parent moves each
 child, while a shared parent must retain the child before rebuilding. One
-strictly local form is proven today: when a fresh aggregate call feeds an
+strictly local form is proven today: when a fresh arena aggregate feeds an
 immediate recursive list rewriter, the rewriter may overwrite both the
 untagged spine and single-constructor record heads inside the same arena call
 window. The enclosing escape boundary still performs normal whole-graph RC
 normalization; the local reused result is never mislabeled as already RC-owned.
+The specialization is compiled for arena accumulators only: a call whose
+accumulator is the result of a function returning it owned on the
+reference-counted heap (`moveBodies(1.0)(makeBodies(3))`) takes the ordinary
+call, which reuses the cells it finds unique at run time and releases the
+argument behind its result.
 
 ### Borrowed parameters, owned results
 
@@ -2534,8 +2539,14 @@ function at exit (`GRC_NO_CONSONTOSELFRESULT`). A cell the arm builds over a reu
 parameter's own cell, in the function's reuse specialization) is such a cell too, whether the token's
 cell was on the arena or the heap; before, the arm retained the recursive result it was built over
 (`GRC_NO_REUSEDCONSCELL`).
-A call handed a fresh argument runs as the callee's reuse specialization, which bypasses the ordinary
-call's result handling. When that specialization's compiled body returns a reference-counted result
+A call handed a fresh arena argument runs as the callee's reuse specialization, which bypasses the
+ordinary call's result handling. A call handed an owned call result (`bumpAll(build(n))`, where `build`
+returns its list owned on the reference-counted heap) is not routed there: the specialization's
+`DropReuse` carries no runtime-managed flag, so it would rewrite the counted cells in place without
+releasing them, and its arena-placed result is never owned by the caller. Such a call takes the
+ordinary path, which releases the argument behind its result. Before, every rebuilt cell leaked; a
+list of 1,000,000 pairs rebuilt by four chained passes took 0.15 s and 291 MB routed against 0.03 s
+and 70 MB on the ordinary path (`GRC_NO_OWNEDACCUMULATORREUSEDECLINE`). When that specialization's compiled body returns a reference-counted result
 (a passthrough parameter normalized onto the heap, say), the caller records the result as an owned
 call result and releases it after its last use. Before, a caller that only matched or counted the
 result (`match observe(xs)(initial(3)) with | [] -> 0 | _ -> 1`) left the whole list on the heap
