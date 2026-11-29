@@ -2346,7 +2346,7 @@ public sealed partial class Lowering
         var savedTailPos = _tcoCtx?.InTailPosition ?? false;
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
-        (int[] argTemps, _) = LowerTypedSpecializationArguments(args, curType);
+        (int[] argTemps, List<TypeRef> argTypes) = LowerTypedSpecializationArguments(args, curType);
 
         var resultType = Prune(acc);
 
@@ -2361,8 +2361,23 @@ public sealed partial class Lowering
         }
 
         int resultTemp = LowerParallelReduceQueuedEmit(argTemps, resultType);
+        ReleaseQueuedReduceList(argTemps[3], argTypes[3]);
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
         return (resultTemp, resultType);
+    }
+
+    private static bool QueuedReduceListReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_QUEUEDREDUCELISTRELEASE") is null;
+
+    // The queue reads the list it was handed and keeps nothing of it once the merge root is copied
+    // out, so a list the call's argument just produced (`100 |> range(0) |> reduce(...)`) is released
+    // after the queue's cleanup instead of left with no owner.
+    private void ReleaseQueuedReduceList(int listTemp, TypeRef listType)
+    {
+        if (QueuedReduceListReleaseEnabled && IsNewlyProducedRcTemp(listTemp))
+        {
+            EmitRuntimeManagedResultDrop(listTemp, Prune(listType));
+        }
     }
 
     // Emits the runtime chunk queue for an already-lowered, worker-liftable reduce: start the queue,
