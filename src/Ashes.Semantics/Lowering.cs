@@ -14580,8 +14580,38 @@ public sealed partial class Lowering
             resultDiscarded);
         RecordCallResultTempOwnership(currentTemp, callResultType, runtimeManagedResult,
             normalizesRuntimeManagedResult, GetKnownFunctionBytesProvenance(rootExpr, collectedArgs.Count));
+        RecordScalarResultCallBorrowsArgument(currentTemp, callResultType);
 
         return (currentTemp, currentType);
+    }
+
+    // A call that returns a scalar and passes no argument-adoption flag cannot keep its argument:
+    // the result holds no reference, and with no flag the callee never takes the caller's reference
+    // over. Placement then gives the argument no duplicate of its own when its owner is still read
+    // after the call (a guard reading a pattern binding the arm body hands on); unreleased by the
+    // callee, each such duplicate was left behind.
+    private void RecordScalarResultCallBorrowsArgument(int resultTemp, TypeRef resultType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_SCALARRESULTCALLBORROWS") is not null
+            || !CanArenaReset(Prune(resultType)))
+        {
+            return;
+        }
+
+        // A scalar result needs no normalization, so the call is among the last few instructions
+        // (the arena window's restore follows it).
+        for (int i = _inst.Count - 1; i >= 0 && i >= _inst.Count - 8; i--)
+        {
+            if (_inst[i] is IrInst.CallClosure call && call.Target == resultTemp)
+            {
+                if (call.RuntimeManagedArgumentFlagTemp < 0)
+                {
+                    _borrowedArgumentCalls.Add(call);
+                }
+
+                return;
+            }
+        }
     }
 
     private (int Temp, bool Normalized, bool DeepCopied) LowerCallRestoreArenaFor(
