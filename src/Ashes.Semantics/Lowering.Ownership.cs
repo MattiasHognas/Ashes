@@ -574,12 +574,45 @@ public sealed partial class Lowering
     private int DuplicateRuntimeManagedTcoParameterForAggregate(Expr element, int elementTemp, TypeRef elementType)
     {
         if (TryResolveTcoParameterRead(element, elementType, out bool isFieldRead) is not { } local
-            || !isFieldRead && _loweringTcoBackEdgeArguments && local.Slot == _loweringTcoBackEdgeArgumentSlot)
+            || !isFieldRead && _loweringTcoBackEdgeArguments && local.Slot == _loweringTcoBackEdgeArgumentSlot
+            || IsParameterReadNormalizationCopy(elementTemp))
         {
             return elementTemp;
         }
 
         return DuplicateTcoParameterReadForAggregate(local, elementTemp, elementType);
+    }
+
+    private static bool NormalizedParameterCopyKeptRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDPARAMETERCOPYKEPT") is null;
+
+    // A parameter read the aggregate's field normalization copied onto the reference-counted heap:
+    // the value is the copy instruction's own result, which no slot or parameter holds, so the
+    // aggregate storing it owns its only reference and a retain would leave one no one releases (a
+    // loop returning `(acc, rest)` leaked its token). A borrowed read of the parameter, an alias of
+    // the copy, or a copy deferred until the parameter's type resolves (it may become a borrow of a
+    // parameter left in the arena) is not that copy and keeps its retain.
+    private bool IsParameterReadNormalizationCopy(int elementTemp)
+    {
+        if (!NormalizedParameterCopyKeptRuleEnabled || !IsNewlyProducedRcTemp(elementTemp))
+        {
+            return false;
+        }
+
+        for (int i = _inst.Count - 1; i >= 0; i--)
+        {
+            switch (_inst[i])
+            {
+                case IrInst.CopyOutArena { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization, DeferredElementType: null } copy when copy.DestTemp == elementTemp:
+                    return true;
+                case IrInst.CopyOutList { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization } copy when copy.DestTemp == elementTemp:
+                    return true;
+                case IrInst instruction when StateMachineTransform.GetDefinedTemps(instruction).Contains(elementTemp):
+                    return false;
+            }
+        }
+
+        return false;
     }
 
     // The retain itself: a real runtime retain once the parameter's placement is known to be
