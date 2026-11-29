@@ -92,7 +92,20 @@ public sealed partial class Lowering
                 || (NullaryResultStageEnabled
                     && Prune(resultType) is TypeRef.TNamedType named
                     && named.Symbol.Constructors.Count > 0
-                    && named.Symbol.Constructors.All(constructor => constructor.Arity == 0)));
+                    && named.Symbol.Constructors.All(constructor => constructor.Arity == 0))
+                || (FlatResultStageEnabled && IsFlatScalarNamedType(Prune(resultType))));
+
+    private static bool FlatResultStageEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGEFLATRESULT") is null;
+
+    // A named type whose every constructor field is a scalar (`Maybe(Int)`).
+    private bool IsFlatScalarNamedType(TypeRef type)
+        => type is TypeRef.TNamedType named
+            && named.Symbol.Constructors.Count > 0
+            && named.Symbol.Constructors.All(constructor =>
+                Enumerable.Range(0, constructor.Arity).All(field =>
+                    Prune(InstantiateConstructorParameterType(constructor, field, named))
+                        is TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune));
 
     // A result of a type whose constructors are all nullary (Unit) is a tag alone, holding nothing.
     private static bool NullaryResultStageEnabled
