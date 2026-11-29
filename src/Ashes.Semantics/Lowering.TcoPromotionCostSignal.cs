@@ -476,6 +476,7 @@ public sealed partial class Lowering
             && !facts.ConsumedListTail
             && !facts.LoopInvariant
             && (IsWalkedOrRefilledElement(Prune(list.Element)) || IsWalkedOrRefilledRecordElement(tco, facts, Prune(list.Element)))
+            && !HeadCapturedByClosure(tco, facts.ParameterOrdinal)
             && GetTcoParameterOrdinals(tco.OwnershipFunction, static structural => structural.WalkedOrRefilled)
                 .Contains(facts.ParameterOrdinal);
 
@@ -593,16 +594,30 @@ public sealed partial class Lowering
             return false;
         }
 
+        return true;
+    }
+
+    // A head matched out of the list that a closure captures: the closure's environment borrows the
+    // binding, whose protective owner is released at the end of its arm, so a closure handed on to
+    // the next iteration would read a head the back edge freed with its cell. Such a list stays in
+    // the arena, where its heads outlive the loop.
+    private static bool HeadCapturedByClosure(TcoContext tco, int ordinal)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLCAPTUREDHEAD") is not null)
+        {
+            return false;
+        }
+
         foreach (PatternBindingOwnershipFact binding in tco.PatternBindingOwnershipFacts)
         {
-            if (binding.RootParameterOrdinal == facts.ParameterOrdinal
+            if (binding.RootParameterOrdinal == ordinal
                 && (binding.Uses & (PatternBindingOwnershipUse.CapturedByClosure | PatternBindingOwnershipUse.ConservativeUnknown)) != PatternBindingOwnershipUse.None)
             {
-                return false;
+                return true;
             }
         }
 
-        return true;
+        return false;
     }
 
     // Whether an expression contains a lambda, or a form whose children this walk does not follow.

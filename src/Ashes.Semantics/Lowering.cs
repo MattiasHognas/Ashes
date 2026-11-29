@@ -20057,11 +20057,16 @@ public sealed partial class Lowering
         if (!bnd.Contains(qv.Module)
             && !_capabilitySymbols.ContainsKey(qv.Module)
             && !_moduleAliases.ContainsKey(qv.Module)
-            && Lookup(qv.Module) is Binding.Local or Binding.Scheme or Binding.Env or Binding.EnvScheme)
+            && (Lookup(qv.Module) is Binding.Local or Binding.Scheme or Binding.Env or Binding.EnvScheme
+                || _freeVarsValueNames?.Contains(qv.Module) == true))
         {
             res.Add(qv.Module);
         }
     }
+
+    // Names a free-variable walk run before lowering treats as value bindings, so a field read
+    // off one (`first.name`) counts as a use of it although no scope binds it yet.
+    private IReadOnlyCollection<string>? _freeVarsValueNames;
 
     private bool FreeVarsVisitBitwiseOrCompare(Expr ex, HashSet<string> bnd, HashSet<string> res)
     {
