@@ -562,7 +562,7 @@ function lambda_0  [SourceFunction from collect]
     Alloc                 Target=0 SizeBytes=8   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
     LoadLocal             Target=1 Slot=1   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
-    MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
+    MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 TakesOverHandedArgument=true   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
     Return                Source=4   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
 
 function lambda_10  [ClosureHelper from total]
@@ -1437,7 +1437,7 @@ function _start_main  [ProgramEntry]
     MakeClosure           Target=5 FuncLabel=lambda_11 EnvPtrTemp=4 EnvSizeBytes=0   (tco_record_head_consed_into_sibling_accumulator.ash:21:1)
     StoreLocal            Slot=2 Source=5   (tco_record_head_consed_into_sibling_accumulator.ash:21:1)
     LoadConstInt          Target=6 Value=0   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
-    MakeClosure           Target=7 FuncLabel=lambda_14 EnvPtrTemp=6 EnvSizeBytes=0   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
+    MakeClosure           Target=7 FuncLabel=lambda_14 EnvPtrTemp=6 EnvSizeBytes=0 TakesOverHandedArgument=true   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
     StoreLocal            Slot=3 Source=7   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7

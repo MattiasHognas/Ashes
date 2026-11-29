@@ -790,7 +790,7 @@ function _start_main  [ProgramEntry]
   locals=28 temps=38
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1
     LoadConstInt          Target=0 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    MakeClosureStack      Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    MakeClosureStack      Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 TakesOverHandedArgument=true   (closure_environment_normalizes_record_of_list.ash:12:1)
     StoreLocal            Slot=2 Source=1   (closure_environment_normalizes_record_of_list.ash:12:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=2 Value=0   (closure_environment_normalizes_record_of_list.ash:14:1)

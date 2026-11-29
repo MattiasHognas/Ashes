@@ -1513,7 +1513,7 @@ function _start_main  [ProgramEntry]
     MakeClosure           Target=3 FuncLabel=lambda_2 EnvPtrTemp=2 EnvSizeBytes=0   (taken_over_record_escaping_let_holder_declines.ash:11:1)
     StoreLocal            Slot=1 Source=3   (taken_over_record_escaping_let_holder_declines.ash:11:1)
     LoadConstInt          Target=4 Value=0   (taken_over_record_escaping_let_holder_declines.ash:16:1)
-    MakeClosure           Target=5 FuncLabel=lambda_5 EnvPtrTemp=4 EnvSizeBytes=0   (taken_over_record_escaping_let_holder_declines.ash:16:1)
+    MakeClosure           Target=5 FuncLabel=lambda_5 EnvPtrTemp=4 EnvSizeBytes=0 TakesOverHandedArgument=true   (taken_over_record_escaping_let_holder_declines.ash:16:1)
     StoreLocal            Slot=2 Source=5   (taken_over_record_escaping_let_holder_declines.ash:16:1)
     LoadConstInt          Target=6 Value=0   (taken_over_record_escaping_let_holder_declines.ash:21:1)
     MakeClosure           Target=7 FuncLabel=lambda_10 EnvPtrTemp=6 EnvSizeBytes=0   (taken_over_record_escaping_let_holder_declines.ash:21:1)

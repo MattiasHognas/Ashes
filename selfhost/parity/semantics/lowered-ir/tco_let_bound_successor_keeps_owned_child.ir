@@ -1260,7 +1260,7 @@ function lambda_8  [ClosureHelper from scan]
     LoadEnv               Target=3 Index=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     Borrow                Target=4 SourceTemp=3
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    MakeClosure           Target=6 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=24   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    MakeClosure           Target=6 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=24 TakesOverHandedArgument=true   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     Return                Source=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
 
 function lambda_7  [SourceFunction from scan]

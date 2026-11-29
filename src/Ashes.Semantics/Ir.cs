@@ -659,6 +659,8 @@ public abstract record IrInst
     /// <param name="AcceptsRuntimeManagedArgument">True when the closure may adopt a reference-counted argument.</param>
     /// <param name="ReturnsGeneralRcOwned">True when the closure's function normalizes its result at its
     /// return, so a caller takes the result over as an owned reference-counted value.</param>
+    /// <param name="TakesOverHandedArgument">True when the closure is a curried stage that takes over an
+    /// argument handed to it with bit 0 of the ownership word set (closure bit 59).</param>
     public sealed record MakeClosure(
         int Target,
         string FuncLabel,
@@ -667,7 +669,8 @@ public abstract record IrInst
         bool RuntimeManaged = false,
         bool ReturnsRuntimeManaged = false,
         bool AcceptsRuntimeManagedArgument = false,
-        bool ReturnsGeneralRcOwned = false
+        bool ReturnsGeneralRcOwned = false,
+        bool TakesOverHandedArgument = false
     ) : IrInst, IRuntimeManagedTargetResult; // alloc 32 bytes: {code, env, packed env_size/result ownership, dropper}
     /// <summary>Stack-allocated form of <see cref="MakeClosure"/>, used for a non-escaping closure whose
     /// lifetime is bounded by the current frame.</summary>
@@ -679,6 +682,8 @@ public abstract record IrInst
     /// <param name="AcceptsRuntimeManagedArgument">True when the closure may adopt a reference-counted argument.</param>
     /// <param name="ReturnsGeneralRcOwned">True when the closure's function normalizes its result at its
     /// return, so a caller takes the result over as an owned reference-counted value.</param>
+    /// <param name="TakesOverHandedArgument">True when the closure is a curried stage that takes over an
+    /// argument handed to it with bit 0 of the ownership word set (closure bit 59).</param>
     public sealed record MakeClosureStack(
         int Target,
         string FuncLabel,
@@ -686,7 +691,8 @@ public abstract record IrInst
         int EnvSizeBytes,
         bool ReturnsRuntimeManaged = false,
         bool AcceptsRuntimeManagedArgument = false,
-        bool ReturnsGeneralRcOwned = false
+        bool ReturnsGeneralRcOwned = false,
+        bool TakesOverHandedArgument = false
     ) : IrInst; // stack alloc 32 bytes: {code, env, packed env_size/result ownership, dropper}
 
     /// <summary>Loads the address of a lifted function as an i64. Used to store a resource dropper

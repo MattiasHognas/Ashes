@@ -1579,7 +1579,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=3 Slot=2   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     Borrow                Target=4 SourceTemp=3
     StoreMemOffset        BasePtr=2 OffsetBytes=0 Source=4   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
-    MakeClosure           Target=5 FuncLabel=lambda_7 EnvPtrTemp=2 EnvSizeBytes=8   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    MakeClosure           Target=5 FuncLabel=lambda_7 EnvPtrTemp=2 EnvSizeBytes=8 TakesOverHandedArgument=true   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     StoreLocal            Slot=3 Source=5   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadConstInt          Target=6 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:23:1)

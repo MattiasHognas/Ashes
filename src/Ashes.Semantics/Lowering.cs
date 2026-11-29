@@ -7959,7 +7959,7 @@ public sealed partial class Lowering
 
         bodyTemp = savedTcoCtx is { TmcActivated: true } tmc ? LowerLambdaCoreCloseTmcChain(tmc, bodyTemp) : bodyTemp;
         bodyTemp = FinishLoopFunctionResult(label, ReleaseNormalizedParameterBehindResult(lam, label, argSlot, paramTy, KeepPredictedRuntimeManagedResult(label, FinalizeLambdaBodyOwnership(lam.Body, bodyTemp, bodyType, retTy), bodyType), bodyType, savedTcoCtx is null && !isChainLambda), bodyType, savedTcoCtx is { TmcActivated: true }, savedTcoCtx);
-        RecordReturnedClosureLabel(label, bodyTemp);
+        RecordReturnedClosureLabel(label, bodyTemp, lam, paramTy);
         // Accurate regardless of *why* the result is RuntimeManaged (fresh construction, TCO accumulator
         // representation, closure capture — see _bodyRuntimeManagedByLabel's own doc). Threaded to this
         // lambda's own MakeClosure call below (read before RestoreFrame restores the enclosing temp facts)
@@ -9560,10 +9560,12 @@ public sealed partial class Lowering
     }
 
     // Curried functions return the next lambda as a closure. This records THAT chain only (consumed
-    // solely by IsKnownRuntimeNormalizedFunctionArgument's TCO-argument-normalization question) —
+    // by IsKnownRuntimeNormalizedFunctionArgument's TCO-argument-normalization question and by
+    // StageTakesOverHandedArgument) —
     // result-ownership resolution now goes through GetOwnershipSummary(name).ResultProvenance instead
     // (see LowerLambdaCore's caller of this method for the per-body freshness fact used there).
-    private void RecordReturnedClosureLabel(string label, int bodyTemp)
+    // It also records the function as a curried stage when its body is the next lambda.
+    private void RecordReturnedClosureLabel(string label, int bodyTemp, Expr.Lambda lam, TypeRef paramTy)
     {
         string? returnedLabel = _inst.LastOrDefault(instruction => instruction switch
         {
@@ -9580,6 +9582,8 @@ public sealed partial class Lowering
         {
             _functionReturnedClosureLabels[label] = returnedLabel;
         }
+
+        RecordCurriedStage(lam, label, paramTy);
     }
 
     // Monomorphize a reuse specialization: bind this curried parameter to the concrete type from
@@ -11530,6 +11534,7 @@ public sealed partial class Lowering
         }
 
         AttachRuntimeManagedClosureNormalizer(label, captures);
+        _closureCaptureNamesByLabel[label] = captures;
 
         return closureTemp;
     }

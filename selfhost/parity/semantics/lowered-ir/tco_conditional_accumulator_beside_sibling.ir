@@ -1363,7 +1363,7 @@ function lambda_10  [ClosureHelper from scan]
     LoadEnv               Target=3 Index=1   (tco_conditional_accumulator_beside_sibling.ash:19:1)
     Borrow                Target=4 SourceTemp=3
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (tco_conditional_accumulator_beside_sibling.ash:19:1)
-    MakeClosure           Target=6 FuncLabel=lambda_11 EnvPtrTemp=0 EnvSizeBytes=24   (tco_conditional_accumulator_beside_sibling.ash:19:1)
+    MakeClosure           Target=6 FuncLabel=lambda_11 EnvPtrTemp=0 EnvSizeBytes=24 TakesOverHandedArgument=true   (tco_conditional_accumulator_beside_sibling.ash:19:1)
     Return                Source=6   (tco_conditional_accumulator_beside_sibling.ash:19:1)
 
 function lambda_9  [SourceFunction from scan]

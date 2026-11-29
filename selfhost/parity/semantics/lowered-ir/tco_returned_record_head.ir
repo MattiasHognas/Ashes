@@ -950,7 +950,7 @@ function _start_main  [ProgramEntry]
     MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (tco_returned_record_head.ash:11:1)
     StoreLocal            Slot=0 Source=1   (tco_returned_record_head.ash:11:1)
     LoadConstInt          Target=2 Value=0   (tco_returned_record_head.ash:16:1)
-    MakeClosure           Target=3 FuncLabel=lambda_6 EnvPtrTemp=2 EnvSizeBytes=0   (tco_returned_record_head.ash:16:1)
+    MakeClosure           Target=3 FuncLabel=lambda_6 EnvPtrTemp=2 EnvSizeBytes=0 TakesOverHandedArgument=true   (tco_returned_record_head.ash:16:1)
     StoreLocal            Slot=1 Source=3   (tco_returned_record_head.ash:16:1)
     Alloc                 Target=4 SizeBytes=16   (tco_returned_record_head.ash:24:1)
     LoadLocal             Target=5 Slot=1   (tco_returned_record_head.ash:24:1)

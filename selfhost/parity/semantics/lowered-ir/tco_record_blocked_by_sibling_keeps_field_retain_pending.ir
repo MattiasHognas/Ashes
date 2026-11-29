@@ -758,7 +758,7 @@ function lambda_5  [SourceFunction from open]
     Alloc                 Target=0 SizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadLocal             Target=1 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    MakeClosure           Target=2 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    MakeClosure           Target=2 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=8 TakesOverHandedArgument=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
 
 function lambda_19  [ClosureHelper from lowerItems]

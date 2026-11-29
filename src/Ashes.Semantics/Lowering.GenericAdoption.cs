@@ -696,3 +696,73 @@ public sealed partial class Lowering
         return adopting;
     }
 }
+
+public sealed partial class Lowering
+{
+    private static bool StageTakeOverBitEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_STAGETAKEOVERBIT") is null;
+
+    // Each lowered function whose body is the next curried lambda: its parameter's name and type.
+    private readonly Dictionary<string, (string Parameter, TypeRef Type)> _curriedStageParameters =
+        new(StringComparer.Ordinal);
+
+    // The names each closure's environment captures, in environment order, by function label.
+    private readonly Dictionary<string, IReadOnlyList<string>> _closureCaptureNamesByLabel =
+        new(StringComparer.Ordinal);
+
+    private void RecordCurriedStage(Expr.Lambda lam, string label, TypeRef paramTy)
+    {
+        if (lam.Body is Expr.Lambda)
+        {
+            _curriedStageParameters[label] = (lam.ParamName, paramTy);
+        }
+    }
+
+    /// <summary>
+    /// Whether the curried stage <paramref name="label"/> qualifies for closure bit 59: its parameter's
+    /// type is a general-contract reference-counted value, every later stage of the chain captures the
+    /// parameter, and the final stage normalizes its result to hold references of its own. Such a
+    /// stage can take over an argument handed to it, since the final stage knows the capture's type and
+    /// can release it once its result no longer depends on it. Read after the whole program is lowered.
+    /// </summary>
+    private bool StageTakesOverHandedArgument(string label)
+    {
+        if (!StageTakeOverBitEnabled
+            || !GenericAdoptionEnabled
+            || !_curriedStageParameters.TryGetValue(label, out (string Parameter, TypeRef Type) stage)
+            || !IsGeneralRcValueType(Prune(stage.Type)))
+        {
+            return false;
+        }
+
+        string current = label;
+        while (_functionReturnedClosureLabels.TryGetValue(current, out string? next)
+            && _closureCaptureNamesByLabel.TryGetValue(next, out IReadOnlyList<string>? captures)
+            && captures.Contains(stage.Parameter, StringComparer.Ordinal))
+        {
+            if (!_curriedStageParameters.TryGetValue(next, out (string Parameter, TypeRef Type) later))
+            {
+                return _generalRcOwnedResultLabels.Contains(next);
+            }
+
+            if (string.Equals(later.Parameter, stage.Parameter, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            current = next;
+        }
+
+        return false;
+    }
+
+    private IrInst MarkStageTakeOver(IrInst instruction)
+        => instruction switch
+        {
+            IrInst.MakeClosure closure when StageTakesOverHandedArgument(closure.FuncLabel) =>
+                closure with { TakesOverHandedArgument = true },
+            IrInst.MakeClosureStack closure when StageTakesOverHandedArgument(closure.FuncLabel) =>
+                closure with { TakesOverHandedArgument = true },
+            _ => instruction,
+        };
+}

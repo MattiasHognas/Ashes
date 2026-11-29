@@ -635,7 +635,7 @@ function lambda_8  [SourceFunction from carry]
     Alloc                 Target=0 SizeBytes=8   (tco_record_field_read_into_successor.ash:21:1)
     LoadLocal             Target=1 Slot=1   (tco_record_field_read_into_successor.ash:21:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_record_field_read_into_successor.ash:21:1)
-    MakeClosure           Target=4 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=8   (tco_record_field_read_into_successor.ash:21:1)
+    MakeClosure           Target=4 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=8 TakesOverHandedArgument=true   (tco_record_field_read_into_successor.ash:21:1)
     Return                Source=4   (tco_record_field_read_into_successor.ash:21:1)
 
 function _start_main  [ProgramEntry]

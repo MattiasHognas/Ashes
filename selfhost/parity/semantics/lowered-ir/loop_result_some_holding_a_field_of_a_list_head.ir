@@ -744,7 +744,7 @@ function lambda_5  [ClosureHelper from recordReturnedClosureLabel]
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
     LoadEnv               Target=3 Index=1   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=3   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
-    MakeClosure           Target=4 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=24   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    MakeClosure           Target=4 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=24 TakesOverHandedArgument=true   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
     Return                Source=4   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
 
 function lambda_4  [SourceFunction from recordReturnedClosureLabel]

@@ -673,7 +673,7 @@ function _start_main  [ProgramEntry]
   locals=28 temps=38
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1
     LoadConstInt          Target=0 Value=0   (parameter_reaches_result_record_update.ash:9:1)
-    MakeClosureStack      Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (parameter_reaches_result_record_update.ash:9:1)
+    MakeClosureStack      Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 TakesOverHandedArgument=true   (parameter_reaches_result_record_update.ash:9:1)
     StoreLocal            Slot=2 Source=1   (parameter_reaches_result_record_update.ash:9:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=2 Value=0   (parameter_reaches_result_record_update.ash:11:1)

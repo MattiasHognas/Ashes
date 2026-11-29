@@ -1183,7 +1183,7 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=3 Source=3   (tco_state_record_and_inline_list_beside_recursive_list.ash:25:1)
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadConstInt          Target=4 Value=0   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
-    MakeClosureStack      Target=5 FuncLabel=lambda_11 EnvPtrTemp=4 EnvSizeBytes=0   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
+    MakeClosureStack      Target=5 FuncLabel=lambda_11 EnvPtrTemp=4 EnvSizeBytes=0 TakesOverHandedArgument=true   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
     StoreLocal            Slot=6 Source=5   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
     Alloc                 Target=6 SizeBytes=24   (tco_state_record_and_inline_list_beside_recursive_list.ash:32:1)
     LoadLocal             Target=7 Slot=0   (tco_state_record_and_inline_list_beside_recursive_list.ash:32:1)

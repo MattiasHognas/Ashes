@@ -758,7 +758,7 @@ function lambda_1  [SourceFunction from addTraitImplementation]
     Alloc                 Target=0 SizeBytes=8   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
     LoadLocal             Target=1 Slot=1   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
-    MakeClosure           Target=2 FuncLabel=lambda_2 EnvPtrTemp=0 EnvSizeBytes=8   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
+    MakeClosure           Target=2 FuncLabel=lambda_2 EnvPtrTemp=0 EnvSizeBytes=8 TakesOverHandedArgument=true   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
     Return                Source=2   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
 
 function lambda_18  [ClosureHelper from addImpl]

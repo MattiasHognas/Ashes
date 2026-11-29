@@ -415,14 +415,14 @@ public sealed partial class Lowering
         {
             for (int i = 0; i < instructions.Count; i++)
             {
-                instructions[i] = MarkClosureAdoption(instructions[i] switch
+                instructions[i] = MarkStageTakeOver(MarkClosureAdoption(instructions[i] switch
                 {
                     IrInst.MakeClosure closure when _generalRcOwnedResultLabels.Contains(closure.FuncLabel) =>
                         closure with { ReturnsGeneralRcOwned = true },
                     IrInst.MakeClosureStack closure when _generalRcOwnedResultLabels.Contains(closure.FuncLabel) =>
                         closure with { ReturnsGeneralRcOwned = true },
                     IrInst other => other,
-                });
+                }));
             }
         }
     }
