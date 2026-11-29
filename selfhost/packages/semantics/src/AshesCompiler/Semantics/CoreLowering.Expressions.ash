@@ -1644,9 +1644,17 @@ let recordConcreteCopy (candidate: CoreConcreteCandidate) parameters label state
     |> stateConcreteRegistry
     |> recordCoreConcreteCopy(candidate.identity)(parameters)(label))(state)
 
+// A declined copy of an element candidate leaves the enclosing copy's evidence as it was: stage 0
+// restores the counters a nested element specialization moved when it abandons the copy, so a
+// generic call staying generic inside a constrained copy does not decline that copy too.
+let candidateCopyDeclined (candidate: CoreConcreteCandidate) state =
+    if candidate.elementCopy
+    then state
+    else concreteCopyDeclined(state)
+
 let rejectedConcreteCopy candidate parameters state =
     (state
-    |> concreteCopyDeclined
+    |> candidateCopyDeclined(candidate)
     |> recordConcreteCopy(candidate)(parameters)(None), None)
 
 let generateConcreteCopy (candidate: CoreConcreteCandidate) (reference: Int) parameters functionType arguments lower (state: CoreLoweringState) =
@@ -1809,10 +1817,10 @@ let declinedConcreteCopy (candidate: CoreConcreteCandidate) (reference: Int) fun
 
 let tryConcreteCandidateCall (candidate: CoreConcreteCandidate) (reference: Int) arguments lower state =
     if coreListLength(arguments) != candidate.arity || stateConcreteDepth(state) >= 8
-    then (concreteCopyDeclined(state), None)
+    then (candidateCopyDeclined(candidate)(state), None)
     else
         match concreteCopyTypeAtCall(candidate)(reference)(arguments)(state) with
-            | (observed, None) -> (concreteCopyDeclined(observed), None)
+            | (observed, None) -> (candidateCopyDeclined(candidate)(observed), None)
             | (observed, Some((parameters, functionType))) ->
                 match observed
                 |> stateConcreteRegistry
@@ -1822,7 +1830,7 @@ let tryConcreteCandidateCall (candidate: CoreConcreteCandidate) (reference: Int)
                         |> lowerConcreteCopyCall(candidate)(label)(functionType)(arguments)(lower)
                         |> Some)
                     | Some(None) ->
-                        declinedConcreteCopy(candidate)(reference)(functionType)(arguments)(lower)(concreteCopyDeclined(observed))(observed)
+                        declinedConcreteCopy(candidate)(reference)(functionType)(arguments)(lower)(candidateCopyDeclined(candidate)(observed))(observed)
                     | None ->
                         match generateConcreteCopy(candidate)(reference)(parameters)(functionType)(arguments)(lower)(observed) with
                             | (rejected, None) -> declinedConcreteCopy(candidate)(reference)(functionType)(arguments)(lower)(rejected)(rejected)
