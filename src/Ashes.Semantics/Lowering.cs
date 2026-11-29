@@ -14405,7 +14405,7 @@ public sealed partial class Lowering
                 currentType,
                 consumedRuntimeArguments,
                 runtimeManagedResultFlagTemp,
-                _discardedResultCalls.Contains(call));
+                _discardedResultCalls.Contains(call), ArenaSuccessorParametersNamingCallResult(call));
             FinishCallStageClosures(rootExpr, stageClosures, collectedArgs.Count, result.Value);
             return result.Value;
         }
@@ -14603,7 +14603,8 @@ public sealed partial class Lowering
         TypeRef currentType,
         List<ConsumedRuntimeArgument> consumedRuntimeArguments,
         int runtimeManagedResultFlagTemp,
-        bool resultDiscarded = false)
+        bool resultDiscarded = false,
+        IReadOnlyList<int>? arenaSuccessorParameters = null)
     {
         UnifyExpectedType(currentType, request);
         RecordOrPinCallResultType(rootExpr, collectedArgs.Count, currentType);
@@ -14633,7 +14634,8 @@ public sealed partial class Lowering
             calleeCompiledResultVerifiedRuntimeManaged,
             runtimeManagedResultFlagTemp);
         (currentTemp, bool resultNormalized, bool resultDeepCopied) = generalRcResult
-            ? (LowerGeneralRcCallResult(callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, calleeReturnsOwned), true, true)
+            ? (LowerGeneralRcCallResult(callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, calleeReturnsOwned,
+                ArenaSuccessorKeepsPartOfCallResult(arenaSuccessorParameters, callResultType)), true, true)
             : LowerCallRestoreArenaFor(rootExpr, collectedArgs.Count, callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, runtimeManagedResult || stableReuseResult, runtimeManagedResultFlagTemp);
         // An owned result of the general contract holds its own reference to every part it keeps.
         (resultCopySeversArgumentReferences, resultCopyFlagTemp) = DeepCopiedResultSevers(
