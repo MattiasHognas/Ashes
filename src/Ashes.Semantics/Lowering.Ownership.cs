@@ -3912,7 +3912,8 @@ public sealed partial class Lowering
             bool dictionaryTuple = type is TypeRef.TTuple && _traitDictionaryParameterMetadata.ContainsKey(name);
             if (dictionaryTuple || capturesEvidence && type is TypeRef.TFun
                 || capturesSelf && bindings[index] is Binding.Self
-                || !capturesSelf && CanRuntimeNormalizeClosureCapture(type))
+                || !capturesSelf && CanRuntimeNormalizeClosureCapture(type)
+                || !capturesSelf && IsHandedOverClosureCapture(name, type))
             {
                 normalizableCaptures.Add((index * 8, type));
             }

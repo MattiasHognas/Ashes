@@ -1536,7 +1536,7 @@ public sealed partial class Lowering
             && (dictionaries.Count > 1 || !releasesIntermediateStages || !IntermediateStageReleaseAnswers(rootExpression, loweredArguments.Temps.Count));
         bool requestsStageHandOver = loweredArguments.Temps.Count > 0
             && (RequestsStaticEvidenceResultHandOver(resultType)
-                || ((dictionaries.Count > 1 || (!releasesIntermediateStages && ThreadedSingleDictionaryStageEnabled)) && RequestsStaticEvidenceStageHandOverForScalar(resultType))
+                || RequestsScalarChainStageHandOver(rootExpression, dictionaries.Count, loweredArguments.Temps.Count, releasesIntermediateStages, resultType)
                 || stringResult);
         // Without real arguments the last evidence application's closure is the result itself.
         bool resultIsEvidenceStage = loweredArguments.Temps.Count == 0;
@@ -1631,6 +1631,9 @@ public sealed partial class Lowering
             ? LowerGeneralRcCallResult(window.CursorSlot, window.EndSlot, applied, resultType, calleeReturnsOwned: false)
             : NormalizeStaticEvidenceResult(applied, resultType, handOverMaskCellTemp);
 
+    private static bool OperatorCopyArenaStringEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_OPERATORCOPYARENASTRING") is null;
+
     private (int Temp, TypeRef Type)? TryLowerConcreteTraitOperatorSpecializedCall(
         string functionName,
         TypeRef functionType,
@@ -1675,10 +1678,14 @@ public sealed partial class Lowering
         }
 
         int applied = LowerTraitOperatorSpecializationClosure(label);
+        bool arenaStringResult = !takesOwnedResult && OperatorCopyArenaStringEnabled && resultType is TypeRef.TStr;
         for (int i = 0; i < loweredArguments.Temps.Count; i++)
         {
             int next = NewTemp();
-            bool requestsArenaResult = !takesOwnedResult && i == loweredArguments.Temps.Count - 1 && DictionaryChainRequestsArenaResult(resultType);
+            // The copy returns a string on the reference-counted heap unless asked for an arena
+            // copy, and this call takes the result as an arena value.
+            bool requestsArenaResult = i == loweredArguments.Temps.Count - 1
+                && (arenaStringResult || (!takesOwnedResult && DictionaryChainRequestsArenaResult(resultType)));
             EmitClosureCall(next, applied, loweredArguments.Temps[i], borrowsArgument: false, requestsArenaResult: requestsArenaResult);
             applied = next;
         }

@@ -1,3 +1,5 @@
+using Ashes.Frontend;
+
 namespace Ashes.Semantics;
 
 /// <summary>
@@ -284,6 +286,74 @@ public sealed partial class Lowering
         return [.. _generalRcOwnedSlots.Where(owned => !owned.Predecessor && owned.Loop is null && !releasable.Contains(owned))];
     }
 
+    private static bool OwnedClosureCaptureNormalizerEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURECAPTURENORMALIZER") is null;
+
+    // The closure results of the function being lowered that a callee may have handed over whole
+    // into an owned slot, and the let names bound to them.
+    private sealed record HandedOverClosureResultSet(HashSet<int> Temps, HashSet<string> Names);
+
+    private readonly Dictionary<List<IrInst>, HandedOverClosureResultSet> _handedOverClosureResultsByBody =
+        new(ReferenceEqualityComparer.Instance);
+
+    private HandedOverClosureResultSet HandedOverClosureResults()
+    {
+        if (!_handedOverClosureResultsByBody.TryGetValue(_inst, out HandedOverClosureResultSet? results))
+        {
+            results = new HandedOverClosureResultSet([], new HashSet<string>(StringComparer.Ordinal));
+            _handedOverClosureResultsByBody[_inst] = results;
+        }
+
+        return results;
+    }
+
+    // A let binding the closure result a callee may have handed over whole.
+    private void NoteHandedOverClosureBinding(int valueTemp, string name)
+    {
+        if (OwnedClosureCaptureNormalizerEnabled
+            && _handedOverClosureResultsByBody.TryGetValue(_inst, out HandedOverClosureResultSet? results)
+            && results.Temps.Contains(valueTemp))
+        {
+            results.Names.Add(name);
+        }
+    }
+
+    // A closure capture bound to a closure an owned slot may hold: a copy of the capturing closure
+    // takes its own reference to it (a retain, or a copy of an arena closure), released by the
+    // copy's dropper, so the owned slot can be released behind the copy.
+    private bool IsHandedOverClosureCapture(string name, TypeRef type)
+        => OwnedClosureCaptureNormalizerEnabled
+            && type is TypeRef.TFun
+            && _handedOverClosureResultsByBody.TryGetValue(_inst, out HandedOverClosureResultSet? results)
+            && results.Names.Contains(name);
+
+    private static bool IntermediateStageClosureRequestEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_INTERMEDIATESTAGECLOSUREREQUEST") is null;
+
+    // The parts the application of argument `index` asks its callee for: the last application asks
+    // for the call's result; an earlier one asks only for the closure stage a known callee may hand
+    // over whole, which the caller then keeps in an owned slot.
+    private int[]? AppliedArgumentTupleResultParts(Expr rootExpr, int argumentCount, int index, TypeRef resultType)
+    {
+        if (index == argumentCount - 1)
+        {
+            return CalleeTupleResultParts(rootExpr, argumentCount, resultType);
+        }
+
+        return IntermediateStageClosureRequestEnabled
+            && RequestsWholeClosureResult(resultType)
+            && TryResolveKnownFunctionLabel(rootExpr, out _)
+                ? CalleeTupleResultParts(rootExpr, index + 1, resultType)
+                : null;
+    }
+
+    // An intermediate stage the callee handed over whole is kept in an owned slot released at the
+    // function's exit, as a closure result is.
+    private int KeepHandedOverStageClosure(int argumentCount, int index, int stageTemp, TypeRef resultType)
+        => index < argumentCount - 1 && IntermediateStageClosureRequestEnabled
+            ? KeepHandedOverClosureResult(stageTemp, resultType, TakeWholeClosureResultRequest(stageTemp, resultType))
+            : stageTemp;
+
     private static bool WholeClosureResultRequestEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_WHOLECLOSURERESULTREQUEST") is null;
 
@@ -332,6 +402,7 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(handedTemp, keptLabel));
         Emit(new IrInst.StoreLocal(ownedSlot, resultTemp));
         Emit(new IrInst.Label(keptLabel));
+        HandedOverClosureResults().Temps.Add(resultTemp);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
         return resultTemp;
