@@ -1536,7 +1536,7 @@ public sealed partial class Lowering
             && (dictionaries.Count > 1 || !releasesIntermediateStages || !IntermediateStageReleaseAnswers(rootExpression, loweredArguments.Temps.Count));
         bool requestsStageHandOver = loweredArguments.Temps.Count > 0
             && (RequestsStaticEvidenceResultHandOver(resultType)
-                || ((dictionaries.Count > 1 || (!releasesIntermediateStages && ThreadedSingleDictionaryStageEnabled)) && RequestsStaticEvidenceStageHandOverForScalar(resultType))
+                || RequestsScalarChainStageHandOver(rootExpression, dictionaries.Count, loweredArguments.Temps.Count, releasesIntermediateStages, resultType)
                 || stringResult);
         // Without real arguments the last evidence application's closure is the result itself.
         bool resultIsEvidenceStage = loweredArguments.Temps.Count == 0;
