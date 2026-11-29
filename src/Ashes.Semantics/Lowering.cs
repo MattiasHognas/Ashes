@@ -19442,6 +19442,7 @@ public sealed partial class Lowering
     {
         bool bodyRuntimeManaged = IsRuntimeManagedResultTemp(bodyTemp);
         bool bodyNewlyProduced = IsNewlyProducedRcTemp(bodyTemp);
+        WriteArmCellHeadSlotsCopiedByTmcClose(tco, bodyRuntimeManaged);
         int resultSlot = NewLocal();
         int destTemp = NewTemp();
         Emit(new IrInst.LoadLocal(destTemp, tco.TmcDestSlot));
