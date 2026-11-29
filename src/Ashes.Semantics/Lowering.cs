@@ -13518,6 +13518,11 @@ public sealed partial class Lowering
             if (ReferenceEquals(duplicate.Loop, tco))
             {
                 duplicate.Retains = retaining.Contains(duplicate.Temp);
+                if (duplicate.Retains && duplicate.CellHead && IsArenaListParameterStringHead(tco, duplicate))
+                {
+                    CopyArenaParameterCellHeadInstead(duplicate.Temp);
+                    duplicate.Retains = false;
+                }
             }
         }
 
@@ -13540,6 +13545,32 @@ public sealed partial class Lowering
             {
                 EmitRuntimeManagedResultDrop(duplicate.Temp, duplicate.Type);
             }
+        }
+    }
+
+    private static bool ArenaParameterCellStringHeadRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENAPARAMCELLSTRHEAD") is null;
+
+    // A successor cell of a list parameter left in the arena (`path :: seen`, where `seen` is only
+    // read) is never copied and never released: the reference its string head took would be held by
+    // nothing that releases it.
+    private bool IsArenaListParameterStringHead(TcoContext tco, LateCopiedHeadTupleDuplicate duplicate)
+        => ArenaParameterCellStringHeadRuleEnabled
+            && duplicate.Index < tco.ParamSlots.Count
+            && !tco.IsRuntimeManagedSlot(tco.ParamSlots[duplicate.Index])
+            && tco.ParamTypes.TryGetValue(duplicate.Index, out TypeRef? type)
+            && Prune(type) is TypeRef.TList { Element: var element }
+            && Prune(element) is TypeRef.TStr
+            && Prune(duplicate.Type) is TypeRef.TStr;
+
+    // The cell holds an arena copy of the string in place of the reference, as an arena cell holding
+    // a binding's string does: an arena value never holds the only reference to a reference-counted one.
+    private void CopyArenaParameterCellHeadInstead(int duplicateTemp)
+    {
+        int index = _inst.FindLastIndex(instruction => instruction is IrInst.RcDup { RuntimeManaged: true } dup && dup.Target == duplicateTemp);
+        if (index >= 0 && _inst[index] is IrInst.RcDup dup)
+        {
+            _inst[index] = new IrInst.CopyOutArena(dup.Target, dup.SourceTemp, -1, RuntimeManaged: false, IrInst.CopyOutPurpose.IndependentClone) { Location = dup.Location };
         }
     }
 
