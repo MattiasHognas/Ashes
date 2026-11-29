@@ -2236,10 +2236,41 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
 
+        valueTemp = CopyCompletedTaskResultIntoArena(valueTemp, valueType);
         int okResultTemp = LowerSingleFieldConstructorValue(okConstructor, valueTemp);
         int taskTemp = NewTemp();
         Emit(new IrInst.CreateCompletedTask(taskTemp, okResultTemp));
         return (taskTemp, new TypeRef.TNamedType(taskSymbol, [new TypeRef.TStr(), Prune(valueType)]));
+    }
+
+    private static bool CompletedTaskResultCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKRESULTCOPY") is null;
+
+    // An await-free task stores its body's value as it is, and nothing releases what that value
+    // holds once the task is read: a reference-counted string the enclosing let still owns is
+    // released under the task (`let text = build(n) in async(text)` read freed bytes), and one the
+    // body's join retained for itself is never released. The value is copied into the arena, as a
+    // suspending task's body keeps its values region-backed, and a reference the body produced for
+    // the value is released behind the copy.
+    private int CopyCompletedTaskResultIntoArena(int valueTemp, TypeRef valueType)
+    {
+        TypeRef resultType = Prune(valueType);
+        if (!CompletedTaskResultCopyEnabled
+            || !GeneralRcEnabled
+            || CanArenaReset(resultType)
+            || !TypeCarriesTextBytes(resultType, [])
+            || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
+        {
+            return valueTemp;
+        }
+
+        int copyTemp = EmitDeepCopy(valueTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
+        if (OwnsReferenceCountedScopeResult(valueTemp))
+        {
+            EmitRuntimeManagedResultDrop(valueTemp, resultType);
+        }
+
+        return copyTemp;
     }
 
     /// <summary>
