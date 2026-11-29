@@ -72,7 +72,7 @@ function _start_main  [ProgramEntry]
     Jump                  Target=rcdrop_list_end_8   (parameter_reaches_result_string.ash:3:1)
   rcdrop_list_end_8:
     RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=13
-    CopyOutArena          DestTemp=29 SrcTemp=20 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=29 Tag=0 FieldCount=0 RuntimeManaged=true   (parameter_reaches_result_string.ash:3:1)
     ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=13
     StoreLocal            Slot=7 Source=29   (parameter_reaches_result_string.ash:3:1)
     Jump                  Target=match_end_2   (parameter_reaches_result_string.ash:3:1)
@@ -107,7 +107,7 @@ function _start_main  [ProgramEntry]
     Jump                  Target=rcdrop_list_end_12   (parameter_reaches_result_string.ash:3:1)
   rcdrop_list_end_12:
     RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=19
-    CopyOutArena          DestTemp=39 SrcTemp=31 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=39 Tag=0 FieldCount=0 RuntimeManaged=true   (parameter_reaches_result_string.ash:3:1)
     ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=19
     StoreLocal            Slot=7 Source=39   (parameter_reaches_result_string.ash:3:1)
     Jump                  Target=match_end_2   (parameter_reaches_result_string.ash:3:1)

@@ -341,7 +341,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=24 Slot=9   (tco_consumed_record_list_tuple_result.ash:15:1)
     RcDrop                SourceTemp=24 TypeName=Tuple RuntimeManaged=true
     RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=10
-    CopyOutArena          DestTemp=25 SrcTemp=23 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=25 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:15:1)
     ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=10
     StoreLocal            Slot=4 Source=25   (tco_consumed_record_list_tuple_result.ash:15:1)
     Jump                  Target=match_end_25   (tco_consumed_record_list_tuple_result.ash:15:1)

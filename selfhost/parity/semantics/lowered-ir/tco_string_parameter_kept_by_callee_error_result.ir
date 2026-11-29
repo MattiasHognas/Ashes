@@ -1040,7 +1040,7 @@ function _start_main  [ProgramEntry]
     AllocAdt              Target=38 Tag=0 FieldCount=0   (tco_string_parameter_kept_by_callee_error_result.ash:32:24)
     StoreLocal            Slot=17 Source=38   (tco_string_parameter_kept_by_callee_error_result.ash:31:9)
     RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=25
-    CopyOutArena          DestTemp=40 SrcTemp=38 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=40 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_string_parameter_kept_by_callee_error_result.ash:31:9)
     ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=25
     StoreLocal            Slot=17 Source=40   (tco_string_parameter_kept_by_callee_error_result.ash:31:9)
     Jump                  Target=match_end_88   (tco_string_parameter_kept_by_callee_error_result.ash:31:9)

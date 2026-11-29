@@ -66,7 +66,7 @@ function _start_main  [ProgramEntry]
     JumpIfFalse           CondTemp=17 Target=call_copy_arena_result_2   (call_argument_retain.ash:7:1)
     Jump                  Target=call_reclaim_owned_result_3   (call_argument_retain.ash:7:1)
   call_copy_arena_result_2:
-    CopyOutArena          DestTemp=19 SrcTemp=18 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=19 Tag=0 FieldCount=0 RuntimeManaged=true   (call_argument_retain.ash:7:1)
     StoreLocal            Slot=12 Source=19   (call_argument_retain.ash:7:1)
   call_reclaim_owned_result_3:
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=11

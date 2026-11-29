@@ -1574,7 +1574,7 @@ function _start_main  [ProgramEntry]
     RcDrop                SourceTemp=65 TypeName=Tuple RuntimeManaged=true
     RcDrop                SourceTemp=17 TypeName=List OwnerSlot=10
     RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=30
-    CopyOutArena          DestTemp=66 SrcTemp=64 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=66 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_record_head_consed_into_sibling_accumulator.ash:36:1)
     ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=30
     StoreLocal            Slot=14 Source=66   (tco_record_head_consed_into_sibling_accumulator.ash:36:1)
     Jump                  Target=match_end_160   (tco_record_head_consed_into_sibling_accumulator.ash:36:1)

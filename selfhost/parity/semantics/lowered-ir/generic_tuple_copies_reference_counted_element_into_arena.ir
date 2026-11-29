@@ -385,7 +385,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=24 Slot=11   (generic_tuple_copies_reference_counted_element_into_arena.ash:22:1)
     CleanupResource       SourceTemp=24 TypeName=Function
     RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=19
-    CopyOutArena          DestTemp=25 SrcTemp=23 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=25 Tag=0 FieldCount=0 RuntimeManaged=true   (generic_tuple_copies_reference_counted_element_into_arena.ash:22:1)
     ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=19
     StoreLocal            Slot=20 Source=25   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     LoadLocal             Target=26 Slot=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
