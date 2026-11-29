@@ -1528,6 +1528,7 @@ public sealed partial class Lowering
         List<int> dictionaries,
         (List<int> Temps, TypeRef Result, List<HandedOverDictionaryArgument> HandedOver) loweredArguments)
     {
+        DictionaryCallWindow window = OpenDictionaryCallWindow(Prune(loweredArguments.Result));
         int applied = ApplyStaticEvidenceArguments(functionTemp, dictionaries);
         List<int> stageTemps = dictionaries.Count == 1 ? [applied] : [];
         for (int i = 0; i < loweredArguments.Temps.Count; i++)
@@ -1543,10 +1544,38 @@ public sealed partial class Lowering
 
         TypeRef resultType = Prune(loweredArguments.Result);
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
-        int resultTemp = NormalizeStaticEvidenceResult(applied, resultType);
+        int resultTemp = FinishDictionaryCallResult(window, applied, resultType);
         ReleaseIntermediateStageClosures(rootExpression, stageTemps, resultType, dictionaryEntry: true);
         return (resultTemp, resultType);
     }
+
+    private static bool DictionaryCallOwnedResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCALLOWNEDRESULT") is null;
+
+    // The arena window a dictionary call taking its result over opens before its first application;
+    // both slots are -1 for a call that takes its result as a bare value.
+    private readonly record struct DictionaryCallWindow(int CursorSlot, int EndSlot);
+
+    // A dictionary call's result of the contract's types is taken like any other call's: the callee
+    // normalized it to hold references of its own and says so in its closure's header, so the call
+    // keeps it in an owned slot, and a result the header does not report owned is normalized into
+    // one. Taken as a bare value, as a result of any other type is, it had no owner.
+    private DictionaryCallWindow OpenDictionaryCallWindow(TypeRef resultType)
+    {
+        if (!DictionaryCallOwnedResultEnabled || _inCoroutineBody || !IsGeneralRcValueType(resultType))
+        {
+            return new DictionaryCallWindow(-1, -1);
+        }
+
+        DictionaryCallWindow window = new(NewLocal(), NewLocal());
+        Emit(new IrInst.SaveArenaState(window.CursorSlot, window.EndSlot));
+        return window;
+    }
+
+    private int FinishDictionaryCallResult(DictionaryCallWindow window, int applied, TypeRef resultType)
+        => window.CursorSlot >= 0 && IsGeneralRcValueType(resultType)
+            ? LowerGeneralRcCallResult(window.CursorSlot, window.EndSlot, applied, resultType, calleeReturnsOwned: false)
+            : NormalizeStaticEvidenceResult(applied, resultType);
 
     private (int Temp, TypeRef Type)? TryLowerConcreteTraitOperatorSpecializedCall(
         string functionName,
@@ -1958,6 +1987,7 @@ public sealed partial class Lowering
                 instantiatedConstraints,
                 span));
         }
+        DictionaryCallWindow window = OpenDictionaryCallWindow(Prune(loweredArguments.Value.Result));
         int applied = ApplyStaticEvidenceArguments(function.functionTemp, dictionaries);
         foreach (int argumentTemp in loweredArguments.Value.Temps)
         {
@@ -1967,7 +1997,7 @@ public sealed partial class Lowering
         }
         TypeRef resultType = Prune(loweredArguments.Value.Result);
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.Value.HandedOver, resultType);
-        return (NormalizeStaticEvidenceResult(applied, resultType), resultType);
+        return (FinishDictionaryCallResult(window, applied, resultType), resultType);
     }
 
     /// <summary>

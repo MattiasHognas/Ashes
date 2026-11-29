@@ -2092,7 +2092,12 @@ too, released where the function's own result is out of the call's reach
 iteration left in it to a predecessor slot of its own, released at the next back edge once no
 successor can name it, as a call result's owned slot does; otherwise each iteration's store
 overwrote the last one's reference (`GRC_NO_DICTSLOTPREDECESSOR`, stage 0; stage 1 hands no
-dictionary call argument to an owned slot).
+dictionary call argument to an owned slot). A constrained call whose result is of the contract's
+types takes it over as any other call does: the call opens a window after its dictionaries are
+built, reads the final closure's owned-result bit, and keeps the result in an owned slot,
+normalizing it into one when the bit is clear; the dictionary chain used to keep it as a bare value
+nobody released, whether the dictionary was resolved at the call or threaded in from the enclosing
+function (`GRC_NO_DICTIONARYCALLOWNEDRESULT`, stage 0).
 A string compared with `==` or `!=` takes the primitive comparison rather than the trait method, and
 is released after it on the same terms when no binding owns it (`GRC_NO_STRCOMPAREOPERAND`). An operand
 read out of a local an owner releases (a `let` binding, or a call result's owned slot) is left to that
