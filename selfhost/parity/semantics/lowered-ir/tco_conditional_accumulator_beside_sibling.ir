@@ -1339,8 +1339,8 @@ function lambda_12  [ClosureHelper from scan]
     Return                Source=360   (tco_conditional_accumulator_beside_sibling.ash:19:1)
 
 function lambda_11  [ClosureHelper from scan]
-  locals=2 temps=8
-    Alloc                 Target=0 SizeBytes=32   (tco_conditional_accumulator_beside_sibling.ash:19:1)
+  locals=2 temps=9
+    Alloc                 Target=0 SizeBytes=40   (tco_conditional_accumulator_beside_sibling.ash:19:1)
     LoadEnv               Target=1 Index=0   (tco_conditional_accumulator_beside_sibling.ash:19:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_conditional_accumulator_beside_sibling.ash:19:1)
     LoadEnv               Target=2 Index=1   (tco_conditional_accumulator_beside_sibling.ash:19:1)
@@ -1350,8 +1350,10 @@ function lambda_11  [ClosureHelper from scan]
     LoadEnv               Target=4 Index=2   (tco_conditional_accumulator_beside_sibling.ash:19:1)
     Borrow                Target=5 SourceTemp=4
     StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=5   (tco_conditional_accumulator_beside_sibling.ash:19:1)
-    MakeClosure           Target=7 FuncLabel=lambda_12 EnvPtrTemp=0 EnvSizeBytes=32 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_conditional_accumulator_beside_sibling.ash:19:1)
-    Return                Source=7   (tco_conditional_accumulator_beside_sibling.ash:19:1)
+    LoadConstInt          Target=7 Value=0   (tco_conditional_accumulator_beside_sibling.ash:19:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=32 Source=7   (tco_conditional_accumulator_beside_sibling.ash:19:1)
+    MakeClosure           Target=8 FuncLabel=lambda_12 EnvPtrTemp=0 EnvSizeBytes=40 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_conditional_accumulator_beside_sibling.ash:19:1)
+    Return                Source=8   (tco_conditional_accumulator_beside_sibling.ash:19:1)
 
 function lambda_10  [ClosureHelper from scan]
   locals=2 temps=7

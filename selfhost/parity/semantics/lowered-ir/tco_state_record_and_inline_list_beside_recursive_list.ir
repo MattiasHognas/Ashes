@@ -592,12 +592,14 @@ function lambda_12  [ClosureHelper from lowerOne]
     Return                Source=60   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
 
 function lambda_11  [SourceFunction from lowerOne]
-  locals=2 temps=3
-    Alloc                 Target=0 SizeBytes=8   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
+  locals=2 temps=4
+    Alloc                 Target=0 SizeBytes=16   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
     LoadLocal             Target=1 Slot=1   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
-    MakeClosure           Target=2 FuncLabel=lambda_12 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
-    Return                Source=2   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
+    LoadConstInt          Target=2 Value=0   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
+    MakeClosure           Target=3 FuncLabel=lambda_12 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
+    Return                Source=3   (tco_state_record_and_inline_list_beside_recursive_list.ash:27:1)
 
 function lambda_21  [ClosureHelper from loop]
   locals=65 temps=203

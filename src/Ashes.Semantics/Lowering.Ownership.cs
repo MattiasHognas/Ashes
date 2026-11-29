@@ -3799,7 +3799,7 @@ public sealed partial class Lowering
     private readonly Dictionary<string, string> _runtimeManagedClosureDropperLabels = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _runtimeManagedClosureNormalizerLabels = new(StringComparer.Ordinal);
 
-    private void AttachRuntimeManagedClosureNormalizer(string closureLabel, IReadOnlyList<string> captures)
+    private void AttachRuntimeManagedClosureNormalizer(string closureLabel, IReadOnlyList<string> captures, IReadOnlyList<int>? recordOffsets = null)
     {
         List<Binding> bindings = [];
         foreach (string capture in captures)
@@ -3817,7 +3817,7 @@ public sealed partial class Lowering
             || _traitDictionaryParameterMetadata.ContainsKey(name)
             || _selectedTraitMethodBindings.Contains(name));
         List<(int EnvOffset, TypeRef Type)> normalizableCaptures = [];
-        List<int> sharedCaptureOffsets = [];
+        List<int> sharedCaptureOffsets = [.. recordOffsets ?? []];
         for (int index = 0; index < bindings.Count; index++)
         {
             string name = captures[index];

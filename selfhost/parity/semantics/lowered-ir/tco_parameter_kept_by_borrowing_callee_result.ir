@@ -940,8 +940,8 @@ function lambda_9  [ClosureHelper from collect]
     Jump                  Target=general_rc_owned_absent_181
 
 function lambda_8  [ClosureHelper from collect]
-  locals=2 temps=7
-    Alloc                 Target=0 SizeBytes=24   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+  locals=2 temps=8
+    Alloc                 Target=0 SizeBytes=32   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     LoadLocal             Target=1 Slot=1   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     LoadEnv               Target=2 Index=0   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
@@ -949,19 +949,23 @@ function lambda_8  [ClosureHelper from collect]
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=3   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     LoadEnv               Target=4 Index=1   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
-    MakeClosure           Target=6 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
-    Return                Source=6   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    LoadEnv               Target=6 Index=2   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=6   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    MakeClosure           Target=7 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=32 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    Return                Source=7   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
 
 function lambda_7  [SourceFunction from collect]
-  locals=2 temps=7
-    Alloc                 Target=0 SizeBytes=16   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+  locals=2 temps=8
+    Alloc                 Target=0 SizeBytes=24   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     LoadEnv               Target=1 Index=0   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     Borrow                Target=2 SourceTemp=1
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=2   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     LoadLocal             Target=3 Slot=1   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=3   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
-    MakeClosure           Target=6 FuncLabel=lambda_8 EnvPtrTemp=0 EnvSizeBytes=16   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
-    Return                Source=6   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    LoadConstInt          Target=6 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=6   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    MakeClosure           Target=7 FuncLabel=lambda_8 EnvPtrTemp=0 EnvSizeBytes=24   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    Return                Source=7   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
 
 function lambda_13  [SourceFunction from describe]
   locals=17 temps=56

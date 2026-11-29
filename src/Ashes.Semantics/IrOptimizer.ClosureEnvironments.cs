@@ -372,8 +372,11 @@ public static partial class IrOptimizer
             functions.Select(f => InlineCurryingStagesInFunction(f, functionsByLabel, stageShapes)).ToList());
     }
 
-    // CaptureIndex -1 stands for the stage's own argument.
-    private sealed record CurryingStageStore(int OffsetBytes, int CaptureIndex);
+    // CaptureIndex -1 stands for the stage's own argument, and ConstantCaptureIndex for a constant
+    // (an adoption record the stage creates, always 0 there), held in Constant.
+    private sealed record CurryingStageStore(int OffsetBytes, int CaptureIndex, long Constant = 0);
+
+    private const int ConstantCaptureIndex = -2;
 
     private sealed record CurryingStage(int EnvSizeBytes, List<CurryingStageStore> Stores, string NextLabel);
 
@@ -494,7 +497,12 @@ public static partial class IrOptimizer
         foreach (CurryingStageStore store in stage.Stores)
         {
             int valueTemp;
-            if (store.CaptureIndex < 0)
+            if (store.CaptureIndex == ConstantCaptureIndex)
+            {
+                valueTemp = nextTemp++;
+                replacement.Add(new IrInst.LoadConstInt(valueTemp, store.Constant));
+            }
+            else if (store.CaptureIndex < 0)
             {
                 valueTemp = stageCall.ArgTemp;
             }
@@ -606,6 +614,7 @@ public static partial class IrOptimizer
         private int _closureTemp = -1;
         private string? _nextLabel;
         private readonly Dictionary<int, int> _sourceIndexByTemp = new();
+        private readonly Dictionary<int, long> _constantByTemp = new();
         private readonly List<CurryingStageStore> _stores = [];
 
         public bool Accept(IrInst inst, bool last)
@@ -621,6 +630,9 @@ public static partial class IrOptimizer
                 case IrInst.LoadEnv loadEnv:
                     _sourceIndexByTemp[loadEnv.Target] = loadEnv.Index;
                     return true;
+                case IrInst.LoadConstInt constant:
+                    _constantByTemp[constant.Target] = constant.Value;
+                    return true;
                 case IrInst.LoadLocal { Slot: 1 } argument:
                     _sourceIndexByTemp[argument.Target] = -1;
                     return true;
@@ -631,6 +643,10 @@ public static partial class IrOptimizer
                 case IrInst.StoreMemOffset store when _envTemp >= 0 && store.BasePtr == _envTemp
                     && _sourceIndexByTemp.TryGetValue(store.Source, out int captureIndex):
                     _stores.Add(new CurryingStageStore(store.OffsetBytes, captureIndex));
+                    return true;
+                case IrInst.StoreMemOffset store when _envTemp >= 0 && store.BasePtr == _envTemp
+                    && _constantByTemp.TryGetValue(store.Source, out long constant):
+                    _stores.Add(new CurryingStageStore(store.OffsetBytes, ConstantCaptureIndex, constant));
                     return true;
                 case IrInst.MakeClosure { RuntimeManaged: false } mk when mk.EnvPtrTemp == _envTemp && mk.EnvSizeBytes == _envSize && _closureTemp < 0:
                     (_closureTemp, _nextLabel) = (mk.Target, mk.FuncLabel);

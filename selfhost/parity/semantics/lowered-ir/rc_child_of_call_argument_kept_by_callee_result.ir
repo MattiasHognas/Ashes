@@ -717,14 +717,16 @@ function lambda_3  [ClosureHelper from addTraitImplementation]
     Return                Source=38   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
 
 function lambda_2  [ClosureHelper from addTraitImplementation]
-  locals=2 temps=4
-    Alloc                 Target=0 SizeBytes=16   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
+  locals=2 temps=5
+    Alloc                 Target=0 SizeBytes=24   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
     LoadEnv               Target=1 Index=0   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
     LoadLocal             Target=2 Slot=1   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
-    MakeClosure           Target=3 FuncLabel=lambda_3 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
-    Return                Source=3   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
+    LoadConstInt          Target=3 Value=0   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=3   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
+    MakeClosure           Target=4 FuncLabel=lambda_3 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
+    Return                Source=4   (rc_child_of_call_argument_kept_by_callee_result.ash:40:1)
 
 function __rc_cdrop_15  [RuntimeManagedClosureDropper]
   locals=2 temps=3

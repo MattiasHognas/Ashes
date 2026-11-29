@@ -722,8 +722,8 @@ function lambda_7  [ClosureHelper from recordReturnedClosureLabel]
     Return                Source=97   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
 
 function lambda_6  [ClosureHelper from recordReturnedClosureLabel]
-  locals=2 temps=6
-    Alloc                 Target=0 SizeBytes=32   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+  locals=2 temps=7
+    Alloc                 Target=0 SizeBytes=40   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
     LoadEnv               Target=1 Index=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
     LoadEnv               Target=2 Index=1   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
@@ -732,8 +732,10 @@ function lambda_6  [ClosureHelper from recordReturnedClosureLabel]
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=3   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
     LoadEnv               Target=4 Index=2   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=4   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
-    MakeClosure           Target=5 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=32 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
-    Return                Source=5   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    LoadConstInt          Target=5 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=32 Source=5   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    MakeClosure           Target=6 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=40 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    Return                Source=6   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
 
 function lambda_5  [ClosureHelper from recordReturnedClosureLabel]
   locals=2 temps=5

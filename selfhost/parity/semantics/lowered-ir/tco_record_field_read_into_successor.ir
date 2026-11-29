@@ -590,7 +590,7 @@ function __rc_cdrop_11  [RuntimeManagedClosureDropper]
     Return                Source=4   (tco_record_field_read_into_successor.ash:21:1)
 
 function lambda_10$env_normalize  [ClosureEnvironmentNormalizer from carry]
-  locals=3 temps=11
+  locals=3 temps=12
     LoadLocal             Target=0 Slot=0   (tco_record_field_read_into_successor.ash:21:1)
     LoadLocal             Target=1 Slot=1   (tco_record_field_read_into_successor.ash:21:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_record_field_read_into_successor.ash:21:1)
@@ -608,18 +608,22 @@ function lambda_10$env_normalize  [ClosureEnvironmentNormalizer from carry]
   rc_representation_done_41:
     LoadLocal             Target=9 Slot=2   (tco_record_field_read_into_successor.ash:21:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (tco_record_field_read_into_successor.ash:21:1)
-    LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_11   (tco_record_field_read_into_successor.ash:21:1)
-    Return                Source=10   (tco_record_field_read_into_successor.ash:21:1)
+    LoadMemOffset         Target=10 BasePtr=0 OffsetBytes=16   (tco_record_field_read_into_successor.ash:21:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=10   (tco_record_field_read_into_successor.ash:21:1)
+    LoadFuncAddr          Target=11 FuncLabel=__rc_cdrop_11   (tco_record_field_read_into_successor.ash:21:1)
+    Return                Source=11   (tco_record_field_read_into_successor.ash:21:1)
 
 function lambda_9  [ClosureHelper from carry]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=16   (tco_record_field_read_into_successor.ash:21:1)
+  locals=2 temps=6
+    Alloc                 Target=0 SizeBytes=24   (tco_record_field_read_into_successor.ash:21:1)
     LoadEnv               Target=1 Index=0   (tco_record_field_read_into_successor.ash:21:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_record_field_read_into_successor.ash:21:1)
     LoadLocal             Target=3 Slot=1   (tco_record_field_read_into_successor.ash:21:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=3   (tco_record_field_read_into_successor.ash:21:1)
-    MakeClosure           Target=4 FuncLabel=lambda_10 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_record_field_read_into_successor.ash:21:1)
-    Return                Source=4   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=4 Value=0   (tco_record_field_read_into_successor.ash:21:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (tco_record_field_read_into_successor.ash:21:1)
+    MakeClosure           Target=5 FuncLabel=lambda_10 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_record_field_read_into_successor.ash:21:1)
+    Return                Source=5   (tco_record_field_read_into_successor.ash:21:1)
 
 function lambda_9$env_normalize  [ClosureEnvironmentNormalizer from carry]
   locals=2 temps=4

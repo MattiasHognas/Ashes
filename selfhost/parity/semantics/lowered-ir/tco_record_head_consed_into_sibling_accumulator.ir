@@ -517,7 +517,7 @@ function __rc_cdrop_7  [RuntimeManagedClosureDropper]
     Return                Source=4   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
 
 function lambda_2$env_normalize  [ClosureEnvironmentNormalizer from collect]
-  locals=3 temps=11
+  locals=3 temps=12
     LoadLocal             Target=0 Slot=0   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
     LoadLocal             Target=1 Slot=1   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
@@ -535,18 +535,22 @@ function lambda_2$env_normalize  [ClosureEnvironmentNormalizer from collect]
   rc_representation_done_63:
     LoadLocal             Target=9 Slot=2   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
-    LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_7   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
-    Return                Source=10   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
+    LoadMemOffset         Target=10 BasePtr=0 OffsetBytes=16   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=10   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
+    LoadFuncAddr          Target=11 FuncLabel=__rc_cdrop_7   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
+    Return                Source=11   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
 
 function lambda_1  [ClosureHelper from collect]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=16   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
+  locals=2 temps=6
+    Alloc                 Target=0 SizeBytes=24   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
     LoadEnv               Target=1 Index=0   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
     LoadLocal             Target=2 Slot=1   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
-    MakeClosure           Target=4 FuncLabel=lambda_2 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
-    Return                Source=4   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
+    LoadConstInt          Target=4 Value=0   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
+    MakeClosure           Target=5 FuncLabel=lambda_2 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
+    Return                Source=5   (tco_record_head_consed_into_sibling_accumulator.ash:11:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from collect]
   locals=2 temps=4
@@ -1418,12 +1422,14 @@ function lambda_15  [ClosureHelper from reversed]
     Return                Source=178   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
 
 function lambda_14  [SourceFunction from reversed]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=8   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
+  locals=2 temps=6
+    Alloc                 Target=0 SizeBytes=16   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
     LoadLocal             Target=1 Slot=1   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
-    MakeClosure           Target=4 FuncLabel=lambda_15 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
-    Return                Source=4   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
+    LoadConstInt          Target=4 Value=0   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=4   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
+    MakeClosure           Target=5 FuncLabel=lambda_15 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
+    Return                Source=5   (tco_record_head_consed_into_sibling_accumulator.ash:29:1)
 
 function _start_main  [ProgramEntry]
   locals=36 temps=95

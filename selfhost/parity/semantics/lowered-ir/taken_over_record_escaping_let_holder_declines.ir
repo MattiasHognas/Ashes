@@ -478,12 +478,14 @@ function lambda_6  [ClosureHelper from expand]
     Return                Source=65   (taken_over_record_escaping_let_holder_declines.ash:16:1)
 
 function lambda_5  [SourceFunction from expand]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=8   (taken_over_record_escaping_let_holder_declines.ash:16:1)
+  locals=2 temps=6
+    Alloc                 Target=0 SizeBytes=16   (taken_over_record_escaping_let_holder_declines.ash:16:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_escaping_let_holder_declines.ash:16:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (taken_over_record_escaping_let_holder_declines.ash:16:1)
-    MakeClosure           Target=4 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (taken_over_record_escaping_let_holder_declines.ash:16:1)
-    Return                Source=4   (taken_over_record_escaping_let_holder_declines.ash:16:1)
+    LoadConstInt          Target=4 Value=0   (taken_over_record_escaping_let_holder_declines.ash:16:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=4   (taken_over_record_escaping_let_holder_declines.ash:16:1)
+    MakeClosure           Target=5 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (taken_over_record_escaping_let_holder_declines.ash:16:1)
+    Return                Source=5   (taken_over_record_escaping_let_holder_declines.ash:16:1)
 
 function lambda_13  [ClosureHelper from expandedArms]
   locals=23 temps=39

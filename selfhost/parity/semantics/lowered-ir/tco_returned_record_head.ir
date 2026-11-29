@@ -676,12 +676,14 @@ function lambda_7  [ClosureHelper from findHeavy]
     Return                Source=99   (tco_returned_record_head.ash:16:1)
 
 function lambda_6  [SourceFunction from findHeavy]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=8   (tco_returned_record_head.ash:16:1)
+  locals=2 temps=6
+    Alloc                 Target=0 SizeBytes=16   (tco_returned_record_head.ash:16:1)
     LoadLocal             Target=1 Slot=1   (tco_returned_record_head.ash:16:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_returned_record_head.ash:16:1)
-    MakeClosure           Target=4 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (tco_returned_record_head.ash:16:1)
-    Return                Source=4   (tco_returned_record_head.ash:16:1)
+    LoadConstInt          Target=4 Value=0   (tco_returned_record_head.ash:16:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=4   (tco_returned_record_head.ash:16:1)
+    MakeClosure           Target=5 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (tco_returned_record_head.ash:16:1)
+    Return                Source=5   (tco_returned_record_head.ash:16:1)
 
 function lambda_10  [ClosureHelper from run]
   locals=34 temps=119

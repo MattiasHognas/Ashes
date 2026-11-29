@@ -281,7 +281,7 @@ function __rc_cdrop_9  [RuntimeManagedClosureDropper]
     Return                Source=4   (closure_environment_normalizes_record_of_list.ash:12:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from emitTo]
-  locals=3 temps=10
+  locals=3 temps=11
     LoadLocal             Target=0 Slot=0   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadLocal             Target=1 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:12:1)
@@ -297,16 +297,20 @@ function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from emitTo]
   rc_representation_done_30:
     LoadLocal             Target=8 Slot=2   (closure_environment_normalizes_record_of_list.ash:12:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadFuncAddr          Target=9 FuncLabel=__rc_cdrop_9   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Return                Source=9   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadMemOffset         Target=9 BasePtr=0 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_9   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Return                Source=10   (closure_environment_normalizes_record_of_list.ash:12:1)
 
 function lambda_0  [SourceFunction from emitTo]
-  locals=2 temps=3
-    Alloc                 Target=0 SizeBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+  locals=2 temps=4
+    Alloc                 Target=0 SizeBytes=16   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadLocal             Target=1 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (closure_environment_normalizes_record_of_list.ash:12:1)
-    MakeClosure           Target=2 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Return                Source=2   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadConstInt          Target=2 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (closure_environment_normalizes_record_of_list.ash:12:1)
+    MakeClosure           Target=3 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Return                Source=3   (closure_environment_normalizes_record_of_list.ash:12:1)
 
 function lambda_10  [SourceFunction from mk]
   locals=5 temps=32

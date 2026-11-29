@@ -987,14 +987,16 @@ function lambda_6  [ClosureHelper from consCombinations]
     Jump                  Target=rc_normalize_list_end_220
 
 function lambda_5  [SourceFunction from consCombinations]
-  locals=2 temps=6
-    Alloc                 Target=0 SizeBytes=16   (borrowed_call_after_renamed_reload.ash:19:1)
+  locals=2 temps=7
+    Alloc                 Target=0 SizeBytes=24   (borrowed_call_after_renamed_reload.ash:19:1)
     LoadLocal             Target=1 Slot=1   (borrowed_call_after_renamed_reload.ash:19:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (borrowed_call_after_renamed_reload.ash:19:1)
     LoadEnv               Target=2 Index=0   (borrowed_call_after_renamed_reload.ash:19:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (borrowed_call_after_renamed_reload.ash:19:1)
-    MakeClosure           Target=5 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (borrowed_call_after_renamed_reload.ash:19:1)
-    Return                Source=5   (borrowed_call_after_renamed_reload.ash:19:1)
+    LoadConstInt          Target=5 Value=0   (borrowed_call_after_renamed_reload.ash:19:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=5   (borrowed_call_after_renamed_reload.ash:19:1)
+    MakeClosure           Target=6 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (borrowed_call_after_renamed_reload.ash:19:1)
+    Return                Source=6   (borrowed_call_after_renamed_reload.ash:19:1)
 
 function lambda_11  [ClosureHelper from prefixAll]
   locals=60 temps=221
@@ -1548,22 +1550,28 @@ function lambda_11  [ClosureHelper from prefixAll]
     Return                Source=129   (borrowed_call_after_renamed_reload.ash:25:1)
 
 function lambda_10  [ClosureHelper from prefixAll]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=16   (borrowed_call_after_renamed_reload.ash:25:1)
+  locals=2 temps=7
+    Alloc                 Target=0 SizeBytes=32   (borrowed_call_after_renamed_reload.ash:25:1)
     LoadLocal             Target=1 Slot=1   (borrowed_call_after_renamed_reload.ash:25:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (borrowed_call_after_renamed_reload.ash:25:1)
     LoadEnv               Target=3 Index=0   (borrowed_call_after_renamed_reload.ash:25:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=3   (borrowed_call_after_renamed_reload.ash:25:1)
-    MakeClosure           Target=4 FuncLabel=lambda_11 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (borrowed_call_after_renamed_reload.ash:25:1)
-    Return                Source=4   (borrowed_call_after_renamed_reload.ash:25:1)
+    LoadEnv               Target=4 Index=1   (borrowed_call_after_renamed_reload.ash:25:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (borrowed_call_after_renamed_reload.ash:25:1)
+    LoadConstInt          Target=5 Value=0   (borrowed_call_after_renamed_reload.ash:25:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=5   (borrowed_call_after_renamed_reload.ash:25:1)
+    MakeClosure           Target=6 FuncLabel=lambda_11 EnvPtrTemp=0 EnvSizeBytes=32 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (borrowed_call_after_renamed_reload.ash:25:1)
+    Return                Source=6   (borrowed_call_after_renamed_reload.ash:25:1)
 
 function lambda_9  [SourceFunction from prefixAll]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=8   (borrowed_call_after_renamed_reload.ash:25:1)
+  locals=2 temps=6
+    Alloc                 Target=0 SizeBytes=16   (borrowed_call_after_renamed_reload.ash:25:1)
     LoadLocal             Target=3 Slot=1   (borrowed_call_after_renamed_reload.ash:25:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=3   (borrowed_call_after_renamed_reload.ash:25:1)
-    MakeClosure           Target=4 FuncLabel=lambda_10 EnvPtrTemp=0 EnvSizeBytes=8 TakesOverHandedArgument=true   (borrowed_call_after_renamed_reload.ash:25:1)
-    Return                Source=4   (borrowed_call_after_renamed_reload.ash:25:1)
+    LoadConstInt          Target=4 Value=0   (borrowed_call_after_renamed_reload.ash:25:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=4   (borrowed_call_after_renamed_reload.ash:25:1)
+    MakeClosure           Target=5 FuncLabel=lambda_10 EnvPtrTemp=0 EnvSizeBytes=16 TakesOverHandedArgument=true   (borrowed_call_after_renamed_reload.ash:25:1)
+    Return                Source=5   (borrowed_call_after_renamed_reload.ash:25:1)
 
 function __rcdrop_structural_14  [StructuralOwnerDropper]
   locals=2 temps=4
@@ -1767,12 +1775,14 @@ function lambda_13  [ClosureHelper from expand]
     Return                Source=65   (borrowed_call_after_renamed_reload.ash:30:1)
 
 function lambda_12  [SourceFunction from expand]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=8   (borrowed_call_after_renamed_reload.ash:30:1)
+  locals=2 temps=6
+    Alloc                 Target=0 SizeBytes=16   (borrowed_call_after_renamed_reload.ash:30:1)
     LoadLocal             Target=1 Slot=1   (borrowed_call_after_renamed_reload.ash:30:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (borrowed_call_after_renamed_reload.ash:30:1)
-    MakeClosure           Target=4 FuncLabel=lambda_13 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (borrowed_call_after_renamed_reload.ash:30:1)
-    Return                Source=4   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadConstInt          Target=4 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=4   (borrowed_call_after_renamed_reload.ash:30:1)
+    MakeClosure           Target=5 FuncLabel=lambda_13 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (borrowed_call_after_renamed_reload.ash:30:1)
+    Return                Source=5   (borrowed_call_after_renamed_reload.ash:30:1)
 
 function lambda_18  [ClosureHelper from expandedArms]
   locals=23 temps=39

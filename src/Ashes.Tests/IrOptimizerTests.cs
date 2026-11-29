@@ -3101,6 +3101,66 @@ public sealed class IrOptimizerTests
     }
 
     [Test]
+    public void InlineCurryingStages_collapses_a_stage_that_stores_an_adoption_record()
+    {
+        // The stage appends the 0 a recording stage stores after its captures; the inlined stack
+        // environment stores the same constant.
+        IrFunction entry = new(
+            "entry",
+            [
+                new IrInst.LoadLocal(0, 1),
+                new IrInst.AllocStack(1, 8),
+                new IrInst.StoreMemOffset(1, 0, 0),
+                new IrInst.LoadConstInt(2, 2),
+                new IrInst.CallKnown(3, "stage", 1, 2, EnvironmentIsStackAllocated: true),
+                new IrInst.LoadMemOffset(4, 3, 8),
+                new IrInst.LoadConstInt(5, 0),
+                new IrInst.CallKnown(6, "body", 4, 5),
+                new IrInst.Return(6),
+            ],
+            2,
+            7,
+            true);
+        IrFunction stage = new(
+            "stage",
+            [
+                new IrInst.Alloc(0, 24),
+                new IrInst.LoadEnv(1, 0),
+                new IrInst.StoreMemOffset(0, 0, 1),
+                new IrInst.LoadLocal(2, 1),
+                new IrInst.StoreMemOffset(0, 8, 2),
+                new IrInst.LoadConstInt(3, 0),
+                new IrInst.StoreMemOffset(0, 16, 3),
+                new IrInst.MakeClosure(4, "body", 0, 24, TakesOverHandedArgument: true),
+                new IrInst.Return(4),
+            ],
+            2,
+            5,
+            true);
+        IrFunction body = new(
+            "body",
+            [
+                new IrInst.LoadEnv(0, 0),
+                new IrInst.LoadEnv(1, 1),
+                new IrInst.LoadEnv(2, 2),
+                new IrInst.AddInt(3, 0, 1),
+                new IrInst.AddInt(4, 3, 2),
+                new IrInst.Return(4),
+            ],
+            2,
+            5,
+            true);
+
+        IrProgram optimized = IrOptimizer.Optimize(new IrProgram(entry, [stage, body], [], false, false, false, false, true, false));
+
+        List<IrInst> entryInstructions = optimized.EntryFunction.Instructions;
+        entryInstructions.OfType<IrInst.CallKnown>()
+            .Where(inst => inst.FuncLabel.StartsWith("stage", StringComparison.Ordinal))
+            .ShouldBeEmpty("the stage must not be called at all");
+        entryInstructions.OfType<IrInst.LoadConstInt>().ShouldContain(constant => constant.Value == 0);
+    }
+
+    [Test]
     public void InlineCurryingStages_collapses_a_pure_stage_into_a_direct_call_with_a_stack_environment()
     {
         IrProgram optimized = IrOptimizer.Optimize(BuildCurryingStageProgram(retainCaptureInStage: false));

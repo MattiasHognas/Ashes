@@ -171,7 +171,17 @@ Function: reversed
     reuse tokens:         0
     copies:               0
 
-Function: reversed [lambda_15__scalarenv0]
+Function: total [lambda_10__scalarenv0]
+  Operations
+    dup:                  4
+    drop:                 8
+    uniqueness checks:    3
+    allocations:          3
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: reversed [lambda_15__scalarenv1]
   Operations
     dup:                  12
     drop:                 11

@@ -329,22 +329,26 @@ function lambda_13  [ClosureHelper from lowerLoaded]
     Return                Source=7   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
 
 function lambda_12  [ClosureHelper from lowerLoaded]
-  locals=2 temps=4
-    Alloc                 Target=0 SizeBytes=16   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
+  locals=2 temps=5
+    Alloc                 Target=0 SizeBytes=24   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
     LoadLocal             Target=1 Slot=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
     LoadEnv               Target=2 Index=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
-    MakeClosure           Target=3 FuncLabel=lambda_13 EnvPtrTemp=0 EnvSizeBytes=16   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
-    Return                Source=3   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
+    LoadEnv               Target=3 Index=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=3   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
+    MakeClosure           Target=4 FuncLabel=lambda_13 EnvPtrTemp=0 EnvSizeBytes=24   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
+    Return                Source=4   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
 
 function lambda_11  [SourceFunction from lowerLoaded]
-  locals=2 temps=3
-    Alloc                 Target=0 SizeBytes=8   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
+  locals=2 temps=4
+    Alloc                 Target=0 SizeBytes=16   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
     LoadLocal             Target=1 Slot=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
-    MakeClosure           Target=2 FuncLabel=lambda_12 EnvPtrTemp=0 EnvSizeBytes=8   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
-    Return                Source=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
+    LoadConstInt          Target=2 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
+    MakeClosure           Target=3 FuncLabel=lambda_12 EnvPtrTemp=0 EnvSizeBytes=16   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
+    Return                Source=3   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
 
 function lambda_16  [ClosureHelper from lowerFields]
   locals=48 temps=186
@@ -898,7 +902,7 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=2 Source=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:9:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=2 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
-    MakeClosureStack      Target=3 FuncLabel=lambda_11 EnvPtrTemp=2 EnvSizeBytes=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
+    MakeClosureStack      Target=3 FuncLabel=lambda_11 EnvPtrTemp=2 EnvSizeBytes=0 TakesOverHandedArgument=true   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
     StoreLocal            Slot=5 Source=3   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
     Alloc                 Target=4 SizeBytes=8   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadLocal             Target=5 Slot=5   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)

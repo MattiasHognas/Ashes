@@ -987,14 +987,16 @@ function lambda_6  [ClosureHelper from consCombinations]
     Jump                  Target=rc_normalize_list_end_634
 
 function lambda_5  [SourceFunction from consCombinations]
-  locals=2 temps=6
-    Alloc                 Target=0 SizeBytes=16   (taken_over_record_group_settled_by_caller.ash:19:1)
+  locals=2 temps=7
+    Alloc                 Target=0 SizeBytes=24   (taken_over_record_group_settled_by_caller.ash:19:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:19:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (taken_over_record_group_settled_by_caller.ash:19:1)
     LoadEnv               Target=2 Index=0   (taken_over_record_group_settled_by_caller.ash:19:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (taken_over_record_group_settled_by_caller.ash:19:1)
-    MakeClosure           Target=5 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:19:1)
-    Return                Source=5   (taken_over_record_group_settled_by_caller.ash:19:1)
+    LoadConstInt          Target=5 Value=0   (taken_over_record_group_settled_by_caller.ash:19:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=5   (taken_over_record_group_settled_by_caller.ash:19:1)
+    MakeClosure           Target=6 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:19:1)
+    Return                Source=6   (taken_over_record_group_settled_by_caller.ash:19:1)
 
 function lambda_11  [ClosureHelper from prefixAll]
   locals=60 temps=221
@@ -1548,22 +1550,28 @@ function lambda_11  [ClosureHelper from prefixAll]
     Return                Source=129   (taken_over_record_group_settled_by_caller.ash:25:1)
 
 function lambda_10  [ClosureHelper from prefixAll]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=16   (taken_over_record_group_settled_by_caller.ash:25:1)
+  locals=2 temps=7
+    Alloc                 Target=0 SizeBytes=32   (taken_over_record_group_settled_by_caller.ash:25:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:25:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (taken_over_record_group_settled_by_caller.ash:25:1)
     LoadEnv               Target=3 Index=0   (taken_over_record_group_settled_by_caller.ash:25:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=3   (taken_over_record_group_settled_by_caller.ash:25:1)
-    MakeClosure           Target=4 FuncLabel=lambda_11 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:25:1)
-    Return                Source=4   (taken_over_record_group_settled_by_caller.ash:25:1)
+    LoadEnv               Target=4 Index=1   (taken_over_record_group_settled_by_caller.ash:25:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (taken_over_record_group_settled_by_caller.ash:25:1)
+    LoadConstInt          Target=5 Value=0   (taken_over_record_group_settled_by_caller.ash:25:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=5   (taken_over_record_group_settled_by_caller.ash:25:1)
+    MakeClosure           Target=6 FuncLabel=lambda_11 EnvPtrTemp=0 EnvSizeBytes=32 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:25:1)
+    Return                Source=6   (taken_over_record_group_settled_by_caller.ash:25:1)
 
 function lambda_9  [SourceFunction from prefixAll]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=8   (taken_over_record_group_settled_by_caller.ash:25:1)
+  locals=2 temps=6
+    Alloc                 Target=0 SizeBytes=16   (taken_over_record_group_settled_by_caller.ash:25:1)
     LoadLocal             Target=3 Slot=1   (taken_over_record_group_settled_by_caller.ash:25:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=3   (taken_over_record_group_settled_by_caller.ash:25:1)
-    MakeClosure           Target=4 FuncLabel=lambda_10 EnvPtrTemp=0 EnvSizeBytes=8 TakesOverHandedArgument=true   (taken_over_record_group_settled_by_caller.ash:25:1)
-    Return                Source=4   (taken_over_record_group_settled_by_caller.ash:25:1)
+    LoadConstInt          Target=4 Value=0   (taken_over_record_group_settled_by_caller.ash:25:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=4   (taken_over_record_group_settled_by_caller.ash:25:1)
+    MakeClosure           Target=5 FuncLabel=lambda_10 EnvPtrTemp=0 EnvSizeBytes=16 TakesOverHandedArgument=true   (taken_over_record_group_settled_by_caller.ash:25:1)
+    Return                Source=5   (taken_over_record_group_settled_by_caller.ash:25:1)
 
 function lambda_16  [ClosureHelper from expand]
   locals=71 temps=276
@@ -2205,7 +2213,7 @@ function __rc_cdrop_17  [RuntimeManagedClosureDropper]
     Return                Source=4   (taken_over_record_group_settled_by_caller.ash:30:1)
 
 function lambda_16$env_normalize  [ClosureEnvironmentNormalizer from expand]
-  locals=5 temps=20
+  locals=5 temps=21
     LoadLocal             Target=0 Slot=0   (taken_over_record_group_settled_by_caller.ash:30:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:30:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (taken_over_record_group_settled_by_caller.ash:30:1)
@@ -2244,16 +2252,18 @@ function lambda_16$env_normalize  [ClosureEnvironmentNormalizer from expand]
   rc_representation_done_267:
     LoadLocal             Target=16 Slot=4   (taken_over_record_group_settled_by_caller.ash:30:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=32 Source=16   (taken_over_record_group_settled_by_caller.ash:30:1)
-    LoadMemOffset         Target=17 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:30:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=17   (taken_over_record_group_settled_by_caller.ash:30:1)
-    LoadMemOffset         Target=18 BasePtr=0 OffsetBytes=24   (taken_over_record_group_settled_by_caller.ash:30:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=24 Source=18   (taken_over_record_group_settled_by_caller.ash:30:1)
-    LoadFuncAddr          Target=19 FuncLabel=__rc_cdrop_17   (taken_over_record_group_settled_by_caller.ash:30:1)
-    Return                Source=19   (taken_over_record_group_settled_by_caller.ash:30:1)
+    LoadMemOffset         Target=17 BasePtr=0 OffsetBytes=40   (taken_over_record_group_settled_by_caller.ash:30:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=40 Source=17   (taken_over_record_group_settled_by_caller.ash:30:1)
+    LoadMemOffset         Target=18 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:30:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=18   (taken_over_record_group_settled_by_caller.ash:30:1)
+    LoadMemOffset         Target=19 BasePtr=0 OffsetBytes=24   (taken_over_record_group_settled_by_caller.ash:30:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=24 Source=19   (taken_over_record_group_settled_by_caller.ash:30:1)
+    LoadFuncAddr          Target=20 FuncLabel=__rc_cdrop_17   (taken_over_record_group_settled_by_caller.ash:30:1)
+    Return                Source=20   (taken_over_record_group_settled_by_caller.ash:30:1)
 
 function recgroup_12_expand  [SourceFunction from expand]
-  locals=2 temps=10
-    Alloc                 Target=0 SizeBytes=40   (taken_over_record_group_settled_by_caller.ash:30:1)
+  locals=2 temps=11
+    Alloc                 Target=0 SizeBytes=48   (taken_over_record_group_settled_by_caller.ash:30:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:30:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (taken_over_record_group_settled_by_caller.ash:30:1)
     LoadLocal             Target=3 Slot=0   (taken_over_record_group_settled_by_caller.ash:30:1)
@@ -2267,8 +2277,10 @@ function recgroup_12_expand  [SourceFunction from expand]
     LoadLocal             Target=8 Slot=0   (taken_over_record_group_settled_by_caller.ash:30:1)
     MakeClosure           Target=7 FuncLabel=recgroup_14_combineChildren EnvPtrTemp=8 EnvSizeBytes=24 TakesOverHandedArgument=true   (taken_over_record_group_settled_by_caller.ash:30:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=32 Source=7   (taken_over_record_group_settled_by_caller.ash:30:1)
-    MakeClosure           Target=9 FuncLabel=lambda_16 EnvPtrTemp=0 EnvSizeBytes=40 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:30:1)
-    Return                Source=9   (taken_over_record_group_settled_by_caller.ash:30:1)
+    LoadConstInt          Target=9 Value=0   (taken_over_record_group_settled_by_caller.ash:30:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=40 Source=9   (taken_over_record_group_settled_by_caller.ash:30:1)
+    MakeClosure           Target=10 FuncLabel=lambda_16 EnvPtrTemp=0 EnvSizeBytes=48 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:30:1)
+    Return                Source=10   (taken_over_record_group_settled_by_caller.ash:30:1)
 
 function lambda_20  [ClosureHelper from appendTo]
   locals=36 temps=88
@@ -2485,7 +2497,7 @@ function __rc_cdrop_21  [RuntimeManagedClosureDropper]
     Return                Source=2   (taken_over_record_group_settled_by_caller.ash:14:1)
 
 function lambda_20$env_normalize  [ClosureEnvironmentNormalizer from appendTo]
-  locals=3 temps=9
+  locals=3 temps=10
     LoadLocal             Target=0 Slot=0   (taken_over_record_group_settled_by_caller.ash:14:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:14:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (taken_over_record_group_settled_by_caller.ash:14:1)
@@ -2500,21 +2512,25 @@ function lambda_20$env_normalize  [ClosureEnvironmentNormalizer from appendTo]
   rc_representation_done_301:
     LoadLocal             Target=6 Slot=2   (taken_over_record_group_settled_by_caller.ash:14:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=6   (taken_over_record_group_settled_by_caller.ash:14:1)
-    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:14:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (taken_over_record_group_settled_by_caller.ash:14:1)
-    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_21   (taken_over_record_group_settled_by_caller.ash:14:1)
-    Return                Source=8   (taken_over_record_group_settled_by_caller.ash:14:1)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=16   (taken_over_record_group_settled_by_caller.ash:14:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=7   (taken_over_record_group_settled_by_caller.ash:14:1)
+    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:14:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (taken_over_record_group_settled_by_caller.ash:14:1)
+    LoadFuncAddr          Target=9 FuncLabel=__rc_cdrop_21   (taken_over_record_group_settled_by_caller.ash:14:1)
+    Return                Source=9   (taken_over_record_group_settled_by_caller.ash:14:1)
 
 function lambda_2__element  [ElementSpecialization from appendTo]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=16   (taken_over_record_group_settled_by_caller.ash:14:1)
+  locals=2 temps=6
+    Alloc                 Target=0 SizeBytes=24   (taken_over_record_group_settled_by_caller.ash:14:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:14:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (taken_over_record_group_settled_by_caller.ash:14:1)
     LoadLocal             Target=3 Slot=0   (taken_over_record_group_settled_by_caller.ash:14:1)
     MakeClosure           Target=2 FuncLabel=lambda_2__element EnvPtrTemp=3 EnvSizeBytes=0 TakesOverHandedArgument=true   (taken_over_record_group_settled_by_caller.ash:14:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (taken_over_record_group_settled_by_caller.ash:14:1)
-    MakeClosure           Target=4 FuncLabel=lambda_20 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:14:1)
-    Return                Source=4
+    LoadConstInt          Target=4 Value=0   (taken_over_record_group_settled_by_caller.ash:14:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (taken_over_record_group_settled_by_caller.ash:14:1)
+    MakeClosure           Target=5 FuncLabel=lambda_20 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:14:1)
+    Return                Source=5
 
 function lambda_19  [ClosureHelper from expandAlternatives]
   locals=40 temps=136
@@ -2830,8 +2846,8 @@ function lambda_19  [ClosureHelper from expandAlternatives]
     Return                Source=90   (taken_over_record_group_settled_by_caller.ash:36:1)
 
 function lambda_18  [ClosureHelper from expandAlternatives]
-  locals=2 temps=7
-    Alloc                 Target=0 SizeBytes=40   (taken_over_record_group_settled_by_caller.ash:36:1)
+  locals=2 temps=8
+    Alloc                 Target=0 SizeBytes=48   (taken_over_record_group_settled_by_caller.ash:36:1)
     LoadEnv               Target=1 Index=0   (taken_over_record_group_settled_by_caller.ash:36:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (taken_over_record_group_settled_by_caller.ash:36:1)
     LoadEnv               Target=2 Index=1   (taken_over_record_group_settled_by_caller.ash:36:1)
@@ -2842,8 +2858,10 @@ function lambda_18  [ClosureHelper from expandAlternatives]
     StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=4   (taken_over_record_group_settled_by_caller.ash:36:1)
     LoadEnv               Target=5 Index=3   (taken_over_record_group_settled_by_caller.ash:36:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=32 Source=5   (taken_over_record_group_settled_by_caller.ash:36:1)
-    MakeClosure           Target=6 FuncLabel=lambda_19 EnvPtrTemp=0 EnvSizeBytes=40 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:36:1)
-    Return                Source=6   (taken_over_record_group_settled_by_caller.ash:36:1)
+    LoadEnv               Target=6 Index=4   (taken_over_record_group_settled_by_caller.ash:36:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=40 Source=6   (taken_over_record_group_settled_by_caller.ash:36:1)
+    MakeClosure           Target=7 FuncLabel=lambda_19 EnvPtrTemp=0 EnvSizeBytes=48 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:36:1)
+    Return                Source=7   (taken_over_record_group_settled_by_caller.ash:36:1)
 
 function __rc_cdrop_22  [RuntimeManagedClosureDropper]
   locals=2 temps=4
@@ -2856,7 +2874,7 @@ function __rc_cdrop_22  [RuntimeManagedClosureDropper]
     Return                Source=3   (taken_over_record_group_settled_by_caller.ash:36:1)
 
 function lambda_18$env_normalize  [ClosureEnvironmentNormalizer from expandAlternatives]
-  locals=4 temps=15
+  locals=4 temps=16
     LoadLocal             Target=0 Slot=0   (taken_over_record_group_settled_by_caller.ash:36:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:36:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (taken_over_record_group_settled_by_caller.ash:36:1)
@@ -2883,16 +2901,18 @@ function lambda_18$env_normalize  [ClosureEnvironmentNormalizer from expandAlter
   rc_representation_done_346:
     LoadLocal             Target=11 Slot=3   (taken_over_record_group_settled_by_caller.ash:36:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=24 Source=11   (taken_over_record_group_settled_by_caller.ash:36:1)
-    LoadMemOffset         Target=12 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:36:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=12   (taken_over_record_group_settled_by_caller.ash:36:1)
-    LoadMemOffset         Target=13 BasePtr=0 OffsetBytes=16   (taken_over_record_group_settled_by_caller.ash:36:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=13   (taken_over_record_group_settled_by_caller.ash:36:1)
-    LoadFuncAddr          Target=14 FuncLabel=__rc_cdrop_22   (taken_over_record_group_settled_by_caller.ash:36:1)
-    Return                Source=14   (taken_over_record_group_settled_by_caller.ash:36:1)
+    LoadMemOffset         Target=12 BasePtr=0 OffsetBytes=32   (taken_over_record_group_settled_by_caller.ash:36:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=32 Source=12   (taken_over_record_group_settled_by_caller.ash:36:1)
+    LoadMemOffset         Target=13 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:36:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=13   (taken_over_record_group_settled_by_caller.ash:36:1)
+    LoadMemOffset         Target=14 BasePtr=0 OffsetBytes=16   (taken_over_record_group_settled_by_caller.ash:36:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=14   (taken_over_record_group_settled_by_caller.ash:36:1)
+    LoadFuncAddr          Target=15 FuncLabel=__rc_cdrop_22   (taken_over_record_group_settled_by_caller.ash:36:1)
+    Return                Source=15   (taken_over_record_group_settled_by_caller.ash:36:1)
 
 function recgroup_13_expandAlternatives  [SourceFunction from expandAlternatives]
-  locals=2 temps=8
-    Alloc                 Target=0 SizeBytes=32   (taken_over_record_group_settled_by_caller.ash:36:1)
+  locals=2 temps=9
+    Alloc                 Target=0 SizeBytes=40   (taken_over_record_group_settled_by_caller.ash:36:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:36:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (taken_over_record_group_settled_by_caller.ash:36:1)
     LoadLocal             Target=3 Slot=0   (taken_over_record_group_settled_by_caller.ash:36:1)
@@ -2903,8 +2923,10 @@ function recgroup_13_expandAlternatives  [SourceFunction from expandAlternatives
     LoadLocal             Target=6 Slot=0   (taken_over_record_group_settled_by_caller.ash:36:1)
     MakeClosure           Target=5 FuncLabel=recgroup_12_expand EnvPtrTemp=6 EnvSizeBytes=24 TakesOverHandedArgument=true   (taken_over_record_group_settled_by_caller.ash:36:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=5   (taken_over_record_group_settled_by_caller.ash:36:1)
-    MakeClosure           Target=7 FuncLabel=lambda_18 EnvPtrTemp=0 EnvSizeBytes=32   (taken_over_record_group_settled_by_caller.ash:36:1)
-    Return                Source=7   (taken_over_record_group_settled_by_caller.ash:30:1)
+    LoadConstInt          Target=7 Value=0   (taken_over_record_group_settled_by_caller.ash:36:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=32 Source=7   (taken_over_record_group_settled_by_caller.ash:36:1)
+    MakeClosure           Target=8 FuncLabel=lambda_18 EnvPtrTemp=0 EnvSizeBytes=40   (taken_over_record_group_settled_by_caller.ash:36:1)
+    Return                Source=8   (taken_over_record_group_settled_by_caller.ash:30:1)
 
 function lambda_23  [ClosureHelper from combineChildren]
   locals=52 temps=195
@@ -3391,7 +3413,7 @@ function __rc_cdrop_24  [RuntimeManagedClosureDropper]
     Return                Source=4   (taken_over_record_group_settled_by_caller.ash:44:1)
 
 function lambda_23$env_normalize  [ClosureEnvironmentNormalizer from combineChildren]
-  locals=5 temps=19
+  locals=5 temps=20
     LoadLocal             Target=0 Slot=0   (taken_over_record_group_settled_by_caller.ash:44:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:44:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (taken_over_record_group_settled_by_caller.ash:44:1)
@@ -3430,14 +3452,16 @@ function lambda_23$env_normalize  [ClosureEnvironmentNormalizer from combineChil
   rc_representation_done_426:
     LoadLocal             Target=16 Slot=4   (taken_over_record_group_settled_by_caller.ash:44:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=24 Source=16   (taken_over_record_group_settled_by_caller.ash:44:1)
-    LoadMemOffset         Target=17 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:44:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=17   (taken_over_record_group_settled_by_caller.ash:44:1)
-    LoadFuncAddr          Target=18 FuncLabel=__rc_cdrop_24   (taken_over_record_group_settled_by_caller.ash:44:1)
-    Return                Source=18   (taken_over_record_group_settled_by_caller.ash:44:1)
+    LoadMemOffset         Target=17 BasePtr=0 OffsetBytes=32   (taken_over_record_group_settled_by_caller.ash:44:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=32 Source=17   (taken_over_record_group_settled_by_caller.ash:44:1)
+    LoadMemOffset         Target=18 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:44:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=18   (taken_over_record_group_settled_by_caller.ash:44:1)
+    LoadFuncAddr          Target=19 FuncLabel=__rc_cdrop_24   (taken_over_record_group_settled_by_caller.ash:44:1)
+    Return                Source=19   (taken_over_record_group_settled_by_caller.ash:44:1)
 
 function recgroup_14_combineChildren  [SourceFunction from combineChildren]
-  locals=2 temps=9
-    Alloc                 Target=0 SizeBytes=32   (taken_over_record_group_settled_by_caller.ash:44:1)
+  locals=2 temps=10
+    Alloc                 Target=0 SizeBytes=40   (taken_over_record_group_settled_by_caller.ash:44:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:44:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (taken_over_record_group_settled_by_caller.ash:44:1)
     LoadLocal             Target=3 Slot=0   (taken_over_record_group_settled_by_caller.ash:44:1)
@@ -3449,8 +3473,10 @@ function recgroup_14_combineChildren  [SourceFunction from combineChildren]
     LoadLocal             Target=7 Slot=0   (taken_over_record_group_settled_by_caller.ash:44:1)
     MakeClosure           Target=6 FuncLabel=recgroup_14_combineChildren EnvPtrTemp=7 EnvSizeBytes=24 TakesOverHandedArgument=true   (taken_over_record_group_settled_by_caller.ash:44:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=6   (taken_over_record_group_settled_by_caller.ash:44:1)
-    MakeClosure           Target=8 FuncLabel=lambda_23 EnvPtrTemp=0 EnvSizeBytes=32 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:44:1)
-    Return                Source=8   (taken_over_record_group_settled_by_caller.ash:30:1)
+    LoadConstInt          Target=8 Value=0   (taken_over_record_group_settled_by_caller.ash:44:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=32 Source=8   (taken_over_record_group_settled_by_caller.ash:44:1)
+    MakeClosure           Target=9 FuncLabel=lambda_23 EnvPtrTemp=0 EnvSizeBytes=40 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:44:1)
+    Return                Source=9   (taken_over_record_group_settled_by_caller.ash:30:1)
 
 function lambda_27  [ClosureHelper from appendTo]
   locals=43 temps=122
@@ -3761,7 +3787,7 @@ function __rc_cdrop_28  [RuntimeManagedClosureDropper]
     Return                Source=2   (taken_over_record_group_settled_by_caller.ash:14:1)
 
 function lambda_27$env_normalize  [ClosureEnvironmentNormalizer from appendTo]
-  locals=3 temps=9
+  locals=3 temps=10
     LoadLocal             Target=0 Slot=0   (taken_over_record_group_settled_by_caller.ash:14:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:14:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (taken_over_record_group_settled_by_caller.ash:14:1)
@@ -3776,21 +3802,25 @@ function lambda_27$env_normalize  [ClosureEnvironmentNormalizer from appendTo]
   rc_representation_done_477:
     LoadLocal             Target=6 Slot=2   (taken_over_record_group_settled_by_caller.ash:14:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=6   (taken_over_record_group_settled_by_caller.ash:14:1)
-    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:14:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (taken_over_record_group_settled_by_caller.ash:14:1)
-    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_28   (taken_over_record_group_settled_by_caller.ash:14:1)
-    Return                Source=8   (taken_over_record_group_settled_by_caller.ash:14:1)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=16   (taken_over_record_group_settled_by_caller.ash:14:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=7   (taken_over_record_group_settled_by_caller.ash:14:1)
+    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:14:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (taken_over_record_group_settled_by_caller.ash:14:1)
+    LoadFuncAddr          Target=9 FuncLabel=__rc_cdrop_28   (taken_over_record_group_settled_by_caller.ash:14:1)
+    Return                Source=9   (taken_over_record_group_settled_by_caller.ash:14:1)
 
 function lambda_2__element$1  [ElementSpecialization from appendTo]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=16   (taken_over_record_group_settled_by_caller.ash:14:1)
+  locals=2 temps=6
+    Alloc                 Target=0 SizeBytes=24   (taken_over_record_group_settled_by_caller.ash:14:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:14:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (taken_over_record_group_settled_by_caller.ash:14:1)
     LoadLocal             Target=3 Slot=0   (taken_over_record_group_settled_by_caller.ash:14:1)
     MakeClosure           Target=2 FuncLabel=lambda_2__element$1 EnvPtrTemp=3 EnvSizeBytes=0 TakesOverHandedArgument=true   (taken_over_record_group_settled_by_caller.ash:14:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (taken_over_record_group_settled_by_caller.ash:14:1)
-    MakeClosure           Target=4 FuncLabel=lambda_27 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:14:1)
-    Return                Source=4
+    LoadConstInt          Target=4 Value=0   (taken_over_record_group_settled_by_caller.ash:14:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (taken_over_record_group_settled_by_caller.ash:14:1)
+    MakeClosure           Target=5 FuncLabel=lambda_27 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:14:1)
+    Return                Source=5
 
 function lambda_26  [ClosureHelper from product]
   locals=53 temps=200
@@ -4279,8 +4309,8 @@ function lambda_26  [ClosureHelper from product]
     Return                Source=136   (taken_over_record_group_settled_by_caller.ash:48:1)
 
 function lambda_25  [ClosureHelper from product]
-  locals=2 temps=7
-    Alloc                 Target=0 SizeBytes=40   (taken_over_record_group_settled_by_caller.ash:48:1)
+  locals=2 temps=9
+    Alloc                 Target=0 SizeBytes=56   (taken_over_record_group_settled_by_caller.ash:48:1)
     LoadEnv               Target=1 Index=0   (taken_over_record_group_settled_by_caller.ash:48:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (taken_over_record_group_settled_by_caller.ash:48:1)
     LoadEnv               Target=2 Index=1   (taken_over_record_group_settled_by_caller.ash:48:1)
@@ -4291,8 +4321,12 @@ function lambda_25  [ClosureHelper from product]
     StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=4   (taken_over_record_group_settled_by_caller.ash:48:1)
     LoadEnv               Target=5 Index=3   (taken_over_record_group_settled_by_caller.ash:48:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=32 Source=5   (taken_over_record_group_settled_by_caller.ash:48:1)
-    MakeClosure           Target=6 FuncLabel=lambda_26 EnvPtrTemp=0 EnvSizeBytes=40 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:48:1)
-    Return                Source=6   (taken_over_record_group_settled_by_caller.ash:48:1)
+    LoadEnv               Target=6 Index=4   (taken_over_record_group_settled_by_caller.ash:48:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=40 Source=6   (taken_over_record_group_settled_by_caller.ash:48:1)
+    LoadConstInt          Target=7 Value=0   (taken_over_record_group_settled_by_caller.ash:48:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=48 Source=7   (taken_over_record_group_settled_by_caller.ash:48:1)
+    MakeClosure           Target=8 FuncLabel=lambda_26 EnvPtrTemp=0 EnvSizeBytes=56 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (taken_over_record_group_settled_by_caller.ash:48:1)
+    Return                Source=8   (taken_over_record_group_settled_by_caller.ash:48:1)
 
 function __rc_cdrop_29  [RuntimeManagedClosureDropper]
   locals=2 temps=3
@@ -4303,7 +4337,7 @@ function __rc_cdrop_29  [RuntimeManagedClosureDropper]
     Return                Source=2   (taken_over_record_group_settled_by_caller.ash:48:1)
 
 function lambda_25$env_normalize  [ClosureEnvironmentNormalizer from product]
-  locals=3 temps=11
+  locals=3 temps=12
     LoadLocal             Target=0 Slot=0   (taken_over_record_group_settled_by_caller.ash:48:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:48:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (taken_over_record_group_settled_by_caller.ash:48:1)
@@ -4318,18 +4352,20 @@ function lambda_25$env_normalize  [ClosureEnvironmentNormalizer from product]
   rc_representation_done_551:
     LoadLocal             Target=6 Slot=2   (taken_over_record_group_settled_by_caller.ash:48:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=6   (taken_over_record_group_settled_by_caller.ash:48:1)
-    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:48:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (taken_over_record_group_settled_by_caller.ash:48:1)
-    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=16   (taken_over_record_group_settled_by_caller.ash:48:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=8   (taken_over_record_group_settled_by_caller.ash:48:1)
-    LoadMemOffset         Target=9 BasePtr=0 OffsetBytes=24   (taken_over_record_group_settled_by_caller.ash:48:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=24 Source=9   (taken_over_record_group_settled_by_caller.ash:48:1)
-    LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_29   (taken_over_record_group_settled_by_caller.ash:48:1)
-    Return                Source=10   (taken_over_record_group_settled_by_caller.ash:48:1)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=32   (taken_over_record_group_settled_by_caller.ash:48:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=32 Source=7   (taken_over_record_group_settled_by_caller.ash:48:1)
+    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:48:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (taken_over_record_group_settled_by_caller.ash:48:1)
+    LoadMemOffset         Target=9 BasePtr=0 OffsetBytes=16   (taken_over_record_group_settled_by_caller.ash:48:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=9   (taken_over_record_group_settled_by_caller.ash:48:1)
+    LoadMemOffset         Target=10 BasePtr=0 OffsetBytes=24   (taken_over_record_group_settled_by_caller.ash:48:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=24 Source=10   (taken_over_record_group_settled_by_caller.ash:48:1)
+    LoadFuncAddr          Target=11 FuncLabel=__rc_cdrop_29   (taken_over_record_group_settled_by_caller.ash:48:1)
+    Return                Source=11   (taken_over_record_group_settled_by_caller.ash:48:1)
 
 function recgroup_15_product  [SourceFunction from product]
-  locals=2 temps=7
-    Alloc                 Target=0 SizeBytes=32   (taken_over_record_group_settled_by_caller.ash:48:1)
+  locals=2 temps=8
+    Alloc                 Target=0 SizeBytes=40   (taken_over_record_group_settled_by_caller.ash:48:1)
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:48:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (taken_over_record_group_settled_by_caller.ash:48:1)
     LoadLocal             Target=3 Slot=0   (taken_over_record_group_settled_by_caller.ash:48:1)
@@ -4339,8 +4375,10 @@ function recgroup_15_product  [SourceFunction from product]
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (taken_over_record_group_settled_by_caller.ash:48:1)
     LoadEnv               Target=5 Index=2   (taken_over_record_group_settled_by_caller.ash:48:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=5   (taken_over_record_group_settled_by_caller.ash:48:1)
-    MakeClosure           Target=6 FuncLabel=lambda_25 EnvPtrTemp=0 EnvSizeBytes=32 TakesOverHandedArgument=true   (taken_over_record_group_settled_by_caller.ash:48:1)
-    Return                Source=6   (taken_over_record_group_settled_by_caller.ash:30:1)
+    LoadConstInt          Target=6 Value=0   (taken_over_record_group_settled_by_caller.ash:48:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=32 Source=6   (taken_over_record_group_settled_by_caller.ash:48:1)
+    MakeClosure           Target=7 FuncLabel=lambda_25 EnvPtrTemp=0 EnvSizeBytes=40 TakesOverHandedArgument=true   (taken_over_record_group_settled_by_caller.ash:48:1)
+    Return                Source=7   (taken_over_record_group_settled_by_caller.ash:30:1)
 
 function lambda_33  [ClosureHelper from expandCases]
   locals=33 temps=70
