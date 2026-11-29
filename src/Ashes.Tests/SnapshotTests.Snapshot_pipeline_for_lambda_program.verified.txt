@@ -216,7 +216,8 @@
           FuncLabel: lambda_0,
           ReturnsRuntimeManaged: false,
           AcceptsRuntimeManagedArgument: false,
-          ReturnsGeneralRcOwned: false
+          ReturnsGeneralRcOwned: false,
+          TakesOverHandedArgument: false
         },
         {
           Slot: 2,
@@ -431,7 +432,8 @@
             RuntimeManaged: false,
             ReturnsRuntimeManaged: false,
             AcceptsRuntimeManagedArgument: false,
-            ReturnsGeneralRcOwned: false
+            ReturnsGeneralRcOwned: false,
+            TakesOverHandedArgument: false
           },
           {
             Source: 2
