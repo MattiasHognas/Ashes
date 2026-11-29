@@ -1530,14 +1530,19 @@ public sealed partial class Lowering
         bool releasesIntermediateStages = true)
     {
         TypeRef resultType = Prune(loweredArguments.Result);
+        bool arenaStringResult = loweredArguments.Temps.Count > 0
+            && RequestsStaticEvidenceStageHandOverForString(resultType);
+        bool stringResult = arenaStringResult
+            && (dictionaries.Count > 1 || !releasesIntermediateStages || !IntermediateStageReleaseAnswers(rootExpression, loweredArguments.Temps.Count));
         bool requestsStageHandOver = loweredArguments.Temps.Count > 0
             && (RequestsStaticEvidenceResultHandOver(resultType)
-                || (dictionaries.Count > 1 && RequestsStaticEvidenceStageHandOverForScalar(resultType)));
+                || ((dictionaries.Count > 1 || (!releasesIntermediateStages && ThreadedSingleDictionaryStageEnabled)) && RequestsStaticEvidenceStageHandOverForScalar(resultType))
+                || stringResult);
         // Without real arguments the last evidence application's closure is the result itself.
         bool resultIsEvidenceStage = loweredArguments.Temps.Count == 0;
         bool requestsLastEvidence = requestsStageHandOver
             || (resultIsEvidenceStage && dictionaries.Count > 0 && RequestsStaticEvidenceResultHandOver(resultType));
-        int applied = ApplyStaticEvidenceArguments(functionTemp, dictionaries, requestsLastEvidence, out int stageMaskCellTemp);
+        int applied = ApplyStaticEvidenceArgumentsInWindow(resultType, functionTemp, dictionaries, requestsLastEvidence, out int stageMaskCellTemp, out DictionaryCallWindow window);
         // A requested stage is the caller's to release when its callee hands it over; the
         // intermediate-stage release below never answers for these chains (their result is a
         // function, or they apply several dictionaries), so the two never release one stage.
@@ -1547,7 +1552,12 @@ public sealed partial class Lowering
         for (int i = 0; i < loweredArguments.Temps.Count; i++)
         {
             int next = NewTemp();
-            if (i == loweredArguments.Temps.Count - 1)
+            if (i == loweredArguments.Temps.Count - 1 && arenaStringResult && ArenaStringResultEnabled)
+            {
+                // The string is asked for as an arena copy, which holds nothing of the stages.
+                EmitClosureCall(next, applied, loweredArguments.Temps[i], borrowsArgument: false, requestsArenaResult: true);
+            }
+            else if (i == loweredArguments.Temps.Count - 1)
             {
                 handOverMaskCellTemp = EmitStaticEvidenceResultCall(next, applied, loweredArguments.Temps[i], resultType);
             }
@@ -1568,10 +1578,10 @@ public sealed partial class Lowering
         }
 
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
-        int resultTemp = NormalizeStaticEvidenceResult(applied, resultType, handOverMaskCellTemp);
+        int resultTemp = FinishDictionaryCallResult(window, applied, resultType, handOverMaskCellTemp);
         foreach ((int stage, int maskCell) in requestedStages)
         {
-            ReleaseHandedOverEvidenceStage(stage, maskCell);
+            ReleaseHandedOverEvidenceStage(stage, maskCell, stringResult ? resultTemp : -1);
         }
         if (releasesIntermediateStages)
         {
@@ -1579,6 +1589,47 @@ public sealed partial class Lowering
         }
         return (resultTemp, resultType);
     }
+
+    private static bool DictionaryCallOwnedResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCALLOWNEDRESULT") is null;
+
+    // The arena window a dictionary call taking its result over opens before its first application;
+    // both slots are -1 for a call that takes its result as a bare value.
+    private readonly record struct DictionaryCallWindow(int CursorSlot, int EndSlot);
+
+    // A dictionary call's result of the contract's types is taken like any other call's: the callee
+    // normalized it to hold references of its own and says so in its closure's header, so the call
+    // keeps it in an owned slot, and a result the header does not report owned is normalized into
+    // one. Taken as a bare value, as a result of any other type is, it had no owner.
+    private DictionaryCallWindow OpenDictionaryCallWindow(TypeRef resultType)
+    {
+        if (!DictionaryCallOwnedResultEnabled || _inCoroutineBody || !IsGeneralRcValueType(resultType))
+        {
+            return new DictionaryCallWindow(-1, -1);
+        }
+
+        DictionaryCallWindow window = new(NewLocal(), NewLocal());
+        Emit(new IrInst.SaveArenaState(window.CursorSlot, window.EndSlot));
+        return window;
+    }
+
+    // The evidence applications of a dictionary call, behind the window its result is taken in.
+    private int ApplyStaticEvidenceArgumentsInWindow(
+        TypeRef resultType,
+        int functionTemp,
+        List<int> dictionaries,
+        bool requestLastHandOver,
+        out int handOverMaskCellTemp,
+        out DictionaryCallWindow window)
+    {
+        window = OpenDictionaryCallWindow(resultType);
+        return ApplyStaticEvidenceArguments(functionTemp, dictionaries, requestLastHandOver, out handOverMaskCellTemp);
+    }
+
+    private int FinishDictionaryCallResult(DictionaryCallWindow window, int applied, TypeRef resultType, int handOverMaskCellTemp = -1)
+        => window.CursorSlot >= 0 && IsGeneralRcValueType(resultType)
+            ? LowerGeneralRcCallResult(window.CursorSlot, window.EndSlot, applied, resultType, calleeReturnsOwned: false)
+            : NormalizeStaticEvidenceResult(applied, resultType, handOverMaskCellTemp);
 
     private (int Temp, TypeRef Type)? TryLowerConcreteTraitOperatorSpecializedCall(
         string functionName,
@@ -1624,10 +1675,11 @@ public sealed partial class Lowering
         }
 
         int applied = LowerTraitOperatorSpecializationClosure(label);
-        foreach (int argumentTemp in loweredArguments.Temps)
+        for (int i = 0; i < loweredArguments.Temps.Count; i++)
         {
             int next = NewTemp();
-            Emit(new IrInst.CallClosure(next, applied, argumentTemp));
+            bool requestsArenaResult = !takesOwnedResult && i == loweredArguments.Temps.Count - 1 && DictionaryChainRequestsArenaResult(resultType);
+            EmitClosureCall(next, applied, loweredArguments.Temps[i], borrowsArgument: false, requestsArenaResult: requestsArenaResult);
             applied = next;
         }
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
@@ -1995,7 +2047,7 @@ public sealed partial class Lowering
             return ApplyTraitDictionaryCallChain(rootExpression, function.functionTemp, dictionaries, loweredArguments.Value, releasesIntermediateStages: false);
         }
 
-        int applied = ApplyStaticEvidenceArguments(function.functionTemp, dictionaries);
+        int applied = ApplyStaticEvidenceArgumentsInWindow(Prune(loweredArguments.Value.Result), function.functionTemp, dictionaries, requestLastHandOver: false, out _, out DictionaryCallWindow window);
         foreach (int argumentTemp in loweredArguments.Value.Temps)
         {
             int next = NewTemp();
@@ -2004,7 +2056,7 @@ public sealed partial class Lowering
         }
         TypeRef resultType = Prune(loweredArguments.Value.Result);
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.Value.HandedOver, resultType);
-        return (NormalizeStaticEvidenceResult(applied, resultType), resultType);
+        return (FinishDictionaryCallResult(window, applied, resultType), resultType);
     }
 
     // A call threading its enclosing function's evidence takes the dictionary chain's hand-overs

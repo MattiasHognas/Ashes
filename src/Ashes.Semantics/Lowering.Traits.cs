@@ -936,7 +936,7 @@ public sealed partial class Lowering
         Emit(new IrInst.CallClosure(first, methodTemp, leftTemp));
         MarkComparisonOperandBorrowed(returnsBool);
         int result = NewTemp();
-        Emit(new IrInst.CallClosure(result, first, rightTemp));
+        EmitTraitOperatorResultCall(result, first, rightTemp, returnsBool ? new TypeRef.TBool() : operandType);
         MarkComparisonOperandBorrowed(returnsBool);
         if (returnsBool)
         {
@@ -1014,8 +1014,31 @@ public sealed partial class Lowering
         (int methodTemp, _) = TryLowerActiveTraitMethod(constraint, method, exactOnly: plan is TraitEvidencePlan.Instance)
             ?? SelectTraitDictionaryMethod(BuildTraitDictionary(plan, span), trait, method);
         int result = NewTemp();
-        Emit(new IrInst.CallClosure(result, methodTemp, operandTemp));
+        EmitTraitOperatorResultCall(result, methodTemp, operandTemp, pruned);
         return (result, pruned);
+    }
+
+    // The call producing a trait operator's result through its dictionary's method closure. A
+    // method of a user type returns its result on the reference-counted heap unless asked for an
+    // arena copy, and the operator's caller takes the result as an arena value it never releases,
+    // so a result of a variant outside the contract asks for the arena copy, as a call through an
+    // unknown closure does.
+    private void EmitTraitOperatorResultCall(int target, int closureTemp, int argumentTemp, TypeRef resultType)
+    {
+        TypeRef pruned = Prune(resultType);
+        bool requestsArenaResult = Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORARENARESULT") is null
+            && pruned is TypeRef.TNamedType
+            && !CanArenaReset(pruned)
+            && !ContainsUnresolvedLayoutType(pruned, [])
+            && !IsGeneralRcValueType(pruned)
+            && CanNormalizeRuntimeManagedResultIntoArena(pruned);
+        if (!requestsArenaResult)
+        {
+            Emit(new IrInst.CallClosure(target, closureTemp, argumentTemp));
+            return;
+        }
+
+        EmitClosureCall(target, closureTemp, argumentTemp, borrowsArgument: false, requestsArenaResult: true);
     }
 
     private TypeRef PruneOperatorType(TypeRef type) => Prune(type);
