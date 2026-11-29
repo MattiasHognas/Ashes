@@ -14537,7 +14537,8 @@ public sealed partial class Lowering
 
     // A trait-constrained callee's entry takes its dictionary and returns the first real stage from
     // a match over the dictionary, so no returned closure is recorded for it: the entry's own body
-    // building a closure whose object holds reference-counted captures answers instead.
+    // building a closure whose object holds reference-counted captures, or copying the closure it
+    // returns onto the reference-counted heap, answers instead.
     private bool DictionaryEntryBuildsRuntimeManagedStage(string entryLabel)
     {
         foreach (IrFunction function in _funcs)
@@ -14545,13 +14546,21 @@ public sealed partial class Lowering
             if (string.Equals(function.Label, entryLabel, StringComparison.Ordinal))
             {
                 return function.Instructions.Exists(instruction =>
-                    instruction is IrInst.MakeClosure { RuntimeManaged: true } closure
-                    && _runtimeManagedCaptureLambdaLabels.Contains(closure.FuncLabel));
+                    (instruction is IrInst.MakeClosure { RuntimeManaged: true } closure
+                        && _runtimeManagedCaptureLambdaLabels.Contains(closure.FuncLabel))
+                    || (CopiedEntryStageReleaseEnabled
+                        && instruction is IrInst.CopyOutClosure { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization }));
             }
         }
 
         return false;
     }
+
+    // An entry that forwards its dictionary to another constrained function copies the closure that
+    // function returns out of its own window onto the reference-counted heap, so each call hands the
+    // caller a fresh stage no one else holds.
+    private static bool CopiedEntryStageReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COPIEDENTRYSTAGE") is null;
 
     // Whether a known callee returns, within the first stageCount stages, a closure whose object holds
     // reference-counted captures: the chain of returned closure labels is followed from its entry.
@@ -17117,6 +17126,15 @@ public sealed partial class Lowering
             : currentTemp;
     }
 
+    // A value of a type with one constructor and no fields carries nothing but its tag, so its
+    // reference-counted form is the program's one shared immortal cell for that tag: copying it
+    // out of a call's window gave every call a fresh cell no caller released.
+    private bool IsSoleNullaryConstructorType(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_NULLARYRESULTCELL") is null
+            && Prune(type) is TypeRef.TNamedType { Symbol.Constructors: [{ Arity: 0 }] } named
+            && !IsTaglessAdt(named)
+            && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name);
+
     // `resultNormalized` reports whether the result was copied out of the call's window here (a
     // copy-out or deep copy, unconditionally or on the arena branch of a runtime-managed flag),
     // so nothing reachable from it can still borrow the call's consumed arguments; a result handed
@@ -17178,7 +17196,8 @@ public sealed partial class Lowering
                 runtimeManagedResultFlagTemp,
                 callCopyOutKind,
                 listHeadCopy,
-                callCopySize);
+                callCopySize,
+                callResultType);
         }
 
         return LowerCallCopyOutResult(
@@ -17188,7 +17207,8 @@ public sealed partial class Lowering
             currentTemp,
             callCopyOutKind,
             listHeadCopy,
-            callCopySize);
+            callCopySize,
+            callResultType);
     }
 
     private int LowerCallConditionalCopyOutResult(
@@ -17199,7 +17219,8 @@ public sealed partial class Lowering
         int runtimeManagedResultFlagTemp,
         CopyOutKind callCopyOutKind,
         IrInst.ListHeadCopyKind listHeadCopy,
-        int callCopySize)
+        int callCopySize,
+        TypeRef? resultType = null)
     {
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, currentTemp));
@@ -17210,7 +17231,7 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(runtimeManagedResultFlagTemp, copyLabel));
         Emit(new IrInst.Jump(reclaimLabel));
         Emit(new IrInst.Label(copyLabel));
-        int copiedTemp = EmitRuntimeManagedResultCopyOut(currentTemp, callCopyOutKind, listHeadCopy, callCopySize);
+        int copiedTemp = EmitRuntimeManagedResultCopyOut(currentTemp, callCopyOutKind, listHeadCopy, callCopySize, resultType);
         Emit(new IrInst.StoreLocal(resultSlot, copiedTemp));
         Emit(new IrInst.Label(reclaimLabel));
         EmitPostGuardedArenaReclaim(callWmEndSlot, callPreRestoreEndSlot);
@@ -17268,10 +17289,15 @@ public sealed partial class Lowering
         int sourceTemp,
         CopyOutKind copyOutKind,
         IrInst.ListHeadCopyKind listHeadCopy,
-        int copySize)
+        int copySize,
+        TypeRef? resultType = null)
     {
         int copiedTemp = NewTemp();
-        if (copyOutKind == CopyOutKind.List)
+        if (copyOutKind == CopyOutKind.Shallow && resultType is { } nullaryType && IsSoleNullaryConstructorType(nullaryType))
+        {
+            Emit(new IrInst.AllocAdt(copiedTemp, Tag: 0, FieldCount: 0, RuntimeManaged: true));
+        }
+        else if (copyOutKind == CopyOutKind.List)
         {
             Emit(new IrInst.CopyOutList(
                 copiedTemp,
@@ -17347,7 +17373,8 @@ public sealed partial class Lowering
         int currentTemp,
         CopyOutKind callCopyOutKind,
         IrInst.ListHeadCopyKind listHeadCopy,
-        int callCopySize)
+        int callCopySize,
+        TypeRef? resultType = null)
     {
         // With capabilities in the program the copy-out is conditional on no post being
         // pending, so the result is routed through a local slot that the skipped path
@@ -17368,6 +17395,9 @@ public sealed partial class Lowering
             && callCopyOutKind is CopyOutKind.Shallow or CopyOutKind.List;
         switch (callCopyOutKind)
         {
+            case CopyOutKind.Shallow when normalizeToRuntimeOwnership && resultType is { } nullaryType && IsSoleNullaryConstructorType(nullaryType):
+                Emit(new IrInst.AllocAdt(copyDest, Tag: 0, FieldCount: 0, RuntimeManaged: true));
+                break;
             case CopyOutKind.Shallow:
                 Emit(new IrInst.CopyOutArena(
                     copyDest,
@@ -17585,7 +17615,8 @@ public sealed partial class Lowering
                 info.RuntimeManagedResultFlagTemp,
                 kind,
                 listHeadCopy,
-                copySize)
+                copySize,
+                resultType)
             : LowerCallCopyOutResult(
                 info.CallWmCursorSlot,
                 info.CallWmEndSlot,
@@ -17593,7 +17624,8 @@ public sealed partial class Lowering
                 currentTemp,
                 kind,
                 listHeadCopy,
-                copySize);
+                copySize,
+                resultType);
         Emit(new IrInst.StoreLocal(info.ResultSlot, copiedTemp));
         return true;
     }
