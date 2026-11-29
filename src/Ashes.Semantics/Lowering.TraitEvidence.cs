@@ -1532,7 +1532,7 @@ public sealed partial class Lowering
         TypeRef resultType = Prune(loweredArguments.Result);
         bool requestsStageHandOver = loweredArguments.Temps.Count > 0
             && (RequestsStaticEvidenceResultHandOver(resultType)
-                || (dictionaries.Count > 1 && RequestsStaticEvidenceStageHandOverForScalar(resultType)));
+                || ((dictionaries.Count > 1 || (!releasesIntermediateStages && ThreadedSingleDictionaryStageEnabled)) && RequestsStaticEvidenceStageHandOverForScalar(resultType)));
         // Without real arguments the last evidence application's closure is the result itself.
         bool resultIsEvidenceStage = loweredArguments.Temps.Count == 0;
         bool requestsLastEvidence = requestsStageHandOver

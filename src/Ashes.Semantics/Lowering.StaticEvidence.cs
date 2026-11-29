@@ -88,7 +88,20 @@ public sealed partial class Lowering
             && WholeResultHandOverEnabled
             && TupleResultPartsEnabled
             && Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGESCALARRESULT") is null
-            && Prune(resultType) is TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune;
+            && (Prune(resultType) is TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune
+                || (NullaryResultStageEnabled
+                    && Prune(resultType) is TypeRef.TNamedType named
+                    && named.Symbol.Constructors.Count > 0
+                    && named.Symbol.Constructors.All(constructor => constructor.Arity == 0)));
+
+    // A result of a type whose constructors are all nullary (Unit) is a tag alone, holding nothing.
+    private static bool NullaryResultStageEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGENULLARYRESULT") is null;
+
+    // A call threading its enclosing function's evidence has no intermediate-stage release of its
+    // own, so its one dictionary's stage is asked for as well.
+    private static bool ThreadedSingleDictionaryStageEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_THREADEDSINGLEDICTIONARYSTAGE") is null;
 
     private static bool IntermediateEvidenceStageRequestEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEINTERMEDIATESTAGE") is null;
