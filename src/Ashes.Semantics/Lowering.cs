@@ -8686,6 +8686,18 @@ public sealed partial class Lowering
     // the target of a record update or a match, or an argument of a call (a callee borrows it or
     // takes its own reference). With `returned`, a bare read in the position the body returns is
     // allowed as well. A closure mentioning it at all, and anything unrecognized, fails.
+    private static bool OperatorOperandReadRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_OPERATOROPERANDREAD") is null;
+
+    // An operator reads its operands and stores neither: its result is a new value (a
+    // concatenation builds fresh bytes, a trait operator is a call borrowing them).
+    private static bool IsOperandReadingOperator(Expr expression)
+        => expression is Expr.Add or Expr.Subtract or Expr.Multiply or Expr.Divide or Expr.Modulo
+            or Expr.BitwiseAnd or Expr.BitwiseOr or Expr.BitwiseXor or Expr.ShiftLeft
+            or Expr.ShiftRight or Expr.BitwiseNot or Expr.LogicalNot or Expr.LogicalAnd or Expr.LogicalOr
+            or Expr.GreaterThan or Expr.LessThan or Expr.GreaterOrEqual or Expr.LessOrEqual
+            or Expr.Equal or Expr.NotEqual;
+
     private static bool ParameterReadOnlyThroughFieldsOrCalls(Expr expression, string name, int depth, bool returned = false, bool aggregatesRetain = false)
     {
         if (depth > 256)
@@ -8731,6 +8743,9 @@ public sealed partial class Lowering
             case Expr.Lambda lambda:
                 return string.Equals(lambda.ParamName, name, StringComparison.Ordinal)
                     || !ExprMentionsName(lambda.Body, name, 0);
+            case Expr when OperatorOperandReadRuleEnabled && IsOperandReadingOperator(expression):
+                return EnumerateChildren(expression).All(child =>
+                    IsVariableNamed(child, name) || ParameterReadOnlyThroughFieldsOrCalls(child, name, next, aggregatesRetain: aggregatesRetain));
             case Expr.Add or Expr.Subtract or Expr.Multiply or Expr.Divide or Expr.Modulo
                 or Expr.BitwiseAnd or Expr.BitwiseOr or Expr.BitwiseXor or Expr.ShiftLeft
                 or Expr.ShiftRight or Expr.BitwiseNot or Expr.LogicalNot or Expr.LogicalAnd or Expr.LogicalOr
