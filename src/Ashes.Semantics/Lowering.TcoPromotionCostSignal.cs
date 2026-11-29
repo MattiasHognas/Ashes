@@ -372,6 +372,15 @@ public sealed partial class Lowering
                 TcoRcEligibilityReason.GenericVariantLoop);
         }
 
+        if (parameterType is TypeRef.TStr && IsStringKeptOnlyByClosureRecords(tco, facts))
+        {
+            return new TcoRcEligibility(
+                OwnershipShapeEligible: false,
+                ResolvedLayoutEligible: true,
+                TcoRuntimeManagedKind.Ordinary,
+                TcoRcEligibilityReason.ClosureRecordString);
+        }
+
         if (IsRcEligibleScalarTupleOrAdtType(parameterType)
             && !IsGeneralRcSpecializationAccumulator(tco, facts, parameterType)
             && !IsUnplaceableGeneralRcVariantParameter(tco, facts, parameterType))

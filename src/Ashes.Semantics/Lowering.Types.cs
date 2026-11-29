@@ -38,6 +38,7 @@ internal enum TcoRcEligibilityReason
     MissingListOwnershipShape,
     FreshClosureNotProven,
     UnsupportedLayout,
+    ClosureRecordString,
 }
 
 internal enum TcoPlacementReason
