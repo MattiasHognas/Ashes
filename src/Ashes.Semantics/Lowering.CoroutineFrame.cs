@@ -138,6 +138,7 @@ public sealed partial class Lowering
         var reachedTemps = new HashSet<int>();
         LocalSlotsReachingTemps(
             _inst.OfType<IrInst.Return>().Select(instruction => instruction.Source).ToList(),
+            independentTemps: FlatCopyTemps(),
             visitedTemps: reachedTemps);
         var captures = new HashSet<int>();
         foreach (IrInst instruction in _inst)
@@ -149,6 +150,32 @@ public sealed partial class Lowering
         }
 
         return captures;
+    }
+
+    private static bool FlatCopyCaptureReachEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_FLATCOPYCAPTUREREACH") is null;
+
+    // The temps a flat copy defines (a string or a big integer copied into fresh bytes): such a
+    // copy holds no pointer into the value it was copied from, so a capture read only to be copied
+    // (`let u = await ... in text`, normalized at the let scope) is not reached by the result.
+    private HashSet<int>? FlatCopyTemps()
+    {
+        if (!FlatCopyCaptureReachEnabled)
+        {
+            return null;
+        }
+
+        HashSet<int> temps = [];
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.CopyOutArena { DeferredElementType: null } copy
+                && (copy.StaticSizeBytes == -1 || copy.StaticSizeBytes == IrInst.CopyOutArena.BigIntSize))
+            {
+                temps.Add(copy.DestTemp);
+            }
+        }
+
+        return temps;
     }
 
     /// <summary>
