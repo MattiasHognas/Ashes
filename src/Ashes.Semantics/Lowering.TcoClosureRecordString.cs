@@ -30,6 +30,9 @@ public sealed partial class Lowering
         public int ParameterCount { get; } = parameterCount;
         public int ClosureRecordFields { get; set; }
 
+        // Any read inside a self-call's arguments escapes, a comparison included.
+        public bool StrictSelfCallArguments { get; init; }
+
         public bool IsParameter(Expr expr)
             => expr is Expr.Var { Name: var read } && string.Equals(read, Name, StringComparison.Ordinal);
 
@@ -48,6 +51,8 @@ public sealed partial class Lowering
                     !walk.IsParameter(operand) && ClosureRecordStringEscapes(operand, walk));
             case Expr.RecordLit record when IsClosureFieldConstructor(record.TypeName):
                 return record.Fields.Any(field => ClosureRecordFieldEscapes(field.Value, walk));
+            case Expr.Call call when walk.StrictSelfCallArguments && TryUnwindSelfCall(call, walk.SelfName, walk.ParameterCount, out _):
+                return ExprReferencesName(call, walk.Name);
             case Expr.Call call when TryUnwindSelfCall(call, walk.SelfName, walk.ParameterCount, out List<Expr> arguments):
                 return arguments.Where((argument, position) =>
                         !(position == walk.Ordinal && walk.IsParameter(argument))

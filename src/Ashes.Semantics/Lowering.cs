@@ -11764,6 +11764,7 @@ public sealed partial class Lowering
     {
         _elementSpecializationActiveLabels.Remove(label);
         SettlePromotedConcatOwnerReleases();
+        TurnOnAcceptedReplacedCellGuards();
         _promotedConcatOwnerSlotsByBody.Remove(_inst);
         var func = new IrFunction(
             Label: label,
@@ -13629,6 +13630,7 @@ public sealed partial class Lowering
         _arenaSuccessorJoin = index < tco.ParamSlots.Count && !tco.IsRuntimeManagedSlot(tco.ParamSlots[index]) ? SuccessorJoinOf(argument) : null;
         try
         {
+            NoteExitParameterReplacingArgument(tco, index, argument);
             (int Temp, TypeRef Type) lowered = LowerExpr(argument, request).AsPair();
             NoteExitParameterSuccessor(tco, index, argument, lowered.Temp);
             return lowered;
