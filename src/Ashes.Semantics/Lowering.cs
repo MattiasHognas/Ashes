@@ -17969,7 +17969,7 @@ public sealed partial class Lowering
             }
             int headTemp = tailIsFreshCell
                 ? CopyArenaHeadOverReferenceCountedTail(head.Temp, elemType, request)
-                : head.Temp;
+                : CopyCoroutineArenaCellFreshHead(head, request);
             (tailTemp, tailType) = LowerConsCell(
                 headTemp,
                 tailTemp,
@@ -18011,6 +18011,31 @@ public sealed partial class Lowering
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, head.Temp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type));
+    }
+
+    private static bool CoroutineArenaCellFreshHeadCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COROUTINEARENAHEADCOPY") is null;
+
+    // A coroutine's body keeps its values in the region, and a literal's arena cell there releases
+    // nothing, so a value produced on the reference-counted heap for its head (a call's result the
+    // body normalized) would have no owner: it is copied into the region and released.
+    private int CopyCoroutineArenaCellFreshHead(LoweredValue head, LoweredValueRequest request)
+    {
+        TypeRef headType = Prune(head.Type);
+        if (!CoroutineArenaCellFreshHeadCopyEnabled
+            || !_inCoroutineBody
+            || GeneralRcEnabled
+            || request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
+            || !IsNewlyProducedRcTemp(head.Temp)
+            || CanArenaReset(headType)
+            || ContainsUnresolvedLayoutType(headType, [])
+            || !TypeCarriesTextBytes(headType, [])
+            || !CanNormalizeRuntimeManagedResultIntoArena(headType))
+        {
+            return head.Temp;
+        }
+
+        return EmitArenaCopyOfReferenceCounted(head.Temp, headType, releasesSource: true);
     }
 
     // A fresh string a literal's arena cell holds is retained wherever a callee keeps it (a tuple or
