@@ -642,6 +642,7 @@ public sealed partial class Lowering
     /// </summary>
     private (int, TypeRef) LowerLogicalAnd(Expr.LogicalAnd and, LoweredValueRequest request)
     {
+        using TcoTailPositionScope operandTail = ShortCircuitOperandTailScope();
         var span = GetSpan(and);
         var falseLit = new Expr.BoolLit(false);
         AstSpans.Set(falseLit, span);
@@ -657,6 +658,7 @@ public sealed partial class Lowering
     /// </summary>
     private (int, TypeRef) LowerLogicalOr(Expr.LogicalOr or, LoweredValueRequest request)
     {
+        using TcoTailPositionScope operandTail = ShortCircuitOperandTailScope();
         var span = GetSpan(or);
         var trueLit = new Expr.BoolLit(true);
         AstSpans.Set(trueLit, span);
@@ -664,6 +666,15 @@ public sealed partial class Lowering
         AstSpans.Set(desugared, span);
         return LowerIf(desugared, request);
     }
+
+    // The right operand of `&&` and `||` is not a tail position. The analyses that classify a loop's
+    // back edges (the parameter facts behind a loop-invariant pass-through, affine self-append, the
+    // tail-call and tail-leaf walks) walk only `if`, `match` and `let` tails, so a self call there
+    // they never see. Lowered as a back edge it handed a loop parameter a value those facts call
+    // unchanged: an arena list grown on that edge was reset away under the next iteration's
+    // pass-through edge. As an ordinary call the operand matches what the analyses assumed.
+    private TcoTailPositionScope ShortCircuitOperandTailScope()
+        => new(Environment.GetEnvironmentVariable("GRC_NO_SHORTCIRCUITNONTAIL") is null ? _tcoCtx : null);
 
     private (int, TypeRef) LowerGreaterThan(Expr.GreaterThan gt)
     {
