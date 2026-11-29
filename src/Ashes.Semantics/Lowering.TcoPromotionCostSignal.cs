@@ -475,7 +475,7 @@ public sealed partial class Lowering
             && !tco.TmcShapePresent
             && !facts.ConsumedListTail
             && !facts.LoopInvariant
-            && (IsWalkedOrRefilledElement(Prune(list.Element)) || IsWalkedOrRefilledRecordElement(tco, facts, Prune(list.Element)))
+            && (IsWalkedOrRefilledElement(Prune(list.Element)) || IsWalkedOrRefilledRecordElement(Prune(list.Element)))
             && !HeadCapturedByClosure(tco, facts.ParameterOrdinal)
             && GetTcoParameterOrdinals(tco.OwnershipFunction, static structural => structural.WalkedOrRefilled)
                 .Contains(facts.ParameterOrdinal);
@@ -576,20 +576,12 @@ public sealed partial class Lowering
     // A record head matched out of the placed list (a stack of records pushed and popped) takes a
     // reference of its own wherever it escapes, the protective owner of a pattern binding whose root
     // parameter is reference-counted, so a monomorphic record can be walked and refilled the same
-    // way. A head captured by a closure is not covered: the closure borrows the binding, whose owner
-    // is released at the end of its arm, so such a loop keeps the list in the arena.
-    private bool IsWalkedOrRefilledRecordElement(TcoContext tco, TcoParamStaticFacts facts, TypeRef element)
+    // way. A head a closure captures is excluded for every element kind (HeadCapturedByClosure).
+    private bool IsWalkedOrRefilledRecordElement(TypeRef element)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLRECORDS") is not null
             || element is not TypeRef.TNamedType record
             || !IsRuntimeRecordAdtLayout(record, new HashSet<TypeSymbol>()))
-        {
-            return false;
-        }
-
-        // The binding ownership walk does not see a capture through a field read (`first.name`
-        // inside a lambda), so a loop body that builds any closure is declined outright.
-        if (tco.Body is not { } body || BuildsClosure(body))
         {
             return false;
         }
@@ -619,31 +611,6 @@ public sealed partial class Lowering
 
         return false;
     }
-
-    // Whether an expression contains a lambda, or a form whose children this walk does not follow.
-    private static bool BuildsClosure(Expr expression)
-        => expression switch
-        {
-            Expr.Lambda or Expr.Handle => true,
-            Expr.Let let => BuildsClosure(let.Value) || BuildsClosure(let.Body),
-            Expr.LetRecursive recursive => BuildsClosure(recursive.Value) || BuildsClosure(recursive.Body),
-            Expr.LetResult result => BuildsClosure(result.Value) || BuildsClosure(result.Body),
-            Expr.If conditional => BuildsClosure(conditional.Cond) || BuildsClosure(conditional.Then) || BuildsClosure(conditional.Else),
-            Expr.Match match => BuildsClosure(match.Value) || match.Cases.Any(arm => BuildsClosure(arm.Body) || arm.Guard is { } guard && BuildsClosure(guard)),
-            Expr.Call call => BuildsClosure(call.Func) || BuildsClosure(call.Arg),
-            Expr.Var or Expr.QualifiedVar or Expr.IntLit or Expr.BigIntLit or Expr.UIntLit or Expr.FloatLit
-                or Expr.StrLit or Expr.RuneLit or Expr.BoolLit => false,
-            _ => EnumerateChildren(expression).Any(BuildsClosure) || !HasEnumeratedChildren(expression),
-        };
-
-    // The forms EnumerateChildren lists every child of.
-    private static bool HasEnumeratedChildren(Expr expression)
-        => expression is Expr.Add or Expr.Subtract or Expr.Multiply or Expr.Divide or Expr.Modulo
-            or Expr.BitwiseAnd or Expr.BitwiseOr or Expr.BitwiseXor or Expr.ShiftLeft or Expr.ShiftRight
-            or Expr.BitwiseNot or Expr.LogicalNot or Expr.LogicalAnd or Expr.LogicalOr
-            or Expr.GreaterThan or Expr.LessThan or Expr.GreaterOrEqual or Expr.LessOrEqual
-            or Expr.Equal or Expr.NotEqual or Expr.ResultPipe or Expr.ResultMapErrorPipe
-            or Expr.Cons or Expr.Await or Expr.TupleLit or Expr.ListLit or Expr.RecordLit or Expr.RecordUpdate;
 
     private bool IsWalkedOrRefilledElement(TypeRef element)
         => element is TypeRef.TStr
