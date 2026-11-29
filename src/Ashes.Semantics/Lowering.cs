@@ -5567,6 +5567,14 @@ public sealed partial class Lowering
     // An arena-owned capture of a reference-counted closure: the arena it lives in is reclaimed
     // before the closure runs, so the environment holds a reference-counted copy its dropper
     // releases. Null for a capture the closure borrows or takes over as it is.
+    private int NormalizeLambdaCapture(Expr.Lambda lambda, string capture, int captureTemp, TypeRef captureType, LoweredValueRequest request)
+    {
+        int storedTemp = NormalizeArenaCapture(lambda, capture, captureTemp, request);
+        return _viewCopyingClosures.Contains(lambda)
+            ? CopyViewCapture(lambda, capture, captureTemp, storedTemp, captureType, request)
+            : storedTemp;
+    }
+
     private int NormalizeArenaCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request)
     {
         if (TakesOverMovedCapture(capture, request) && LookupOwnedValue(capture) is { } movedOwner)
@@ -6726,7 +6734,104 @@ public sealed partial class Lowering
             && LookupOwnedValue(let.Name) is { } owner)
         {
             owner.ResultMayViewValue = true;
+            RegisterViewCopyingClosures(owner, let.Body, valueType);
         }
+    }
+
+    private static bool ViewCopyingClosuresEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_VIEWCOPYINGCLOSURE") is null;
+
+    // The closure literals that are every result of a scope returning a closure. Each copies the
+    // text captures it may hold as views of the owner, so the owner is released at the scope exit.
+    private readonly HashSet<Expr.Lambda> _viewCopyingClosures = new(ReferenceEqualityComparer.Instance);
+
+    // The registered closures one of whose captures could not be copied into its environment: a
+    // reference-counted closure, or a capture whose type the arena deep copy cannot reproduce.
+    private readonly HashSet<Expr.Lambda> _viewCopyingClosureFailures = new(ReferenceEqualityComparer.Instance);
+
+    private void RegisterViewCopyingClosures(OwnershipInfo owner, Expr body, TypeRef valueType)
+    {
+        List<Expr.Lambda> closures = [];
+        if (!ViewCopyingClosuresEnabled
+            || Prune(valueType) is not (TypeRef.TStr or TypeRef.TBytes)
+            || !CollectResultClosureLiterals(body, closures, 0)
+            || closures.Count == 0)
+        {
+            return;
+        }
+
+        owner.ViewCopyingClosures = closures;
+        foreach (Expr.Lambda closure in closures)
+        {
+            _viewCopyingClosures.Add(closure);
+        }
+    }
+
+    // Whether every result of this expression is a closure literal, collecting them.
+    private static bool CollectResultClosureLiterals(Expr body, List<Expr.Lambda> closures, int depth)
+    {
+        if (depth > 16)
+        {
+            return false;
+        }
+
+        switch (body)
+        {
+            case Expr.Lambda lambda:
+                closures.Add(lambda);
+                return true;
+            case Expr.Let let:
+                return CollectResultClosureLiterals(let.Body, closures, depth + 1);
+            case Expr.If conditional:
+                return CollectResultClosureLiterals(conditional.Then, closures, depth + 1)
+                    && CollectResultClosureLiterals(conditional.Else, closures, depth + 1);
+            case Expr.Match match:
+                return match.Cases.All(matchCase => CollectResultClosureLiterals(matchCase.Body, closures, depth + 1));
+            default:
+                return false;
+        }
+    }
+
+    // A capture of a registered closure that may be a view of the owner is copied into the arena
+    // closure's environment, which lives exactly as long as the copy. A capture the arena closure's
+    // own normalization already copied is kept as it is, and so is an owned reference-counted value,
+    // which never holds a view.
+    private int CopyViewCapture(Expr.Lambda lambda, string capture, int captureTemp, int storedTemp, TypeRef captureType, LoweredValueRequest request)
+    {
+        TypeRef pruned = Prune(captureType);
+        bool unresolved = ContainsUnresolvedLayoutType(pruned, []);
+        if ((!unresolved && pruned is not TypeRef.TFun && !TypeCarriesTextBytes(pruned, []))
+            || (pruned is TypeRef.TStr or TypeRef.TBytes && LookupOwnedValue(capture) is { RuntimeManaged: true }))
+        {
+            return storedTemp;
+        }
+
+        if (unresolved
+            || request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
+            || !CanNormalizeRuntimeManagedResultIntoArena(pruned))
+        {
+            _viewCopyingClosureFailures.Add(lambda);
+            return storedTemp;
+        }
+
+        return storedTemp != captureTemp ? storedTemp : EmitDeepCopy(captureTemp, pruned);
+    }
+
+    // Whether every live owner the scope result may view returns only closures that copied their
+    // text captures, so none of them needs its backing kept alive.
+    private bool ScopeViewsCopiedIntoClosures()
+    {
+        foreach (var (_, info) in _ownershipScopes.Peek())
+        {
+            if (info is { IsDropped: false, ResultMayViewValue: true }
+                && (info.ViewCopyingClosures is not { } closures
+                    || closures.Any(closure => _viewCopyingClosureFailures.Contains(closure))))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // Whether a value of this type can hold bytes another value owns: only a string or a bytes value
@@ -10026,7 +10131,7 @@ public sealed partial class Lowering
                     _suppressTraitConstraintCollection = wasSuppressingTraitConstraints;
                 }
                 // store capTemp into [envPtr + i*8]
-                Emit(new IrInst.StoreMemOffset(envPtrTemp, i * 8, NormalizeArenaCapture(lam, captures[i], capture.capTemp, request)));
+                Emit(new IrInst.StoreMemOffset(envPtrTemp, i * 8, NormalizeLambdaCapture(lam, captures[i], capture.capTemp, capture.capTy, request)));
                 // Constrain types: the captured binding type should match capTy; already does.
                 fillRanges.Add(new CaptureFillRange(rangeStart, _inst.Count));
             }

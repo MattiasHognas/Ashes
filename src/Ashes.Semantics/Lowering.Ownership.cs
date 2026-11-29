@@ -4929,6 +4929,11 @@ public sealed partial class Lowering
             return resultTemp;
         }
 
+        if (!_inCoroutineBody && Prune(resultType) is TypeRef.TFun && ScopeViewsCopiedIntoClosures())
+        {
+            return resultTemp;
+        }
+
         if (_inCoroutineBody || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
         {
             if (!_inCoroutineBody && ViewedBackingNormalizeEnabled && IsGeneralRcValueType(resultType))
