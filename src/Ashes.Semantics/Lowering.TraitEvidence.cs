@@ -1544,11 +1544,13 @@ public sealed partial class Lowering
         List<(int Stage, int MaskCell)> requestedStages = resultIsEvidenceStage ? [] : [(applied, stageMaskCellTemp)];
         List<int> stageTemps = dictionaries.Count == 1 ? [applied] : [];
         int handOverMaskCellTemp = resultIsEvidenceStage ? stageMaskCellTemp : -1;
+        (int Cursor, int End)? generalRcWindow = null;
         for (int i = 0; i < loweredArguments.Temps.Count; i++)
         {
             int next = NewTemp();
             if (i == loweredArguments.Temps.Count - 1)
             {
+                generalRcWindow = SaveDictionaryCallGeneralRcResultWindow(resultType);
                 handOverMaskCellTemp = EmitStaticEvidenceResultCall(next, applied, loweredArguments.Temps[i], resultType);
             }
             else if (requestsStageHandOver && IntermediateEvidenceStageRequestEnabled)
@@ -1568,7 +1570,9 @@ public sealed partial class Lowering
         }
 
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
-        int resultTemp = NormalizeStaticEvidenceResult(applied, resultType, handOverMaskCellTemp);
+        int resultTemp = generalRcWindow is { } window
+            ? LowerGeneralRcCallResult(window.Cursor, window.End, applied, resultType, calleeReturnsOwned: false)
+            : NormalizeStaticEvidenceResult(applied, resultType, handOverMaskCellTemp);
         foreach ((int stage, int maskCell) in requestedStages)
         {
             ReleaseHandedOverEvidenceStage(stage, maskCell);
@@ -1578,6 +1582,28 @@ public sealed partial class Lowering
             ReleaseIntermediateStageClosures(rootExpression, stageTemps, resultType, dictionaryEntry: true);
         }
         return (resultTemp, resultType);
+    }
+
+    // A dictionary call's result of the contract's types is the caller's, as an ordinary call's is:
+    // taken over when the last stage's closure says its function returns it owned, normalized
+    // otherwise, and kept in an owned slot released at the caller's exit. The window encloses the
+    // last application only, so the earlier stages outlive its reset
+    // (`GRC_NO_DICTIONARYCALLRESULT`).
+    private (int Cursor, int End)? SaveDictionaryCallGeneralRcResultWindow(TypeRef resultType)
+    {
+        if (!GeneralRcEnabled
+            || Environment.GetEnvironmentVariable("GRC_NO_CALL") is not null
+            || Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCALLRESULT") is not null
+            || Prune(resultType) is TypeRef.TFun
+            || !IsGeneralRcValueType(resultType))
+        {
+            return null;
+        }
+
+        int cursorSlot = NewLocal();
+        int endSlot = NewLocal();
+        Emit(new IrInst.SaveArenaState(cursorSlot, endSlot));
+        return (cursorSlot, endSlot);
     }
 
     private (int Temp, TypeRef Type)? TryLowerConcreteTraitOperatorSpecializedCall(
