@@ -14663,7 +14663,7 @@ public sealed partial class Lowering
                 currentType,
                 consumedRuntimeArguments,
                 runtimeManagedResultFlagTemp,
-                _discardedResultCalls.Contains(call), ArenaSuccessorParametersNamingCallResult(call));
+                _discardedResultCalls.Contains(call));
             FinishCallStageClosures(rootExpr, stageClosures, collectedArgs.Count, result.Value);
             return result.Value;
         }
@@ -14861,8 +14861,7 @@ public sealed partial class Lowering
         TypeRef currentType,
         List<ConsumedRuntimeArgument> consumedRuntimeArguments,
         int runtimeManagedResultFlagTemp,
-        bool resultDiscarded = false,
-        IReadOnlyList<int>? arenaSuccessorParameters = null)
+        bool resultDiscarded = false)
     {
         UnifyExpectedType(currentType, request);
         RecordOrPinCallResultType(rootExpr, collectedArgs.Count, currentType);
@@ -14877,7 +14876,9 @@ public sealed partial class Lowering
         // Only a function known to normalize its result under the contract hands it over owned.
         bool calleeReturnsOwned = generalRcResult && CalleeReturnsGeneralRcOwned(rootExpr, collectedArgs.Count, Prune(currentType));
         runtimeManagedResult = runtimeManagedResult && !generalRcResult;
-        bool normalizesRuntimeManagedResult = !runtimeManagedResult && runtimeManagedResultFlagTemp >= 0 && callResultCopyKind is CopyOutKind.Shallow or CopyOutKind.List;
+        bool normalizesRuntimeManagedResult = !runtimeManagedResult
+            && runtimeManagedResultFlagTemp >= 0
+            && callResultCopyKind is CopyOutKind.Shallow or CopyOutKind.List;
         bool resultCopyCopiesElements = ResultCopyCopiesElements(
             callResultType, callResultCopyKind, callResultHeadCopy, runtimeManagedResult, stableReuseResult);
         bool calleeCompiledResultVerifiedRuntimeManaged = CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count);
