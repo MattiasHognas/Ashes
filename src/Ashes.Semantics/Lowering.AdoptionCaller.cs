@@ -97,7 +97,7 @@ public sealed partial class Lowering
 
         var applied = new List<Expr>();
         Expr root = CollectCallArgs(arguments[applicationIndex], applied);
-        if (!TryResolveKnownFunctionLabel(root, out string label))
+        if (!TryResolveKnownFunctionLabel(root, out string label) && !TryResolveLocalClosureLabel(root, out label))
         {
             return false;
         }
@@ -113,6 +113,48 @@ public sealed partial class Lowering
         }
 
         return StageTakesOverHandedArgument(label);
+    }
+
+    private static bool LocalClosureRouteEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_LOCALCLOSUREROUTE") is null;
+
+    // The code label of a closure a `let` in the function being lowered binds: a local whose one
+    // store in the function is a closure construction, so every read of it is that closure.
+    private bool TryResolveLocalClosureLabel(Expr root, out string label)
+    {
+        label = "";
+        int? slot = !LocalClosureRouteEnabled || root is not Expr.Var variable
+            ? null
+            : Lookup(variable.Name) switch
+            {
+                Binding.Local local => local.Slot,
+                Binding.Scheme scheme => scheme.Slot,
+                _ => null,
+            };
+        if (slot is null)
+        {
+            return false;
+        }
+
+        List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot.Value)];
+        if (stores.Count != 1)
+        {
+            return false;
+        }
+
+        string? made = _inst.LastOrDefault(instruction => DefinesTemp(instruction, stores[0].Source)) switch
+        {
+            IrInst.MakeClosure closure => closure.FuncLabel,
+            IrInst.MakeClosureStack closure => closure.FuncLabel,
+            _ => null,
+        };
+        if (made is null)
+        {
+            return false;
+        }
+
+        label = made;
+        return true;
     }
 
     // The mode word gating the final application's arena request, or -1.
