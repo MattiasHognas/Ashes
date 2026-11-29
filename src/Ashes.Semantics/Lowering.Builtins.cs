@@ -1047,8 +1047,18 @@ public sealed partial class Lowering
             textTemp,
             request.EmitsRuntime(
                 LoweredValueRuntimeRepresentation.ScalarAdtResult)));
+        // The result holds no part of the text (its error messages are constants), so a newly
+        // produced reference-counted text has no owner left once it is parsed.
+        if (ParsedTextReleaseEnabled)
+        {
+            ReleaseConsumedOwnedOperand(textTemp);
+        }
+
         return (target, CreateStringResultType(new TypeRef.TInt()));
     }
+
+    private static bool ParsedTextReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PARSEDTEXTRELEASE") is null;
 
     private (int, TypeRef) LowerTextFromInt(
         Expr valueArg,
