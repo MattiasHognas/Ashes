@@ -21,7 +21,7 @@ namespace Ashes.Semantics;
 /// </summary>
 public sealed partial class Lowering
 {
-    private sealed record ArmCellHeadSlot(List<IrInst> Body, int Slot, int Duplicate);
+    private sealed record ArmCellHeadSlot(List<IrInst> Body, int Slot, int Duplicate, bool Fresh = false);
 
     private sealed record PendingArmCellHeadWrite(List<IrInst> Body, IrInst.StoreLocal Store, int Duplicate, int Slot);
 
@@ -32,11 +32,13 @@ public sealed partial class Lowering
 
     private readonly List<PendingArmCellHeadWrite> _pendingArmCellHeadWrites = [];
 
-    // The duplicates an arena result cell took of its pattern-owned head and tail.
-    private void KeepResultCellDuplicatesOwned(Expr.Cons cons, int cellTemp, (int Temp, TypeRef Type) head, (int Temp, TypeRef Type) tail)
+    // The duplicates an arena result cell took of its pattern-owned head and tail, or the fresh head
+    // it holds.
+    private void KeepResultCellDuplicatesOwned(Expr.Cons cons, int cellTemp, LoweredValue head, int headDuplicate, (int Temp, TypeRef Type) tail)
     {
-        KeepResultCellHeadDuplicateOwned(cons, cellTemp, head.Temp, head.Type);
+        KeepResultCellHeadDuplicateOwned(cons, cellTemp, headDuplicate, head.Type);
         KeepArmCellTailMarkerOwned(cons, cellTemp, tail.Temp, tail.Type);
+        RecordArmCellFreshHeadSlot(cons, cellTemp, head, headDuplicate);
     }
 
     private static bool ArmCellTailMarkerSlotRuleEnabled =>
@@ -113,6 +115,49 @@ public sealed partial class Lowering
         _armCellHeadSlots[cellTemp] = new ArmCellHeadSlot(_inst, ownedSlot, duplicateTemp);
     }
 
+    private static bool ArmCellFreshHeadSlotRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_ARMCELLFRESHHEADSLOT") is null;
+
+    private readonly HashSet<int> _freshHeadsOwnedBySlot = [];
+
+    // An arm's arena cell holding a value produced right there (`Ashes.Byte.allocate(1) :: pieces`)
+    // is that value's only holder, and the join's copy of the cell takes a reference of its own to
+    // it. The value's reference goes to a slot registered at the cons, which the join writes behind
+    // its copy of the cell, as it does for a head's duplicate. A value another rule already keeps in
+    // an owned slot is left to it.
+    private void RecordArmCellFreshHeadSlot(Expr.Cons cons, int cellTemp, LoweredValue head, int lateHeadDuplicate)
+    {
+        if (lateHeadDuplicate >= 0
+            || !ArmCellFreshHeadSlotRuleEnabled
+            || !GeneralRcEnabled
+            || cons.Head is Expr.Var or Expr.QualifiedVar
+            || !IsNewlyProducedRcTemp(head.Temp)
+            || _freshHeadsOwnedBySlot.Contains(head.Temp)
+            || CollectsCallArgumentRetain(head.Temp)
+            || _armCellHeadSlots.ContainsKey(cellTemp)
+            || _backEdgeArgumentPosition is not null
+            || _tcoArgumentDestination is not null
+            || _callArgumentRetainFrame is not null
+            || IsBackEdgeCopiedCell(cons)
+            || _backEdgeLateCopiedCells.Contains(cons)
+            || _backEdgeRecordFieldCells.Contains(cons)
+            || _constructorFieldArgument is not null
+            || IsRuntimeManagedResultTemp(cellTemp)
+            || DefinitionOf(cellTemp) is not IrInst.Alloc { RuntimeManaged: false }
+            || ContainsUnresolvedLayoutType(Prune(head.Type), [])
+            || !(IsGeneralRcValueType(head.Type) || Prune(head.Type) is TypeRef.TBytes))
+        {
+            return;
+        }
+
+        int ownedSlot = NewLocal();
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
+        RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type));
+        _armCellHeadSlots[cellTemp] = new ArmCellHeadSlot(_inst, ownedSlot, head.Temp, Fresh: true);
+    }
+
     // The record of the arm cell `cellTemp` of the function being lowered, taken by its join.
     private ArmCellHeadSlot? TakeArmCellHeadSlot(int cellTemp)
     {
@@ -137,7 +182,7 @@ public sealed partial class Lowering
     private void WriteArmCellHeadSlot(ArmCellHeadSlot? record, int cellTemp, List<IrInst> functionBody)
     {
         if (record is null
-            || (_tcoCtx is null && DefinitionInBody(functionBody, record.Duplicate) is not IrInst.RcDup { RuntimeManaged: true }))
+            || (!record.Fresh && _tcoCtx is null && DefinitionInBody(functionBody, record.Duplicate) is not IrInst.RcDup { RuntimeManaged: true }))
         {
             return;
         }
@@ -149,7 +194,14 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, writeLabel));
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(writeLabel));
-        var store = new IrInst.StoreLocal(NewLocal(), record.Duplicate);
+        if (record.Fresh)
+        {
+            Emit(new IrInst.StoreLocal(record.Slot, record.Duplicate));
+            Emit(new IrInst.Label(doneLabel));
+            return;
+        }
+
+        IrInst.StoreLocal store = new(NewLocal(), record.Duplicate);
         Emit(store);
         Emit(new IrInst.Label(doneLabel));
         _pendingArmCellHeadWrites.Add(new PendingArmCellHeadWrite(functionBody, store, record.Duplicate, record.Slot));
