@@ -354,6 +354,8 @@ export (
     value ownedSlotsOf,
     value ownedSlotsOfActiveFunction,
     value lowerInGeneralRcBranch,
+    value enterGeneralRcBranch,
+    value leaveGeneralRcBranch,
     value recordGeneralRcSlotBranches,
     value slotsSharingIteration,
     value statePendingOwnerPlan,
@@ -450,6 +452,13 @@ export (
     value withStateConcreteDepth,
     value stateConcreteDeclines,
     value withStateConcreteDeclines,
+    value stateAbstractElementTmcDeclines,
+    value stateTmcDeclines,
+    value recordTmcDecline,
+    value carryTmcDeclines,
+    value stateAbstractAccumulatorBackEdges,
+    value recordAbstractAccumulatorTypes,
+    value stateAbstractAccumulatorTypes,
     value stateReuseTransferredNames,
     value withStateReuseTransferredNames,
     value stateReuseEnabled,
@@ -558,6 +567,11 @@ type ConsumerRequest =
     // comes from the callee's result reaching it, not from a consumer that owns the value, so a
     // constructor built there borrows a pattern owner's read rather than taking a duplicate of it.
     | callArgument: Bool
+    // The owner slots of the match arms whose result the expression stands as (stage 0's
+    // `_armResultBranchScopes`): it reaches the arm body's `let` bodies, `if` branches and nested
+    // `match` arms, which copy an arena aggregate built from those owners' parts before the arm
+    // releases them.
+    | armResultOwners: List(Int)
 
 // A temp holding a reference-counted heap value: newly produced by its instruction (the consumer
 // may take the reference) or already handed on.
@@ -587,7 +601,8 @@ let emptyConsumerRequest =
         recordFieldCell = false,
         escapingArgumentCell = false,
         chainTailCell = false,
-        callArgument = false
+        callArgument = false,
+        armResultOwners = []
     )
 
 // The self-recursive function whose innermost lambda body is lowered as stage 0's TCO loop
@@ -711,6 +726,9 @@ type CoreTcoReset =
     | resetId: Int
     | argumentTypes: List(SemanticType)
     | ownedDrops: List((Int, Str))
+    // The owned slots among `ownedDrops` whose scope-exit release is pinned behind their result's copy:
+    // their back-edge release names no slot, so placement leaves it on the back edge.
+    | pinnedOwnedDrops: List(Int)
     // The owned slots registered when the back edge was scheduled, stage 0's
     // `RecordGeneralRcBackEdgeSlots` (a slot another path stored reads empty here and is skipped):
     // the predecessor slots, each with the ordinals of the successors that may still name its value
@@ -1484,6 +1502,17 @@ type CoreReuseState =
     | concreteRegistry: CoreConcreteRegistry
     | concreteDepth: Int
     | concreteDeclines: Int
+    // Stage 0's `_abstractElementTmcDeclines`: tail-modulo-constructor cells declined because their
+    // element type was unresolved, so a top-level function whose lowering moved it is an element
+    // specialization candidate; and `_elementSpecializationTmcDeclines`, every declined cell, which a
+    // copy must leave unmoved to be kept.
+    | abstractElementTmcDeclines: Int
+    | tmcDeclines: Int
+    // Stage 0's `_abstractAccumulatorTypes`: the types of the loop parameters back edges hand a
+    // successor other than the parameter itself while the type is still unresolved, newest first,
+    // beside their count.
+    | abstractAccumulatorBackEdges: Int
+    | abstractAccumulatorTypes: List(SemanticType)
 
 type CoreLoweringState =
     | reversedInstructions: List(IrInstruction)
@@ -3297,6 +3326,40 @@ let stateConcreteDeclines (state: CoreLoweringState) =
 let withStateConcreteDeclines value (state: CoreLoweringState) =
     (let group = state.reuseState
     in state with reuseState = (group with concreteDeclines = value))
+
+let stateAbstractElementTmcDeclines (state: CoreLoweringState) =
+    (let group = state.reuseState
+    in group.abstractElementTmcDeclines)
+
+let stateAbstractAccumulatorBackEdges (state: CoreLoweringState) =
+    (let group = state.reuseState
+    in group.abstractAccumulatorBackEdges)
+
+let stateAbstractAccumulatorTypes (state: CoreLoweringState) =
+    (let group = state.reuseState
+    in group.abstractAccumulatorTypes)
+
+let recordAbstractAccumulatorTypes (types: List(SemanticType)) (state: CoreLoweringState) =
+    (let group = state.reuseState
+    in state with reuseState = (group with abstractAccumulatorBackEdges = group.abstractAccumulatorBackEdges + Ashes.Collection.List.length(types), abstractAccumulatorTypes = append(types)(group.abstractAccumulatorTypes)))
+
+let stateTmcDeclines (state: CoreLoweringState) =
+    (let group = state.reuseState
+    in group.tmcDeclines)
+
+// The declined-cell counts of `source`, kept by `state` across a frame restore.
+let carryTmcDeclines (source: CoreLoweringState) (state: CoreLoweringState) =
+    (let group = state.reuseState
+    in state with reuseState = (group with tmcDeclines = stateTmcDeclines(source), abstractElementTmcDeclines = stateAbstractElementTmcDeclines(source), abstractAccumulatorBackEdges = stateAbstractAccumulatorBackEdges(source), abstractAccumulatorTypes = stateAbstractAccumulatorTypes(source)))
+
+// Stage 0's `RecordTmcDecline`: one declined tail-modulo-constructor cell, counted as abstract when
+// its element type is still unresolved.
+let recordTmcDecline (abstractElement: Bool) (state: CoreLoweringState) =
+    (let group = state.reuseState
+    in
+        state with reuseState = (group with tmcDeclines = group.tmcDeclines + 1, abstractElementTmcDeclines = (if abstractElement
+        then group.abstractElementTmcDeclines + 1
+        else group.abstractElementTmcDeclines)))
 
 let stateReuseTransferredNames (state: CoreLoweringState) =
     (let group = state.reuseState

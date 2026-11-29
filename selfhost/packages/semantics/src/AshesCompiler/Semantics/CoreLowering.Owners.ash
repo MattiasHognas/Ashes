@@ -136,6 +136,7 @@ export (
     value spliceInlineRelease,
     value emitInlineOwnerRelease,
     value emitOwnedLetRelease,
+    value emitOwnedLetReleaseAt,
     value emitRestoreAndReclaim,
     value operatorDefaultedVariables,
     value resultSurvivesReset,
@@ -152,6 +153,7 @@ export (
     value isDuplicateMarker,
     value closeOwnedScopeForResult,
     value closeOwnedLetBracket,
+    value closeOwnedLetBracketPinned,
     value recursiveProducerResult,
     value storeLetValueInSlot,
     value finishLetValueInSlot,
@@ -178,6 +180,7 @@ export (
     value canRuntimeManageGenericCopyAdtApplication,
     value canRuntimeManageFreshHeapChildAdtApplication,
     value isMaterializableStringChildRead,
+    value isReferenceCountedOwnerPartRead,
     value allFreshOwnedChildren,
     value isFreshRuntimeManageableRecordTree,
     value isRuntimeRcOwningClosureExpression,
@@ -340,6 +343,17 @@ let argumentCellRequestForwards (expression: Expr) =
         | ExprCons(_head, _tail) -> true
         | _ -> false
 
+// An arm's owners reach the forms its result stands in: a `let` body, an `if` branch and a nested
+// `match` arm (stage 0's `RegisterArmResultBranches`), through their spans.
+let recursive armResultOwnersForward (expression: Expr) =
+    match expression with
+        | ExprAt(_span, inner) -> armResultOwnersForward(inner)
+        | ExprNode(_node, inner) -> armResultOwnersForward(inner)
+        | ExprLet(_, _, _, _, _, _) -> true
+        | ExprIf(_, _, _) -> true
+        | ExprMatch(_, _, _) -> true
+        | _ -> false
+
 let dispatchRequest (expression: Expr) (request: ConsumerRequest) =
     ConsumerRequest(
         expectedType = if expectedTypeForwards(expression)
@@ -370,7 +384,10 @@ let dispatchRequest (expression: Expr) (request: ConsumerRequest) =
         recordFieldCell = argumentCellRequestForwards(expression) && request.recordFieldCell,
         escapingArgumentCell = argumentCellRequestForwards(expression) && request.escapingArgumentCell,
         chainTailCell = argumentCellRequestForwards(expression) && request.chainTailCell,
-        callArgument = transferRequestForwards(expression) && request.callArgument
+        callArgument = transferRequestForwards(expression) && request.callArgument,
+        armResultOwners = if armResultOwnersForward(expression)
+        then request.armResultOwners
+        else []
     )
 
 let unifyUnforwardedExpectedType (expression: Expr) (request: ConsumerRequest) (lowered: LoweredCoreValue) =
@@ -1739,7 +1756,9 @@ let emitInlineOwnerRelease (loadTemp: Int) (ownerSlot: Int) (state: CoreLowering
                             |> spliceInlineRelease(synthesis)
                             |> Some, queryContext)
 
-let emitOwnerDrop typeName ownerSlot loadTemp (runtimeOwner: Bool) (loaded: CoreLoweringState) =
+// `dropSlot` is the slot the release names for `PerceusLifetimePlacement`: the owner's own slot,
+// which placement moves to the binding's last use, or -1 for a release that stays where it is.
+let emitOwnerDropAt typeName ownerSlot (dropSlot: Int) loadTemp (runtimeOwner: Bool) (loaded: CoreLoweringState) =
     if typeName == "Function"
     then
         emit(CleanupResource(loadTemp)(typeName)(None))(loaded)
@@ -1749,14 +1768,16 @@ let emitOwnerDrop typeName ownerSlot loadTemp (runtimeOwner: Bool) (loaded: Core
             | (_runtimeOwner, (_release, queryContext)) ->
                 loaded
                 |> withStateDropperContext(queryContext)
-                |> emit(RcDrop(loadTemp)(typeName)(ownerSlot)(runtimeOwner)(false)(None))
+                |> emit(RcDrop(loadTemp)(typeName)(dropSlot)(runtimeOwner)(false)(None))
+
+let emitOwnerDrop typeName ownerSlot loadTemp (runtimeOwner: Bool) (loaded: CoreLoweringState) = emitOwnerDropAt(typeName)(ownerSlot)(ownerSlot)(loadTemp)(runtimeOwner)(loaded)
 
 // The lexical release of an owned `let` binding at its scope exit, stage 0's
 // `EmitOwnedValueDrop`: the owner is loaded back and released with an `RcDrop` naming its slot,
 // which `PerceusLifetimePlacement` later moves to the binding's last use on each path, or with
 // the inline walk of a runtime-managed aggregate. A closure is released with `CleanupResource`
 // instead, which stays at the scope exit.
-let emitOwnedLetRelease typeName ownerSlot state =
+let emitOwnedLetReleaseAt typeName ownerSlot (dropSlot: Int) state =
     if isResourceTypeNameIn(typeName)(state)
     then emitResourceCleanup(typeName)(ownerSlot)(state)
     else
@@ -1767,7 +1788,9 @@ let emitOwnedLetRelease typeName ownerSlot state =
                     | FreshTemp { state = loadState, temp = loadTemp } ->
                         loadState
                         |> emit(LoadLocal(loadTemp)(ownerSlot))
-                        |> emitOwnerDrop(typeName)(ownerSlot)(loadTemp)(runtimeOwner == Some(true))
+                        |> emitOwnerDropAt(typeName)(ownerSlot)(dropSlot)(loadTemp)(runtimeOwner == Some(true))
+
+let emitOwnedLetRelease typeName ownerSlot state = emitOwnedLetReleaseAt(typeName)(ownerSlot)(ownerSlot)(state)
 
 let emitRestoreAndReclaim cursorSlot endSlot preRestoreSlot state =
     state
@@ -2151,7 +2174,9 @@ let reloadLetResult (resultTemp: Int) (resultSlot: Int) (state: CoreLoweringStat
 // runtime-managed result that needed a copy-out is a genuinely new physical value, so this
 // records the copy's own temp itself before handing it back; a reload merely relocates the same
 // reference into a fresh temp to survive the reset and is deliberately left unrecorded.
-let closeOwnedLetBracket ownedTypeName ownerSlot cursorSlot endSlot resultTemp resultType state =
+// `pinsRelease` keeps the binding's release at the scope exit, after a copy of the result that
+// may name its bytes, instead of letting placement move it to the binding's last read.
+let closeOwnedLetBracketPinned (pinsRelease: Bool) ownedTypeName ownerSlot cursorSlot endSlot resultTemp resultType state =
     match (ownedTypeName, runtimeOwnerStateOf(ownerSlot)(state)) with
         | (Some(_transferred), Some(false)) -> (closeScopeForResult(resultTemp)(resultType)(cursorSlot)(endSlot)(state), resultTemp)
         | (Some(typeName), _owned) ->
@@ -2159,12 +2184,16 @@ let closeOwnedLetBracket ownedTypeName ownerSlot cursorSlot endSlot resultTemp r
                 | FreshLocal { state = resultAllocated, local = resultSlot } ->
                     match resultAllocated
                     |> emit(StoreLocal(resultSlot)(resultTemp))
-                    |> emitOwnedLetRelease(typeName)(ownerSlot)
+                    |> emitOwnedLetReleaseAt(typeName)(ownerSlot)(if pinsRelease
+                    then -1
+                    else ownerSlot)
                     |> retireRuntimeOwner(ownerSlot)
                     |> closeOwnedScopeForResult(resultTemp)(resultType)(cursorSlot)(endSlot) with
                         | (closed, Some(copyTemp)) -> (recordValuePlacement(copyTemp)(resultType)(closed), copyTemp)
                         | (closed, None) -> reloadLetResult(resultTemp)(resultSlot)(closed)
         | (None, _owned) -> (closeScopeForResult(resultTemp)(resultType)(cursorSlot)(endSlot)(state), resultTemp)
+
+let closeOwnedLetBracket ownedTypeName ownerSlot cursorSlot endSlot resultTemp resultType state = closeOwnedLetBracketPinned(false)(ownedTypeName)(ownerSlot)(cursorSlot)(endSlot)(resultTemp)(resultType)(state)
 
 // Resolve producer provenance against the defining lexical scope, before the new binding shadows
 // its name. Local slots are frame-specific; a recorded fact never confers unique ownership.
@@ -2613,6 +2642,23 @@ let isFreshRecursiveCopyTree (expression: Expr) (resultType: SemanticType) (stat
         | Some(name) -> canRuntimeManageRecursiveCopyAdt(resultType)(state) && isFreshConstructorTree(expression)(name)(state)
         | None -> false
 
+// Stage 0's `IsReferenceCountedOwnerPartRead`: a pattern binding aliased to the reference-counted
+// scrutinee it was taken from (a tuple element, `| (moduleName, name) -> ExprVar(name)`). The owner
+// releases the string with itself at the end of the arm, so a parent that outlives the arm keeps a
+// string of its own. The parent is then built reference-counted and the string copied into it
+// (`materializeStringChildArgument`), both from this one predicate. Stage 0 excludes a Perceus
+// pattern owner, which only a loop has, so a pattern owner counts only outside a loop, where its
+// marker is never promoted to a retain.
+let isReferenceCountedOwnerPartRead (name: Str) (state: CoreLoweringState) =
+    match lookupBinding(name)(state.bindings) with
+        | Some(CoreBinding { location = CoreLocal(slot), patternFact = fact, letBound = false }) ->
+            (patternOwnerFlag(fact) == false || (match stateTcoLoopFrame(state) with
+                | Some(_frame) -> false
+                | None -> true)) && runtimeOwnerStateOf(slot)(state) == None && (match liveRuntimeOwnerSlot(name)(state) with
+                | Some(ownerSlot) -> ownerSlot != slot
+                | None -> false)
+        | _ -> false
+
 // Stage 0's `IsMaterializableStringChildRead`: a borrowed string a runtime-managed parent copies
 // into an owned child of its own: a field read out of a local record binding, or a read of a
 // name the arm around the literal binds later or of a local binding that owns no
@@ -2628,7 +2674,7 @@ let isMaterializableStringChildRead (expression: Expr) (state: CoreLoweringState
         | ExprVar(name) ->
             match lookupBinding(name)(state.bindings) with
                 | None -> true
-                | Some(CoreBinding { location = CoreLocal(_slot), patternFact = fact, letBound = false }) -> patternOwnerFlag(fact) == false && isNormalizedAlwaysReturnedStringParameterRead(expression)(state) == false && liveRuntimeOwnerSlot(name)(state) == None
+                | Some(CoreBinding { location = CoreLocal(_slot), patternFact = fact, letBound = false }) -> patternOwnerFlag(fact) == false && isNormalizedAlwaysReturnedStringParameterRead(expression)(state) == false && liveRuntimeOwnerSlot(name)(state) == None || isReferenceCountedOwnerPartRead(name)(state)
                 | _ -> false
         | _ -> false
 

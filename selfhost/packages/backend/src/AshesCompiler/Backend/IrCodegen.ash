@@ -1039,9 +1039,11 @@ let codegenInstructionKind cx builder kind state =
                         // is one call into the module-level helpers `IrCodegen.Arena` defines; the
                         // purpose operand does not change the copy.
                                         | CopyOutArena(destTemp, srcTemp, staticSizeBytes, runtimeManaged, _purpose, _semanticType) ->
-                                            (bindTemp(destTemp)(emitCopyOutArena(builder)(i64)(arena)(lookupTemp(cx)(srcTemp)(tempEnv))(staticSizeBytes)(runtimeManaged)("t" + Ashes.Text.fromInt(destTemp)))(tempEnv), terminated)
+                                            (bindTemp(destTemp)(emitSiteAttributedCall(builder)(i64)(externals.rcRegion)(function_)(given (_) ->
+                                                emitCopyOutArena(builder)(i64)(arena)(lookupTemp(cx)(srcTemp)(tempEnv))(staticSizeBytes)(runtimeManaged)("t" + Ashes.Text.fromInt(destTemp))))(tempEnv), terminated)
                                         | CopyOutList(destTemp, srcTemp, headCopy, runtimeManaged, _purpose) ->
-                                            (bindTemp(destTemp)(emitCopyOutList(builder)(i64)(arena)(lookupTemp(cx)(srcTemp)(tempEnv))(headCopy)(runtimeManaged)("t" + Ashes.Text.fromInt(destTemp)))(tempEnv), terminated)
+                                            (bindTemp(destTemp)(emitSiteAttributedCall(builder)(i64)(externals.rcRegion)(function_)(given (_) ->
+                                                emitCopyOutList(builder)(i64)(arena)(lookupTemp(cx)(srcTemp)(tempEnv))(headCopy)(runtimeManaged)("t" + Ashes.Text.fromInt(destTemp))))(tempEnv), terminated)
                         // The rest of the copy family lives in `IrCodegen.Copy`: the closure copy
                         // (whose runtime-managed form dispatches to the program's `$env_normalize`
                         // functions by code address), the TCO accumulator's single-cell copy, and
@@ -1348,11 +1350,17 @@ let codegenInstructionKind cx builder kind state =
                                                 then constInt(i64)(0u64)(false)
                                                 else lookupTemp(cx)(flagTemp)(tempEnv)
                                             in
-                                                let result =
+                                                let emitCall unit =
                                                     buildCall(builder)(closureFunctionType)(lookupIndexedStr(funcLabel)(liftedFunctions))([lookupTemp(cx)(envTemp)(tempEnv), lookupTemp(cx)(argTemp)(tempEnv), flagRef])(3u32)(
                                                         "t" + Ashes.Text.fromInt(target)
                                                     )
-                                                in (bindTemp(target)(result)(tempEnv), terminated)
+                                                in
+                                                    let result =
+                                                    // A normalizer's allocations name the function that asked for the copy.
+                                                        if Ashes.Text.startsWith(funcLabel)("__rcnorm_")
+                                                        then emitSiteAttributedCall(builder)(i64)(externals.rcRegion)(function_)(emitCall)
+                                                        else emitCall(Unit)
+                                                    in (bindTemp(target)(result)(tempEnv), terminated)
                                         | LoadEnv(target, index) ->
                                             (bindTemp(target)(emitLoadEnv(builder)(i64)(i8)(ptrType)(lookupIndexedInt(0)(localSlots))(index)("t" + Ashes.Text.fromInt(target)))(tempEnv), terminated)
                                         | LoadArgumentOwnership(target) ->
@@ -2675,6 +2683,14 @@ let exportPartitionSymbols (partition: CodegenPartition) module_ (entryName: Str
                     |> firstFunctionAddress
                     |> weakenRuntimeFunctions(module_)(entryName)(liftedFunctions))
 
+// The entry is hidden in every module, not only in a partition: a copy routine's call under
+// ASHES_RC_SITES=1 stores the calling function's address, and hidden makes LLVM take the entry's
+// address directly instead of through the GOT the single-object linker does not build.
+let hiddenEntry entryValue =
+    Unit
+    |> (given (_) -> setVisibility(entryValue)(visibilityHidden))
+    |> (given (_) -> entryValue)
+
 // Builds `void <name>()` for `entryFunction` plus `i64 <label>(i64, i64, i64)` for every function
 // in `functions`, all in one fresh module, and returns `(module_, builder)`, matching every other
 // module builder's shape in `selfhost/tests/backend` so the same `emitModule` verification
@@ -2697,6 +2713,7 @@ let codegenFunctionsIn (partition: CodegenPartition) name context entryFunction 
                 false
                 |> functionType(voidType(context))([types.i64])(1u32)
                 |> addFunction(module_)(name)
+                |> hiddenEntry
             in
                 let _ = markEntryUnoptimizedIn(partition)(context)(entryValue)(entryFunction)
                 in

@@ -93,6 +93,7 @@ let restoreOuterFrame outer bodyState =
             |> restoreHeapQueryContexts(bodyState)
             |> withStateConcreteRegistry(stateConcreteRegistry(bodyState))
             |> withStateConcreteDeclines(stateConcreteDeclines(bodyState))
+            |> carryTmcDeclines(bodyState)
             |> (given (current: CoreLoweringState) -> current with functions = functions)
             |> (given (current: CoreLoweringState) -> withStateRuntimeNormalizedArgumentLabels(normalizedLabels)(current))
             |> (given (current: CoreLoweringState) -> current with nextLambdaId = nextLambdaId)
@@ -410,9 +411,10 @@ let emitBackEdgeReferenceOrCopy (sourceTemp: Int) (semanticType: SemanticType) e
 
 // The iteration-local owners released at a back edge, stage 0's `EmitOwnedValueDrop` for each:
 // an owner whose release plan reaches past its own cell walks its owned children inline, any
-// other owner releases as one drop naming its slot. The deferred reset carries no location, so
-// the inline walk runs with the current span cleared and the span is put back afterwards.
-let recursive emitResolvedOwnedDrops (drops: List((Int, Str))) (state: CoreLoweringState) =
+// other owner releases as one drop naming its slot (no slot for a pinned owner). The deferred
+// reset carries no location, so the inline walk runs with the current span cleared and the span is
+// put back afterwards.
+let recursive emitResolvedOwnedDrops (pinned: List(Int)) (drops: List((Int, Str))) (state: CoreLoweringState) =
     match drops with
         | [] -> state
         | (slot, typeName) :: rest ->
@@ -420,12 +422,14 @@ let recursive emitResolvedOwnedDrops (drops: List((Int, Str))) (state: CoreLower
                 | FreshTemp { state = tempState, temp = temp } ->
                     match unlocatedInstruction(LoadLocal(temp)(slot))(tempState) with
                         | loaded ->
-                            emitResolvedOwnedDrops(rest)((match emitInlineOwnerRelease(temp)(slot)((loaded with currentSpan = None)) with
+                            emitResolvedOwnedDrops(pinned)(rest)((match emitInlineOwnerRelease(temp)(slot)((loaded with currentSpan = None)) with
                                 | (Some(released), _queryContext) -> released with currentSpan = loaded.currentSpan
                                 | (None, queryContext) ->
                                     loaded
                                     |> withStateDropperContext(queryContext)
-                                    |> unlocatedInstruction(RcDrop(temp)(typeName)(slot)(true)(false)(None))))
+                                    |> unlocatedInstruction(RcDrop(temp)(typeName)(if containsInt(slot)(pinned)
+                                    then -1
+                                    else slot)(true)(false)(None))))
 
 let recursive argumentsSurviveReset (types: List(SemanticType)) (state: CoreLoweringState) =
     match types with
@@ -441,7 +445,7 @@ let emitPlainTcoReset (reset: CoreTcoReset) (state: CoreLoweringState) =
     match freshLocal(state) with
         | FreshLocal { state = allocated, local = preRestoreSlot } ->
             allocated
-            |> emitResolvedOwnedDrops(reset.ownedDrops)
+            |> emitResolvedOwnedDrops(reset.pinnedOwnedDrops)(reset.ownedDrops)
             |> (given (released: CoreLoweringState) ->
                 if argumentsSurviveReset(reset.argumentTypes)(released)
                 then emitGuardedRestoreAndReclaimBy(unlocatedInstruction)(reset.arenaCursorSlot)(reset.arenaEndSlot)(preRestoreSlot)(released)

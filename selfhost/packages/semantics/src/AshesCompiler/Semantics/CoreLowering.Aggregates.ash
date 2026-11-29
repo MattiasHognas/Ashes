@@ -1727,14 +1727,15 @@ let recursive tempStoredInSlot (temp: Int) (instructions: List(IrInstruction)) =
 // are final and the duplicate is a runtime retain, as a constructor's arena cell does with a marker.
 // The duplicate is read from the cell's own tail store: the retain a transferring cell takes of its
 // tail (`retainConsTail`) is made after the cell's parts are duplicated, so it is the stored value,
-// not the duplicated tail.
+// not the duplicated tail. Stage 0's ambient tail flag reaches the cons as `consTailPosition`:
+// dispatch clears `tailPosition` at a cons.
 let keepArmCellTailMarkerOwned (request: ConsumerRequest) (tailExpression: Expr) (lowered: LoweredCoreValue) =
     match lowered with
         | LoweredCoreValue { state = state, temp = cellTemp, semanticType = listType, error = None } ->
             match storedCellTail(cellTemp)(state.reversedInstructions) with
                 | None -> lowered
                 | Some(marker) ->
-                    if generalRcEnabled(state) && request.tailPosition && request.callArgument == false && request.lateCopiedCellParts == false && request.recordFieldCell == false && (match request.transferSlot with
+                    if generalRcEnabled(state) && (request.tailPosition || request.consTailPosition) && request.callArgument == false && request.lateCopiedCellParts == false && request.recordFieldCell == false && (match request.transferSlot with
                         | Some(_slot) -> false
                         | None -> true) && (match stateTcoLoop(state) with
                         | Some(_loop) -> true
@@ -1884,6 +1885,31 @@ let normalizeRuntimeManagedBytesHead (request: ConsumerRequest) (head: Expr) (lo
             else lowered
         | _ -> lowered
 
+let recursive releaseNormalizedHeadTupleElementDuplicates (tupleTemp: Int) (index: Int) (elements: List(SemanticType)) (state: CoreLoweringState) =
+    match elements with
+        | [] -> state
+        | elementType :: rest ->
+            match constructionWordSource(tupleTemp)(8 * index)(state.reversedInstructions) with
+                | Some(element) ->
+                    if isDuplicateMarker(element)(state.reversedInstructions) && !containsInt(element)(stateReleasedPatternOwnerDuplicates(state))
+                    then
+                        state
+                        |> emit(RcDrop(element)(patternOwnerTypeName(resolveType(state)(elementType))(state))(-1)(false)(false)(None))
+                        |> withStateReleasedPatternOwnerDuplicates(element :: stateReleasedPatternOwnerDuplicates(state))
+                        |> releaseNormalizedHeadTupleElementDuplicates(tupleTemp)(index + 1)(rest)
+                    else releaseNormalizedHeadTupleElementDuplicates(tupleTemp)(index + 1)(rest)(state)
+                | None -> releaseNormalizedHeadTupleElementDuplicates(tupleTemp)(index + 1)(rest)(state)
+
+// Stage 0's `ReleaseNormalizedHeadTupleDuplicates`: an arena tuple literal built as the head of a
+// reference-counted cell holds the duplicates its pattern owners took for its elements, and the
+// cell stores the head's copy instead, which takes references of its own. The arena tuple is
+// garbage from then on, so each duplicate it holds is released by a marker promoted together with
+// the duplicate, and recorded so no later copy releases it again.
+let releaseNormalizedHeadTupleDuplicates (tupleTemp: Int) (headType: SemanticType) (state: CoreLoweringState) =
+    match (resolveType(state)(headType), definitionOfTemp(tupleTemp)(state.reversedInstructions)) with
+        | (SemTuple(elements), Some(Alloc(_cell, _sizeBytes, false))) -> releaseNormalizedHeadTupleElementDuplicates(tupleTemp)(0)(elements)(state)
+        | _ -> state
+
 let normalizeRuntimeManagedHeapConsHead (request: ConsumerRequest) (head: Expr) (tail: Expr) (lowered: LoweredCoreValue) =
     match lowered with
         | LoweredCoreValue { state = state, temp = temp, semanticType = semanticType, error = None } ->
@@ -1933,6 +1959,18 @@ let normalizeRuntimeManagedHeapConsHead (request: ConsumerRequest) (head: Expr) 
                                                 | (copied, copiedTemp) ->
                                                     copied
                                                     |> markRuntimeTemp(copiedTemp)(RuntimeNewlyProduced)
+                                                    |> success(copiedTemp)(semanticType)
+                                // A tuple head with heap elements (`(n, item) :: acc`) is deep-copied
+                                // the same way, stage 0's `EmitRuntimeManagedTcoDeepCopy` for any
+                                // element `CanRuntimeManageTcoListElement` admits.
+                                | TupleArgumentCopy(_elements) as plan ->
+                                    match freshTemp(state) with
+                                        | FreshTemp { state = burned, temp = _unused } ->
+                                            match emitReferenceOrCopy(temp)(emitArgumentDeepCopy(temp)(plan))(burned) with
+                                                | (copied, copiedTemp) ->
+                                                    copied
+                                                    |> markRuntimeTemp(copiedTemp)(RuntimeNewlyProduced)
+                                                    |> releaseNormalizedHeadTupleDuplicates(temp)(resolved)
                                                     |> success(copiedTemp)(semanticType)
                                 | _ -> reserveUnusedHeadTemp(lowered)
                         else reserveUnusedHeadTemp(lowered)

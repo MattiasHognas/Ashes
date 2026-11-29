@@ -89,6 +89,7 @@ export (
     value recordCoverageOpenSchemes,
     value replaceConstrainedScheme,
     value registerConcreteSource,
+    value releasableAccumulatorSince,
     value recordCoverageOperatorConstrainedNames,
     value constrainedBindingPlan,
     value lowerConstrainedBindingValue,
@@ -1471,7 +1472,7 @@ let concreteCopyInferenceBindings (registry: CoreConcreteRegistry) =
     Ashes.Collection.Map.foldLeft(given (bindings) ->
         given (key) ->
             given (candidate: CoreConcreteCandidate) ->
-                if key == candidate.name
+                if key == candidate.name && !candidate.elementCopy
                 then (candidate.name, candidate.scheme) :: bindings
                 else bindings)([])(registry.candidates)
 
@@ -1602,6 +1603,10 @@ let recursive concreteNewFunctionsReferenceSelf label boundary functions =
 // the copy recursing at that type, so a self call that is not a tail call does not decline it.
 let candidateSchemeRecorded (candidate: CoreConcreteCandidate) = candidate.scheme != candidate.bindingScheme
 
+// Stage 0's evidence that an element copy bought something: the copy declines no
+// tail-modulo-constructor cell, where the generic body declined one over its unresolved element.
+let elementCopyDeclinesNoCell (candidate: CoreConcreteCandidate) original generated = !candidate.elementCopy || stateTmcDeclines(generated) == stateTmcDeclines(original)
+
 let concreteCopyAdmissible label (recursesAtItsType: Bool) original generated =
     stateConcreteDeclines(generated) == stateConcreteDeclines(original) && (match functionWithLabel(label)(generated.functions) with
         | None -> false
@@ -1639,9 +1644,17 @@ let recordConcreteCopy (candidate: CoreConcreteCandidate) parameters label state
     |> stateConcreteRegistry
     |> recordCoreConcreteCopy(candidate.identity)(parameters)(label))(state)
 
+// A declined copy of an element candidate leaves the enclosing copy's evidence as it was: stage 0
+// restores the counters a nested element specialization moved when it abandons the copy, so a
+// generic call staying generic inside a constrained copy does not decline that copy too.
+let candidateCopyDeclined (candidate: CoreConcreteCandidate) state =
+    if candidate.elementCopy
+    then state
+    else concreteCopyDeclined(state)
+
 let rejectedConcreteCopy candidate parameters state =
     (state
-    |> concreteCopyDeclined
+    |> candidateCopyDeclined(candidate)
     |> recordConcreteCopy(candidate)(parameters)(None), None)
 
 let generateConcreteCopy (candidate: CoreConcreteCandidate) (reference: Int) parameters functionType arguments lower (state: CoreLoweringState) =
@@ -1661,7 +1674,7 @@ let generateConcreteCopy (candidate: CoreConcreteCandidate) (reference: Int) par
                     | (pinned, None) ->
                         match openPreparedRecursiveGroup([(candidate.name, candidate.source)])(lower)([])((prepared with state = pinned)) with
                             | LoweredCoreValue { state = generated, error = None } ->
-                                if concreteCopyAdmissible(member.label)(candidateSchemeRecorded(candidate))(state)(generated)
+                                if concreteCopyAdmissible(member.label)(candidateSchemeRecorded(candidate))(state)(generated) && elementCopyDeclinesNoCell(candidate)(state)(generated)
                                 then
                                     let restored =
                                         generated
@@ -1804,10 +1817,10 @@ let declinedConcreteCopy (candidate: CoreConcreteCandidate) (reference: Int) fun
 
 let tryConcreteCandidateCall (candidate: CoreConcreteCandidate) (reference: Int) arguments lower state =
     if coreListLength(arguments) != candidate.arity || stateConcreteDepth(state) >= 8
-    then (concreteCopyDeclined(state), None)
+    then (candidateCopyDeclined(candidate)(state), None)
     else
         match concreteCopyTypeAtCall(candidate)(reference)(arguments)(state) with
-            | (observed, None) -> (concreteCopyDeclined(observed), None)
+            | (observed, None) -> (candidateCopyDeclined(candidate)(observed), None)
             | (observed, Some((parameters, functionType))) ->
                 match observed
                 |> stateConcreteRegistry
@@ -1817,7 +1830,7 @@ let tryConcreteCandidateCall (candidate: CoreConcreteCandidate) (reference: Int)
                         |> lowerConcreteCopyCall(candidate)(label)(functionType)(arguments)(lower)
                         |> Some)
                     | Some(None) ->
-                        declinedConcreteCopy(candidate)(reference)(functionType)(arguments)(lower)(concreteCopyDeclined(observed))(observed)
+                        declinedConcreteCopy(candidate)(reference)(functionType)(arguments)(lower)(candidateCopyDeclined(candidate)(observed))(observed)
                     | None ->
                         match generateConcreteCopy(candidate)(reference)(parameters)(functionType)(arguments)(lower)(observed) with
                             | (rejected, None) -> declinedConcreteCopy(candidate)(reference)(functionType)(arguments)(lower)(rejected)(rejected)
@@ -2493,20 +2506,30 @@ let asyncTaskTypeOf (resultType: SemanticType) (state: CoreLoweringState) =
                 | (boundState, None) -> (boundState, SemNamed(0)("Task")([SemString, valueType]), None)
 
 // Stage 0's `LowerAsyncTask` for a body with no `await`: a task already completed with
-// `Ok(body)`, of type `Task(Str, a)`.
+// `Ok(body)`, of type `Task(Str, a)`. The body is lowered as the coroutine body it is, one that
+// completes without suspending (stage 0's `_inCoroutineBody` and `MayExecuteInsideCoroutine` set
+// around it): lowered as ordinary code, a call inside it takes the reference-counted result path
+// and leaves a counted allocation per task that no owner releases.
 let lowerCompletedAsyncTask body lower (state: CoreLoweringState) =
     match state
     |> clearConsumerRequest
+    |> withStateCoroutineBody(true)
+    |> withStateMayRunInsideCoroutine(true)
     |> lower(callArgumentsInline
     |> ExprCall(ExprVar("Ok"))(body)(false)
     |> taskCall("fromResult")) with
         | LoweredCoreValue { state = failedState, error = Some(error) } -> failure(failedState)(error)
-        | LoweredCoreValue { state = loweredState, temp = temp, semanticType = taskType, error = None } ->
-            match freshType(loweredState) with
-                | FreshType { state = typeState, semanticType = valueType } ->
-                    match bindType(taskType)(SemNamed(0)("Task")([SemString, valueType]))(typeState) with
-                        | (failedState, Some(error)) -> failure(failedState)(error)
-                        | (boundState, None) -> success(temp)(taskType)(boundState)
+        | LoweredCoreValue { state = bodyState, temp = temp, semanticType = taskType, error = None } ->
+            let loweredState =
+                bodyState
+                |> withStateCoroutineBody(stateCoroutineBody(state))
+                |> withStateMayRunInsideCoroutine(stateMayRunInsideCoroutine(state))
+            in
+                match freshType(loweredState) with
+                    | FreshType { state = typeState, semanticType = valueType } ->
+                        match bindType(taskType)(SemNamed(0)("Task")([SemString, valueType]))(typeState) with
+                            | (failedState, Some(error)) -> failure(failedState)(error)
+                            | (boundState, None) -> success(temp)(taskType)(boundState)
 
 // The environment size of the closure made for the lifted function `label`, in words.
 let recursive closureCaptureCount (label: Str) (instructions: List(IrInstruction)) =
@@ -3063,8 +3086,10 @@ let unplacedPatternOwnerHead (headExpression: Expr) (headTemp: Int) (headType: S
 let finishConsTmc (request: ConsumerRequest) (transfers: Bool) (frame: CoreTcoLoopFrame) (loop: CoreTcoLoop) (headExpression: Expr) (tailExpression: Expr) lower head =
     match head with
         | LoweredCoreValue { state = failedState, error = Some(error) } -> failure(failedState)(error)
-        | LoweredCoreValue { state = headState, temp = headTemp, semanticType = headType, error = None } when unplacedPatternOwnerHead(headExpression)(headTemp)(headType)(headState) -> finishConsTail((request with runtimeList = false))(transfers)(lower)(headExpression)(tailExpression)(head)
-        | LoweredCoreValue { state = headState, temp = headTemp, semanticType = headType, error = None } when cellIsRuntimeManaged(request)(headExpression)(headTemp)(headType)(headState) == false -> finishConsTail(request)(transfers)(lower)(headExpression)(tailExpression)(head)
+        | LoweredCoreValue { state = headState, temp = headTemp, semanticType = headType, error = None } when unplacedPatternOwnerHead(headExpression)(headTemp)(headType)(headState) ->
+            finishConsTail((request with runtimeList = false))(transfers)(lower)(headExpression)(tailExpression)((head with state = recordTmcDecline(containsUnresolvedLayout(headType)(headState))(headState)))
+        | LoweredCoreValue { state = headState, temp = headTemp, semanticType = headType, error = None } when cellIsRuntimeManaged(request)(headExpression)(headTemp)(headType)(headState) == false ->
+            finishConsTail(request)(transfers)(lower)(headExpression)(tailExpression)((head with state = recordTmcDecline(containsUnresolvedLayout(headType)(headState))(headState)))
         | LoweredCoreValue { state = headState, temp = headTemp, semanticType = headType, error = None } ->
             match duplicatePatternOwnerTemp(headExpression)(headTemp)(headState) with
                 | (duplicatedState, duplicatedHead) ->
@@ -3164,7 +3189,8 @@ let recursive concreteSourceMentionsCandidate names registry =
         | [] -> false
         | name :: rest ->
             match lookupCoreConcreteCandidate(name)(registry) with
-                | Some(_candidate) -> true
+                | Some(CoreConcreteCandidate { elementCopy = false }) -> true
+                | Some(_element) -> concreteSourceMentionsCandidate(rest)(registry)
                 | None -> concreteSourceMentionsCandidate(rest)(registry)
 
 // Stage 0's `BodyPerformsProvidedParameterizedCapability`: the value names an operation of a
@@ -3182,6 +3208,13 @@ let recursive performsProvidedParameterizedCapability (value: Expr) (providers: 
 // concrete call site so the `both` splits in the copy see a concrete result type and fork.
 let isParallelSpecializable (name: Str) = name == "Ashes_Task_Parallel_mapGrained" || name == "Ashes_Task_Parallel_reduceGrained"
 
+let registerElementConcreteSource name value (scheme: TypeScheme) slot isRecursive state =
+    match lambdaParameterChain(value)([]) with
+        | (parameters, _body) ->
+            withStateConcreteRegistry(state
+            |> stateConcreteRegistry
+            |> registerCoreElementConcreteCandidate(name)(value)(scheme)(length(parameters))(slot)(isRecursive))(state)
+
 let registerConcreteCandidateScheme name value (scheme: TypeScheme) (bindingScheme: TypeScheme) slot isRecursive inPlaceScope state =
     match lambdaParameterChain(value)([]) with
         | (parameters, _body) ->
@@ -3192,7 +3225,47 @@ let registerConcreteCandidateScheme name value (scheme: TypeScheme) (bindingSche
 // A binding lowering keeps monomorphic, whose recorded scheme the standalone inference generalized
 // over an operator trait lowering holds monomorphic, registers with the recorded scheme: each call
 // at a concrete type then gets its own copy, as lowering's own constrained schemes do.
-let registerConcreteSource name value isRecursive state =
+// Whether any arrow of the type names a capability its caller must provide, which a copy lowered in
+// an isolated scope cannot see (the skip of stage 0's fold trigger).
+let recursive arrowNeedsCapability (semanticType: SemanticType) =
+    match semanticType with
+        | SemFunction(argument, result, row) ->
+            (match row with
+                | Some(SemRow(_first :: _rest, _tail)) -> true
+                | _ -> false) || arrowNeedsCapability(argument) || arrowNeedsCapability(result)
+        | SemList(element) -> arrowNeedsCapability(element)
+        | SemTuple(elements) -> anyArrowNeedsCapability(elements)
+        | SemNamed(_symbolId, _name, arguments) -> anyArrowNeedsCapability(arguments)
+        | _ -> false
+and anyArrowNeedsCapability (types: List(SemanticType)) =
+    match types with
+        | [] -> false
+        | first :: rest -> arrowNeedsCapability(first) || anyArrowNeedsCapability(rest)
+
+// Stage 0's `RecordedReleasableAccumulatorSince`: of the accumulator types the newest `count` back
+// edges recorded, one is still unresolved or settled on a type with references to release. One that
+// settled on a copy type (a counter inferred after its back edge) needs no release, and a copy of
+// its function would only repeat the body.
+let recursive releasableAccumulatorIn (types: List(SemanticType)) (count: Int) (state: CoreLoweringState) =
+    if count <= 0
+    then false
+    else
+        match types with
+            | [] -> false
+            | semanticType :: rest ->
+                (let resolved = resolveType(state)(semanticType)
+                in containsUnresolvedLayout(resolved)(state) || !resultSurvivesReset(resolved)(state)) || releasableAccumulatorIn(rest)(count - 1)(state)
+
+let releasableAccumulatorSince (before: Int) (state: CoreLoweringState) =
+    releasableAccumulatorIn(stateAbstractAccumulatorTypes(state))(stateAbstractAccumulatorBackEdges(state) - before)(state)
+
+// A source whose own lowering threaded an accumulator of quantified type through a back edge
+// (`foldTriggered`, stage 0's `_abstractAccumulatorBackEdges`) registers the same way: its copy at
+// the accumulator's concrete type releases the predecessor accumulator, as a concrete fold does.
+// A source whose own lowering declined a cell over an unresolved element type (`elementTriggered`,
+// stage 0's `RegisterElementSpecializationCandidate`) registers as an element candidate when nothing
+// above registers it: a generic function with no requirements.
+let registerConcreteSource name value isRecursive (elementTriggered: Bool) (foldTriggered: Bool) state =
     if stateConcreteDepth(state) != 0 || !inProgramEntryFrame(state)
     then state
     else
@@ -3209,7 +3282,10 @@ let registerConcreteSource name value isRecursive state =
                             | None ->
                                 if concreteSourceMentionsCandidate(collectFree(value)([name])([]))(stateConcreteRegistry(state)) || performsProvidedParameterizedCapability(value)(stateStaticProviders(state)) || isParallelSpecializable(name)
                                 then registerConcreteCandidateScheme(name)(value)(scheme)(scheme)(slot)(isRecursive)(None)(state)
-                                else state
+                                else
+                                    if scheme.quantified != [] && (elementTriggered || foldTriggered && !arrowNeedsCapability(scheme.body))
+                                    then registerElementConcreteSource(name)(value)(scheme)(slot)(isRecursive)(state)
+                                    else state
             | _ -> state
 
 // The recorded scheme of a `let` below top level whose lambda value the standalone inference
@@ -3897,7 +3973,8 @@ let openUnregisteredConstrainedRecursive name value annotation requirements lowe
 
 let openPossiblyConstrainedRecursive name value annotation requirements lower state =
     match openUnregisteredConstrainedRecursive(name)(value)(annotation)(requirements)(lower)(state) with
-        | LoweredCoreValue { state = opened, error = None } as result -> result with state = registerConcreteSource(name)(value)(true)(opened)
+        | LoweredCoreValue { state = opened, error = None } as result ->
+            result with state = registerConcreteSource(name)(value)(true)(stateAbstractElementTmcDeclines(opened) != stateAbstractElementTmcDeclines(state))(releasableAccumulatorSince(stateAbstractAccumulatorBackEdges(state))(opened))(opened)
         | failed -> failed
 
 let constrainedAliasBinding value (state: CoreLoweringState) =

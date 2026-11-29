@@ -20,6 +20,7 @@ export (
     value rcReleaseFunction,
     value emitIsReferenceCountedIn,
     value emitLiveCellsCount,
+    value emitSiteAttributedCall,
 )
 
 type RcRegionRuntime =
@@ -32,6 +33,9 @@ type RcRegionRuntime =
     | freeFn: LLVMValueRef
     | poisonReleaseFn: Maybe(LLVMValueRef)
     | liveCellsGlobal: Maybe(LLVMValueRef)
+    // With ASHES_RC_SITES=1, the function a copy routine (a normalizer, a copy-out helper) was
+    // called from, 0 outside one: an allocation inside the routine records it beside its own site.
+    | siteCallerGlobal: Maybe(LLVMValueRef)
     // Whether each thread bumps its own stretch of the range (a program with worker threads).
     | perThread: Bool
 
@@ -437,6 +441,95 @@ let emitFreeBody context builder i64 ptrType (runtime: RcRegionRuntime) libcFree
                                                             |> (given (_) -> buildCall(builder)(freeType)(libcFree)([block])(1u32)(""))
                                                             |> (given (_) -> buildRetVoid(builder)))
 
+// With `ASHES_RC_SITES=1` at compile time, `__ashes_rc_alloc` records where each block was
+// allocated: it calls the allocator proper and writes its own return address (the code that
+// asked for the block) into the free-list link word of the block's prefix, which a live block
+// never uses. A dump of the region at exit then attributes every live cell to the function that
+// allocated it, read through the link map. The wrapper is never inlined, so the return address is
+// its caller's.
+let allocationSitesRequested unit =
+    match Ashes.IO.Environment.get("ASHES_RC_SITES") with
+        | Ok(Some("1")) -> true
+        | _ -> false
+
+// The site word of an allocation inside a copy routine: the routine's own site in the high 32 bits
+// and the function that called the routine in the low 32, so the census can name the caller. Both
+// are code addresses of a Linux executable, below 4 GiB; outside a routine the word is the site.
+let attributeSiteToCaller builder i64 (runtime: RcRegionRuntime) site =
+    match runtime.siteCallerGlobal with
+        | None -> site
+        | Some(global) ->
+            let caller = buildLoad(builder)(i64)(global)("rc_site_copy_caller")
+            in
+                let packed =
+                    buildOr(builder)(buildShl(builder)(site)(regionConst(i64)(32))("rc_site_high"))(caller)("rc_site_packed")
+                in
+                    buildSelect(builder)(buildICmp(builder)(intPredicateNe)(caller)(regionConst(i64)(0))("rc_site_in_copy"))(packed)(site)("rc_site_attributed")
+
+// A call to a copy routine from `caller`: with ASHES_RC_SITES=1 the routine's allocations name
+// `caller` (`attributeSiteToCaller`), unless an outer routine already set its own caller, which
+// is restored after the call. `emitCall` builds the call itself.
+let emitSiteAttributedCall builder i64 (runtime: RcRegionRuntime) caller emitCall =
+    match runtime.siteCallerGlobal with
+        | None -> emitCall(Unit)
+        | Some(global) ->
+            let saved = buildLoad(builder)(i64)(global)("rc_site_saved_caller")
+            in
+                let own = buildPtrToInt(builder)(caller)(i64)("rc_site_own_caller")
+                in
+                    let _ =
+                        buildStore(builder)(buildSelect(builder)(buildICmp(builder)(intPredicateEq)(saved)(regionConst(i64)(0))("rc_site_outermost"))(own)(saved)("rc_site_caller_word"))(global)
+                    in
+                        let result = emitCall(Unit)
+                        in
+                            let _ = buildStore(builder)(saved)(global)
+                            in result
+
+let emitSiteRecordingAlloc module_ context builder i64 ptrType (runtime: RcRegionRuntime) (inner: LLVMValueRef) mallocType =
+    (let function_ = runtime.allocFn
+    in
+        let entryBlock = appendBasicBlock(context)(function_)("entry")
+        in
+            let recordBlock = appendBasicBlock(context)(function_)("rc_site_record")
+            in
+                let doneBlock = appendBasicBlock(context)(function_)("rc_site_done")
+                in
+                    let i32 = int32Type(context)
+                    in
+                        let returnAddressType = functionType(ptrType)([i32])(1u32)(false)
+                        in
+                            let returnAddress = addFunction(module_)("llvm.returnaddress.p0")(returnAddressType)
+                            in
+                                let _ = addFunctionEnumAttribute(context)(function_)("noinline")
+                                in
+                                    let _ = positionBuilderAtEnd(builder)(entryBlock)
+                                    in
+                                        let block = buildCall(builder)(mallocType)(inner)([getParam(function_)(0u32)])(1u32)("rc_site_block")
+                                        in
+                                            let address = buildPtrToInt(builder)(block)(i64)("rc_site_address")
+                                            in
+                                                let _ =
+                                                    buildCondBr(builder)(emitInRegion(builder)(i64)(runtime)(address)("rc_site"))(recordBlock)(doneBlock)
+                                                in
+                                                    let _ = positionBuilderAtEnd(builder)(recordBlock)
+                                                    in
+                                                        let site =
+                                                            "rc_site_word"
+                                                            |> buildPtrToInt(builder)(buildCall(builder)(returnAddressType)(returnAddress)([constInt(i32)(0u64)(false)])(1u32)("rc_site_return"))(i64)
+                                                            |> attributeSiteToCaller(builder)(i64)(runtime)
+                                                        in
+                                                            let _ =
+                                                                "rc_site_slot"
+                                                                |> buildIntToPtr(builder)(buildSub(builder)(address)(regionConst(i64)(8))("rc_site_slot_address"))(ptrType)
+                                                                |> buildStore(builder)(site)
+                                                            in
+                                                                let _ = buildBr(builder)(doneBlock)
+                                                                in
+                                                                    let _ = positionBuilderAtEnd(builder)(doneBlock)
+                                                                    in
+                                                                        let _ = buildRet(builder)(block)
+                                                                        in Unit)
+
 // `IsReferenceCounted`: whether a value's address lies inside the reserved range, as this
 // codegen's canonical 0/1 `i64` Bool.
 let emitIsReferenceCountedIn builder i64 (runtime: RcRegionRuntime) name valueRef =
@@ -469,11 +562,26 @@ let defineRcRegionRuntime module_ context builder i64 ptrType libcMalloc mallocT
                 |> zeroWordGlobal(module_)(i64)
                 |> Some
             else None,
+            siteCallerGlobal = if allocationSitesRequested(Unit)
+            then
+                "__ashes_rc_site_caller"
+                |> zeroWordGlobal(module_)(i64)
+                |> Some
+            else None,
             perThread = perThread
         )
     in
         mallocType
-        |> emitAllocBody(context)(builder)(i64)(ptrType)(runtime)(libcMalloc)
+        |> (given (allocType) ->
+            if allocationSitesRequested(Unit)
+            then
+                let inner = internalFunction(module_)("__ashes_rc_alloc_inner")(allocType)
+                in
+                    let _ = emitAllocBody(context)(builder)(i64)(ptrType)((runtime with allocFn = inner))(libcMalloc)(allocType)
+                    in emitSiteRecordingAlloc(module_)(context)(builder)(i64)(ptrType)(runtime)(inner)(allocType)
+            else
+                let _ = emitAllocBody(context)(builder)(i64)(ptrType)(runtime)(libcMalloc)(allocType)
+                in Unit)
         |> (given (_) -> emitFreeBody(context)(builder)(i64)(ptrType)(runtime)(libcFree)(freeType)(runtime.freeFn)(false))
         |> (given (_) ->
             match runtime.poisonReleaseFn with

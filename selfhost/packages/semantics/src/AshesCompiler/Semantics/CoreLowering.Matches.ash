@@ -136,14 +136,99 @@ let transferLoopExitFieldResult (request: ConsumerRequest) (body: Expr) (temp: I
                                 |> emit(RcDup(duplicate)(temp)(false)(false))
                                 |> (given (marked: CoreLoweringState) -> withStateTcoParameterRetainSites((duplicate, slot, bodyType) :: stateTcoParameterRetainSites(marked))(marked)), duplicate)
 
+// Whether an aggregate literal reads, at any depth of its tuple, record, list and constructor
+// children, a binding whose live runtime owner is one of the arm's own (stage 0's
+// `CollectBorrowedRuntimeOwners` with an owner of the arm's scope among them). A pattern owner
+// is not one (stage 0's collector skips a Perceus pattern owner).
+let recursive readsArmOwnerPart (expression: Expr) (slots: List(Int)) (state: CoreLoweringState) =
+    match unspanArgument(expression) with
+        | ExprTuple(elements) -> anyReadsArmOwnerPart(elements)(slots)(state)
+        | ExprRecord(_name, fields, _isMultiline) -> anyFieldReadsArmOwnerPart(fields)(slots)(state)
+        | ExprList(elements, _isMultiline) -> anyReadsArmOwnerPart(elements)(slots)(state)
+        | ExprCons(head, tail) -> readsArmOwnerPart(head)(slots)(state) || readsArmOwnerPart(tail)(slots)(state)
+        | ExprVar(name) -> readOfArmOwner(name)(slots)(state)
+        | ExprQualifiedVar(owner, _field) -> readOfArmOwner(owner)(slots)(state)
+        | other ->
+            match constructorApplicationOf(other)([])(state) with
+                | Some((_layout, arguments)) -> anyReadsArmOwnerPart(arguments)(slots)(state)
+                | None -> false
+and anyReadsArmOwnerPart (expressions: List(Expr)) (slots: List(Int)) (state: CoreLoweringState) =
+    match expressions with
+        | [] -> false
+        | expression :: rest -> readsArmOwnerPart(expression)(slots)(state) || anyReadsArmOwnerPart(rest)(slots)(state)
+and anyFieldReadsArmOwnerPart (fields: List((Str, Expr))) (slots: List(Int)) (state: CoreLoweringState) =
+    match fields with
+        | [] -> false
+        | (_field, expression) :: rest -> readsArmOwnerPart(expression)(slots)(state) || anyFieldReadsArmOwnerPart(rest)(slots)(state)
+and readOfArmOwner (name: Str) (slots: List(Int)) (state: CoreLoweringState) =
+    if state
+    |> patternOwnerBinding(name)
+    |> patternOwnerFlag
+    then false
+    else
+        match liveRuntimeOwnerSlot(name)(state) with
+            | Some(slot) -> containsInt(slot)(slots)
+            | None -> false
+
+let recursive armResultOf (expression: Expr) =
+    match expression with
+        | ExprAt(_span, inner) -> armResultOf(inner)
+        | ExprNode(_node, inner) -> armResultOf(inner)
+        | ExprLet(_name, _value, body, _parameters, _annotation, _requirements) -> armResultOf(body)
+        | other -> other
+
+// Stage 0's `KeepArmResultCopyOwned`: the copy, kept in an owned slot the function releases at its
+// exit (a loop releases the slot's earlier value at its back edge), handed on without a
+// runtime-managed fact, as a call result is (`lowerGeneralRcCallResultTakingParts`). Only a value of
+// the contract's types: the function's return retains or normalizes one before its owned slots are
+// released, so a copy that is also the function's result outlives the slot; any other copy is handed
+// on owned.
+let keepArmResultCopyOwned (copyTemp: Int) (semanticType: SemanticType) (state: CoreLoweringState) =
+    if generalRcEnabled(state) == false || isRuntimeTemp(copyTemp)(state) == false || isGeneralRcValueType(semanticType)(state) == false
+    then (state, copyTemp)
+    else
+        match freshLocal(state) with
+            | FreshLocal { state = slottedOwned, local = ownedSlot } ->
+                match saveGeneralRcOwnedPredecessor(ownedSlot)(slottedOwned) with
+                    | (slotted, predecessorSlot) ->
+                        match slotted
+                        |> emit(StoreLocal(ownedSlot)(copyTemp))
+                        |> registerGeneralRcOwnedSlot(ownedSlot)(semanticType)
+                        |> registerGeneralRcOwnedPredecessor(predecessorSlot)(ownedSlot)(semanticType)
+                        |> freshTemp with
+                            | FreshTemp { state = loaded, temp = resultTemp } ->
+                                (emit(LoadLocal(resultTemp)(ownedSlot))(loaded), resultTemp)
+
+// Whether a branch or arm result outside a transferring or tail context is an arena aggregate
+// built from parts of one of `slots`' owners.
+let copiesArmOwnerParts (request: ConsumerRequest) (result: Expr) (temp: Int) (resultType: SemanticType) (slots: List(Int)) (state: CoreLoweringState) =
+    match slots with
+        | [] -> false
+        | _slots ->
+            !request.tailPosition && !request.transfersRuntimeManagedChildren && !isRuntimeTemp(temp)(state) && !resultSurvivesReset(resolveType(state)(resultType))(state) && isPassthroughNormalizableParameterType(resultType)(state) && readsArmOwnerPart(armResultOf(result))(slots)(state)
+
+// Stage 0's `NormalizeIfBranchBorrowingArmOwner`: an `if` branch standing as an arm's result that
+// returns an arena aggregate borrowing that arm's owners is copied and kept the same way.
+let normalizeIfBranchBorrowingArmOwner (request: ConsumerRequest) (branch: Expr) (temp: Int) (semanticType: SemanticType) (state: CoreLoweringState) =
+    if copiesArmOwnerParts(request)(branch)(temp)(semanticType)(request.armResultOwners)(state)
+    then
+        match emitOwnedPassthroughCopy(temp)(semanticType)(state) with
+            | (copied, copyTemp) -> keepArmResultCopyOwned(copyTemp)(semanticType)(copied)
+    else (state, temp)
+
 // An `if` branch's result as the join stores it (`transferIfBranchResult`), or, at the loop's
 // exit, a heap field of a loop parameter with a reference of its own.
 let transferIfBranchOrExitField (request: ConsumerRequest) (branch: Expr) (temp: Int) (semanticType: SemanticType) (state: CoreLoweringState) =
-    match transferIfBranchResult(request.tailCall)(branch)(temp)(semanticType)(state) with
+    match transferIfBranchResult(branch)(temp)(semanticType)(state) with
         | (transferred, branchTemp) ->
             if branchTemp != temp
             then (transferred, branchTemp)
-            else transferLoopExitFieldResult(request)(branch)(temp)(semanticType)(transferred)
+            else
+                match transferLoopExitFieldResult(request)(branch)(temp)(semanticType)(transferred) with
+                    | (retained, retainedTemp) ->
+                        if retainedTemp != temp
+                        then (retained, retainedTemp)
+                        else normalizeIfBranchBorrowingArmOwner(request)(branch)(temp)(semanticType)(retained)
 
 let lowerIfThenBranch thenBranch (request: ConsumerRequest) (normalizeStaticStrings: Bool) lower plan =
     match plan with
@@ -975,6 +1060,13 @@ type ArmOwner =
     | ArmScrutineeOwner(Int, Str, Bool, Int, SemanticType)
     | ArmPatternOwner(Int, SemanticType)
 
+let recursive armOwnedSlots (owners: List(ArmOwner)) =
+    match owners with
+        | [] -> []
+        | ArmScrutineeOwner(slot, _typeName, _isList, _valueTemp, _scrutineeType) :: rest -> slot :: armOwnedSlots(rest)
+        | ArmHeapOwner(slot, _typeName) :: rest -> slot :: armOwnedSlots(rest)
+        | _owner :: rest -> armOwnedSlots(rest)
+
 let armOwnerOf (state: CoreLoweringState) (binding: CoreBinding) =
     match binding with
         | CoreBinding { location = CoreLocal(slot), patternFact = Some(fact), scheme = TypeScheme { body = bindingType } } when patternFactRequiresProtection(fact) ->
@@ -1294,6 +1386,34 @@ let retainsSuccessorJoinLetOwner (body: Expr) (outerBindings: List(CoreBinding))
                 | None -> true
         | _ -> false
 
+// Stage 0's `NormalizeArmResultBorrowingArmOwner`: an arm whose result is an arena aggregate built
+// from parts of a reference-counted owner the arm releases at its exit (`| (moduleName, local) ->
+// Qualified(moduleName)(local)` over a fresh tuple, the match an argument of a call) copies the
+// result onto the reference-counted heap with references of its own first, against its own owners
+// and those of the arms whose result its match is; the copy is kept in an owned slot inside the
+// arm's branch. A transferring or tail arm retains the parts itself.
+let normalizeArmResultBorrowingArmOwner (request: ConsumerRequest) (body: Expr) (endLabel: Str) (armLabel: Str) (temp: Int) (bodyType: SemanticType) (owners: List(ArmOwner)) (state: CoreLoweringState) =
+    if copiesArmOwnerParts(request)(body)(temp)(bodyType)(append(armOwnedSlots(owners))(request.armResultOwners))(state)
+    then
+        match state
+        |> emitOwnedPassthroughCopy(temp)(bodyType)
+        |> (given (copied: (CoreLoweringState, Int)) ->
+            match copied with
+                | (copiedState, copyTemp) ->
+                    copiedState
+                    |> enterGeneralRcBranch(endLabel)(armLabel)
+                    |> keepArmResultCopyOwned(copyTemp)(bodyType)) with
+            | (kept, keptTemp) -> (leaveGeneralRcBranch(kept), keptTemp)
+    else (state, temp)
+
+// The request an arm's body lowers under: a candidate arm (not transferring, not in tail position)
+// hands its owners, with the ones it inherited, to the forms its result stands in.
+let armBodyRequest (request: ConsumerRequest) (owners: List(ArmOwner)) =
+    if request.tailPosition || request.transfersRuntimeManagedChildren
+    then request with armResultOwners = []
+    else
+        request with armResultOwners = append(armOwnedSlots(owners))(request.armResultOwners)
+
 // Stage 0's `TransferDirectRuntimeManagedBranchResult` for a match arm: an arm returning a pattern
 // owner of a loop parameter takes a duplicate of its read, as an `if` branch does, since the
 // loop's exit releases the parameter that owns it (`| ([], acc) -> acc` over a tuple parameter);
@@ -1321,7 +1441,7 @@ let finishMatchArm body (normalizeStaticStrings: Bool) resultSlot endLabel (armL
         | LoweredCoreValue { state = failedState, error = Some(error) } -> failedMatchArm(failedState)(error)
         | LoweredCoreValue { state = bodyState, error = None } ->
             match bodyState
-            |> withConsumerRequest(request)
+            |> withConsumerRequest(armBodyRequest(request)(owners))
             |> lowerInGeneralRcBranch(endLabel)(armLabel)(lowerMatchArmBody(body)(normalizeStaticStrings)(lower)) with
                 | LoweredCoreValue { state = failedState, error = Some(error) } -> failedMatchArm(failedState)(error)
                 | LoweredCoreValue { state = resultState, temp = temp, semanticType = bodyType, error = None } ->
@@ -1331,18 +1451,20 @@ let finishMatchArm body (normalizeStaticStrings: Bool) resultSlot endLabel (armL
                             match normalizeParameterPassthroughBranch(body)(temp)(typedState) with
                                 | (normalizedState, normalizedTemp) ->
                                     match transferArmResult(request)(body)(normalizedTemp)(bodyType)(outerBindings)(owners)(normalizedState) with
-                                        | (transferredState, resultTemp) ->
-                                            match transferredState
-                                            |> emit(StoreLocal(resultSlot)(resultTemp))
-                                            |> closeArmScope(body)(owners)(bracket)(resultSlot)(resultTemp)(bodyType) with
-                                                | (closed, finalTemp) ->
-                                                    LoweredMatchArm(
-                                                        lowered = closed
-                                                        |> emit(Jump(endLabel))
-                                                        |> restoreBindings(outerBindings)
-                                                        |> success(resultTemp)(resultType),
-                                                        armResult = matchArmResultOf(body)(finalTemp)(resultType)(closed)
-                                                    )
+                                        | (armState, armTemp) ->
+                                            match normalizeArmResultBorrowingArmOwner(request)(body)(endLabel)(armLabel)(armTemp)(bodyType)(owners)(armState) with
+                                                | (transferredState, resultTemp) ->
+                                                    match transferredState
+                                                    |> emit(StoreLocal(resultSlot)(resultTemp))
+                                                    |> closeArmScope(body)(owners)(bracket)(resultSlot)(resultTemp)(bodyType) with
+                                                        | (closed, finalTemp) ->
+                                                            LoweredMatchArm(
+                                                                lowered = closed
+                                                                |> emit(Jump(endLabel))
+                                                                |> restoreBindings(outerBindings)
+                                                                |> success(resultTemp)(resultType),
+                                                                armResult = matchArmResultOf(body)(finalTemp)(resultType)(closed)
+                                                            )
 
 let recursive allBindingsSurviveReset (state: CoreLoweringState) (bindings: List(CoreBinding)) =
     match bindings with
@@ -1625,7 +1747,7 @@ let isImmediateSafeAdtMatchUse (name: Str) (value: Expr) (body: Expr) (state: Co
 // representation to. Starting from an empty request dropped the representation the enclosing
 // position had already asked for — a tuple an escaping result wants reference-counted lost its
 // request, and with it the retain its elements needed.
-let inheritedLetValueRequest (state: CoreLoweringState) = consumerRequestOf(state) with expectedType = None, argumentSite = None, transfersRuntimeManagedChildren = false, tailPosition = false, tailCall = false, consTailPosition = false
+let inheritedLetValueRequest (state: CoreLoweringState) = consumerRequestOf(state) with expectedType = None, argumentSite = None, transfersRuntimeManagedChildren = false, tailPosition = false, tailCall = false, consTailPosition = false, armResultOwners = []
 
 // The representation a `let` asks of its aggregate value, stage 0's `TryLowerRuntimeRcRecordLet`,
 // `TryLowerRuntimeRcTupleLet`, `TryLowerRuntimeRcListLet`, and `TryLowerRuntimeRcAdtLet` in that
@@ -2065,33 +2187,40 @@ let capturesScopeViews (resultType: SemanticType) (state: CoreLoweringState) =
         | SemFunction(_argument, _result, _row) -> true
         | _ -> false
 
-// Stage 0's `MarkOwnerViewedByResult` and `MaterializeScopeResultViews`: a `let` owning a
-// reference-counted string or bytes value whose result may name its bytes materializes the result
-// before the binding is released. A result the arena deep copy reproduces is copied into the
-// arena; one of the contract's types is copied onto the reference-counted heap when it is still in
-// the arena and retained when it is already reference-counted, holding no view, and the scope's
-// result is then a value just produced, owned by whoever takes it (stage 0's
-// `NormalizeViewingResultBeforeBackings`); for anything
-// else the binding is kept alive rather than released, a leak being the safe side of a
-// view left pointing into freed memory. Returns the state, the result temp, and whether the
-// binding's release is withheld.
+// Stage 0's `MarkOwnerViewedByResult`: a `let` owning a reference-counted string or bytes value
+// whose body may return something a callee read out of it.
+let ownerViewedByResult (name: Str) (body: Expr) (valueType: SemanticType) (ownerSlot: Int) (state: CoreLoweringState) = runtimeOwnerStateOf(ownerSlot)(state) == Some(true) && typeCarriesTextBytes([])(valueType)(state) && resultMayViewCallArgument(name)(0)(body)
+
+// Stage 0's `MaterializeScopeResultViews`: such a binding's result is materialized before the
+// binding is released. A result the arena deep copy reproduces is copied into the arena; one of the
+// contract's types is copied onto the reference-counted heap when it is still in the arena and
+// retained when it is already reference-counted, holding no view, and the scope's result is then a
+// value just produced, owned by whoever takes it (stage 0's `NormalizeViewingResultBeforeBackings`);
+// for anything else the binding is kept alive rather than released, a leak being the safe side of
+// a view left pointing into freed memory. A result already on the reference-counted heap needs
+// nothing: its parts were retained or copied where they were stored. Returns the state, the result
+// temp, whether the binding's release is withheld, and whether it stays at the scope exit, after
+// the copy, rather than moving to the binding's last read: only a copy needs the owner alive.
 let materializeLetResultViews (name: Str) (body: Expr) (valueType: SemanticType) (ownerSlot: Int) (resultTemp: Int) (resultType: SemanticType) (state: CoreLoweringState) =
-    if runtimeOwnerStateOf(ownerSlot)(state) != Some(true) || !typeCarriesTextBytes([])(valueType)(state) || !resultMayViewCallArgument(name)(0)(body) || !(typeCarriesTextBytes([])(resultType)(state) || capturesScopeViews(resultType)(state)) || isRuntimeTemp(resultTemp)(state)
-    then (state, resultTemp, false)
+    if !ownerViewedByResult(name)(body)(valueType)(ownerSlot)(state)
+    then (state, resultTemp, false, false)
     else
-        if canNormalizeResultIntoArena(resultType)(state)
-        then
-            match emitArenaResultDeepCopy(resultTemp)(resultType)(state) with
-                | (copied, copyTemp) -> (copied, copyTemp, false)
+        if !(typeCarriesTextBytes([])(resultType)(state) || capturesScopeViews(resultType)(state)) || isRuntimeTemp(resultTemp)(state)
+        then (state, resultTemp, false, false)
         else
-            if isGeneralRcValueType(resultType)(state)
+            if canNormalizeResultIntoArena(resultType)(state)
             then
-                match generalCopyPlanOf(resultType)(state) with
-                    | Some(plan) ->
-                        match emitGuardedDeepCopy(resultTemp)(plan)(state) with
-                            | (copied, normalizedTemp) -> (markRuntimeTemp(normalizedTemp)(RuntimeNewlyProduced)(copied), normalizedTemp, false)
-                    | None -> (state, resultTemp, true)
-            else (state, resultTemp, true)
+                match emitArenaResultDeepCopy(resultTemp)(resultType)(state) with
+                    | (copied, copyTemp) -> (copied, copyTemp, false, true)
+            else
+                if isGeneralRcValueType(resultType)(state)
+                then
+                    match generalCopyPlanOf(resultType)(state) with
+                        | Some(plan) ->
+                            match emitGuardedDeepCopy(resultTemp)(plan)(state) with
+                                | (copied, normalizedTemp) -> (markRuntimeTemp(normalizedTemp)(RuntimeNewlyProduced)(copied), normalizedTemp, false, true)
+                        | None -> (state, resultTemp, true, true)
+                else (state, resultTemp, true, true)
 
 // The instructions a `let` body emitted, oldest first, and the instructions before the store of
 // the binding's slot, newest first.
@@ -2203,6 +2332,38 @@ let emitDeferredLetReleasePlaceholder (valueTemp: Int) (ownerSlot: Int) (bodyTem
         |> emit(TcoResetPending(letCopyReleaseBase + ownerSlot)([])([ownerSlot]))
     else state
 
+// The body's own releases of a viewed owner (a back edge's, say) name no slot either once its
+// scope-exit release is pinned behind the copy, as every release of a stage 0 owner marked
+// `ResultMayViewValue` does: an owner whose releases were left half named would have the named
+// one moved to its last read by placement, ahead of the pinned one, and released twice.
+// A back edge's release of a deferred call copy-out's binding is still a placeholder here; it is
+// renumbered so that it, too, resolves to a release naming no slot.
+let unnameOwnerRelease (ownerSlot: Int) (instruction: IrInstruction) =
+    match instruction with
+        | IrInstruction { instruction = RcDrop(source, typeName, slot, runtimeManaged, mayBeEmpty, dropper), location = location } ->
+            if slot == ownerSlot
+            then IrInstruction(instruction = RcDrop(source)(typeName)(-1)(runtimeManaged)(mayBeEmpty)(dropper), location = location)
+            else instruction
+        | IrInstruction { instruction = TcoResetPending(resetId, usedTemps, readLocals), location = location } ->
+            if resetId == letCopyReleaseBase + ownerSlot
+            then IrInstruction(instruction = TcoResetPending(letCopyPinnedReleaseBase + ownerSlot)(usedTemps)(readLocals), location = location)
+            else instruction
+        | _ -> instruction
+
+// A back edge scheduled in the body releases the owner with no slot named either.
+let pinOwnerBackEdgeDrop (ownerSlot: Int) (reset: CoreTcoReset) = reset with pinnedOwnedDrops = ownerSlot :: reset.pinnedOwnedDrops
+
+let pinOwnerReleases (pinsRelease: Bool) (ownerSlot: Int) (state: CoreLoweringState) =
+    if pinsRelease
+    then
+        state
+        |> withStatePendingTcoResets(state
+        |> statePendingTcoResets
+        |> Ashes.Collection.List.map(pinOwnerBackEdgeDrop(ownerSlot)))
+        |> (given (pinned: CoreLoweringState) ->
+            pinned with reversedInstructions = Ashes.Collection.List.map(unnameOwnerRelease(ownerSlot))(pinned.reversedInstructions))
+    else state
+
 // The body lowers through `lowerBody`, which an operation arm points at the rest of its own body;
 // every analysis of the body still reads `body`.
 let lowerArenaBracketedNestedLetWith name value body lowerBody lower outerBindings state =
@@ -2230,12 +2391,13 @@ let lowerArenaBracketedNestedLetWith name value body lowerBody lower outerBindin
                                     match bodyState
                                     |> emitDeferredLetReleasePlaceholder(loweredValue.temp)(ownerSlot)(bodyTemp)
                                     |> materializeLetResultViews(name)(body)(loweredValue.semanticType)(ownerSlot)(bodyTemp)(resultType) with
-                                        | (viewState, resultTemp, keepsOwner) ->
+                                        | (viewState, resultTemp, keepsOwner, pinsRelease) ->
                                             match (if keepsOwner
                                             then retireRuntimeOwner(ownerSlot)(viewState)
                                             else viewState)
                                             |> settleLetScopedTakenOver(ownerSlot)(loweredValue.temp)
-                                            |> closeOwnedLetBracket(if keepsOwner
+                                            |> pinOwnerReleases(pinsRelease)(ownerSlot)
+                                            |> closeOwnedLetBracketPinned(pinsRelease)(if keepsOwner
                                             then None
                                             else letOwnedTypeName(value)(loweredValue)(state))(ownerSlot)(cursorSlot)(endSlot)(resultTemp)(resultType) with
                                                 | (closed, finalTemp) -> finishClosedLetResult(finalTemp)(resultType)(closed)
