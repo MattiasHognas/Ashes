@@ -2336,11 +2336,17 @@ let emitDeferredLetReleasePlaceholder (valueTemp: Int) (ownerSlot: Int) (bodyTem
 // scope-exit release is pinned behind the copy, as every release of a stage 0 owner marked
 // `ResultMayViewValue` does: an owner whose releases were left half named would have the named
 // one moved to its last read by placement, ahead of the pinned one, and released twice.
+// A back edge's release of a deferred call copy-out's binding is still a placeholder here; it is
+// renumbered so that it, too, resolves to a release naming no slot.
 let unnameOwnerRelease (ownerSlot: Int) (instruction: IrInstruction) =
     match instruction with
         | IrInstruction { instruction = RcDrop(source, typeName, slot, runtimeManaged, mayBeEmpty, dropper), location = location } ->
             if slot == ownerSlot
             then IrInstruction(instruction = RcDrop(source)(typeName)(-1)(runtimeManaged)(mayBeEmpty)(dropper), location = location)
+            else instruction
+        | IrInstruction { instruction = TcoResetPending(resetId, usedTemps, readLocals), location = location } ->
+            if resetId == letCopyReleaseBase + ownerSlot
+            then IrInstruction(instruction = TcoResetPending(letCopyPinnedReleaseBase + ownerSlot)(usedTemps)(readLocals), location = location)
             else instruction
         | _ -> instruction
 
