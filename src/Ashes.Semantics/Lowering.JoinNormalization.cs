@@ -998,6 +998,20 @@ public sealed partial class Lowering
     // match join is, so a reading builtin consuming it releases it.
     private static bool NormalizedIfJoinFreshEnabled => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDIFFRESH") is null;
 
+    // An if whose every reaching branch hands over a reference of its own (nil beside a branch that
+    // leaves by a back edge, say) owns its value as a match join of such arms does, so a loop exit
+    // returning it through an enclosing join releases every parameter rather than transferring one.
+    private void RecordOwnedScopeIfJoin(int resultTemp, IReadOnlyList<JoinArm> arms)
+    {
+        List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
+        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDSCOPEIFJOIN") is null
+            && reaching.Count > 0
+            && reaching.All(IsOwnedScopeResultArm))
+        {
+            RecordOwnedScopeJoinTemp(resultTemp);
+        }
+    }
+
     // An if's join: owned when both branches are, or once a mixed pair is normalized.
     private void MarkIfJoinResult(
         int resultTemp,
@@ -1013,6 +1027,7 @@ public sealed partial class Lowering
         ];
         RecordRetainedArmJoin(resultTemp, arms);
         RecordNeutralJoin(resultTemp, arms);
+        RecordOwnedScopeIfJoin(resultTemp, arms);
         RecordTaskResultJoinOwnership(iff, resultTemp, arms, resultType);
 
         if (ReachingArmsAllReferenceCounted(arms))
