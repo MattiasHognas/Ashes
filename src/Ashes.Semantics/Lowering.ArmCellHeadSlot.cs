@@ -158,6 +158,45 @@ public sealed partial class Lowering
         _armCellHeadSlots[cellTemp] = new ArmCellHeadSlot(_inst, ownedSlot, head.Temp, Fresh: true);
     }
 
+    private static bool LoopResultLiteralParameterRetainRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTLITERALPARAM") is null;
+
+    // A loop's result literal holding its list parameters (`| 0 -> [xs, ys]`) stays in the arena,
+    // and each cell retains the parameter it holds because the value leaves the loop, which
+    // releases the parameters at its exit. The return copies the result with references of its own,
+    // and an arena cell releases nothing, so the retain goes to an owned slot released behind that
+    // copy. The write is settled once the loop's retains are final, so a retain a later rule
+    // withdraws leaves the slot zero.
+    private void KeepLoopResultLiteralParameterRetainOwned(Expr element, LoweredValue head, bool inTailPosition)
+    {
+        if (!LoopResultLiteralParameterRetainRuleEnabled
+            || !GeneralRcEnabled
+            || !inTailPosition
+            || _tcoCtx is null
+            || _tcoArgumentDestination is not null
+            || _backEdgeArgumentPosition is not null
+            || _callArgumentRetainFrame is not null
+            || _constructorFieldArgument is not null
+            || element is not Expr.Var variable
+            || Lookup(variable.Name) is not Binding.Local local
+            || !_tcoCtx.ParamSlots.Contains(local.Slot)
+            || Prune(head.Type) is not TypeRef.TList
+            || DefinitionOf(head.Temp) is not IrInst.RcDup { RuntimeManaged: true }
+            || ContainsUnresolvedLayoutType(Prune(head.Type), []))
+        {
+            return;
+        }
+
+        int ownedSlot = NewLocal();
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
+        RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type));
+        IrInst.StoreLocal store = new(NewLocal(), head.Temp);
+        Emit(store);
+        _pendingArmCellHeadWrites.Add(new PendingArmCellHeadWrite(_inst, store, head.Temp, ownedSlot));
+    }
+
     // The record of the arm cell `cellTemp` of the function being lowered, taken by its join.
     private ArmCellHeadSlot? TakeArmCellHeadSlot(int cellTemp)
     {

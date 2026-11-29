@@ -18598,6 +18598,7 @@ public sealed partial class Lowering
             if (!tailIsReferenceCounted && headTemp == head.Temp && (_tcoArgumentDestination is null || _tcoArgumentCallLiterals.Contains(list)))
             {
                 KeepArenaListLiteralFreshHeadOwned(head);
+                KeepLoopResultLiteralParameterRetainOwned(list.Elements[i], head, savedTailPos);
             }
         }
 
