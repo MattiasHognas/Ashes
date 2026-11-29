@@ -1,3 +1,5 @@
+using Ashes.Frontend;
+
 namespace Ashes.Semantics;
 
 /// <summary>
@@ -324,6 +326,33 @@ public sealed partial class Lowering
             && type is TypeRef.TFun
             && _handedOverClosureResultsByBody.TryGetValue(_inst, out HandedOverClosureResultSet? results)
             && results.Names.Contains(name);
+
+    private static bool IntermediateStageClosureRequestEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_INTERMEDIATESTAGECLOSUREREQUEST") is null;
+
+    // The parts the application of argument `index` asks its callee for: the last application asks
+    // for the call's result; an earlier one asks only for the closure stage a known callee may hand
+    // over whole, which the caller then keeps in an owned slot.
+    private int[]? AppliedArgumentTupleResultParts(Expr rootExpr, int argumentCount, int index, TypeRef resultType)
+    {
+        if (index == argumentCount - 1)
+        {
+            return CalleeTupleResultParts(rootExpr, argumentCount, resultType);
+        }
+
+        return IntermediateStageClosureRequestEnabled
+            && RequestsWholeClosureResult(resultType)
+            && TryResolveKnownFunctionLabel(rootExpr, out _)
+                ? CalleeTupleResultParts(rootExpr, index + 1, resultType)
+                : null;
+    }
+
+    // An intermediate stage the callee handed over whole is kept in an owned slot released at the
+    // function's exit, as a closure result is.
+    private int KeepHandedOverStageClosure(int argumentCount, int index, int stageTemp, TypeRef resultType)
+        => index < argumentCount - 1 && IntermediateStageClosureRequestEnabled
+            ? KeepHandedOverClosureResult(stageTemp, resultType, TakeWholeClosureResultRequest(stageTemp, resultType))
+            : stageTemp;
 
     private static bool WholeClosureResultRequestEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_WHOLECLOSURERESULTREQUEST") is null;

@@ -15161,6 +15161,7 @@ public sealed partial class Lowering
             LowerCallApplyLoweredArgument(
                 call, rootExpr, collectedArgs, i, funType, argTemp, argType,
                 ref currentTemp, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp);
+            currentTemp = KeepHandedOverStageClosure(collectedArgs.Count, i, currentTemp, Prune(funType.Ret));
             EndAdoptionModeApplication(adoptionCall, modeApplication, collectedArgs, i, stageClosureTemp, currentTemp, consumedRuntimeArguments);
             currentType = Prune(funType.Ret);
             if (i < collectedArgs.Count - 1)
@@ -15279,7 +15280,7 @@ public sealed partial class Lowering
                 rootExpr, currentTemp, argTemp, needsResultOwnership,
                 RequestsArenaResult(funType.Ret)
                     || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
-                i == collectedArgs.Count - 1 ? CalleeTupleResultParts(rootExpr, collectedArgs.Count, resultType) : null,
+                AppliedArgumentTupleResultParts(rootExpr, collectedArgs.Count, i, resultType),
                 ref runtimeManagedResultFlagTemp);
             return;
         }
@@ -15289,7 +15290,7 @@ public sealed partial class Lowering
             needsResultOwnership,
             RequestsArenaResult(funType.Ret)
                 || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
-            i == collectedArgs.Count - 1 ? CalleeTupleResultParts(rootExpr, collectedArgs.Count, resultType) : null,
+            AppliedArgumentTupleResultParts(rootExpr, collectedArgs.Count, i, resultType),
             needsResultOwnership && IsNormalizableUncoveredRecord(resultType),
             currentTemp, argTemp, argType, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp,
             needsResultOwnership && RequestsArenaStringUnlessOwned(rootExpr, collectedArgs.Count, resultType));
