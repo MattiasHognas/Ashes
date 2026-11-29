@@ -1724,6 +1724,7 @@ public sealed partial class Lowering
     {
         if (IsRuntimeManagedScalarResult(named))
         {
+            EmitScalarResultErrorTextDrop(valueTemp, named);
             Emit(new IrInst.RcDrop(valueTemp, RuntimeManagedAdtTypeName(named), RuntimeManaged: true));
             return;
         }
@@ -1837,6 +1838,37 @@ public sealed partial class Lowering
         Emit(new IrInst.RcDrop(tupleTemp, "Tuple", RuntimeManaged: true));
         Emit(new IrInst.Label(sharedLabel));
         Emit(new IrInst.RcDrop(valueTemp, RuntimeManagedAdtTypeName(named), RuntimeManaged: true));
+    }
+
+    // A `Result(Str, Int)` (or Float) is not only a builtin parse result, whose error text is static:
+    // a program builds one too (`Error(e)` over a matched reference-counted string), and the cell
+    // is then that text's only owner. A unique Error cell releases a reference-counted text; a
+    // static or arena one is left alone (GRC_NO_SCALARRESULTERRORTEXT).
+    private void EmitScalarResultErrorTextDrop(int valueTemp, TypeRef.TNamedType named)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_SCALARRESULTERRORTEXT") is not null
+            || named.Symbol.Constructors.FirstOrDefault(constructor =>
+                string.Equals(constructor.Name, "Error", StringComparison.Ordinal)) is not { Arity: 1 } errorConstructor)
+        {
+            return;
+        }
+
+        string doneLabel = NewLabel("rc_drop_scalar_result_text_done");
+        string errorLabel = NewLabel("rc_drop_scalar_result_error");
+        int uniqueTemp = NewTemp();
+        Emit(new IrInst.RcIsUnique(uniqueTemp, valueTemp));
+        Emit(new IrInst.JumpIfFalse(uniqueTemp, doneLabel));
+        int tagTemp = NewTemp();
+        Emit(new IrInst.GetAdtTag(tagTemp, valueTemp));
+        Emit(new IrInst.SwitchTag(tagTemp, [(GetConstructorTag(errorConstructor), errorLabel)], doneLabel));
+        Emit(new IrInst.Label(errorLabel));
+        int textTemp = NewTemp();
+        Emit(new IrInst.GetAdtField(textTemp, valueTemp, 0));
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, textTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
+        Emit(new IrInst.RcDrop(textTemp, "String", RuntimeManaged: true));
+        Emit(new IrInst.Label(doneLabel));
     }
 
     private void EmitRuntimeManagedBigIntParseResultDrop(int valueTemp, TypeRef.TNamedType named)
