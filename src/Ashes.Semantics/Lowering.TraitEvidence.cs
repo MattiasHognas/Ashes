@@ -1528,12 +1528,24 @@ public sealed partial class Lowering
         List<int> dictionaries,
         (List<int> Temps, TypeRef Result, List<HandedOverDictionaryArgument> HandedOver) loweredArguments)
     {
-        int applied = ApplyStaticEvidenceArguments(functionTemp, dictionaries);
+        TypeRef resultType = Prune(loweredArguments.Result);
+        bool requestsStageHandOver = loweredArguments.Temps.Count > 0 && RequestsStaticEvidenceResultHandOver(resultType);
+        int applied = ApplyStaticEvidenceArguments(functionTemp, dictionaries, requestsStageHandOver, out int stageMaskCellTemp);
+        int evidenceStageTemp = applied;
         List<int> stageTemps = dictionaries.Count == 1 ? [applied] : [];
+        int handOverMaskCellTemp = -1;
         for (int i = 0; i < loweredArguments.Temps.Count; i++)
         {
             int next = NewTemp();
-            Emit(new IrInst.CallClosure(next, applied, loweredArguments.Temps[i]));
+            if (i == loweredArguments.Temps.Count - 1)
+            {
+                handOverMaskCellTemp = EmitStaticEvidenceResultCall(next, applied, loweredArguments.Temps[i], resultType);
+            }
+            else
+            {
+                Emit(new IrInst.CallClosure(next, applied, loweredArguments.Temps[i]));
+            }
+
             applied = next;
             if (i < loweredArguments.Temps.Count - 1 && stageTemps.Count > 0)
             {
@@ -1541,9 +1553,9 @@ public sealed partial class Lowering
             }
         }
 
-        TypeRef resultType = Prune(loweredArguments.Result);
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
-        int resultTemp = NormalizeStaticEvidenceResult(applied, resultType);
+        int resultTemp = NormalizeStaticEvidenceResult(applied, resultType, handOverMaskCellTemp);
+        ReleaseHandedOverEvidenceStage(evidenceStageTemp, stageMaskCellTemp);
         ReleaseIntermediateStageClosures(rootExpression, stageTemps, resultType, dictionaryEntry: true);
         return (resultTemp, resultType);
     }
