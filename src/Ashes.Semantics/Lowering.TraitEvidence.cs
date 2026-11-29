@@ -1640,9 +1640,37 @@ public sealed partial class Lowering
             applied = next;
         }
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
-        return takesOwnedResult
-            ? (LowerGeneralRcCallResult(windowCursorSlot, windowEndSlot, applied, resultType, calleeReturnsOwned: true), resultType)
-            : (NormalizeStaticEvidenceResult(applied, resultType), resultType);
+        if (takesOwnedResult)
+        {
+            return (LowerGeneralRcCallResult(windowCursorSlot, windowEndSlot, applied, resultType, calleeReturnsOwned: true), resultType);
+        }
+
+        RecordTraitOperatorCopyRuntimeManagedResult(label, arguments.Count, applied, resultType);
+        return (NormalizeStaticEvidenceResult(applied, resultType), resultType);
+    }
+
+    private static bool TraitOperatorCopyFreshResultRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORCOPYFRESHRESULT") is null;
+
+    // A copy lowered at concrete types whose compiled body returns its result on the
+    // reference-counted heap (a string built by its loop) hands the caller a fresh value no slot
+    // owns, as a direct call to a runtime-managed function does: recorded so, a reading consumer
+    // (a byte length, a print, a concat operand) releases it once read.
+    private void RecordTraitOperatorCopyRuntimeManagedResult(string label, int argumentCount, int resultTemp, TypeRef resultType)
+    {
+        if (TraitOperatorCopyFreshResultRuleEnabled
+            && Prune(resultType) is not TypeRef.TFun
+            && IsConcretelyRuntimeManageableResultType(resultType)
+            && TryGetCompiledFunctionResultRuntimeManaged(label, argumentCount, out bool runtimeManaged)
+            && runtimeManaged)
+        {
+            RecordCallResultTempOwnership(
+                resultTemp,
+                resultType,
+                runtimeManagedResult: true,
+                normalizedRuntimeManagedResult: false,
+                BuiltinRegistry.BytesOwnershipProvenance.Unknown);
+        }
     }
 
     // A copy lowered at concrete types returns a result of the contract's types as its own function
