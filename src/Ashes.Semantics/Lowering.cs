@@ -14862,9 +14862,7 @@ public sealed partial class Lowering
         // Only a function known to normalize its result under the contract hands it over owned.
         bool calleeReturnsOwned = generalRcResult && CalleeReturnsGeneralRcOwned(rootExpr, collectedArgs.Count, Prune(currentType));
         runtimeManagedResult = runtimeManagedResult && !generalRcResult;
-        bool normalizesRuntimeManagedResult = !runtimeManagedResult
-            && runtimeManagedResultFlagTemp >= 0
-            && callResultCopyKind is CopyOutKind.Shallow or CopyOutKind.List;
+        bool normalizesRuntimeManagedResult = !runtimeManagedResult && runtimeManagedResultFlagTemp >= 0 && callResultCopyKind is CopyOutKind.Shallow or CopyOutKind.List;
         bool resultCopyCopiesElements = ResultCopyCopiesElements(
             callResultType, callResultCopyKind, callResultHeadCopy, runtimeManagedResult, stableReuseResult);
         bool calleeCompiledResultVerifiedRuntimeManaged = CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count);
