@@ -1903,7 +1903,8 @@ result as an arena value. A callee may still have normalized such a result onto 
 reference-counted heap (`match lookup(n) with | Some(r) -> r.name | None -> None` joins a field it
 read with a fresh `None`), which nothing would then release, so the call asks for an arena result
 the same way and the callee copies its result into the arena before releasing its own
-(`GRC_NO_UNKNOWNCALLEEARENA` switches this off). A lambda applied where it is written (`names |>
+(`GRC_NO_UNKNOWNCALLEEARENA` switches this off). A tuple result of such a closure (a callback
+returning a string list and a count) asks the same way (`GRC_NO_UNKNOWNCALLEETUPLEARENA`). A lambda applied where it is written (`names |>
 (given (xs) -> keep(xs))`) is compiled under its own label just before its call, so its body
 verifies its reference-counted result the way a named callee's does, and the list consumed by the
 pipe is released with its heads rather than spine-only (`GRC_NO_APPLIEDLAMBDAVERIFIED`). A call
@@ -2097,7 +2098,16 @@ too, released where the function's own result is out of the call's reach
 iteration left in it to a predecessor slot of its own, released at the next back edge once no
 successor can name it, as a call result's owned slot does; otherwise each iteration's store
 overwrote the last one's reference (`GRC_NO_DICTSLOTPREDECESSOR`, stage 0; stage 1 hands no
-dictionary call argument to an owned slot).
+dictionary call argument to an owned slot). A constrained call whose result is of the contract's
+types takes it over as any other call does: the call opens a window after its dictionaries are
+built, reads the final closure's owned-result bit, and keeps the result in an owned slot,
+normalizing it into one when the bit is clear; the dictionary chain used to keep it as a bare value
+nobody released, whether the dictionary was resolved at the call or threaded in from the enclosing
+function (`GRC_NO_DICTIONARYCALLOWNEDRESULT`, stage 0). A result outside those types that the arena can
+hold (a tuple of a string list and a count, a string list, an optional string) is still kept as an
+arena value, so the final application, of the chain or of a copy lowered at concrete types, asks
+the callee for an arena copy, which a callee that built it on the reference-counted heap makes
+before releasing its own (`GRC_NO_DICTIONARYCHAINARENARESULT`, stage 0).
 A string compared with `==` or `!=` takes the primitive comparison rather than the trait method, and
 is released after it on the same terms when no binding owns it (`GRC_NO_STRCOMPAREOPERAND`). An operand
 read out of a local an owner releases (a `let` binding, or a call result's owned slot) is left to that

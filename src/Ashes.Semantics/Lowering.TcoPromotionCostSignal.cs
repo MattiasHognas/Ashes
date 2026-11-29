@@ -475,7 +475,8 @@ public sealed partial class Lowering
             && !tco.TmcShapePresent
             && !facts.ConsumedListTail
             && !facts.LoopInvariant
-            && IsWalkedOrRefilledElement(Prune(list.Element))
+            && (IsWalkedOrRefilledElement(Prune(list.Element)) || IsWalkedOrRefilledRecordElement(Prune(list.Element)))
+            && !HeadCapturedByClosure(tco, facts.ParameterOrdinal)
             && GetTcoParameterOrdinals(tco.OwnershipFunction, static structural => structural.WalkedOrRefilled)
                 .Contains(facts.ParameterOrdinal);
 
@@ -564,6 +565,45 @@ public sealed partial class Lowering
                 && tco.ParamNames.IndexOf(name) is var partner and >= 0
                 && tco.ParamTypes.TryGetValue(partner, out TypeRef? type)
                 && !CanArenaReset(Prune(type)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // A record head matched out of the placed list (a stack of records pushed and popped) takes a
+    // reference of its own wherever it escapes, the protective owner of a pattern binding whose root
+    // parameter is reference-counted, so a monomorphic record can be walked and refilled the same
+    // way. A head a closure captures is excluded for every element kind (HeadCapturedByClosure).
+    private bool IsWalkedOrRefilledRecordElement(TypeRef element)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLRECORDS") is not null
+            || element is not TypeRef.TNamedType record
+            || !IsRuntimeRecordAdtLayout(record, new HashSet<TypeSymbol>()))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    // A head matched out of the list that a closure captures: the closure's environment borrows the
+    // binding, whose protective owner is released at the end of its arm, so a closure handed on to
+    // the next iteration would read a head the back edge freed with its cell. Such a list stays in
+    // the arena, where its heads outlive the loop.
+    private static bool HeadCapturedByClosure(TcoContext tco, int ordinal)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLCAPTUREDHEAD") is not null)
+        {
+            return false;
+        }
+
+        foreach (PatternBindingOwnershipFact binding in tco.PatternBindingOwnershipFacts)
+        {
+            if (binding.RootParameterOrdinal == ordinal
+                && (binding.Uses & (PatternBindingOwnershipUse.CapturedByClosure | PatternBindingOwnershipUse.ConservativeUnknown)) != PatternBindingOwnershipUse.None)
             {
                 return true;
             }

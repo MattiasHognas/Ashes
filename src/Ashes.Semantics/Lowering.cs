@@ -1988,7 +1988,9 @@ public sealed partial class Lowering
         }
         else if (BackEdgeCopyBorrowsConsHead(info, index, argType))
         {
+            _consHeadWithdrawLoop = info.Tco;
             WithdrawLoopParameterRetainsOfCopiedConsHead(info.ArgTemps[index], BackEdgeLoopParameters(info));
+            _consHeadWithdrawLoop = null;
         }
 
         int normalizedTemp = TcoBackEdgeNormalizeRuntimeManagedArg(
@@ -2089,7 +2091,7 @@ public sealed partial class Lowering
         {
             return EmitRuntimeManagedTcoDeepCopy(sourceTemp, named, releaseAdtSourceChildren: SuccessorOwnsItsChildren(named, sourceExpression), sourceExpression);
         }
-        else
+        else if (!TryEmitImmortalNullaryNormalization(normalizedTemp, argType))
         {
             Emit(new IrInst.CopyOutArena(
                 normalizedTemp,
@@ -2380,12 +2382,7 @@ public sealed partial class Lowering
                 EmitRuntimeManagedTcoTupleDeepCopy(resultTemp, sourceTemp, tuple);
                 break;
             case TypeRef.TNamedType named when CanCopyOutAdt(named, out int sizeBytes):
-                Emit(new IrInst.CopyOutArena(
-                    resultTemp,
-                    sourceTemp,
-                    sizeBytes,
-                    RuntimeManaged: true,
-                    IrInst.CopyOutPurpose.RcNormalization));
+                EmitAdtRcNormalizationCopy(resultTemp, sourceTemp, sizeBytes, named);
                 break;
             case TypeRef.TNamedType named when CanRuntimeManageTcoAdt(named) && (releaseAdtSourceChildren || !IsInlineCopiedContractRecord(named)):
                 return EmitRuntimeManagedTcoAdtDeepCopy(sourceTemp, named, releaseAdtSourceChildren, sourceExpression);
@@ -14623,8 +14620,7 @@ public sealed partial class Lowering
             && callResultCopyKind is CopyOutKind.Shallow or CopyOutKind.List;
         bool resultCopyCopiesElements = ResultCopyCopiesElements(
             callResultType, callResultCopyKind, callResultHeadCopy, runtimeManagedResult, stableReuseResult);
-        bool calleeCompiledResultVerifiedRuntimeManaged =
-            CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count);
+        bool calleeCompiledResultVerifiedRuntimeManaged = CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count);
         (bool resultCopySeversArgumentReferences, int resultCopyFlagTemp) = ResolveHandedOverReleaseGuard(
             callResultType,
             callResultCopyKind,
@@ -14632,9 +14628,11 @@ public sealed partial class Lowering
             stableReuseResult,
             calleeCompiledResultVerifiedRuntimeManaged,
             runtimeManagedResultFlagTemp);
+        TupleResultPartsRequest? closureResultRequest = generalRcResult ? null : TakeWholeClosureResultRequest(currentTemp, callResultType);
         (currentTemp, bool resultNormalized, bool resultDeepCopied) = generalRcResult
             ? (LowerGeneralRcCallResult(callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, calleeReturnsOwned), true, true)
             : LowerCallRestoreArenaFor(rootExpr, collectedArgs.Count, callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, runtimeManagedResult || stableReuseResult, runtimeManagedResultFlagTemp);
+        currentTemp = KeepHandedOverClosureResult(currentTemp, callResultType, closureResultRequest);
         // An owned result of the general contract holds its own reference to every part it keeps.
         (resultCopySeversArgumentReferences, resultCopyFlagTemp) = DeepCopiedResultSevers(
             resultDeepCopied, generalRcResult ? -1 : runtimeManagedResultFlagTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);
@@ -15636,13 +15634,18 @@ public sealed partial class Lowering
     // call copy-out cannot express (a tuple, a record) is kept as an arena value just the same, and a
     // callee that built it on the reference-counted heap would hand over a list nothing releases. A
     // known callee whose body is still being lowered (a non-tail self call) keeps its list result as
-    // before, so a recursive producer is not deep-copied once per level.
+    // before, so a recursive producer is not deep-copied once per level. A tuple result of such a
+    // closure (a callback returning a string list and a count) is kept as an arena value too.
+    private static bool UnknownCalleeTupleArenaEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNCALLEETUPLEARENA") is null;
+
     private bool RequestsArenaResultFromUnknownCallee(Expr rootExpr, int argumentCount, TypeRef resultType, bool needsResultOwnership)
         => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNCALLEEARENA") is null
             && !needsResultOwnership
             && rootExpr is not Expr.Lambda
             && (Prune(resultType) is TypeRef.TNamedType
-                || (Prune(resultType) is TypeRef.TList && !TryResolveKnownFunctionLabel(rootExpr, out _)))
+                || (Prune(resultType) is TypeRef.TList && !TryResolveKnownFunctionLabel(rootExpr, out _))
+                || (UnknownCalleeTupleArenaEnabled && Prune(resultType) is TypeRef.TTuple && !TryResolveKnownFunctionLabel(rootExpr, out _)))
             && !CanArenaReset(Prune(resultType))
             && !ContainsUnresolvedLayoutType(resultType, [])
             && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.None
@@ -17135,6 +17138,39 @@ public sealed partial class Lowering
             && Prune(type) is TypeRef.TNamedType { Symbol.Constructors: [{ Arity: 0 }] } named
             && !IsTaglessAdt(named)
             && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name);
+
+    private static bool NullaryNormalizationCellRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_NULLARYNORMALIZATIONCELL") is null;
+
+    // A normalization copy of a sole nullary constructor value (an arena Unit joined out of a match
+    // arm, a loop argument, an aggregate field) is the shared immortal cell for its tag, like the
+    // call and scope copy-outs: a fresh copy is a cell that no owner of the joined value releases.
+    private bool IsImmortalNullaryNormalizationType(TypeRef type)
+        => NullaryNormalizationCellRuleEnabled && IsSoleNullaryConstructorType(type);
+
+    private bool TryEmitImmortalNullaryNormalization(int destTemp, TypeRef type)
+    {
+        if (!IsImmortalNullaryNormalizationType(type))
+        {
+            return false;
+        }
+
+        Emit(new IrInst.AllocAdt(destTemp, Tag: 0, FieldCount: 0, RuntimeManaged: true));
+        return true;
+    }
+
+    private void EmitAdtRcNormalizationCopy(int destTemp, int sourceTemp, int sizeBytes, TypeRef.TNamedType named)
+    {
+        if (!TryEmitImmortalNullaryNormalization(destTemp, named))
+        {
+            Emit(new IrInst.CopyOutArena(
+                destTemp,
+                sourceTemp,
+                sizeBytes,
+                RuntimeManaged: true,
+                IrInst.CopyOutPurpose.RcNormalization));
+        }
+    }
 
     // `resultNormalized` reports whether the result was copied out of the call's window here (a
     // copy-out or deep copy, unconditionally or on the arena branch of a runtime-managed flag),
@@ -20057,11 +20093,16 @@ public sealed partial class Lowering
         if (!bnd.Contains(qv.Module)
             && !_capabilitySymbols.ContainsKey(qv.Module)
             && !_moduleAliases.ContainsKey(qv.Module)
-            && Lookup(qv.Module) is Binding.Local or Binding.Scheme or Binding.Env or Binding.EnvScheme)
+            && (Lookup(qv.Module) is Binding.Local or Binding.Scheme or Binding.Env or Binding.EnvScheme
+                || _freeVarsValueNames?.Contains(qv.Module) == true))
         {
             res.Add(qv.Module);
         }
     }
+
+    // Names a free-variable walk run before lowering treats as value bindings, so a field read
+    // off one (`first.name`) counts as a use of it although no scope binds it yet.
+    private IReadOnlyCollection<string>? _freeVarsValueNames;
 
     private bool FreeVarsVisitBitwiseOrCompare(Expr ex, HashSet<string> bnd, HashSet<string> res)
     {

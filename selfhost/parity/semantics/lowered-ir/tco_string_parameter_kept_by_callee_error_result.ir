@@ -558,7 +558,7 @@ function lambda_7  [ClosureHelper from validateAll]
     StoreLocal            Slot=51 Source=121   (tco_string_parameter_kept_by_callee_error_result.ash:13:1)
     Jump                  Target=rc_representation_done_38   (tco_string_parameter_kept_by_callee_error_result.ash:13:1)
   rc_representation_copy_37:
-    CopyOutArena          DestTemp=122 SrcTemp=119 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=122 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_string_parameter_kept_by_callee_error_result.ash:13:1)
     StoreLocal            Slot=51 Source=122   (tco_string_parameter_kept_by_callee_error_result.ash:13:1)
   rc_representation_done_38:
     LoadLocal             Target=123 Slot=51   (tco_string_parameter_kept_by_callee_error_result.ash:13:1)
