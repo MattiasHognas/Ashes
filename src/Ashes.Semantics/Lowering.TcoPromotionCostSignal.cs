@@ -577,7 +577,10 @@ public sealed partial class Lowering
             || (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLSCALARS") is null && CanArenaReset(element))
             || (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLPATHS") is null
                 && element is TypeRef.TList inner
-                && Prune(inner.Element) is TypeRef.TStr);
+                && Prune(inner.Element) is TypeRef.TStr)
+            || (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLSCALARLISTS") is null
+                && element is TypeRef.TList scalars
+                && CanArenaReset(Prune(scalars.Element)));
 
     // An accumulator one self-call replaces with a call's result: a list of the contract's values,
     // or of any other heap element whose graph is bounded (no list). Left in the arena, the call's

@@ -2881,7 +2881,7 @@ public sealed partial class Lowering
         state.SawSelfCall = true;
         for (int i = 0; i < paramNames.Count; i++)
         {
-            Expr argument = arguments[i];
+            Expr argument = ResolveLetBoundParameterAlias(arguments[i], parameterScope, tailOwners, letValues);
             // A let-bound argument names a value built earlier in this iteration. Its own binding
             // is the structural fact; the Var is only how the tail call spells it. Resolved only
             // after the two tests that must see the name itself: an unchanged parameter and a
@@ -2891,7 +2891,7 @@ public sealed partial class Lowering
             Expr structural = !passesParameterItself
                 && argument is Expr.Var letVar
                 && letValues.TryGetValue(letVar.Name, out Expr? boundValue)
-                    ? boundValue
+                    ? ResolveLetAliasChain(boundValue, parameterScope, tailOwners, letValues)
                     : argument;
             bool freshClosureRebuild = IsFreshClosureRebuildExpr(structural);
             bool bytesProvenanceSafeListRebuild =
@@ -2922,10 +2922,59 @@ public sealed partial class Lowering
             state.AnyChoiceEdge[i] |= choiceEdge;
             state.HandedOnOrGrownEdges[i] = (state.HandedOnOrGrownEdges[i] ?? true)
                 && IsHandedOnOrGrownEdge(local, structural, parameterScope);
-            RecordWalkOrRefillEdge(state, i, local, structural, parameterScope, IsCallResultPartRebuild(structural, passesParameterItself, state), tailOwners);
+            RecordWalkOrRefillEdge(state, i, local, structural, parameterScope, IsCallResultPartRebuild(structural, passesParameterItself, state), tailOwners, IsConsOntoLetBoundCall(structural, parameterScope, tailOwners, letValues));
             RecordConsedTailEdge(state, i, local, structural, tailOwners, parameterScope);
             RecordInnerTailEdge(state, i, local, structural, passesParameterItself);
         }
+    }
+
+    // A self-call argument that names a let binding of a loop parameter (`let next = known in
+    // loop(next)`) hands the parameter on as itself: the binding is the same value under another
+    // name. Classified by its own name, the edge counted as an unknown rebuild, which kept the
+    // parameter in the arena while the loop's other edges handed it reference-counted results
+    // that no iteration released.
+    private static Expr ResolveLetBoundParameterAlias(
+        Expr argument,
+        IReadOnlyDictionary<string, int> parameterScope,
+        IReadOnlyDictionary<string, int> tailOwners,
+        IReadOnlyDictionary<string, Expr> letValues)
+        => Environment.GetEnvironmentVariable("GRC_NO_TCOPARAMETERALIAS") is null
+            && argument is Expr.Var alias
+            && !parameterScope.ContainsKey(alias.Name)
+            && !tailOwners.ContainsKey(alias.Name)
+            && letValues.TryGetValue(alias.Name, out Expr? bound)
+            && bound is Expr.Var parameter
+            && parameterScope.ContainsKey(parameter.Name)
+                ? parameter
+                : argument;
+
+    // A let bound to another local let (`let fallback = setInt(...) in let next = fallback in
+    // loop(next)`) names that binding's value: the edge is classified by the value at the end of
+    // the chain, as it is for a single binding. A loop parameter or a consumed tail ends the chain,
+    // since those are classified by the name itself.
+    private static Expr ResolveLetAliasChain(
+        Expr bound,
+        IReadOnlyDictionary<string, int> parameterScope,
+        IReadOnlyDictionary<string, int> tailOwners,
+        IReadOnlyDictionary<string, Expr> letValues)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LETALIASCHAIN") is not null)
+        {
+            return bound;
+        }
+
+        Expr current = bound;
+        for (int depth = 0; depth < 8
+            && current is Expr.Var alias
+            && !parameterScope.ContainsKey(alias.Name)
+            && !tailOwners.ContainsKey(alias.Name)
+            && letValues.TryGetValue(alias.Name, out Expr? next)
+            && !ReferenceEquals(next, current); depth++)
+        {
+            current = next;
+        }
+
+        return current;
     }
 
     // An arena-self-contained list rebuild at every site, or at every site that does not hand the
@@ -3157,7 +3206,8 @@ public sealed partial class Lowering
         Expr structural,
         IReadOnlyDictionary<string, int> parameterScope,
         bool callResultPart,
-        IReadOnlyDictionary<string, int> tailOwners)
+        IReadOnlyDictionary<string, int> tailOwners,
+        bool consOntoLetBoundCall = false)
     {
         bool push = WalkedStacksEnabled
             && (local == TcoSelfCallArgumentShape.GrownCons
@@ -3176,7 +3226,7 @@ public sealed partial class Lowering
             && local != TcoSelfCallArgumentShape.UnchangedPassthrough
             && (structural is Expr.Call
                 || (callResultPart && WalkRefillCallPartEnabled)
-                || (WalkRefillConsOntoCallEnabled && IsConsOntoCall(structural)));
+                || (WalkRefillConsOntoCallEnabled && (IsConsOntoCall(structural) || consOntoLetBoundCall)));
         bool emptied = RefillOnlyListsEnabled && structural is Expr.ListLit { Elements.Count: 0 };
         state.WalkOrRefillEdges[ordinal] = (state.WalkOrRefillEdges[ordinal] ?? true)
             && (walk || refill || emptied || push || local == TcoSelfCallArgumentShape.UnchangedPassthrough);
@@ -3189,6 +3239,37 @@ public sealed partial class Lowering
     // list and the cells push onto the refill, so the edge refills it.
     private static bool IsConsOntoCall(Expr structural)
         => structural is Expr.Cons cons && (cons.Tail is Expr.Call || IsConsOntoCall(cons.Tail));
+
+    // Cells consed onto a let binding of a call's result (`let afterLeft = walk(acc)(left) in
+    // walk((key :: value) :: afterLeft)(right)`): the binding names the refill, so the edge refills
+    // the list as cells consed onto the call itself do.
+    private static bool IsConsOntoLetBoundCall(
+        Expr structural,
+        IReadOnlyDictionary<string, int> parameterScope,
+        IReadOnlyDictionary<string, int> tailOwners,
+        IReadOnlyDictionary<string, Expr> letValues)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CONSONTOLETCALL") is not null)
+        {
+            return false;
+        }
+
+        Expr current = structural;
+        for (int depth = 0; depth < 64 && current is Expr.Cons cons; depth++)
+        {
+            if (cons.Tail is Expr.Var tail
+                && !parameterScope.ContainsKey(tail.Name)
+                && !tailOwners.ContainsKey(tail.Name)
+                && letValues.TryGetValue(tail.Name, out Expr? bound))
+            {
+                return ResolveLetAliasChain(bound, parameterScope, tailOwners, letValues) is Expr.Call;
+            }
+
+            current = cons.Tail;
+        }
+
+        return false;
+    }
 
     private static bool WalkRefillConsOntoCallEnabled => Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLCONSONTOCALL") is null;
 

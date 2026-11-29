@@ -1,6 +1,8 @@
 // expect: 600
-// The label's lookup arm hands on a table bound outside the match rather than a part of the lookup's
-// result, so it is not taken as an accumulator edge and the known table stays in the arena.
+// The label's lookup arm has a guard that reads the part it hands on. The guard only decides
+// whether the arm is taken, so the part is still an accumulator arm and the known table is
+// reference-counted; the guard's call returns a scalar and takes no reference of its own, so the
+// part is read without one and every table the helpers built is released.
 import Ashes.Collection.List.reverse
 import Ashes.Collection.List.length
 import Ashes.Text.fromInt
@@ -52,17 +54,15 @@ let reduce instructions =
                     | ConstInt(dest, v) ->
                         reduceLoop(tail)(setInt(dest)(v)(knownInts))(savedInts)(false)(inst :: acc)
                     | Label(name) ->
-                        let fallback = setInt(0)(0)([])
+                        let nextInts =
+                            if prevTerm
+                            then
+                                match lookupAssociation(name)(savedInts) with
+                                    | Some(si) when length(si) >= 0 -> si
+                                    | _ -> []
+                            else knownInts
                         in
-                            let nextInts =
-                                if prevTerm
-                                then
-                                    match lookupAssociation(name)(savedInts) with
-                                        | Some(_) -> fallback
-                                        | None -> []
-                                else knownInts
-                            in
-                                reduceLoop(tail)(nextInts)(removeAssociation(name)(savedInts))(false)(inst :: acc)
+                            reduceLoop(tail)(nextInts)(removeAssociation(name)(savedInts))(false)(inst :: acc)
                     | Jump(target) ->
                         let nextSaved = setSaved(target)(knownInts)(savedInts)
                         in reduceLoop(tail)(knownInts)(nextSaved)(true)(inst :: acc)

@@ -4785,6 +4785,8 @@ public sealed partial class Lowering
         }
 
         Expr? outerSuccessorJoin = EnterArenaSuccessorLetJoin(let);
+        (TcoContext Loop, int Index)? outerArgumentPosition = _backEdgeArgumentPosition;
+        bool lateCopiedLetCell = EnterLateCopiedSuccessorLetCell(let);
 
         try
         {
@@ -4797,6 +4799,63 @@ public sealed partial class Lowering
             _arenaSuccessorLetLoop = outerSuccessorLetLoop;
             _arenaKeptSuccessorLetLoop = outerKeptSuccessorLetLoop;
             _arenaSuccessorJoin = outerSuccessorJoin;
+            if (lateCopiedLetCell)
+            {
+                _backEdgeLateCopiedCells.Remove(let.Value);
+                _backEdgeArgumentPosition = outerArgumentPosition;
+            }
+        }
+    }
+
+    // A `let` bound to a cons cell that the self-call in tail position of its body passes, once, to a
+    // list parameter on the reference-counted heap (`let afterNode = (key :: value) :: afterLeft in
+    // walk(afterNode)(right)`): the back edge copies the cell as it copies a cell written in the
+    // argument itself, so the duplicates its construction takes of its head and tail are released
+    // after that copy. Left in the arena cell, they were never released.
+    private bool EnterLateCopiedSuccessorLetCell(Expr.Let let)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LATECOPIEDLETCELL") is not null
+            || !CopiedCellBorrowsEnabled
+            || let.Value is not Expr.Cons
+            || _tcoCtx is not { } tco
+            || TailSelfCallOrdinalPassing(let.Body, let.Name, tco.SelfName) is not int ordinal
+            || ordinal >= tco.ParamSlots.Count
+            || !tco.IsRuntimeManagedSlot(tco.ParamSlots[ordinal])
+            || MaxPathOccurrences(let.Name, let.Body) != 1)
+        {
+            return false;
+        }
+
+        _backEdgeArgumentPosition = (tco, ordinal);
+        _backEdgeLateCopiedCells.Add(let.Value);
+        AddLateCopiedInnerListCells(tco, ordinal);
+        return true;
+    }
+
+    // The inner cells of a late-copied successor of a list of lists of copy-type values (`(key ::
+    // value) :: rest`): the back edge copies an arena inner list with its outer cell and shares its
+    // reference-counted suffix with a reference of its own, so the duplicate an inner cell takes of
+    // its tail is released after the copy, as an outer cell's are.
+    private void AddLateCopiedInnerListCells(TcoContext tco, int index)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LATECOPIEDINNERCELL") is not null
+            || !tco.ParamTypes.TryGetValue(index, out TypeRef? type)
+            || Prune(type) is not TypeRef.TList { Element: var element }
+            || Prune(element) is not TypeRef.TList { Element: var innerElement }
+            || !CanArenaReset(Prune(innerElement)))
+        {
+            return;
+        }
+
+        foreach (Expr cell in _backEdgeLateCopiedCells.ToArray())
+        {
+            if (cell is Expr.Cons { Head: Expr.Cons inner } && GrownConsChainTail(inner) is Expr.Var)
+            {
+                for (Expr link = inner; link is Expr.Cons innerCell; link = innerCell.Tail)
+                {
+                    _backEdgeLateCopiedCells.Add(innerCell);
+                }
+            }
         }
     }
 
@@ -9462,6 +9521,7 @@ public sealed partial class Lowering
 
     private void PromoteRuntimeManagedStringConcats(IReadOnlySet<int> managedTemps, Func<int, bool> promotable)
     {
+        HashSet<int> promotedConcats = [];
         for (int index = 0; index < _inst.Count; index++)
         {
             if (_inst[index] is IrInst.ConcatStr { RuntimeManaged: false } concat
@@ -9471,6 +9531,7 @@ public sealed partial class Lowering
                 IrInst promoted = concat with { RuntimeManaged = true };
                 _inst[index] = promoted;
                 ReplaceEmittedTempOwnership(concat, promoted);
+                promotedConcats.Add(concat.Target);
             }
             else if (_inst[index] is IrInst.ConcatStrTip { RuntimeManaged: false } concatTip
                 && managedTemps.Contains(concatTip.Target))
@@ -9478,6 +9539,66 @@ public sealed partial class Lowering
                 IrInst promoted = concatTip with { RuntimeManaged = true };
                 _inst[index] = promoted;
                 ReplaceEmittedTempOwnership(concatTip, promoted);
+            }
+        }
+
+        PromoteConcatLetOwnerReleases(promotedConcats);
+    }
+
+    // A `let` bound to a concatenation promoted here was tracked as an arena owner when it was
+    // lowered, so its releases are erased markers and every consumer that keeps the value (the
+    // back edge normalizing it into the loop parameter) took a reference of its own. The binding
+    // now holds the concatenation's own reference, so its releases become real ones; left erased,
+    // each iteration's string was never released. The back edges emit their releases after this
+    // point, so the binding's slot is recorded and its markers are settled again when the function
+    // is finished.
+    private readonly Dictionary<List<IrInst>, HashSet<int>> _promotedConcatOwnerSlotsByBody =
+        new(ReferenceEqualityComparer.Instance);
+
+    private void PromoteConcatLetOwnerReleases(HashSet<int> promotedConcats)
+    {
+        if (promotedConcats.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_PROMOTEDCONCATOWNER") is not null)
+        {
+            return;
+        }
+
+        HashSet<int> ownerSlots = [];
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.StoreLocal store && promotedConcats.Contains(store.Source))
+            {
+                ownerSlots.Add(store.Slot);
+            }
+        }
+
+        if (ownerSlots.Count == 0)
+        {
+            return;
+        }
+
+        if (!_promotedConcatOwnerSlotsByBody.TryGetValue(_inst, out HashSet<int>? recorded))
+        {
+            recorded = [];
+            _promotedConcatOwnerSlotsByBody[_inst] = recorded;
+        }
+
+        recorded.UnionWith(ownerSlots);
+        SettlePromotedConcatOwnerReleases();
+    }
+
+    private void SettlePromotedConcatOwnerReleases()
+    {
+        if (!_promotedConcatOwnerSlotsByBody.TryGetValue(_inst, out HashSet<int>? ownerSlots))
+        {
+            return;
+        }
+
+        for (int index = 0; index < _inst.Count; index++)
+        {
+            if (_inst[index] is IrInst.RcDrop { RuntimeManaged: false, OwnerSlot: >= 0 } marker
+                && ownerSlots.Contains(marker.OwnerSlot))
+            {
+                _inst[index] = marker with { TypeName = "String", RuntimeManaged = true };
             }
         }
     }
@@ -11456,6 +11577,8 @@ public sealed partial class Lowering
     private IrFunction LowerLambdaCoreFinishFunction(string label, IrFunctionOrigin origin)
     {
         _elementSpecializationActiveLabels.Remove(label);
+        SettlePromotedConcatOwnerReleases();
+        _promotedConcatOwnerSlotsByBody.Remove(_inst);
         var func = new IrFunction(
             Label: label,
             Instructions: _collectInferredTraitElaboration ? [] : new List<IrInst>(_inst),
@@ -13032,6 +13155,7 @@ public sealed partial class Lowering
             }
 
             _backEdgeLateCopiedCells.UnionWith(armCells);
+            AddLateCopiedInnerListCells(tco, index);
         }
 
         foreach (Expr cell in armCells)
@@ -14526,8 +14650,38 @@ public sealed partial class Lowering
             resultDiscarded);
         RecordCallResultTempOwnership(currentTemp, callResultType, runtimeManagedResult,
             normalizesRuntimeManagedResult, GetKnownFunctionBytesProvenance(rootExpr, collectedArgs.Count));
+        RecordScalarResultCallBorrowsArgument(currentTemp, callResultType);
 
         return (currentTemp, currentType);
+    }
+
+    // A call that returns a scalar and passes no argument-adoption flag cannot keep its argument:
+    // the result holds no reference, and with no flag the callee never takes the caller's reference
+    // over. Placement then gives the argument no duplicate of its own when its owner is still read
+    // after the call (a guard reading a pattern binding the arm body hands on); unreleased by the
+    // callee, each such duplicate was left behind.
+    private void RecordScalarResultCallBorrowsArgument(int resultTemp, TypeRef resultType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_SCALARRESULTCALLBORROWS") is not null
+            || !CanArenaReset(Prune(resultType)))
+        {
+            return;
+        }
+
+        // A scalar result needs no normalization, so the call is among the last few instructions
+        // (the arena window's restore follows it).
+        for (int i = _inst.Count - 1; i >= 0 && i >= _inst.Count - 8; i--)
+        {
+            if (_inst[i] is IrInst.CallClosure call && call.Target == resultTemp)
+            {
+                if (call.RuntimeManagedArgumentFlagTemp < 0)
+                {
+                    _borrowedArgumentCalls.Add(call);
+                }
+
+                return;
+            }
+        }
     }
 
     private (int Temp, bool Normalized, bool DeepCopied) LowerCallRestoreArenaFor(
