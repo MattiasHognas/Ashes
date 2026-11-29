@@ -903,7 +903,21 @@ public sealed partial class Lowering
         Expr.Lambda lambda,
         string selfName)
     {
-        HashSet<string> free = LowerLambdaCoreCollectFreeVariables(lambda, selfName);
+        // The body is lowered inside the specialization, where a spliced fresh-result helper's own
+        // captures join the free set; collect under the same state so every call site builds the
+        // environment the body reads.
+        bool savedInSpecialization = _inSpecialization;
+        _inSpecialization = true;
+        HashSet<string> free;
+        try
+        {
+            free = LowerLambdaCoreCollectFreeVariables(lambda, selfName);
+        }
+        finally
+        {
+            _inSpecialization = savedInSpecialization;
+        }
+
         return free
             .Where(name => Lookup(name) is Binding.Local or Binding.Env or Binding.EnvScheme
                 or Binding.Self or Binding.Scheme)
