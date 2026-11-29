@@ -33,6 +33,15 @@ public sealed partial class Lowering
         return applied;
     }
 
+    // A function value applied to its static evidence: the last application asks for the closure
+    // whole, which is then taken as it is when its callee hands it over.
+    private int ApplyStaticEvidenceValue(int functionTemp, List<int> evidenceTemps, TypeRef resultType)
+    {
+        bool requests = evidenceTemps.Count > 0 && ThreadedEvidenceHandOverEnabled && RequestsStaticEvidenceResultHandOver(resultType);
+        int applied = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps, requests, out int handOverMaskCellTemp);
+        return NormalizeStaticEvidenceResult(applied, resultType, handOverMaskCellTemp);
+    }
+
     // The closure the last evidence application returned, released once the call's function result
     // is normalized when its callee handed it over whole: the stage is then the caller's alone, and
     // the normalized result holds its own references to whatever the stage captured.
@@ -68,6 +77,21 @@ public sealed partial class Lowering
             && WholeResultHandOverEnabled
             && TupleResultPartsEnabled
             && Prune(resultType) is TypeRef.TFun;
+
+    // A scalar result holds nothing of the stage it was computed by, so the stage can be asked for
+    // and released behind it. With one dictionary the intermediate-stage release already answers
+    // for the stage, so this is asked only of chains applying several.
+    private bool RequestsStaticEvidenceStageHandOverForScalar(TypeRef resultType)
+        => GeneralRcEnabled
+            && StaticEvidenceClosureSlotEnabled
+            && StaticEvidenceResultHandOverEnabled
+            && WholeResultHandOverEnabled
+            && TupleResultPartsEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGESCALARRESULT") is null
+            && Prune(resultType) is TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune;
+
+    private static bool IntermediateEvidenceStageRequestEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEINTERMEDIATESTAGE") is null;
 
     private static bool StaticEvidenceResultHandOverEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCERESULTHANDOVER") is null;
