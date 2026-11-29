@@ -250,14 +250,14 @@ internal static partial class LlvmCodegen
 
     private static LlvmValueHandle EmitRuntimeRcAlloc(LlvmCodegenState state, int valueSizeBytes, string name)
     {
-        int allocationSizeBytes = HeapLayouts.RcHeader.TotalAllocationSizeBytes(valueSizeBytes);
+        int allocationSizeBytes = AllocationSiteAlignedSize(HeapLayouts.RcHeader.TotalAllocationSizeBytes(valueSizeBytes));
         LlvmValueHandle allocationSize = LlvmApi.ConstInt(state.I64, (ulong)allocationSizeBytes, 0);
         LlvmValueHandle allocationBase = EmitAcquireRuntimeRcBlock(state, allocationSize, name);
         EmitHeapChunkInitCheck(state, allocationBase);
         StoreMemory(state, allocationBase, HeapLayouts.RcHeader.ReferenceCountOffsetBytes,
             LlvmApi.ConstInt(state.I64, 1, 0), name + "_count");
         StoreMemory(state, allocationBase, HeapLayouts.RcHeader.AllocationSizeOffsetBytes,
-            allocationSize, name + "_size");
+            AllocationSiteHeaderSizeWord(state, allocationSize, name), name + "_size");
         return LlvmApi.BuildAdd(state.Target.Builder, allocationBase,
             LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0), name + "_value");
     }
@@ -276,12 +276,13 @@ internal static partial class LlvmCodegen
                 LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0),
                 name + "_total_size"),
             name + "_aligned_size");
+        allocationSize = AllocationSiteAlignedSize(state, allocationSize, name);
         LlvmValueHandle allocationBase = EmitAcquireRuntimeRcBlock(state, allocationSize, name);
         EmitHeapChunkInitCheck(state, allocationBase);
         StoreMemory(state, allocationBase, HeapLayouts.RcHeader.ReferenceCountOffsetBytes,
             LlvmApi.ConstInt(state.I64, 1, 0), name + "_count");
         StoreMemory(state, allocationBase, HeapLayouts.RcHeader.AllocationSizeOffsetBytes,
-            allocationSize, name + "_size");
+            AllocationSiteHeaderSizeWord(state, allocationSize, name), name + "_size");
         return LlvmApi.BuildAdd(builder, allocationBase,
             LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0), name + "_value");
     }
@@ -332,19 +333,24 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, initializeBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, freshSmallBlock);
-        LlvmValueHandle freshSmall = EmitAllocDynamic(
-            state, allocationSize, state.RcArenaCursorSlot, state.RcArenaEndSlot);
+        LlvmValueHandle freshSmall = AllocationSitesEnabled
+            ? EmitAllocationSiteFreshSmall(state, allocationSize, name)
+            : EmitAllocDynamic(state, allocationSize, state.RcArenaCursorSlot, state.RcArenaEndSlot);
         LlvmApi.BuildStore(builder, freshSmall, resultSlot);
         LlvmApi.BuildBr(builder, initializeBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, freshLargeBlock);
-        LlvmValueHandle freshLarge = EmitAllocateReferenceCountedOsMemory(state, allocationSize, name + "_os");
+        LlvmValueHandle freshLarge = AllocationSitesEnabled
+            ? EmitAllocationSiteFreshLarge(state, allocationSize, name)
+            : EmitAllocateReferenceCountedOsMemory(state, allocationSize, name + "_os");
         LlvmApi.BuildStore(builder, freshLarge, resultSlot);
         LlvmApi.BuildBr(builder, initializeBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, initializeBlock);
         EmitLeakCheckCount(state, 1, name);
-        return LlvmApi.BuildLoad2(builder, state.I64, resultSlot, name + "_base");
+        LlvmValueHandle acquired = LlvmApi.BuildLoad2(builder, state.I64, resultSlot, name + "_base");
+        EmitRecordAllocationSite(state, acquired, name);
+        return acquired;
     }
 
     private static LlvmValueHandle EmitRuntimeRcFreeListBinSlot(
@@ -367,7 +373,7 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, allocateBlock);
         LlvmValueHandle allocatedTable = EmitAllocDynamic(
             state,
-            LlvmApi.ConstInt(state.I64, RuntimeRcFreeListTableSizeBytes, 0),
+            LlvmApi.ConstInt(state.I64, (ulong)AllocationSiteAlignedSize((int)RuntimeRcFreeListTableSizeBytes), 0),
             state.RcArenaCursorSlot,
             state.RcArenaEndSlot);
         LlvmApi.BuildStore(builder, allocatedTable, state.RcFreeListSlot);
@@ -473,8 +479,8 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         EmitLeakCheckCount(state, -1, "rc_drop");
-        LlvmValueHandle allocationSize = LoadMemory(state, allocationBase,
-            HeapLayouts.RcHeader.AllocationSizeOffsetBytes, "rc_drop_size");
+        LlvmValueHandle allocationSize = AllocationSiteSizeFromHeaderWord(state, LoadMemory(state, allocationBase,
+            HeapLayouts.RcHeader.AllocationSizeOffsetBytes, "rc_drop_size"), "rc_drop");
         LlvmValueHandle shouldCache = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ule,
             allocationSize,
             LlvmApi.ConstInt(state.I64, RuntimeRcMaxCachedBlockSizeBytes, 0),
@@ -508,7 +514,8 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, continueBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, freeBlock);
-        EmitFreeOsMemory(state, allocationBase, allocationSize, "rc_drop_large");
+        (LlvmValueHandle largeBase, LlvmValueHandle largeSize) = AllocationSiteLargeMapping(state, allocationBase, allocationSize);
+        EmitFreeOsMemory(state, largeBase, largeSize, "rc_drop_large");
         LlvmApi.BuildBr(builder, continueBlock);
     }
 
@@ -777,12 +784,12 @@ internal static partial class LlvmCodegen
         LlvmValueHandle[] arguments = runtimeManaged
             ? [leftRef, rightRef, state.RcFreeListSlot, state.RcArenaCursorSlot, state.RcArenaEndSlot]
             : [leftRef, rightRef, state.HeapCursorSlot, state.HeapEndSlot];
-        return LlvmApi.BuildCall2(
+        return EmitSiteAttributedCall(state, () => LlvmApi.BuildCall2(
             state.Target.Builder,
             helperType,
             helper,
             arguments,
-            runtimeManaged ? "rc_str_cat_result" : "str_cat_result");
+            runtimeManaged ? "rc_str_cat_result" : "str_cat_result"));
     }
 
     private const string ArenaStringConcatHelperName = "__ashes_string_concat_arena";
@@ -1798,12 +1805,12 @@ internal static partial class LlvmCodegen
         LlvmValueHandle srcPtr)
     {
         LlvmValueHandle helper = GetOrEmitCopyOutRuntimeManagedStringHelper(state);
-        return LlvmApi.BuildCall2(
+        return EmitSiteAttributedCall(state, () => LlvmApi.BuildCall2(
             state.Target.Builder,
             CopyOutRuntimeManagedStringHelperType(state),
             helper,
             [srcPtr, state.RcFreeListSlot, state.RcArenaCursorSlot, state.RcArenaEndSlot],
-            "copy_out_rc_str_result");
+            "copy_out_rc_str_result"));
     }
 
     private const string CopyOutRuntimeManagedStringHelperName = "__ashes_copy_out_rc_string";
