@@ -15643,6 +15643,21 @@ public sealed partial class Lowering
             && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.None
             && !IsGeneralRcValueType(resultType)
             && CanNormalizeRuntimeManagedResultIntoArena(resultType)
+            && (!TryResolveKnownFunctionLabel(rootExpr, out string label) || CalleeResultUnsettled(label, argumentCount))
+        || RequestsArenaScalarTupleResultFromUnknownCallee(rootExpr, argumentCount, resultType, needsResultOwnership);
+
+    // A tuple of scalars from a callee no compiled result answers for is kept as an arena value: the
+    // call reads no returns bit and its owner drop releases nothing. A callee that built the tuple on
+    // the reference-counted heap would hand over a cell nothing releases, so the call asks for an
+    // arena result, which such a callee copies into the arena before releasing its own.
+    private bool RequestsArenaScalarTupleResultFromUnknownCallee(Expr rootExpr, int argumentCount, TypeRef resultType, bool needsResultOwnership)
+        => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNCALLEESCALARTUPLEARENA") is null
+            && !needsResultOwnership
+            && rootExpr is not Expr.Lambda
+            && Prune(resultType) is TypeRef.TTuple tuple
+            && tuple.Elements.All(element => CanArenaReset(Prune(element)) && !IsGeneralRcValueType(element))
+            && !ContainsUnresolvedLayoutType(resultType, [])
+            && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.None
             && (!TryResolveKnownFunctionLabel(rootExpr, out string label) || CalleeResultUnsettled(label, argumentCount));
 
     // A callee whose label resolves but whose body has not been lowered yet (a function's non-tail call
