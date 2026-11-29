@@ -1881,6 +1881,7 @@ public sealed partial class Lowering
 
         int closureTemp = LowerReuseSpecializationClosure(label);
         int resultTemp = ApplyReuseSpecializationClosure(closureTemp, prepared.AppliedTemps);
+        ReleaseFreshUnreusedAccumulator(name, args, prepared, resultTemp);
         RecordReuseSpecializationResultOwnership(label, prepared.AppliedTemps.Length, resultTemp, prepared.ResultType);
         return (resultTemp, prepared.ResultType);
     }
@@ -1928,6 +1929,37 @@ public sealed partial class Lowering
         return TryGetCompiledFunctionResultRuntimeManaged(label, argumentCount, out bool runtimeManaged)
             && runtimeManaged;
     }
+
+    // A fresh reference-counted accumulator handed to a specialization that never matches its
+    // linear parameter (`fixLiveness(...)(initial(region))`, the accumulator only passed on and
+    // replaced) is never reused in place, and the specialization keeps that parameter in the arena,
+    // so nothing released it. The caller releases it after the call when the function's result
+    // cannot reach the parameter (`GRC_NO_UNREUSEDSPECACCUMULATOR`).
+    private void ReleaseFreshUnreusedAccumulator(string name, List<Expr> args, PreparedReuseArguments prepared, int resultTemp)
+    {
+        int accumulatorTemp = prepared.SourceTemps[^1];
+        if (Environment.GetEnvironmentVariable("GRC_NO_UNREUSEDSPECACCUMULATOR") is not null
+            || args[^1] is Expr.Var
+            || accumulatorTemp == resultTemp
+            || !IsRuntimeManagedResultTemp(accumulatorTemp)
+            || IsBorrowedOwnershipTemp(accumulatorTemp)
+            || !_specializableFunctions.TryGetValue(name, out (Expr.Lambda Lambda, string LinearParam, int ArgCount) specialization)
+            || GetOwnershipSummaryForCallRoot(new Expr.Var(name)) is not { ResultPoisoned: false } summary
+            || summary.Parameters.Count != args.Count
+            || summary.ResultReaches(summary.Parameters[^1])
+            || MayMatchParameter(specialization.Lambda, specialization.LinearParam))
+        {
+            return;
+        }
+
+        EmitRuntimeManagedChildDrop(accumulatorTemp, Prune(prepared.SourceTypes[^1]));
+    }
+
+    private bool MayMatchParameter(Expr body, string parameter)
+        => EnumerateFlowNodes(body).Any(node => node is null
+            || (node is Expr.Match match
+                && StripOrSelf(match.Value) is Expr.Var scrutinee
+                && string.Equals(scrutinee.Name, parameter, StringComparison.Ordinal)));
 
     // A specialization whose compiled body hands its result over reference-counted (a passthrough
     // parameter normalized onto the heap, say) gives the caller an owned value: recorded like any
