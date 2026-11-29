@@ -87,6 +87,9 @@ public sealed class ReuseDecisionTests
         in (keep, rejectedUnique, rejectedShape)
         """;
 
+    // The specialized calls take their accumulator from a loop parameter: a reuse specialization
+    // rebuilds an arena accumulator, and a call result handed over on the reference-counted heap
+    // takes the ordinary path instead.
     [Test]
     public void GeneratedSpecialization_RetainsSourceCandidateAndResetSafetyDecision()
     {
@@ -94,19 +97,24 @@ public sealed class ReuseDecisionTests
             type Item =
                 | value: Int
 
-            let recursive make count =
-                if count <= 0
-                then []
-                else Item(value = count) :: make(count - 1)
-
-            let recursive increment amount items =
+            let recursive increment items =
                 match items with
                     | [] -> []
                     | Item(value) :: rest ->
-                        Item(value = value + amount) :: increment(amount)(rest)
+                        Item(value = value + 1) :: increment(rest)
 
-            let first = increment(1)(make(2))
-            let second = increment(2)(make(3))
+            let recursive settle turns items =
+                if turns <= 0
+                then increment(items)
+                else settle(turns - 1)(items)
+
+            let recursive finish turns items =
+                if turns <= 0
+                then increment(items)
+                else finish(turns - 1)(items)
+
+            let first = settle(2)([Item(value = 1), Item(value = 2)])
+            let second = finish(3)([Item(value = 3)])
             in (first, second)
             """;
 
@@ -151,18 +159,18 @@ public sealed class ReuseDecisionTests
             type Item =
                 | value: Str
 
-            let recursive make count =
-                if count <= 0
-                then []
-                else Item(value = "item") :: make(count - 1)
-
-            let recursive append suffix items =
+            let recursive append items =
                 match items with
                     | [] -> []
                     | Item(value) :: rest ->
-                        Item(value = value + suffix) :: append(suffix)(rest)
+                        Item(value = value + "!") :: append(rest)
 
-            append("!", make(2))
+            let recursive settle turns items =
+                if turns <= 0
+                then append(items)
+                else settle(turns - 1)(items)
+
+            settle(2)([Item(value = "item"), Item(value = "item")])
             """;
 
         Lowering lowering = LowerProgram(source, "reuse-rejection.ash");
@@ -528,18 +536,18 @@ public sealed class ReuseDecisionTests
             type Item =
                 | value: Int
 
-            let recursive make count =
-                if count <= 0
-                then []
-                else Item(value = count) :: make(count - 1)
-
-            let recursive increment amount items =
+            let recursive increment items =
                 match items with
                     | [] -> []
                     | Item(value) :: rest ->
-                        Item(value = value + amount) :: increment(amount)(rest)
+                        Item(value = value + 1) :: increment(rest)
 
-            increment(1)(make(2))
+            let recursive settle turns items =
+                if turns <= 0
+                then increment(items)
+                else settle(turns - 1)(items)
+
+            settle(2)([Item(value = 1), Item(value = 2)])
             """;
 
         ReuseDecision fallback = LowerProgram(
@@ -551,7 +559,7 @@ public sealed class ReuseDecisionTests
 
         fallback.Outcome.ShouldBe(ReuseDecisionOutcome.Allocated);
         fallback.Reason.ShouldBe(ReuseDecisionReason.NoCompatibleReuseToken);
-        fallback.Function.Kind.ShouldBe(IrFunctionOriginKind.ClosureHelper);
+        fallback.Function.Kind.ShouldBe(IrFunctionOriginKind.ReuseSpecialization);
         fallback.Function.Source.ShouldNotBeNull();
         fallback.Function.Source.SourceName.ShouldBe("increment");
         fallback.TokenLifecycle.ShouldNotBeNull();
@@ -791,18 +799,18 @@ public sealed class ReuseDecisionTests
             type Item =
                 | value: Int
 
-            let recursive make count =
-                if count <= 0
-                then []
-                else Item(value = count) :: make(count - 1)
-
             let recursive pairAll values =
                 match values with
                     | [] -> []
                     | Item(value) :: rest ->
                         Pair(value)(value) :: pairAll(rest)
 
-            pairAll(make(2))
+            let recursive settle turns values =
+                if turns <= 0
+                then pairAll(values)
+                else settle(turns - 1)(values)
+
+            settle(2)([Item(value = 1), Item(value = 2)])
             """;
         IReadOnlyList<ReuseDecision> cellKindDecisions =
             LowerProgram(cellKindSource, "cell-kind-layout.ash").ReuseDecisions;
