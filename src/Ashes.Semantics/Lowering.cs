@@ -15290,7 +15290,49 @@ public sealed partial class Lowering
                 || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
             i == collectedArgs.Count - 1 ? CalleeTupleResultParts(rootExpr, collectedArgs.Count, resultType) : null,
             needsResultOwnership && IsNormalizableUncoveredRecord(resultType),
-            currentTemp, argTemp, argType, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp);
+            currentTemp, argTemp, argType, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp,
+            needsResultOwnership && RequestsArenaStringUnlessOwned(rootExpr, collectedArgs.Count, resultType));
+    }
+
+    // Only a result the call settles by the closure's header at run time: one known at compile
+    // time to come back on the reference-counted heap is taken owned and released, never copied.
+    private bool RequestsArenaStringUnlessOwned(Expr rootExpr, int argumentCount, TypeRef resultType)
+        => ArenaStringUnlessOwnedEnabled
+            && resultType is TypeRef.TStr
+            && !IsDirectRuntimeManagedFunctionCall(rootExpr, argumentCount, resultType)
+            && !AppliedLambdaResultRuntimeManaged(rootExpr, argumentCount, resultType);
+
+    // A closure whose header does not say its function returns the result owned may still return
+    // a string on the reference-counted heap (a generic function returning a trait method's result
+    // as it is); the caller copies such a result as an arena value, so it asks for the arena copy.
+    private static bool ArenaStringUnlessOwnedEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENASTRINGUNLESSOWNED") is null;
+
+    // The ownership word with the arena-result request (bit 1) set exactly when the closure's
+    // result-ownership flag is clear: a function that returns its result owned is never asked.
+    private int EmitArenaRequestUnlessOwnedWord(int runtimeManagedArgumentFlagTemp, int resultOwnedFlagTemp, bool requested)
+    {
+        if (!requested)
+        {
+            return runtimeManagedArgumentFlagTemp;
+        }
+
+        int oneTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(oneTemp, 1));
+        int notOwnedTemp = NewTemp();
+        Emit(new IrInst.XorInt(notOwnedTemp, resultOwnedFlagTemp, oneTemp));
+        int notOwnedBitTemp = NewTemp();
+        Emit(new IrInst.AndInt(notOwnedBitTemp, notOwnedTemp, oneTemp));
+        int requestTemp = NewTemp();
+        Emit(new IrInst.ShlInt(requestTemp, notOwnedBitTemp, oneTemp));
+        if (runtimeManagedArgumentFlagTemp < 0)
+        {
+            return requestTemp;
+        }
+
+        int wordTemp = NewTemp();
+        Emit(new IrInst.OrInt(wordTemp, runtimeManagedArgumentFlagTemp, requestTemp));
+        return wordTemp;
     }
 
     // A string passed to a generic parameter of a call whose final result holds no closure goes as
@@ -15758,7 +15800,8 @@ public sealed partial class Lowering
         int argumentTemp,
         TypeRef argumentType,
         List<ConsumedRuntimeArgument> consumedRuntimeArguments,
-        ref int runtimeManagedResultFlagTemp)
+        ref int runtimeManagedResultFlagTemp,
+        bool requestsArenaStringUnlessOwned = false)
     {
         CheckClosureCapturesLiveAtApplication(rootExpr, closureTemp);
         NoteTakenOverArgument(rootExpr, argument, argumentIndex, argumentType);
@@ -15810,6 +15853,8 @@ public sealed partial class Lowering
         if (needsResultOwnership)
         {
             runtimeManagedResultFlagTemp = ResolveCallResultOwnershipFlag(closureTemp, rcStatus, pendingSlot);
+            bool asksUnlessOwned = requestsArenaStringUnlessOwned && !requestsArenaResult && tupleResultParts is null && rcStatus == AccessorArgumentRcStatus.NotRc;
+            runtimeManagedArgumentFlagTemp = EmitArenaRequestUnlessOwnedWord(runtimeManagedArgumentFlagTemp, runtimeManagedResultFlagTemp, asksUnlessOwned);
         }
 
         int target = NewTemp();
