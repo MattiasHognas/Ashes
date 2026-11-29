@@ -2881,7 +2881,7 @@ public sealed partial class Lowering
         state.SawSelfCall = true;
         for (int i = 0; i < paramNames.Count; i++)
         {
-            Expr argument = arguments[i];
+            Expr argument = ResolveLetBoundParameterAlias(arguments[i], parameterScope, tailOwners, letValues);
             // A let-bound argument names a value built earlier in this iteration. Its own binding
             // is the structural fact; the Var is only how the tail call spells it. Resolved only
             // after the two tests that must see the name itself: an unchanged parameter and a
@@ -2927,6 +2927,26 @@ public sealed partial class Lowering
             RecordInnerTailEdge(state, i, local, structural, passesParameterItself);
         }
     }
+
+    // A self-call argument that names a let binding of a loop parameter (`let next = known in
+    // loop(next)`) hands the parameter on as itself: the binding is the same value under another
+    // name. Classified by its own name, the edge counted as an unknown rebuild, which kept the
+    // parameter in the arena while the loop's other edges handed it reference-counted results
+    // that no iteration released.
+    private static Expr ResolveLetBoundParameterAlias(
+        Expr argument,
+        IReadOnlyDictionary<string, int> parameterScope,
+        IReadOnlyDictionary<string, int> tailOwners,
+        IReadOnlyDictionary<string, Expr> letValues)
+        => Environment.GetEnvironmentVariable("GRC_NO_TCOPARAMETERALIAS") is null
+            && argument is Expr.Var alias
+            && !parameterScope.ContainsKey(alias.Name)
+            && !tailOwners.ContainsKey(alias.Name)
+            && letValues.TryGetValue(alias.Name, out Expr? bound)
+            && bound is Expr.Var parameter
+            && parameterScope.ContainsKey(parameter.Name)
+                ? parameter
+                : argument;
 
     // An arena-self-contained list rebuild at every site, or at every site that does not hand the
     // parameter on unchanged; at those, a part matched out of a call's result counts as a rebuild.
