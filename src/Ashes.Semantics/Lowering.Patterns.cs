@@ -123,6 +123,13 @@ public sealed partial class Lowering
         if (joinArms is not null)
         {
             RecordNeutralJoin(resultTemp, joinArms);
+            if (CompletedTaskResultMatchOf(cases) is { } resultJoin
+                && DemoteCompletedTaskResultJoinArms(resultJoin, joinArms, resultType))
+            {
+                RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: false);
+                return;
+            }
+
             uniform &= !OwnedArmBesideBorrowedParameter(joinArms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList());
             uniform |= ReachingArmsAllReferenceCounted(joinArms);
         }

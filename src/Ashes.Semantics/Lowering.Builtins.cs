@@ -2233,9 +2233,14 @@ public sealed partial class Lowering
         // branch by construction, so the flag's control-flow meaning cannot be reached here.
         bool savedInCoroutineBody = _inCoroutineBody;
         OwnershipPlacementContext savedPlacement = _ownershipPlacementContext;
+        HashSet<Expr>? savedResultJoins = _completedTaskResultJoins;
+        _completedTaskResultJoins = CompletedTaskResultCopyEnabled && CompletedTaskJoinDemoteEnabled && GeneralRcEnabled
+            ? CollectResultJoins(valueArg)
+            : null;
         _inCoroutineBody = true;
         _ownershipPlacementContext = savedPlacement with { MayExecuteInsideCoroutine = true };
         var (valueTemp, valueType) = LowerExpr(valueArg);
+        _completedTaskResultJoins = savedResultJoins;
         if (ContainsStructuredScopeValue(valueType))
         {
             ReportDiagnostic(
@@ -2261,6 +2266,84 @@ public sealed partial class Lowering
 
     private static bool CompletedTaskResultCopyEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKRESULTCOPY") is null;
+
+    private static bool CompletedTaskJoinDemoteEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKJOINDEMOTE") is null;
+
+    // The if and match joins an await-free task's body ends in, its own value or an arm's.
+    private HashSet<Expr>? _completedTaskResultJoins;
+
+    private static HashSet<Expr> CollectResultJoins(Expr body)
+    {
+        var joins = new HashSet<Expr>(ReferenceEqualityComparer.Instance);
+        var pending = new Stack<Expr>();
+        pending.Push(body);
+        while (pending.Count > 0)
+        {
+            Expr value = pending.Pop();
+            while (value is Expr.Let let)
+            {
+                value = let.Body;
+            }
+
+            switch (value)
+            {
+                case Expr.If iff:
+                    joins.Add(iff);
+                    pending.Push(iff.Then);
+                    pending.Push(iff.Else);
+                    break;
+                case Expr.Match match:
+                    joins.Add(match);
+                    foreach (MatchCase matchCase in match.Cases)
+                    {
+                        pending.Push(matchCase.Body);
+                    }
+
+                    break;
+            }
+        }
+
+        return joins;
+    }
+
+    private Expr? CompletedTaskResultMatchOf(IReadOnlyList<MatchCase> cases)
+        => _completedTaskResultJoins?.FirstOrDefault(join => join is Expr.Match match && ReferenceEquals(match.Cases, cases));
+
+    // An await-free task's body is lowered with the coroutine's placement, under which no join
+    // records whether it owns its value, so the copy of the task's result into the arena cannot
+    // release what an arm retained for the join (a binding of the enclosing scope returned from
+    // one arm beside a literal in another). A join the body ends in is made an arena value on
+    // every arm instead: each reference-counted arm is copied into the arena, an owned one
+    // released behind its copy.
+    private bool DemoteCompletedTaskResultJoinArms(Expr join, IReadOnlyList<JoinArm> arms, TypeRef resultType)
+    {
+        TypeRef pruned = Prune(resultType);
+        List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
+        if (_completedTaskResultJoins is not { } joins
+            || !joins.Contains(join)
+            || reaching.Count == 0
+            || reaching.Any(arm => arm.Store is null)
+            || !reaching.Any(IsReferenceCountedJoinArm)
+            || CanArenaReset(pruned)
+            || ContainsUnresolvedLayoutType(pruned, [])
+            || !TypeCarriesTextBytes(pruned, [])
+            || !CanNormalizeRuntimeManagedResultIntoArena(pruned))
+        {
+            return false;
+        }
+
+        foreach (JoinArm arm in reaching)
+        {
+            if (IsReferenceCountedJoinArm(arm))
+            {
+                bool owned = IsOwnedJoinArm(arm) && IsOwnedScopeResultArm(arm);
+                ReplaceJoinArmStore(arm.Store!, source => EmitArenaCopyOfReferenceCounted(source, pruned, releasesSource: owned), runtimeManaged: false);
+            }
+        }
+
+        return true;
+    }
 
     // An await-free task stores its body's value as it is, and nothing releases what that value
     // holds once the task is read: a reference-counted string the enclosing let still owns is

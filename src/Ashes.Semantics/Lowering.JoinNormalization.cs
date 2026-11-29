@@ -1005,6 +1005,12 @@ public sealed partial class Lowering
         ];
         RecordRetainedArmJoin(resultTemp, arms);
         RecordNeutralJoin(resultTemp, arms);
+        if (DemoteCompletedTaskResultJoinArms(iff, arms, resultType))
+        {
+            RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: false);
+            return;
+        }
+
         if (ReachingArmsAllReferenceCounted(arms))
         {
             RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: true, allBranchesNewlyProduced: ReachingArmsAllNewlyProduced(arms));
