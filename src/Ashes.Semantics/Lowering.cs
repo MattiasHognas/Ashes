@@ -8524,7 +8524,7 @@ public sealed partial class Lowering
         if (IsRuntimeManagedResultTemp(bodyTemp))
         {
             bool aggregatesRetain = !_normalizedParameterMovedLabels.Contains(label);
-            if (Prune(parameterType) is TypeRef.TStr
+            if ((Prune(parameterType) is TypeRef.TStr && !StringParameterOnlyCopiedByLiterals(lambda))
                 || !ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: true, aggregatesRetain))
             {
                 return bodyTemp;
@@ -8603,6 +8603,43 @@ public sealed partial class Lowering
         {
             RegisterGeneralRcOwnedSlot(argumentSlot, Prune(parameterType));
         }
+    }
+
+    // A string parameter the result reaches only through tuple elements and list literals
+    // (`Payload([(value, Borrowed)])`): those arena aggregates hold the read borrowed and the
+    // result's normalization retains the string of its own, so the parameter's reference is
+    // released behind the result. A direct constructor or record field read moves the owned
+    // string into the aggregate instead (`GRC_NO_STRINGPARAMLITERALCOPY`).
+    private bool StringParameterOnlyCopiedByLiterals(Expr.Lambda lambda)
+        => Environment.GetEnvironmentVariable("GRC_NO_STRINGPARAMLITERALCOPY") is null
+            && ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: false, aggregatesRetain: true)
+            && !StringParameterMovedIntoAggregate(lambda.Body, lambda.ParamName, 0);
+
+    private bool StringParameterMovedIntoAggregate(Expr expression, string name, int depth)
+    {
+        if (depth > 256)
+        {
+            return true;
+        }
+
+        switch (expression)
+        {
+            case Expr.Call:
+                List<Expr> arguments = [];
+                Expr root = CollectCallArgs(expression, arguments);
+                if (root is Expr.Var constructor
+                    && _constructorSymbols.ContainsKey(constructor.Name)
+                    && arguments.Exists(argument => IsVariableNamed(argument, name)))
+                {
+                    return true;
+                }
+
+                break;
+            case Expr.RecordLit record when record.Fields.Any(field => IsVariableNamed(field.Value, name)):
+                return true;
+        }
+
+        return EnumerateChildren(expression).Any(child => StringParameterMovedIntoAggregate(child, name, depth + 1));
     }
 
     private void EmitNormalizedParameterRelease(int argumentSlot, TypeRef parameterType)
