@@ -107,6 +107,7 @@ public sealed partial class Lowering
         }
 
         Emit(new IrInst.WriteBufferedStr(valueTemp, appendNewline));
+        ReleaseConsumedHostStringArguments(valueTemp);
         return LowerUnitValue();
     }
 
@@ -252,6 +253,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.FileReadText(target, pathTemp));
+        ReleaseConsumedHostStringArguments(pathTemp);
         return (target, CreateStringResultType(new TypeRef.TStr()));
     }
 
@@ -289,6 +291,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.FileOpen(target, pathTemp));
+        ReleaseConsumedHostStringArguments(pathTemp);
         return (target, CreateStringResultType(_resolvedTypes["FileHandle"]));
     }
 
@@ -638,6 +641,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.FileWriteText(target, pathTemp, textTemp));
+        ReleaseConsumedHostStringArguments(pathTemp, textTemp);
         return (target, CreateStringResultType(_resolvedTypes["Unit"]));
     }
 
@@ -666,6 +670,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.FileExists(target, pathTemp));
+        ReleaseConsumedHostStringArguments(pathTemp);
         return (target, CreateStringResultType(new TypeRef.TBool()));
     }
 
@@ -675,6 +680,7 @@ public sealed partial class Lowering
         int destinationTemp = LowerHostPathArgument(destinationArg, "Ashes.IO.File.replace() destination");
         int target = NewTemp();
         Emit(new IrInst.FileReplace(target, sourceTemp, destinationTemp));
+        ReleaseConsumedHostStringArguments(sourceTemp, destinationTemp);
         return (target, CreateStringResultType(_resolvedTypes["Unit"]));
     }
 
@@ -683,6 +689,7 @@ public sealed partial class Lowering
         int pathTemp = LowerHostPathArgument(pathArg, "Ashes.IO.File.makeExecutable()");
         int target = NewTemp();
         Emit(new IrInst.FileMakeExecutable(target, pathTemp));
+        ReleaseConsumedHostStringArguments(pathTemp);
         return (target, CreateStringResultType(_resolvedTypes["Unit"]));
     }
 
@@ -704,6 +711,7 @@ public sealed partial class Lowering
             IntrinsicKind.DirectoryRemoveTree => new IrInst.DirectoryRemoveTree(target, pathTemp),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         });
+        ReleaseConsumedHostStringArguments(pathTemp);
         TypeRef success = kind == IntrinsicKind.DirectoryEntries
             ? new TypeRef.TList(new TypeRef.TStr())
             : _resolvedTypes["Unit"];
@@ -759,6 +767,7 @@ public sealed partial class Lowering
         Unify(loweredType, new TypeRef.TStr());
         int target = NewTemp();
         Emit(new IrInst.EnvironmentGet(target, nameTemp));
+        ReleaseConsumedHostStringArguments(nameTemp);
         return (target, CreateStringResultType(CreateMaybeType(new TypeRef.TStr())));
     }
 
@@ -3517,6 +3526,22 @@ public sealed partial class Lowering
         }
     }
 
+    // A string argument of a host builtin (a path, an environment variable name, a process's
+    // executable or input, a buffered write): the backend copies it into a C string or an output
+    // buffer and keeps no reference, so a newly produced one nothing owns is dead after the call.
+    private void ReleaseConsumedHostStringArguments(params int[] temps)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_HOSTSTRINGARGRELEASE") is not null)
+        {
+            return;
+        }
+
+        foreach (int temp in temps)
+        {
+            ReleaseConsumedOwnedOperand(temp);
+        }
+    }
+
     // The operands of a big-integer operation: its result is always written to a buffer of its own,
     // never one of the operands, so a newly produced operand nothing owns is dead once it completes.
     // The same temp on both sides is released once.
@@ -3676,6 +3701,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.FileMmap(target, pathTemp));
+        ReleaseConsumedHostStringArguments(pathTemp);
         RecordProgramLifetimeBytesView(target);
         return (target, CreateStringResultType(new TypeRef.TBytes()));
     }
@@ -3705,6 +3731,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.FileReadAllBytes(target, pathTemp));
+        ReleaseConsumedHostStringArguments(pathTemp);
         return (target, CreateStringResultType(new TypeRef.TBytes()));
     }
 
@@ -5186,6 +5213,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.FileWriteBytes(target, pathTemp, bytesTemp));
+        ReleaseConsumedHostStringArguments(pathTemp);
         return (target, CreateStringResultType(_resolvedTypes["Unit"]));
     }
 
@@ -6104,6 +6132,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.SpawnProcess(target, exeTemp, argsTemp));
+        ReleaseConsumedHostStringArguments(exeTemp);
         return (target, CreateStringResultType(_resolvedTypes["Process"]));
     }
 
@@ -6156,6 +6185,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.ProcessWriteStdin(target, procTemp, textTemp));
+        ReleaseConsumedHostStringArguments(textTemp);
         return LowerSideEffectUnitResult();
     }
 
