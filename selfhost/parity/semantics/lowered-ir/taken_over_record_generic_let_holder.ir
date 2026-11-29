@@ -1091,7 +1091,7 @@ function lambda_18  [SourceFunction from makeCases]
     Return                Source=68   (taken_over_record_generic_let_holder.ash:39:1)
 
 function lambda_21  [ClosureHelper from check]
-  locals=18 temps=36
+  locals=18 temps=34
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadEnv               Target=0 Index=0   (taken_over_record_generic_let_holder.ash:42:21)
@@ -1107,7 +1107,6 @@ function lambda_21  [ClosureHelper from check]
     LoadEnv               Target=9 Index=2   (taken_over_record_generic_let_holder.ash:43:8)
     LoadLocal             Target=10 Slot=8   (taken_over_record_generic_let_holder.ash:43:14)
     Borrow                Target=11 SourceTemp=10
-    RcDup                 Target=34 SourceTemp=11   (taken_over_record_generic_let_holder.ash:43:8)
     CallClosure           Target=12 ClosureTemp=9 ArgTemp=11   (taken_over_record_generic_let_holder.ash:43:8)
     RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=11
     ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=11
@@ -1115,7 +1114,6 @@ function lambda_21  [ClosureHelper from check]
     LoadEnv               Target=13 Index=2   (taken_over_record_generic_let_holder.ash:43:26)
     LoadLocal             Target=14 Slot=8   (taken_over_record_generic_let_holder.ash:43:32)
     Borrow                Target=15 SourceTemp=14
-    RcDup                 Target=35 SourceTemp=15   (taken_over_record_generic_let_holder.ash:43:26)
     CallClosure           Target=16 ClosureTemp=13 ArgTemp=15   (taken_over_record_generic_let_holder.ash:43:26)
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14

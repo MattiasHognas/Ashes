@@ -54,7 +54,9 @@ public sealed class RevertedNullaryReuseArmResetTests
     // Every match arm of `function` that allocates a nullary cell, stores it as the arm's result,
     // resets the arena without copying the result out, and jumps to the match end with it: the
     // arm then hands out a cell the reset just abandoned. A scope that copies its result out
-    // before resetting (a let bracket around a constructed value) is the sound shape.
+    // before resetting (a let bracket around a constructed value) is the sound shape, and so is
+    // one that replaces a sole nullary constructor result with the shared immortal cell (the
+    // reference-counted AllocAdt without fields), which no reset reaches.
     private static IEnumerable<string> ArmResetsUnderFreshNullaryCell(IrFunction function)
     {
         List<IrInst> instructions = function.Instructions;
@@ -94,7 +96,7 @@ public sealed class RevertedNullaryReuseArmResetTests
                 {
                     resetAt = j;
                 }
-                else if (stored && inst is IrInst.CopyOutArena or IrInst.CopyOutList)
+                else if (stored && inst is IrInst.CopyOutArena or IrInst.CopyOutList or IrInst.AllocAdt { FieldCount: 0, RuntimeManaged: true })
                 {
                     copiedOut = true;
                 }

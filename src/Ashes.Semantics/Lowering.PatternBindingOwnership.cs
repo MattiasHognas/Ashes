@@ -644,7 +644,23 @@ public sealed partial class Lowering
         IReadOnlyDictionary<string, PatternBindingLineage> lineages,
         PatternBindingUseContext context)
     {
-        HashSet<string> free = FreeVars(expression, new HashSet<string>(StringComparer.Ordinal));
+        // A field read off a binding (`first.name` inside a lambda) reads the binding: the walk runs
+        // before any scope binds it, so the bindings are named to the free-variable walk as values.
+        IReadOnlyCollection<string>? savedValueNames = _freeVarsValueNames;
+        if (Environment.GetEnvironmentVariable("GRC_NO_PROJECTEDCAPTURE") is null)
+        {
+            _freeVarsValueNames = [.. lineages.Keys];
+        }
+
+        HashSet<string> free;
+        try
+        {
+            free = FreeVars(expression, new HashSet<string>(StringComparer.Ordinal));
+        }
+        finally
+        {
+            _freeVarsValueNames = savedValueNames;
+        }
         foreach (string name in free)
         {
             if (lineages.TryGetValue(name, out PatternBindingLineage lineage)

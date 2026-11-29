@@ -265,7 +265,7 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=17 Source=29   (parameter_reaches_result_record.ash:7:1)
     Jump                  Target=rc_representation_done_30   (parameter_reaches_result_record.ash:7:1)
   rc_representation_copy_29:
-    CopyOutArena          DestTemp=30 SrcTemp=25 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=30 Tag=0 FieldCount=0 RuntimeManaged=true   (parameter_reaches_result_record.ash:7:1)
     StoreLocal            Slot=17 Source=30   (parameter_reaches_result_record.ash:7:1)
   rc_representation_done_30:
     LoadLocal             Target=31 Slot=17   (parameter_reaches_result_record.ash:7:1)

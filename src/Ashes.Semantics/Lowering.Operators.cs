@@ -801,7 +801,7 @@ public sealed partial class Lowering
         var payloadTemp = NewTemp();
         Emit(new IrInst.GetAdtField(payloadTemp, leftTemp, 0));
         var rhsResultTemp = NewTemp();
-        Emit(new IrInst.CallClosure(rhsResultTemp, funcTemp, payloadTemp));
+        Emit(new IrInst.CallClosure(rhsResultTemp, funcTemp, payloadTemp, ResultPipeContinuationRequestWord()));
 
         if (isFlatMap)
         {
@@ -822,6 +822,16 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         return (resultTemp, Prune(resultType));
     }
+
+    // A result pipe keeps its continuation's result as an arena value: it stores it in the pipe's
+    // result, or in the arena constructor wrapping it, and never releases it. The continuation is
+    // asked for an arena result, so one that built its result on the reference-counted heap copies
+    // it into the arena and releases its own instead of handing over a reference nothing releases.
+    private int ResultPipeContinuationRequestWord()
+        => Environment.GetEnvironmentVariable("GRC_NO_RESULTPIPEARENAREQUEST") is null
+            && GeneralRcEnabled
+            ? EmitArenaResultRequestWord(-1)
+            : -1;
 
     private (int, TypeRef) LowerResultMapErrorPipe(Expr.ResultMapErrorPipe pipe)
     {
@@ -876,7 +886,7 @@ public sealed partial class Lowering
         var payloadTemp = NewTemp();
         Emit(new IrInst.GetAdtField(payloadTemp, leftTemp, 0));
         var mappedPayloadTemp = NewTemp();
-        Emit(new IrInst.CallClosure(mappedPayloadTemp, funcTemp, payloadTemp));
+        Emit(new IrInst.CallClosure(mappedPayloadTemp, funcTemp, payloadTemp, ResultPipeContinuationRequestWord()));
         var wrappedTemp = LowerSingleFieldConstructorValue(errorConstructor, mappedPayloadTemp);
         Emit(new IrInst.StoreLocal(resultSlot, wrappedTemp));
         Emit(new IrInst.Jump(endLabel));

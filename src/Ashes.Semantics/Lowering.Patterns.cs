@@ -156,9 +156,19 @@ public sealed partial class Lowering
             && runtimeManagedResultArms.All(arm => arm.NewlyProduced))
             || (joinArms is not null && ReachingArmsAllNewlyProduced(joinArms))
             || (normalized && NormalizedArmsAllOwnTheirReference(joinArms!))
-            || (uniform && joinArms is not null && TryTakeOverNilBesideFreshCells(joinArms));
+            || (uniform && joinArms is not null && TryTakeOverNilBesideFreshCells(joinArms))
+            || (uniform && runtimeManagedResultArms is not null && NilBesideNewlyProducedArms(cases, runtimeManagedResultArms));
         RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged, allNewlyProduced);
     }
+
+    // A match whose every arm is the empty list or a value the arm just produced (`| [] -> []` beside
+    // an arm returning a retained pattern binding): nil holds no reference, so the join is fresh and
+    // its own (`GRC_NO_NILBESIDENEWLYPRODUCED`).
+    private static bool NilBesideNewlyProducedArms(IReadOnlyList<MatchCase> cases, IReadOnlyList<MatchArmResultOwnership> arms)
+        => Environment.GetEnvironmentVariable("GRC_NO_NILBESIDENEWLYPRODUCED") is null
+            && arms.Count == cases.Count
+            && arms.Any(arm => arm.NewlyProduced)
+            && Enumerable.Range(0, arms.Count).All(index => arms[index].NewlyProduced || IsEmptyListLiteral(cases[index].Body));
 
     private List<MatchArmResultOwnership>? LowerMatchArms(
         Expr.Match match,

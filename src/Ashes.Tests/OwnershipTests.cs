@@ -992,7 +992,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Box(a) = | Box(a)\nlet escaped = (let box = Box(\"hello\") in box) in match escaped with | Box(value) -> Ashes.IO.print(value)");
 
-        ir.EntryFunction.Instructions.Any(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBeFalse();
+        ir.EntryFunction.Instructions.Any(IsRuntimeManagedPayloadAllocation).ShouldBeFalse();
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcDrop { TypeName: "Box", RuntimeManaged: true }).ShouldBeFalse();
     }
 
@@ -1535,11 +1535,11 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Point = | x: Int | y: Int\nlet p = Point(x = 40, y = 2) in Ashes.IO.print(p.x + p.y)");
 
-        ir.EntryFunction.Instructions.Any(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBeTrue();
+        ir.EntryFunction.Instructions.Any(IsRuntimeManagedPayloadAllocation).ShouldBeTrue();
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcDrop { TypeName: "Point", RuntimeManaged: true }).ShouldBeTrue();
         int runtimeValue = ir.EntryFunction.Instructions
             .OfType<IrInst.AllocAdt>()
-            .Single(allocation => allocation.RuntimeManaged)
+            .Single(IsRuntimeManagedPayloadAllocation)
             .Target;
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.CopyOutArena { SrcTemp: var source } && source == runtimeValue).ShouldBeFalse();
     }
@@ -1549,7 +1549,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Box = | value: String\nlet box = Box(value = \"hello\") in Ashes.IO.print(1)");
 
-        ir.EntryFunction.Instructions.Any(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBeFalse();
+        ir.EntryFunction.Instructions.Any(IsRuntimeManagedPayloadAllocation).ShouldBeFalse();
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcDrop { TypeName: "Box", RuntimeManaged: true }).ShouldBeFalse();
     }
 
@@ -1558,7 +1558,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Point = | x: Int | y: Int\nlet p = Point(x = 40, y = 2) in let read = given (u) -> p.x in Ashes.IO.print(read(0))");
 
-        ir.EntryFunction.Instructions.Any(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBeFalse();
+        ir.EntryFunction.Instructions.Any(IsRuntimeManagedPayloadAllocation).ShouldBeFalse();
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcDrop { TypeName: "Point", RuntimeManaged: true }).ShouldBeFalse();
     }
 
@@ -1567,7 +1567,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Leaf = | value: Int\ntype Node = | child: Leaf | bonus: Int\nlet node = Node(child = Leaf(value = 40), bonus = 2) in Ashes.IO.print(node.bonus)");
 
-        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(2);
+        ir.EntryFunction.Instructions.Count(IsRuntimeManagedPayloadAllocation).ShouldBe(2);
         ir.EntryFunction.Instructions.Count(inst => inst is IrInst.RcDrop { RuntimeManaged: true }).ShouldBe(2);
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcIsUnique).ShouldBeTrue();
     }
@@ -1588,7 +1588,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Box = | value: String\nlet escaped = (let box = Box(value = \"hello\") in box) in Ashes.IO.print(escaped.value)");
 
-        ir.EntryFunction.Instructions.Any(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBeFalse();
+        ir.EntryFunction.Instructions.Any(IsRuntimeManagedPayloadAllocation).ShouldBeFalse();
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcDrop { TypeName: "Box", RuntimeManaged: true }).ShouldBeFalse();
     }
 
@@ -1609,7 +1609,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Leaf = | value: Int\ntype Node = | child: Leaf | label: String\nlet node = Node(child = Leaf(value = 40), label = \"answer\") in Ashes.IO.print(node.label)");
 
-        ir.EntryFunction.Instructions.Any(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBeFalse();
+        ir.EntryFunction.Instructions.Any(IsRuntimeManagedPayloadAllocation).ShouldBeFalse();
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcDrop { RuntimeManaged: true }).ShouldBeFalse();
     }
 
@@ -1618,7 +1618,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Leaf = | value: Int\ntype Node = | child: Leaf | bonus: Int\nlet leaf = Leaf(value = 40) in let node = Node(child = leaf, bonus = 2) in Ashes.IO.print(node.bonus)");
 
-        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(2);
+        ir.EntryFunction.Instructions.Count(IsRuntimeManagedPayloadAllocation).ShouldBe(2);
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcDup { RuntimeManaged: true }).ShouldBeFalse();
         ir.EntryFunction.Instructions.Count(inst => inst is IrInst.RcDrop { RuntimeManaged: true }).ShouldBe(2);
     }
@@ -1628,7 +1628,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Leaf = | value: Int\ntype Node = | child: Leaf | bonus: Int\nlet leaf = Leaf(value = 40) in let node = Node(child = leaf, bonus = 2) in Ashes.IO.print(node.bonus + leaf.value)");
 
-        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(2);
+        ir.EntryFunction.Instructions.Count(IsRuntimeManagedPayloadAllocation).ShouldBe(2);
         ir.EntryFunction.Instructions.Count(inst => inst is IrInst.RcDup { RuntimeManaged: true }).ShouldBe(1);
         ir.EntryFunction.Instructions.Count(inst => inst is IrInst.RcDrop { RuntimeManaged: true }).ShouldBe(3);
     }
@@ -1638,7 +1638,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Leaf = | value: Int\ntype Choice = | Empty | Full(Leaf, Int)\nlet leaf = Leaf(value = 40) in let choice = Full(leaf)(2) in match choice with | Empty -> Ashes.IO.print(0) | Full(_, bonus) -> Ashes.IO.print(bonus)");
 
-        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(2);
+        ir.EntryFunction.Instructions.Count(IsRuntimeManagedPayloadAllocation).ShouldBe(2);
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcDup { RuntimeManaged: true }).ShouldBeFalse();
         ir.EntryFunction.Instructions.Any(inst =>
             inst is IrInst.RcDrop { TypeName: "Leaf", RuntimeManaged: true }).ShouldBeTrue();
@@ -1716,7 +1716,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Choice = | Left(String) | Right(String)\nlet choice = Left(\"hello\") in match choice with | Left(value) -> Ashes.IO.print(value) | Right(value) -> Ashes.IO.print(value)");
 
-        ir.EntryFunction.Instructions.Any(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBeFalse();
+        ir.EntryFunction.Instructions.Any(IsRuntimeManagedPayloadAllocation).ShouldBeFalse();
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcDrop { TypeName: "Choice", RuntimeManaged: true }).ShouldBeFalse();
     }
 
@@ -1725,7 +1725,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Leaf = | value: Int\ntype Choice = | Empty | Full(Leaf, Int)\nlet choice = Full(Leaf(value = 40))(2) in match choice with | Empty -> Ashes.IO.print(0) | Full(_, value) -> Ashes.IO.print(value)");
 
-        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(2);
+        ir.EntryFunction.Instructions.Count(IsRuntimeManagedPayloadAllocation).ShouldBe(2);
         ir.EntryFunction.Instructions.Any(inst =>
             inst is IrInst.RcDrop { TypeName: "Leaf", RuntimeManaged: true }).ShouldBeTrue();
         ir.EntryFunction.Instructions.Any(inst =>
@@ -1750,7 +1750,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Tree = | Leaf | Node(Tree, Int, Tree)\nlet tree = Node(Leaf)(42)(Leaf) in match tree with | Leaf -> Ashes.IO.print(0) | Node(_, value, _) -> Ashes.IO.print(value)");
 
-        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(3);
+        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(4, UnitResultCellIsOneMore);
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.CallKnown { FuncLabel: var label }
             && label.StartsWith("__rcdrop_", StringComparison.Ordinal)).ShouldBeTrue();
         IrFunction dropper = ir.Functions.Single(function => function.Label.StartsWith("__rcdrop_", StringComparison.Ordinal));
@@ -1798,7 +1798,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Tree = | Leaf | Node(Tree, Int, Tree)\nlet child = Leaf in let tree = Node(child)(42)(Leaf) in match tree with | Leaf -> Ashes.IO.print(0) | Node(_, value, _) -> Ashes.IO.print(value)");
 
-        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(3);
+        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(4, UnitResultCellIsOneMore);
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcDup { RuntimeManaged: true }).ShouldBeFalse();
         ir.Functions.Any(function => function.Label.StartsWith("__rcdrop_", StringComparison.Ordinal)).ShouldBeTrue();
     }
@@ -1808,7 +1808,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Tree = | Leaf | Node(Tree, Int, Tree)\nlet child = Node(Leaf)(20)(Leaf) in let tree = Node(child)(42)(Leaf) in match tree with | Leaf -> Ashes.IO.print(0) | Node(_, value, _) -> match child with | Leaf -> Ashes.IO.print(value) | Node(_, childValue, _) -> Ashes.IO.print(value + childValue)");
 
-        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(5);
+        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(6, UnitResultCellIsOneMore);
         ir.EntryFunction.Instructions.Count(inst => inst is IrInst.RcDup { RuntimeManaged: true }).ShouldBe(1);
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcIsUnique).ShouldBeTrue();
         ir.Functions.Any(function => function.Label.StartsWith("__rcdrop_", StringComparison.Ordinal)).ShouldBeTrue();
@@ -1819,7 +1819,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Tree = | Leaf | Node(Tree, Int, Tree)\nlet child = Leaf in let tree = Node(child)(42)(child) in match tree with | Leaf -> Ashes.IO.print(0) | Node(_, value, _) -> Ashes.IO.print(value)");
 
-        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(1);
+        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(2, UnitResultCellIsOneMore);
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcDup { RuntimeManaged: true }).ShouldBeFalse();
     }
 
@@ -2168,7 +2168,7 @@ public sealed class OwnershipTests
     {
         IrProgram ir = LowerProgram("type Tree = | Leaf | Node(Tree, Int, Tree)\nlet tree = Node(Leaf)(42)(Leaf) in match tree with | Leaf -> Ashes.IO.print(0) | Node(left, _, _) -> match left with | Leaf -> Ashes.IO.print(1) | Node(_, value, _) -> Ashes.IO.print(value)");
 
-        ir.EntryFunction.Instructions.Any(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBeFalse();
+        ir.EntryFunction.Instructions.Any(IsRuntimeManagedPayloadAllocation).ShouldBeFalse();
         ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcDrop { TypeName: "Tree", RuntimeManaged: true }).ShouldBeFalse();
     }
 
@@ -2804,6 +2804,17 @@ public sealed class OwnershipTests
     }
 
     // --- Helpers ---
+
+    // A value with fields allocated on the reference-counted heap. The shared immortal cell a sole
+    // nullary constructor result (the Unit of Ashes.IO.print) takes is an allocation without fields
+    // that nothing releases, so it is not one of them.
+    private static bool IsRuntimeManagedPayloadAllocation(IrInst inst)
+        => inst is IrInst.AllocAdt { RuntimeManaged: true, FieldCount: > 0 };
+
+    // A program whose nullary constructors (a tree's Leaf) are themselves allocations without fields
+    // cannot tell them from the shared Unit cell by shape, so its count includes that one cell.
+    private const string UnitResultCellIsOneMore =
+        "one of the runtime-managed allocations is the shared immortal cell the Unit result of Ashes.IO.print takes";
 
     private static IrProgram LowerProgram(string source)
     {

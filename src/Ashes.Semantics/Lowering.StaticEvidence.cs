@@ -151,6 +151,23 @@ public sealed partial class Lowering
             && Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURERELEASE") is null
             && CalleeBuildsRuntimeManagedStages(rootExpression, realArgumentCount, dictionaryEntry: true);
 
+    // Whether a chain with a scalar result asks for its stages: one applying several dictionaries,
+    // one threading its enclosing function's evidence, and one whose stages nothing else releases.
+    private bool RequestsScalarChainStageHandOver(Expr rootExpression, int dictionaryCount, int realArgumentCount, bool releasesIntermediateStages, TypeRef resultType)
+        => (dictionaryCount > 1
+                || (!releasesIntermediateStages && ThreadedSingleDictionaryStageEnabled)
+                || UnreleasedSingleDictionaryStages(rootExpression, dictionaryCount, realArgumentCount, releasesIntermediateStages))
+            && RequestsStaticEvidenceStageHandOverForScalar(resultType);
+
+    // A one-dictionary chain whose intermediate-stage release does not answer for its stages (the
+    // callee keeps them in owned slots it hands over when asked, rather than building them on the
+    // reference-counted heap), so the stages are asked for instead.
+    private bool UnreleasedSingleDictionaryStages(Expr rootExpression, int dictionaryCount, int realArgumentCount, bool releasesIntermediateStages)
+        => Environment.GetEnvironmentVariable("GRC_NO_SINGLEDICTIONARYSCALARSTAGE") is null
+            && dictionaryCount == 1
+            && releasesIntermediateStages
+            && !IntermediateStageReleaseAnswers(rootExpression, realArgumentCount);
+
     private static bool IntermediateEvidenceStageRequestEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEINTERMEDIATESTAGE") is null;
 
