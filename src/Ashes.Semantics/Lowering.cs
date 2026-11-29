@@ -9191,6 +9191,7 @@ public sealed partial class Lowering
         ResolvePendingRuntimeArgumentFlags(tco);
         WithdrawBorrowedScrutineeRetains(tco);
         WithdrawLetCopiedCellTailDuplicates(tco);
+        WithdrawLetCopiedAggregateDuplicates(tco);
         SettlePendingArmCellHeadWrites();
         LowerLambdaCoreSpliceTcoEntryOwnership(
             reuseEntryCopies,
