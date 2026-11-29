@@ -2796,6 +2796,11 @@ reusing the current stack frame. This means recursive functions like:
 
 run in constant stack space, without risk of stack overflow.
 
+Tail positions are the branches of an `if`, the arms of a `match` and the body of a `let`.
+The short-circuit operators count as the `if` they mean: `a && b` is `if a then b else false`
+and `a || b` is `if a then true else b`, so their right operand is a tail position.
+`x == name || contains(name)(rest)` is therefore a loop, the same as the `if` form.
+
 #### 18.3.1 Mutual Recursion
 
 Cross-member tail calls in a `let recursive ... and ...` group are also compiled

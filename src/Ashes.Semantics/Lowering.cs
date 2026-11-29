@@ -1012,6 +1012,7 @@ public sealed partial class Lowering
     /// </summary>
     public IrProgram Lower(Program program)
     {
+        program = DesugarShortCircuitOperators(program, RewriteInferredTraitBindingItem);
         if (_enableInferredTraitElaboration)
         {
             program = ElaborateInferredTraitBindings(program);
@@ -1029,6 +1030,7 @@ public sealed partial class Lowering
         RegisterExternalFunctions(program.ExternalDecls);
         RegisterProviderDeclarations(program.Items);
         program = Ashes.Frontend.CompilePhaseTiming.Measure("lower.deriving", () => ExpandDerivedImplementations(program));
+        program = DesugarShortCircuitOperators(program, RewriteInferredTraitBindingItem);
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.register-traits", () => RegisterTraitAndImplementationDeclarations(program.Items));
         if (_includeTraitValidationBindings)
         {
@@ -1228,6 +1230,7 @@ public sealed partial class Lowering
     /// </summary>
     public IrProgram Lower(Expr expr)
     {
+        expr = DesugarShortCircuitExpression(expr);
         IrFunctionOrigin entryOrigin = PrepareFunctionOrigins(expr);
 
         // Async syntax may occur after a pure helper in source order. Establish the program-wide

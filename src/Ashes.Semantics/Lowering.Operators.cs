@@ -643,12 +643,7 @@ public sealed partial class Lowering
     private (int, TypeRef) LowerLogicalAnd(Expr.LogicalAnd and, LoweredValueRequest request)
     {
         using TcoTailPositionScope operandTail = ShortCircuitOperandTailScope();
-        var span = GetSpan(and);
-        var falseLit = new Expr.BoolLit(false);
-        AstSpans.Set(falseLit, span);
-        var desugared = new Expr.If(and.Left, and.Right, falseLit);
-        AstSpans.Set(desugared, span);
-        return LowerIf(desugared, request);
+        return LowerIf(ShortCircuitAsIf(and), request);
     }
 
     /// <summary>
@@ -659,22 +654,19 @@ public sealed partial class Lowering
     private (int, TypeRef) LowerLogicalOr(Expr.LogicalOr or, LoweredValueRequest request)
     {
         using TcoTailPositionScope operandTail = ShortCircuitOperandTailScope();
-        var span = GetSpan(or);
-        var trueLit = new Expr.BoolLit(true);
-        AstSpans.Set(trueLit, span);
-        var desugared = new Expr.If(or.Left, trueLit, or.Right);
-        AstSpans.Set(desugared, span);
-        return LowerIf(desugared, request);
+        return LowerIf(ShortCircuitAsIf(or), request);
     }
 
-    // The right operand of `&&` and `||` is not a tail position. The analyses that classify a loop's
-    // back edges (the parameter facts behind a loop-invariant pass-through, affine self-append, the
-    // tail-call and tail-leaf walks) walk only `if`, `match` and `let` tails, so a self call there
-    // they never see. Lowered as a back edge it handed a loop parameter a value those facts call
-    // unchanged: an arena list grown on that edge was reset away under the next iteration's
-    // pass-through edge. As an ordinary call the operand matches what the analyses assumed.
+    // A program is desugared before analysis (DesugarShortCircuitOperators), so an operator reaches
+    // lowering only with that rewrite switched off. The analyses then do not see its right operand as
+    // a tail, and lowering it as one handed a loop parameter a value they called unchanged: an arena
+    // list grown on that edge was reset away under a pass-through edge. Lowered as an ordinary call
+    // the operand matches what the analyses assumed.
     private TcoTailPositionScope ShortCircuitOperandTailScope()
-        => new(Environment.GetEnvironmentVariable("GRC_NO_SHORTCIRCUITNONTAIL") is null ? _tcoCtx : null);
+        => new(!ShortCircuitTailAnalysisEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_SHORTCIRCUITNONTAIL") is null
+                ? _tcoCtx
+                : null);
 
     private (int, TypeRef) LowerGreaterThan(Expr.GreaterThan gt)
     {
