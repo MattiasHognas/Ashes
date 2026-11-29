@@ -8576,6 +8576,11 @@ public sealed partial class Lowering
         }
 
         string name = lambda.ParamName;
+        if (ReachesResultOnlyAsClonedConstructorField(lambda.Body, name))
+        {
+            return true;
+        }
+
         Expr body = lambda.Body;
         while (body is Expr.Let let)
         {
@@ -8589,6 +8594,34 @@ public sealed partial class Lowering
 
         return body is Expr.TupleLit tuple
             && tuple.Elements.All(element => IsVariableNamed(element, name) || !ExprMentionsName(element, name, 0));
+    }
+
+    // The same for an arena constructor cell of a type with no layout yet, which stores an arena copy
+    // of the parameter read as one of its fields (CloneNormalizedStringParameterIntoArenaCell): a
+    // body that is that constructor, after lets that only read the parameter (a call borrowing it).
+    private bool ReachesResultOnlyAsClonedConstructorField(Expr body, string name)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_UNRESOLVEDCELLPARAMCLONE") is not null)
+        {
+            return false;
+        }
+
+        while (body is Expr.Let let)
+        {
+            if (string.Equals(let.Name, name, StringComparison.Ordinal)
+                || (ExprMentionsName(let.Value, name, 0) && !ParameterReadOnlyThroughFieldsOrCalls(let.Value, name, 0)))
+            {
+                return false;
+            }
+
+            body = let.Body;
+        }
+
+        List<Expr> arguments = [];
+        return body is Expr.Call
+            && CollectCallArgs(body, arguments) is Expr.Var constructor
+            && _constructorSymbols.ContainsKey(constructor.Name)
+            && arguments.TrueForAll(argument => IsVariableNamed(argument, name) || !ExprMentionsName(argument, name, 0));
     }
 
     // A result of the contract's types the copy above does not express (a generic wrapper such as
