@@ -17028,7 +17028,7 @@ public sealed partial class Lowering
             Emit(new IrInst.CleanupResource(temp, "Function"));
             Emit(new IrInst.RcDrop(temp, "Function", RuntimeManaged: true));
         }
-        else if (preserveEscapedChildren && !calleeCompiledResultVerifiedRuntimeManaged && !resultDeepCopied && !resultCopiedWithElements)
+        else if (preserveEscapedChildren && !calleeCompiledResultVerifiedRuntimeManaged && !resultDeepCopied && !resultCopiedWithElements && !IsCopyTypeResultHoldingNoPart(resultType))
         {
             // The callee's result is arena-placed (or unresolved): it may carry raw,
             // unretained references to this argument's parts, so give up only the references
@@ -17051,6 +17051,14 @@ public sealed partial class Lowering
             EmitRuntimeManagedChildDrop(temp, valueType);
         }
     }
+
+    // A result of a copy type (an integer, a boolean) holds no reference to any part of an argument,
+    // so a consumed argument is released whole. Released child-preserving, a multi-constructor
+    // argument (a tree) gave up only its root cell and left every child behind.
+    private bool IsCopyTypeResultHoldingNoPart(TypeRef? resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_SCALARRESULTWHOLEARGDROP") is null
+            && resultType is not null
+            && CanArenaReset(Prune(resultType));
 
     // Releases a reference handed to the callee for its result to keep, now that the caller has
     // copied the result outright and the copy holds none of it. An adopting callee (the adoption
