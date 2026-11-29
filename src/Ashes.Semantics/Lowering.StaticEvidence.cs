@@ -138,6 +138,11 @@ public sealed partial class Lowering
             && Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGESTRINGRESULT") is null
             && Prune(resultType) is TypeRef.TStr;
 
+    // The arena request on a chain's string result whatever releases its stages: returned on the
+    // reference-counted heap, the string is owned by a caller that takes it as an arena value.
+    private static bool ArenaStringResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEARENASTRINGRESULT") is null;
+
     // Whether the intermediate-stage release answers for a one-dictionary chain's stages: the
     // dictionary-applied stage and every real-argument stage before the last. When it does not,
     // the stages may be asked for instead, so the two never release one stage.

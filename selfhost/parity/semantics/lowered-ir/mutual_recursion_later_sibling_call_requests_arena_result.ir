@@ -794,7 +794,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=19 Slot=5   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
     CleanupResource       SourceTemp=19 TypeName=Function
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=11
-    CopyOutArena          DestTemp=20 SrcTemp=18 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=20 Tag=0 FieldCount=0 RuntimeManaged=true   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=11
     Return                Source=20
 

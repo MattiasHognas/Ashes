@@ -650,104 +650,104 @@ function lambda_6  [ClosureHelper from consCombinations]
     RcDrop                SourceTemp=57 TypeName=List OwnerSlot=31
     StoreLocal            Slot=1 Source=76   (taken_over_record_group_settled_by_caller.ash:22:43)
     IsReferenceCounted    Target=212 SourceTemp=76
-    JumpIfFalse           CondTemp=212 Target=rc_representation_copy_675
+    JumpIfFalse           CondTemp=212 Target=rc_representation_copy_676
     RcDup                 Target=213 SourceTemp=76 RuntimeManaged=true
     RcDrop                SourceTemp=64 TypeName=Pat OwnerSlot=30
     RcDrop                SourceTemp=60 TypeName=Pat OwnerSlot=29
     StoreLocal            Slot=58 Source=213
-    Jump                  Target=rc_representation_done_676
-  rc_representation_copy_675:
+    Jump                  Target=rc_representation_done_677
+  rc_representation_copy_676:
     IsReferenceCounted    Target=215 SourceTemp=76
-    JumpIfFalse           CondTemp=215 Target=rc_representation_copy_677
+    JumpIfFalse           CondTemp=215 Target=rc_representation_copy_678
     RcDup                 Target=216 SourceTemp=76 RuntimeManaged=true
     RcDrop                SourceTemp=64 TypeName=Pat OwnerSlot=30
     RcDrop                SourceTemp=60 TypeName=Pat OwnerSlot=29
     StoreLocal            Slot=59 Source=216
-    Jump                  Target=rc_representation_done_678
-  rc_representation_copy_677:
+    Jump                  Target=rc_representation_done_679
+  rc_representation_copy_678:
     LoadConstInt          Target=217 Value=0
     StoreLocal            Slot=60 Source=76
     StoreLocal            Slot=61 Source=217
     StoreLocal            Slot=62 Source=217
-  rc_normalize_list_679:
+  rc_normalize_list_680:
     LoadLocal             Target=218 Slot=60
     CmpIntNe              Target=219 Left=218 Right=217
     JumpIfFalse           CondTemp=219 Target=lambda_6_rc_edge_29_53
     IsReferenceCounted    Target=220 SourceTemp=218
-    JumpIfFalse           CondTemp=220 Target=rc_normalize_list_cell_681
+    JumpIfFalse           CondTemp=220 Target=rc_normalize_list_cell_682
     RcDup                 Target=221 SourceTemp=218 RuntimeManaged=true
     RcDrop                SourceTemp=64 TypeName=Pat OwnerSlot=30
     RcDrop                SourceTemp=60 TypeName=Pat OwnerSlot=29
     LoadLocal             Target=222 Slot=61
     CmpIntNe              Target=223 Left=222 Right=217
-    JumpIfFalse           CondTemp=223 Target=rc_normalize_list_first_682
+    JumpIfFalse           CondTemp=223 Target=rc_normalize_list_first_683
     LoadLocal             Target=224 Slot=62
     StoreMemOffset        BasePtr=224 OffsetBytes=8 Source=221
-    Jump                  Target=rc_normalize_list_linked_683
-  rc_normalize_list_first_682:
+    Jump                  Target=rc_normalize_list_linked_684
+  rc_normalize_list_first_683:
     StoreLocal            Slot=61 Source=221
-  rc_normalize_list_linked_683:
+  rc_normalize_list_linked_684:
     StoreLocal            Slot=62 Source=221
-    Jump                  Target=rc_normalize_list_end_680
-  rc_normalize_list_cell_681:
+    Jump                  Target=rc_normalize_list_end_681
+  rc_normalize_list_cell_682:
     LoadMemOffset         Target=225 BasePtr=218 OffsetBytes=0
     LoadMemOffset         Target=226 BasePtr=218 OffsetBytes=8
     IsReferenceCounted    Target=227 SourceTemp=225
-    JumpIfFalse           CondTemp=227 Target=rc_representation_copy_684
+    JumpIfFalse           CondTemp=227 Target=rc_representation_copy_685
     RcDup                 Target=228 SourceTemp=225 RuntimeManaged=true
     StoreLocal            Slot=63 Source=228
-    Jump                  Target=rc_representation_done_685
-  rc_representation_copy_684:
+    Jump                  Target=rc_representation_done_686
+  rc_representation_copy_685:
     LoadConstInt          Target=230 Value=0
     CallKnown             Target=231 FuncLabel=__rcnorm_7 EnvTemp=230 ArgTemp=225
     StoreLocal            Slot=63 Source=231
-  rc_representation_done_685:
+  rc_representation_done_686:
     LoadLocal             Target=232 Slot=63
     Alloc                 Target=233 SizeBytes=16 RuntimeManaged=true
     StoreMemOffset        BasePtr=233 OffsetBytes=0 Source=232
     StoreMemOffset        BasePtr=233 OffsetBytes=8 Source=217
     LoadLocal             Target=234 Slot=61
     CmpIntNe              Target=235 Left=234 Right=217
-    JumpIfFalse           CondTemp=235 Target=rc_normalize_list_first_686
+    JumpIfFalse           CondTemp=235 Target=rc_normalize_list_first_687
     LoadLocal             Target=236 Slot=62
     StoreMemOffset        BasePtr=236 OffsetBytes=8 Source=233
-    Jump                  Target=rc_normalize_list_linked_687
-  rc_normalize_list_first_686:
+    Jump                  Target=rc_normalize_list_linked_688
+  rc_normalize_list_first_687:
     StoreLocal            Slot=61 Source=233
-  rc_normalize_list_linked_687:
+  rc_normalize_list_linked_688:
     StoreLocal            Slot=62 Source=233
     StoreLocal            Slot=60 Source=226
-    Jump                  Target=rc_normalize_list_679
-  rc_normalize_list_end_680:
+    Jump                  Target=rc_normalize_list_680
+  rc_normalize_list_end_681:
     LoadLocal             Target=237 Slot=61
     StoreLocal            Slot=59 Source=237
-  rc_representation_done_678:
+  rc_representation_done_679:
     LoadLocal             Target=238 Slot=59
     StoreLocal            Slot=58 Source=238
-  rc_representation_done_676:
+  rc_representation_done_677:
     LoadLocal             Target=239 Slot=58
     LoadLocal             Target=240 Slot=32
-    JumpIfFalse           CondTemp=240 Target=rc_tco_drop_inactive_688
+    JumpIfFalse           CondTemp=240 Target=rc_tco_drop_inactive_689
     StoreLocal            Slot=64 Source=78
-  rcdrop_list_689:
+  rcdrop_list_690:
     LoadLocal             Target=241 Slot=64
     LoadConstInt          Target=242 Value=0
     CmpIntNe              Target=243 Left=241 Right=242
-    JumpIfFalse           CondTemp=243 Target=rcdrop_list_end_691
+    JumpIfFalse           CondTemp=243 Target=rcdrop_list_end_692
     RcIsUnique            Target=244 SourceTemp=241
-    JumpIfFalse           CondTemp=244 Target=rcdrop_list_shared_690
+    JumpIfFalse           CondTemp=244 Target=rcdrop_list_shared_691
     LoadMemOffset         Target=245 BasePtr=241 OffsetBytes=0
     LoadConstInt          Target=246 Value=0
     CallKnown             Target=247 FuncLabel=__rcdrop_general_8 EnvTemp=246 ArgTemp=245
     LoadMemOffset         Target=248 BasePtr=241 OffsetBytes=8
     RcDrop                SourceTemp=241 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=64 Source=248
-    Jump                  Target=rcdrop_list_689
-  rcdrop_list_shared_690:
+    Jump                  Target=rcdrop_list_690
+  rcdrop_list_shared_691:
     RcDrop                SourceTemp=241 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_691
-  rcdrop_list_end_691:
-  rc_tco_drop_inactive_688:
+    Jump                  Target=rcdrop_list_end_692
+  rcdrop_list_end_692:
+  rc_tco_drop_inactive_689:
     StoreLocal            Slot=1 Source=239
     LoadConstInt          Target=249 Value=1
     StoreLocal            Slot=32 Source=249
@@ -780,27 +780,27 @@ function lambda_6  [ClosureHelper from consCombinations]
     StoreLocal            Slot=1 Source=89   (taken_over_record_group_settled_by_caller.ash:23:24)
     RcDup                 Target=250 SourceTemp=89 RuntimeManaged=true MayBeEmpty=true
     LoadLocal             Target=251 Slot=32
-    JumpIfFalse           CondTemp=251 Target=rc_tco_drop_inactive_692
+    JumpIfFalse           CondTemp=251 Target=rc_tco_drop_inactive_693
     StoreLocal            Slot=66 Source=91
-  rcdrop_list_693:
+  rcdrop_list_694:
     LoadLocal             Target=252 Slot=66
     LoadConstInt          Target=253 Value=0
     CmpIntNe              Target=254 Left=252 Right=253
-    JumpIfFalse           CondTemp=254 Target=rcdrop_list_end_695
+    JumpIfFalse           CondTemp=254 Target=rcdrop_list_end_696
     RcIsUnique            Target=255 SourceTemp=252
-    JumpIfFalse           CondTemp=255 Target=rcdrop_list_shared_694
+    JumpIfFalse           CondTemp=255 Target=rcdrop_list_shared_695
     LoadMemOffset         Target=256 BasePtr=252 OffsetBytes=0
     LoadConstInt          Target=257 Value=0
     CallKnown             Target=258 FuncLabel=__rcdrop_general_8 EnvTemp=257 ArgTemp=256
     LoadMemOffset         Target=259 BasePtr=252 OffsetBytes=8
     RcDrop                SourceTemp=252 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=66 Source=259
-    Jump                  Target=rcdrop_list_693
-  rcdrop_list_shared_694:
+    Jump                  Target=rcdrop_list_694
+  rcdrop_list_shared_695:
     RcDrop                SourceTemp=252 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_695
-  rcdrop_list_end_695:
-  rc_tco_drop_inactive_692:
+    Jump                  Target=rcdrop_list_end_696
+  rcdrop_list_end_696:
+  rc_tco_drop_inactive_693:
     StoreLocal            Slot=1 Source=250
     LoadConstInt          Target=260 Value=1
     StoreLocal            Slot=32 Source=260
@@ -1029,7 +1029,7 @@ function lambda_6  [ClosureHelper from consCombinations]
   lambda_6_rc_edge_29_53:
     RcDrop                SourceTemp=64 TypeName=Pat OwnerSlot=30
     RcDrop                SourceTemp=60 TypeName=Pat OwnerSlot=29
-    Jump                  Target=rc_normalize_list_end_680
+    Jump                  Target=rc_normalize_list_end_681
 
 function lambda_5  [SourceFunction from consCombinations]
   locals=2 temps=7
@@ -1221,175 +1221,175 @@ function lambda_11  [ClosureHelper from prefixAll]
     RcDrop                SourceTemp=10 TypeName=List OwnerSlot=18
     StoreLocal            Slot=1 Source=23   (taken_over_record_group_settled_by_caller.ash:28:24)
     IsReferenceCounted    Target=181 SourceTemp=23
-    JumpIfFalse           CondTemp=181 Target=rc_representation_copy_696
+    JumpIfFalse           CondTemp=181 Target=rc_representation_copy_697
     RcDup                 Target=182 SourceTemp=23 RuntimeManaged=true
     StoreLocal            Slot=49 Source=182
-    Jump                  Target=rc_representation_done_697
-  rc_representation_copy_696:
+    Jump                  Target=rc_representation_done_698
+  rc_representation_copy_697:
     IsReferenceCounted    Target=184 SourceTemp=23
-    JumpIfFalse           CondTemp=184 Target=rc_representation_copy_698
+    JumpIfFalse           CondTemp=184 Target=rc_representation_copy_699
     RcDup                 Target=185 SourceTemp=23 RuntimeManaged=true
     StoreLocal            Slot=50 Source=185
-    Jump                  Target=rc_representation_done_699
-  rc_representation_copy_698:
+    Jump                  Target=rc_representation_done_700
+  rc_representation_copy_699:
     LoadConstInt          Target=186 Value=0
     StoreLocal            Slot=51 Source=23
     StoreLocal            Slot=52 Source=186
     StoreLocal            Slot=53 Source=186
-  rc_normalize_list_700:
+  rc_normalize_list_701:
     LoadLocal             Target=187 Slot=51
     CmpIntNe              Target=188 Left=187 Right=186
-    JumpIfFalse           CondTemp=188 Target=rc_normalize_list_end_701
+    JumpIfFalse           CondTemp=188 Target=rc_normalize_list_end_702
     IsReferenceCounted    Target=189 SourceTemp=187
-    JumpIfFalse           CondTemp=189 Target=rc_normalize_list_cell_702
+    JumpIfFalse           CondTemp=189 Target=rc_normalize_list_cell_703
     RcDup                 Target=190 SourceTemp=187 RuntimeManaged=true
     LoadLocal             Target=191 Slot=52
     CmpIntNe              Target=192 Left=191 Right=186
-    JumpIfFalse           CondTemp=192 Target=rc_normalize_list_first_703
+    JumpIfFalse           CondTemp=192 Target=rc_normalize_list_first_704
     LoadLocal             Target=193 Slot=53
     StoreMemOffset        BasePtr=193 OffsetBytes=8 Source=190
-    Jump                  Target=rc_normalize_list_linked_704
-  rc_normalize_list_first_703:
+    Jump                  Target=rc_normalize_list_linked_705
+  rc_normalize_list_first_704:
     StoreLocal            Slot=52 Source=190
-  rc_normalize_list_linked_704:
+  rc_normalize_list_linked_705:
     StoreLocal            Slot=53 Source=190
-    Jump                  Target=rc_normalize_list_end_701
-  rc_normalize_list_cell_702:
+    Jump                  Target=rc_normalize_list_end_702
+  rc_normalize_list_cell_703:
     LoadMemOffset         Target=194 BasePtr=187 OffsetBytes=0
     LoadMemOffset         Target=195 BasePtr=187 OffsetBytes=8
     IsReferenceCounted    Target=196 SourceTemp=194
-    JumpIfFalse           CondTemp=196 Target=rc_representation_copy_705
+    JumpIfFalse           CondTemp=196 Target=rc_representation_copy_706
     RcDup                 Target=197 SourceTemp=194 RuntimeManaged=true
     StoreLocal            Slot=54 Source=197
-    Jump                  Target=rc_representation_done_706
-  rc_representation_copy_705:
+    Jump                  Target=rc_representation_done_707
+  rc_representation_copy_706:
     IsReferenceCounted    Target=199 SourceTemp=194
-    JumpIfFalse           CondTemp=199 Target=rc_representation_copy_707
+    JumpIfFalse           CondTemp=199 Target=rc_representation_copy_708
     RcDup                 Target=200 SourceTemp=194 RuntimeManaged=true
     StoreLocal            Slot=55 Source=200
-    Jump                  Target=rc_representation_done_708
-  rc_representation_copy_707:
+    Jump                  Target=rc_representation_done_709
+  rc_representation_copy_708:
     LoadConstInt          Target=201 Value=0
     StoreLocal            Slot=56 Source=194
     StoreLocal            Slot=57 Source=201
     StoreLocal            Slot=58 Source=201
-  rc_normalize_list_709:
+  rc_normalize_list_710:
     LoadLocal             Target=202 Slot=56
     CmpIntNe              Target=203 Left=202 Right=201
-    JumpIfFalse           CondTemp=203 Target=rc_normalize_list_end_710
+    JumpIfFalse           CondTemp=203 Target=rc_normalize_list_end_711
     IsReferenceCounted    Target=204 SourceTemp=202
-    JumpIfFalse           CondTemp=204 Target=rc_normalize_list_cell_711
+    JumpIfFalse           CondTemp=204 Target=rc_normalize_list_cell_712
     RcDup                 Target=205 SourceTemp=202 RuntimeManaged=true
     LoadLocal             Target=206 Slot=57
     CmpIntNe              Target=207 Left=206 Right=201
-    JumpIfFalse           CondTemp=207 Target=rc_normalize_list_first_712
+    JumpIfFalse           CondTemp=207 Target=rc_normalize_list_first_713
     LoadLocal             Target=208 Slot=58
     StoreMemOffset        BasePtr=208 OffsetBytes=8 Source=205
-    Jump                  Target=rc_normalize_list_linked_713
-  rc_normalize_list_first_712:
+    Jump                  Target=rc_normalize_list_linked_714
+  rc_normalize_list_first_713:
     StoreLocal            Slot=57 Source=205
-  rc_normalize_list_linked_713:
+  rc_normalize_list_linked_714:
     StoreLocal            Slot=58 Source=205
-    Jump                  Target=rc_normalize_list_end_710
-  rc_normalize_list_cell_711:
+    Jump                  Target=rc_normalize_list_end_711
+  rc_normalize_list_cell_712:
     LoadMemOffset         Target=209 BasePtr=202 OffsetBytes=0
     LoadMemOffset         Target=210 BasePtr=202 OffsetBytes=8
     IsReferenceCounted    Target=211 SourceTemp=209
-    JumpIfFalse           CondTemp=211 Target=rc_representation_copy_714
+    JumpIfFalse           CondTemp=211 Target=rc_representation_copy_715
     RcDup                 Target=212 SourceTemp=209 RuntimeManaged=true
     StoreLocal            Slot=59 Source=212
-    Jump                  Target=rc_representation_done_715
-  rc_representation_copy_714:
+    Jump                  Target=rc_representation_done_716
+  rc_representation_copy_715:
     LoadConstInt          Target=214 Value=0
     CallKnown             Target=215 FuncLabel=__rcnorm_7 EnvTemp=214 ArgTemp=209
     StoreLocal            Slot=59 Source=215
-  rc_representation_done_715:
+  rc_representation_done_716:
     LoadLocal             Target=216 Slot=59
     Alloc                 Target=217 SizeBytes=16 RuntimeManaged=true
     StoreMemOffset        BasePtr=217 OffsetBytes=0 Source=216
     StoreMemOffset        BasePtr=217 OffsetBytes=8 Source=201
     LoadLocal             Target=218 Slot=57
     CmpIntNe              Target=219 Left=218 Right=201
-    JumpIfFalse           CondTemp=219 Target=rc_normalize_list_first_716
+    JumpIfFalse           CondTemp=219 Target=rc_normalize_list_first_717
     LoadLocal             Target=220 Slot=58
     StoreMemOffset        BasePtr=220 OffsetBytes=8 Source=217
-    Jump                  Target=rc_normalize_list_linked_717
-  rc_normalize_list_first_716:
+    Jump                  Target=rc_normalize_list_linked_718
+  rc_normalize_list_first_717:
     StoreLocal            Slot=57 Source=217
-  rc_normalize_list_linked_717:
+  rc_normalize_list_linked_718:
     StoreLocal            Slot=58 Source=217
     StoreLocal            Slot=56 Source=210
-    Jump                  Target=rc_normalize_list_709
-  rc_normalize_list_end_710:
+    Jump                  Target=rc_normalize_list_710
+  rc_normalize_list_end_711:
     LoadLocal             Target=221 Slot=57
     StoreLocal            Slot=55 Source=221
-  rc_representation_done_708:
+  rc_representation_done_709:
     LoadLocal             Target=222 Slot=55
     StoreLocal            Slot=54 Source=222
-  rc_representation_done_706:
+  rc_representation_done_707:
     LoadLocal             Target=223 Slot=54
     Alloc                 Target=224 SizeBytes=16 RuntimeManaged=true
     StoreMemOffset        BasePtr=224 OffsetBytes=0 Source=223
     StoreMemOffset        BasePtr=224 OffsetBytes=8 Source=186
     LoadLocal             Target=225 Slot=52
     CmpIntNe              Target=226 Left=225 Right=186
-    JumpIfFalse           CondTemp=226 Target=rc_normalize_list_first_718
+    JumpIfFalse           CondTemp=226 Target=rc_normalize_list_first_719
     LoadLocal             Target=227 Slot=53
     StoreMemOffset        BasePtr=227 OffsetBytes=8 Source=224
-    Jump                  Target=rc_normalize_list_linked_719
-  rc_normalize_list_first_718:
+    Jump                  Target=rc_normalize_list_linked_720
+  rc_normalize_list_first_719:
     StoreLocal            Slot=52 Source=224
-  rc_normalize_list_linked_719:
+  rc_normalize_list_linked_720:
     StoreLocal            Slot=53 Source=224
     StoreLocal            Slot=51 Source=195
-    Jump                  Target=rc_normalize_list_700
-  rc_normalize_list_end_701:
+    Jump                  Target=rc_normalize_list_701
+  rc_normalize_list_end_702:
     LoadLocal             Target=228 Slot=52
     StoreLocal            Slot=50 Source=228
-  rc_representation_done_699:
+  rc_representation_done_700:
     LoadLocal             Target=229 Slot=50
     StoreLocal            Slot=49 Source=229
-  rc_representation_done_697:
+  rc_representation_done_698:
     LoadLocal             Target=230 Slot=49
     LoadLocal             Target=231 Slot=19
-    JumpIfFalse           CondTemp=231 Target=rc_tco_drop_inactive_720
+    JumpIfFalse           CondTemp=231 Target=rc_tco_drop_inactive_721
     StoreLocal            Slot=60 Source=26
-  rcdrop_list_721:
+  rcdrop_list_722:
     LoadLocal             Target=232 Slot=60
     LoadConstInt          Target=233 Value=0
     CmpIntNe              Target=234 Left=232 Right=233
-    JumpIfFalse           CondTemp=234 Target=rcdrop_list_end_723
+    JumpIfFalse           CondTemp=234 Target=rcdrop_list_end_724
     RcIsUnique            Target=235 SourceTemp=232
-    JumpIfFalse           CondTemp=235 Target=rcdrop_list_shared_722
+    JumpIfFalse           CondTemp=235 Target=rcdrop_list_shared_723
     LoadMemOffset         Target=236 BasePtr=232 OffsetBytes=0
     StoreLocal            Slot=61 Source=236
-  rcdrop_list_724:
+  rcdrop_list_725:
     LoadLocal             Target=237 Slot=61
     LoadConstInt          Target=238 Value=0
     CmpIntNe              Target=239 Left=237 Right=238
-    JumpIfFalse           CondTemp=239 Target=rcdrop_list_end_726
+    JumpIfFalse           CondTemp=239 Target=rcdrop_list_end_727
     RcIsUnique            Target=240 SourceTemp=237
-    JumpIfFalse           CondTemp=240 Target=rcdrop_list_shared_725
+    JumpIfFalse           CondTemp=240 Target=rcdrop_list_shared_726
     LoadMemOffset         Target=241 BasePtr=237 OffsetBytes=0
     LoadConstInt          Target=242 Value=0
     CallKnown             Target=243 FuncLabel=__rcdrop_general_8 EnvTemp=242 ArgTemp=241
     LoadMemOffset         Target=244 BasePtr=237 OffsetBytes=8
     RcDrop                SourceTemp=237 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=61 Source=244
-    Jump                  Target=rcdrop_list_724
-  rcdrop_list_shared_725:
+    Jump                  Target=rcdrop_list_725
+  rcdrop_list_shared_726:
     RcDrop                SourceTemp=237 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_726
-  rcdrop_list_end_726:
+    Jump                  Target=rcdrop_list_end_727
+  rcdrop_list_end_727:
     LoadMemOffset         Target=245 BasePtr=232 OffsetBytes=8
     RcDrop                SourceTemp=232 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=60 Source=245
-    Jump                  Target=rcdrop_list_721
-  rcdrop_list_shared_722:
+    Jump                  Target=rcdrop_list_722
+  rcdrop_list_shared_723:
     RcDrop                SourceTemp=232 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_723
-  rcdrop_list_end_723:
-  rc_tco_drop_inactive_720:
+    Jump                  Target=rcdrop_list_end_724
+  rcdrop_list_end_724:
+  rc_tco_drop_inactive_721:
     StoreLocal            Slot=1 Source=230
     LoadConstInt          Target=246 Value=1
     StoreLocal            Slot=19 Source=246
@@ -4818,6 +4818,7 @@ function lambda_33  [ClosureHelper from expandCases]
   whole_result_other_value_610:
     Jump                  Target=whole_result_not_requested_607   (taken_over_record_group_settled_by_caller.ash:57:1)
   whole_result_arena_609:
+  whole_result_closure_copy_611:
   whole_result_not_requested_607:
   whole_result_handed_over_608:
     LoadLocal             Target=69 Slot=32   (taken_over_record_group_settled_by_caller.ash:57:1)
@@ -4857,26 +4858,26 @@ function lambda_32$env_normalize  [ClosureEnvironmentNormalizer from expandCases
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:57:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=16   (taken_over_record_group_settled_by_caller.ash:57:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_611   (taken_over_record_group_settled_by_caller.ash:57:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_612   (taken_over_record_group_settled_by_caller.ash:57:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (taken_over_record_group_settled_by_caller.ash:57:1)
-    Jump                  Target=rc_representation_done_612   (taken_over_record_group_settled_by_caller.ash:57:1)
-  rc_representation_copy_611:
+    Jump                  Target=rc_representation_done_613   (taken_over_record_group_settled_by_caller.ash:57:1)
+  rc_representation_copy_612:
     CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (taken_over_record_group_settled_by_caller.ash:57:1)
     StoreLocal            Slot=2 Source=5   (taken_over_record_group_settled_by_caller.ash:57:1)
-  rc_representation_done_612:
+  rc_representation_done_613:
     LoadLocal             Target=6 Slot=2   (taken_over_record_group_settled_by_caller.ash:57:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=6   (taken_over_record_group_settled_by_caller.ash:57:1)
     LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=24   (taken_over_record_group_settled_by_caller.ash:57:1)
     IsReferenceCounted    Target=8 SourceTemp=7
-    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_613   (taken_over_record_group_settled_by_caller.ash:57:1)
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_614   (taken_over_record_group_settled_by_caller.ash:57:1)
     RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
     StoreLocal            Slot=3 Source=9   (taken_over_record_group_settled_by_caller.ash:57:1)
-    Jump                  Target=rc_representation_done_614   (taken_over_record_group_settled_by_caller.ash:57:1)
-  rc_representation_copy_613:
+    Jump                  Target=rc_representation_done_615   (taken_over_record_group_settled_by_caller.ash:57:1)
+  rc_representation_copy_614:
     CopyOutClosure        DestTemp=10 SrcTemp=7 RuntimeManaged=true Purpose=RcNormalization   (taken_over_record_group_settled_by_caller.ash:57:1)
     StoreLocal            Slot=3 Source=10   (taken_over_record_group_settled_by_caller.ash:57:1)
-  rc_representation_done_614:
+  rc_representation_done_615:
     LoadLocal             Target=11 Slot=3   (taken_over_record_group_settled_by_caller.ash:57:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=24 Source=11   (taken_over_record_group_settled_by_caller.ash:57:1)
     LoadMemOffset         Target=12 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:57:1)
@@ -4912,19 +4913,19 @@ function lambda_37  [ClosureHelper from expandedArms]
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (taken_over_record_group_settled_by_caller.ash:65:5)
     CmpIntEq              Target=2 Left=0 Right=1   (taken_over_record_group_settled_by_caller.ash:65:5)
-    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_618   (taken_over_record_group_settled_by_caller.ash:65:5)
+    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_619   (taken_over_record_group_settled_by_caller.ash:65:5)
     LoadLocal             Target=3 Slot=1   (taken_over_record_group_settled_by_caller.ash:66:17)
     StoreLocal            Slot=2 Source=3   (taken_over_record_group_settled_by_caller.ash:65:5)
-    Jump                  Target=match_end_615   (taken_over_record_group_settled_by_caller.ash:65:5)
-  match_arm_cleanup_618:
+    Jump                  Target=match_end_616   (taken_over_record_group_settled_by_caller.ash:65:5)
+  match_arm_cleanup_619:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=6
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=6
-    Jump                  Target=match_next_617   (taken_over_record_group_settled_by_caller.ash:65:5)
-  match_next_617:
+    Jump                  Target=match_next_618   (taken_over_record_group_settled_by_caller.ash:65:5)
+  match_next_618:
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadConstInt          Target=4 Value=0   (taken_over_record_group_settled_by_caller.ash:65:5)
     CmpIntNe              Target=5 Left=0 Right=4   (taken_over_record_group_settled_by_caller.ash:65:5)
-    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_619   (taken_over_record_group_settled_by_caller.ash:65:5)
+    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_620   (taken_over_record_group_settled_by_caller.ash:65:5)
     LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:65:5)
     LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (taken_over_record_group_settled_by_caller.ash:65:5)
     StoreLocal            Slot=9 Source=6   (taken_over_record_group_settled_by_caller.ash:65:5)
@@ -4953,15 +4954,15 @@ function lambda_37  [ClosureHelper from expandedArms]
     CallClosure           Target=22 ClosureTemp=15 ArgTemp=21 RuntimeManagedArgumentFlagTemp=23   (taken_over_record_group_settled_by_caller.ash:67:30)
     StoreLocal            Slot=2 Source=22   (taken_over_record_group_settled_by_caller.ash:65:5)
     RcDrop                SourceTemp=7 TypeName=List OwnerSlot=10
-    Jump                  Target=match_end_615   (taken_over_record_group_settled_by_caller.ash:65:5)
-  match_arm_cleanup_619:
+    Jump                  Target=match_end_616   (taken_over_record_group_settled_by_caller.ash:65:5)
+  match_arm_cleanup_620:
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=16
-    Jump                  Target=match_none_616   (taken_over_record_group_settled_by_caller.ash:65:5)
-  match_none_616:
+    Jump                  Target=match_none_617   (taken_over_record_group_settled_by_caller.ash:65:5)
+  match_none_617:
     LoadConstInt          Target=26 Value=0   (taken_over_record_group_settled_by_caller.ash:65:5)
     StoreLocal            Slot=2 Source=26   (taken_over_record_group_settled_by_caller.ash:65:5)
-  match_end_615:
+  match_end_616:
     LoadLocal             Target=27 Slot=2   (taken_over_record_group_settled_by_caller.ash:65:5)
     Return                Source=27   (taken_over_record_group_settled_by_caller.ash:64:1)
 
@@ -5005,14 +5006,14 @@ function lambda_35$env_normalize  [ClosureEnvironmentNormalizer from expandedArm
     LoadLocal             Target=1 Slot=1   (taken_over_record_group_settled_by_caller.ash:64:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (taken_over_record_group_settled_by_caller.ash:64:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_620   (taken_over_record_group_settled_by_caller.ash:64:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_621   (taken_over_record_group_settled_by_caller.ash:64:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (taken_over_record_group_settled_by_caller.ash:64:1)
-    Jump                  Target=rc_representation_done_621   (taken_over_record_group_settled_by_caller.ash:64:1)
-  rc_representation_copy_620:
+    Jump                  Target=rc_representation_done_622   (taken_over_record_group_settled_by_caller.ash:64:1)
+  rc_representation_copy_621:
     CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (taken_over_record_group_settled_by_caller.ash:64:1)
     StoreLocal            Slot=2 Source=5   (taken_over_record_group_settled_by_caller.ash:64:1)
-  rc_representation_done_621:
+  rc_representation_done_622:
     LoadLocal             Target=6 Slot=2   (taken_over_record_group_settled_by_caller.ash:64:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=6   (taken_over_record_group_settled_by_caller.ash:64:1)
     LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:64:1)
@@ -5037,21 +5038,21 @@ function lambda_39  [SourceFunction from count]
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (taken_over_record_group_settled_by_caller.ash:70:5)
     CmpIntEq              Target=2 Left=0 Right=1   (taken_over_record_group_settled_by_caller.ash:70:5)
-    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_625   (taken_over_record_group_settled_by_caller.ash:70:5)
+    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_626   (taken_over_record_group_settled_by_caller.ash:70:5)
     LoadConstInt          Target=3 Value=0   (taken_over_record_group_settled_by_caller.ash:71:17)
     StoreLocal            Slot=2 Source=3   (taken_over_record_group_settled_by_caller.ash:70:5)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
-    Jump                  Target=match_end_622   (taken_over_record_group_settled_by_caller.ash:70:5)
-  match_arm_cleanup_625:
+    Jump                  Target=match_end_623   (taken_over_record_group_settled_by_caller.ash:70:5)
+  match_arm_cleanup_626:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=6
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=6
-    Jump                  Target=match_next_624   (taken_over_record_group_settled_by_caller.ash:70:5)
-  match_next_624:
+    Jump                  Target=match_next_625   (taken_over_record_group_settled_by_caller.ash:70:5)
+  match_next_625:
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadConstInt          Target=4 Value=0   (taken_over_record_group_settled_by_caller.ash:70:5)
     CmpIntNe              Target=5 Left=0 Right=4   (taken_over_record_group_settled_by_caller.ash:70:5)
-    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_626   (taken_over_record_group_settled_by_caller.ash:70:5)
+    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_627   (taken_over_record_group_settled_by_caller.ash:70:5)
     LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:70:5)
     LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (taken_over_record_group_settled_by_caller.ash:70:5)
     StoreLocal            Slot=9 Source=7   (taken_over_record_group_settled_by_caller.ash:70:5)
@@ -5070,15 +5071,15 @@ function lambda_39  [SourceFunction from count]
     StoreLocal            Slot=2 Source=15   (taken_over_record_group_settled_by_caller.ash:70:5)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=13
-    Jump                  Target=match_end_622   (taken_over_record_group_settled_by_caller.ash:70:5)
-  match_arm_cleanup_626:
+    Jump                  Target=match_end_623   (taken_over_record_group_settled_by_caller.ash:70:5)
+  match_arm_cleanup_627:
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=14
-    Jump                  Target=match_none_623   (taken_over_record_group_settled_by_caller.ash:70:5)
-  match_none_623:
+    Jump                  Target=match_none_624   (taken_over_record_group_settled_by_caller.ash:70:5)
+  match_none_624:
     LoadConstInt          Target=17 Value=0   (taken_over_record_group_settled_by_caller.ash:70:5)
     StoreLocal            Slot=2 Source=17   (taken_over_record_group_settled_by_caller.ash:70:5)
-  match_end_622:
+  match_end_623:
     LoadLocal             Target=18 Slot=2   (taken_over_record_group_settled_by_caller.ash:70:5)
     Return                Source=18   (taken_over_record_group_settled_by_caller.ash:69:1)
 
@@ -5086,25 +5087,25 @@ function __rcnorm_41  [RuntimeManagedAdtNormalizer]
   locals=4 temps=8
     LoadLocal             Target=0 Slot=1   (taken_over_record_group_settled_by_caller.ash:74:28)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_648   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_649   (taken_over_record_group_settled_by_caller.ash:74:28)
     RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
     StoreLocal            Slot=2 Source=2   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rc_representation_done_649   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_representation_copy_648:
+    Jump                  Target=rc_representation_done_650   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rc_representation_copy_649:
     GetAdtTag             Target=3 Ptr=0   (taken_over_record_group_settled_by_caller.ash:74:28)
-    SwitchTag             TagTemp=3 Cases=[2] DefaultLabel=rcnorm_ctor_650   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rcnorm_ctor_650:
+    SwitchTag             TagTemp=3 Cases=[2] DefaultLabel=rcnorm_ctor_651   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rcnorm_ctor_651:
     CopyOutArena          DestTemp=4 SrcTemp=0 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=3 Source=4   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rcnorm_end_652   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rcnorm_ctor_651:
+    Jump                  Target=rcnorm_end_653   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rcnorm_ctor_652:
     CopyOutArena          DestTemp=5 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=3 Source=5   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rcnorm_end_652   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rcnorm_end_652:
+    Jump                  Target=rcnorm_end_653   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rcnorm_end_653:
     LoadLocal             Target=6 Slot=3   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=2 Source=6   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_representation_done_649:
+  rc_representation_done_650:
     LoadLocal             Target=7 Slot=2   (taken_over_record_group_settled_by_caller.ash:74:28)
     Return                Source=7   (taken_over_record_group_settled_by_caller.ash:74:28)
 
@@ -5112,14 +5113,14 @@ function __rcdrop_general_42  [RuntimeManagedAdtDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (taken_over_record_group_settled_by_caller.ash:74:28)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_660   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_661   (taken_over_record_group_settled_by_caller.ash:74:28)
     GetAdtTag             Target=2 Ptr=0   (taken_over_record_group_settled_by_caller.ash:74:28)
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_660   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rcdrop_general_ctor_661:
-    Jump                  Target=rcdrop_general_shared_660   (taken_over_record_group_settled_by_caller.ash:74:28)
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_661   (taken_over_record_group_settled_by_caller.ash:74:28)
   rcdrop_general_ctor_662:
-    Jump                  Target=rcdrop_general_shared_660   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rcdrop_general_shared_660:
+    Jump                  Target=rcdrop_general_shared_661   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rcdrop_general_ctor_663:
+    Jump                  Target=rcdrop_general_shared_661   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rcdrop_general_shared_661:
     RcDrop                SourceTemp=0 TypeName=Maybe RuntimeManaged=true
     LoadConstInt          Target=3 Value=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     Return                Source=3   (taken_over_record_group_settled_by_caller.ash:74:28)
@@ -5176,14 +5177,14 @@ function lambda_40  [SourceFunction from probe]
     StoreMemOffset        BasePtr=25 OffsetBytes=0 Source=24   (taken_over_record_group_settled_by_caller.ash:74:126)
     StoreMemOffset        BasePtr=25 OffsetBytes=8 Source=23   (taken_over_record_group_settled_by_caller.ash:74:126)
     IsReferenceCounted    Target=26 SourceTemp=25
-    JumpIfFalse           CondTemp=26 Target=rc_representation_copy_627   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=26 Target=rc_representation_copy_628   (taken_over_record_group_settled_by_caller.ash:74:28)
     RcDup                 Target=27 SourceTemp=25 RuntimeManaged=true
     StoreLocal            Slot=6 Source=27   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rc_representation_done_628   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_representation_copy_627:
+    Jump                  Target=rc_representation_done_629   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rc_representation_copy_628:
     CopyOutList           DestTemp=28 SrcTemp=25 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=6 Source=28   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_representation_done_628:
+  rc_representation_done_629:
     LoadLocal             Target=29 Slot=6   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadConstInt          Target=30 Value=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadMemOffset         Target=31 BasePtr=22 OffsetBytes=16   (taken_over_record_group_settled_by_caller.ash:74:28)
@@ -5192,10 +5193,10 @@ function lambda_40  [SourceFunction from probe]
     LoadConstInt          Target=34 Value=1   (taken_over_record_group_settled_by_caller.ash:74:28)
     AndInt                Target=35 Left=33 Right=34   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=7 Source=29   (taken_over_record_group_settled_by_caller.ash:74:28)
-    JumpIfFalse           CondTemp=35 Target=rc_call_argument_not_retained_629   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=35 Target=rc_call_argument_not_retained_630   (taken_over_record_group_settled_by_caller.ash:74:28)
     RcDup                 Target=36 SourceTemp=29 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=7 Source=36   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_call_argument_not_retained_629:
+  rc_call_argument_not_retained_630:
     LoadLocal             Target=37 Slot=7   (taken_over_record_group_settled_by_caller.ash:74:28)
     CallClosure           Target=38 ClosureTemp=22 ArgTemp=37 RuntimeManagedArgumentFlagTemp=35   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadConstInt          Target=39 Value=0   (taken_over_record_group_settled_by_caller.ash:74:135)
@@ -5212,243 +5213,243 @@ function lambda_40  [SourceFunction from probe]
     AndInt                Target=49 Left=47 Right=48   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=9 Source=40   (taken_over_record_group_settled_by_caller.ash:74:28)
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=8
-    JumpIfFalse           CondTemp=49 Target=general_rc_result_normalize_631   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=general_rc_result_owned_630   (taken_over_record_group_settled_by_caller.ash:74:28)
-  general_rc_result_normalize_631:
+    JumpIfFalse           CondTemp=49 Target=general_rc_result_normalize_632   (taken_over_record_group_settled_by_caller.ash:74:28)
+    Jump                  Target=general_rc_result_owned_631   (taken_over_record_group_settled_by_caller.ash:74:28)
+  general_rc_result_normalize_632:
     LoadMemOffset         Target=50 BasePtr=41 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadConstInt          Target=51 Value=4611686018427387904   (taken_over_record_group_settled_by_caller.ash:74:28)
     AndInt                Target=52 Left=50 Right=51   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadConstInt          Target=53 Value=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     CmpIntNe              Target=54 Left=52 Right=53   (taken_over_record_group_settled_by_caller.ash:74:28)
-    JumpIfFalse           CondTemp=54 Target=whole_result_not_handed_over_632   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=general_rc_result_owned_630   (taken_over_record_group_settled_by_caller.ash:74:28)
-  whole_result_not_handed_over_632:
+    JumpIfFalse           CondTemp=54 Target=whole_result_not_handed_over_633   (taken_over_record_group_settled_by_caller.ash:74:28)
+    Jump                  Target=general_rc_result_owned_631   (taken_over_record_group_settled_by_caller.ash:74:28)
+  whole_result_not_handed_over_633:
     IsReferenceCounted    Target=55 SourceTemp=40
-    JumpIfFalse           CondTemp=55 Target=rc_representation_copy_633   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=55 Target=rc_representation_copy_634   (taken_over_record_group_settled_by_caller.ash:74:28)
     RcDup                 Target=56 SourceTemp=40 RuntimeManaged=true
     StoreLocal            Slot=10 Source=56   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rc_representation_done_634   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_representation_copy_633:
+    Jump                  Target=rc_representation_done_635   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rc_representation_copy_634:
     IsReferenceCounted    Target=58 SourceTemp=40
-    JumpIfFalse           CondTemp=58 Target=rc_representation_copy_635   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=58 Target=rc_representation_copy_636   (taken_over_record_group_settled_by_caller.ash:74:28)
     RcDup                 Target=59 SourceTemp=40 RuntimeManaged=true
     StoreLocal            Slot=11 Source=59   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rc_representation_done_636   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_representation_copy_635:
+    Jump                  Target=rc_representation_done_637   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rc_representation_copy_636:
     LoadConstInt          Target=60 Value=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=12 Source=40   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=13 Source=60   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=14 Source=60   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_normalize_list_637:
+  rc_normalize_list_638:
     LoadLocal             Target=61 Slot=12   (taken_over_record_group_settled_by_caller.ash:74:28)
     CmpIntNe              Target=62 Left=61 Right=60   (taken_over_record_group_settled_by_caller.ash:74:28)
-    JumpIfFalse           CondTemp=62 Target=rc_normalize_list_end_638   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=62 Target=rc_normalize_list_end_639   (taken_over_record_group_settled_by_caller.ash:74:28)
     IsReferenceCounted    Target=63 SourceTemp=61
-    JumpIfFalse           CondTemp=63 Target=rc_normalize_list_cell_639   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=63 Target=rc_normalize_list_cell_640   (taken_over_record_group_settled_by_caller.ash:74:28)
     RcDup                 Target=64 SourceTemp=61 RuntimeManaged=true
     LoadLocal             Target=65 Slot=13   (taken_over_record_group_settled_by_caller.ash:74:28)
     CmpIntNe              Target=66 Left=65 Right=60   (taken_over_record_group_settled_by_caller.ash:74:28)
-    JumpIfFalse           CondTemp=66 Target=rc_normalize_list_first_640   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=66 Target=rc_normalize_list_first_641   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadLocal             Target=67 Slot=14   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreMemOffset        BasePtr=67 OffsetBytes=8 Source=64   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rc_normalize_list_linked_641   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_normalize_list_first_640:
+    Jump                  Target=rc_normalize_list_linked_642   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rc_normalize_list_first_641:
     StoreLocal            Slot=13 Source=64   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_normalize_list_linked_641:
+  rc_normalize_list_linked_642:
     StoreLocal            Slot=14 Source=64   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rc_normalize_list_end_638   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_normalize_list_cell_639:
+    Jump                  Target=rc_normalize_list_end_639   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rc_normalize_list_cell_640:
     LoadMemOffset         Target=68 BasePtr=61 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadMemOffset         Target=69 BasePtr=61 OffsetBytes=8   (taken_over_record_group_settled_by_caller.ash:74:28)
     IsReferenceCounted    Target=70 SourceTemp=68
-    JumpIfFalse           CondTemp=70 Target=rc_representation_copy_642   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=70 Target=rc_representation_copy_643   (taken_over_record_group_settled_by_caller.ash:74:28)
     RcDup                 Target=71 SourceTemp=68 RuntimeManaged=true
     StoreLocal            Slot=15 Source=71   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rc_representation_done_643   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_representation_copy_642:
+    Jump                  Target=rc_representation_done_644   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rc_representation_copy_643:
     Alloc                 Target=72 SizeBytes=24 RuntimeManaged=true   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadMemOffset         Target=73 BasePtr=68 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     IsReferenceCounted    Target=74 SourceTemp=73
-    JumpIfFalse           CondTemp=74 Target=rc_representation_copy_644   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=74 Target=rc_representation_copy_645   (taken_over_record_group_settled_by_caller.ash:74:28)
     RcDup                 Target=75 SourceTemp=73 RuntimeManaged=true
     StoreLocal            Slot=16 Source=75   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rc_representation_done_645   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_representation_copy_644:
+    Jump                  Target=rc_representation_done_646   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rc_representation_copy_645:
     LoadConstInt          Target=77 Value=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     CallKnown             Target=78 FuncLabel=__rcnorm_7 EnvTemp=77 ArgTemp=73   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=16 Source=78   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_representation_done_645:
+  rc_representation_done_646:
     LoadLocal             Target=79 Slot=16   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreMemOffset        BasePtr=72 OffsetBytes=0 Source=79   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadMemOffset         Target=80 BasePtr=68 OffsetBytes=8   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreMemOffset        BasePtr=72 OffsetBytes=8 Source=80   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadMemOffset         Target=81 BasePtr=68 OffsetBytes=16   (taken_over_record_group_settled_by_caller.ash:74:28)
     IsReferenceCounted    Target=82 SourceTemp=81
-    JumpIfFalse           CondTemp=82 Target=rc_representation_copy_646   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=82 Target=rc_representation_copy_647   (taken_over_record_group_settled_by_caller.ash:74:28)
     RcDup                 Target=83 SourceTemp=81 RuntimeManaged=true
     StoreLocal            Slot=17 Source=83   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rc_representation_done_647   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_representation_copy_646:
+    Jump                  Target=rc_representation_done_648   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rc_representation_copy_647:
     LoadConstInt          Target=85 Value=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     CallKnown             Target=86 FuncLabel=__rcnorm_41 EnvTemp=85 ArgTemp=81   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=17 Source=86   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_representation_done_647:
+  rc_representation_done_648:
     LoadLocal             Target=87 Slot=17   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreMemOffset        BasePtr=72 OffsetBytes=16 Source=87   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=15 Source=72   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_representation_done_643:
+  rc_representation_done_644:
     LoadLocal             Target=88 Slot=15   (taken_over_record_group_settled_by_caller.ash:74:28)
     Alloc                 Target=89 SizeBytes=16 RuntimeManaged=true   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreMemOffset        BasePtr=89 OffsetBytes=0 Source=88   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreMemOffset        BasePtr=89 OffsetBytes=8 Source=60   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadLocal             Target=90 Slot=13   (taken_over_record_group_settled_by_caller.ash:74:28)
     CmpIntNe              Target=91 Left=90 Right=60   (taken_over_record_group_settled_by_caller.ash:74:28)
-    JumpIfFalse           CondTemp=91 Target=rc_normalize_list_first_653   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=91 Target=rc_normalize_list_first_654   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadLocal             Target=92 Slot=14   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreMemOffset        BasePtr=92 OffsetBytes=8 Source=89   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rc_normalize_list_linked_654   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_normalize_list_first_653:
+    Jump                  Target=rc_normalize_list_linked_655   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rc_normalize_list_first_654:
     StoreLocal            Slot=13 Source=89   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_normalize_list_linked_654:
+  rc_normalize_list_linked_655:
     StoreLocal            Slot=14 Source=89   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=12 Source=69   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rc_normalize_list_637   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_normalize_list_end_638:
+    Jump                  Target=rc_normalize_list_638   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rc_normalize_list_end_639:
     LoadLocal             Target=93 Slot=13   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=11 Source=93   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_representation_done_636:
+  rc_representation_done_637:
     LoadLocal             Target=94 Slot=11   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=10 Source=94   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_representation_done_634:
+  rc_representation_done_635:
     LoadLocal             Target=95 Slot=10   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=9 Source=95   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadConstInt          Target=96 Value=1152921504606846976   (taken_over_record_group_settled_by_caller.ash:74:28)
     AndInt                Target=97 Left=50 Right=96   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadConstInt          Target=98 Value=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     CmpIntNe              Target=99 Left=97 Right=98   (taken_over_record_group_settled_by_caller.ash:74:28)
-    JumpIfFalse           CondTemp=99 Target=list_heads_kept_655   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=99 Target=list_heads_kept_656   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=18 Source=40   (taken_over_record_group_settled_by_caller.ash:74:28)
-  list_heads_release_656:
+  list_heads_release_657:
     LoadLocal             Target=100 Slot=18   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadConstInt          Target=101 Value=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     CmpIntNe              Target=102 Left=100 Right=101   (taken_over_record_group_settled_by_caller.ash:74:28)
-    JumpIfFalse           CondTemp=102 Target=list_heads_kept_655   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=102 Target=list_heads_kept_656   (taken_over_record_group_settled_by_caller.ash:74:28)
     IsReferenceCounted    Target=103 SourceTemp=100
-    JumpIfFalse           CondTemp=103 Target=list_heads_arena_cell_657   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=list_heads_kept_655   (taken_over_record_group_settled_by_caller.ash:74:28)
-  list_heads_arena_cell_657:
+    JumpIfFalse           CondTemp=103 Target=list_heads_arena_cell_658   (taken_over_record_group_settled_by_caller.ash:74:28)
+    Jump                  Target=list_heads_kept_656   (taken_over_record_group_settled_by_caller.ash:74:28)
+  list_heads_arena_cell_658:
     LoadMemOffset         Target=104 BasePtr=100 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadConstInt          Target=105 Value=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     CmpIntNe              Target=106 Left=104 Right=105   (taken_over_record_group_settled_by_caller.ash:74:28)
-    JumpIfFalse           CondTemp=106 Target=list_heads_next_658   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=106 Target=list_heads_next_659   (taken_over_record_group_settled_by_caller.ash:74:28)
     IsReferenceCounted    Target=107 SourceTemp=104
-    JumpIfFalse           CondTemp=107 Target=list_heads_next_658   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=107 Target=list_heads_next_659   (taken_over_record_group_settled_by_caller.ash:74:28)
     RcIsUnique            Target=108 SourceTemp=104
-    JumpIfFalse           CondTemp=108 Target=rc_drop_tuple_shared_659   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=108 Target=rc_drop_tuple_shared_660   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadMemOffset         Target=109 BasePtr=104 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadConstInt          Target=110 Value=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     CallKnown             Target=111 FuncLabel=__rcdrop_general_8 EnvTemp=110 ArgTemp=109   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadMemOffset         Target=112 BasePtr=104 OffsetBytes=16   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadConstInt          Target=113 Value=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     CallKnown             Target=114 FuncLabel=__rcdrop_general_42 EnvTemp=113 ArgTemp=112   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_drop_tuple_shared_659:
+  rc_drop_tuple_shared_660:
     RcDrop                SourceTemp=104 TypeName=Tuple RuntimeManaged=true
-  list_heads_next_658:
+  list_heads_next_659:
     LoadMemOffset         Target=115 BasePtr=100 OffsetBytes=8   (taken_over_record_group_settled_by_caller.ash:74:28)
     StoreLocal            Slot=18 Source=115   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=list_heads_release_656   (taken_over_record_group_settled_by_caller.ash:74:28)
-  list_heads_kept_655:
+    Jump                  Target=list_heads_release_657   (taken_over_record_group_settled_by_caller.ash:74:28)
+  list_heads_kept_656:
     StoreLocal            Slot=22 Source=40
-  taken_over_cell_728:
+  taken_over_cell_729:
     LoadLocal             Target=141 Slot=22
     LoadConstInt          Target=142 Value=0
     CmpIntNe              Target=143 Left=141 Right=142
-    JumpIfFalse           CondTemp=143 Target=taken_over_done_727
+    JumpIfFalse           CondTemp=143 Target=taken_over_done_728
     IsReferenceCounted    Target=144 SourceTemp=141
-    JumpIfFalse           CondTemp=144 Target=taken_over_arena_cell_729
-    Jump                  Target=taken_over_done_727
-  taken_over_arena_cell_729:
+    JumpIfFalse           CondTemp=144 Target=taken_over_arena_cell_730
+    Jump                  Target=taken_over_done_728
+  taken_over_arena_cell_730:
     LoadMemOffset         Target=145 BasePtr=141 OffsetBytes=0
     IsReferenceCounted    Target=146 SourceTemp=145
-    JumpIfFalse           CondTemp=146 Target=taken_over_arena_head_731
-    Jump                  Target=taken_over_next_730
-  taken_over_arena_head_731:
+    JumpIfFalse           CondTemp=146 Target=taken_over_arena_head_732
+    Jump                  Target=taken_over_next_731
+  taken_over_arena_head_732:
     LoadMemOffset         Target=147 BasePtr=145 OffsetBytes=0
     LoadConstInt          Target=148 Value=0
     CmpIntNe              Target=149 Left=147 Right=148
-    JumpIfFalse           CondTemp=149 Target=taken_over_next_730
+    JumpIfFalse           CondTemp=149 Target=taken_over_next_731
     IsReferenceCounted    Target=150 SourceTemp=147
-    JumpIfFalse           CondTemp=150 Target=taken_over_next_730
+    JumpIfFalse           CondTemp=150 Target=taken_over_next_731
     LoadConstInt          Target=151 Value=0
     CallKnown             Target=152 FuncLabel=__rcdrop_general_8 EnvTemp=151 ArgTemp=147
-  taken_over_next_730:
+  taken_over_next_731:
     LoadMemOffset         Target=153 BasePtr=141 OffsetBytes=8
     StoreLocal            Slot=22 Source=153
-    Jump                  Target=taken_over_cell_728
-  taken_over_done_727:
-  general_rc_result_owned_630:
+    Jump                  Target=taken_over_cell_729
+  taken_over_done_728:
+  general_rc_result_owned_631:
     ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=8
     LoadLocal             Target=116 Slot=9   (taken_over_record_group_settled_by_caller.ash:74:28)
-    JumpIfFalse           CondTemp=30 Target=rc_handed_over_not_adopted_663   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rc_handed_over_done_664   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rc_handed_over_not_adopted_663:
+    JumpIfFalse           CondTemp=30 Target=rc_handed_over_not_adopted_664   (taken_over_record_group_settled_by_caller.ash:74:28)
+    Jump                  Target=rc_handed_over_done_665   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rc_handed_over_not_adopted_664:
     StoreLocal            Slot=19 Source=29   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rcdrop_list_665:
+  rcdrop_list_666:
     LoadLocal             Target=117 Slot=19   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadConstInt          Target=118 Value=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     CmpIntNe              Target=119 Left=117 Right=118   (taken_over_record_group_settled_by_caller.ash:74:28)
-    JumpIfFalse           CondTemp=119 Target=rcdrop_list_end_667   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=119 Target=rcdrop_list_end_668   (taken_over_record_group_settled_by_caller.ash:74:28)
     RcIsUnique            Target=120 SourceTemp=117
-    JumpIfFalse           CondTemp=120 Target=rcdrop_list_shared_666   (taken_over_record_group_settled_by_caller.ash:74:28)
+    JumpIfFalse           CondTemp=120 Target=rcdrop_list_shared_667   (taken_over_record_group_settled_by_caller.ash:74:28)
     LoadMemOffset         Target=121 BasePtr=117 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:74:28)
     RcDrop                SourceTemp=121 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=122 BasePtr=117 OffsetBytes=8   (taken_over_record_group_settled_by_caller.ash:74:28)
     RcDrop                SourceTemp=117 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=19 Source=122   (taken_over_record_group_settled_by_caller.ash:74:28)
-    Jump                  Target=rcdrop_list_665   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rcdrop_list_shared_666:
+    Jump                  Target=rcdrop_list_666   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rcdrop_list_shared_667:
     RcDrop                SourceTemp=117 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_667   (taken_over_record_group_settled_by_caller.ash:74:28)
-  rcdrop_list_end_667:
-  rc_handed_over_done_664:
+    Jump                  Target=rcdrop_list_end_668   (taken_over_record_group_settled_by_caller.ash:74:28)
+  rcdrop_list_end_668:
+  rc_handed_over_done_665:
     CallClosure           Target=123 ClosureTemp=0 ArgTemp=116   (taken_over_record_group_settled_by_caller.ash:74:22)
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=20
     LoadLocal             Target=124 Slot=9   (taken_over_record_group_settled_by_caller.ash:74:1)
     LoadConstInt          Target=125 Value=0   (taken_over_record_group_settled_by_caller.ash:74:1)
     CmpIntNe              Target=126 Left=124 Right=125   (taken_over_record_group_settled_by_caller.ash:74:1)
-    JumpIfFalse           CondTemp=126 Target=general_rc_owned_absent_668   (taken_over_record_group_settled_by_caller.ash:74:1)
+    JumpIfFalse           CondTemp=126 Target=general_rc_owned_absent_669   (taken_over_record_group_settled_by_caller.ash:74:1)
     IsReferenceCounted    Target=127 SourceTemp=124
-    JumpIfFalse           CondTemp=127 Target=general_rc_owned_absent_668   (taken_over_record_group_settled_by_caller.ash:74:1)
+    JumpIfFalse           CondTemp=127 Target=general_rc_owned_absent_669   (taken_over_record_group_settled_by_caller.ash:74:1)
     StoreLocal            Slot=21 Source=124   (taken_over_record_group_settled_by_caller.ash:74:1)
-  rcdrop_list_669:
+  rcdrop_list_670:
     LoadLocal             Target=128 Slot=21   (taken_over_record_group_settled_by_caller.ash:74:1)
     LoadConstInt          Target=129 Value=0   (taken_over_record_group_settled_by_caller.ash:74:1)
     CmpIntNe              Target=130 Left=128 Right=129   (taken_over_record_group_settled_by_caller.ash:74:1)
-    JumpIfFalse           CondTemp=130 Target=rcdrop_list_end_671   (taken_over_record_group_settled_by_caller.ash:74:1)
+    JumpIfFalse           CondTemp=130 Target=rcdrop_list_end_672   (taken_over_record_group_settled_by_caller.ash:74:1)
     RcIsUnique            Target=131 SourceTemp=128
-    JumpIfFalse           CondTemp=131 Target=rcdrop_list_shared_670   (taken_over_record_group_settled_by_caller.ash:74:1)
+    JumpIfFalse           CondTemp=131 Target=rcdrop_list_shared_671   (taken_over_record_group_settled_by_caller.ash:74:1)
     LoadMemOffset         Target=132 BasePtr=128 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:74:1)
     RcIsUnique            Target=133 SourceTemp=132
-    JumpIfFalse           CondTemp=133 Target=rc_drop_tuple_shared_672   (taken_over_record_group_settled_by_caller.ash:74:1)
+    JumpIfFalse           CondTemp=133 Target=rc_drop_tuple_shared_673   (taken_over_record_group_settled_by_caller.ash:74:1)
     LoadMemOffset         Target=134 BasePtr=132 OffsetBytes=0   (taken_over_record_group_settled_by_caller.ash:74:1)
     LoadConstInt          Target=135 Value=0   (taken_over_record_group_settled_by_caller.ash:74:1)
     CallKnown             Target=136 FuncLabel=__rcdrop_general_8 EnvTemp=135 ArgTemp=134   (taken_over_record_group_settled_by_caller.ash:74:1)
     LoadMemOffset         Target=137 BasePtr=132 OffsetBytes=16   (taken_over_record_group_settled_by_caller.ash:74:1)
     LoadConstInt          Target=138 Value=0   (taken_over_record_group_settled_by_caller.ash:74:1)
     CallKnown             Target=139 FuncLabel=__rcdrop_general_42 EnvTemp=138 ArgTemp=137   (taken_over_record_group_settled_by_caller.ash:74:1)
-  rc_drop_tuple_shared_672:
+  rc_drop_tuple_shared_673:
     RcDrop                SourceTemp=132 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=140 BasePtr=128 OffsetBytes=8   (taken_over_record_group_settled_by_caller.ash:74:1)
     RcDrop                SourceTemp=128 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=21 Source=140   (taken_over_record_group_settled_by_caller.ash:74:1)
-    Jump                  Target=rcdrop_list_669   (taken_over_record_group_settled_by_caller.ash:74:1)
-  rcdrop_list_shared_670:
+    Jump                  Target=rcdrop_list_670   (taken_over_record_group_settled_by_caller.ash:74:1)
+  rcdrop_list_shared_671:
     RcDrop                SourceTemp=128 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_671   (taken_over_record_group_settled_by_caller.ash:74:1)
-  rcdrop_list_end_671:
+    Jump                  Target=rcdrop_list_end_672   (taken_over_record_group_settled_by_caller.ash:74:1)
+  rcdrop_list_end_672:
     StoreLocal            Slot=9 Source=125   (taken_over_record_group_settled_by_caller.ash:74:1)
-  general_rc_owned_absent_668:
+  general_rc_owned_absent_669:
     Return                Source=123   (taken_over_record_group_settled_by_caller.ash:74:1)
 
 function lambda_44  [ClosureHelper from loop]
@@ -5466,11 +5467,11 @@ function lambda_44  [ClosureHelper from loop]
     LoadLocal             Target=2 Slot=2   (taken_over_record_group_settled_by_caller.ash:77:8)
     LoadConstInt          Target=3 Value=0   (taken_over_record_group_settled_by_caller.ash:77:13)
     CmpIntEq              Target=4 Left=2 Right=3   (taken_over_record_group_settled_by_caller.ash:77:8)
-    JumpIfFalse           CondTemp=4 Target=else_673   (taken_over_record_group_settled_by_caller.ash:77:5)
+    JumpIfFalse           CondTemp=4 Target=else_674   (taken_over_record_group_settled_by_caller.ash:77:5)
     LoadLocal             Target=5 Slot=1   (taken_over_record_group_settled_by_caller.ash:78:10)
     StoreLocal            Slot=11 Source=5   (taken_over_record_group_settled_by_caller.ash:77:5)
-    Jump                  Target=endif_674   (taken_over_record_group_settled_by_caller.ash:77:5)
-  else_673:
+    Jump                  Target=endif_675   (taken_over_record_group_settled_by_caller.ash:77:5)
+  else_674:
     LoadLocal             Target=6 Slot=2   (taken_over_record_group_settled_by_caller.ash:79:15)
     LoadConstInt          Target=7 Value=1   (taken_over_record_group_settled_by_caller.ash:79:19)
     SubInt                Target=8 Left=6 Right=7   (taken_over_record_group_settled_by_caller.ash:79:15)
@@ -5498,7 +5499,7 @@ function lambda_44  [ClosureHelper from loop]
     Jump                  Target=lambda_44_body   (taken_over_record_group_settled_by_caller.ash:79:10)
     LoadConstInt          Target=22 Value=0   (taken_over_record_group_settled_by_caller.ash:79:10)
     StoreLocal            Slot=11 Source=22   (taken_over_record_group_settled_by_caller.ash:77:5)
-  endif_674:
+  endif_675:
     LoadLocal             Target=23 Slot=11   (taken_over_record_group_settled_by_caller.ash:77:5)
     Return                Source=23   (taken_over_record_group_settled_by_caller.ash:76:1)
 
@@ -5584,7 +5585,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=38 Slot=13   (taken_over_record_group_settled_by_caller.ash:74:1)
     CleanupResource       SourceTemp=38 TypeName=Function
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=19
-    CopyOutArena          DestTemp=39 SrcTemp=37 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=39 Tag=0 FieldCount=0 RuntimeManaged=true   (taken_over_record_group_settled_by_caller.ash:74:1)
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=19
     Return                Source=39
 

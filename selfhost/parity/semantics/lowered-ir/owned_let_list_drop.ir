@@ -32,7 +32,7 @@ function _start_main  [ProgramEntry]
     AllocAdt              Target=15 Tag=0 FieldCount=0   (owned_let_list_drop.ash:4:21)
     StoreLocal            Slot=3 Source=15   (owned_let_list_drop.ash:3:1)
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=7
-    CopyOutArena          DestTemp=17 SrcTemp=15 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=17 Tag=0 FieldCount=0 RuntimeManaged=true   (owned_let_list_drop.ash:3:1)
     ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=7
     StoreLocal            Slot=3 Source=17   (owned_let_list_drop.ash:3:1)
     Jump                  Target=match_end_0   (owned_let_list_drop.ash:3:1)

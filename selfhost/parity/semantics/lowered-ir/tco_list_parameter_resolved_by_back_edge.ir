@@ -282,7 +282,7 @@ function _start_main  [ProgramEntry]
     Jump                  Target=rcdrop_list_end_33   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
   rcdrop_list_end_33:
     RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=10
-    CopyOutArena          DestTemp=31 SrcTemp=22 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=31 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=10
     StoreLocal            Slot=4 Source=31   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     Jump                  Target=match_end_27   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
@@ -320,7 +320,7 @@ function _start_main  [ProgramEntry]
     Jump                  Target=rcdrop_list_end_37   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
   rcdrop_list_end_37:
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=16
-    CopyOutArena          DestTemp=43 SrcTemp=35 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=43 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=16
     StoreLocal            Slot=4 Source=43   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     Jump                  Target=match_end_27   (tco_list_parameter_resolved_by_back_edge.ash:11:1)

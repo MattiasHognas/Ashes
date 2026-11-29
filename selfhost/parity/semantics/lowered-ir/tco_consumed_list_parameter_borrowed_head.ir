@@ -532,7 +532,7 @@ function _start_main  [ProgramEntry]
     Jump                  Target=rcdrop_list_end_43   (tco_consumed_list_parameter_borrowed_head.ash:22:1)
   rcdrop_list_end_43:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=27
-    CopyOutArena          DestTemp=82 SrcTemp=74 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=82 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_consumed_list_parameter_borrowed_head.ash:22:1)
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=27
     Return                Source=82
 

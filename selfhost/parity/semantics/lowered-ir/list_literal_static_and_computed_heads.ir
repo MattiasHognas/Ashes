@@ -98,7 +98,7 @@ function _start_main  [ProgramEntry]
     Jump                  Target=rcdrop_list_end_11   (list_literal_static_and_computed_heads.ash:3:1)
   rcdrop_list_end_11:
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=11
-    CopyOutArena          DestTemp=17 SrcTemp=9 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=17 Tag=0 FieldCount=0 RuntimeManaged=true   (list_literal_static_and_computed_heads.ash:3:1)
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=11
     StoreLocal            Slot=6 Source=17   (list_literal_static_and_computed_heads.ash:3:1)
     Jump                  Target=match_end_5   (list_literal_static_and_computed_heads.ash:3:1)
@@ -141,7 +141,7 @@ function _start_main  [ProgramEntry]
     Jump                  Target=rcdrop_list_end_15   (list_literal_static_and_computed_heads.ash:3:1)
   rcdrop_list_end_15:
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=18
-    CopyOutArena          DestTemp=33 SrcTemp=24 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=33 Tag=0 FieldCount=0 RuntimeManaged=true   (list_literal_static_and_computed_heads.ash:3:1)
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=18
     StoreLocal            Slot=6 Source=33   (list_literal_static_and_computed_heads.ash:3:1)
     Jump                  Target=match_end_5   (list_literal_static_and_computed_heads.ash:3:1)

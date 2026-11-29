@@ -1530,8 +1530,9 @@ public sealed partial class Lowering
         bool releasesIntermediateStages = true)
     {
         TypeRef resultType = Prune(loweredArguments.Result);
-        bool stringResult = loweredArguments.Temps.Count > 0
-            && RequestsStaticEvidenceStageHandOverForString(resultType)
+        bool arenaStringResult = loweredArguments.Temps.Count > 0
+            && RequestsStaticEvidenceStageHandOverForString(resultType);
+        bool stringResult = arenaStringResult
             && (dictionaries.Count > 1 || !releasesIntermediateStages || !IntermediateStageReleaseAnswers(rootExpression, loweredArguments.Temps.Count));
         bool requestsStageHandOver = loweredArguments.Temps.Count > 0
             && (RequestsStaticEvidenceResultHandOver(resultType)
@@ -1551,7 +1552,7 @@ public sealed partial class Lowering
         for (int i = 0; i < loweredArguments.Temps.Count; i++)
         {
             int next = NewTemp();
-            if (i == loweredArguments.Temps.Count - 1 && stringResult)
+            if (i == loweredArguments.Temps.Count - 1 && arenaStringResult && ArenaStringResultEnabled)
             {
                 // The string is asked for as an arena copy, which holds nothing of the stages.
                 EmitClosureCall(next, applied, loweredArguments.Temps[i], borrowsArgument: false, requestsArenaResult: true);
