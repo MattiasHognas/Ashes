@@ -678,7 +678,8 @@ public sealed partial class Lowering
             || _backEdgeArgumentPosition is not null
             || _tcoArgumentDestination is not null
             || _constructorFieldArgument is not null
-            || DefinitionOf(retainedTemp) is not IrInst.RcDup { RuntimeManaged: true }
+            || DefinitionOf(retainedTemp) is not IrInst.RcDup dup
+            || !dup.RuntimeManaged && !IsPendingTcoParameterAggregateRetain(retainedTemp)
             || ContainsUnresolvedLayoutType(Prune(fieldType), []))
         {
             return;
@@ -687,6 +688,44 @@ public sealed partial class Lowering
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(fieldType));
+        if (!dup.RuntimeManaged)
+        {
+            _markerIterationUpdateFieldOwners.Add((retainedTemp, ownedSlot));
+        }
+    }
+
+    private static bool MarkerIterationUpdateFieldRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_MARKERITERATIONUPDATEFIELD") is null;
+
+    // Owned slots holding a retain that is still an RcDup marker of a loop parameter whose
+    // placement is not known yet: FinalizeTcoParameterAggregateRetains erases the slot's store when
+    // the parameter stays in the arena, so the slot stays empty and its release is skipped.
+    private readonly List<(int DupTemp, int OwnedSlot)> _markerIterationUpdateFieldOwners = [];
+
+    private bool IsPendingTcoParameterAggregateRetain(int dupTemp)
+        => MarkerIterationUpdateFieldRuleEnabled
+            && _tcoParameterAggregateRetains.Exists(retain => retain.DupTemp == dupTemp && ReferenceEquals(retain.Tco, _tcoCtx));
+
+    // The marker stayed an erased copy: the owned slot it was stored into keeps no reference, so
+    // its store becomes a dead constant and the slot stays empty.
+    private void EraseMarkerIterationUpdateFieldOwner(int dupTemp)
+    {
+        int ownerIndex = _markerIterationUpdateFieldOwners.FindIndex(owner => owner.DupTemp == dupTemp);
+        if (ownerIndex < 0)
+        {
+            return;
+        }
+
+        int ownedSlot = _markerIterationUpdateFieldOwners[ownerIndex].OwnedSlot;
+        _markerIterationUpdateFieldOwners.RemoveAt(ownerIndex);
+        for (int instIndex = 0; instIndex < _inst.Count; instIndex++)
+        {
+            if (_inst[instIndex] is IrInst.StoreLocal store && store.Slot == ownedSlot && store.Source == dupTemp)
+            {
+                _inst[instIndex] = new IrInst.LoadConstInt(NewTemp(), 0);
+                return;
+            }
+        }
     }
 
     // An unchanged field of a loop parameter retained into the arena record a record update builds as
@@ -862,6 +901,7 @@ public sealed partial class Lowering
             _tcoParameterAggregateRetains.RemoveAt(index);
             if (!tco.IsRuntimeManagedSlot(retain.Slot))
             {
+                EraseMarkerIterationUpdateFieldOwner(retain.DupTemp);
                 continue;
             }
 
