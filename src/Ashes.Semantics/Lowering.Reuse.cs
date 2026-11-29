@@ -1649,6 +1649,15 @@ public sealed partial class Lowering
         // otherwise the first specialization monomorphizes the shared scheme and later Int/Str uses
         // leak into one another.
         TypeRef functionType = Prune(TryGetKnownBindingType(binding) ?? binding.Type);
+        if (SpecializationRebuildsAccumulator(functionType, argumentCount)
+            && SpecializationConsesFreshUnmaterializableHeads(targetFunction, functionType, argumentCount))
+        {
+            return CreateReuseSpecializationQualification(
+                targetFunction,
+                candidate,
+                ReuseDecisionReason.ResultDoesNotRebuildAccumulator);
+        }
+
         return SpecializationRebuildsAccumulator(functionType, argumentCount)
             ? new ReuseSpecializationQualification(
                 targetFunction,
@@ -1736,6 +1745,47 @@ public sealed partial class Lowering
     // the old blob is sound only once the value is known dead and unaliased, which the uniqueness
     // typing work establishes; the reclaim is folded into that work rather than a standalone
     // to-space freelist here.
+    private static bool ReuseSpecFreshHeadGuardEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_REUSESPECFRESHHEAD") is null;
+
+    // A reuse specialization builds its result in place, in cells outside every window of the
+    // call, and its callers reclaim the call's window around it. A head the body builds fresh (a
+    // record update, a constructor, any value but a binding of the matched list) lives in that
+    // window: it has to be materialized into the persistent to-space, which only the shapes
+    // EmitDeepCopyToSpace copies support. A list of any other element type whose body conses such
+    // a head is not specialized: the reused cell would keep a head the window's reset reclaims
+    // (`optimizeFunction(function) :: optimizeAll(rest)` over records holding instruction lists).
+    private bool SpecializationConsesFreshUnmaterializableHeads(string targetFunction, TypeRef funcType, int argCount)
+    {
+        if (!ReuseSpecFreshHeadGuardEnabled
+            || !_specializableFunctions.TryGetValue(targetFunction, out var specialization))
+        {
+            return false;
+        }
+
+        TypeRef current = Prune(funcType);
+        for (int i = 0; i < argCount && current is TypeRef.TFun funType; i++)
+        {
+            current = Prune(funType.Ret);
+        }
+
+        return current is TypeRef.TList list
+            && !IsToSpaceCopySafeType(list.Element)
+            && ConsesNonBindingHead(specialization.Lambda.Body);
+    }
+
+    private static bool ConsesNonBindingHead(Expr expression)
+        => expression switch
+        {
+            Expr.Cons cons => cons.Head is not Expr.Var || ConsesNonBindingHead(cons.Tail),
+            Expr.Lambda lambda => ConsesNonBindingHead(lambda.Body),
+            Expr.Let let => ConsesNonBindingHead(let.Body),
+            Expr.LetRecursive recursive => ConsesNonBindingHead(recursive.Value) || ConsesNonBindingHead(recursive.Body),
+            Expr.If conditional => ConsesNonBindingHead(conditional.Then) || ConsesNonBindingHead(conditional.Else),
+            Expr.Match match => match.Cases.Any(matchCase => ConsesNonBindingHead(matchCase.Body)),
+            _ => false,
+        };
+
     private bool SpecializationRebuildsAccumulator(TypeRef funcType, int argCount)
     {
         var current = Prune(funcType);
