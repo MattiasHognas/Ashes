@@ -1815,12 +1815,15 @@ public sealed class OwnershipTests
     }
 
     [Test]
-    public void Recursive_user_adt_reusing_one_child_in_two_fields_keeps_parent_on_arena()
+    public void Recursive_user_adt_reusing_one_child_in_two_fields_retains_it_once_per_field()
     {
         IrProgram ir = LowerProgram("type Tree = | Leaf | Node(Tree, Int, Tree)\nlet child = Leaf in let tree = Node(child)(42)(child) in match tree with | Leaf -> Ashes.IO.print(0) | Node(_, value, _) -> Ashes.IO.print(value)");
 
-        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(2, UnitResultCellIsOneMore);
-        ir.EntryFunction.Instructions.Any(inst => inst is IrInst.RcDup { RuntimeManaged: true }).ShouldBeFalse();
+        // The parent is built on the reference-counted heap and takes its own reference to the
+        // child for each field; the binding keeps its reference and releases it at its scope end.
+        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(3, UnitResultCellIsOneMore);
+        ir.EntryFunction.Instructions.Count(inst => inst is IrInst.RcDup { RuntimeManaged: true }).ShouldBe(2);
+        ir.Functions.Any(function => function.Label.StartsWith("__rcdrop_", StringComparison.Ordinal)).ShouldBeTrue();
     }
 
     [Test]
