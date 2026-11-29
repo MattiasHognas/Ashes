@@ -1952,6 +1952,9 @@ let recordedCallExpectation (expression: Expr) (state: CoreLoweringState) =
             then recordedClosedNodeType(state)
             else None
 
+// A call that is not lowered as the loop's jump is an ordinary call, whatever its position: its
+// argument is not lowered under the children transfer stage 0 gives only a TCO back edge
+// (`LowerCallTcoEvalArgs`), so a live owner's read is retained once, by the call's own hand-over.
 let lowerUnconstrainedGeneralCall expression function argument lower state =
     match (isTailSelfCall(collectCallSpine(expression))(state), stateTcoLoopFrame(state), stateTcoLoop(state)) with
         | (true, Some(frame), Some(loop)) ->
@@ -1972,7 +1975,7 @@ let lowerUnconstrainedGeneralCall expression function argument lower state =
                                     given (from: CoreLoweringState) ->
                                         from
                                         |> clearConsumerRequest
-                                        |> lowerCall(collectCallSpine(expression))(function)(argument)(expected)(argumentSiteOf(state))(isTailSelfCall(collectCallSpine(expression))(state))(tailCallPosition(state))(lower)
+                                        |> lowerCall(collectCallSpine(expression))(function)(argument)(expected)(argumentSiteOf(state))(false)(tailCallPosition(state))(lower)
                                         |> markLoweredCallArgumentsMoved(collectCallSpine(expression))
                             in
                                 match recordedCallExpectation(expression)(state) with
