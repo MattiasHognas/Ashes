@@ -1,7 +1,8 @@
-// expect: @102Item(item1,_,)::rest:guarded none @102Item(item2,_,)::rest:guarded none
-// The error a function owning its result builds holds an expanded pattern itself, a recursive
-// variant, so the expansion behind it is not released at the end of its let. The pattern is read
-// after the let.
+// expect: @102Item(item1,_,)::rest,Item(item1,_,)::rest,:guarded none @102Item(item2,_,)::rest,Item(item2,_,)::rest,:guarded none
+// A let-scoped expansion of match cases is released at the end of its let while the error built
+// from it is still held: the error comes from a function owning its result and holds a list of
+// expanded patterns, whose spine and every element that result retains or copies. The patterns are
+// read after the release.
 import Ashes.Collection.List.append
 import Ashes.Collection.List.reverse
 type TextSpan =
@@ -177,17 +178,17 @@ and describeAll (patterns: List(Pattern)) =
         | pattern :: rest -> describe(pattern) + "," + describeAll(rest)
 
 type Problem =
-    | ProblemAt(Pattern, Problem)
+    | ProblemAt(List(Pattern), Problem)
     | Unreachable(Str)
 
 let locatedAtPattern (pattern: Pattern) (problem: Problem) =
     match pattern with
-        | PatternAt(_span, _inner) -> ProblemAt(pattern)(problem)
+        | PatternAt(_span, inner) -> ProblemAt([pattern, inner])(problem)
         | _ -> problem
 
 let show error =
     match error with
-        | Some(ProblemAt(pattern, Unreachable(message))) -> describe(pattern) + ":" + message
+        | Some(ProblemAt(patterns, Unreachable(message))) -> describeAll(patterns) + ":" + message
         | _ -> "none"
 
 let recursive firstGuarded cases =

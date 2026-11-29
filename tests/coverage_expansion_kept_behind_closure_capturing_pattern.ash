@@ -1,6 +1,7 @@
-// expect: @102Item(item1,_,)::rest,Item(item1,_,)::rest,:guarded none @102Item(item2,_,)::rest,Item(item2,_,)::rest,:guarded none
-// The error a function owning its result builds holds a list of expanded patterns, so the expansion
-// behind it is not released at the end of its let. The patterns are read after the let.
+// expect: @102Item(item1,)::rest:guarded0 @102Item(item0,)::rest:guarded0 @102Item(item2,)::rest:guarded0 @102Item(item1,)::rest:guarded0
+// The result holds a closure that captures an expanded pattern: no function owning its result
+// builds it, so the expansion behind it is not released at the end of its let. The closure runs
+// after the let.
 import Ashes.Collection.List.append
 import Ashes.Collection.List.reverse
 type TextSpan =
@@ -176,18 +177,13 @@ and describeAll (patterns: List(Pattern)) =
         | pattern :: rest -> describe(pattern) + "," + describeAll(rest)
 
 type Problem =
-    | ProblemAt(List(Pattern), Problem)
+    | ProblemAt(Pattern, Problem)
     | Unreachable(Str)
-
-let locatedAtPattern (pattern: Pattern) (problem: Problem) =
-    match pattern with
-        | PatternAt(_span, inner) -> ProblemAt([pattern, inner])(problem)
-        | _ -> problem
 
 let show error =
     match error with
-        | Some(ProblemAt(patterns, Unreachable(message))) -> describeAll(patterns) + ":" + message
-        | _ -> "none"
+        | Some(render) -> render(Unit)
+        | None -> "none"
 
 let recursive firstGuarded cases =
     match cases with
@@ -195,31 +191,33 @@ let recursive firstGuarded cases =
         | (pattern, _body, guard) :: rest ->
             match guard with
                 | Some(_g) ->
-                    Unreachable("guarded")
-                    |> locatedAtPattern(pattern)
-                    |> Some
+                    Some(given (u: Unit) -> describe(pattern) + ":guarded")
                 | None -> firstGuarded(rest)
 
 let coverageError cases environment =
     (let expanded = coverageExpandCases(cases)(environment)([])
     in
         match firstGuarded(expanded) with
-            | Some(problem) -> Some(problem)
+            | Some(render) -> Some(render)
             | None -> None)
 
+let makeCases (n: Int) =
+    [(PatternEmptyList, n, None), (PatternVar("rest")
+    |> PatternCons(PatternConstructor("Item")([PatternVar("item" + Ashes.Text.fromInt(n % 3))]))
+    |> PatternAt(TextSpan(start = 2, end = n)), n + 1, Some(n))]
+
+let recursive noise (k: Int) acc =
+    if k == 0
+    then acc
+    else noise(k - 1)(PatternVar("noise" + Ashes.Text.fromInt(k)) :: acc)
+
 let probe (n: Int) =
-    (let environment = [ConstructorInferenceDefinition(name = "Item", fieldNames = ["name", "weight"])]
+    (let err =
+        coverageError(makeCases(n))([ConstructorInferenceDefinition(name = "Item", fieldNames = ["name", "weight"])])
     in
-        let cases =
-            [(PatternAt(TextSpan(start = 1, end = n))(PatternEmptyList), n, None), (PatternVar("rest")
-            |> PatternCons(PatternRecord("Item")([("name", PatternVar("item" + Ashes.Text.fromInt(n % 3)))]))
-            |> PatternAt(TextSpan(start = 2, end = n)), n + 1, if n % 2 == 0
-            then Some(n)
-            else None)]
-        in
-            environment
-            |> coverageError(cases)
-            |> show)
+        let junk =
+            coverageLength(noise(50)([]))(0)
+        in show(err) + Ashes.Text.fromInt(junk - 50))
 
 let recursive loop (n: Int) (acc: Str) =
     if n == 0

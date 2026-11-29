@@ -10,15 +10,30 @@ namespace Ashes.Semantics;
 /// an argument the result holds is then held by a reference or a copy of the result's own, so a call
 /// to such a function does not reach that argument, provided every type the result can hold a part of
 /// the argument at is one whose copy is complete by construction: a string, or a tuple or single
-/// constructor record of scalars, strings and such records. The types the result can hold a part of
-/// the argument at are the heap types both the result's type and the argument's type can hold, so the
-/// rule needs no reach path. A type variable or a function in the result's type, a function in the
-/// argument's type, or a variant or a list among the types both can hold declines.
+/// constructor record of scalars, strings and such records, or (GRC_NO_OWNEDADMISSIBLECALLREACH) any
+/// type the contract admits with no type variable, lists, variants and recursive types included. The
+/// types the result can hold a part of the argument at are the heap types both the result's type and
+/// the argument's type can hold, so the rule needs no reach path. A type variable or a function in the
+/// result's type, a function in the argument's type, or a type the contract does not admit among the
+/// types both can hold declines.
 /// </summary>
 public sealed partial class Lowering
 {
     private static bool OwnedCompleteCallReachRuleEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_OWNEDCOMPLETECALLREACH") is null;
+
+    private static bool OwnedAdmissibleCallReachRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_OWNEDADMISSIBLECALLREACH") is null;
+
+    // A type the contract admits, with no type variable: the result's normalization retains each
+    // reference-counted value whole and copies each arena cell with every field normalized in turn,
+    // lists, variants and recursive types included, so the result owns all it keeps of such a type.
+    // A result kept as it is, being reference-counted already, relies on the invariant that a counted
+    // value holds only counted or immortal parts, never an arena cell.
+    private bool IsOwnedNormalizedCopyType(TypeRef type)
+        => OwnedAdmissibleCallReachRuleEnabled
+            && !MentionsTypeVariable(type)
+            && IsGeneralRcAdmissible(type);
 
     // The result type of each function noted as owning its result, by label.
     private readonly Dictionary<string, TypeRef> _generalRcOwnedResultTypes = new(StringComparer.Ordinal);
@@ -116,7 +131,7 @@ public sealed partial class Lowering
 
         foreach ((string name, TypeRef type) in resultHeld)
         {
-            if (argumentHeld.ContainsKey(name) && !IsCompleteCopyType(type, []))
+            if (argumentHeld.ContainsKey(name) && !IsCompleteCopyType(type, []) && !IsOwnedNormalizedCopyType(type))
             {
                 return false;
             }
