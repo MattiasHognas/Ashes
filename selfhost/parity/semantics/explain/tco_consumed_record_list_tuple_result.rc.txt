@@ -51,13 +51,23 @@ Function: total
     reuse tokens:         0
     copies:               0
 
+Function: total [lambda_2__scalarenv0]
+  Operations
+    dup:                  4
+    drop:                 8
+    uniqueness checks:    3
+    allocations:          3
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: _start_main
   Operations
     dup:                  0
     drop:                 1
     uniqueness checks:    0
-    allocations:          5
+    allocations:          6
     reused allocations:   0
     reuse tokens:         0
-    copies:               1
+    copies:               0
 

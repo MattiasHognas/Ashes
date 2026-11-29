@@ -1,7 +1,8 @@
 // expect: 600
-// The label's lookup is a function the loop receives as a parameter, so the part its result holds is
-// not taken as an accumulator edge and the known table stays in the arena. The join copies the part
-// into the arena and releases its own reference.
+// The label's lookup is a function the loop receives as a parameter. The part its result holds
+// is still an accumulator arm: the join takes a reference of its own to it, retained when it is
+// reference-counted and copied when it is not, so nothing is assumed about which function placed
+// it. The known table is reference-counted and the back edge releases every table the helpers built.
 import Ashes.Collection.List.reverse
 import Ashes.Collection.List.length
 import Ashes.Text.fromInt

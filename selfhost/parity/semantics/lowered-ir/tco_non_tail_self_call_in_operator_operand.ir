@@ -589,7 +589,7 @@ function _start_main  [ProgramEntry]
     AllocAdt              Target=88 Tag=0 FieldCount=0   (tco_non_tail_self_call_in_operator_operand.ash:55:1)
     StoreLocal            Slot=30 Source=88   (tco_non_tail_self_call_in_operator_operand.ash:53:1)
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=31
-    CopyOutArena          DestTemp=90 SrcTemp=88 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=90 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_non_tail_self_call_in_operator_operand.ash:53:1)
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=31
     Return                Source=90
 

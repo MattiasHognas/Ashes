@@ -1649,6 +1649,15 @@ public sealed partial class Lowering
         // otherwise the first specialization monomorphizes the shared scheme and later Int/Str uses
         // leak into one another.
         TypeRef functionType = Prune(TryGetKnownBindingType(binding) ?? binding.Type);
+        if (SpecializationRebuildsAccumulator(functionType, argumentCount)
+            && SpecializationConsesFreshUnmaterializableHeads(targetFunction, functionType, argumentCount))
+        {
+            return CreateReuseSpecializationQualification(
+                targetFunction,
+                candidate,
+                ReuseDecisionReason.ResultDoesNotRebuildAccumulator);
+        }
+
         return SpecializationRebuildsAccumulator(functionType, argumentCount)
             ? new ReuseSpecializationQualification(
                 targetFunction,
@@ -1736,6 +1745,47 @@ public sealed partial class Lowering
     // the old blob is sound only once the value is known dead and unaliased, which the uniqueness
     // typing work establishes; the reclaim is folded into that work rather than a standalone
     // to-space freelist here.
+    private static bool ReuseSpecFreshHeadGuardEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_REUSESPECFRESHHEAD") is null;
+
+    // A reuse specialization builds its result in place, in cells outside every window of the
+    // call, and its callers reclaim the call's window around it. A head the body builds fresh (a
+    // record update, a constructor, any value but a binding of the matched list) lives in that
+    // window: it has to be materialized into the persistent to-space, which only the shapes
+    // EmitDeepCopyToSpace copies support. A list of any other element type whose body conses such
+    // a head is not specialized: the reused cell would keep a head the window's reset reclaims
+    // (`optimizeFunction(function) :: optimizeAll(rest)` over records holding instruction lists).
+    private bool SpecializationConsesFreshUnmaterializableHeads(string targetFunction, TypeRef funcType, int argCount)
+    {
+        if (!ReuseSpecFreshHeadGuardEnabled
+            || !_specializableFunctions.TryGetValue(targetFunction, out var specialization))
+        {
+            return false;
+        }
+
+        TypeRef current = Prune(funcType);
+        for (int i = 0; i < argCount && current is TypeRef.TFun funType; i++)
+        {
+            current = Prune(funType.Ret);
+        }
+
+        return current is TypeRef.TList list
+            && !IsToSpaceCopySafeType(list.Element)
+            && ConsesNonBindingHead(specialization.Lambda.Body);
+    }
+
+    private static bool ConsesNonBindingHead(Expr expression)
+        => expression switch
+        {
+            Expr.Cons cons => cons.Head is not Expr.Var || ConsesNonBindingHead(cons.Tail),
+            Expr.Lambda lambda => ConsesNonBindingHead(lambda.Body),
+            Expr.Let let => ConsesNonBindingHead(let.Body),
+            Expr.LetRecursive recursive => ConsesNonBindingHead(recursive.Value) || ConsesNonBindingHead(recursive.Body),
+            Expr.If conditional => ConsesNonBindingHead(conditional.Then) || ConsesNonBindingHead(conditional.Else),
+            Expr.Match match => match.Cases.Any(matchCase => ConsesNonBindingHead(matchCase.Body)),
+            _ => false,
+        };
+
     private bool SpecializationRebuildsAccumulator(TypeRef funcType, int argCount)
     {
         var current = Prune(funcType);
@@ -2220,11 +2270,35 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadConstInt(envPtr, 0));
             int closureTemp = NewTemp();
             Emit(new IrInst.MakeClosure(closureTemp, label, envPtr, 0));
-            return ApplyLoweredArgs(closureTemp, argTemps, resultType);
+            return ApplyParallelSpecializationArgs(closureTemp, argTemps, resultType);
         }
 
         var (combinatorTemp, _) = LowerVar(new Expr.Var(name));
         return ApplyLoweredArgs(combinatorTemp, argTemps, resultType);
+    }
+
+    private static bool ParallelSpecializationArenaResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELSPECARENARESULT") is null;
+
+    // The specialization's call is applied raw, so nothing takes its result over: a result its body
+    // built on the reference-counted heap (the list `map` rebuilds) was never released by the caller.
+    // The final call asks for an arena result instead, which the body deep-copies before releasing its
+    // own, as a call that cannot own its result does.
+    private (int, TypeRef) ApplyParallelSpecializationArgs(int closureTemp, int[] argTemps, TypeRef resultType)
+    {
+        if (!ParallelSpecializationArenaResultEnabled
+            || !GeneralRcEnabled
+            || argTemps.Length == 0
+            || CanArenaReset(Prune(resultType))
+            || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
+        {
+            return ApplyLoweredArgs(closureTemp, argTemps, resultType);
+        }
+
+        (int stageTemp, _) = ApplyLoweredArgs(closureTemp, argTemps[..^1], resultType);
+        int resultTemp = NewTemp();
+        Emit(new IrInst.CallClosure(resultTemp, stageTemp, argTemps[^1], EmitArenaResultRequestWord(-1)));
+        return (resultTemp, resultType);
     }
 
     private (int[] Temps, List<TypeRef> Types) LowerTypedSpecializationArguments(
@@ -2322,7 +2396,7 @@ public sealed partial class Lowering
         var savedTailPos = _tcoCtx?.InTailPosition ?? false;
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
-        (int[] argTemps, _) = LowerTypedSpecializationArguments(args, curType);
+        (int[] argTemps, List<TypeRef> argTypes) = LowerTypedSpecializationArguments(args, curType);
 
         var resultType = Prune(acc);
 
@@ -2337,8 +2411,23 @@ public sealed partial class Lowering
         }
 
         int resultTemp = LowerParallelReduceQueuedEmit(argTemps, resultType);
+        ReleaseQueuedReduceList(argTemps[3], argTypes[3]);
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
         return (resultTemp, resultType);
+    }
+
+    private static bool QueuedReduceListReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_QUEUEDREDUCELISTRELEASE") is null;
+
+    // The queue reads the list it was handed and keeps nothing of it once the merge root is copied
+    // out, so a list the call's argument just produced (`100 |> range(0) |> reduce(...)`) is released
+    // after the queue's cleanup instead of left with no owner.
+    private void ReleaseQueuedReduceList(int listTemp, TypeRef listType)
+    {
+        if (QueuedReduceListReleaseEnabled && IsNewlyProducedRcTemp(listTemp))
+        {
+            EmitRuntimeManagedResultDrop(listTemp, Prune(listType));
+        }
     }
 
     // Emits the runtime chunk queue for an already-lowered, worker-liftable reduce: start the queue,

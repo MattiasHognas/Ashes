@@ -415,14 +415,14 @@ public sealed partial class Lowering
         {
             for (int i = 0; i < instructions.Count; i++)
             {
-                instructions[i] = MarkClosureAdoption(instructions[i] switch
+                instructions[i] = MarkStageTakeOver(MarkClosureAdoption(instructions[i] switch
                 {
                     IrInst.MakeClosure closure when _generalRcOwnedResultLabels.Contains(closure.FuncLabel) =>
                         closure with { ReturnsGeneralRcOwned = true },
                     IrInst.MakeClosureStack closure when _generalRcOwnedResultLabels.Contains(closure.FuncLabel) =>
                         closure with { ReturnsGeneralRcOwned = true },
                     IrInst other => other,
-                });
+                }));
             }
         }
     }
@@ -449,11 +449,11 @@ public sealed partial class Lowering
         {
             if (_inst[i] is IrInst.CallClosure call && call.Target == resultTemp)
             {
-                return EmitClosureReturnsGeneralRcOwnedFlag(call.ClosureTemp);
+                return OrAdoptionOwnedResultFlag(resultTemp, EmitClosureReturnsGeneralRcOwnedFlag(call.ClosureTemp));
             }
         }
 
-        return -1;
+        return OrAdoptionOwnedResultFlag(resultTemp, -1);
     }
 
     private int EmitClosureReturnsGeneralRcOwnedFlag(int closureTemp)
@@ -1132,6 +1132,9 @@ public sealed partial class Lowering
                 case IrInst.OrInt word when word.Target == requestTemp:
                     requestTemp = word.Right;
                     break;
+                case IrInst.AndInt gated when gated.Target == requestTemp:
+                    requestTemp = gated.Left;
+                    break;
                 case IrInst.LoadConstInt request when request.Target == requestTemp:
                     _inst[i] = request with { Value = 0 };
                     _arenaResultRequestingCalls.Remove(call);
@@ -1243,10 +1246,9 @@ public sealed partial class Lowering
             resultTemp = EmitGeneralRcOwnedFunctionResult(bodyTemp, pruned, contractResult, closesProducerChain || bodyTemp == ownedParameterTemp, loopTco);
             _generalRcIndependentResultTemp = resultTemp;
         }
-        else if (MovesOwnedPartsIntoTupleResult(bodyTemp, pruned))
+        else if (OwnedCopyOfReachingResult(bodyTemp, pruned) is int ownedCopyTemp and >= 0)
         {
-            resultTemp = EmitRuntimeManagedTcoDeepCopy(bodyTemp, pruned);
-            MarkRuntimeManagedTemp(resultTemp);
+            resultTemp = ownedCopyTemp;
             _generalRcIndependentResultTemp = resultTemp;
         }
 

@@ -255,7 +255,7 @@ function _start_main  [ProgramEntry]
     AllocAdt              Target=62 Tag=0 FieldCount=0   (reuse_path_rebuild_declines_copy.ash:31:74)
     StoreLocal            Slot=26 Source=62   (reuse_path_rebuild_declines_copy.ash:30:1)
     RestoreArenaState     CursorLocalSlot=27 EndLocalSlot=28 PreRestoreEndSlot=34
-    CopyOutArena          DestTemp=66 SrcTemp=62 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=66 Tag=0 FieldCount=0 RuntimeManaged=true   (reuse_path_rebuild_declines_copy.ash:30:1)
     ReclaimArenaChunks    SavedEndSlot=28 PreRestoreEndSlot=34
     StoreLocal            Slot=26 Source=66   (reuse_path_rebuild_declines_copy.ash:30:1)
     Jump                  Target=match_end_13   (reuse_path_rebuild_declines_copy.ash:30:1)

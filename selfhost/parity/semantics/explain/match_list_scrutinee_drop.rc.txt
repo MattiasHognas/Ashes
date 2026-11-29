@@ -6,8 +6,8 @@ Function: _start_main
     dup:                  0
     drop:                 4
     uniqueness checks:    2
-    allocations:          5
+    allocations:          6
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               1
 

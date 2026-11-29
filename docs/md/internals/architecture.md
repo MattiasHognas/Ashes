@@ -1384,7 +1384,7 @@ that sibling's predecessor is released at the same back edge. A self-call that s
 afresh (`[first]`, or `first :: []`) with elements reading no loop parameter holds nothing of the
 predecessor, so beside self-calls that hand the parameter on it keeps the list a choice accumulator
 (`GRC_NO_RESETACCUMULATOR`): left in the arena, each fresh start stored a reference-counted element
-built from a call's parts in an arena cell that nothing released. An arm of a match over a named function's result that hands on a value its own pattern bound (`match lookup(name)(saved) with Some(si) -> si | None -> []`, the saved table of a jump target taken at its label) counts as an accumulator arm too (`GRC_NO_CALLPARTACCUMULATOR`; both stages): the join takes a reference of its own to the part, a retain when it is reference-counted and a copy when it is not, so nothing is assumed about where the callee placed its result. A guarded arm, a callee that is a loop parameter, or an arm handing on anything but the pattern's own binding is not admitted. Left in the arena, the known and saved tables of the optimizer's branch-folding loop took each helper's owned result and never released it. When such an arena parameter remains, a join that becomes the parameter (the value of a `let` the self-call passes on, or the self-call's argument written in place) and mixes a reference-counted arm with an arena one copies the reference-counted arm into the arena, releasing it when the arm owned it, instead of copying the arena arm onto the reference-counted heap: the parameter releases nothing it is given (`GRC_NO_ARENASUCCESSORJOIN`; both stages). Such a fresh start places a string
+built from a call's parts in an arena cell that nothing released. An arm of a match over a call's result that hands on a value its own pattern bound (`match lookup(name)(saved) with Some(si) -> si | None -> []`, the saved table of a jump target taken at its label) counts as an accumulator arm too (`GRC_NO_CALLPARTACCUMULATOR`; both stages): the join takes a reference of its own to the part, a retain when it is reference-counted and a copy when it is not, so nothing is assumed about where the callee placed its result. In stage 0 the callee may be any function, a loop parameter included, the arm may have a guard, and it may hand on a local value bound outside the match (not a loop parameter), each joined with a reference of its own (`GRC_NO_COMPUTEDCALLPARTARM`); stage 1 still admits only a named callee, an unguarded arm and the pattern's own binding. Left in the arena, the known and saved tables of the optimizer's branch-folding loop took each helper's owned result and never released it. When such an arena parameter remains, a join that becomes the parameter (the value of a `let` the self-call passes on, or the self-call's argument written in place) and mixes a reference-counted arm with an arena one copies the reference-counted arm into the arena, releasing it when the arm owned it, instead of copying the arena arm onto the reference-counted heap: the parameter releases nothing it is given (`GRC_NO_ARENASUCCESSORJOIN`; both stages). Such a fresh start places a string
 accumulator beside it on the reference-counted heap as well, so the loop's string promotion leaves
 alone a concatenation that the exit's join normalization already retained or copied
 (`acc + fromInt(length(table))`; `GRC_NO_NORMALIZEDARMCONCAT`): promoted, it became a fresh
@@ -1784,6 +1784,11 @@ its environment takes the owner over and an arena-owned capture beside it is cop
 by its dropper. An arena environment would borrow an owner whose release runs first
 (`GRC_NO_ESCAPINGCLOSUREOWNS`). The self-hosted compiler makes no RC closures yet, so it still borrows
 the owner in both escapes.
+A curry stage's arena closure that a function or `let` returns over an owned value it reads
+(`sumList(makeList(n))`, the stage's closure borrowing the list) is copied onto the
+reference-counted heap through its environment normalizer when it has one, so the copy holds a
+reference of its own, the owner is released behind it, and the caller owns the closure
+(`GRC_NO_STAGECLOSURERESULTOWNS`).
 Such a closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for
 (`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). An `if`
 choosing between closures that take the same owner over moves it on both branches, and the branch
@@ -2748,13 +2753,85 @@ delegate to its payload representation. Wrapping never creates an RC cell, and u
 loads a tag or field.
 
 The closure packed word reserves bit 63 for runtime-managed result ownership,
-bit 62 for RC-argument adoption, and the low 62 bits for environment size.
+bit 62 for RC-argument adoption, bit 61 for a reference-counted closure, bit 60
+for a result owned under the general contract, bit 59 for a curried stage whose
+call returns a fresh closure holding a take-over record (below), and the low 59
+bits for environment size.
 Closure code uses the internal `(env, arg, owns_arg) -> value` ABI. When
 `owns_arg` is set, a normalizing direct-parameter entry adopts the transferred
 RC root. A caller retains the root when it must keep its own reference, while a
 fresh result can transfer its existing reference. Otherwise the entry
 defensively copies an arena graph. Curried parameters already captured in an
-environment do not advertise direct-argument adoption.
+environment do not advertise direct-argument adoption through bit 62: a partial
+application can be called more than once, and a stage closure that released an
+adopted capture would release it once per call.
+
+A generic function cannot release a value of a type variable: it has no layout
+and no dropper for it. It can still own such a value, provided every path moves
+it exactly once — returns it, or hands it to a call that takes it over. A
+function whose type-variable parameter is used that way on every path is an
+*adopting* function for that parameter, recorded in its ownership summary. Its
+adoption is a mode the caller picks per call, so a caller that cannot prove the
+value will be taken over keeps the borrowed protocol above.
+
+The mode travels in a *record*, not in the ownership word. Bit 0 of that word
+cannot carry it: a caller sets bit 0 whenever it retained an argument the
+callee's result may keep, partial applications included, and releases the
+argument again after the call unless bit 62 says the callee adopted it. The
+word's three low bits are all taken, so no other bit is free either.
+
+- A *recording stage* is a curried stage whose argument can be taken over:
+  either a stage whose parameter is of a reference-counted general-contract
+  type, captured by every later stage of its chain, whose final stage
+  normalizes its result to hold references of its own (a *take-over* stage);
+  or the stage of an adopting function's type-variable parameter (a *mode*
+  stage). It appends one record word to the environment of the next stage's
+  closure, after the captures, and stores 0 there; each later stage copies the
+  records it holds into the environment of the closure it builds, in the same
+  order. A chain with a self-recursive or recursive-group stage after the
+  recording stage, a shared trait-method lambda or a coroutine body gets no
+  record.
+- Bit 59 marks a closure whose call returns a closure freshly made by that
+  call, whose last environment word is the record for the argument just
+  passed. A recording stage carries it only when its body is exactly the next
+  stage's closure construction. A stage that returns its argument's partial
+  application of a mode stage (`Map.foldLeft`'s `state` stage returning
+  `go(state)`) carries it too: that call builds go's next closure, so the
+  closure returned is fresh. No stage that can return an existing closure (a
+  captured or top-level one, one picked by a match, a memoized one) carries it.
+- The caller that picks the owned mode calls the stage, reads bit 59 on the
+  closure it called, and when it is set stores 1 into the returned closure's
+  environment at its size minus 8, read from the packed word, so the same code
+  serves an unknown closure. An adopting function's self call at the adopting
+  position, whose returned closure is the function's own final stage, stores
+  its mode at that stage's record slot, known statically. Either store happens
+  only in a saturated chain the caller lowers itself, applying the returned
+  closure next, so a closure whose record is 1 is called once and copied by
+  nobody in between. Currying-stage inlining collapses a link with a store at a
+  constant offset into the returned closure's environment by redirecting the
+  store into the caller's stack environment, and declines a link whose store
+  reads the size at run time; the record store an inlined stage makes is the
+  constant 0. Copies of a closure keep the record: an arena copy moves the
+  environment's bytes and a reference-counted copy's environment normalizer
+  copies the record words.
+- The caller retains the value it hands over (or copies an arena value onto the
+  reference-counted heap), so its own reference and its release after the call
+  are unchanged, and takes the result over as owned. It picks the owned mode
+  only when every closure the function hands the value to is an argument whose
+  stage carries bit 59: a known function, a closure a local `let` binds (its
+  local is stored once in the caller, by that closure's construction), or a
+  partial application of either. A closure picked by a condition or read from a
+  value is not one (`GRC_NO_LOCALCLOSUREROUTE` drops the local `let` case).
+- A take-over stage's final stage releases the adopted capture once when its
+  record is 1, after its result has been normalized to hold references of its
+  own.
+- An adopting function's body reads its mode stage's record as its mode. In the
+  owned mode a self call or a call of another adopting function passes the
+  value on owned, setting the record of the closure the adopting stage returns
+  to 1; an intermediate stage of an unknown callee receives the value, and when
+  that closure carries bit 59 the closure it returns gets record 1; the final
+  stage of a call that took the value over is not asked for an arena result; a
+  returned value is owned. In the borrowed mode the body behaves as before.
 
 A fresh reference handed over for the callee's result to keep is settled after the call. An adopting
 callee owns it outright; otherwise the caller releases it, consulting the callee's result-ownership

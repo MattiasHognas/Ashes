@@ -59,11 +59,11 @@ Measured at round 20: main with the first leak batches.
 | Stage 2 as a single module (`ASHES_LLVM_JOBS=1`) | 875 s, 14.7 GiB |
 | Stage 3 built by stage 2 | 520 s, byte-identical to stage 2 |
 | Stage 3 memory, resident plus swap | 21.2 GiB (40.4 GiB before step 8 stopped arena requests and copy-outs from pinning the caller's arena window) |
-| Live cells when the compiler finishes compiling the compiler (exit census, `selfhost/tests/behaviour/census`) | built by stage 1: 85.1 million (124.3 million before the leak work); built by stage 0: 66.2 million, of which 22.9 million unreachable |
+| Live cells when the compiler finishes compiling the compiler (exit census, `selfhost/tests/behaviour/census`) | built by stage 1: 85.1 million (124.3 million before the leak work); built by stage 0: 45.5 million, of which 3.1 million unreachable (66.2 million and 22.9 million before the stage-0 batches) |
 | The same on the frontend test project: stage-1-built against stage-0-built | 20.6 million cells, 2.28 GB against 5.5 million, 1.21 GB |
 | Semantics suite | 98 of 99 groups (whole-program IR parity 32 of 95 differing) |
 | Backend suite | 497 of 499 (one live-cell count case, twice) |
-| C# tests | 3,092 of 3,093 (one memory-plateau test, below) |
+| C# tests | 3,097 of 3,099 (2 skipped, 0 failed) |
 
 - Typed lowering is the only lowering the shipped compiler reaches, with no switch and no fallback.
   The raw lowering survives as a test-only path in `CoreLowering.Raw` until step 9.
@@ -80,7 +80,6 @@ Wrong output. The six cases the behaviour check found under `ASHES_RC_POISON=1` 
 
 Leaks, as known:
 
-- One C# memory-plateau test still fails (`loop_rebuilding_list_of_lists_onto_matched_inner_lists`: a constructor-spine rebuild over a tuple scrutinee leaks the list of lists in stage 0).
 - Test corpus: 27 programs leave more live cells under stage 1 than under stage 0, all small; the
   constrained-loop family (97,000 cells) is fixed. About a hundred programs leave more than one
   live cell under stage 0 itself.

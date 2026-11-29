@@ -28,7 +28,7 @@ function lambda_0  [SourceFunction from report]
     AllocAdt              Target=6 Tag=0 FieldCount=0   (concat_runtime_result.ash:3:8)
     StoreLocal            Slot=5 Source=6   (concat_runtime_result.ash:2:5)
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=6
-    CopyOutArena          DestTemp=8 SrcTemp=6 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=8 Tag=0 FieldCount=0 RuntimeManaged=true   (concat_runtime_result.ash:2:5)
     ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=6
     LoadArgumentOwnership Target=9   (concat_runtime_result.ash:1:1)
     LoadConstInt          Target=10 Value=1   (concat_runtime_result.ash:1:1)

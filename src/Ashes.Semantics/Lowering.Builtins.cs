@@ -505,6 +505,22 @@ public sealed partial class Lowering
         }
     }
 
+    private static bool ParallelThunkArenaResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELTHUNKARENARESULT") is null;
+
+    // The pair `both` builds is an arena tuple that releases nothing: a thunk handing it a
+    // reference-counted result (a list `map` rebuilt on the reference-counted heap) left that result
+    // with no owner once the tuple was read. The call asks for an arena result instead, which the
+    // thunk deep-copies before releasing its own, as a call that cannot own its result does.
+    private int ParallelThunkResultRequest(TypeRef resultType)
+        => ParallelThunkArenaResultEnabled
+            && GeneralRcEnabled
+            && !CanArenaReset(Prune(resultType))
+            && !ContainsUnresolvedLayoutType(resultType, [])
+            && CanNormalizeRuntimeManagedResultIntoArena(resultType)
+            ? EmitArenaResultRequestWord(-1)
+            : -1;
+
     private (int, TypeRef) LowerParallelBoth(Expr leftThunk, Expr rightThunk)
     {
         var savedTailPos = _tcoCtx?.InTailPosition ?? false;
@@ -529,7 +545,7 @@ public sealed partial class Lowering
         {
             int descTemp = NewTemp();
             Emit(new IrInst.ParallelFork(descTemp, rightTemp));
-            Emit(new IrInst.CallClosure(aTemp, leftTemp, leftUnit));
+            Emit(new IrInst.CallClosure(aTemp, leftTemp, leftUnit, ParallelThunkResultRequest(aType)));
             int bRawTemp = NewTemp();
             Emit(new IrInst.ParallelJoin(bRawTemp, descTemp));
             bTemp = EmitDeepCopy(bRawTemp, bType);
@@ -537,10 +553,10 @@ public sealed partial class Lowering
         }
         else
         {
-            Emit(new IrInst.CallClosure(aTemp, leftTemp, leftUnit));
+            Emit(new IrInst.CallClosure(aTemp, leftTemp, leftUnit, ParallelThunkResultRequest(aType)));
             var (rightUnit, _) = LowerUnitValue();
             bTemp = NewTemp();
-            Emit(new IrInst.CallClosure(bTemp, rightTemp, rightUnit));
+            Emit(new IrInst.CallClosure(bTemp, rightTemp, rightUnit, ParallelThunkResultRequest(bType)));
         }
 
         int tupleTemp = NewTemp();
@@ -1031,8 +1047,18 @@ public sealed partial class Lowering
             textTemp,
             request.EmitsRuntime(
                 LoweredValueRuntimeRepresentation.ScalarAdtResult)));
+        // The result holds no part of the text (its error messages are constants), so a newly
+        // produced reference-counted text has no owner left once it is parsed.
+        if (ParsedTextReleaseEnabled)
+        {
+            ReleaseConsumedOwnedOperand(textTemp);
+        }
+
         return (target, CreateStringResultType(new TypeRef.TInt()));
     }
+
+    private static bool ParsedTextReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PARSEDTEXTRELEASE") is null;
 
     private (int, TypeRef) LowerTextFromInt(
         Expr valueArg,
@@ -2217,9 +2243,16 @@ public sealed partial class Lowering
         // branch by construction, so the flag's control-flow meaning cannot be reached here.
         bool savedInCoroutineBody = _inCoroutineBody;
         OwnershipPlacementContext savedPlacement = _ownershipPlacementContext;
+        HashSet<Expr>? savedResultJoins = _completedTaskResultJoins;
+        Dictionary<int, int>? savedResultJoinFlags = _resultJoinOwnedFlagSlots;
+        _resultJoinOwnedFlagSlots = null;
+        _completedTaskResultJoins = CompletedTaskResultCopyEnabled && CompletedTaskJoinDemoteEnabled && GeneralRcEnabled
+            ? CollectResultJoins(valueArg)
+            : null;
         _inCoroutineBody = true;
         _ownershipPlacementContext = savedPlacement with { MayExecuteInsideCoroutine = true };
         var (valueTemp, valueType) = LowerExpr(valueArg);
+        _completedTaskResultJoins = savedResultJoins;
         if (ContainsStructuredScopeValue(valueType))
         {
             ReportDiagnostic(
@@ -2236,10 +2269,165 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
 
+        valueTemp = CopyCompletedTaskResultIntoArena(valueTemp, valueType);
+        _resultJoinOwnedFlagSlots = savedResultJoinFlags;
         int okResultTemp = LowerSingleFieldConstructorValue(okConstructor, valueTemp);
         int taskTemp = NewTemp();
         Emit(new IrInst.CreateCompletedTask(taskTemp, okResultTemp));
         return (taskTemp, new TypeRef.TNamedType(taskSymbol, [new TypeRef.TStr(), Prune(valueType)]));
+    }
+
+    private static bool CompletedTaskResultCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKRESULTCOPY") is null;
+
+    private static bool CompletedTaskJoinDemoteEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKJOINDEMOTE") is null;
+
+    // A suspending task's result joins are copied into the arena the same way: an arm returning a
+    // capture then hands the result a copy, so the frame releases the capture it owns at teardown
+    // instead of leaving it to the result, which nothing releases.
+    private static bool CoroutineResultJoinDemoteEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COROUTINERESULTJOINDEMOTE") is null;
+
+    // The if and match joins a task's body ends in, its own value or an arm's.
+    private HashSet<Expr>? _completedTaskResultJoins;
+
+    private static HashSet<Expr> CollectResultJoins(Expr body)
+    {
+        var joins = new HashSet<Expr>(ReferenceEqualityComparer.Instance);
+        var pending = new Stack<Expr>();
+        pending.Push(body);
+        while (pending.Count > 0)
+        {
+            Expr value = pending.Pop();
+            while (value is Expr.Let let)
+            {
+                value = let.Body;
+            }
+
+            switch (value)
+            {
+                case Expr.If iff:
+                    joins.Add(iff);
+                    pending.Push(iff.Then);
+                    pending.Push(iff.Else);
+                    break;
+                case Expr.Match match:
+                    joins.Add(match);
+                    foreach (MatchCase matchCase in match.Cases)
+                    {
+                        pending.Push(matchCase.Body);
+                    }
+
+                    break;
+            }
+        }
+
+        return joins;
+    }
+
+    private Expr? CompletedTaskResultMatchOf(IReadOnlyList<MatchCase> cases)
+        => _completedTaskResultJoins?.FirstOrDefault(join => join is Expr.Match match && ReferenceEquals(match.Cases, cases));
+
+    // The local each task result join records in whether the arm taken handed it a reference of
+    // its own, by the join's result temp.
+    private Dictionary<int, int>? _resultJoinOwnedFlagSlots;
+
+    // A task's body is lowered with the coroutine's placement, under which no join records whether
+    // it owns its value, so the copy of the task's result into the arena cannot tell whether to
+    // release what it copied: an arm may have retained a binding of the enclosing scope for the
+    // join, normalized a literal onto the reference-counted heap, or read a capture the frame
+    // still owns. Each arm of a join the body ends in stores whether its value is its own, and the
+    // copy at the task's result releases the value when the arm taken says so.
+    private void RecordTaskResultJoinOwnership(Expr join, int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType)
+    {
+        TypeRef pruned = Prune(resultType);
+        if (_completedTaskResultJoins is not { } joins
+            || !joins.Contains(join)
+            || arms.Any(arm => arm.Store is null && Prune(arm.Type) is not TypeRef.TNever)
+            || !arms.Any(arm => arm.Store is { } store
+                && ((_resultJoinOwnedFlagSlots?.ContainsKey(store.Source) ?? false)
+                    || (!IsOwnershipNeutralArm(arm) && IsReferenceCountedJoinArm(arm))))
+            || CanArenaReset(pruned)
+            || ContainsUnresolvedLayoutType(pruned, [])
+            || !TypeCarriesTextBytes(pruned, [])
+            || !CanNormalizeRuntimeManagedResultIntoArena(pruned))
+        {
+            return;
+        }
+
+        _resultJoinOwnedFlagSlots ??= [];
+        int flagSlot = NewLocal();
+
+        // A path reaching the join through no recorded arm (a match's fallthrough) owns nothing.
+        int clearedTemp = NewTemp();
+        _inst.InsertRange(0, [new IrInst.LoadConstInt(clearedTemp, 0), new IrInst.StoreLocal(flagSlot, clearedTemp)]);
+        foreach (JoinArm arm in arms)
+        {
+            if (arm.Store is not { } store)
+            {
+                continue;
+            }
+
+            int index = _inst.FindLastIndex(instruction => ReferenceEquals(instruction, store));
+            if (index < 0)
+            {
+                throw new InvalidOperationException("A task result join arm's store is no longer in its function.");
+            }
+
+            int flagTemp = NewTemp();
+            IrInst flagValue = _resultJoinOwnedFlagSlots.TryGetValue(store.Source, out int innerFlagSlot)
+                ? new IrInst.LoadLocal(flagTemp, innerFlagSlot)
+                : new IrInst.LoadConstInt(flagTemp, !IsOwnershipNeutralArm(arm) && IsReferenceCountedJoinArm(arm) && IsOwnedJoinArm(arm) && IsOwnedScopeResultArm(arm) ? 1 : 0);
+            _inst.InsertRange(index, [flagValue, new IrInst.StoreLocal(flagSlot, flagTemp)]);
+        }
+
+        _resultJoinOwnedFlagSlots[resultTemp] = flagSlot;
+    }
+
+    private int? TaskResultOwnedFlagSlot(int valueTemp)
+        => _resultJoinOwnedFlagSlots is { } flags && flags.TryGetValue(valueTemp, out int slot) ? slot : null;
+
+    // Releases a task result join's value when the arm taken handed the join a reference of its own.
+    private void EmitTaskResultJoinRelease(int valueTemp, TypeRef resultType, int flagSlot)
+    {
+        int flagTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(flagTemp, flagSlot));
+        string doneLabel = NewLabel("task_result_join_release_done");
+        Emit(new IrInst.JumpIfFalse(flagTemp, doneLabel));
+        EmitRuntimeManagedResultDrop(valueTemp, resultType);
+        Emit(new IrInst.Label(doneLabel));
+    }
+
+    // An await-free task stores its body's value as it is, and nothing releases what that value
+    // holds once the task is read: a reference-counted string the enclosing let still owns is
+    // released under the task (`let text = build(n) in async(text)` read freed bytes), and one the
+    // body's join retained for itself is never released. The value is copied into the arena, as a
+    // suspending task's body keeps its values region-backed, and a reference the body produced for
+    // the value is released behind the copy.
+    private int CopyCompletedTaskResultIntoArena(int valueTemp, TypeRef valueType)
+    {
+        TypeRef resultType = Prune(valueType);
+        if (!CompletedTaskResultCopyEnabled
+            || !GeneralRcEnabled
+            || CanArenaReset(resultType)
+            || !TypeCarriesTextBytes(resultType, [])
+            || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
+        {
+            return valueTemp;
+        }
+
+        int copyTemp = EmitDeepCopy(valueTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
+        if (TaskResultOwnedFlagSlot(valueTemp) is int flagSlot)
+        {
+            EmitTaskResultJoinRelease(valueTemp, resultType, flagSlot);
+        }
+        else if (OwnsReferenceCountedScopeResult(valueTemp))
+        {
+            EmitRuntimeManagedResultDrop(valueTemp, resultType);
+        }
+
+        return copyTemp;
     }
 
     /// <summary>
@@ -2308,6 +2496,12 @@ public sealed partial class Lowering
     /// </summary>
     private int NormalizeCoroutineResultToRegion(int valueTemp, TypeRef valueType)
     {
+        if (TaskResultOwnedFlagSlot(valueTemp) is int flagSlot
+            && !CanArenaReset(Prune(valueType)))
+        {
+            return EmitArenaCopyOfReferenceCounted(valueTemp, Prune(valueType), releasesSource: false, ownedFlagSlot: flagSlot);
+        }
+
         if (!IsRuntimeManagedResultTemp(valueTemp))
         {
             return valueTemp;
@@ -2357,6 +2551,12 @@ public sealed partial class Lowering
         List<TypeRef> captureTypes)
     {
         bool savedInCoroutine = _inCoroutineBody;
+        HashSet<Expr>? savedResultJoins = _completedTaskResultJoins;
+        Dictionary<int, int>? savedResultJoinFlags = _resultJoinOwnedFlagSlots;
+        _resultJoinOwnedFlagSlots = null;
+        _completedTaskResultJoins = CompletedTaskResultCopyEnabled && CoroutineResultJoinDemoteEnabled && GeneralRcEnabled
+            ? CollectResultJoins(valueArg)
+            : null;
         _inCoroutineBody = true;
 
         var scope = _scopes.Peek();
@@ -2376,6 +2576,7 @@ public sealed partial class Lowering
         _scopes.Push(scope);
 
         var (valueTemp, valueType) = LowerExpr(valueArg);
+        _completedTaskResultJoins = savedResultJoins;
         Unify(valueType, successType);
         if (ContainsStructuredScopeValue(valueType))
         {
@@ -2387,6 +2588,7 @@ public sealed partial class Lowering
         int okTemp = LowerSingleFieldConstructorValue(
             okConstructor, NormalizeCoroutineResultToRegion(valueTemp, valueType));
 
+        _resultJoinOwnedFlagSlots = savedResultJoinFlags;
         _inCoroutineBody = savedInCoroutine;
         return okTemp;
     }

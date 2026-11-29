@@ -884,7 +884,8 @@ public sealed partial class Lowering
 
     // An arena copy of a value that may be reference-counted, releasing the original when the
     // caller owned it; a value already outside the reference-counted heap is used as it is.
-    private int EmitArenaCopyOfReferenceCounted(int sourceTemp, TypeRef type, bool releasesSource)
+    // With an owned flag slot, the source is released behind its copy when the flag is set.
+    private int EmitArenaCopyOfReferenceCounted(int sourceTemp, TypeRef type, bool releasesSource, int ownedFlagSlot = -1)
     {
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, sourceTemp));
@@ -895,6 +896,13 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(resultSlot, EmitDeepCopy(sourceTemp, type)));
         if (releasesSource)
         {
+            EmitRuntimeManagedChildDrop(sourceTemp, type);
+        }
+        else if (ownedFlagSlot >= 0)
+        {
+            int flagTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(flagTemp, ownedFlagSlot));
+            Emit(new IrInst.JumpIfFalse(flagTemp, doneLabel));
             EmitRuntimeManagedChildDrop(sourceTemp, type);
         }
 
@@ -1005,6 +1013,8 @@ public sealed partial class Lowering
         ];
         RecordRetainedArmJoin(resultTemp, arms);
         RecordNeutralJoin(resultTemp, arms);
+        RecordTaskResultJoinOwnership(iff, resultTemp, arms, resultType);
+
         if (ReachingArmsAllReferenceCounted(arms))
         {
             RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: true, allBranchesNewlyProduced: ReachingArmsAllNewlyProduced(arms));

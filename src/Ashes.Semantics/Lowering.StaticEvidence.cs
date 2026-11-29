@@ -8,33 +8,184 @@ public sealed partial class Lowering
         $"__{kind}_evidence_{ordinal}";
 
     private int ApplyStaticEvidenceArguments(int functionTemp, IEnumerable<int> evidenceTemps)
+        => ApplyStaticEvidenceArguments(functionTemp, [.. evidenceTemps], requestLastHandOver: false, out _);
+
+    // With requestLastHandOver, the last application asks its callee for the whole result, and
+    // handOverMaskCellTemp is the cell its mask is written into (-1 when nothing was asked).
+    private int ApplyStaticEvidenceArguments(int functionTemp, List<int> evidenceTemps, bool requestLastHandOver, out int handOverMaskCellTemp)
     {
         int applied = functionTemp;
-        foreach (int evidenceTemp in evidenceTemps)
+        handOverMaskCellTemp = -1;
+        for (int i = 0; i < evidenceTemps.Count; i++)
         {
             int next = NewTemp();
-            Emit(new IrInst.CallClosure(next, applied, evidenceTemp));
+            if (requestLastHandOver && i == evidenceTemps.Count - 1)
+            {
+                handOverMaskCellTemp = EmitWholeResultRequestingClosureCall(next, applied, evidenceTemps[i]);
+            }
+            else
+            {
+                Emit(new IrInst.CallClosure(next, applied, evidenceTemps[i]));
+            }
+
             applied = next;
         }
         return applied;
     }
 
-    private int NormalizeStaticEvidenceResult(int resultTemp, TypeRef resultType)
+    // A function value applied to its static evidence: the last application asks for the closure
+    // whole, which is then taken as it is when its callee hands it over.
+    private int ApplyStaticEvidenceValue(int functionTemp, List<int> evidenceTemps, TypeRef resultType)
+    {
+        bool requests = evidenceTemps.Count > 0 && ThreadedEvidenceHandOverEnabled && RequestsStaticEvidenceResultHandOver(resultType);
+        int applied = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps, requests, out int handOverMaskCellTemp);
+        return NormalizeStaticEvidenceResult(applied, resultType, handOverMaskCellTemp);
+    }
+
+    // The closure the last evidence application returned, released once the call's function result
+    // is normalized when its callee handed it over whole: the stage is then the caller's alone, and
+    // the normalized result holds its own references to whatever the stage captured.
+    private void ReleaseHandedOverEvidenceStage(int stageTemp, int handOverMaskCellTemp)
+    {
+        if (handOverMaskCellTemp < 0)
+        {
+            return;
+        }
+
+        string keptLabel = NewLabel("evidence_stage_not_handed_over");
+        int maskTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(maskTemp, handOverMaskCellTemp, 0));
+        int bitTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(bitTemp, WholeResultHandedOverBit));
+        int wholeTemp = NewTemp();
+        Emit(new IrInst.AndInt(wholeTemp, maskTemp, bitTemp));
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int handedTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(handedTemp, wholeTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(handedTemp, keptLabel));
+        Emit(new IrInst.RcDrop(stageTemp, "Function", RuntimeManaged: true));
+        Emit(new IrInst.Label(keptLabel));
+    }
+
+    // Whether the closure call whose result NormalizeStaticEvidenceResult takes asks its callee to
+    // hand that result over whole.
+    private bool RequestsStaticEvidenceResultHandOver(TypeRef resultType)
+        => GeneralRcEnabled
+            && StaticEvidenceClosureSlotEnabled
+            && StaticEvidenceResultHandOverEnabled
+            && WholeResultHandOverEnabled
+            && TupleResultPartsEnabled
+            && Prune(resultType) is TypeRef.TFun;
+
+    // A scalar result holds nothing of the stage it was computed by, so the stage can be asked for
+    // and released behind it. With one dictionary the intermediate-stage release already answers
+    // for the stage, so this is asked only of chains applying several.
+    private bool RequestsStaticEvidenceStageHandOverForScalar(TypeRef resultType)
+        => GeneralRcEnabled
+            && StaticEvidenceClosureSlotEnabled
+            && StaticEvidenceResultHandOverEnabled
+            && WholeResultHandOverEnabled
+            && TupleResultPartsEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGESCALARRESULT") is null
+            && Prune(resultType) is TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune;
+
+    private static bool IntermediateEvidenceStageRequestEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEINTERMEDIATESTAGE") is null;
+
+    private static bool StaticEvidenceResultHandOverEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCERESULTHANDOVER") is null;
+
+    // A closure call asking its callee for the whole result: the request word addresses a cleared
+    // arena cell the callee writes its hand-over mask into. Returns the cell's temp.
+    private int EmitWholeResultRequestingClosureCall(int target, int closureTemp, int argumentTemp)
+    {
+        int requestWordTemp = EmitTupleResultPartsRequestWord(-1, [], out TupleResultPartsRequest request);
+        Emit(new IrInst.CallClosure(target, closureTemp, argumentTemp, requestWordTemp));
+        return request.MaskCellTemp;
+    }
+
+    // A closure call producing a static-evidence chain's result: one asking for the whole result
+    // when the result is a function. Returns the mask cell's temp, -1 when nothing was asked.
+    private int EmitStaticEvidenceResultCall(int target, int closureTemp, int argumentTemp, TypeRef resultType)
+    {
+        if (!RequestsStaticEvidenceResultHandOver(resultType))
+        {
+            Emit(new IrInst.CallClosure(target, closureTemp, argumentTemp));
+            return -1;
+        }
+
+        return EmitWholeResultRequestingClosureCall(target, closureTemp, argumentTemp);
+    }
+
+    private int NormalizeStaticEvidenceResult(int resultTemp, TypeRef resultType, int handOverMaskCellTemp = -1)
     {
         if (Prune(resultType) is not TypeRef.TFun)
         {
             return resultTemp;
         }
 
+        int normalizedTemp = EmitStaticEvidenceResultCopy(resultTemp, handOverMaskCellTemp);
+        if (!GeneralRcEnabled || !StaticEvidenceClosureSlotEnabled)
+        {
+            MarkRuntimeManagedTemp(normalizedTemp, type: Prune(resultType));
+            return normalizedTemp;
+        }
+
+        // The copy is the function's own: kept in an owned slot released at its exit (a loop
+        // releases the slot's earlier value at its back edge), as a call result of the contract's
+        // types is (LowerGeneralRcCallResult). Handed on as a fresh value, a copy passed to a curried
+        // call (`setWith(cmp)(key)(value)(m)` with `cmp` applied to its dictionary) had no owner and
+        // was left behind on every call.
+        int ownedSlot = NewLocal();
+        int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot);
+        Emit(new IrInst.StoreLocal(ownedSlot, normalizedTemp));
+        GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
+        RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
+        int keptTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(keptTemp, ownedSlot));
+        return keptTemp;
+    }
+
+    // The reference-counted copy of a static-evidence chain's closure result. A callee that handed
+    // its result over whole returned its own reference-counted copy, which no one else holds, so
+    // the result is taken as it is: copied, it was left behind.
+    private int EmitStaticEvidenceResultCopy(int resultTemp, int handOverMaskCellTemp)
+    {
         int normalizedTemp = NewTemp();
-        Emit(new IrInst.CopyOutClosure(
-            normalizedTemp,
-            resultTemp,
-            RuntimeManaged: true,
-            IrInst.CopyOutPurpose.RcNormalization));
-        MarkRuntimeManagedTemp(normalizedTemp, type: Prune(resultType));
+        if (handOverMaskCellTemp < 0)
+        {
+            Emit(new IrInst.CopyOutClosure(normalizedTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+            return normalizedTemp;
+        }
+
+        int resultSlot = NewLocal();
+        string copyLabel = NewLabel("evidence_result_not_handed_over");
+        string doneLabel = NewLabel("evidence_result_taken");
+        int maskTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(maskTemp, handOverMaskCellTemp, 0));
+        int bitTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(bitTemp, WholeResultHandedOverBit));
+        int wholeTemp = NewTemp();
+        Emit(new IrInst.AndInt(wholeTemp, maskTemp, bitTemp));
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int handedTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(handedTemp, wholeTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(handedTemp, copyLabel));
+        Emit(new IrInst.StoreLocal(resultSlot, resultTemp));
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(copyLabel));
+        int copyTemp = NewTemp();
+        Emit(new IrInst.CopyOutClosure(copyTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        Emit(new IrInst.Label(doneLabel));
+        Emit(new IrInst.LoadLocal(normalizedTemp, resultSlot));
         return normalizedTemp;
     }
+
+    private static bool StaticEvidenceClosureSlotEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCECLOSURESLOT") is null;
 
     private static Expr PrependStaticEvidenceParameters(
         Expr body,

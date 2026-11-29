@@ -619,9 +619,41 @@ public sealed partial class Lowering
         }
 
         int retainedTemp = DuplicateTcoParameterReadForAggregate(targetParameter, loadedTemp, fieldType);
-        _ = RecordCallArgumentArenaRetain(loadedTemp, retainedTemp, fieldType, targetParameter.Slot);
+        bool collected = RecordCallArgumentArenaRetain(loadedTemp, retainedTemp, fieldType, targetParameter.Slot);
         KeepLoopResultUpdateFieldDuplicateOwned(loadedTemp, retainedTemp, fieldType);
+        KeepIterationUpdateFieldDuplicateOwned(loadedTemp, retainedTemp, fieldType, collected);
         return retainedTemp;
+    }
+
+    private static bool IterationUpdateFieldDuplicateRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_ITERATIONUPDATEFIELDDUP") is null;
+
+    // An unchanged field of a loop parameter retained into an arena record that a record update
+    // builds inside the loop's body but not as the loop's result, its successor or a constructor's
+    // field: a value let-bound or handed to a call whose result cannot reach it (`let member = state
+    // with sites = [] in step(member)`). The arena record is dead once the iteration ends and
+    // releases nothing, and no release after a call took the retain, so it goes to an owned slot
+    // released at the back edge and at the exit, behind every copy that normalizes what the
+    // iteration keeps.
+    private void KeepIterationUpdateFieldDuplicateOwned(int loadedTemp, int retainedTemp, TypeRef fieldType, bool collected)
+    {
+        if (retainedTemp == loadedTemp
+            || collected
+            || !IterationUpdateFieldDuplicateRuleEnabled
+            || !GeneralRcEnabled
+            || _tcoCtx is not { InTailPosition: false }
+            || _backEdgeArgumentPosition is not null
+            || _tcoArgumentDestination is not null
+            || _constructorFieldArgument is not null
+            || DefinitionOf(retainedTemp) is not IrInst.RcDup { RuntimeManaged: true }
+            || ContainsUnresolvedLayoutType(Prune(fieldType), []))
+        {
+            return;
+        }
+
+        int ownedSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
+        RegisterGeneralRcOwnedSlot(ownedSlot, Prune(fieldType));
     }
 
     // An unchanged field of a loop parameter retained into the arena record a record update builds as
@@ -2627,7 +2659,8 @@ public sealed partial class Lowering
             copyDest,
             resultTemp,
             staticSizeBytes,
-            normalizeToRuntimeOwnership);
+            normalizeToRuntimeOwnership,
+            resultType);
         if (normalizeToRuntimeOwnership)
         {
             MarkRuntimeManagedTemp(copyDest);
@@ -2680,10 +2713,14 @@ public sealed partial class Lowering
         int copyDest,
         int resultTemp,
         int staticSizeBytes,
-        bool runtimeManaged)
+        bool runtimeManaged,
+        TypeRef? resultType = null)
     {
         switch (copyOutKind)
         {
+            case CopyOutKind.Shallow when runtimeManaged && resultType is { } nullaryType && IsSoleNullaryConstructorType(nullaryType):
+                Emit(new IrInst.AllocAdt(copyDest, Tag: 0, FieldCount: 0, RuntimeManaged: true));
+                break;
             case CopyOutKind.Shallow:
                 Emit(new IrInst.CopyOutArena(
                     copyDest,
@@ -3799,7 +3836,7 @@ public sealed partial class Lowering
     private readonly Dictionary<string, string> _runtimeManagedClosureDropperLabels = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _runtimeManagedClosureNormalizerLabels = new(StringComparer.Ordinal);
 
-    private void AttachRuntimeManagedClosureNormalizer(string closureLabel, IReadOnlyList<string> captures)
+    private void AttachRuntimeManagedClosureNormalizer(string closureLabel, IReadOnlyList<string> captures, IReadOnlyList<int>? recordOffsets = null)
     {
         List<Binding> bindings = [];
         foreach (string capture in captures)
@@ -3817,7 +3854,7 @@ public sealed partial class Lowering
             || _traitDictionaryParameterMetadata.ContainsKey(name)
             || _selectedTraitMethodBindings.Contains(name));
         List<(int EnvOffset, TypeRef Type)> normalizableCaptures = [];
-        List<int> sharedCaptureOffsets = [];
+        List<int> sharedCaptureOffsets = [.. recordOffsets ?? []];
         for (int index = 0; index < bindings.Count; index++)
         {
             string name = captures[index];
