@@ -8576,6 +8576,11 @@ public sealed partial class Lowering
         }
 
         string name = lambda.ParamName;
+        if (ReachesResultOnlyAsClonedConstructorField(lambda.Body, name))
+        {
+            return true;
+        }
+
         Expr body = lambda.Body;
         while (body is Expr.Let let)
         {
@@ -8589,6 +8594,34 @@ public sealed partial class Lowering
 
         return body is Expr.TupleLit tuple
             && tuple.Elements.All(element => IsVariableNamed(element, name) || !ExprMentionsName(element, name, 0));
+    }
+
+    // The same for an arena constructor cell of a type with no layout yet, which stores an arena copy
+    // of the parameter read as one of its fields (CloneNormalizedStringParameterIntoArenaCell): a
+    // body that is that constructor, after lets that only read the parameter (a call borrowing it).
+    private bool ReachesResultOnlyAsClonedConstructorField(Expr body, string name)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_UNRESOLVEDCELLPARAMCLONE") is not null)
+        {
+            return false;
+        }
+
+        while (body is Expr.Let let)
+        {
+            if (string.Equals(let.Name, name, StringComparison.Ordinal)
+                || (ExprMentionsName(let.Value, name, 0) && !ParameterReadOnlyThroughFieldsOrCalls(let.Value, name, 0)))
+            {
+                return false;
+            }
+
+            body = let.Body;
+        }
+
+        List<Expr> arguments = [];
+        return body is Expr.Call
+            && CollectCallArgs(body, arguments) is Expr.Var constructor
+            && _constructorSymbols.ContainsKey(constructor.Name)
+            && arguments.TrueForAll(argument => IsVariableNamed(argument, name) || !ExprMentionsName(argument, name, 0));
     }
 
     // A result of the contract's types the copy above does not express (a generic wrapper such as
@@ -15788,7 +15821,8 @@ public sealed partial class Lowering
                     && !CompiledResultRuntimeManaged(rootExpr, argumentCount))
                 || IsSpecializedListResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
                 || CapturedSelfListResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
-                || LoopSelfCallAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType),
+                || LoopSelfCallAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
+                || UnknownCalleeDeepCopiedAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType),
             _ => false,
         };
 
@@ -17039,7 +17073,7 @@ public sealed partial class Lowering
             Emit(new IrInst.CleanupResource(temp, "Function"));
             Emit(new IrInst.RcDrop(temp, "Function", RuntimeManaged: true));
         }
-        else if (preserveEscapedChildren && !calleeCompiledResultVerifiedRuntimeManaged && !resultDeepCopied && !resultCopiedWithElements)
+        else if (preserveEscapedChildren && !calleeCompiledResultVerifiedRuntimeManaged && !resultDeepCopied && !resultCopiedWithElements && !IsCopyTypeResultHoldingNoPart(resultType))
         {
             // The callee's result is arena-placed (or unresolved): it may carry raw,
             // unretained references to this argument's parts, so give up only the references
@@ -17062,6 +17096,14 @@ public sealed partial class Lowering
             EmitRuntimeManagedChildDrop(temp, valueType);
         }
     }
+
+    // A result of a copy type (an integer, a boolean) holds no reference to any part of an argument,
+    // so a consumed argument is released whole. Released child-preserving, a multi-constructor
+    // argument (a tree) gave up only its root cell and left every child behind.
+    private bool IsCopyTypeResultHoldingNoPart(TypeRef? resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_SCALARRESULTWHOLEARGDROP") is null
+            && resultType is not null
+            && CanArenaReset(Prune(resultType));
 
     // Releases a reference handed to the callee for its result to keep, now that the caller has
     // copied the result outright and the copy holds none of it. An adopting callee (the adoption
@@ -17304,7 +17346,7 @@ public sealed partial class Lowering
         resultDeepCopied = false;
         if (runtimeManagedResultFlagTemp >= 0
             && Prune(callResultType) is TypeRef.TNamedType
-            && CanNormalizeIntoOwnedRuntimeValue(callResultType))
+            && (CanNormalizeIntoOwnedRuntimeValue(callResultType) || IsDeepCopiedOnlyCallResultAdt(callResultType)))
         {
             resultNormalized = true;
             return LowerCallConditionalNormalizeResult(
@@ -17627,7 +17669,8 @@ public sealed partial class Lowering
         CopyOutKind callCopyOutKind,
         IrInst.ListHeadCopyKind listHeadCopy,
         int callCopySize,
-        TypeRef? resultType = null)
+        TypeRef? resultType = null,
+        bool arenaOnly = false)
     {
         // With capabilities in the program the copy-out is conditional on no post being
         // pending, so the result is routed through a local slot that the skipped path
@@ -17643,7 +17686,7 @@ public sealed partial class Lowering
 
         Emit(new IrInst.RestoreArenaState(callWmCursorSlot, callWmEndSlot, callPreRestoreEndSlot));
         int copyDest = NewTemp();
-        bool normalizeToRuntimeOwnership = AllowsAsyncIndependentRcPlacement
+        bool normalizeToRuntimeOwnership = !arenaOnly && AllowsAsyncIndependentRcPlacement
             && AllowsOrdinaryRcPlacement
             && callCopyOutKind is CopyOutKind.Shallow or CopyOutKind.List;
         switch (callCopyOutKind)
@@ -17818,6 +17861,11 @@ public sealed partial class Lowering
         }
     }
 
+    // A deferred copy-out is resolved after its consumers were lowered for a value of unknown type,
+    // which take it as an arena value and do not release it: the copy stays in the enclosing arena.
+    private static bool DeferredCopyOutStaysInArena
+        => Environment.GetEnvironmentVariable("GRC_NO_DEFERREDARENACOPYOUT") is null;
+
     // Replaces a deferred copy-out placeholder now that inference has finished: the same copy-out
     // block the call would have received had its type been known, storing the copy back into the
     // slot the result travels through. Returns false, emitting nothing, when the resolved type needs
@@ -17878,7 +17926,8 @@ public sealed partial class Lowering
                 kind,
                 listHeadCopy,
                 copySize,
-                resultType);
+                resultType,
+                arenaOnly: DeferredCopyOutStaysInArena);
         Emit(new IrInst.StoreLocal(info.ResultSlot, copiedTemp));
         return true;
     }

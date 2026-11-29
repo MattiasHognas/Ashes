@@ -1567,6 +1567,7 @@ public sealed partial class Lowering
             argTemps,
             runtimeManagedCandidate,
             request.RuntimeAdtChildBindings);
+        CloneNormalizedStringParameterIntoArenaCell(args, argTemps, argTypes, resultType, runtimeManagedCandidate);
 
         int tag = GetConstructorTag(ctor);
 
@@ -1625,6 +1626,36 @@ public sealed partial class Lowering
             if (temps[i] != elements[i].Temp)
             {
                 elements[i] = CreateLoweredValue(temps[i], elements[i].Type);
+            }
+        }
+    }
+
+    // An arena cell of a type with no layout yet (`Ok(line)` while the error type is unresolved)
+    // storing the string parameter the entry normalization owns keeps a reference nothing releases:
+    // no result normalization can own a value of that type. The cell stores an arena copy instead,
+    // and the function's return releases the owned parameter behind it.
+    private void CloneNormalizedStringParameterIntoArenaCell(
+        List<Expr> arguments,
+        List<int> argumentTemps,
+        IReadOnlyList<TypeRef> argumentTypes,
+        TypeRef resultType,
+        bool runtimeManagedCell)
+    {
+        if (runtimeManagedCell
+            || Environment.GetEnvironmentVariable("GRC_NO_UNRESOLVEDCELLPARAMCLONE") is not null
+            || !ContainsUnresolvedLayoutType(Prune(resultType), []))
+        {
+            return;
+        }
+
+        for (int i = 0; i < argumentTemps.Count; i++)
+        {
+            if (Prune(argumentTypes[i]) is TypeRef.TStr && IsNormalizedAlwaysReturnedParameterRead(arguments[i]))
+            {
+                int copiedTemp = NewTemp();
+                Emit(new IrInst.CopyOutArena(copiedTemp, argumentTemps[i], -1, RuntimeManaged: false, IrInst.CopyOutPurpose.IndependentClone));
+                argumentTemps[i] = copiedTemp;
+                _normalizedParameterClonedIntoArenaTuple = true;
             }
         }
     }
