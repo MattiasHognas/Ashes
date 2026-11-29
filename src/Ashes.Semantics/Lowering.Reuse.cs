@@ -1780,6 +1780,7 @@ public sealed partial class Lowering
             Expr.Cons cons => cons.Head is not Expr.Var || ConsesNonBindingHead(cons.Tail),
             Expr.Lambda lambda => ConsesNonBindingHead(lambda.Body),
             Expr.Let let => ConsesNonBindingHead(let.Body),
+            Expr.LetRecursive recursive => ConsesNonBindingHead(recursive.Value) || ConsesNonBindingHead(recursive.Body),
             Expr.If conditional => ConsesNonBindingHead(conditional.Then) || ConsesNonBindingHead(conditional.Else),
             Expr.Match match => match.Cases.Any(matchCase => ConsesNonBindingHead(matchCase.Body)),
             _ => false,
