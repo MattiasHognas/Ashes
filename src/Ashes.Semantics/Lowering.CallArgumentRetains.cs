@@ -190,12 +190,9 @@ public sealed partial class Lowering
             return;
         }
 
-        for (int i = frame.ArgumentStart; i < _inst.Count; i++)
+        if (!OwnerDuplicatesDominateCall(frame, duplicates.ConvertAll(duplicate => duplicate.Temp)))
         {
-            if (_inst[i] is IrInst.Label)
-            {
-                return;
-            }
+            return;
         }
 
         foreach ((int temp, TypeRef type) in duplicates)
@@ -206,6 +203,42 @@ public sealed partial class Lowering
 
     private static bool RecordsPendingParameterRetain(int pendingSlot)
         => pendingSlot >= 0 && Environment.GetEnvironmentVariable("GRC_NO_ARGRETMARKER") is null;
+
+    private static bool OwnerDuplicateAfterClosedRegionRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_OWNERDUPAFTERCLOSEDREGION") is null;
+
+    // Whether every pattern-owner duplicate (a temp of -1 is none) is taken on every path that
+    // reaches the call: the argument so far has no label, or each duplicate is followed by no label
+    // and every branch emitted since the argument began has rejoined (a nested call's retain test
+    // before the duplicate is such a closed region).
+    private bool OwnerDuplicatesDominateCall(CallArgumentRetainFrame frame, List<int> duplicateTemps)
+    {
+        if (!_inst.Skip(frame.ArgumentStart).Any(instruction => instruction is IrInst.Label))
+        {
+            return true;
+        }
+
+        if (!OwnerDuplicateAfterClosedRegionRuleEnabled || !CallArgumentRetainDominatesCompletion(_inst, frame.ArgumentStart))
+        {
+            return false;
+        }
+
+        foreach (int temp in duplicateTemps)
+        {
+            if (temp < 0)
+            {
+                continue;
+            }
+
+            int defined = _inst.FindLastIndex(instruction => StateMachineTransform.GetDefinedTemps(instruction).Contains(temp));
+            if (defined < frame.ArgumentStart || _inst.Skip(defined + 1).Any(instruction => instruction is IrInst.Label))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     // Like an arena tuple argument, an arena cons does not release the pattern-owner
     // references stored in it. Keep them until the completed call owns its result.
@@ -224,12 +257,9 @@ public sealed partial class Lowering
             return;
         }
 
-        for (int i = frame.ArgumentStart; i < _inst.Count; i++)
+        if (!OwnerDuplicatesDominateCall(frame, [head.Temp, tail.Temp]))
         {
-            if (_inst[i] is IrInst.Label)
-            {
-                return;
-            }
+            return;
         }
 
         if (head.Temp >= 0)

@@ -1012,6 +1012,7 @@ public sealed partial class Lowering
     /// </summary>
     public IrProgram Lower(Program program)
     {
+        program = DesugarShortCircuitOperators(program, RewriteInferredTraitBindingItem);
         if (_enableInferredTraitElaboration)
         {
             program = ElaborateInferredTraitBindings(program);
@@ -1029,6 +1030,7 @@ public sealed partial class Lowering
         RegisterExternalFunctions(program.ExternalDecls);
         RegisterProviderDeclarations(program.Items);
         program = Ashes.Frontend.CompilePhaseTiming.Measure("lower.deriving", () => ExpandDerivedImplementations(program));
+        program = DesugarShortCircuitOperators(program, RewriteInferredTraitBindingItem);
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.register-traits", () => RegisterTraitAndImplementationDeclarations(program.Items));
         if (_includeTraitValidationBindings)
         {
@@ -1228,6 +1230,7 @@ public sealed partial class Lowering
     /// </summary>
     public IrProgram Lower(Expr expr)
     {
+        expr = DesugarShortCircuitExpression(expr);
         IrFunctionOrigin entryOrigin = PrepareFunctionOrigins(expr);
 
         // Async syntax may occur after a pure helper in source order. Establish the program-wide
@@ -19592,12 +19595,9 @@ public sealed partial class Lowering
         {
             tailTemp = PrepareRuntimeRcConsTail(cons.Tail, tailTemp, tailType, request);
         }
-        else if (transfersChildren)
+        else
         {
-            // An arena cell that escapes carries a runtime-managed tail (an owned binding or a loop
-            // parameter) out of the scope that owns it, exactly like an escaping arena tuple element.
-            tailTemp = RetainEscapingArenaCellTail(cons.Tail, tailTemp, tailType);
-            KeepEscapingArenaCellFreshHeadOwned(head);
+            tailTemp = KeepArenaCellPartsOwned(cons, head, tailTemp, tailType, transfersChildren);
         }
         MarkResourceArgMoved(cons.Head);
         MarkResourceArgMoved(cons.Tail);
@@ -19741,6 +19741,32 @@ public sealed partial class Lowering
             && (type is TypeRef.TList or TypeRef.TTuple
                 || (type is TypeRef.TNamedType named && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name))
                 || (type is TypeRef.TBytes && Environment.GetEnvironmentVariable("GRC_NO_FRESHBYTESHEAD") is null));
+
+    private int KeepArenaCellPartsOwned(Expr.Cons cons, LoweredValue head, int tailTemp, TypeRef tailType, bool transfersChildren)
+    {
+        if (transfersChildren)
+        {
+            // An arena cell that escapes carries a runtime-managed tail (an owned binding or a loop
+            // parameter) out of the scope that owns it, exactly like an escaping arena tuple element.
+            tailTemp = RetainEscapingArenaCellTail(cons.Tail, tailTemp, tailType);
+            KeepEscapingArenaCellFreshHeadOwned(head);
+        }
+        else if (ArenaCellKeepsFreshBytesHeadOwned(head))
+        {
+            KeepEscapingArenaCellFreshHeadOwned(head);
+        }
+
+        return tailTemp;
+    }
+
+    // A buffer is always built on the reference-counted heap, so a fresh one heading an arena cell
+    // that does not escape (`Ashes.Byte.allocate(64) :: pieces |> total`) is held by nothing that
+    // releases it: it goes to an owned slot the same way (GRC_NO_ARENACELLFRESHBYTES).
+    private bool ArenaCellKeepsFreshBytesHeadOwned(LoweredValue head)
+        => GeneralRcEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_ARENACELLFRESHBYTES") is null
+            && Prune(head.Type) is TypeRef.TBytes
+            && !_freshHeadsOwnedBySlot.Contains(head.Temp);
 
     // A head that is a retain the call's argument frame already collected (an alias's owner
     // retained for the cell) is released after the call, so it does not also go to a slot.

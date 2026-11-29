@@ -642,12 +642,8 @@ public sealed partial class Lowering
     /// </summary>
     private (int, TypeRef) LowerLogicalAnd(Expr.LogicalAnd and, LoweredValueRequest request)
     {
-        var span = GetSpan(and);
-        var falseLit = new Expr.BoolLit(false);
-        AstSpans.Set(falseLit, span);
-        var desugared = new Expr.If(and.Left, and.Right, falseLit);
-        AstSpans.Set(desugared, span);
-        return LowerIf(desugared, request);
+        using TcoTailPositionScope operandTail = ShortCircuitOperandTailScope();
+        return LowerIf(ShortCircuitAsIf(and), request);
     }
 
     /// <summary>
@@ -657,13 +653,20 @@ public sealed partial class Lowering
     /// </summary>
     private (int, TypeRef) LowerLogicalOr(Expr.LogicalOr or, LoweredValueRequest request)
     {
-        var span = GetSpan(or);
-        var trueLit = new Expr.BoolLit(true);
-        AstSpans.Set(trueLit, span);
-        var desugared = new Expr.If(or.Left, trueLit, or.Right);
-        AstSpans.Set(desugared, span);
-        return LowerIf(desugared, request);
+        using TcoTailPositionScope operandTail = ShortCircuitOperandTailScope();
+        return LowerIf(ShortCircuitAsIf(or), request);
     }
+
+    // A program is desugared before analysis (DesugarShortCircuitOperators), so an operator reaches
+    // lowering only with that rewrite switched off. The analyses then do not see its right operand as
+    // a tail, and lowering it as one handed a loop parameter a value they called unchanged: an arena
+    // list grown on that edge was reset away under a pass-through edge. Lowered as an ordinary call
+    // the operand matches what the analyses assumed.
+    private TcoTailPositionScope ShortCircuitOperandTailScope()
+        => new(!ShortCircuitTailAnalysisEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_SHORTCIRCUITNONTAIL") is null
+                ? _tcoCtx
+                : null);
 
     private (int, TypeRef) LowerGreaterThan(Expr.GreaterThan gt)
     {
@@ -738,9 +741,14 @@ public sealed partial class Lowering
     private (int, TypeRef) LowerResultPipe(Expr.ResultPipe pipe)
     {
         using var diagnosticSpan = PushDiagnosticSpan(pipe);
-        if (!TryGetStandardResultParts(out var resultSymbol, out var okConstructor, out _))
+        if (!TryGetStandardResultParts(out var resultSymbol, out var okConstructor, out ConstructorSymbol errorConstructor))
         {
             return ReturnNeverWithDummyTemp();
+        }
+
+        if (ResultPipeAsMatch(pipe.Left, pipe.Right, okConstructor, errorConstructor, mapsError: false) is { } match)
+        {
+            return LowerExpr(match).AsPair();
         }
 
         using var operandScope = new TcoTailPositionScope(_tcoCtx);
@@ -825,6 +833,80 @@ public sealed partial class Lowering
         return (resultTemp, Prune(resultType));
     }
 
+    private int _resultPipeBinderCount;
+
+    // `value |?> f` as `match value with | Ok(x) -> f(x) | Error(e) -> Error(e)` (`Ok(f(x))` when f
+    // does not return a Result), and `value |!> g` as `match value with | Ok(x) -> Ok(x) | Error(e) ->
+    // Error(g(e))`: the match releases an owned scrutinee and owns the continuation's result, where
+    // the branch-and-call lowering left a reference-counted value or its payload with no owner. Only a
+    // named continuation is rewritten: its value is pure to evaluate in the arm, and for `|?>` its
+    // declared type says whether the pipe flattens (GRC_NO_RESULTPIPEMATCH).
+    private Expr.Match? ResultPipeAsMatch(Expr left, Expr right, ConstructorSymbol okConstructor, ConstructorSymbol errorConstructor, bool mapsError)
+    {
+        if (!GeneralRcEnabled
+            || Environment.GetEnvironmentVariable("GRC_NO_RESULTPIPEMATCH") is not null
+            || right is not (Expr.Var or Expr.QualifiedVar)
+            || !_constructorSymbols.TryGetValue(okConstructor.Name, out ConstructorSymbol? ok) || !ReferenceEquals(ok, okConstructor)
+            || !_constructorSymbols.TryGetValue(errorConstructor.Name, out ConstructorSymbol? error) || !ReferenceEquals(error, errorConstructor))
+        {
+            return null;
+        }
+
+        bool? flattens = mapsError ? false : ContinuationReturnsResult(right, okConstructor);
+        if (flattens is null)
+        {
+            return null;
+        }
+
+        int id = _resultPipeBinderCount++;
+        string okName = $"__result_pipe_ok_{id}";
+        string errorName = $"__result_pipe_error_{id}";
+        Expr okValue = new Expr.Var(okName);
+        Expr errorValue = new Expr.Var(errorName);
+        Expr okBody = mapsError
+            ? new Expr.Call(new Expr.Var(okConstructor.Name), okValue)
+            : flattens.Value
+                ? new Expr.Call(right, okValue)
+                : new Expr.Call(new Expr.Var(okConstructor.Name), new Expr.Call(right, okValue));
+        Expr errorBody = new Expr.Call(new Expr.Var(errorConstructor.Name), mapsError ? new Expr.Call(right, errorValue) : errorValue);
+        Expr.Match match = new(
+            left,
+            [
+                new MatchCase(new Pattern.Constructor(okConstructor.Name, [new Pattern.Var(okName)]), okBody),
+                new MatchCase(new Pattern.Constructor(errorConstructor.Name, [new Pattern.Var(errorName)]), errorBody),
+            ]);
+        TextSpan span = GetSpan(right);
+        foreach (Expr synthesized in new[] { okValue, errorValue, okBody, errorBody })
+        {
+            AstSpans.Set(synthesized, span);
+        }
+
+        AstSpans.Set(match, CombineSpans(left, right));
+        return match;
+    }
+
+    // Whether a named continuation's declared type returns a Result: null when its result type is
+    // still a variable, so the pipe's flattening is decided only by the lowered call.
+    private bool? ContinuationReturnsResult(Expr right, ConstructorSymbol okConstructor)
+    {
+        TypeRef? type = right switch
+        {
+            Expr.Var variable => Lookup(variable.Name)?.Type,
+            _ => null,
+        };
+        if (type is null || Prune(type) is not TypeRef.TFun function)
+        {
+            return null;
+        }
+
+        return Prune(function.Ret) switch
+        {
+            TypeRef.TVar => null,
+            TypeRef.TNamedType named => named.Symbol.Constructors.Any(constructor => ReferenceEquals(constructor, okConstructor)),
+            _ => false,
+        };
+    }
+
     // A result pipe keeps its continuation's result as an arena value: it stores it in the pipe's
     // result, or in the arena constructor wrapping it, and never releases it. The continuation is
     // asked for an arena result, so one that built its result on the reference-counted heap copies
@@ -838,9 +920,14 @@ public sealed partial class Lowering
     private (int, TypeRef) LowerResultMapErrorPipe(Expr.ResultMapErrorPipe pipe)
     {
         using var diagnosticSpan = PushDiagnosticSpan(pipe);
-        if (!TryGetStandardResultParts(out var resultSymbol, out _, out var errorConstructor))
+        if (!TryGetStandardResultParts(out var resultSymbol, out ConstructorSymbol okConstructor, out var errorConstructor))
         {
             return ReturnNeverWithDummyTemp();
+        }
+
+        if (ResultPipeAsMatch(pipe.Left, pipe.Right, okConstructor, errorConstructor, mapsError: true) is { } match)
+        {
+            return LowerExpr(match).AsPair();
         }
 
         using var operandScope = new TcoTailPositionScope(_tcoCtx);

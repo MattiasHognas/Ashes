@@ -1251,6 +1251,10 @@ public sealed partial class Lowering
     // "self-calls found, every position landed on Mixed."
     private sealed class TcoParamFactsState
     {
+        // The values of let bindings of a parameter whose name the let body reads other than as a
+        // self-call argument: such a binding is not resolved to the parameter it aliases.
+        public HashSet<Expr> StoredParameterAliasValues { get; } = new(ReferenceEqualityComparer.Instance);
+
         public required TcoSelfCallArgumentShape?[] Observed { get; init; }
         public required bool?[] ArenaSelfContainedListRebuild { get; init; }
         public required bool?[] FreshOrHandedOnListRebuild { get; init; }
@@ -2379,6 +2383,7 @@ public sealed partial class Lowering
                     letValues, state);
                 return;
             case Expr.Let let:
+                NoteStoredParameterAlias(let, state);
                 TcoParamFactsWalkBinding(
                     let.Body, let.Name,
                     ExtendTcoFuncScope(scope, let, let.Name, let.Value),
@@ -2895,7 +2900,7 @@ public sealed partial class Lowering
         state.SawSelfCall = true;
         for (int i = 0; i < paramNames.Count; i++)
         {
-            Expr argument = ResolveLetBoundParameterAlias(arguments[i], parameterScope, tailOwners, letValues);
+            Expr argument = ResolveLetBoundParameterAlias(arguments[i], parameterScope, tailOwners, letValues, state.StoredParameterAliasValues);
             // A let-bound argument names a value built earlier in this iteration. Its own binding
             // is the structural fact; the Var is only how the tail call spells it. Resolved only
             // after the two tests that must see the name itself: an unchanged parameter and a
@@ -2951,7 +2956,8 @@ public sealed partial class Lowering
         Expr argument,
         IReadOnlyDictionary<string, int> parameterScope,
         IReadOnlyDictionary<string, int> tailOwners,
-        IReadOnlyDictionary<string, Expr> letValues)
+        IReadOnlyDictionary<string, Expr> letValues,
+        HashSet<Expr> storedAliasValues)
         => Environment.GetEnvironmentVariable("GRC_NO_TCOPARAMETERALIAS") is null
             && argument is Expr.Var alias
             && !parameterScope.ContainsKey(alias.Name)
@@ -2959,8 +2965,61 @@ public sealed partial class Lowering
             && letValues.TryGetValue(alias.Name, out Expr? bound)
             && bound is Expr.Var parameter
             && parameterScope.ContainsKey(parameter.Name)
+            && !storedAliasValues.Contains(bound)
                 ? parameter
                 : argument;
+
+    private static bool StoredParameterAliasRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_STOREDPARAMETERALIAS") is null;
+
+    // A let binding of a parameter (`let next = param`) read anywhere but as a self-call argument
+    // (stored into an aggregate the loop returns, say) is a read the lowering does not see as the
+    // parameter's: placing the parameter on the reference-counted heap through the alias would let
+    // the loop's exit release it under an aggregate that only borrowed it.
+    private static void NoteStoredParameterAlias(Expr.Let let, TcoParamFactsState state)
+    {
+        if (StoredParameterAliasRuleEnabled
+            && let.Value is Expr.Var
+            && !ReadOnlyAsSelfCallArgument(let.Body, let.Name, state.SelfName, 0))
+        {
+            state.StoredParameterAliasValues.Add(let.Value);
+        }
+    }
+
+    // Whether every read of the name in the expression is a whole argument of a call to the
+    // function itself; an expression this walk does not read through counts as another read.
+    private static bool ReadOnlyAsSelfCallArgument(Expr expression, string name, string selfName, int depth)
+    {
+        if (depth > 256)
+        {
+            return false;
+        }
+
+        if (expression is Expr.Call)
+        {
+            List<Expr> arguments = [];
+            Expr root = CollectCallArgs(expression, arguments);
+            bool selfCall = root is Expr.Var callee && string.Equals(callee.Name, selfName, StringComparison.Ordinal);
+            return (selfCall || ReadOnlyAsSelfCallArgument(root, name, selfName, depth + 1))
+                && arguments.TrueForAll(argument =>
+                    (selfCall && argument is Expr.Var read && string.Equals(read.Name, name, StringComparison.Ordinal))
+                    || ReadOnlyAsSelfCallArgument(argument, name, selfName, depth + 1));
+        }
+
+        return expression switch
+        {
+            Expr.Var variable => !string.Equals(variable.Name, name, StringComparison.Ordinal),
+            Expr.Let let => ReadOnlyAsSelfCallArgument(let.Value, name, selfName, depth + 1)
+                && (string.Equals(let.Name, name, StringComparison.Ordinal) || ReadOnlyAsSelfCallArgument(let.Body, name, selfName, depth + 1)),
+            Expr.If conditional => ReadOnlyAsSelfCallArgument(conditional.Cond, name, selfName, depth + 1)
+                && ReadOnlyAsSelfCallArgument(conditional.Then, name, selfName, depth + 1)
+                && ReadOnlyAsSelfCallArgument(conditional.Else, name, selfName, depth + 1),
+            Expr.Match match => ReadOnlyAsSelfCallArgument(match.Value, name, selfName, depth + 1)
+                && match.Cases.All(matchCase => ReadOnlyAsSelfCallArgument(matchCase.Body, name, selfName, depth + 1)
+                    && (matchCase.Guard is null || ReadOnlyAsSelfCallArgument(matchCase.Guard, name, selfName, depth + 1))),
+            _ => !ExprMentionsName(expression, name, 0),
+        };
+    }
 
     // A let bound to another local let (`let fallback = setInt(...) in let next = fallback in
     // loop(next)`) names that binding's value: the edge is classified by the value at the end of
@@ -5661,9 +5720,7 @@ public sealed partial class Lowering
             return RecordSelfCompose(selfPaths, info.Params, args, env, scope);
         }
 
-        var result = new ResultReachState(
-            new Dictionary<string, int>(StringComparer.Ordinal),
-            summary.Causes);
+        var result = new ResultReachState(new Dictionary<string, int>(StringComparer.Ordinal), summary.Causes);
         HashSet<int>? covered = _maExpressionFreshness is not null ? new HashSet<int>() : null;
         foreach (var (root, mult) in summary.Counts)
         {
@@ -5671,6 +5728,12 @@ public sealed partial class Lowering
             if (idx < 0 || idx >= args.Count)
             {
                 return ReachPoisoned(ResultReachCause.ConservativeUnknown);
+            }
+
+            // A let-scoped settlement's reach: an owned result holds its own reference or copy.
+            if (_maOwnedCompleteCalls && OwnedCallResultCopiesArgument(OwnedContractResultTypes(key), args[idx]))
+            {
+                continue;
             }
 
             ResultReachState argumentReach = ResultReach(args[idx], env, scope);

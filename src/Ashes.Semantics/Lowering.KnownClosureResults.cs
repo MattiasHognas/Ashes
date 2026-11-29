@@ -183,7 +183,7 @@ public sealed partial class Lowering
             return (head, request);
         }
 
-        if (!CanArenaReset(headType))
+        if (!CanArenaReset(headType) && !CellTakesOverFreshHead(head.Temp))
         {
             int ownedHeadTemp = EmitRuntimeManagedTcoDeepCopy(head.Temp, headType);
             MarkRuntimeManagedTemp(ownedHeadTemp);
@@ -192,6 +192,14 @@ public sealed partial class Lowering
 
         return (head, request.AddRuntime(true, LoweredValueRuntimeRepresentation.List));
     }
+
+    // A head produced right there on the reference-counted heap (`Ashes.Byte.allocate(n) :: make(n)`)
+    // has no other owner: the cell takes it over as it takes the tail, where a reference of the
+    // cell's own left the produced one with nothing to release it (GRC_NO_FRESHTAILCELLFRESHHEAD).
+    private bool CellTakesOverFreshHead(int headTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_FRESHTAILCELLFRESHHEAD") is null
+            && IsNewlyProducedRcTemp(headTemp)
+            && !_freshHeadsOwnedBySlot.Contains(headTemp);
 
     /// <summary>
     /// A tail whose value can be a fresh reference-counted list: a call's owned result, or a cons
