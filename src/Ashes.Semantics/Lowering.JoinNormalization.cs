@@ -646,6 +646,16 @@ public sealed partial class Lowering
     private static bool RecursiveCellFreshChildRuleEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_RECURSIVECELLFRESHCHILD") is null;
 
+    // A loop parameter read (`Cons(n)(acc)` in `build n acc`) may hold an arena value its caller
+    // passed, the arena `Nil` of `build(5)(Nil)` included: a reference-counted cell must not point
+    // at it, and the loop's result would be read through a closure call that expects an arena value.
+    // Such a cell stays in the arena unless the parameter is known to be reference-counted.
+    private bool ReadsLoopParameterOfUnknownPlacement(Ashes.Frontend.Expr argument, TypeRef fieldType)
+        => Environment.GetEnvironmentVariable("GRC_NO_RECURSIVECELLLOOPPARAM") is null
+            && !(argument is Ashes.Frontend.Expr.Var variable
+                && LookupOwnedValue(variable.Name) is { RuntimeManaged: true, IsDropped: false, PerceusPatternOwner: false })
+            && TryResolveTcoParameterRead(argument, fieldType, out _) is not null;
+
     // A cell of a self-recursive variant outside the contract's types (`Node(mk(n))(n + 4)(Leaf)`)
     // whose heap fields are each a call's fresh reference-counted result, an owned reference-counted
     // binding (which the constructor's preparation moves or retains), or a nullary constructor:
@@ -674,6 +684,11 @@ public sealed partial class Lowering
             if (CanArenaReset(Prune(argumentTypes[i])))
             {
                 continue;
+            }
+
+            if (ReadsLoopParameterOfUnknownPlacement(arguments[i], Prune(argumentTypes[i])))
+            {
+                return false;
             }
 
             if (IsFreshOwnedConstructorArgument(arguments[i], argumentTemps[i])
