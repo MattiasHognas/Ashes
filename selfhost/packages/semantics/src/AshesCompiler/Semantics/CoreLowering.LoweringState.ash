@@ -726,6 +726,9 @@ type CoreTcoReset =
     | resetId: Int
     | argumentTypes: List(SemanticType)
     | ownedDrops: List((Int, Str))
+    // The owned slots among `ownedDrops` whose scope-exit release is pinned behind their result's copy:
+    // their back-edge release names no slot, so placement leaves it on the back edge.
+    | pinnedOwnedDrops: List(Int)
     // The owned slots registered when the back edge was scheduled, stage 0's
     // `RecordGeneralRcBackEdgeSlots` (a slot another path stored reads empty here and is skipped):
     // the predecessor slots, each with the ordinals of the successors that may still name its value

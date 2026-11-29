@@ -2350,10 +2350,18 @@ let unnameOwnerRelease (ownerSlot: Int) (instruction: IrInstruction) =
             else instruction
         | _ -> instruction
 
+// A back edge scheduled in the body releases the owner with no slot named either.
+let pinOwnerBackEdgeDrop (ownerSlot: Int) (reset: CoreTcoReset) = reset with pinnedOwnedDrops = ownerSlot :: reset.pinnedOwnedDrops
+
 let pinOwnerReleases (pinsRelease: Bool) (ownerSlot: Int) (state: CoreLoweringState) =
     if pinsRelease
     then
-        state with reversedInstructions = Ashes.Collection.List.map(unnameOwnerRelease(ownerSlot))(state.reversedInstructions)
+        state
+        |> withStatePendingTcoResets(state
+        |> statePendingTcoResets
+        |> Ashes.Collection.List.map(pinOwnerBackEdgeDrop(ownerSlot)))
+        |> (given (pinned: CoreLoweringState) ->
+            pinned with reversedInstructions = Ashes.Collection.List.map(unnameOwnerRelease(ownerSlot))(pinned.reversedInstructions))
     else state
 
 // The body lowers through `lowerBody`, which an operation arm points at the rest of its own body;
