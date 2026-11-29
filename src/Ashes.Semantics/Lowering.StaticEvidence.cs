@@ -45,7 +45,9 @@ public sealed partial class Lowering
     // The closure the last evidence application returned, released once the call's function result
     // is normalized when its callee handed it over whole: the stage is then the caller's alone, and
     // the normalized result holds its own references to whatever the stage captured.
-    private void ReleaseHandedOverEvidenceStage(int stageTemp, int handOverMaskCellTemp)
+    // With arenaResultTemp, a result still on the reference-counted heap after its arena request
+    // may be a string the stage captured, so the stage is then kept.
+    private void ReleaseHandedOverEvidenceStage(int stageTemp, int handOverMaskCellTemp, int arenaResultTemp = -1)
     {
         if (handOverMaskCellTemp < 0)
         {
@@ -53,6 +55,16 @@ public sealed partial class Lowering
         }
 
         string keptLabel = NewLabel("evidence_stage_not_handed_over");
+        if (arenaResultTemp >= 0)
+        {
+            int countedTemp = NewTemp();
+            Emit(new IrInst.IsReferenceCounted(countedTemp, arenaResultTemp));
+            string arenaLabel = NewLabel("evidence_result_in_arena");
+            Emit(new IrInst.JumpIfFalse(countedTemp, arenaLabel));
+            Emit(new IrInst.Jump(keptLabel));
+            Emit(new IrInst.Label(arenaLabel));
+        }
+
         int maskTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(maskTemp, handOverMaskCellTemp, 0));
         int bitTemp = NewTemp();
@@ -115,6 +127,24 @@ public sealed partial class Lowering
     // own, so its one dictionary's stage is asked for as well.
     private static bool ThreadedSingleDictionaryStageEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_THREADEDSINGLEDICTIONARYSTAGE") is null;
+
+    // A string result asked for as an arena copy holds nothing of the stages either.
+    private bool RequestsStaticEvidenceStageHandOverForString(TypeRef resultType)
+        => GeneralRcEnabled
+            && StaticEvidenceClosureSlotEnabled
+            && StaticEvidenceResultHandOverEnabled
+            && WholeResultHandOverEnabled
+            && TupleResultPartsEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGESTRINGRESULT") is null
+            && Prune(resultType) is TypeRef.TStr;
+
+    // Whether the intermediate-stage release answers for a one-dictionary chain's stages: the
+    // dictionary-applied stage and every real-argument stage before the last. When it does not,
+    // the stages may be asked for instead, so the two never release one stage.
+    private bool IntermediateStageReleaseAnswers(Expr rootExpression, int realArgumentCount)
+        => GeneralRcEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURERELEASE") is null
+            && CalleeBuildsRuntimeManagedStages(rootExpression, realArgumentCount, dictionaryEntry: true);
 
     private static bool IntermediateEvidenceStageRequestEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEINTERMEDIATESTAGE") is null;

@@ -1530,9 +1530,13 @@ public sealed partial class Lowering
         bool releasesIntermediateStages = true)
     {
         TypeRef resultType = Prune(loweredArguments.Result);
+        bool stringResult = loweredArguments.Temps.Count > 0
+            && RequestsStaticEvidenceStageHandOverForString(resultType)
+            && (dictionaries.Count > 1 || !releasesIntermediateStages || !IntermediateStageReleaseAnswers(rootExpression, loweredArguments.Temps.Count));
         bool requestsStageHandOver = loweredArguments.Temps.Count > 0
             && (RequestsStaticEvidenceResultHandOver(resultType)
-                || ((dictionaries.Count > 1 || (!releasesIntermediateStages && ThreadedSingleDictionaryStageEnabled)) && RequestsStaticEvidenceStageHandOverForScalar(resultType)));
+                || ((dictionaries.Count > 1 || (!releasesIntermediateStages && ThreadedSingleDictionaryStageEnabled)) && RequestsStaticEvidenceStageHandOverForScalar(resultType))
+                || stringResult);
         // Without real arguments the last evidence application's closure is the result itself.
         bool resultIsEvidenceStage = loweredArguments.Temps.Count == 0;
         bool requestsLastEvidence = requestsStageHandOver
@@ -1547,7 +1551,12 @@ public sealed partial class Lowering
         for (int i = 0; i < loweredArguments.Temps.Count; i++)
         {
             int next = NewTemp();
-            if (i == loweredArguments.Temps.Count - 1)
+            if (i == loweredArguments.Temps.Count - 1 && stringResult)
+            {
+                // The string is asked for as an arena copy, which holds nothing of the stages.
+                EmitClosureCall(next, applied, loweredArguments.Temps[i], borrowsArgument: false, requestsArenaResult: true);
+            }
+            else if (i == loweredArguments.Temps.Count - 1)
             {
                 handOverMaskCellTemp = EmitStaticEvidenceResultCall(next, applied, loweredArguments.Temps[i], resultType);
             }
@@ -1571,7 +1580,7 @@ public sealed partial class Lowering
         int resultTemp = NormalizeStaticEvidenceResult(applied, resultType, handOverMaskCellTemp);
         foreach ((int stage, int maskCell) in requestedStages)
         {
-            ReleaseHandedOverEvidenceStage(stage, maskCell);
+            ReleaseHandedOverEvidenceStage(stage, maskCell, stringResult ? resultTemp : -1);
         }
         if (releasesIntermediateStages)
         {
