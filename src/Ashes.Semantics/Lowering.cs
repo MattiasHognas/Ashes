@@ -16461,7 +16461,10 @@ public sealed partial class Lowering
     // to a map): a stage that does not adopt a reference stores the pointer in an arena environment,
     // so the reference handed over for the final result waits in an owned slot, released once the
     // function's result or the loop's successors hold references of their own, as one kept by an
-    // arena result does. Released by nobody, every such call left the whole argument behind.
+    // arena result does. Released by nobody, every such call left the whole argument behind. A fresh
+    // argument the caller keeps (no adoption flag: an adopting stage was handed a retain of its own)
+    // waits in an owned slot the same way, unconditionally, since a saturated call would have
+    // released it after the call and a partial one leaves it to the stage's closure.
     private void ParkArgumentsHandedToCurryStage(IReadOnlyList<ConsumedRuntimeArgument> consumedRuntimeArguments)
     {
         if (!GeneralRcEnabled || Environment.GetEnvironmentVariable("GRC_NO_CURRYSTAGESLOT") is not null)
@@ -16469,11 +16472,12 @@ public sealed partial class Lowering
             return;
         }
 
+        bool parkFresh = Environment.GetEnvironmentVariable("GRC_NO_CURRYSTAGEFRESHSLOT") is null;
         HashSet<int> parked = [];
         foreach (ConsumedRuntimeArgument argument in consumedRuntimeArguments)
         {
             TypeRef valueType = Prune(argument.Type);
-            if (argument.AdoptionFlagTemp < 0
+            if ((argument.AdoptionFlagTemp < 0 && !parkFresh)
                 || CanArenaReset(valueType)
                 || valueType is TypeRef.TFun
                 || ContainsUnresolvedLayoutType(valueType, [])
@@ -16484,12 +16488,16 @@ public sealed partial class Lowering
 
             int ownedSlot = NewLocal();
             Emit(new IrInst.StoreLocal(ownedSlot, argument.Temp));
-            string keptLabel = NewLabel("rc_curry_stage_kept");
-            Emit(new IrInst.JumpIfFalse(argument.AdoptionFlagTemp, keptLabel));
-            int zeroTemp = NewTemp();
-            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
-            Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
-            Emit(new IrInst.Label(keptLabel));
+            if (argument.AdoptionFlagTemp >= 0)
+            {
+                string keptLabel = NewLabel("rc_curry_stage_kept");
+                Emit(new IrInst.JumpIfFalse(argument.AdoptionFlagTemp, keptLabel));
+                int zeroTemp = NewTemp();
+                Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+                Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
+                Emit(new IrInst.Label(keptLabel));
+            }
+
             RegisterGeneralRcOwnedSlot(ownedSlot, valueType);
         }
     }
