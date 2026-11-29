@@ -3396,6 +3396,12 @@ public sealed partial class Lowering
             valueTemp,
             request.EmitsRuntime(
                 LoweredValueRuntimeRepresentation.BigIntParseResult)));
+        // The result holds no part of the text (a new big integer, or a constant error message).
+        if (Environment.GetEnvironmentVariable("GRC_NO_PARSEBIGINTTEXTRELEASE") is null)
+        {
+            ReleaseConsumedOwnedOperand(valueTemp);
+        }
+
         return (target, CreateStringResultType(new TypeRef.TBigInt()));
     }
 
