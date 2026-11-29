@@ -3357,6 +3357,7 @@ public sealed partial class Lowering
             valueTemp,
             request.EmitsRuntime(
                 LoweredValueRuntimeRepresentation.ScalarAdtResult)));
+        ReleaseConsumedBigIntOperand(valueTemp);
         return (target, CreateStringResultType(new TypeRef.TInt()));
     }
 
@@ -3502,7 +3503,18 @@ public sealed partial class Lowering
             target,
             valueTemp,
             request.EmitsRuntime(LoweredValueRuntimeRepresentation.String)));
+        ReleaseConsumedBigIntOperand(valueTemp);
         return (target, new TypeRef.TStr());
+    }
+
+    // A big integer read by a builtin that keeps no reference to it (a conversion to a string or an
+    // integer, a comparison): a newly produced one nothing owns is dead once the read completes.
+    private void ReleaseConsumedBigIntOperand(int operandTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_BIGINTREADRELEASE") is null)
+        {
+            ReleaseConsumedOwnedOperand(operandTemp, "BigInt");
+        }
     }
 
     private (int, TypeRef) LowerBigIntBinary(
@@ -3526,6 +3538,8 @@ public sealed partial class Lowering
         if (resultIsInt)
         {
             Emit(new IrInst.BigIntCompare(target, leftTemp, rightTemp));
+            ReleaseConsumedBigIntOperand(leftTemp);
+            ReleaseConsumedBigIntOperand(rightTemp);
             return (target, new TypeRef.TInt());
         }
         Emit(new IrInst.BigIntBinary(
