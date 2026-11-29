@@ -13568,6 +13568,7 @@ public sealed partial class Lowering
     private void RecordLateCopiedCellDuplicates(Expr.Cons cons, int cellTemp, (int Temp, TypeRef Type) head, (int Temp, TypeRef Type) tail)
     {
         RecordLateCopiedCellHeadDuplicate(cons, cellTemp, head.Temp, head.Type);
+        RecordLateCopiedCellHeadPartRetains(cons, cellTemp);
         if (Environment.GetEnvironmentVariable("GRC_NO_LATECOPIEDCELLTAIL") is null)
         {
             RecordLateCopiedCellHeadDuplicate(cons, cellTemp, tail.Temp, tail.Type);
@@ -13641,6 +13642,11 @@ public sealed partial class Lowering
             if (ReferenceEquals(duplicate.Loop, tco))
             {
                 duplicate.Retains = retaining.Contains(duplicate.Temp);
+                if (duplicate.Retains && duplicate.CellHead && IsArenaListParameterStringHead(tco, duplicate))
+                {
+                    CopyArenaParameterCellHeadInstead(duplicate.Temp);
+                    duplicate.Retains = false;
+                }
             }
         }
 
@@ -13663,6 +13669,32 @@ public sealed partial class Lowering
             {
                 EmitRuntimeManagedResultDrop(duplicate.Temp, duplicate.Type);
             }
+        }
+    }
+
+    private static bool ArenaParameterCellStringHeadRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENAPARAMCELLSTRHEAD") is null;
+
+    // A successor cell of a list parameter left in the arena (`path :: seen`, where `seen` is only
+    // read) is never copied and never released: the reference its string head took would be held by
+    // nothing that releases it.
+    private bool IsArenaListParameterStringHead(TcoContext tco, LateCopiedHeadTupleDuplicate duplicate)
+        => ArenaParameterCellStringHeadRuleEnabled
+            && duplicate.Index < tco.ParamSlots.Count
+            && !tco.IsRuntimeManagedSlot(tco.ParamSlots[duplicate.Index])
+            && tco.ParamTypes.TryGetValue(duplicate.Index, out TypeRef? type)
+            && Prune(type) is TypeRef.TList { Element: var element }
+            && Prune(element) is TypeRef.TStr
+            && Prune(duplicate.Type) is TypeRef.TStr;
+
+    // The cell holds an arena copy of the string in place of the reference, as an arena cell holding
+    // a binding's string does: an arena value never holds the only reference to a reference-counted one.
+    private void CopyArenaParameterCellHeadInstead(int duplicateTemp)
+    {
+        int index = _inst.FindLastIndex(instruction => instruction is IrInst.RcDup { RuntimeManaged: true } dup && dup.Target == duplicateTemp);
+        if (index >= 0 && _inst[index] is IrInst.RcDup dup)
+        {
+            _inst[index] = new IrInst.CopyOutArena(dup.Target, dup.SourceTemp, -1, RuntimeManaged: false, IrInst.CopyOutPurpose.IndependentClone) { Location = dup.Location };
         }
     }
 
@@ -18688,6 +18720,7 @@ public sealed partial class Lowering
             if (!tailIsReferenceCounted && headTemp == head.Temp && (_tcoArgumentDestination is null || _tcoArgumentCallLiterals.Contains(list)))
             {
                 KeepArenaListLiteralFreshHeadOwned(head);
+                KeepLoopResultLiteralParameterRetainOwned(list.Elements[i], head, savedTailPos);
             }
         }
 
@@ -19441,8 +19474,8 @@ public sealed partial class Lowering
         LoweredValueRequest cellRequest = transfersChildren
             ? request with { TransfersRuntimeManagedChildren = true }
             : request;
-        LoweredValue head = LowerRuntimeManagedListElement(
-            cons.Head,
+        LoweredValue head = LowerSuccessorCellHead(
+            cons,
             cellRequest,
             expectedElementType);
         TypeRef listType = new TypeRef.TList(head.Type);
@@ -19534,6 +19567,7 @@ public sealed partial class Lowering
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, head.Temp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type));
+        _freshHeadsOwnedBySlot.Add(head.Temp);
     }
 
     // A successor cell the back edge copies borrows its parts: the copy takes references of its own
@@ -19621,7 +19655,7 @@ public sealed partial class Lowering
             request);
         RecordLateCopiedCellDuplicates(cons, cellTemp, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
         RecordCallArgumentCellOwnerDuplicates(cons, cellTemp, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
-        KeepResultCellDuplicatesOwned(cons, cellTemp, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
+        KeepResultCellDuplicatesOwned(cons, cellTemp, head, lateHeadDuplicate, (lateTailDuplicate, tailType));
         NoteListHeadCell(cons, head, tailTemp, cellTemp);
         return (cellTemp, cellType);
     }
@@ -19736,7 +19770,8 @@ public sealed partial class Lowering
     private static bool IsCopiedOutFreshHeadType(TypeRef type)
         => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCELLCOPYHEAD") is null
             && (type is TypeRef.TList or TypeRef.TTuple
-                || (type is TypeRef.TNamedType named && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)));
+                || (type is TypeRef.TNamedType named && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name))
+                || (type is TypeRef.TBytes && Environment.GetEnvironmentVariable("GRC_NO_FRESHBYTESHEAD") is null));
 
     // A head that is a retain the call's argument frame already collected (an alias's owner
     // retained for the cell) is released after the call, so it does not also go to a slot.
@@ -19756,6 +19791,7 @@ public sealed partial class Lowering
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, head.Temp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type));
+        _freshHeadsOwnedBySlot.Add(head.Temp);
     }
 
     // An arena cell never releases its head, so a newly produced reference-counted string (a
