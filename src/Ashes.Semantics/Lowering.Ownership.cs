@@ -3496,7 +3496,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (!IsFreshConstructorTree(arguments[i], resultType.Symbol)
+            if (!IsFreshRecursiveChild(arguments[i], fieldType, resultType.Symbol)
                 && !IsRuntimeManagedAdtChildBinding(
                     arguments[i],
                     resultType.Symbol,
@@ -3524,6 +3524,41 @@ public sealed partial class Lowering
         }
 
         return string.Equals(named.Symbol.Name, expectedType.Name, StringComparison.Ordinal);
+    }
+
+    // A child field of a fresh self-recursive cell: a fresh constructor tree, or a call to a known
+    // function whose compiled result is a reference-counted value of the same type, or a self call
+    // of a function that builds its result on the reference-counted heap on every path, which the
+    // cell takes over as it is.
+    private bool IsFreshRecursiveChild(Expr expression, TypeRef fieldType, TypeSymbol expectedType)
+    {
+        if (IsFreshConstructorTree(expression, expectedType))
+        {
+            return true;
+        }
+
+        if (!RecursiveCellFreshChildRuleEnabled
+            || expression is not Expr.Call call
+            || Prune(fieldType) is not TypeRef.TNamedType named
+            || !string.Equals(named.Symbol.Name, expectedType.Name, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (IsFreshSelfProducerCall(call))
+        {
+            return true;
+        }
+
+        List<Expr> callArguments = [];
+        Expr root = CollectCallArgs(call, callArguments);
+        if (!IsDirectRuntimeManagedFunctionCall(root, callArguments.Count, named))
+        {
+            return false;
+        }
+
+        NoteCountedRecursiveChild();
+        return true;
     }
 
     private bool IsFreshConstructorTree(Expr expression, TypeSymbol expectedType)
@@ -3554,7 +3589,7 @@ public sealed partial class Lowering
         for (int i = 0; i < constructor.Arity; i++)
         {
             TypeRef fieldType = Prune(InstantiateConstructorParameterType(constructor, i, resultType));
-            if (!CanArenaReset(fieldType) && !IsFreshConstructorTree(arguments[i], expectedType))
+            if (!CanArenaReset(fieldType) && !IsFreshRecursiveChild(arguments[i], fieldType, expectedType))
             {
                 return false;
             }
