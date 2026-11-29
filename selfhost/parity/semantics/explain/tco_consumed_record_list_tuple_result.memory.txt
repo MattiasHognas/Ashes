@@ -19,6 +19,10 @@ Function: total
     dup:                  0
     drop:                 0
     uniqueness checks:    0
+  perceus [lambda_2__scalarenv0]
+    dup:                  4
+    drop:                 8
+    uniqueness checks:    3
   representation [lambda_2]
     conservative unknown: 1
     region:               1

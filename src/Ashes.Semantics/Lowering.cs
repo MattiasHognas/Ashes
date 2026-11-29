@@ -4234,6 +4234,7 @@ public sealed partial class Lowering
             binding.Name.StartsWith("__trait_validate_implementation_", StringComparison.Ordinal),
             SuppressSourceConstraintDiagnostics(binding.Name));
         TypeScheme scheme = GeneralizeBindingType(Prune(valueType), schemeRequirements);
+        RecordGenericAdoptionBindingType(GetRegisteredFunctionKey(binding), valueType);
         scheme = FinishBindingDemands(binding, valueType, scheme, firstDemand);
         RegisterTraitDictionarySchemeForLet(binding, scheme);
         RecordInferredTraitBindingElaboration(
@@ -7396,7 +7397,7 @@ public sealed partial class Lowering
         ImmutableSortedDictionary<string, Binding> selfScope = _scopes.Pop();
         TypeScheme recursiveScheme = GeneralizeBindingType(Prune(schemeType), requirements);
         TypeScheme sourceScheme = RecursiveSourceScheme(selfScope[letRecursive.Name], recursiveScheme);
-        RegisterRecursiveDemandScheme(letRecursive.Value, recursiveScheme);
+        RegisterRecursiveBindingSchemes(letRecursive, recursiveScheme, schemeType);
         RecordInferredTraitBindingElaboration(
             letRecursive,
             sourceScheme,
@@ -7969,7 +7970,7 @@ public sealed partial class Lowering
         BackfillSelfClosureResultOwnership(label, bodyRuntimeManaged);
         RecordTrivialParameterFieldAccessorLabel(label, argSlot, bodyTemp, bodyType);
         LowerLambdaCoreEmitTcoExitReleases(lam, savedTcoCtx, bodyTemp, bodyType, bodyRuntimeManaged);
-        Emit(new IrInst.Return(LowerLambdaCoreNormalizeRequestedArenaResult(bodyTemp, bodyType, bodyRuntimeManaged)));
+        Emit(new IrInst.Return(LowerLambdaCoreFinishStageResult(lam, bodyTemp, bodyType, bodyRuntimeManaged)));
 
         IrFunction loweredFunction = LowerLambdaCoreFinishFunction(label, placementFrame.Origin);
         LowerLambdaCoreRestoreFrame(savedFrame);
@@ -8006,6 +8007,7 @@ public sealed partial class Lowering
         int argSlot = LowerLambdaCoreResetFrame();
         RecordLocalDebugInfo(argSlot, lam.ParamName, paramTy);
         LowerLambdaCoreBuildScope(lam, label, paramTy, argSlot, free, captures, knownCaptureLabels, selfName, selfType, selfAliases, recursiveGroup, savedFrame.Scopes);
+        PushAdoptionStage(lam, label, paramTy, captures, selfName is not null || recursiveGroup is not null, placementFrame.Origin);
         return (placementFrame, savedFrame, argSlot);
     }
 
@@ -8037,6 +8039,7 @@ public sealed partial class Lowering
     // keep their own functions.
     private string? LowerLambdaCoreClaimSharedTraitMethodKey(string? selfName, IReadOnlyList<string>? selfAliases)
     {
+        _claimedSharedTraitMethodLambda = false;
         if (_pendingSharedTraitMethodLambda is not { } pending)
         {
             return null;
@@ -8050,6 +8053,7 @@ public sealed partial class Lowering
         }
 
         _pendingSharedTraitMethodLambda = null;
+        _claimedSharedTraitMethodLambda = true;
         return pending.Key;
     }
 
@@ -8115,6 +8119,8 @@ public sealed partial class Lowering
     {
         captures = LowerLambdaCorePruneDeadCaptures(
             selfName, captures, captureAllocIndex, captureFillRanges, loweredFunction);
+        PatchAdoptionRecordReads(loweredFunction, label, captures.Count);
+        int recordCount = EmitAdoptionRecordStores(label, envPtrTemp, captureAllocIndex, captures.Count);
         if (sharedTraitMethodKey is not null)
         {
             _sharedTraitMethodLambdas[sharedTraitMethodKey] = new SharedTraitMethodLambda(
@@ -8123,7 +8129,7 @@ public sealed partial class Lowering
 
         return (
             LowerLambdaCoreMakeClosure(
-                label, envPtrTemp, captures, stackAllocateClosure, bodyRuntimeManaged, request),
+                label, envPtrTemp, captures, stackAllocateClosure, bodyRuntimeManaged, request, recordCount),
             funTy);
     }
 
@@ -8159,7 +8165,7 @@ public sealed partial class Lowering
         var usedIndices = new HashSet<int>();
         foreach (IrInst inst in loweredFunction.Instructions)
         {
-            if (inst is IrInst.LoadEnv loadEnv)
+            if (inst is IrInst.LoadEnv loadEnv && !IsAdoptionRecordPlaceholder(loadEnv.Index))
             {
                 usedIndices.Add(loadEnv.Index);
             }
@@ -10867,6 +10873,11 @@ public sealed partial class Lowering
 
     private (int Temp, TypeRef Type) LowerLambdaCoreLowerBody(Expr.Lambda lam, TypeRef rowTy, TypeRef resultType, string? selfName)
     {
+        if (lam.Body is not Expr.Lambda)
+        {
+            DecideModeRecords();
+        }
+
         bool paramShadowsInlinable = PushInlinableShadow(lam.ParamName);
         // If this lambda parameter is a capability op-parameter, mark it active so a call at a
         // still-abstract instance inside the body threads it.
@@ -11456,6 +11467,7 @@ public sealed partial class Lowering
     // restore state
     private void LowerLambdaCoreRestoreFrame(LowerLambdaCoreFrame frame)
     {
+        PopAdoptionStage();
         _inst = frame.Inst;
         _nextTempSlot = frame.TempSlot;
         _nextLocalSlot = frame.LocalSlot;
@@ -11497,14 +11509,15 @@ public sealed partial class Lowering
         IReadOnlyList<string> captures,
         bool stackAllocateClosure,
         bool bodyRuntimeManaged,
-        LoweredValueRequest request)
+        LoweredValueRequest request,
+        int recordCount = 0)
     {
         // Produce the closure object and its optional lifecycle metadata. The result-ownership bit
         // records what the compiled body returns, decided under the body's own placement context;
         // the creating function's placement context does not change the callee's result, so a
         // caller reading the bit adopts exactly the reference-counted results the body produces.
         int closureTemp = NewTemp();
-        int envSizeBytes = captures.Count * 8;
+        int envSizeBytes = (captures.Count + recordCount) * 8;
         bool returnsRuntimeManaged = bodyRuntimeManaged;
         bool acceptsRuntimeManagedArgument = _runtimeNormalizedFunctionArgumentLabels.Contains(label);
         EmitLambdaClosureObject(
@@ -11528,7 +11541,7 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreMemOffset(closureTemp, 24, dropperTemp));
         }
 
-        AttachRuntimeManagedClosureNormalizer(label, captures);
+        AttachRuntimeManagedClosureNormalizer(label, captures, recordCount > 0 ? AdoptionRecordOffsets(label, captures.Count) : null);
 
         return closureTemp;
     }
@@ -15095,6 +15108,7 @@ public sealed partial class Lowering
             _configuration.EnableElementSpecialization
                 ? ResolveElementSpecializationCandidate(rootExpr, collectedArgs.Count)
                 : null;
+        AdoptionCallState adoptionCall = new();
         for (int i = 0; i < collectedArgs.Count; i++)
         {
             currentType = Prune(currentType);
@@ -15130,9 +15144,12 @@ public sealed partial class Lowering
                     ref rootExpr,
                     ref currentTemp);
             }
+            int stageClosureTemp = currentTemp;
+            AdoptionModeApplication? modeApplication = BeginAdoptionModeApplication(adoptionCall, rootExpr, collectedArgs, i, argType, consumedRuntimeArguments, ref argTemp);
             LowerCallApplyLoweredArgument(
                 call, rootExpr, collectedArgs, i, funType, argTemp, argType,
                 ref currentTemp, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp);
+            EndAdoptionModeApplication(adoptionCall, modeApplication, collectedArgs, i, stageClosureTemp, currentTemp, consumedRuntimeArguments);
             currentType = Prune(funType.Ret);
             if (i < collectedArgs.Count - 1)
             {
@@ -15473,6 +15490,7 @@ public sealed partial class Lowering
     {
         int requestTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(requestTemp, 2));
+        requestTemp = GateArenaResultRequest(requestTemp);
         if (runtimeManagedArgumentFlagTemp < 0)
         {
             return requestTemp;

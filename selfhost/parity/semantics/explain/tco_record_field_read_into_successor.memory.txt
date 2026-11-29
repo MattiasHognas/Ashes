@@ -24,7 +24,7 @@ Function: carry
     drop:                 0
     uniqueness checks:    0
   representation [lambda_10]
-    conservative unknown: 5
+    conservative unknown: 6
     region:               5
     runtime rc:           16
     copy value:           10

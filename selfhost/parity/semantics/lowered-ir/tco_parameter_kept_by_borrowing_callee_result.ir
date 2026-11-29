@@ -334,7 +334,7 @@ function __deepcopy_list_12  [ListDeepCopier]
     Return                Source=14   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
 
 function lambda_9  [ClosureHelper from collect]
-  locals=69 temps=272
+  locals=69 temps=279
     LoadEnv               Target=0 Index=0   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     StoreLocal            Slot=2 Source=0   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     LoadEnv               Target=1 Index=2   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
@@ -557,7 +557,7 @@ function lambda_9  [ClosureHelper from collect]
     ShrInt                Target=20 Left=18 Right=19   (tco_parameter_kept_by_borrowing_callee_result.ash:20:28)
     LoadConstInt          Target=21 Value=1   (tco_parameter_kept_by_borrowing_callee_result.ash:20:28)
     LoadConstInt          Target=22 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:20:28)
-    RcDup                 Target=271 SourceTemp=17   (tco_parameter_kept_by_borrowing_callee_result.ash:20:28)
+    RcDup                 Target=278 SourceTemp=17   (tco_parameter_kept_by_borrowing_callee_result.ash:20:28)
     CallClosure           Target=23 ClosureTemp=15 ArgTemp=17 RuntimeManagedArgumentFlagTemp=22   (tco_parameter_kept_by_borrowing_callee_result.ash:20:28)
     LoadLocal             Target=24 Slot=3   (tco_parameter_kept_by_borrowing_callee_result.ash:20:38)
     RcDup                 Target=25 SourceTemp=24 RuntimeManaged=true
@@ -687,31 +687,31 @@ function lambda_9  [ClosureHelper from collect]
     StoreLocal            Slot=2 Source=36   (tco_parameter_kept_by_borrowing_callee_result.ash:21:16)
     RcDrop                SourceTemp=10 TypeName=List OwnerSlot=20
     StoreLocal            Slot=1 Source=81   (tco_parameter_kept_by_borrowing_callee_result.ash:21:16)
-    LoadLocal             Target=258 Slot=27
-    LoadConstInt          Target=259 Value=0
-    CmpIntNe              Target=260 Left=258 Right=259
-    JumpIfFalse           CondTemp=260 Target=general_rc_owned_absent_180
-    IsReferenceCounted    Target=261 SourceTemp=258
-    JumpIfFalse           CondTemp=261 Target=general_rc_owned_absent_180
-    LoadConstInt          Target=262 Value=0
-    CallKnown             Target=263 FuncLabel=__rcdrop_record_5 EnvTemp=262 ArgTemp=258
-    StoreLocal            Slot=27 Source=259
-  general_rc_owned_absent_180:
-    LoadLocal             Target=264 Slot=26
-    LoadConstInt          Target=265 Value=0
-    CmpIntNe              Target=266 Left=264 Right=265
-    JumpIfFalse           CondTemp=266 Target=lambda_9_rc_edge_19_76
-    IsReferenceCounted    Target=267 SourceTemp=264
-    JumpIfFalse           CondTemp=267 Target=lambda_9_rc_edge_19_77
-    LoadConstInt          Target=268 Value=0
-    CallKnown             Target=269 FuncLabel=__rcdrop_record_5 EnvTemp=268 ArgTemp=264
-    RcDrop                SourceTemp=9 TypeName=PatternBinding OwnerSlot=19
-    StoreLocal            Slot=26 Source=265
+    LoadLocal             Target=265 Slot=27
+    LoadConstInt          Target=266 Value=0
+    CmpIntNe              Target=267 Left=265 Right=266
+    JumpIfFalse           CondTemp=267 Target=general_rc_owned_absent_181
+    IsReferenceCounted    Target=268 SourceTemp=265
+    JumpIfFalse           CondTemp=268 Target=general_rc_owned_absent_181
+    LoadConstInt          Target=269 Value=0
+    CallKnown             Target=270 FuncLabel=__rcdrop_record_5 EnvTemp=269 ArgTemp=265
+    StoreLocal            Slot=27 Source=266
   general_rc_owned_absent_181:
+    LoadLocal             Target=271 Slot=26
+    LoadConstInt          Target=272 Value=0
+    CmpIntNe              Target=273 Left=271 Right=272
+    JumpIfFalse           CondTemp=273 Target=lambda_9_rc_edge_19_76
+    IsReferenceCounted    Target=274 SourceTemp=271
+    JumpIfFalse           CondTemp=274 Target=lambda_9_rc_edge_19_77
+    LoadConstInt          Target=275 Value=0
+    CallKnown             Target=276 FuncLabel=__rcdrop_record_5 EnvTemp=275 ArgTemp=271
+    RcDrop                SourceTemp=9 TypeName=PatternBinding OwnerSlot=19
+    StoreLocal            Slot=26 Source=272
+  general_rc_owned_absent_182:
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=68
     StoreLocal            Slot=1 Source=81
-    LoadConstInt          Target=270 Value=1
-    StoreLocal            Slot=8 Source=270
+    LoadConstInt          Target=277 Value=1
+    StoreLocal            Slot=8 Source=277
     ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=68
     RestoreStackPointer   Slot=11   (tco_parameter_kept_by_borrowing_callee_result.ash:21:16)
     Jump                  Target=lambda_9_body   (tco_parameter_kept_by_borrowing_callee_result.ash:21:16)
@@ -931,17 +931,28 @@ function lambda_9  [ClosureHelper from collect]
     StoreLocal            Slot=66 Source=202   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
   rc_result_done_112:
     LoadLocal             Target=257 Slot=66   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    LoadEnv               Target=258 Index=3   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    JumpIfFalse           CondTemp=258 Target=adoption_record_not_taken_over_117   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    LoadEnv               Target=259 Index=2   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    LoadConstInt          Target=260 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    CmpIntNe              Target=261 Left=259 Right=260   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    JumpIfFalse           CondTemp=261 Target=adoption_record_not_taken_over_117   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    IsReferenceCounted    Target=262 SourceTemp=259
+    JumpIfFalse           CondTemp=262 Target=adoption_record_not_taken_over_117   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    LoadConstInt          Target=263 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    CallKnown             Target=264 FuncLabel=__rcdrop_record_10 EnvTemp=263 ArgTemp=259   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+  adoption_record_not_taken_over_117:
     Return                Source=257   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
   lambda_9_rc_edge_19_76:
     RcDrop                SourceTemp=9 TypeName=PatternBinding OwnerSlot=19
-    Jump                  Target=general_rc_owned_absent_181
+    Jump                  Target=general_rc_owned_absent_182
   lambda_9_rc_edge_19_77:
     RcDrop                SourceTemp=9 TypeName=PatternBinding OwnerSlot=19
-    Jump                  Target=general_rc_owned_absent_181
+    Jump                  Target=general_rc_owned_absent_182
 
 function lambda_8  [ClosureHelper from collect]
-  locals=2 temps=7
-    Alloc                 Target=0 SizeBytes=24   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+  locals=2 temps=8
+    Alloc                 Target=0 SizeBytes=32   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     LoadLocal             Target=1 Slot=1   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     LoadEnv               Target=2 Index=0   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
@@ -949,19 +960,23 @@ function lambda_8  [ClosureHelper from collect]
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=3   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     LoadEnv               Target=4 Index=1   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
-    MakeClosure           Target=6 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
-    Return                Source=6   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    LoadEnv               Target=6 Index=2   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=6   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    MakeClosure           Target=7 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=32 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    Return                Source=7   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
 
 function lambda_7  [SourceFunction from collect]
-  locals=2 temps=7
-    Alloc                 Target=0 SizeBytes=16   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+  locals=2 temps=8
+    Alloc                 Target=0 SizeBytes=24   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     LoadEnv               Target=1 Index=0   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     Borrow                Target=2 SourceTemp=1
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=2   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     LoadLocal             Target=3 Slot=1   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=3   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
-    MakeClosure           Target=6 FuncLabel=lambda_8 EnvPtrTemp=0 EnvSizeBytes=16   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
-    Return                Source=6   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    LoadConstInt          Target=6 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=6   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    MakeClosure           Target=7 FuncLabel=lambda_8 EnvPtrTemp=0 EnvSizeBytes=24   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    Return                Source=7   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
 
 function lambda_13  [SourceFunction from describe]
   locals=17 temps=56
@@ -972,18 +987,18 @@ function lambda_13  [SourceFunction from describe]
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadConstInt          Target=3 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     CmpIntNe              Target=4 Left=2 Right=3   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_120   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_121   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtField           Target=5 Ptr=2 FieldIndex=0 Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtField           Target=6 Ptr=2 FieldIndex=1 Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     StoreLocal            Slot=6 Source=6   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtField           Target=7 Ptr=2 FieldIndex=2 Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadConstInt          Target=8 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     CmpIntNe              Target=9 Left=7 Right=8   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-    JumpIfFalse           CondTemp=9 Target=match_arm_cleanup_120   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+    JumpIfFalse           CondTemp=9 Target=match_arm_cleanup_121   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtTag             Target=10 Ptr=7   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadConstInt          Target=12 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     CmpIntEq              Target=11 Left=10 Right=12   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-    JumpIfFalse           CondTemp=11 Target=match_arm_cleanup_120   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+    JumpIfFalse           CondTemp=11 Target=match_arm_cleanup_121   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtField           Target=13 Ptr=7 FieldIndex=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     StoreLocal            Slot=7 Source=13   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadLocal             Target=14 Slot=5   (tco_parameter_kept_by_borrowing_callee_result.ash:25:62)
@@ -1003,30 +1018,30 @@ function lambda_13  [SourceFunction from describe]
     StoreLocal            Slot=2 Source=25   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=8
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=8
-    Jump                  Target=match_end_117   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-  match_arm_cleanup_120:
+    Jump                  Target=match_end_118   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+  match_arm_cleanup_121:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=9
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=9
-    Jump                  Target=match_next_119   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-  match_next_119:
+    Jump                  Target=match_next_120   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+  match_next_120:
     SaveArenaState        CursorLocalSlot=10 EndLocalSlot=11
     LoadMemOffset         Target=28 BasePtr=0 OffsetBytes=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     StoreLocal            Slot=12 Source=28   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadMemOffset         Target=29 BasePtr=0 OffsetBytes=8   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadConstInt          Target=30 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     CmpIntNe              Target=31 Left=29 Right=30   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-    JumpIfFalse           CondTemp=31 Target=match_arm_cleanup_121   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+    JumpIfFalse           CondTemp=31 Target=match_arm_cleanup_122   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtField           Target=32 Ptr=29 FieldIndex=0 Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtField           Target=33 Ptr=29 FieldIndex=1 Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     StoreLocal            Slot=13 Source=33   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtField           Target=34 Ptr=29 FieldIndex=2 Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadConstInt          Target=35 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     CmpIntNe              Target=36 Left=34 Right=35   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-    JumpIfFalse           CondTemp=36 Target=match_arm_cleanup_121   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+    JumpIfFalse           CondTemp=36 Target=match_arm_cleanup_122   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtTag             Target=37 Ptr=34   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadConstInt          Target=39 Value=1   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     CmpIntEq              Target=38 Left=37 Right=39   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-    JumpIfFalse           CondTemp=38 Target=match_arm_cleanup_121   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+    JumpIfFalse           CondTemp=38 Target=match_arm_cleanup_122   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadLocal             Target=40 Slot=12   (tco_parameter_kept_by_borrowing_callee_result.ash:26:55)
     TextFromInt           Target=41 ValueTemp=40   (tco_parameter_kept_by_borrowing_callee_result.ash:26:36)
     LoadConstStr          Target=42 StrLabel=str_0   (tco_parameter_kept_by_borrowing_callee_result.ash:26:60)
@@ -1038,28 +1053,28 @@ function lambda_13  [SourceFunction from describe]
     StoreLocal            Slot=2 Source=46   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=14
-    Jump                  Target=match_end_117   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-  match_arm_cleanup_121:
+    Jump                  Target=match_end_118   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+  match_arm_cleanup_122:
     RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=15
-    Jump                  Target=match_none_118   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-  match_none_118:
+    Jump                  Target=match_none_119   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+  match_none_119:
     LoadConstInt          Target=48 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     StoreLocal            Slot=2 Source=48   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-  match_end_117:
+  match_end_118:
     LoadLocal             Target=49 Slot=2   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadArgumentOwnership Target=50   (tco_parameter_kept_by_borrowing_callee_result.ash:23:1)
     LoadConstInt          Target=51 Value=1   (tco_parameter_kept_by_borrowing_callee_result.ash:23:1)
     ShrInt                Target=52 Left=50 Right=51   (tco_parameter_kept_by_borrowing_callee_result.ash:23:1)
     AndInt                Target=53 Left=52 Right=51   (tco_parameter_kept_by_borrowing_callee_result.ash:23:1)
-    JumpIfFalse           CondTemp=53 Target=rc_result_owned_122   (tco_parameter_kept_by_borrowing_callee_result.ash:23:1)
+    JumpIfFalse           CondTemp=53 Target=rc_result_owned_123   (tco_parameter_kept_by_borrowing_callee_result.ash:23:1)
     CopyOutArena          DestTemp=54 SrcTemp=49 Purpose=ArenaResultBoundary
     RcDrop                SourceTemp=49 TypeName=String RuntimeManaged=true
     StoreLocal            Slot=16 Source=54   (tco_parameter_kept_by_borrowing_callee_result.ash:23:1)
-    Jump                  Target=rc_result_done_123   (tco_parameter_kept_by_borrowing_callee_result.ash:23:1)
-  rc_result_owned_122:
+    Jump                  Target=rc_result_done_124   (tco_parameter_kept_by_borrowing_callee_result.ash:23:1)
+  rc_result_owned_123:
     StoreLocal            Slot=16 Source=49   (tco_parameter_kept_by_borrowing_callee_result.ash:23:1)
-  rc_result_done_123:
+  rc_result_done_124:
     LoadLocal             Target=55 Slot=16   (tco_parameter_kept_by_borrowing_callee_result.ash:23:1)
     Return                Source=55   (tco_parameter_kept_by_borrowing_callee_result.ash:23:1)
 
@@ -1097,77 +1112,77 @@ function lambda_14  [SourceFunction from build]
     AllocAdt              Target=8 Tag=0 FieldCount=1   (tco_parameter_kept_by_borrowing_callee_result.ash:28:76)
     SetAdtField           Ptr=8 FieldIndex=0 Source=7   (tco_parameter_kept_by_borrowing_callee_result.ash:28:76)
     IsReferenceCounted    Target=9 SourceTemp=8
-    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_124   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
+    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_125   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
     RcDup                 Target=10 SourceTemp=8 RuntimeManaged=true
     StoreLocal            Slot=2 Source=10   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
-    Jump                  Target=rc_representation_done_125   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
-  rc_representation_copy_124:
+    Jump                  Target=rc_representation_done_126   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
+  rc_representation_copy_125:
     GetAdtTag             Target=12 Ptr=8   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
-    SwitchTag             TagTemp=12 Cases=[2] DefaultLabel=rc_normalize_adt_126   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
-  rc_normalize_adt_126:
+    SwitchTag             TagTemp=12 Cases=[2] DefaultLabel=rc_normalize_adt_127   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
+  rc_normalize_adt_127:
     CopyOutArena          DestTemp=13 SrcTemp=8 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=14 Ptr=8 FieldIndex=0   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
     IsReferenceCounted    Target=15 SourceTemp=14
-    JumpIfFalse           CondTemp=15 Target=rc_representation_copy_129   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
+    JumpIfFalse           CondTemp=15 Target=rc_representation_copy_130   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
     RcDup                 Target=16 SourceTemp=14 RuntimeManaged=true
     StoreLocal            Slot=4 Source=16   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
-    Jump                  Target=rc_representation_done_130   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
-  rc_representation_copy_129:
+    Jump                  Target=rc_representation_done_131   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
+  rc_representation_copy_130:
     CopyOutArena          DestTemp=17 SrcTemp=14 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=4 Source=17   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
-  rc_representation_done_130:
+  rc_representation_done_131:
     LoadLocal             Target=18 Slot=4   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
     SetAdtField           Ptr=13 FieldIndex=0 Source=18   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
     StoreLocal            Slot=3 Source=13   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
-    Jump                  Target=rc_normalize_adt_end_128   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
-  rc_normalize_adt_127:
+    Jump                  Target=rc_normalize_adt_end_129   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
+  rc_normalize_adt_128:
     CopyOutArena          DestTemp=19 SrcTemp=8 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=3 Source=19   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
-    Jump                  Target=rc_normalize_adt_end_128   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
-  rc_normalize_adt_end_128:
+    Jump                  Target=rc_normalize_adt_end_129   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
+  rc_normalize_adt_end_129:
     LoadLocal             Target=20 Slot=3   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
     StoreLocal            Slot=2 Source=20   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
-  rc_representation_done_125:
+  rc_representation_done_126:
     LoadLocal             Target=21 Slot=2   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
     AllocAdt              Target=22 Tag=0 FieldCount=2 RuntimeManaged=true Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
     SetAdtField           Ptr=22 FieldIndex=0 Source=3 Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
     SetAdtField           Ptr=22 FieldIndex=1 Source=21 Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:28:22)
     StoreLocal            Slot=5 Source=22   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     IsReferenceCounted    Target=23 SourceTemp=22
-    JumpIfFalse           CondTemp=23 Target=general_rc_result_arena_copy_131   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
-    Jump                  Target=general_rc_result_already_owned_132   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
-  general_rc_result_arena_copy_131:
+    JumpIfFalse           CondTemp=23 Target=general_rc_result_arena_copy_132   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
+    Jump                  Target=general_rc_result_already_owned_133   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
+  general_rc_result_arena_copy_132:
     IsReferenceCounted    Target=24 SourceTemp=22
-    JumpIfFalse           CondTemp=24 Target=rc_representation_copy_133   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
+    JumpIfFalse           CondTemp=24 Target=rc_representation_copy_134   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     RcDup                 Target=25 SourceTemp=22 RuntimeManaged=true
     StoreLocal            Slot=6 Source=25   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
-    Jump                  Target=rc_representation_done_134   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
-  rc_representation_copy_133:
+    Jump                  Target=rc_representation_done_135   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
+  rc_representation_copy_134:
     LoadConstInt          Target=27 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     CallKnown             Target=28 FuncLabel=__rcnorm_11 EnvTemp=27 ArgTemp=22   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     StoreLocal            Slot=6 Source=28   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
-  rc_representation_done_134:
+  rc_representation_done_135:
     LoadLocal             Target=29 Slot=6   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     StoreLocal            Slot=5 Source=29   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
-  general_rc_result_already_owned_132:
+  general_rc_result_already_owned_133:
     LoadLocal             Target=30 Slot=5   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     LoadArgumentOwnership Target=31   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     LoadConstInt          Target=32 Value=2   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     ShrInt                Target=33 Left=31 Right=32   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     LoadConstInt          Target=34 Value=1   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     AndInt                Target=35 Left=33 Right=34   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
-    JumpIfFalse           CondTemp=35 Target=independent_result_not_requested_135   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
+    JumpIfFalse           CondTemp=35 Target=independent_result_not_requested_136   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     LoadArgumentOwnership Target=36   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     LoadConstInt          Target=37 Value=-8   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     AndInt                Target=38 Left=36 Right=37   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     LoadConstInt          Target=39 Value=2305843009213693952   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     StoreMemOffset        BasePtr=38 OffsetBytes=0 Source=39   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
-  independent_result_not_requested_135:
+  independent_result_not_requested_136:
     LoadArgumentOwnership Target=40   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     LoadConstInt          Target=41 Value=1   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     ShrInt                Target=42 Left=40 Right=41   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     AndInt                Target=43 Left=42 Right=41   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
-    JumpIfFalse           CondTemp=43 Target=rc_result_owned_136   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
+    JumpIfFalse           CondTemp=43 Target=rc_result_owned_137   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     Alloc                 Target=44 SizeBytes=8   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     MakeClosure           Target=45 FuncLabel=__deepcopy_15 EnvPtrTemp=44 EnvSizeBytes=8   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     StoreMemOffset        BasePtr=44 OffsetBytes=0 Source=45   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
@@ -1175,10 +1190,10 @@ function lambda_14  [SourceFunction from build]
     LoadConstInt          Target=47 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     CallKnown             Target=48 FuncLabel=__rcdrop_record_10 EnvTemp=47 ArgTemp=30   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     StoreLocal            Slot=7 Source=46   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
-    Jump                  Target=rc_result_done_137   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
-  rc_result_owned_136:
+    Jump                  Target=rc_result_done_138   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
+  rc_result_owned_137:
     StoreLocal            Slot=7 Source=30   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
-  rc_result_done_137:
+  rc_result_done_138:
     LoadLocal             Target=49 Slot=7   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
     Return                Source=49   (tco_parameter_kept_by_borrowing_callee_result.ash:28:1)
 
@@ -1188,65 +1203,65 @@ function lambda_17  [ClosureHelper from joinAll]
     StoreLocal            Slot=2 Source=0   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadLocal             Target=79 Slot=2   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     IsReferenceCounted    Target=80 SourceTemp=79
-    JumpIfFalse           CondTemp=80 Target=rc_representation_copy_148   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=80 Target=rc_representation_copy_149   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     RcDup                 Target=81 SourceTemp=79 RuntimeManaged=true
     StoreLocal            Slot=39 Source=81   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    Jump                  Target=rc_representation_done_149   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_representation_copy_148:
+    Jump                  Target=rc_representation_done_150   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+  rc_representation_copy_149:
     LoadConstInt          Target=83 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=40 Source=79   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=41 Source=83   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=42 Source=83   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_normalize_list_150:
+  rc_normalize_list_151:
     LoadLocal             Target=84 Slot=40   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     CmpIntNe              Target=85 Left=84 Right=83   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    JumpIfFalse           CondTemp=85 Target=rc_normalize_list_end_151   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=85 Target=rc_normalize_list_end_152   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadMemOffset         Target=86 BasePtr=84 OffsetBytes=0   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadMemOffset         Target=87 BasePtr=84 OffsetBytes=8   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     IsReferenceCounted    Target=88 SourceTemp=86
-    JumpIfFalse           CondTemp=88 Target=rc_representation_copy_152   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=88 Target=rc_representation_copy_153   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     RcDup                 Target=89 SourceTemp=86 RuntimeManaged=true
     StoreLocal            Slot=43 Source=89   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    Jump                  Target=rc_representation_done_153   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_representation_copy_152:
+    Jump                  Target=rc_representation_done_154   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+  rc_representation_copy_153:
     Alloc                 Target=90 SizeBytes=16 RuntimeManaged=true   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadMemOffset         Target=91 BasePtr=86 OffsetBytes=0   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreMemOffset        BasePtr=90 OffsetBytes=0 Source=91   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadMemOffset         Target=92 BasePtr=86 OffsetBytes=8   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     IsReferenceCounted    Target=93 SourceTemp=92
-    JumpIfFalse           CondTemp=93 Target=rc_representation_copy_154   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=93 Target=rc_representation_copy_155   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     RcDup                 Target=94 SourceTemp=92 RuntimeManaged=true
     StoreLocal            Slot=44 Source=94   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    Jump                  Target=rc_representation_done_155   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_representation_copy_154:
+    Jump                  Target=rc_representation_done_156   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+  rc_representation_copy_155:
     LoadConstInt          Target=96 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     CallKnown             Target=97 FuncLabel=__rcnorm_2 EnvTemp=96 ArgTemp=92   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=44 Source=97   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_representation_done_155:
+  rc_representation_done_156:
     LoadLocal             Target=98 Slot=44   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreMemOffset        BasePtr=90 OffsetBytes=8 Source=98   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=43 Source=90   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_representation_done_153:
+  rc_representation_done_154:
     LoadLocal             Target=99 Slot=43   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     Alloc                 Target=100 SizeBytes=16 RuntimeManaged=true   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreMemOffset        BasePtr=100 OffsetBytes=0 Source=99   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreMemOffset        BasePtr=100 OffsetBytes=8 Source=83   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadLocal             Target=101 Slot=41   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     CmpIntNe              Target=102 Left=101 Right=83   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    JumpIfFalse           CondTemp=102 Target=rc_normalize_list_first_156   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=102 Target=rc_normalize_list_first_157   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadLocal             Target=103 Slot=42   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreMemOffset        BasePtr=103 OffsetBytes=8 Source=100   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    Jump                  Target=rc_normalize_list_linked_157   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_normalize_list_first_156:
+    Jump                  Target=rc_normalize_list_linked_158   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+  rc_normalize_list_first_157:
     StoreLocal            Slot=41 Source=100   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_normalize_list_linked_157:
+  rc_normalize_list_linked_158:
     StoreLocal            Slot=42 Source=100   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=40 Source=87   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    Jump                  Target=rc_normalize_list_150   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_normalize_list_end_151:
+    Jump                  Target=rc_normalize_list_151   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+  rc_normalize_list_end_152:
     LoadLocal             Target=104 Slot=41   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=39 Source=104   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_representation_done_149:
+  rc_representation_done_150:
     LoadLocal             Target=105 Slot=39   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=2 Source=105   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadConstInt          Target=106 Value=1   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
@@ -1255,22 +1270,22 @@ function lambda_17  [ClosureHelper from joinAll]
     LoadArgumentOwnership Target=108   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadConstInt          Target=109 Value=1   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     AndInt                Target=110 Left=108 Right=109   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    JumpIfFalse           CondTemp=110 Target=rc_arg_normalize_copy_158   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=110 Target=rc_arg_normalize_copy_159   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=45 Source=107   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    Jump                  Target=rc_arg_normalize_done_159   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_arg_normalize_copy_158:
+    Jump                  Target=rc_arg_normalize_done_160   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+  rc_arg_normalize_copy_159:
     IsReferenceCounted    Target=111 SourceTemp=107
-    JumpIfFalse           CondTemp=111 Target=rc_representation_copy_160   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=111 Target=rc_representation_copy_161   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     RcDup                 Target=112 SourceTemp=107 RuntimeManaged=true
     StoreLocal            Slot=46 Source=112   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    Jump                  Target=rc_representation_done_161   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_representation_copy_160:
+    Jump                  Target=rc_representation_done_162   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+  rc_representation_copy_161:
     CopyOutArena          DestTemp=113 SrcTemp=107 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=46 Source=113   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_representation_done_161:
+  rc_representation_done_162:
     LoadLocal             Target=114 Slot=46   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=45 Source=114   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_arg_normalize_done_159:
+  rc_arg_normalize_done_160:
     LoadLocal             Target=115 Slot=45   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=1 Source=115   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadConstInt          Target=116 Value=1   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
@@ -1287,21 +1302,21 @@ function lambda_17  [ClosureHelper from joinAll]
     SaveArenaState        CursorLocalSlot=14 EndLocalSlot=15
     LoadConstInt          Target=3 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_141   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_142   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
     LoadLocal             Target=5 Slot=1   (tco_parameter_kept_by_borrowing_callee_result.ash:32:17)
     StoreLocal            Slot=13 Source=5   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
     RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=16
-    Jump                  Target=match_end_138   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
-  match_arm_cleanup_141:
+    Jump                  Target=match_end_139   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
+  match_arm_cleanup_142:
     RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=17
     ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=17
-    Jump                  Target=match_next_140   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
-  match_next_140:
+    Jump                  Target=match_next_141   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
+  match_next_141:
     SaveArenaState        CursorLocalSlot=18 EndLocalSlot=19
     LoadConstInt          Target=6 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
     CmpIntNe              Target=7 Left=2 Right=6   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_142   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_143   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
     StoreLocal            Slot=20 Source=8   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
@@ -1320,18 +1335,18 @@ function lambda_17  [ClosureHelper from joinAll]
     LoadMemOffset         Target=18 BasePtr=16 OffsetBytes=8   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadConstInt          Target=19 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     CmpIntNe              Target=20 Left=18 Right=19   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-    JumpIfFalse           CondTemp=20 Target=match_arm_cleanup_146   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+    JumpIfFalse           CondTemp=20 Target=match_arm_cleanup_147   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtField           Target=21 Ptr=18 FieldIndex=0 Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtField           Target=22 Ptr=18 FieldIndex=1 Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     StoreLocal            Slot=27 Source=22   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtField           Target=23 Ptr=18 FieldIndex=2 Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadConstInt          Target=24 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     CmpIntNe              Target=25 Left=23 Right=24   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-    JumpIfFalse           CondTemp=25 Target=match_arm_cleanup_146   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+    JumpIfFalse           CondTemp=25 Target=match_arm_cleanup_147   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtTag             Target=26 Ptr=23   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadConstInt          Target=28 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     CmpIntEq              Target=27 Left=26 Right=28   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-    JumpIfFalse           CondTemp=27 Target=match_arm_cleanup_146   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+    JumpIfFalse           CondTemp=27 Target=match_arm_cleanup_147   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     RcDrop                SourceTemp=8 TypeName=Tuple OwnerSlot=20
     GetAdtField           Target=29 Ptr=23 FieldIndex=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     StoreLocal            Slot=28 Source=29   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
@@ -1352,12 +1367,12 @@ function lambda_17  [ClosureHelper from joinAll]
     StoreLocal            Slot=23 Source=41   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     RestoreArenaState     CursorLocalSlot=24 EndLocalSlot=25 PreRestoreEndSlot=29
     ReclaimArenaChunks    SavedEndSlot=25 PreRestoreEndSlot=29
-    Jump                  Target=match_end_143   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-  match_arm_cleanup_146:
+    Jump                  Target=match_end_144   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+  match_arm_cleanup_147:
     RestoreArenaState     CursorLocalSlot=24 EndLocalSlot=25 PreRestoreEndSlot=30
     ReclaimArenaChunks    SavedEndSlot=25 PreRestoreEndSlot=30
-    Jump                  Target=match_next_145   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-  match_next_145:
+    Jump                  Target=match_next_146   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+  match_next_146:
     SaveArenaState        CursorLocalSlot=31 EndLocalSlot=32
     LoadMemOffset         Target=44 BasePtr=16 OffsetBytes=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     StoreLocal            Slot=33 Source=44   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
@@ -1365,18 +1380,18 @@ function lambda_17  [ClosureHelper from joinAll]
     RcDrop                SourceTemp=8 TypeName=Tuple OwnerSlot=20
     LoadConstInt          Target=46 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     CmpIntNe              Target=47 Left=45 Right=46   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-    JumpIfFalse           CondTemp=47 Target=match_arm_cleanup_147   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+    JumpIfFalse           CondTemp=47 Target=match_arm_cleanup_148   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtField           Target=48 Ptr=45 FieldIndex=0 Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtField           Target=49 Ptr=45 FieldIndex=1 Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     StoreLocal            Slot=34 Source=49   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtField           Target=50 Ptr=45 FieldIndex=2 Tagless=true   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadConstInt          Target=51 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     CmpIntNe              Target=52 Left=50 Right=51   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-    JumpIfFalse           CondTemp=52 Target=match_arm_cleanup_147   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+    JumpIfFalse           CondTemp=52 Target=match_arm_cleanup_148   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     GetAdtTag             Target=53 Ptr=50   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadConstInt          Target=55 Value=1   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     CmpIntEq              Target=54 Left=53 Right=55   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-    JumpIfFalse           CondTemp=54 Target=match_arm_cleanup_147   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+    JumpIfFalse           CondTemp=54 Target=match_arm_cleanup_148   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     LoadLocal             Target=56 Slot=33   (tco_parameter_kept_by_borrowing_callee_result.ash:26:55)
     TextFromInt           Target=57 ValueTemp=56   (tco_parameter_kept_by_borrowing_callee_result.ash:26:36)
     LoadConstStr          Target=58 StrLabel=str_0   (tco_parameter_kept_by_borrowing_callee_result.ash:26:60)
@@ -1388,15 +1403,15 @@ function lambda_17  [ClosureHelper from joinAll]
     StoreLocal            Slot=23 Source=62   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     RestoreArenaState     CursorLocalSlot=31 EndLocalSlot=32 PreRestoreEndSlot=35
     ReclaimArenaChunks    SavedEndSlot=32 PreRestoreEndSlot=35
-    Jump                  Target=match_end_143   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-  match_arm_cleanup_147:
+    Jump                  Target=match_end_144   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+  match_arm_cleanup_148:
     RestoreArenaState     CursorLocalSlot=31 EndLocalSlot=32 PreRestoreEndSlot=36
     ReclaimArenaChunks    SavedEndSlot=32 PreRestoreEndSlot=36
-    Jump                  Target=match_none_144   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-  match_none_144:
+    Jump                  Target=match_none_145   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
+  match_none_145:
     LoadConstInt          Target=64 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     StoreLocal            Slot=23 Source=64   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
-  match_end_143:
+  match_end_144:
     LoadLocal             Target=65 Slot=23   (tco_parameter_kept_by_borrowing_callee_result.ash:24:5)
     ConcatStrTip          Target=66 Left=12 Right=65 ResvStartSlot=6 ResvEndSlot=7 RuntimeManaged=true   (tco_parameter_kept_by_borrowing_callee_result.ash:33:42)
     RcDrop                SourceTemp=65 TypeName=String RuntimeManaged=true
@@ -1412,56 +1427,56 @@ function lambda_17  [ClosureHelper from joinAll]
     StoreLocal            Slot=2 Source=69   (tco_parameter_kept_by_borrowing_callee_result.ash:33:28)
     StoreLocal            Slot=1 Source=68   (tco_parameter_kept_by_borrowing_callee_result.ash:33:28)
     LoadLocal             Target=152 Slot=8
-    JumpIfFalse           CondTemp=152 Target=rc_tco_drop_inactive_182
+    JumpIfFalse           CondTemp=152 Target=rc_tco_drop_inactive_183
     StoreLocal            Slot=51 Source=72
-  rcdrop_list_183:
+  rcdrop_list_184:
     LoadLocal             Target=153 Slot=51
     LoadConstInt          Target=154 Value=0
     CmpIntNe              Target=155 Left=153 Right=154
-    JumpIfFalse           CondTemp=155 Target=rcdrop_list_end_185
+    JumpIfFalse           CondTemp=155 Target=rcdrop_list_end_186
     RcIsUnique            Target=156 SourceTemp=153
-    JumpIfFalse           CondTemp=156 Target=rcdrop_list_shared_184
+    JumpIfFalse           CondTemp=156 Target=rcdrop_list_shared_185
     LoadMemOffset         Target=157 BasePtr=153 OffsetBytes=0
     RcIsUnique            Target=158 SourceTemp=157
-    JumpIfFalse           CondTemp=158 Target=rc_drop_tuple_shared_186
+    JumpIfFalse           CondTemp=158 Target=rc_drop_tuple_shared_187
     LoadMemOffset         Target=159 BasePtr=157 OffsetBytes=8
     LoadConstInt          Target=160 Value=0
     CallKnown             Target=161 FuncLabel=__rcdrop_record_5 EnvTemp=160 ArgTemp=159
-  rc_drop_tuple_shared_186:
+  rc_drop_tuple_shared_187:
     RcDrop                SourceTemp=157 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=162 BasePtr=153 OffsetBytes=8
     RcDrop                SourceTemp=153 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=51 Source=162
-    Jump                  Target=rcdrop_list_183
-  rcdrop_list_shared_184:
+    Jump                  Target=rcdrop_list_184
+  rcdrop_list_shared_185:
     RcDrop                SourceTemp=153 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_185
-  rcdrop_list_end_185:
-  rc_tco_drop_inactive_182:
+    Jump                  Target=rcdrop_list_end_186
+  rcdrop_list_end_186:
+  rc_tco_drop_inactive_183:
     StoreLocal            Slot=52 Source=70
-  rcdrop_list_187:
+  rcdrop_list_188:
     LoadLocal             Target=163 Slot=52
     LoadConstInt          Target=164 Value=0
     CmpIntNe              Target=165 Left=163 Right=164
-    JumpIfFalse           CondTemp=165 Target=rcdrop_list_end_189
+    JumpIfFalse           CondTemp=165 Target=rcdrop_list_end_190
     RcIsUnique            Target=166 SourceTemp=163
-    JumpIfFalse           CondTemp=166 Target=rcdrop_list_shared_188
+    JumpIfFalse           CondTemp=166 Target=rcdrop_list_shared_189
     LoadMemOffset         Target=167 BasePtr=163 OffsetBytes=0
     RcIsUnique            Target=168 SourceTemp=167
-    JumpIfFalse           CondTemp=168 Target=rc_drop_tuple_shared_190
+    JumpIfFalse           CondTemp=168 Target=rc_drop_tuple_shared_191
     LoadMemOffset         Target=169 BasePtr=167 OffsetBytes=8
     LoadConstInt          Target=170 Value=0
     CallKnown             Target=171 FuncLabel=__rcdrop_record_5 EnvTemp=170 ArgTemp=169
-  rc_drop_tuple_shared_190:
+  rc_drop_tuple_shared_191:
     RcDrop                SourceTemp=167 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=172 BasePtr=163 OffsetBytes=8
     RcDrop                SourceTemp=163 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=52 Source=172
-    Jump                  Target=rcdrop_list_187
-  rcdrop_list_shared_188:
+    Jump                  Target=rcdrop_list_188
+  rcdrop_list_shared_189:
     RcDrop                SourceTemp=163 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_189
-  rcdrop_list_end_189:
+    Jump                  Target=rcdrop_list_end_190
+  rcdrop_list_end_190:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=50
     LoadConstInt          Target=173 Value=0
     StoreLocal            Slot=2 Source=69
@@ -1477,15 +1492,15 @@ function lambda_17  [ClosureHelper from joinAll]
     StoreLocal            Slot=13 Source=74   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
     RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=37
     ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=37
-    Jump                  Target=match_end_138   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
-  match_arm_cleanup_142:
+    Jump                  Target=match_end_139   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
+  match_arm_cleanup_143:
     RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=38
     ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=38
-    Jump                  Target=match_none_139   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
-  match_none_139:
+    Jump                  Target=match_none_140   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
+  match_none_140:
     LoadConstInt          Target=77 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
     StoreLocal            Slot=13 Source=77   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
-  match_end_138:
+  match_end_139:
     LoadLocal             Target=78 Slot=13   (tco_parameter_kept_by_borrowing_callee_result.ash:31:5)
     LoadConstInt          Target=117 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=47 Source=117   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
@@ -1496,39 +1511,39 @@ function lambda_17  [ClosureHelper from joinAll]
     CmpIntEq              Target=122 Left=121 Right=117   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     AndInt                Target=123 Left=119 Right=120   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     AndInt                Target=124 Left=123 Right=122   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    JumpIfFalse           CondTemp=124 Target=rc_tco_exit_transfer_not_selected_162   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=124 Target=rc_tco_exit_transfer_not_selected_163   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadConstInt          Target=125 Value=1   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=47 Source=125   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    Jump                  Target=rc_tco_exit_transfer_done_163   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_tco_exit_transfer_not_selected_162:
+    Jump                  Target=rc_tco_exit_transfer_done_164   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+  rc_tco_exit_transfer_not_selected_163:
     LoadLocal             Target=126 Slot=8   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    JumpIfFalse           CondTemp=126 Target=rc_tco_exit_drop_inactive_164   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=126 Target=rc_tco_exit_drop_inactive_165   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=48 Source=118   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rcdrop_list_165:
+  rcdrop_list_166:
     LoadLocal             Target=127 Slot=48   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadConstInt          Target=128 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     CmpIntNe              Target=129 Left=127 Right=128   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    JumpIfFalse           CondTemp=129 Target=rcdrop_list_end_167   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=129 Target=rcdrop_list_end_168   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     RcIsUnique            Target=130 SourceTemp=127
-    JumpIfFalse           CondTemp=130 Target=rcdrop_list_shared_166   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=130 Target=rcdrop_list_shared_167   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadMemOffset         Target=131 BasePtr=127 OffsetBytes=0   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     RcIsUnique            Target=132 SourceTemp=131
-    JumpIfFalse           CondTemp=132 Target=rc_drop_tuple_shared_168   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=132 Target=rc_drop_tuple_shared_169   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadMemOffset         Target=133 BasePtr=131 OffsetBytes=8   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadConstInt          Target=134 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     CallKnown             Target=135 FuncLabel=__rcdrop_record_5 EnvTemp=134 ArgTemp=133   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_drop_tuple_shared_168:
+  rc_drop_tuple_shared_169:
     RcDrop                SourceTemp=131 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=136 BasePtr=127 OffsetBytes=8   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     RcDrop                SourceTemp=127 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=48 Source=136   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    Jump                  Target=rcdrop_list_165   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rcdrop_list_shared_166:
+    Jump                  Target=rcdrop_list_166   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+  rcdrop_list_shared_167:
     RcDrop                SourceTemp=127 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_167   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rcdrop_list_end_167:
-  rc_tco_exit_drop_inactive_164:
-  rc_tco_exit_transfer_done_163:
+    Jump                  Target=rcdrop_list_end_168   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+  rcdrop_list_end_168:
+  rc_tco_exit_drop_inactive_165:
+  rc_tco_exit_transfer_done_164:
     LoadLocal             Target=137 Slot=1   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadLocal             Target=138 Slot=9   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     CmpIntEq              Target=139 Left=137 Right=78   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
@@ -1536,28 +1551,28 @@ function lambda_17  [ClosureHelper from joinAll]
     CmpIntEq              Target=141 Left=140 Right=117   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     AndInt                Target=142 Left=138 Right=139   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     AndInt                Target=143 Left=142 Right=141   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    JumpIfFalse           CondTemp=143 Target=rc_tco_exit_transfer_not_selected_169   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=143 Target=rc_tco_exit_transfer_not_selected_170   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadConstInt          Target=144 Value=1   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     StoreLocal            Slot=47 Source=144   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    Jump                  Target=rc_tco_exit_transfer_done_170   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_tco_exit_transfer_not_selected_169:
+    Jump                  Target=rc_tco_exit_transfer_done_171   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+  rc_tco_exit_transfer_not_selected_170:
     LoadLocal             Target=145 Slot=9   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    JumpIfFalse           CondTemp=145 Target=rc_tco_exit_drop_inactive_171   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=145 Target=rc_tco_exit_drop_inactive_172   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     RcDrop                SourceTemp=137 TypeName=String RuntimeManaged=true
-  rc_tco_exit_drop_inactive_171:
-  rc_tco_exit_transfer_done_170:
+  rc_tco_exit_drop_inactive_172:
+  rc_tco_exit_transfer_done_171:
     LoadArgumentOwnership Target=146   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     LoadConstInt          Target=147 Value=1   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     ShrInt                Target=148 Left=146 Right=147   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     AndInt                Target=149 Left=148 Right=147   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    JumpIfFalse           CondTemp=149 Target=rc_result_owned_172   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+    JumpIfFalse           CondTemp=149 Target=rc_result_owned_173   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     CopyOutArena          DestTemp=150 SrcTemp=78 Purpose=ArenaResultBoundary
     RcDrop                SourceTemp=78 TypeName=String RuntimeManaged=true
     StoreLocal            Slot=49 Source=150   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-    Jump                  Target=rc_result_done_173   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_result_owned_172:
+    Jump                  Target=rc_result_done_174   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
+  rc_result_owned_173:
     StoreLocal            Slot=49 Source=78   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
-  rc_result_done_173:
+  rc_result_done_174:
     LoadLocal             Target=151 Slot=49   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
     Return                Source=151   (tco_parameter_kept_by_borrowing_callee_result.ash:30:1)
 
@@ -1579,7 +1594,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=3 Slot=2   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     Borrow                Target=4 SourceTemp=3
     StoreMemOffset        BasePtr=2 OffsetBytes=0 Source=4   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
-    MakeClosure           Target=5 FuncLabel=lambda_7 EnvPtrTemp=2 EnvSizeBytes=8   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
+    MakeClosure           Target=5 FuncLabel=lambda_7 EnvPtrTemp=2 EnvSizeBytes=8 TakesOverHandedArgument=true   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     StoreLocal            Slot=3 Source=5   (tco_parameter_kept_by_borrowing_callee_result.ash:16:1)
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadConstInt          Target=6 Value=0   (tco_parameter_kept_by_borrowing_callee_result.ash:23:1)
@@ -1661,44 +1676,44 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=46 Slot=18
     LoadConstInt          Target=47 Value=0
     CmpIntNe              Target=48 Left=46 Right=47
-    JumpIfFalse           CondTemp=48 Target=general_rc_owned_absent_174
+    JumpIfFalse           CondTemp=48 Target=general_rc_owned_absent_175
     IsReferenceCounted    Target=49 SourceTemp=46
-    JumpIfFalse           CondTemp=49 Target=general_rc_owned_absent_174
+    JumpIfFalse           CondTemp=49 Target=general_rc_owned_absent_175
     LoadConstInt          Target=50 Value=0
     CallKnown             Target=51 FuncLabel=__rcdrop_record_10 EnvTemp=50 ArgTemp=46
     StoreLocal            Slot=18 Source=47
-  general_rc_owned_absent_174:
+  general_rc_owned_absent_175:
     LoadLocal             Target=52 Slot=20
     LoadConstInt          Target=53 Value=0
     CmpIntNe              Target=54 Left=52 Right=53
-    JumpIfFalse           CondTemp=54 Target=general_rc_owned_absent_175
+    JumpIfFalse           CondTemp=54 Target=general_rc_owned_absent_176
     IsReferenceCounted    Target=55 SourceTemp=52
-    JumpIfFalse           CondTemp=55 Target=general_rc_owned_absent_175
+    JumpIfFalse           CondTemp=55 Target=general_rc_owned_absent_176
     StoreLocal            Slot=28 Source=52
-  rcdrop_list_176:
+  rcdrop_list_177:
     LoadLocal             Target=56 Slot=28
     LoadConstInt          Target=57 Value=0
     CmpIntNe              Target=58 Left=56 Right=57
-    JumpIfFalse           CondTemp=58 Target=rcdrop_list_end_178
+    JumpIfFalse           CondTemp=58 Target=rcdrop_list_end_179
     RcIsUnique            Target=59 SourceTemp=56
-    JumpIfFalse           CondTemp=59 Target=rcdrop_list_shared_177
+    JumpIfFalse           CondTemp=59 Target=rcdrop_list_shared_178
     LoadMemOffset         Target=60 BasePtr=56 OffsetBytes=0
     RcIsUnique            Target=61 SourceTemp=60
-    JumpIfFalse           CondTemp=61 Target=rc_drop_tuple_shared_179
+    JumpIfFalse           CondTemp=61 Target=rc_drop_tuple_shared_180
     LoadMemOffset         Target=62 BasePtr=60 OffsetBytes=8
     LoadConstInt          Target=63 Value=0
     CallKnown             Target=64 FuncLabel=__rcdrop_record_5 EnvTemp=63 ArgTemp=62
-  rc_drop_tuple_shared_179:
+  rc_drop_tuple_shared_180:
     RcDrop                SourceTemp=60 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=65 BasePtr=56 OffsetBytes=8
     RcDrop                SourceTemp=56 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=28 Source=65
-    Jump                  Target=rcdrop_list_176
-  rcdrop_list_shared_177:
+    Jump                  Target=rcdrop_list_177
+  rcdrop_list_shared_178:
     RcDrop                SourceTemp=56 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_178
-  rcdrop_list_end_178:
+    Jump                  Target=rcdrop_list_end_179
+  rcdrop_list_end_179:
     StoreLocal            Slot=20 Source=53
-  general_rc_owned_absent_175:
+  general_rc_owned_absent_176:
     Return                Source=45
 

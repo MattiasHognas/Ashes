@@ -495,6 +495,8 @@ public static partial class IrOptimizer
     // Scope: at most two scalar captures, because that is what the shared 3-word signature can
     // carry without an environment pointer. Three or more would need a direct-call-only calling
     // convention with a per-function parameter list, a materially larger change.
+    // Trailing slots that hold 0 at the call site (the adoption records a stage creates) do not
+    // count when the call does not fit otherwise: the variant reads each as 0.
     private static (IrFunction Entry, List<IrFunction> Functions) ScalarizeSingleCaptureStackClosures(
         IrFunction entry, List<IrFunction> functions)
     {
@@ -575,16 +577,15 @@ public static partial class IrOptimizer
         for (int i = 0; i < instructions.Count; i++)
         {
             if (instructions[i] is not IrInst.CallKnown { EnvironmentIsStackAllocated: true } call
-                || !TryMatchScalarEnvCallSite(
-                    instructions, call, defCount, defIndex, useCount, storeIndexByEnvPtrAndOffset,
-                    out int allocIndex, out int[] storeIndices)
                 || !functionsByLabel.TryGetValue(call.FuncLabel, out IrFunction? callee))
             {
                 continue;
             }
 
-            string? cloneLabel = GetOrCreateScalarEnvVariant(
-                callee, storeIndices.Length, functionsByLabel, cloneLabelByOriginal, newFunctions, ref cloneCounter);
+            string? cloneLabel = TryPrepareScalarEnvCall(
+                instructions, call, callee, defCount, defIndex, useCount, storeIndexByEnvPtrAndOffset,
+                functionsByLabel, cloneLabelByOriginal, newFunctions, ref cloneCounter,
+                out int allocIndex, out int[] storeIndices, out ScalarEnvConstantSlot[] constantSlots);
             if (cloneLabel is null)
             {
                 continue;
@@ -594,6 +595,11 @@ public static partial class IrOptimizer
             foreach (int storeIndex in storeIndices)
             {
                 toRemove.Add(storeIndex);
+            }
+
+            foreach (ScalarEnvConstantSlot constantSlot in constantSlots)
+            {
+                toRemove.Add(constantSlot.StoreIndex);
             }
 
             rewrites[i] = call with
@@ -610,10 +616,49 @@ public static partial class IrOptimizer
         return (toRemove, rewrites);
     }
 
-    // Matches the caller-side shape: the env pointer is defined once by an 8- or 16-byte AllocStack,
-    // filled by exactly one store per 8-byte capture, and used nowhere else but those stores and
-    // this call (so there is no other read and no escape). A second capture can only travel in the
-    // flag word when this call does not already pass an ownership flag.
+    // The call's own shape first; failing that, with the trailing constant slots read as constants by
+    // the variant. Returns the variant's label, or null when neither applies.
+    private static string? TryPrepareScalarEnvCall(
+        List<IrInst> instructions,
+        IrInst.CallKnown call,
+        IrFunction callee,
+        Dictionary<int, int> defCount,
+        Dictionary<int, int> defIndex,
+        Dictionary<int, int> useCount,
+        Dictionary<(int BasePtr, int OffsetBytes), int> storeIndexByEnvPtrAndOffset,
+        Dictionary<string, IrFunction> functionsByLabel,
+        Dictionary<string, string?> cloneLabelByOriginal,
+        List<IrFunction> newFunctions,
+        ref int cloneCounter,
+        out int allocIndex,
+        out int[] storeIndices,
+        out ScalarEnvConstantSlot[] constantSlots)
+    {
+        allocIndex = -1;
+        storeIndices = [];
+        constantSlots = [];
+        foreach (bool foldConstants in new[] { false, true })
+        {
+            if (TryMatchScalarEnvCallSite(
+                    instructions, call, defCount, defIndex, useCount, storeIndexByEnvPtrAndOffset,
+                    out allocIndex, out storeIndices, out constantSlots, foldConstants)
+                && (!foldConstants || constantSlots.Length > 0)
+                && GetOrCreateScalarEnvVariant(
+                    callee, storeIndices.Length, constantSlots, functionsByLabel, cloneLabelByOriginal, newFunctions, ref cloneCounter) is { } cloneLabel)
+            {
+                return cloneLabel;
+            }
+        }
+
+        return null;
+    }
+
+    // Matches the caller-side shape: the env pointer is defined once by an AllocStack, filled by
+    // there is no other read and no escape). The slots are scalar captures, one or two; with
+    // foldConstants, trailing slots that hold the constant 0 (the adoption records a stage creates)
+    // do not count, and the variant reads them as 0. A second capture can only travel in the flag
+    // word when this call does not already pass an ownership flag.
+    // pass an ownership flag.
     private static bool TryMatchScalarEnvCallSite(
         List<IrInst> instructions,
         IrInst.CallKnown call,
@@ -622,37 +667,64 @@ public static partial class IrOptimizer
         Dictionary<int, int> useCount,
         Dictionary<(int BasePtr, int OffsetBytes), int> storeIndexByEnvPtrAndOffset,
         out int allocIndex,
-        out int[] storeIndices)
+        out int[] storeIndices,
+        out ScalarEnvConstantSlot[] constantSlots,
+        bool foldConstants)
     {
         storeIndices = [];
+        constantSlots = [];
         if (defCount.GetValueOrDefault(call.EnvTemp) != 1
             || !defIndex.TryGetValue(call.EnvTemp, out allocIndex)
-            || instructions[allocIndex] is not IrInst.AllocStack { SizeBytes: 8 or 16 } alloc
+            || instructions[allocIndex] is not IrInst.AllocStack { SizeBytes: 8 or 16 or 24 or 32 } alloc
             || alloc.Target != call.EnvTemp)
         {
             allocIndex = -1;
             return false;
         }
 
-        int captureCount = alloc.SizeBytes / 8;
-        if (useCount.GetValueOrDefault(call.EnvTemp) != captureCount + 1
+        int slotCount = alloc.SizeBytes / 8;
+        if (useCount.GetValueOrDefault(call.EnvTemp) != slotCount + 1)
+        {
+            return false;
+        }
+
+        var stores = new int[slotCount];
+        var constants = new long?[slotCount];
+        for (int slot = 0; slot < slotCount; slot++)
+        {
+            if (!storeIndexByEnvPtrAndOffset.TryGetValue((call.EnvTemp, slot * 8), out stores[slot]))
+            {
+                return false;
+            }
+
+            int source = ((IrInst.StoreMemOffset)instructions[stores[slot]]).Source;
+            constants[slot] = defCount.GetValueOrDefault(source) == 1
+                && defIndex.TryGetValue(source, out int sourceIndex)
+                && instructions[sourceIndex] is IrInst.LoadConstInt { Value: 0 } constant
+                    ? constant.Value
+                    : null;
+        }
+
+        int captureCount = slotCount;
+        while (foldConstants && captureCount > 1 && constants[captureCount - 1] is not null)
+        {
+            captureCount--;
+        }
+
+        if (captureCount is not (1 or 2)
             || (captureCount == 2 && call.RuntimeManagedArgumentFlagTemp >= 0))
         {
             return false;
         }
 
-        var stores = new int[captureCount];
-        for (int capture = 0; capture < captureCount; capture++)
-        {
-            if (!storeIndexByEnvPtrAndOffset.TryGetValue((call.EnvTemp, capture * 8), out stores[capture]))
-            {
-                return false;
-            }
-        }
-
-        storeIndices = stores;
+        storeIndices = stores[..captureCount];
+        constantSlots = [.. Enumerable.Range(captureCount, slotCount - captureCount)
+            .Select(slot => new ScalarEnvConstantSlot(slot, constants[slot]!.Value, stores[slot]))];
         return true;
     }
+
+    // A trailing environment slot whose value at the call site is a constant.
+    private readonly record struct ScalarEnvConstantSlot(int Index, long Value, int StoreIndex);
 
     // Def-use facts keyed by instruction list identity, live only while the closure passes run: a
     // pass hands back a fresh list whenever it changes a function, so an unchanged function's list
@@ -717,18 +789,19 @@ public static partial class IrOptimizer
     private static string? GetOrCreateScalarEnvVariant(
         IrFunction callee,
         int captureCount,
+        ScalarEnvConstantSlot[] constantSlots,
         Dictionary<string, IrFunction> functionsByLabel,
         Dictionary<string, string?> cloneLabelByOriginal,
         List<IrFunction> newFunctions,
         ref int cloneCounter)
     {
-        string memoKey = $"{callee.Label}#{captureCount}";
+        string memoKey = $"{callee.Label}#{captureCount}{string.Concat(constantSlots.Select(slot => $"#{slot.Index}={slot.Value}"))}";
         if (cloneLabelByOriginal.TryGetValue(memoKey, out string? cached))
         {
             return cached;
         }
 
-        IrFunction? clone = TryBuildScalarEnvVariant(callee, captureCount, cloneCounter);
+        IrFunction? clone = TryBuildScalarEnvVariant(callee, captureCount, constantSlots, cloneCounter);
         string? cloneLabel = clone?.Label;
         cloneLabelByOriginal[memoKey] = cloneLabel;
         if (clone is not null)
@@ -746,7 +819,7 @@ public static partial class IrOptimizer
     // environment only through LoadEnv of capture indices below captureCount (no raw read of the
     // env pointer, no other field), and — when the second capture is to travel in the flag word —
     // never reads the ownership flag itself.
-    private static IrFunction? TryBuildScalarEnvVariant(IrFunction callee, int captureCount, int cloneCounter)
+    private static IrFunction? TryBuildScalarEnvVariant(IrFunction callee, int captureCount, ScalarEnvConstantSlot[] constantSlots, int cloneCounter)
     {
         // Real (non-coroutine) lowered closures read a capture via the dedicated LoadEnv
         // instruction, which implicitly dereferences local slot 0 — never via an explicit
@@ -781,7 +854,7 @@ public static partial class IrOptimizer
                 continue;
             }
 
-            if (loadEnv.Index < 0 || loadEnv.Index >= captureCount)
+            if (loadEnv.Index < 0 || (loadEnv.Index >= captureCount && !constantSlots.Any(slot => slot.Index == loadEnv.Index)))
             {
                 // An index past the environment the caller-side gate measured means this callee's
                 // shape is not what that gate assumed.
@@ -799,13 +872,27 @@ public static partial class IrOptimizer
         var newBody = new List<IrInst>(body);
         foreach (int i in loadEnvIndices)
         {
-            IrInst.LoadEnv loadEnv = (IrInst.LoadEnv)body[i];
-            newBody[i] = loadEnv.Index == 0
-                ? new IrInst.LoadLocal(loadEnv.Target, 0)
-                : new IrInst.LoadArgumentOwnership(loadEnv.Target);
+            newBody[i] = ScalarEnvVariantLoad((IrInst.LoadEnv)body[i], constantSlots);
         }
 
         return CloneAsScalarEnvVariant(callee, newBody, cloneCounter);
+    }
+
+    // A variant's read of an environment slot: a constant slot's constant, the first capture from
+    // the env word, the second from the flag word.
+    private static IrInst ScalarEnvVariantLoad(IrInst.LoadEnv loadEnv, ScalarEnvConstantSlot[] constantSlots)
+    {
+        foreach (ScalarEnvConstantSlot slot in constantSlots)
+        {
+            if (slot.Index == loadEnv.Index)
+            {
+                return new IrInst.LoadConstInt(loadEnv.Target, slot.Value);
+            }
+        }
+
+        return loadEnv.Index == 0
+            ? new IrInst.LoadLocal(loadEnv.Target, 0)
+            : new IrInst.LoadArgumentOwnership(loadEnv.Target);
     }
 
     // The variant names itself and points at the callee it was cloned from, so a report selector

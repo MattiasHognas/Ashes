@@ -34,18 +34,18 @@ Function: findHeavy
     result fresh: no
   perceus [lambda_7]
     dup:                  7
-    drop:                 8
-    uniqueness checks:    3
+    drop:                 10
+    uniqueness checks:    4
   perceus [lambda_6]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_7__scalarenv1]
     dup:                  7
-    drop:                 8
-    uniqueness checks:    3
+    drop:                 10
+    uniqueness checks:    4
   representation [lambda_7]
-    conservative unknown: 5
+    conservative unknown: 6
     region:               3
     runtime rc:           28
     copy value:           4

@@ -34,18 +34,18 @@ Function: heaviest
     result fresh: no
   perceus [lambda_7]
     dup:                  11
-    drop:                 12
-    uniqueness checks:    5
+    drop:                 14
+    uniqueness checks:    6
   perceus [lambda_6]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_7__scalarenv1]
     dup:                  11
-    drop:                 12
-    uniqueness checks:    5
+    drop:                 14
+    uniqueness checks:    6
   representation [lambda_7]
-    conservative unknown: 8
+    conservative unknown: 9
     region:               6
     runtime rc:           42
     copy value:           2
