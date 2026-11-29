@@ -19306,6 +19306,8 @@ public sealed partial class Lowering
     // unplaced let-bound one takes a reference when it is reference-counted or a copy when it is not.
     private static bool PatternBoundTailsOwnedEnabled => Environment.GetEnvironmentVariable("GRC_NO_PATTERNTAILOWNED") is null;
 
+    private static bool PatternTailDuplicateOwnsCellEnabled => Environment.GetEnvironmentVariable("GRC_NO_PATTERNTAILDUPOWNS") is null;
+
     private int PrepareRuntimeRcConsTail(Expr tail, int tailTemp, TypeRef tailType, LoweredValueRequest request)
     {
         // A back edge's cell takes the accumulator over from the iteration it replaces. The cell the
@@ -19325,6 +19327,7 @@ public sealed partial class Lowering
             && request.RuntimeListTailBinding is null
             && CanTestRepresentation
             && IsPerceusPatternOwnerRead(tail)
+            && !(PatternTailDuplicateOwnsCellEnabled && PatternOwnerAggregateDuplicates.Contains(tailTemp))
             && !IsRuntimeManagedResultTemp(tailTemp)
             && Prune(tailType) is TypeRef.TList patternList)
         {
