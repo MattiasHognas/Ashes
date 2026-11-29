@@ -925,7 +925,7 @@ function lambda_19  [ClosureHelper from lowerItems]
     AllocAdt              Target=27 Tag=0 FieldCount=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:30:53)
     LoadLocal             Target=28 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:30:75)
     GetAdtField           Target=29 Ptr=28 FieldIndex=0 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:30:75)
-    RcDup                 Target=30 SourceTemp=29 RuntimeManaged=true MayBeEmpty=true
+    RcDup                 Target=30 SourceTemp=29
     AllocAdt              Target=31 Tag=0 FieldCount=2 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:30:35)
     SetAdtField           Ptr=31 FieldIndex=0 Source=27 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:30:35)
     SetAdtField           Ptr=31 FieldIndex=1 Source=30 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:30:35)
@@ -1668,7 +1668,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=45 Slot=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CleanupResource       SourceTemp=45 TypeName=Function
     RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=15
-    CopyOutArena          DestTemp=46 SrcTemp=44 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=46 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=15
     Return                Source=46
 

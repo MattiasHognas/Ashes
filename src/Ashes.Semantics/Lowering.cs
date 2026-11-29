@@ -1988,7 +1988,9 @@ public sealed partial class Lowering
         }
         else if (BackEdgeCopyBorrowsConsHead(info, index, argType))
         {
+            _consHeadWithdrawLoop = info.Tco;
             WithdrawLoopParameterRetainsOfCopiedConsHead(info.ArgTemps[index], BackEdgeLoopParameters(info));
+            _consHeadWithdrawLoop = null;
         }
 
         int normalizedTemp = TcoBackEdgeNormalizeRuntimeManagedArg(
