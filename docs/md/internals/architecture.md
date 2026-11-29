@@ -2749,8 +2749,9 @@ loads a tag or field.
 
 The closure packed word reserves bit 63 for runtime-managed result ownership,
 bit 62 for RC-argument adoption, bit 61 for a reference-counted closure, bit 60
-for a result owned under the general contract, bit 59 for a curried stage that
-takes over a handed argument, and the low 59 bits for environment size.
+for a result owned under the general contract, bit 59 for a curried stage whose
+call returns a fresh closure holding a take-over record (below), and the low 59
+bits for environment size.
 Closure code uses the internal `(env, arg, owns_arg) -> value` ABI. When
 `owns_arg` is set, a normalizing direct-parameter entry adopts the transferred
 RC root. A caller retains the root when it must keep its own reference, while a
@@ -2766,27 +2767,58 @@ it exactly once — returns it, or hands it to a call that takes it over. A
 function whose type-variable parameter is used that way on every path is an
 *adopting* function for that parameter, recorded in its ownership summary. Its
 adoption is a mode the caller picks per call, so a caller that cannot prove the
-value will be taken over keeps the borrowed protocol above:
+value will be taken over keeps the borrowed protocol above.
 
-- The caller that knows the argument's concrete type passes it with bit 0 of the
-  ownership word set, skips its own release after the call, and takes the
-  result over as owned (a reference-counted result as it is, an arena one
-  copied out). A caller that still needs the value retains it first. It picks
-  the owned mode only when every closure the function hands the value to is an
-  argument it knows takes it over (a function whose stage carries bit 59).
-- The curried stage receiving the parameter records the mode in the
-  environment it builds; the body reads it there. In the owned mode a self call
-  passes the value on owned, a returned value is owned, the final stage of an
-  unknown callee is not asked for an arena result, and an intermediate stage of
-  an unknown callee receives the value with bit 0 set when its closure carries
-  bit 59. In the borrowed mode the body behaves as before.
-- A stage carrying bit 59 captures the argument and records the hand-over in the
-  environment of the next stage; the stages after it copy the record with their
-  captures. The final stage, which knows the capture's concrete type, releases
-  the adopted capture once, after its result has been normalized to hold
-  references of its own. Only a saturated chain of calls through such stages
-  passes bit 0 to them, so each stage closure that holds a record is called
-  once.
+The mode travels in a *record*, not in the ownership word. Bit 0 of that word
+cannot carry it: a caller sets bit 0 whenever it retained an argument the
+callee's result may keep, partial applications included, and releases the
+argument again after the call unless bit 62 says the callee adopted it. The
+word's three low bits are all taken, so no other bit is free either.
+
+- A *recording stage* is a curried stage whose argument can be taken over:
+  either a stage whose parameter is of a reference-counted general-contract
+  type, captured by every later stage of its chain, whose final stage
+  normalizes its result to hold references of its own (a *take-over* stage);
+  or the stage of an adopting function's type-variable parameter (a *mode*
+  stage). It appends one record word to the environment of the next stage's
+  closure, after the captures, and stores 0 there; each later stage copies the
+  records it holds into the environment of the closure it builds, in the same
+  order. A chain with a self-recursive or recursive-group stage after the
+  recording stage, a shared trait-method lambda or a coroutine body gets no
+  record.
+- Bit 59 marks a closure whose call returns a closure freshly made by that
+  call, whose last environment word is the record for the argument just
+  passed. A recording stage carries it only when its body is exactly the next
+  stage's closure construction. A stage that returns its argument's partial
+  application of a mode stage (`Map.foldLeft`'s `state` stage returning
+  `go(state)`) carries it too: that call builds go's next closure, so the
+  closure returned is fresh. No stage that can return an existing closure (a
+  captured or top-level one, one picked by a match, a memoized one) carries it.
+- The caller that picks the owned mode calls the stage, reads bit 59 on the
+  closure it called, and when it is set stores 1 into the returned closure's
+  environment at its size minus 8, read from the packed word, so the same code
+  serves an unknown closure. It does so only in a saturated chain it lowers
+  itself, applying the returned closure next, so a closure whose record is 1 is
+  called once and copied by nobody in between. A link whose returned closure the
+  caller writes into is not collapsed by currying-stage inlining; the record
+  store an inlined stage makes is the constant 0. Copies of a closure keep the
+  record: an arena copy moves the environment's bytes and a reference-counted
+  copy's environment normalizer copies the record words.
+- The caller retains the value it hands over (or copies an arena value onto the
+  reference-counted heap), so its own reference and its release after the call
+  are unchanged, and takes the result over as owned. It picks the owned mode
+  only when every closure the function hands the value to is an argument whose
+  stage carries bit 59.
+- A take-over stage's final stage releases the adopted capture once when its
+  record is 1, after its result has been normalized to hold references of its
+  own.
+- An adopting function's body reads its mode stage's record as its mode. In the
+  owned mode a self call or a call of another adopting function passes the
+  value on owned, setting the record of the closure the adopting stage returns
+  to 1; an intermediate stage of an unknown callee receives the value, and when
+  that closure carries bit 59 the closure it returns gets record 1; the final
+  stage of a call that took the value over is not asked for an arena result; a
+  returned value is owned. In the borrowed mode the body behaves as before.
 
 A fresh reference handed over for the callee's result to keep is settled after the call. An adopting
 callee owns it outright; otherwise the caller releases it, consulting the callee's result-ownership
