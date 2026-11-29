@@ -56,6 +56,9 @@ public sealed partial class Lowering
 
         // A stage that may not record: a shared trait-method lambda or inside a coroutine body.
         public bool CannotRecord { get; init; }
+
+        // In a final stage: the owned modes its body reads, one per mode record it carries.
+        public List<AdoptionMode> Modes { get; } = [];
     }
 
     private static bool AdoptionRecordsEnabled =>
@@ -168,7 +171,12 @@ public sealed partial class Lowering
                 continue;
             }
 
-            AddChainRecord(chain, new AdoptionRecord(stage.Label, stage.Lambda.ParamName, AdoptionRecordKind.Mode));
+            var record = new AdoptionRecord(stage.Label, stage.Lambda.ParamName, AdoptionRecordKind.Mode);
+            AddChainRecord(chain, record);
+            if (!chain[^1].Modes.Exists(mode => mode.Record == record))
+            {
+                chain[^1].Modes.Add(new AdoptionMode(record, AdoptionTrackedNames(stage), head, chain[0].Ordinal == 0 ? chain[0].Label : null, chain.Count));
+            }
         }
     }
 
@@ -327,6 +335,13 @@ public sealed partial class Lowering
         return AdoptionRecordPlaceholderBase + id;
     }
 
+
+    // The first placeholder byte offset of a store into a record of a closure over this function;
+    // placeholder offset base + 8k names _adoptionRecordPlaceholders[k].
+    private const int AdoptionRecordStorePlaceholderBase = 1 << 30;
+
+    private int AdoptionRecordStorePlaceholder(string label, AdoptionRecord record)
+        => AdoptionRecordStorePlaceholderBase + ((AdoptionRecordPlaceholder(label, record) - AdoptionRecordPlaceholderBase) * 8);
     private static bool IsAdoptionRecordPlaceholder(int index) => index >= AdoptionRecordPlaceholderBase;
 
     // Patches a finished stage's record reads to the slots after its final captures.
@@ -343,6 +358,11 @@ public sealed partial class Lowering
             {
                 AdoptionRecord record = _adoptionRecordPlaceholders[loadEnv.Index - AdoptionRecordPlaceholderBase];
                 function.Instructions[i] = loadEnv with { Index = captureCount + records.IndexOf(record) };
+            }
+            else if (function.Instructions[i] is IrInst.StoreMemOffset { OffsetBytes: >= AdoptionRecordStorePlaceholderBase } store)
+            {
+                AdoptionRecord record = _adoptionRecordPlaceholders[(store.OffsetBytes - AdoptionRecordStorePlaceholderBase) / 8];
+                function.Instructions[i] = store with { OffsetBytes = (captureCount + records.IndexOf(record)) * 8 };
             }
         }
     }

@@ -15143,9 +15143,12 @@ public sealed partial class Lowering
                     ref rootExpr,
                     ref currentTemp);
             }
+            int stageClosureTemp = currentTemp;
+            AdoptionModeApplication? modeApplication = BeginAdoptionModeApplication(rootExpr, collectedArgs, i);
             LowerCallApplyLoweredArgument(
                 call, rootExpr, collectedArgs, i, funType, argTemp, argType,
                 ref currentTemp, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp);
+            EndAdoptionModeApplication(modeApplication, stageClosureTemp, currentTemp);
             currentType = Prune(funType.Ret);
             if (i < collectedArgs.Count - 1)
             {
@@ -15486,6 +15489,7 @@ public sealed partial class Lowering
     {
         int requestTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(requestTemp, 2));
+        requestTemp = GateArenaResultRequest(requestTemp);
         if (runtimeManagedArgumentFlagTemp < 0)
         {
             return requestTemp;

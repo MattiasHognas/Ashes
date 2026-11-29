@@ -50,6 +50,8 @@ public sealed partial class Lowering
         public SortedSet<int> ParameterRoutes { get; } = [];
 
         public SortedSet<string> CapturedRoutes { get; } = new(StringComparer.Ordinal);
+
+        public SortedSet<string> DerivedValues { get; } = new(StringComparer.Ordinal);
     }
 
     // The routes found by one walk of one function body for one parameter, and the functions defined
@@ -63,6 +65,9 @@ public sealed partial class Lowering
         public HashSet<int> ParameterRoutes { get; } = [];
 
         public HashSet<string> CapturedRoutes { get; } = new(StringComparer.Ordinal);
+
+        // The let-bound values a hand-over gave back, which the body holds to the same rule.
+        public HashSet<string> DerivedValues { get; } = new(StringComparer.Ordinal);
 
         public Dictionary<FuncKey, ImmutableHashSet<string>> NestedDefinitionLocals { get; } = [];
     }
@@ -140,7 +145,8 @@ public sealed partial class Lowering
                 AdoptionPosition.Result,
                 _maFunctionScopes[function],
                 NoAdoptionLocals,
-                walk) != AdoptionUse.Once)
+                walk) != AdoptionUse.Once
+            || !TrackedNamesBoundOnce(info.Body, parameter, walk.DerivedValues))
         {
             candidate.Adoptable = false;
             return true;
@@ -155,6 +161,11 @@ public sealed partial class Lowering
         foreach (string route in walk.CapturedRoutes)
         {
             changed |= candidate.CapturedRoutes.Add(route);
+        }
+
+        foreach (string derived in walk.DerivedValues)
+        {
+            changed |= candidate.DerivedValues.Add(derived);
         }
 
         return changed;
@@ -177,7 +188,10 @@ public sealed partial class Lowering
                     parameters[i],
                     i,
                     [.. candidates[i].ParameterRoutes],
-                    [.. candidates[i].CapturedRoutes]));
+                    [.. candidates[i].CapturedRoutes])
+                {
+                    DerivedValues = [.. candidates[i].DerivedValues],
+                });
             }
         }
 
@@ -317,6 +331,7 @@ public sealed partial class Lowering
             case AdoptionUse.Rejected:
                 return AdoptionUse.Rejected;
             case AdoptionUse.Once:
+                walk.DerivedValues.Add(let.Name);
                 if (CountAdoptionUse(let.Body, let.Name, position, bodyScope, bodyLocals, walk) != AdoptionUse.Once)
                 {
                     return AdoptionUse.Rejected;
@@ -694,5 +709,122 @@ public sealed partial class Lowering
         }
 
         return adopting;
+    }
+}
+
+public sealed partial class Lowering
+{
+    /// <summary>
+    /// Whether no binder in <paramref name="body"/> rebinds the parameter and every value a hand-over
+    /// gave back is bound exactly once, so lowering can tell the values the adoption covers by name.
+    /// </summary>
+    private static bool TrackedNamesBoundOnce(Expr body, string parameter, IReadOnlySet<string> derived)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        CountBinders(body, counts);
+        if (counts.ContainsKey(parameter))
+        {
+            return false;
+        }
+
+        foreach (string name in derived)
+        {
+            if (counts.GetValueOrDefault(name) != 1)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static void CountBinders(Expr expression, Dictionary<string, int> counts)
+    {
+        var stack = new Stack<Expr>();
+        stack.Push(expression);
+        while (stack.Count > 0)
+        {
+            Expr current = stack.Pop();
+            foreach (string name in BinderNames(current))
+            {
+                counts[name] = counts.GetValueOrDefault(name) + 1;
+            }
+
+            foreach (Expr child in BinderScanChildren(current))
+            {
+                stack.Push(child);
+            }
+        }
+    }
+
+    // The names a node itself binds.
+    private static IEnumerable<string> BinderNames(Expr expression)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        switch (expression)
+        {
+            case Expr.Let let:
+                return [let.Name];
+            case Expr.LetRecursive letRecursive:
+                return [letRecursive.Name];
+            case Expr.LetResult letResult:
+                return [letResult.Name];
+            case Expr.Lambda lambda:
+                return [lambda.ParamName];
+            case RecursiveGroupExpr group:
+                return group.Bindings.Select(binding => binding.Name);
+            case Expr.Match match:
+                foreach (MatchCase matchCase in match.Cases)
+                {
+                    CollectPatternBinders(matchCase.Pattern, names);
+                }
+
+                return names;
+            case Expr.Handle handle:
+                foreach (HandlerArm arm in handle.Arms)
+                {
+                    foreach (Pattern parameter in arm.Parameters)
+                    {
+                        CollectPatternBinders(parameter, names);
+                    }
+                }
+
+                return names;
+            default:
+                return [];
+        }
+    }
+}
+
+public sealed partial class Lowering
+{
+    // Every direct subexpression of a node, binding forms and calls included.
+    private static IEnumerable<Expr> BinderScanChildren(Expr expression)
+    {
+        switch (expression)
+        {
+            case Expr.Let let:
+                return [let.Value, let.Body];
+            case Expr.LetRecursive letRecursive:
+                return [letRecursive.Value, letRecursive.Body];
+            case Expr.LetResult letResult:
+                return [letResult.Value, letResult.Body];
+            case Expr.Lambda lambda:
+                return [lambda.Body];
+            case Expr.Call call:
+                return [call.Func, call.Arg];
+            case Expr.If conditional:
+                return [conditional.Cond, conditional.Then, conditional.Else];
+            case Expr.Match match:
+                return [match.Value, .. match.Cases.SelectMany(matchCase => matchCase.Guard is { } guard ? [guard, matchCase.Body] : new[] { matchCase.Body })];
+            case RecursiveGroupExpr group:
+                return [.. group.Bindings.Select(binding => binding.Value), group.Body];
+            case Expr.Handle handle:
+                return [handle.Body, .. handle.Arms.Select(arm => arm.Body)];
+            case Expr.Perform perform:
+                return [perform.Operation];
+            default:
+                return EnumerateChildren(expression);
+        }
     }
 }

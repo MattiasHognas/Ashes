@@ -1132,6 +1132,9 @@ public sealed partial class Lowering
                 case IrInst.OrInt word when word.Target == requestTemp:
                     requestTemp = word.Right;
                     break;
+                case IrInst.AndInt gated when gated.Target == requestTemp:
+                    requestTemp = gated.Left;
+                    break;
                 case IrInst.LoadConstInt request when request.Target == requestTemp:
                     _inst[i] = request with { Value = 0 };
                     _arenaResultRequestingCalls.Remove(call);

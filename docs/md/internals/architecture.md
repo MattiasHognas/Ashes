@@ -2797,13 +2797,18 @@ word's three low bits are all taken, so no other bit is free either.
 - The caller that picks the owned mode calls the stage, reads bit 59 on the
   closure it called, and when it is set stores 1 into the returned closure's
   environment at its size minus 8, read from the packed word, so the same code
-  serves an unknown closure. It does so only in a saturated chain it lowers
-  itself, applying the returned closure next, so a closure whose record is 1 is
-  called once and copied by nobody in between. A link whose returned closure the
-  caller writes into is not collapsed by currying-stage inlining; the record
-  store an inlined stage makes is the constant 0. Copies of a closure keep the
-  record: an arena copy moves the environment's bytes and a reference-counted
-  copy's environment normalizer copies the record words.
+  serves an unknown closure. An adopting function's self call at the adopting
+  position, whose returned closure is the function's own final stage, stores
+  its mode at that stage's record slot, known statically. Either store happens
+  only in a saturated chain the caller lowers itself, applying the returned
+  closure next, so a closure whose record is 1 is called once and copied by
+  nobody in between. Currying-stage inlining collapses a link with a store at a
+  constant offset into the returned closure's environment by redirecting the
+  store into the caller's stack environment, and declines a link whose store
+  reads the size at run time; the record store an inlined stage makes is the
+  constant 0. Copies of a closure keep the record: an arena copy moves the
+  environment's bytes and a reference-counted copy's environment normalizer
+  copies the record words.
 - The caller retains the value it hands over (or copies an arena value onto the
   reference-counted heap), so its own reference and its release after the call
   are unchanged, and takes the result over as owned. It picks the owned mode

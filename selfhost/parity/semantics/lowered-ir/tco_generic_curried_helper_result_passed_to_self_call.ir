@@ -311,22 +311,43 @@ function lambda_0  [SourceFunction from lowerVar]
     Return                Source=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:9:1)
 
 function lambda_13  [ClosureHelper from lowerLoaded]
-  locals=6 temps=14
+  locals=6 temps=32
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadEnv               Target=0 Index=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
     LoadEnv               Target=1 Index=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:48)
-    CallClosure           Target=2 ClosureTemp=0 ArgTemp=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
-    LoadLocal             Target=3 Slot=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:54)
-    GetAdtField           Target=4 Ptr=3 FieldIndex=1 Tagless=true   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:54)
-    CallClosure           Target=5 ClosureTemp=2 ArgTemp=4   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
-    LoadLocal             Target=6 Slot=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:66)
-    LoadConstInt          Target=8 Value=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
-    LoadArgumentOwnership Target=11
-    LoadConstInt          Target=12 Value=-4
-    AndInt                Target=10 Left=11 Right=12
-    OrInt                 Target=13 Left=10 Right=8
-    CallClosure           Target=7 ClosureTemp=5 ArgTemp=6 RuntimeManagedArgumentFlagTemp=13   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
-    Return                Source=7   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
+    LoadEnv               Target=2 Index=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    CallClosure           Target=3 ClosureTemp=0 ArgTemp=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=16   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    LoadConstInt          Target=5 Value=59   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    ShrInt                Target=6 Left=4 Right=5   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    AndInt                Target=7 Left=6 Right=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    JumpIfFalse           CondTemp=7 Target=adoption_record_not_handed_over_30   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    LoadMemOffset         Target=8 BasePtr=3 OffsetBytes=8   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    LoadMemOffset         Target=9 BasePtr=3 OffsetBytes=16   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    LoadConstInt          Target=10 Value=576460752303423487   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    AndInt                Target=11 Left=9 Right=10   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    LoadConstInt          Target=13 Value=8   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    SubInt                Target=14 Left=11 Right=13   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    AddInt                Target=12 Left=8 Right=14   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    LoadConstInt          Target=15 Value=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    StoreMemOffset        BasePtr=12 OffsetBytes=0 Source=15   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+  adoption_record_not_handed_over_30:
+    LoadLocal             Target=16 Slot=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:54)
+    GetAdtField           Target=17 Ptr=16 FieldIndex=1 Tagless=true   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:54)
+    CallClosure           Target=18 ClosureTemp=3 ArgTemp=17   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    LoadLocal             Target=19 Slot=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:66)
+    LoadEnv               Target=20 Index=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    LoadConstInt          Target=22 Value=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    LoadConstInt          Target=23 Value=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    XorInt                Target=24 Left=20 Right=23   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    ShlInt                Target=25 Left=24 Right=23   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    AndInt                Target=26 Left=22 Right=25   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    LoadArgumentOwnership Target=29
+    LoadConstInt          Target=30 Value=-4
+    AndInt                Target=28 Left=29 Right=30
+    OrInt                 Target=31 Left=28 Right=26
+    CallClosure           Target=21 ClosureTemp=18 ArgTemp=19 RuntimeManagedArgumentFlagTemp=31   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    Return                Source=21   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
 
 function lambda_12  [ClosureHelper from lowerLoaded]
   locals=2 temps=5
@@ -358,14 +379,14 @@ function lambda_16  [ClosureHelper from lowerFields]
     StoreLocal            Slot=3 Source=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadLocal             Target=78 Slot=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     IsReferenceCounted    Target=79 SourceTemp=78
-    JumpIfFalse           CondTemp=79 Target=rc_representation_copy_45   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+    JumpIfFalse           CondTemp=79 Target=rc_representation_copy_46   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     RcDup                 Target=80 SourceTemp=78 RuntimeManaged=true
     StoreLocal            Slot=37 Source=80   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-    Jump                  Target=rc_representation_done_46   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  rc_representation_copy_45:
+    Jump                  Target=rc_representation_done_47   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+  rc_representation_copy_46:
     CopyOutList           DestTemp=81 SrcTemp=78 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     StoreLocal            Slot=37 Source=81   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  rc_representation_done_46:
+  rc_representation_done_47:
     LoadLocal             Target=82 Slot=37   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     StoreLocal            Slot=2 Source=82   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadConstInt          Target=83 Value=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
@@ -374,23 +395,23 @@ function lambda_16  [ClosureHelper from lowerFields]
     LoadArgumentOwnership Target=85   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadConstInt          Target=86 Value=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     AndInt                Target=87 Left=85 Right=86   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-    JumpIfFalse           CondTemp=87 Target=rc_arg_normalize_copy_47   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+    JumpIfFalse           CondTemp=87 Target=rc_arg_normalize_copy_48   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     StoreLocal            Slot=38 Source=84   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-    Jump                  Target=rc_arg_normalize_done_48   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  rc_arg_normalize_copy_47:
+    Jump                  Target=rc_arg_normalize_done_49   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+  rc_arg_normalize_copy_48:
     IsReferenceCounted    Target=88 SourceTemp=84
-    JumpIfFalse           CondTemp=88 Target=rc_representation_copy_49   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+    JumpIfFalse           CondTemp=88 Target=rc_representation_copy_50   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     RcDup                 Target=89 SourceTemp=84 RuntimeManaged=true
     StoreLocal            Slot=39 Source=89   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-    Jump                  Target=rc_representation_done_50   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  rc_representation_copy_49:
+    Jump                  Target=rc_representation_done_51   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+  rc_representation_copy_50:
     LoadConstInt          Target=92 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     CallKnown             Target=93 FuncLabel=__rcnorm_4 EnvTemp=92 ArgTemp=84   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     StoreLocal            Slot=39 Source=93   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  rc_representation_done_50:
+  rc_representation_done_51:
     LoadLocal             Target=94 Slot=39   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     StoreLocal            Slot=38 Source=94   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  rc_arg_normalize_done_48:
+  rc_arg_normalize_done_49:
     LoadLocal             Target=95 Slot=38   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     StoreLocal            Slot=1 Source=95   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadConstInt          Target=96 Value=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
@@ -405,28 +426,28 @@ function lambda_16  [ClosureHelper from lowerFields]
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
     LoadConstInt          Target=4 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:14:5)
     CmpIntNe              Target=5 Left=3 Right=4   (tco_generic_curried_helper_result_passed_to_self_call.ash:14:5)
-    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_32   (tco_generic_curried_helper_result_passed_to_self_call.ash:14:5)
+    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_33   (tco_generic_curried_helper_result_passed_to_self_call.ash:14:5)
     GetAdtField           Target=6 Ptr=3 FieldIndex=0 Tagless=true   (tco_generic_curried_helper_result_passed_to_self_call.ash:14:5)
     StoreLocal            Slot=15 Source=6   (tco_generic_curried_helper_result_passed_to_self_call.ash:14:5)
     LoadLocal             Target=7 Slot=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:19)
     SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
     LoadConstInt          Target=8 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
     CmpIntEq              Target=9 Left=7 Right=8   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
-    JumpIfFalse           CondTemp=9 Target=match_arm_cleanup_36   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
+    JumpIfFalse           CondTemp=9 Target=match_arm_cleanup_37   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
     LoadLocal             Target=10 Slot=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:17:25)
     StoreLocal            Slot=16 Source=10   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=19
-    Jump                  Target=match_end_33   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
-  match_arm_cleanup_36:
+    Jump                  Target=match_end_34   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
+  match_arm_cleanup_37:
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=20
-    Jump                  Target=match_next_35   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
-  match_next_35:
+    Jump                  Target=match_next_36   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
+  match_next_36:
     SaveArenaState        CursorLocalSlot=21 EndLocalSlot=22
     LoadConstInt          Target=11 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
     CmpIntNe              Target=12 Left=7 Right=11   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
-    JumpIfFalse           CondTemp=12 Target=match_arm_cleanup_37   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
+    JumpIfFalse           CondTemp=12 Target=match_arm_cleanup_38   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
     LoadMemOffset         Target=13 BasePtr=7 OffsetBytes=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
     LoadMemOffset         Target=14 BasePtr=7 OffsetBytes=8   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
     StoreLocal            Slot=23 Source=13   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
@@ -449,10 +470,10 @@ function lambda_16  [ClosureHelper from lowerFields]
     LoadConstInt          Target=28 Value=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     LoadConstInt          Target=29 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     StoreLocal            Slot=27 Source=24   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
-    JumpIfFalse           CondTemp=29 Target=rc_call_argument_not_retained_38   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
+    JumpIfFalse           CondTemp=29 Target=rc_call_argument_not_retained_39   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     RcDup                 Target=30 SourceTemp=24 RuntimeManaged=true
     StoreLocal            Slot=27 Source=30   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
-  rc_call_argument_not_retained_38:
+  rc_call_argument_not_retained_39:
     LoadLocal             Target=31 Slot=27   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     CallClosure           Target=32 ClosureTemp=23 ArgTemp=31 RuntimeManagedArgumentFlagTemp=29   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     LoadLocal             Target=33 Slot=15   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
@@ -472,39 +493,39 @@ function lambda_16  [ClosureHelper from lowerFields]
     StoreLocal            Slot=30 Source=45   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     StoreLocal            Slot=29 Source=35   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     RestoreArenaState     CursorLocalSlot=25 EndLocalSlot=26 PreRestoreEndSlot=28
-    JumpIfFalse           CondTemp=44 Target=general_rc_result_normalize_40   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
-    Jump                  Target=general_rc_result_owned_39   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
-  general_rc_result_normalize_40:
+    JumpIfFalse           CondTemp=44 Target=general_rc_result_normalize_41   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
+    Jump                  Target=general_rc_result_owned_40   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
+  general_rc_result_normalize_41:
     LoadMemOffset         Target=46 BasePtr=36 OffsetBytes=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     LoadConstInt          Target=47 Value=4611686018427387904   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     AndInt                Target=48 Left=46 Right=47   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     LoadConstInt          Target=49 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     CmpIntNe              Target=50 Left=48 Right=49   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
-    JumpIfFalse           CondTemp=50 Target=whole_result_not_handed_over_41   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
-    Jump                  Target=general_rc_result_owned_39   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
-  whole_result_not_handed_over_41:
+    JumpIfFalse           CondTemp=50 Target=whole_result_not_handed_over_42   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
+    Jump                  Target=general_rc_result_owned_40   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
+  whole_result_not_handed_over_42:
     LoadConstInt          Target=51 Value=2305843009213693952   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     AndInt                Target=52 Left=46 Right=51   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     LoadConstInt          Target=53 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     CmpIntNe              Target=54 Left=52 Right=53   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
-    JumpIfFalse           CondTemp=54 Target=independent_result_not_counted_42   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
+    JumpIfFalse           CondTemp=54 Target=independent_result_not_counted_43   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     IsReferenceCounted    Target=55 SourceTemp=35
-    JumpIfFalse           CondTemp=55 Target=independent_result_not_counted_42   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
-    Jump                  Target=general_rc_result_owned_39   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
-  independent_result_not_counted_42:
+    JumpIfFalse           CondTemp=55 Target=independent_result_not_counted_43   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
+    Jump                  Target=general_rc_result_owned_40   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
+  independent_result_not_counted_43:
     IsReferenceCounted    Target=56 SourceTemp=35
-    JumpIfFalse           CondTemp=56 Target=rc_representation_copy_43   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
+    JumpIfFalse           CondTemp=56 Target=rc_representation_copy_44   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     RcDup                 Target=57 SourceTemp=35 RuntimeManaged=true
     StoreLocal            Slot=31 Source=57   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
-    Jump                  Target=rc_representation_done_44   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
-  rc_representation_copy_43:
+    Jump                  Target=rc_representation_done_45   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
+  rc_representation_copy_44:
     LoadConstInt          Target=59 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     CallKnown             Target=60 FuncLabel=__rcnorm_4 EnvTemp=59 ArgTemp=35   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     StoreLocal            Slot=31 Source=60   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
-  rc_representation_done_44:
+  rc_representation_done_45:
     LoadLocal             Target=61 Slot=31   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     StoreLocal            Slot=29 Source=61   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
-  general_rc_result_owned_39:
+  general_rc_result_owned_40:
     ReclaimArenaChunks    SavedEndSlot=26 PreRestoreEndSlot=28
     LoadConstInt          Target=62 Value=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     StoreLocal            Slot=32 Source=62   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
@@ -521,89 +542,89 @@ function lambda_16  [ClosureHelper from lowerFields]
     StoreLocal            Slot=3 Source=17   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     StoreLocal            Slot=1 Source=63   (tco_generic_curried_helper_result_passed_to_self_call.ash:19:21)
     IsReferenceCounted    Target=146 SourceTemp=63
-    JumpIfFalse           CondTemp=146 Target=rc_representation_copy_69
+    JumpIfFalse           CondTemp=146 Target=rc_representation_copy_70
     RcDup                 Target=147 SourceTemp=63 RuntimeManaged=true
     StoreLocal            Slot=44 Source=147
-    Jump                  Target=rc_representation_done_70
-  rc_representation_copy_69:
+    Jump                  Target=rc_representation_done_71
+  rc_representation_copy_70:
     IsReferenceCounted    Target=149 SourceTemp=63
-    JumpIfFalse           CondTemp=149 Target=rc_representation_copy_71
+    JumpIfFalse           CondTemp=149 Target=rc_representation_copy_72
     RcDup                 Target=150 SourceTemp=63 RuntimeManaged=true
     StoreLocal            Slot=45 Source=150
-    Jump                  Target=rc_representation_done_72
-  rc_representation_copy_71:
+    Jump                  Target=rc_representation_done_73
+  rc_representation_copy_72:
     LoadConstInt          Target=152 Value=0
     CallKnown             Target=153 FuncLabel=__rcnorm_4 EnvTemp=152 ArgTemp=63
     StoreLocal            Slot=45 Source=153
-  rc_representation_done_72:
+  rc_representation_done_73:
     LoadLocal             Target=154 Slot=45
     StoreLocal            Slot=44 Source=154
-  rc_representation_done_70:
+  rc_representation_done_71:
     LoadLocal             Target=155 Slot=44
     LoadLocal             Target=156 Slot=7
-    JumpIfFalse           CondTemp=156 Target=rc_tco_drop_inactive_73
+    JumpIfFalse           CondTemp=156 Target=rc_tco_drop_inactive_74
     StoreLocal            Slot=46 Source=67
-  rcdrop_list_74:
+  rcdrop_list_75:
     LoadLocal             Target=157 Slot=46
     LoadConstInt          Target=158 Value=0
     CmpIntNe              Target=159 Left=157 Right=158
-    JumpIfFalse           CondTemp=159 Target=rcdrop_list_end_76
+    JumpIfFalse           CondTemp=159 Target=rcdrop_list_end_77
     RcIsUnique            Target=160 SourceTemp=157
-    JumpIfFalse           CondTemp=160 Target=rcdrop_list_shared_75
+    JumpIfFalse           CondTemp=160 Target=rcdrop_list_shared_76
     LoadMemOffset         Target=161 BasePtr=157 OffsetBytes=0
     RcDrop                SourceTemp=161 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=162 BasePtr=157 OffsetBytes=8
     RcDrop                SourceTemp=157 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=46 Source=162
-    Jump                  Target=rcdrop_list_74
-  rcdrop_list_shared_75:
+    Jump                  Target=rcdrop_list_75
+  rcdrop_list_shared_76:
     RcDrop                SourceTemp=157 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_76
-  rcdrop_list_end_76:
-  rc_tco_drop_inactive_73:
+    Jump                  Target=rcdrop_list_end_77
+  rcdrop_list_end_77:
+  rc_tco_drop_inactive_74:
     LoadLocal             Target=163 Slot=8
-    JumpIfFalse           CondTemp=163 Target=rc_tco_drop_inactive_77
+    JumpIfFalse           CondTemp=163 Target=rc_tco_drop_inactive_78
     LoadConstInt          Target=164 Value=0
     CallKnown             Target=165 FuncLabel=__rcdrop_record_8 EnvTemp=164 ArgTemp=69
-  rc_tco_drop_inactive_77:
+  rc_tco_drop_inactive_78:
     StoreLocal            Slot=47 Source=65
-  rcdrop_list_78:
+  rcdrop_list_79:
     LoadLocal             Target=166 Slot=47
     LoadConstInt          Target=167 Value=0
     CmpIntNe              Target=168 Left=166 Right=167
-    JumpIfFalse           CondTemp=168 Target=rcdrop_list_end_80
+    JumpIfFalse           CondTemp=168 Target=rcdrop_list_end_81
     RcIsUnique            Target=169 SourceTemp=166
-    JumpIfFalse           CondTemp=169 Target=rcdrop_list_shared_79
+    JumpIfFalse           CondTemp=169 Target=rcdrop_list_shared_80
     LoadMemOffset         Target=170 BasePtr=166 OffsetBytes=0
     RcDrop                SourceTemp=170 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=171 BasePtr=166 OffsetBytes=8
     RcDrop                SourceTemp=166 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=47 Source=171
-    Jump                  Target=rcdrop_list_78
-  rcdrop_list_shared_79:
+    Jump                  Target=rcdrop_list_79
+  rcdrop_list_shared_80:
     RcDrop                SourceTemp=166 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_80
-  rcdrop_list_end_80:
+    Jump                  Target=rcdrop_list_end_81
+  rcdrop_list_end_81:
     LoadLocal             Target=172 Slot=30
     LoadConstInt          Target=173 Value=0
     CmpIntNe              Target=174 Left=172 Right=173
-    JumpIfFalse           CondTemp=174 Target=general_rc_owned_absent_81
+    JumpIfFalse           CondTemp=174 Target=general_rc_owned_absent_82
     IsReferenceCounted    Target=175 SourceTemp=172
-    JumpIfFalse           CondTemp=175 Target=general_rc_owned_absent_81
+    JumpIfFalse           CondTemp=175 Target=general_rc_owned_absent_82
     LoadConstInt          Target=176 Value=0
     CallKnown             Target=177 FuncLabel=__rcdrop_record_8 EnvTemp=176 ArgTemp=172
     StoreLocal            Slot=30 Source=173
-  general_rc_owned_absent_81:
+  general_rc_owned_absent_82:
     LoadLocal             Target=178 Slot=29
     LoadConstInt          Target=179 Value=0
     CmpIntNe              Target=180 Left=178 Right=179
-    JumpIfFalse           CondTemp=180 Target=general_rc_owned_absent_82
+    JumpIfFalse           CondTemp=180 Target=general_rc_owned_absent_83
     IsReferenceCounted    Target=181 SourceTemp=178
-    JumpIfFalse           CondTemp=181 Target=general_rc_owned_absent_82
+    JumpIfFalse           CondTemp=181 Target=general_rc_owned_absent_83
     LoadConstInt          Target=182 Value=0
     CallKnown             Target=183 FuncLabel=__rcdrop_record_8 EnvTemp=182 ArgTemp=178
     StoreLocal            Slot=29 Source=179
-  general_rc_owned_absent_82:
+  general_rc_owned_absent_83:
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=43
     StoreLocal            Slot=2 Source=64
     LoadConstInt          Target=184 Value=1
@@ -619,106 +640,106 @@ function lambda_16  [ClosureHelper from lowerFields]
     StoreLocal            Slot=16 Source=70   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
     RestoreArenaState     CursorLocalSlot=21 EndLocalSlot=22 PreRestoreEndSlot=33
     ReclaimArenaChunks    SavedEndSlot=22 PreRestoreEndSlot=33
-    Jump                  Target=match_end_33   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
-  match_arm_cleanup_37:
+    Jump                  Target=match_end_34   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
+  match_arm_cleanup_38:
     RestoreArenaState     CursorLocalSlot=21 EndLocalSlot=22 PreRestoreEndSlot=34
     ReclaimArenaChunks    SavedEndSlot=22 PreRestoreEndSlot=34
-    Jump                  Target=match_none_34   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
-  match_none_34:
+    Jump                  Target=match_none_35   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
+  match_none_35:
     LoadConstInt          Target=73 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
     StoreLocal            Slot=16 Source=73   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
-  match_end_33:
+  match_end_34:
     LoadLocal             Target=74 Slot=16   (tco_generic_curried_helper_result_passed_to_self_call.ash:16:13)
     StoreLocal            Slot=12 Source=74   (tco_generic_curried_helper_result_passed_to_self_call.ash:14:5)
     RcDrop                SourceTemp=6 TypeName=St OwnerSlot=15
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=35
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=35
-    Jump                  Target=match_end_30   (tco_generic_curried_helper_result_passed_to_self_call.ash:14:5)
-  match_arm_cleanup_32:
+    Jump                  Target=match_end_31   (tco_generic_curried_helper_result_passed_to_self_call.ash:14:5)
+  match_arm_cleanup_33:
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=36
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=36
-    Jump                  Target=match_none_31   (tco_generic_curried_helper_result_passed_to_self_call.ash:14:5)
-  match_none_31:
+    Jump                  Target=match_none_32   (tco_generic_curried_helper_result_passed_to_self_call.ash:14:5)
+  match_none_32:
     LoadConstInt          Target=76 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:14:5)
     StoreLocal            Slot=12 Source=76   (tco_generic_curried_helper_result_passed_to_self_call.ash:14:5)
-  match_end_30:
+  match_end_31:
     LoadLocal             Target=77 Slot=12   (tco_generic_curried_helper_result_passed_to_self_call.ash:14:5)
     IsReferenceCounted    Target=97 SourceTemp=77
-    JumpIfFalse           CondTemp=97 Target=rc_representation_copy_51   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+    JumpIfFalse           CondTemp=97 Target=rc_representation_copy_52   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     RcDup                 Target=98 SourceTemp=77 RuntimeManaged=true
     StoreLocal            Slot=40 Source=98   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-    Jump                  Target=rc_representation_done_52   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  rc_representation_copy_51:
+    Jump                  Target=rc_representation_done_53   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+  rc_representation_copy_52:
     LoadConstInt          Target=100 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     CallKnown             Target=101 FuncLabel=__rcnorm_4 EnvTemp=100 ArgTemp=77   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     StoreLocal            Slot=40 Source=101   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  rc_representation_done_52:
+  rc_representation_done_53:
     LoadLocal             Target=102 Slot=40   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadArgumentOwnership Target=103   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadConstInt          Target=104 Value=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     ShrInt                Target=105 Left=103 Right=104   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadConstInt          Target=106 Value=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     AndInt                Target=107 Left=105 Right=106   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-    JumpIfFalse           CondTemp=107 Target=independent_result_not_requested_53   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+    JumpIfFalse           CondTemp=107 Target=independent_result_not_requested_54   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadArgumentOwnership Target=108   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadConstInt          Target=109 Value=-8   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     AndInt                Target=110 Left=108 Right=109   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadConstInt          Target=111 Value=2305843009213693952   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     StoreMemOffset        BasePtr=110 OffsetBytes=0 Source=111   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  independent_result_not_requested_53:
+  independent_result_not_requested_54:
     LoadLocal             Target=112 Slot=29   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadConstInt          Target=113 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     CmpIntNe              Target=114 Left=112 Right=113   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-    JumpIfFalse           CondTemp=114 Target=general_rc_owned_absent_54   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+    JumpIfFalse           CondTemp=114 Target=general_rc_owned_absent_55   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     IsReferenceCounted    Target=115 SourceTemp=112
-    JumpIfFalse           CondTemp=115 Target=general_rc_owned_absent_54   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+    JumpIfFalse           CondTemp=115 Target=general_rc_owned_absent_55   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadConstInt          Target=116 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     CallKnown             Target=117 FuncLabel=__rcdrop_record_8 EnvTemp=116 ArgTemp=112   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     StoreLocal            Slot=29 Source=113   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  general_rc_owned_absent_54:
+  general_rc_owned_absent_55:
     LoadLocal             Target=118 Slot=30   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadConstInt          Target=119 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     CmpIntNe              Target=120 Left=118 Right=119   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-    JumpIfFalse           CondTemp=120 Target=general_rc_owned_absent_55   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+    JumpIfFalse           CondTemp=120 Target=general_rc_owned_absent_56   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     IsReferenceCounted    Target=121 SourceTemp=118
-    JumpIfFalse           CondTemp=121 Target=general_rc_owned_absent_55   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+    JumpIfFalse           CondTemp=121 Target=general_rc_owned_absent_56   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadConstInt          Target=122 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     CallKnown             Target=123 FuncLabel=__rcdrop_record_8 EnvTemp=122 ArgTemp=118   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     StoreLocal            Slot=30 Source=119   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  general_rc_owned_absent_55:
+  general_rc_owned_absent_56:
     LoadLocal             Target=124 Slot=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadLocal             Target=125 Slot=7   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-    JumpIfFalse           CondTemp=125 Target=rc_tco_exit_drop_inactive_56   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+    JumpIfFalse           CondTemp=125 Target=rc_tco_exit_drop_inactive_57   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     StoreLocal            Slot=41 Source=124   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  rcdrop_list_57:
+  rcdrop_list_58:
     LoadLocal             Target=126 Slot=41   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadConstInt          Target=127 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     CmpIntNe              Target=128 Left=126 Right=127   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-    JumpIfFalse           CondTemp=128 Target=rcdrop_list_end_59   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+    JumpIfFalse           CondTemp=128 Target=rcdrop_list_end_60   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     RcIsUnique            Target=129 SourceTemp=126
-    JumpIfFalse           CondTemp=129 Target=rcdrop_list_shared_58   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+    JumpIfFalse           CondTemp=129 Target=rcdrop_list_shared_59   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadMemOffset         Target=130 BasePtr=126 OffsetBytes=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     RcDrop                SourceTemp=130 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=131 BasePtr=126 OffsetBytes=8   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     RcDrop                SourceTemp=126 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=41 Source=131   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-    Jump                  Target=rcdrop_list_57   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  rcdrop_list_shared_58:
+    Jump                  Target=rcdrop_list_58   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+  rcdrop_list_shared_59:
     RcDrop                SourceTemp=126 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_59   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  rcdrop_list_end_59:
-  rc_tco_exit_drop_inactive_56:
+    Jump                  Target=rcdrop_list_end_60   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+  rcdrop_list_end_60:
+  rc_tco_exit_drop_inactive_57:
     LoadLocal             Target=132 Slot=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadLocal             Target=133 Slot=8   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-    JumpIfFalse           CondTemp=133 Target=rc_tco_exit_drop_inactive_60   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+    JumpIfFalse           CondTemp=133 Target=rc_tco_exit_drop_inactive_61   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadConstInt          Target=134 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     CallKnown             Target=135 FuncLabel=__rcdrop_record_8 EnvTemp=134 ArgTemp=132   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  rc_tco_exit_drop_inactive_60:
+  rc_tco_exit_drop_inactive_61:
     LoadArgumentOwnership Target=136   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     LoadConstInt          Target=137 Value=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     ShrInt                Target=138 Left=136 Right=137   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     AndInt                Target=139 Left=138 Right=137   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-    JumpIfFalse           CondTemp=139 Target=rc_result_owned_61   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+    JumpIfFalse           CondTemp=139 Target=rc_result_owned_62   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     Alloc                 Target=140 SizeBytes=8   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     MakeClosure           Target=141 FuncLabel=__deepcopy_6 EnvPtrTemp=140 EnvSizeBytes=8   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     StoreMemOffset        BasePtr=140 OffsetBytes=0 Source=141   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
@@ -726,10 +747,10 @@ function lambda_16  [ClosureHelper from lowerFields]
     LoadConstInt          Target=143 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     CallKnown             Target=144 FuncLabel=__rcdrop_record_8 EnvTemp=143 ArgTemp=102   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     StoreLocal            Slot=42 Source=142   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-    Jump                  Target=rc_result_done_62   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  rc_result_owned_61:
+    Jump                  Target=rc_result_done_63   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
+  rc_result_owned_62:
     StoreLocal            Slot=42 Source=102   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
-  rc_result_done_62:
+  rc_result_done_63:
     LoadLocal             Target=145 Slot=42   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
     Return                Source=145   (tco_generic_curried_helper_result_passed_to_self_call.ash:13:1)
 
@@ -799,37 +820,37 @@ function lambda_17  [SourceFunction from run]
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadConstInt          Target=21 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
     CmpIntNe              Target=22 Left=20 Right=21   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
-    JumpIfFalse           CondTemp=22 Target=match_arm_cleanup_65   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
+    JumpIfFalse           CondTemp=22 Target=match_arm_cleanup_66   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
     GetAdtField           Target=23 Ptr=20 FieldIndex=0 Tagless=true   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
     LoadConstInt          Target=24 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
     CmpIntNe              Target=25 Left=23 Right=24   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
-    JumpIfFalse           CondTemp=25 Target=match_arm_cleanup_65   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
+    JumpIfFalse           CondTemp=25 Target=match_arm_cleanup_66   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
     GetAdtField           Target=26 Ptr=23 FieldIndex=1 Tagless=true   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
     StoreLocal            Slot=9 Source=26   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
     LoadLocal             Target=27 Slot=9   (tco_generic_curried_helper_result_passed_to_self_call.ash:25:49)
     StoreLocal            Slot=6 Source=27   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=10
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=10
-    Jump                  Target=match_end_63   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
-  match_arm_cleanup_65:
+    Jump                  Target=match_end_64   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
+  match_arm_cleanup_66:
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=11
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=11
-    Jump                  Target=match_none_64   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
-  match_none_64:
+    Jump                  Target=match_none_65   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
+  match_none_65:
     LoadConstInt          Target=28 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
     StoreLocal            Slot=6 Source=28   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
-  match_end_63:
+  match_end_64:
     LoadLocal             Target=29 Slot=6   (tco_generic_curried_helper_result_passed_to_self_call.ash:24:5)
     LoadLocal             Target=30 Slot=5   (tco_generic_curried_helper_result_passed_to_self_call.ash:23:1)
     LoadConstInt          Target=31 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:23:1)
     CmpIntNe              Target=32 Left=30 Right=31   (tco_generic_curried_helper_result_passed_to_self_call.ash:23:1)
-    JumpIfFalse           CondTemp=32 Target=general_rc_owned_absent_66   (tco_generic_curried_helper_result_passed_to_self_call.ash:23:1)
+    JumpIfFalse           CondTemp=32 Target=general_rc_owned_absent_67   (tco_generic_curried_helper_result_passed_to_self_call.ash:23:1)
     IsReferenceCounted    Target=33 SourceTemp=30
-    JumpIfFalse           CondTemp=33 Target=general_rc_owned_absent_66   (tco_generic_curried_helper_result_passed_to_self_call.ash:23:1)
+    JumpIfFalse           CondTemp=33 Target=general_rc_owned_absent_67   (tco_generic_curried_helper_result_passed_to_self_call.ash:23:1)
     LoadConstInt          Target=34 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:23:1)
     CallKnown             Target=35 FuncLabel=__rcdrop_record_8 EnvTemp=34 ArgTemp=30   (tco_generic_curried_helper_result_passed_to_self_call.ash:23:1)
     StoreLocal            Slot=5 Source=31   (tco_generic_curried_helper_result_passed_to_self_call.ash:23:1)
-  general_rc_owned_absent_66:
+  general_rc_owned_absent_67:
     Return                Source=29   (tco_generic_curried_helper_result_passed_to_self_call.ash:23:1)
 
 function lambda_19  [ClosureHelper from rounds]
@@ -847,11 +868,11 @@ function lambda_19  [ClosureHelper from rounds]
     LoadLocal             Target=2 Slot=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:28:8)
     LoadConstInt          Target=3 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:28:13)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_generic_curried_helper_result_passed_to_self_call.ash:28:8)
-    JumpIfFalse           CondTemp=4 Target=else_67   (tco_generic_curried_helper_result_passed_to_self_call.ash:28:5)
+    JumpIfFalse           CondTemp=4 Target=else_68   (tco_generic_curried_helper_result_passed_to_self_call.ash:28:5)
     LoadLocal             Target=5 Slot=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:29:10)
     StoreLocal            Slot=11 Source=5   (tco_generic_curried_helper_result_passed_to_self_call.ash:28:5)
-    Jump                  Target=endif_68   (tco_generic_curried_helper_result_passed_to_self_call.ash:28:5)
-  else_67:
+    Jump                  Target=endif_69   (tco_generic_curried_helper_result_passed_to_self_call.ash:28:5)
+  else_68:
     LoadLocal             Target=6 Slot=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:30:17)
     LoadConstInt          Target=7 Value=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:30:21)
     SubInt                Target=8 Left=6 Right=7   (tco_generic_curried_helper_result_passed_to_self_call.ash:30:17)
@@ -879,7 +900,7 @@ function lambda_19  [ClosureHelper from rounds]
     Jump                  Target=lambda_19_body   (tco_generic_curried_helper_result_passed_to_self_call.ash:30:10)
     LoadConstInt          Target=22 Value=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:30:10)
     StoreLocal            Slot=11 Source=22   (tco_generic_curried_helper_result_passed_to_self_call.ash:28:5)
-  endif_68:
+  endif_69:
     LoadLocal             Target=23 Slot=11   (tco_generic_curried_helper_result_passed_to_self_call.ash:28:5)
     Return                Source=23   (tco_generic_curried_helper_result_passed_to_self_call.ash:27:1)
 

@@ -3121,6 +3121,58 @@ public sealed class IrOptimizerTests
             2,
             7,
             true);
+        (IrFunction stage, IrFunction body) = BuildRecordStageAndBody();
+
+        IrProgram optimized = IrOptimizer.Optimize(new IrProgram(entry, [stage, body], [], false, false, false, false, true, false));
+
+        List<IrInst> entryInstructions = optimized.EntryFunction.Instructions;
+        entryInstructions.OfType<IrInst.CallKnown>()
+            .Where(inst => inst.FuncLabel.StartsWith("stage", StringComparison.Ordinal))
+            .ShouldBeEmpty("the stage must not be called at all");
+        entryInstructions.OfType<IrInst.LoadConstInt>().ShouldContain(constant => constant.Value == 0);
+    }
+
+    [Test]
+    public void InlineCurryingStages_redirects_a_record_store_into_the_stack_environment()
+    {
+        // An owned-mode self call stores its mode into the record of the closure the stage
+        // returned; inlining the link moves that store into the caller's stack environment.
+        IrFunction entry = new(
+            "entry",
+            [
+                new IrInst.LoadLocal(0, 1),
+                new IrInst.AllocStack(1, 8),
+                new IrInst.StoreMemOffset(1, 0, 0),
+                new IrInst.LoadConstInt(2, 2),
+                new IrInst.CallKnown(3, "stage", 1, 2, EnvironmentIsStackAllocated: true),
+                new IrInst.LoadMemOffset(7, 3, 8),
+                new IrInst.LoadConstInt(8, 1),
+                new IrInst.StoreMemOffset(7, 16, 8),
+                new IrInst.LoadMemOffset(4, 3, 8),
+                new IrInst.LoadConstInt(5, 0),
+                new IrInst.CallKnown(6, "body", 4, 5),
+                new IrInst.Return(6),
+            ],
+            2,
+            9,
+            true);
+        (IrFunction stage, IrFunction body) = BuildRecordStageAndBody();
+
+        IrProgram optimized = IrOptimizer.Optimize(new IrProgram(entry, [stage, body], [], false, false, false, false, true, false));
+
+        List<IrInst> entryInstructions = optimized.EntryFunction.Instructions;
+        entryInstructions.OfType<IrInst.CallKnown>()
+            .Where(inst => inst.FuncLabel.StartsWith("stage", StringComparison.Ordinal))
+            .ShouldBeEmpty("the stage must not be called at all");
+        int stackEnv = entryInstructions.OfType<IrInst.AllocStack>().Single(alloc => alloc.SizeBytes == 24).Target;
+        entryInstructions.OfType<IrInst.StoreMemOffset>()
+            .Count(store => store.BasePtr == stackEnv && store.OffsetBytes == 16).ShouldBe(2, "the inlined stage's record 0, then the caller's store");
+    }
+
+    // A recording stage over one capture and its argument, storing its record 0, and a body adding
+    // its three environment words.
+    private static (IrFunction Stage, IrFunction Body) BuildRecordStageAndBody()
+    {
         IrFunction stage = new(
             "stage",
             [
@@ -3151,13 +3203,7 @@ public sealed class IrOptimizerTests
             5,
             true);
 
-        IrProgram optimized = IrOptimizer.Optimize(new IrProgram(entry, [stage, body], [], false, false, false, false, true, false));
-
-        List<IrInst> entryInstructions = optimized.EntryFunction.Instructions;
-        entryInstructions.OfType<IrInst.CallKnown>()
-            .Where(inst => inst.FuncLabel.StartsWith("stage", StringComparison.Ordinal))
-            .ShouldBeEmpty("the stage must not be called at all");
-        entryInstructions.OfType<IrInst.LoadConstInt>().ShouldContain(constant => constant.Value == 0);
+        return (stage, body);
     }
 
     [Test]

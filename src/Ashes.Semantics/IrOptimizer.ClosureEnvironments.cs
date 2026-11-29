@@ -410,17 +410,38 @@ public static partial class IrOptimizer
         int nextTemp = function.TempCount;
         for (int i = 0; i < instructions.Count; i++)
         {
-            if (instructions[i] is not IrInst.CallKnown stageCall
-                || rewrites.ContainsKey(i)
-                || !TryMatchInlinableStageChain(
+            if (instructions[i] is not IrInst.CallKnown stageCall || rewrites.ContainsKey(i))
+            {
+                continue;
+            }
+
+            int loadIndex;
+            int nextCallIndex;
+            CurryingStage? stage;
+            List<int> recordStoreIndices = [];
+            List<int> recordLoadIndices = [];
+            if (!TryMatchInlinableStageChain(
                     stageCall, instructions, useCount, envLoadIndexByClosureTemp, callIndexByEnvTemp,
-                    functionsByLabel, stageShapes, out int loadIndex, out int nextCallIndex, out CurryingStage? stage))
+                    functionsByLabel, stageShapes, out loadIndex, out nextCallIndex, out stage)
+                && !TryMatchInlinableStageChainWithRecordStores(
+                    stageCall, instructions, useCount, callIndexByEnvTemp, functionsByLabel, stageShapes,
+                    out loadIndex, out nextCallIndex, out stage, recordLoadIndices, recordStoreIndices))
             {
                 continue;
             }
 
             expansions[i] = BuildStageEnvironment(stageCall, stage!, ref nextTemp, out int stackEnv);
             removed.Add(loadIndex);
+            foreach (int recordLoad in recordLoadIndices)
+            {
+                removed.Add(recordLoad);
+            }
+
+            foreach (int recordStore in recordStoreIndices)
+            {
+                rewrites[recordStore] = ((IrInst.StoreMemOffset)instructions[recordStore]) with { BasePtr = stackEnv };
+            }
+
             IrInst.CallKnown nextCall = (IrInst.CallKnown)instructions[nextCallIndex];
             rewrites[nextCallIndex] = nextCall with { EnvTemp = stackEnv, EnvironmentIsStackAllocated = true };
         }
@@ -555,6 +576,98 @@ public static partial class IrOptimizer
         }
 
         return true;
+    }
+
+    // The chain with an adoption-record store between the links: the caller loads the returned
+    // closure's environment once more and stores into it at a constant offset (an owned-mode self
+    // call setting the record of the closure it got back). Every load of the returned closure is of
+    // its environment, one of them feeds the next call, and every use of the others is a store into
+    // that environment, which the inlined chain makes into the caller's stack environment.
+    private static bool TryMatchInlinableStageChainWithRecordStores(
+        IrInst.CallKnown stageCall,
+        List<IrInst> instructions,
+        Dictionary<int, int> useCount,
+        Dictionary<int, int> callIndexByEnvTemp,
+        Dictionary<string, IrFunction> functionsByLabel,
+        Dictionary<string, CurryingStage?> stageShapes,
+        out int loadIndex,
+        out int nextCallIndex,
+        out CurryingStage? stage,
+        List<int> recordLoadIndices,
+        List<int> recordStoreIndices)
+    {
+        loadIndex = -1;
+        nextCallIndex = -1;
+        stage = GetCurryingStage(stageCall.FuncLabel, functionsByLabel, stageShapes);
+        if (stage is null)
+        {
+            return false;
+        }
+
+        var loads = new List<int>();
+        for (int i = 0; i < instructions.Count; i++)
+        {
+            if (instructions[i] is IrInst.LoadMemOffset { OffsetBytes: 8 } load && load.BasePtr == stageCall.Target)
+            {
+                loads.Add(i);
+            }
+        }
+
+        if (loads.Count < 2 || useCount.GetValueOrDefault(stageCall.Target) != loads.Count)
+        {
+            return false;
+        }
+
+        foreach (int index in loads)
+        {
+            int envTemp = ((IrInst.LoadMemOffset)instructions[index]).Target;
+            if (callIndexByEnvTemp.TryGetValue(envTemp, out int callIndex)
+                && useCount.GetValueOrDefault(envTemp) == 1
+                && instructions[callIndex] is IrInst.CallKnown nextCall
+                && string.Equals(nextCall.FuncLabel, stage.NextLabel, StringComparison.Ordinal)
+                && loadIndex < 0)
+            {
+                loadIndex = index;
+                nextCallIndex = callIndex;
+                continue;
+            }
+
+            if (!TryCollectEnvironmentStores(instructions, envTemp, useCount, stage.EnvSizeBytes, recordStoreIndices))
+            {
+                return false;
+            }
+
+            recordLoadIndices.Add(index);
+        }
+
+        return nextCallIndex >= 0
+            && functionsByLabel.TryGetValue(stage.NextLabel, out IrFunction? next)
+            && CalleeAcceptsCallerFrameEnvironment(next);
+    }
+
+    // Every use of envTemp is a store into it within the environment's size.
+    private static bool TryCollectEnvironmentStores(
+        List<IrInst> instructions,
+        int envTemp,
+        Dictionary<int, int> useCount,
+        int envSizeBytes,
+        List<int> storeIndices)
+    {
+        int stores = 0;
+        for (int i = 0; i < instructions.Count; i++)
+        {
+            if (instructions[i] is IrInst.StoreMemOffset store
+                && store.BasePtr == envTemp
+                && store.Source != envTemp
+                && store.OffsetBytes >= 0
+                && store.OffsetBytes < envSizeBytes)
+            {
+                storeIndices.Add(i);
+                stores++;
+            }
+        }
+
+        return stores > 0 && useCount.GetValueOrDefault(envTemp) == stores;
     }
 
     private static bool CalleeAcceptsCallerFrameEnvironment(IrFunction callee)

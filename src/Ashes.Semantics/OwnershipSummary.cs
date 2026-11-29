@@ -348,7 +348,15 @@ internal sealed record ParameterAdoptionFacts(
     string Parameter,
     int Ordinal,
     IReadOnlyList<int> ClosureParameterRoutes,
-    IReadOnlyList<string> CapturedClosureRoutes);
+    IReadOnlyList<string> CapturedClosureRoutes)
+{
+    /// <summary>
+    /// The let-bound values a hand-over of the parameter gave back, held to the same rule. With the
+    /// parameter, they are the values an owned-mode body hands on owned. No binder of the body rebinds
+    /// any of these names.
+    /// </summary>
+    public IReadOnlyList<string> DerivedValues { get; init; } = [];
+}
 
 /// <summary>
 /// The ownership contract inferred for one fully-visible top-level function. It is the stable bridge
