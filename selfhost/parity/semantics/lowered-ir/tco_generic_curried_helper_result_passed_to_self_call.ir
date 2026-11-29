@@ -343,7 +343,7 @@ function lambda_13  [ClosureHelper from lowerLoaded]
     ShlInt                Target=25 Left=24 Right=23   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
     AndInt                Target=26 Left=22 Right=25   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
     LoadArgumentOwnership Target=29
-    LoadConstInt          Target=30 Value=-4
+    LoadConstInt          Target=30 Value=-2
     AndInt                Target=28 Left=29 Right=30
     OrInt                 Target=31 Left=28 Right=26
     CallClosure           Target=21 ClosureTemp=18 ArgTemp=19 RuntimeManagedArgumentFlagTemp=31   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)

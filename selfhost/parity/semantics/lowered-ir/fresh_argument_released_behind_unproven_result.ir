@@ -8,7 +8,7 @@ function lambda_1  [ClosureHelper from apply]
     LoadLocal             Target=1 Slot=1   (fresh_argument_released_behind_unproven_result.ash:8:19)
     LoadConstInt          Target=3 Value=2   (fresh_argument_released_behind_unproven_result.ash:8:17)
     LoadArgumentOwnership Target=6
-    LoadConstInt          Target=7 Value=-4
+    LoadConstInt          Target=7 Value=-2
     AndInt                Target=5 Left=6 Right=7
     OrInt                 Target=8 Left=5 Right=3
     CallClosure           Target=2 ClosureTemp=0 ArgTemp=1 RuntimeManagedArgumentFlagTemp=8   (fresh_argument_released_behind_unproven_result.ash:8:17)
