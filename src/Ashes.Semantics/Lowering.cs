@@ -17616,7 +17616,8 @@ public sealed partial class Lowering
         CopyOutKind callCopyOutKind,
         IrInst.ListHeadCopyKind listHeadCopy,
         int callCopySize,
-        TypeRef? resultType = null)
+        TypeRef? resultType = null,
+        bool arenaOnly = false)
     {
         // With capabilities in the program the copy-out is conditional on no post being
         // pending, so the result is routed through a local slot that the skipped path
@@ -17632,7 +17633,7 @@ public sealed partial class Lowering
 
         Emit(new IrInst.RestoreArenaState(callWmCursorSlot, callWmEndSlot, callPreRestoreEndSlot));
         int copyDest = NewTemp();
-        bool normalizeToRuntimeOwnership = AllowsAsyncIndependentRcPlacement
+        bool normalizeToRuntimeOwnership = !arenaOnly && AllowsAsyncIndependentRcPlacement
             && AllowsOrdinaryRcPlacement
             && callCopyOutKind is CopyOutKind.Shallow or CopyOutKind.List;
         switch (callCopyOutKind)
@@ -17807,6 +17808,11 @@ public sealed partial class Lowering
         }
     }
 
+    // A deferred copy-out is resolved after its consumers were lowered for a value of unknown type,
+    // which take it as an arena value and do not release it: the copy stays in the enclosing arena.
+    private static bool DeferredCopyOutStaysInArena
+        => Environment.GetEnvironmentVariable("GRC_NO_DEFERREDARENACOPYOUT") is null;
+
     // Replaces a deferred copy-out placeholder now that inference has finished: the same copy-out
     // block the call would have received had its type been known, storing the copy back into the
     // slot the result travels through. Returns false, emitting nothing, when the resolved type needs
@@ -17867,7 +17873,8 @@ public sealed partial class Lowering
                 kind,
                 listHeadCopy,
                 copySize,
-                resultType);
+                resultType,
+                arenaOnly: DeferredCopyOutStaysInArena);
         Emit(new IrInst.StoreLocal(info.ResultSlot, copiedTemp));
         return true;
     }
