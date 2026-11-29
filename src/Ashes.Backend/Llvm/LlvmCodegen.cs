@@ -1464,7 +1464,8 @@ internal static partial class LlvmCodegen
         return ProgramUsesInstruction<IrInst.BigIntFromInt>(program)
             || ProgramUsesInstruction<IrInst.BigIntToString>(program)
             || ProgramUsesInstruction<IrInst.BigIntBinary>(program)
-            || ProgramUsesInstruction<IrInst.BigIntCompare>(program);
+            || ProgramUsesInstruction<IrInst.BigIntCompare>(program)
+            || ProgramUsesInstruction<IrInst.BigIntFromString>(program);
     }
 
     /// <summary>

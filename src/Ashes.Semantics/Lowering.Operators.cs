@@ -189,8 +189,15 @@ public sealed partial class Lowering
 
         return DefinitionOf(temp) is IrInst.LoadLocal load
             && (_generalRcOwnedSlots.Any(owned => owned.Slot == load.Slot)
-                || _ownershipScopes.Any(scope => scope.Values.Any(owned => owned.Slot == load.Slot && !owned.IsDropped)));
+                || _ownershipScopes.Any(scope => scope.Values.Any(owned => owned.Slot == load.Slot && !owned.IsDropped && OwnedInCurrentFrame(owned))));
     }
+
+    // Local slots are numbered per frame, so an owner of an enclosing function's frame with the same
+    // slot number says nothing about this function's slot (a module's top-level owners enclose
+    // every function lowered after them).
+    private bool OwnedInCurrentFrame(OwnershipInfo owned)
+        => Environment.GetEnvironmentVariable("GRC_NO_STRCOMPAREFRAMEOWNER") is not null
+            || owned.FrameDepth == _lambdaDepth;
 
     // Resolve type variables: prefer the other side's concrete type, defaulting to Int
     private (TypeRef Left, TypeRef Right) ResolveAddOperandTypes(TypeRef leftPruned, TypeRef rightPruned)
