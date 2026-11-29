@@ -1,6 +1,7 @@
 // expect: 160
-// A present agreement replaced by a new Some cell would drop the cell it replaces: the exit
-// release declines this shape.
+// A present agreement replaced by a new Some cell may have that cell reused in place for the new
+// one: the replaced cell's own fields are released before the new cell is built, and the last
+// cell's at the exit.
 type Definition =
     | MakeClosure(Int, Str)
     | Other(Int)

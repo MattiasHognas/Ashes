@@ -15,8 +15,16 @@ public sealed partial class Lowering
     //
     // The shape is checked before the body is lowered: every tail self-call hands the parameter on, a
     // nullary constructor, or a constructor built in an arm where the parameter was matched nullary (so
-    // the cell it replaces held nothing). Each constructor successor's heap fields must be retains once
-    // the loop's ownership is finalized; any other shape declines.
+    // the cell it replaces held nothing), or in a replacing arm (IsReplacingArm), where a set flag
+    // releases the replaced cell's own fields before the successor is built. Each constructor
+    // successor's heap fields must be retains once the loop's ownership is finalized (a constructor
+    // reusing an arena cell's token builds an arena cell too); any other shape declines.
+
+    // A replacing arm (IsReplacingArm) may build a successor cell where the parameter held one
+    // (GRC_NO_EXITREPLACEDCELL).
+    private static bool ExitReplacedCellRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_EXITREPLACEDCELL") is null;
+
     private static bool ExitParameterOwnFieldsRuleEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_EXITPARAMOWNFIELDS") is null;
 
@@ -29,6 +37,10 @@ public sealed partial class Lowering
         public required int Ordinal { get; init; }
 
         public List<(int Cell, List<int> Stored)> Constructions { get; } = [];
+
+        public HashSet<Expr> ReplacingArguments { get; init; } = new(ReferenceEqualityComparer.Instance);
+
+        public List<IrInst.LoadConstInt> ReplacedCellGuards { get; } = [];
     }
 
     private readonly Dictionary<TcoContext, List<ExitParameterOwnFields>> _exitParameterOwnFields = new(ReferenceEqualityComparer.Instance);
@@ -49,7 +61,8 @@ public sealed partial class Lowering
         {
             string name = tco.ParamNames[ordinal];
             bool constructs = false;
-            if (!ExitParameterSuccessorsQualify(body, selfName, ordinal, name, arity, nullaryKnown: false, ref constructs) || !constructs)
+            HashSet<Expr> replacing = new(ReferenceEqualityComparer.Instance);
+            if (!ExitParameterSuccessorsQualify(body, new ExitSuccessorScan(selfName, ordinal, name, arity, replacing), nullaryKnown: false, replacingArm: false, ref constructs) || !constructs)
             {
                 continue;
             }
@@ -62,7 +75,7 @@ public sealed partial class Lowering
 
             int flagSlot = NewLocal();
             Emit(new IrInst.StoreLocal(flagSlot, zeroTemp));
-            tracked.Add(new ExitParameterOwnFields { Slot = tco.ParamSlots[ordinal], FlagSlot = flagSlot, Ordinal = ordinal });
+            tracked.Add(new ExitParameterOwnFields { Slot = tco.ParamSlots[ordinal], FlagSlot = flagSlot, Ordinal = ordinal, ReplacingArguments = replacing });
         }
 
         if (tracked.Count > 0)
@@ -71,53 +84,44 @@ public sealed partial class Lowering
         }
     }
 
-    private bool ExitParameterSuccessorsQualify(Expr expression, string selfName, int ordinal, string name, int arity, bool nullaryKnown, ref bool constructs)
+    // The checked loop and parameter of a successor scan, and the constructor successors found in
+    // arms that replace a present cell this activation may have built.
+    private sealed record ExitSuccessorScan(string SelfName, int Ordinal, string Name, int Arity, HashSet<Expr> Replacing);
+
+    private bool ExitParameterSuccessorsQualify(Expr expression, ExitSuccessorScan scan, bool nullaryKnown, bool replacingArm, ref bool constructs)
     {
         switch (StripOrSelf(expression))
         {
             case Expr.If iff:
-                return ExitParameterSuccessorsQualify(iff.Then, selfName, ordinal, name, arity, nullaryKnown, ref constructs)
-                    && ExitParameterSuccessorsQualify(iff.Else, selfName, ordinal, name, arity, nullaryKnown, ref constructs);
+                return ExitParameterSuccessorsQualify(iff.Then, scan, nullaryKnown, replacingArm, ref constructs)
+                    && ExitParameterSuccessorsQualify(iff.Else, scan, nullaryKnown, replacingArm, ref constructs);
             case Expr.Match match:
-                {
-                    bool onParameter = StripOrSelf(match.Value) is Expr.Var scrutinee && string.Equals(scrutinee.Name, name, StringComparison.Ordinal);
-                    foreach (MatchCase arm in match.Cases)
-                    {
-                        if (PatternBinderNames(arm.Pattern).Contains(name))
-                        {
-                            return false;
-                        }
-
-                        bool armNullary = nullaryKnown || (onParameter && IsNullaryConstructorPattern(arm.Pattern));
-                        if (!ExitParameterSuccessorsQualify(arm.Body, selfName, ordinal, name, arity, armNullary, ref constructs))
-                        {
-                            return false;
-                        }
-                    }
-
-                    return true;
-                }
+                return ExitParameterMatchArmsQualify(match, scan, nullaryKnown, replacingArm, ref constructs);
             case Expr.Let let:
-                return !string.Equals(let.Name, name, StringComparison.Ordinal)
-                    && ExitParameterSuccessorsQualify(let.Body, selfName, ordinal, name, arity, nullaryKnown, ref constructs);
+                return !string.Equals(let.Name, scan.Name, StringComparison.Ordinal)
+                    && ExitParameterSuccessorsQualify(let.Body, scan, nullaryKnown, replacingArm, ref constructs);
             case Expr.Call call:
                 {
                     List<Expr> arguments = CallArguments(call, out Expr root);
                     if (root is not Expr.Var callee
-                        || !string.Equals(callee.Name, selfName, StringComparison.Ordinal)
-                        || arguments.Count != arity)
+                        || !string.Equals(callee.Name, scan.SelfName, StringComparison.Ordinal)
+                        || arguments.Count != scan.Arity)
                     {
                         return true;
                     }
 
-                    switch (ExitParameterSuccessorKind(arguments[ordinal], name))
+                    switch (ExitParameterSuccessorKind(arguments[scan.Ordinal], scan.Name))
                     {
                         case 0:
                         case 1:
                             return true;
-                        case 2:
+                        case 2 when nullaryKnown:
                             constructs = true;
-                            return nullaryKnown;
+                            return true;
+                        case 2 when replacingArm && ExitReplacedCellRuleEnabled:
+                            constructs = true;
+                            scan.Replacing.Add(arguments[scan.Ordinal]);
+                            return true;
                         default:
                             return false;
                     }
@@ -125,6 +129,55 @@ public sealed partial class Lowering
             default:
                 return true;
         }
+    }
+
+    private bool ExitParameterMatchArmsQualify(Expr.Match match, ExitSuccessorScan scan, bool nullaryKnown, bool replacingArm, ref bool constructs)
+    {
+        bool onParameter = StripOrSelf(match.Value) is Expr.Var scrutinee && string.Equals(scrutinee.Name, scan.Name, StringComparison.Ordinal);
+        foreach (MatchCase arm in match.Cases)
+        {
+            if (PatternBinderNames(arm.Pattern).Contains(scan.Name))
+            {
+                return false;
+            }
+
+            bool armNullary = nullaryKnown || (onParameter && IsNullaryConstructorPattern(arm.Pattern));
+            bool armReplacing = replacingArm || (onParameter && !armNullary && IsReplacingArm(arm, scan));
+            if (!ExitParameterSuccessorsQualify(arm.Body, scan, armNullary, armReplacing, ref constructs))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // An arm that matched the parameter as a constructor and reads neither the parameter nor the
+    // fields it bound other than as comparison operands (`Some(previous) -> if previous == label
+    // then loop(Some(label))`): once the arm builds a successor cell, nothing reads the cell it
+    // replaces, and a release of that cell's own fields drops no reference anything still uses.
+    private bool IsReplacingArm(MatchCase arm, ExitSuccessorScan scan)
+    {
+        if (arm.Guard is not null
+            || arm.Pattern is not Pattern.Constructor constructor
+            || constructor.Patterns.Any(field => field is not (Pattern.Var or Pattern.Wildcard)))
+        {
+            return false;
+        }
+
+        IEnumerable<(string Name, int Ordinal)> reads = PatternBinderNames(arm.Pattern)
+            .Select(binder => (binder, -1))
+            .Append((scan.Name, scan.Ordinal));
+        foreach ((string read, int position) in reads)
+        {
+            var walk = new ClosureRecordStringWalk(read, position, scan.SelfName, scan.Arity) { StrictSelfCallArguments = true };
+            if (ClosureRecordStringEscapes(arm.Body, walk) || walk.ClosureRecordFields > 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // 0: the parameter handed on; 1: a nullary constructor; 2: a constructor application; -1: anything else.
@@ -180,22 +233,99 @@ public sealed partial class Lowering
             return;
         }
 
+        List<int> stored = [];
+        for (int field = 0; kind == 2 && ConstructionFieldSource(loweredTemp, field) is int source; field++)
+        {
+            stored.Add(source);
+        }
+
+
         int valueTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(valueTemp, kind == 2 ? 1 : 0));
         Emit(new IrInst.StoreLocal(entry.FlagSlot, valueTemp));
         if (kind == 2)
         {
-            List<int> stored = [];
-            for (int field = 0; ConstructionFieldSource(loweredTemp, field) is int source; field++)
-            {
-                stored.Add(source);
-            }
-
             entry.Constructions.Add((loweredTemp, stored));
         }
     }
 
-    // The loop's exit: the runtime-managed parameter drops, then the arena parameters' own fields.
+    // Before a replacing arm's successor argument is lowered: the cell the parameter holds may be
+    // reused in place for the successor, so its own fields are released while they are still the
+    // replaced cell's.
+    private void NoteExitParameterReplacingArgument(TcoContext tco, int index, Expr argument)
+    {
+        if (_exitParameterOwnFields.TryGetValue(tco, out List<ExitParameterOwnFields>? tracked)
+            && index < tco.ParamSlots.Count
+            && tracked.Find(entry => entry.Slot == tco.ParamSlots[index]) is { } entry
+            && entry.ReplacingArguments.Contains(argument))
+        {
+            EmitReplacedCellRelease(tco, entry);
+        }
+    }
+
+    // A constructor that takes over an arena cell's reuse token builds an arena cell in place.
+    private bool IsArenaReusedCellConstruction(int temp)
+    {
+        int index = FindLastInstruction(instruction => instruction is IrInst.AllocReusing allocation && allocation.Target == temp);
+        return index >= 0
+            && _inst[index] is IrInst.AllocReusing { RuntimeManaged: false, ListCell: false } reusing
+            && FindLastInstruction(instruction => instruction is IrInst.DropReuse drop && drop.Target == reusing.TokenTemp) is int dropIndex
+            && dropIndex >= 0
+            && _inst[dropIndex] is IrInst.DropReuse { RuntimeManaged: false };
+    }
+
+    // Before a replacing arm's successor cell takes the parameter's place: when the cell it replaces
+    // was built by this activation, its own fields are released. The release stays disabled unless
+    // the loop's exit accepts every construction as holding its fields by retains.
+    private void EmitReplacedCellRelease(TcoContext tco, ExitParameterOwnFields entry)
+    {
+        if (!tco.ParamTypes.TryGetValue(entry.Ordinal, out TypeRef? parameterType)
+            || Prune(parameterType) is not TypeRef.TNamedType named
+            || ContainsUnresolvedLayoutType(named, []))
+        {
+            return;
+        }
+
+        string skipLabel = NewLabel("exit_param_replaced_cell_skip");
+        var guard = new IrInst.LoadConstInt(NewTemp(), 0);
+        Emit(guard);
+        entry.ReplacedCellGuards.Add(guard);
+        Emit(new IrInst.JumpIfFalse(guard.Target, skipLabel));
+        int flagTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(flagTemp, entry.FlagSlot));
+        Emit(new IrInst.JumpIfFalse(flagTemp, skipLabel));
+        int previousTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(previousTemp, entry.Slot));
+        EmitOwnFieldWalk(previousTemp, named);
+        Emit(new IrInst.Label(skipLabel));
+    }
+
+    // Guards of replaced-cell releases the loop's exit accepted, turned on when the function the exit
+    // closes is finished: the arm holding one may still sit in a buffer of its own when the exit is
+    // lowered. Temps number per function, so the set never outlives that finish.
+    private readonly HashSet<int> _acceptedReplacedCellGuards = [];
+
+    private void EnableReplacedCellReleases(ExitParameterOwnFields entry)
+        => _acceptedReplacedCellGuards.UnionWith(entry.ReplacedCellGuards.Select(guard => guard.Target));
+
+    private void TurnOnAcceptedReplacedCellGuards()
+    {
+        if (_acceptedReplacedCellGuards.Count == 0)
+        {
+            return;
+        }
+
+        for (int index = 0; index < _inst.Count; index++)
+        {
+            if (_inst[index] is IrInst.LoadConstInt { Value: 0 } guard && _acceptedReplacedCellGuards.Contains(guard.Target))
+            {
+                _inst[index] = guard with { Value = 1 };
+            }
+        }
+
+        _acceptedReplacedCellGuards.Clear();
+    }
+
     private void LowerLambdaCoreEmitTcoExitReleases(Expr.Lambda lam, TcoContext? tco, int bodyTemp, TypeRef bodyType, bool bodyRuntimeManaged)
     {
         // The last cell takes the base case's reference even when the spine has a different head.
@@ -236,6 +366,7 @@ public sealed partial class Lowering
                 continue;
             }
 
+            EnableReplacedCellReleases(entry);
             string skipLabel = NewLabel("exit_param_own_fields_skip");
             int flagTemp = NewTemp();
             Emit(new IrInst.LoadLocal(flagTemp, entry.FlagSlot));
@@ -251,7 +382,7 @@ public sealed partial class Lowering
     // reference-counted field is a realized retain.
     private bool ExitParameterConstructionRetains(int cell, List<int> stored, TypeRef.TNamedType named)
     {
-        if (!IsArenaCellConstruction(cell))
+        if (!IsArenaCellConstruction(cell) && !(ExitReplacedCellRuleEnabled && IsArenaReusedCellConstruction(cell)))
         {
             return false;
         }

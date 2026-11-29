@@ -619,42 +619,86 @@ public sealed partial class Lowering
         }
     }
 
+    /// <summary>
+    /// A loop body's `let` binding of an arena aggregate (`let merged = Reach(parts = key :: rest)`)
+    /// whose every read is copied onto the reference-counted heap, by a list copy or by the type's
+    /// normalizer: the copy takes its own reference to each reference-counted child before the
+    /// pattern owners it read are released, and the arena cell releases nothing, so the
+    /// pattern-owner duplicates the aggregate and the arena cells nested in it took are withdrawn.
+    /// A binding never read keeps nothing either. A read that does anything else keeps them
+    /// (`GRC_NO_LETCOPIEDAGGREGATEDUP`).
+    /// </summary>
+    private void WithdrawLetCopiedAggregateDuplicates(TcoContext? tco)
+    {
+        if (tco is null
+            || !GeneralRcEnabled
+            || Environment.GetEnvironmentVariable("GRC_NO_LETCOPIEDAGGREGATEDUP") is not null)
+        {
+            return;
+        }
+
+        LetCellScan scan = ScanLetCells();
+        HashSet<string> normalizers = [.. _runtimeManagedAdtNormalizerLabels.Values];
+        foreach ((int slot, List<int> sources) in scan.SlotStores)
+        {
+            if (sources.Count != 1
+                || tco.ParamSlots.Contains(slot)
+                || !scan.AggregateCells.Contains(sources[0])
+                || (scan.SlotLoads.TryGetValue(slot, out List<int>? loads)
+                    && !loads.All(load => ReadIsCopiedOntoHeap(load, scan.Uses, 4, normalizers) || IsOwnReleaseRead(load, slot, scan.Uses))))
+            {
+                continue;
+            }
+
+            WithdrawPatternOwnerDuplicatesHeldBy(sources[0], scan, []);
+        }
+    }
+
+    private void WithdrawPatternOwnerDuplicatesHeldBy(int cell, LetCellScan scan, HashSet<int> visited)
+    {
+        if (!visited.Add(cell) || !scan.CellStores.TryGetValue(cell, out List<int>? stored))
+        {
+            return;
+        }
+
+        foreach (int source in stored)
+        {
+            if (scan.Duplicates.TryGetValue(source, out int duplicateIndex)
+                && IsWithdrawablePatternOwnerDuplicate(source)
+                && scan.Uses.TryGetValue(source, out List<IrInst>? readers)
+                && readers.Count == 1)
+            {
+                var duplicate = (IrInst.RcDup)_inst[duplicateIndex];
+                _inst[duplicateIndex] = duplicate with { RuntimeManaged = false, MayBeEmpty = false };
+            }
+            else if (scan.AggregateCells.Contains(source))
+            {
+                WithdrawPatternOwnerDuplicatesHeldBy(source, scan, visited);
+            }
+        }
+    }
+
     private sealed record LetCellScan(
         HashSet<int> ArenaCells,
+        HashSet<int> AggregateCells,
         Dictionary<int, int> Duplicates,
         Dictionary<int, List<int>> SlotStores,
         Dictionary<int, List<int>> SlotLoads,
         Dictionary<int, List<IrInst>> Uses,
-        List<IrInst.StoreMemOffset> TailStores);
+        List<IrInst.StoreMemOffset> TailStores,
+        Dictionary<int, List<int>> CellStores);
 
-    // One pass over the body: its arena cons cells, its runtime retains by index, each slot's stored
-    // and loaded temps, each temp's readers, and the stores of a cell's tail word.
+    // One pass over the body: its arena cons cells and every arena cell, its runtime retains by
+    // index, each slot's stored and loaded temps, each temp's readers, the stores of a cell's tail
+    // word, and each cell's stored words and fields.
     private LetCellScan ScanLetCells()
     {
         int tailOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex);
-        var scan = new LetCellScan([], [], [], [], [], []);
+        var scan = new LetCellScan([], [], [], [], [], [], [], []);
         for (int index = 0; index < _inst.Count; index++)
         {
             IrInst instruction = _inst[index];
-            switch (instruction)
-            {
-                case IrInst.Alloc { RuntimeManaged: false } cell:
-                    scan.ArenaCells.Add(cell.Target);
-                    break;
-                case IrInst.RcDup { RuntimeManaged: true } duplicate:
-                    scan.Duplicates[duplicate.Target] = index;
-                    break;
-                case IrInst.StoreLocal store:
-                    AddScanned(scan.SlotStores, store.Slot, store.Source);
-                    break;
-                case IrInst.LoadLocal load:
-                    AddScanned(scan.SlotLoads, load.Slot, load.Target);
-                    break;
-                case IrInst.StoreMemOffset cellStore when cellStore.OffsetBytes == tailOffset:
-                    scan.TailStores.Add(cellStore);
-                    break;
-            }
-
+            ScanLetCellInstruction(scan, instruction, index, tailOffset);
             foreach (int used in StateMachineTransform.GetUsedTemps(instruction))
             {
                 AddScanned(scan.Uses, used, instruction);
@@ -662,6 +706,40 @@ public sealed partial class Lowering
         }
 
         return scan;
+    }
+
+    private static void ScanLetCellInstruction(LetCellScan scan, IrInst instruction, int index, int tailOffset)
+    {
+        switch (instruction)
+        {
+            case IrInst.Alloc { RuntimeManaged: false } cell:
+                scan.ArenaCells.Add(cell.Target);
+                scan.AggregateCells.Add(cell.Target);
+                break;
+            case IrInst.AllocAdt { RuntimeManaged: false } cell:
+                scan.AggregateCells.Add(cell.Target);
+                break;
+            case IrInst.SetAdtField field:
+                AddScanned(scan.CellStores, field.Ptr, field.Source);
+                break;
+            case IrInst.RcDup { RuntimeManaged: true } duplicate:
+                scan.Duplicates[duplicate.Target] = index;
+                break;
+            case IrInst.StoreLocal store:
+                AddScanned(scan.SlotStores, store.Slot, store.Source);
+                break;
+            case IrInst.LoadLocal load:
+                AddScanned(scan.SlotLoads, load.Slot, load.Target);
+                break;
+            case IrInst.StoreMemOffset cellStore:
+                AddScanned(scan.CellStores, cellStore.BasePtr, cellStore.Source);
+                if (cellStore.OffsetBytes == tailOffset)
+                {
+                    scan.TailStores.Add(cellStore);
+                }
+
+                break;
+        }
     }
 
     private static void AddScanned<T>(Dictionary<int, List<T>> map, int key, T value)
@@ -683,8 +761,8 @@ public sealed partial class Lowering
 
     // Whether every reader of `temp` copies it onto the reference-counted heap: a representation
     // test whose reference-counted branch retains and whose other branch copies, or a borrow whose
-    // readers do the same.
-    private static bool ReadIsCopiedOntoHeap(int temp, Dictionary<int, List<IrInst>> uses, int depth)
+    // readers do the same. A call of one of `normalizers` on it copies it as well.
+    private static bool ReadIsCopiedOntoHeap(int temp, Dictionary<int, List<IrInst>> uses, int depth, HashSet<string>? normalizers = null)
     {
         if (!uses.TryGetValue(temp, out List<IrInst>? readers) || readers.Count == 0)
         {
@@ -705,8 +783,11 @@ public sealed partial class Lowering
                 case IrInst.CopyOutList { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization }:
                     copied = true;
                     break;
+                case IrInst.CallKnown call when normalizers is not null && call.ArgTemp == temp && call.EnvTemp != temp && normalizers.Contains(call.FuncLabel):
+                    copied = true;
+                    break;
                 case IrInst.Borrow borrow when depth > 0:
-                    if (!ReadIsCopiedOntoHeap(borrow.Target, uses, depth - 1))
+                    if (!ReadIsCopiedOntoHeap(borrow.Target, uses, depth - 1, normalizers))
                     {
                         return false;
                     }

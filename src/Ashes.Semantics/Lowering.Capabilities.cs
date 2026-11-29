@@ -980,7 +980,7 @@ public sealed partial class Lowering
 
         if (provider is not null && !handled)
         {
-            int staticResult = EmitStaticProviderCall(provider, qv.Name, argTemps, span);
+            int staticResult = EmitStaticProviderCall(provider, qv.Name, argTemps, Prune(currentType));
             return (staticResult, currentType);
         }
 
@@ -1009,7 +1009,7 @@ public sealed partial class Lowering
     /// instantiated signature (so a wrong-typed implementation is a type error), and applies the
     /// operation's arguments as an ordinary curried call. No handler evidence is involved.
     /// </summary>
-    private int EmitStaticProviderCall(ProviderInfo provider, string opName, List<int> argTemps, TextSpan span)
+    private int EmitStaticProviderCall(ProviderInfo provider, string opName, List<int> argTemps, TypeRef resultType)
     {
         (int implTemp, TypeRef implType, TypeRef? expected) =
             LowerProviderOperationImplementation(provider, opName);
@@ -1021,16 +1021,42 @@ public sealed partial class Lowering
             }
         }
 
-        int current = implTemp;
-        foreach (var argTemp in argTemps)
+        return ApplyCapabilityCallArguments(implTemp, argTemps, resultType, StaticProviderArenaResultEnabled);
+    }
+
+    // Applies a capability call's real arguments and decides its result. A result of the contract's
+    // types is taken over from the call's window like a dictionary call's; any other result is kept
+    // as an arena value nothing releases, so a string, or a result an arena copy can hold, is asked
+    // for as an arena copy, which the callee writes before releasing its own.
+    private int ApplyCapabilityCallArguments(int applied, List<int> argTemps, TypeRef resultType, bool enabled)
+    {
+        bool decides = enabled && argTemps.Count > 0 && GeneralRcEnabled && !_inCoroutineBody;
+        DictionaryCallWindow window = decides ? OpenDictionaryCallWindow(resultType) : new DictionaryCallWindow(-1, -1);
+        bool requestsArenaResult = decides
+            && window.CursorSlot < 0
+            && (Prune(resultType) is TypeRef.TStr || DictionaryChainRequestsArenaResult(resultType));
+        for (int i = 0; i < argTemps.Count; i++)
         {
             int callTarget = NewTemp();
-            Emit(new IrInst.CallClosure(callTarget, current, argTemp));
-            current = callTarget;
+            if (requestsArenaResult && i == argTemps.Count - 1)
+            {
+                EmitClosureCall(callTarget, applied, argTemps[i], borrowsArgument: false, requestsArenaResult: true);
+            }
+            else
+            {
+                Emit(new IrInst.CallClosure(callTarget, applied, argTemps[i]));
+            }
+
+            applied = callTarget;
         }
 
-        return current;
+        return window.CursorSlot >= 0
+            ? LowerGeneralRcCallResult(window.CursorSlot, window.EndSlot, applied, resultType, calleeReturnsOwned: false)
+            : applied;
     }
+
+    private static bool StaticProviderArenaResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PROVIDERARENARESULT") is null;
 
     private (int Temp, TypeRef Type, TypeRef? Expected) LowerProviderOperationImplementation(
         ProviderInfo provider,

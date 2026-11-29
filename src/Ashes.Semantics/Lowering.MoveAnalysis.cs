@@ -2817,6 +2817,10 @@ public sealed partial class Lowering
         {
             next[name] = aliased;
         }
+        else if (FunctionVariableAliasKey(binder, scope) is { } variableAliased)
+        {
+            next[name] = variableAliased;
+        }
         else
         {
             next.Remove(name);
@@ -2833,6 +2837,16 @@ public sealed partial class Lowering
             && StripOrSelf(value) is Expr.QualifiedVar qualified
             && ResolveSpecializableCalleeName(qualified) is { } stitched
             && _maNameIndex.TryGetValue(stitched, out FuncKey key)
+                ? key
+                : null;
+
+    // A selector import stitched into one compilation arrives as `let f = Module_f`, a plain name of a
+    // function already in scope: a call through `f` is that function's call (GRC_NO_IMPORTALIASVAR).
+    private FuncKey? FunctionVariableAliasKey(Expr binder, IReadOnlyDictionary<string, FuncKey> scope)
+        => Environment.GetEnvironmentVariable("GRC_NO_IMPORTALIASVAR") is null
+            && binder is Expr.Let { Value: var value }
+            && StripOrSelf(value) is Expr.Var alias
+            && scope.TryGetValue(alias.Name, out FuncKey key)
                 ? key
                 : null;
 

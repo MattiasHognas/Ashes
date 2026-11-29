@@ -630,6 +630,99 @@ public sealed partial class Lowering
         return anyFresh;
     }
 
+    // Whether a heap constructor cell is placed on the reference-counted heap to own the fresh
+    // values among its fields.
+    private bool PlacesCellOwningFreshChildren(
+        IReadOnlyList<Ashes.Frontend.Expr> arguments,
+        List<int> argumentTemps,
+        IReadOnlyList<TypeRef> argumentTypes,
+        TypeRef resultType,
+        bool stackAllocate)
+        => !stackAllocate
+            && resultType is TypeRef.TNamedType placedType
+            && (PlaceRecursiveCellOwningFreshChildren(arguments, argumentTemps, argumentTypes, placedType)
+                || PlaceConstructorOwningFreshChild(arguments, argumentTemps, argumentTypes, placedType));
+
+    private static bool RecursiveCellFreshChildRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_RECURSIVECELLFRESHCHILD") is null;
+
+    // A loop parameter read (`Cons(n)(acc)` in `build n acc`) may hold an arena value its caller
+    // passed, the arena `Nil` of `build(5)(Nil)` included: a reference-counted cell must not point
+    // at it, and the loop's result would be read through a closure call that expects an arena value.
+    // Such a cell stays in the arena unless the parameter is known to be reference-counted.
+    private bool ReadsLoopParameterOfUnknownPlacement(Ashes.Frontend.Expr argument, TypeRef fieldType)
+        => Environment.GetEnvironmentVariable("GRC_NO_RECURSIVECELLLOOPPARAM") is null
+            && !(argument is Ashes.Frontend.Expr.Var variable
+                && LookupOwnedValue(variable.Name) is { RuntimeManaged: true, IsDropped: false, PerceusPatternOwner: false })
+            && TryResolveTcoParameterRead(argument, fieldType, out _) is not null;
+
+    // A cell of a self-recursive variant outside the contract's types (`Node(mk(n))(n + 4)(Leaf)`)
+    // whose heap fields are each a call's fresh reference-counted result, an owned reference-counted
+    // binding (which the constructor's preparation moves or retains), or a nullary constructor:
+    // no normalization at the return can own such a cell, so in the arena it would keep the fresh
+    // children past every release. It is built on the reference-counted heap instead, owning each
+    // fresh child outright, with each nullary field allocated there beside them. The function's
+    // result is then a reference-counted tree its caller releases whole.
+    private bool PlaceRecursiveCellOwningFreshChildren(
+        IReadOnlyList<Ashes.Frontend.Expr> arguments,
+        List<int> argumentTemps,
+        IReadOnlyList<TypeRef> argumentTypes,
+        TypeRef.TNamedType resultType)
+    {
+        if (!GeneralRcEnabled
+            || !RecursiveCellFreshChildRuleEnabled
+            || IsGeneralRcValueType(resultType)
+            || !CanRuntimeManageRecursiveCopyAdt(resultType))
+        {
+            return false;
+        }
+
+        bool anyFresh = false;
+        List<(int Index, ConstructorSymbol Constructor)> nullaryFields = [];
+        for (int i = 0; i < arguments.Count; i++)
+        {
+            if (CanArenaReset(Prune(argumentTypes[i])))
+            {
+                continue;
+            }
+
+            if (ReadsLoopParameterOfUnknownPlacement(arguments[i], Prune(argumentTypes[i])))
+            {
+                return false;
+            }
+
+            if (IsFreshOwnedConstructorArgument(arguments[i], argumentTemps[i])
+                || IsPreparedConstructorArgument(arguments[i], Prune(argumentTypes[i])))
+            {
+                anyFresh = true;
+            }
+            else if (IsTopCellFreshAdtConstruction(arguments[i], out ConstructorSymbol? nullary, out _, out _)
+                && nullary is { Arity: 0 })
+            {
+                nullaryFields.Add((i, nullary));
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        if (!anyFresh)
+        {
+            return false;
+        }
+
+        foreach ((int index, ConstructorSymbol constructor) in nullaryFields)
+        {
+            int cellTemp = NewTemp();
+            Emit(new IrInst.AllocAdt(cellTemp, GetConstructorTag(constructor), 0, RuntimeManaged: true, Tagless: IsTaglessConstructor(constructor)));
+            MarkRuntimeManagedTemp(cellTemp);
+            argumentTemps[index] = cellTemp;
+        }
+
+        return true;
+    }
+
     // The reference a cell placed on the reference-counted heap takes to each heap field that holds
     // none of its own yet: a retain of a counted value, a copy of an arena one.
     private void NormalizePlacedConstructorFields(

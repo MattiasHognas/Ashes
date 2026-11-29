@@ -91,6 +91,16 @@ public sealed partial class Lowering
     // This is an exit contract, not another back-edge classifier. Canonical structural
     // facts above prove the tail edges. This direct-root case remains separate from
     // the independently owned-result and complete nonreach proofs above.
+    // A read of another loop parameter whose type is already resolved to an inline value.
+    private bool IsScalarLoopParameterRead(Expr element, TcoContext tco, string parameter, HashSet<string> shadowed)
+        => element is Expr.Var other
+            && !shadowed.Contains(other.Name)
+            && !string.Equals(other.Name, parameter, StringComparison.Ordinal)
+            && tco.ParamNames.Contains(other.Name)
+            && Lookup(other.Name) is { } binding
+            && Prune(binding.Type) is not TypeRef.TVar
+            && CanArenaReset(Prune(binding.Type));
+
     private bool GenericVariantReturnsOwnedRoot(
         Expr body, TcoContext tco, string parameter, HashSet<string> shadowed)
     {
@@ -117,6 +127,16 @@ public sealed partial class Lowering
             case Expr.Let binding:
                 HashSet<string> bodyShadowed = new HashSet<string>(shadowed, StringComparer.Ordinal) { binding.Name };
                 return GenericVariantReturnsOwnedRoot(binding.Body, tco, parameter, bodyShadowed);
+            // A tuple returning the root beside scalar literals or scalar loop parameters
+            // (`(m, i)`) hands the root to the result as the root alone does. A heap value beside
+            // it (a loop-invariant map the root started from) may share the root's graph, and is
+            // not proven (`GRC_NO_TUPLEROOTEXIT`).
+            case Expr.TupleLit tuple when string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_TUPLEROOTEXIT")):
+                return tuple.Elements.Count(element => GenericVariantReturnsOwnedRoot(element, tco, parameter, shadowed)) == 1
+                    && tuple.Elements.All(element =>
+                        GenericVariantReturnsOwnedRoot(element, tco, parameter, shadowed)
+                        || element is Expr.IntLit or Expr.BoolLit
+                        || IsScalarLoopParameterRead(element, tco, parameter, shadowed));
             case Expr.Call:
                 List<Expr> arguments = [];
                 Expr callee = CollectCallArgs(body, arguments);

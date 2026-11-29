@@ -372,6 +372,11 @@ public sealed partial class Lowering
                 TcoRcEligibilityReason.GenericVariantLoop);
         }
 
+        if (ArenaKeptParameterEligibility(tco, facts, parameterType) is { } arenaKept)
+        {
+            return arenaKept;
+        }
+
         if (IsRcEligibleScalarTupleOrAdtType(parameterType)
             && !IsGeneralRcSpecializationAccumulator(tco, facts, parameterType)
             && !IsUnplaceableGeneralRcVariantParameter(tco, facts, parameterType))

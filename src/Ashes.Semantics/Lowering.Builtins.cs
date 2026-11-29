@@ -107,6 +107,7 @@ public sealed partial class Lowering
         }
 
         Emit(new IrInst.WriteBufferedStr(valueTemp, appendNewline));
+        ReleaseConsumedHostStringArguments(valueTemp);
         return LowerUnitValue();
     }
 
@@ -252,6 +253,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.FileReadText(target, pathTemp));
+        ReleaseConsumedHostStringArguments(pathTemp);
         return (target, CreateStringResultType(new TypeRef.TStr()));
     }
 
@@ -289,6 +291,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.FileOpen(target, pathTemp));
+        ReleaseConsumedHostStringArguments(pathTemp);
         return (target, CreateStringResultType(_resolvedTypes["FileHandle"]));
     }
 
@@ -638,6 +641,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.FileWriteText(target, pathTemp, textTemp));
+        ReleaseConsumedHostStringArguments(pathTemp, textTemp);
         return (target, CreateStringResultType(_resolvedTypes["Unit"]));
     }
 
@@ -666,6 +670,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.FileExists(target, pathTemp));
+        ReleaseConsumedHostStringArguments(pathTemp);
         return (target, CreateStringResultType(new TypeRef.TBool()));
     }
 
@@ -675,6 +680,7 @@ public sealed partial class Lowering
         int destinationTemp = LowerHostPathArgument(destinationArg, "Ashes.IO.File.replace() destination");
         int target = NewTemp();
         Emit(new IrInst.FileReplace(target, sourceTemp, destinationTemp));
+        ReleaseConsumedHostStringArguments(sourceTemp, destinationTemp);
         return (target, CreateStringResultType(_resolvedTypes["Unit"]));
     }
 
@@ -683,6 +689,7 @@ public sealed partial class Lowering
         int pathTemp = LowerHostPathArgument(pathArg, "Ashes.IO.File.makeExecutable()");
         int target = NewTemp();
         Emit(new IrInst.FileMakeExecutable(target, pathTemp));
+        ReleaseConsumedHostStringArguments(pathTemp);
         return (target, CreateStringResultType(_resolvedTypes["Unit"]));
     }
 
@@ -704,6 +711,7 @@ public sealed partial class Lowering
             IntrinsicKind.DirectoryRemoveTree => new IrInst.DirectoryRemoveTree(target, pathTemp),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         });
+        ReleaseConsumedHostStringArguments(pathTemp);
         TypeRef success = kind == IntrinsicKind.DirectoryEntries
             ? new TypeRef.TList(new TypeRef.TStr())
             : _resolvedTypes["Unit"];
@@ -759,6 +767,7 @@ public sealed partial class Lowering
         Unify(loweredType, new TypeRef.TStr());
         int target = NewTemp();
         Emit(new IrInst.EnvironmentGet(target, nameTemp));
+        ReleaseConsumedHostStringArguments(nameTemp);
         return (target, CreateStringResultType(CreateMaybeType(new TypeRef.TStr())));
     }
 
@@ -3357,6 +3366,7 @@ public sealed partial class Lowering
             valueTemp,
             request.EmitsRuntime(
                 LoweredValueRuntimeRepresentation.ScalarAdtResult)));
+        ReleaseConsumedBigIntOperand(valueTemp);
         return (target, CreateStringResultType(new TypeRef.TInt()));
     }
 
@@ -3386,6 +3396,12 @@ public sealed partial class Lowering
             valueTemp,
             request.EmitsRuntime(
                 LoweredValueRuntimeRepresentation.BigIntParseResult)));
+        // The result holds no part of the text (a new big integer, or a constant error message).
+        if (Environment.GetEnvironmentVariable("GRC_NO_PARSEBIGINTTEXTRELEASE") is null)
+        {
+            ReleaseConsumedOwnedOperand(valueTemp);
+        }
+
         return (target, CreateStringResultType(new TypeRef.TBigInt()));
     }
 
@@ -3502,7 +3518,48 @@ public sealed partial class Lowering
             target,
             valueTemp,
             request.EmitsRuntime(LoweredValueRuntimeRepresentation.String)));
+        ReleaseConsumedBigIntOperand(valueTemp);
         return (target, new TypeRef.TStr());
+    }
+
+    // A big integer read by a builtin that keeps no reference to it (a conversion to a string or an
+    // integer, a comparison): a newly produced one nothing owns is dead once the read completes.
+    private void ReleaseConsumedBigIntOperand(int operandTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_BIGINTREADRELEASE") is null)
+        {
+            ReleaseConsumedOwnedOperand(operandTemp, "BigInt");
+        }
+    }
+
+    // A string argument of a host builtin (a path, an environment variable name, a process's
+    // executable or input, a buffered write): the backend copies it into a C string or an output
+    // buffer and keeps no reference, so a newly produced one nothing owns is dead after the call.
+    private void ReleaseConsumedHostStringArguments(params int[] temps)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_HOSTSTRINGARGRELEASE") is not null)
+        {
+            return;
+        }
+
+        foreach (int temp in temps)
+        {
+            ReleaseConsumedOwnedOperand(temp);
+        }
+    }
+
+    // The operands of a big-integer operation: its result is always written to a buffer of its own,
+    // never one of the operands, so a newly produced operand nothing owns is dead once it completes.
+    // The same temp on both sides is released once.
+    private void ReleaseConsumedBigIntOperands(int leftTemp, int rightTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_BIGINTOPERANDRELEASE") is not null)
+        {
+            return;
+        }
+
+        ReleaseConsumedOwnedOperand(leftTemp, "BigInt");
+        ReleaseConsumedOwnedOperand(rightTemp, "BigInt");
     }
 
     private (int, TypeRef) LowerBigIntBinary(
@@ -3526,6 +3583,8 @@ public sealed partial class Lowering
         if (resultIsInt)
         {
             Emit(new IrInst.BigIntCompare(target, leftTemp, rightTemp));
+            ReleaseConsumedBigIntOperand(leftTemp);
+            ReleaseConsumedBigIntOperand(rightTemp);
             return (target, new TypeRef.TInt());
         }
         Emit(new IrInst.BigIntBinary(
@@ -3534,6 +3593,7 @@ public sealed partial class Lowering
             rightTemp,
             op,
             request.EmitsRuntime(LoweredValueRuntimeRepresentation.BigInt)));
+        ReleaseConsumedBigIntOperands(leftTemp, rightTemp);
         return (target, new TypeRef.TBigInt());
     }
 
@@ -3647,6 +3707,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.FileMmap(target, pathTemp));
+        ReleaseConsumedHostStringArguments(pathTemp);
         RecordProgramLifetimeBytesView(target);
         return (target, CreateStringResultType(new TypeRef.TBytes()));
     }
@@ -3676,6 +3737,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.FileReadAllBytes(target, pathTemp));
+        ReleaseConsumedHostStringArguments(pathTemp);
         return (target, CreateStringResultType(new TypeRef.TBytes()));
     }
 
@@ -4604,7 +4666,19 @@ public sealed partial class Lowering
             leftTemp,
             rightTemp,
             request.EmitsRuntime(LoweredValueRuntimeRepresentation.Bytes)));
+        ReleaseCopiedBytesSource(leftTemp);
+        ReleaseCopiedBytesSource(rightTemp);
         return (target, new TypeRef.TBytes());
+    }
+
+    // Ashes.Byte.append and appendByte copy their operands into a buffer of their own, so a buffer
+    // produced on the reference-counted heap for the call alone (a call's result) is dead once copied.
+    private void ReleaseCopiedBytesSource(int bytesTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_BYTESAPPENDSOURCERELEASE") is null)
+        {
+            ReleaseConsumedOwnedBytesOperand(bytesTemp);
+        }
     }
 
     private (int, TypeRef) LowerBytesAppendByte(
@@ -4658,6 +4732,7 @@ public sealed partial class Lowering
             bytesTemp,
             byteTemp,
             request.EmitsRuntime(LoweredValueRuntimeRepresentation.Bytes)));
+        ReleaseCopiedBytesSource(bytesTemp);
         return (target, new TypeRef.TBytes());
     }
 
@@ -4933,7 +5008,24 @@ public sealed partial class Lowering
             listTemp,
             request.EmitsRuntime(LoweredValueRuntimeRepresentation.Bytes),
             reversed));
+        ReleaseConsumedFreshByteList(listTemp, prunedElem);
         return (target, new TypeRef.TBytes());
+    }
+
+    // The buffer Ashes.Byte.fromList builds copies the list's bytes and keeps no reference to it, so
+    // a list produced on the reference-counted heap for the call alone (a call's result) is dead once
+    // the buffer is built and is released here; a borrowed or arena list is left to its owner.
+    private void ReleaseConsumedFreshByteList(int listTemp, TypeRef elementType)
+    {
+        if (!GeneralRcEnabled
+            || Environment.GetEnvironmentVariable("GRC_NO_BYTESFROMLISTRELEASE") is not null
+            || !IsNewlyProducedRcTemp(listTemp))
+        {
+            return;
+        }
+
+        EmitRuntimeManagedListDrop(listTemp, elementType);
+        MarkTempTransferred(listTemp);
     }
 
     private (int, TypeRef) LowerBytesU16Le(
@@ -5140,6 +5232,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.FileWriteBytes(target, pathTemp, bytesTemp));
+        ReleaseConsumedHostStringArguments(pathTemp);
         return (target, CreateStringResultType(_resolvedTypes["Unit"]));
     }
 
@@ -6058,6 +6151,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.SpawnProcess(target, exeTemp, argsTemp));
+        ReleaseConsumedHostStringArguments(exeTemp);
         return (target, CreateStringResultType(_resolvedTypes["Process"]));
     }
 
@@ -6110,6 +6204,7 @@ public sealed partial class Lowering
 
         var target = NewTemp();
         Emit(new IrInst.ProcessWriteStdin(target, procTemp, textTemp));
+        ReleaseConsumedHostStringArguments(textTemp);
         return LowerSideEffectUnitResult();
     }
 

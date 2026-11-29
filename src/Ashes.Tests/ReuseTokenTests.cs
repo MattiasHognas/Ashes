@@ -57,8 +57,11 @@ public sealed class ReuseTokenTests
                     "a tail self-call must not recursively specialize its own function");
     }
 
+    // A reuse specialization rebuilds its accumulator as arena cells it does not own, so a
+    // reference-counted list handed over by a call takes the ordinary path instead: the caller passes
+    // it owned and the ordinary body releases its cells behind the rebuilt result.
     [Test]
-    public void Fresh_record_list_result_is_rewritten_in_place_before_escape()
+    public void Fresh_record_list_result_takes_ordinary_call_and_is_released()
     {
         IrProgram program = LowerProgram("""
             type Body =
@@ -82,34 +85,7 @@ public sealed class ReuseTokenTests
             moveBodies(1.0)(makeBodies(3))
             """);
 
-        program.Functions.ShouldContain(function =>
-            function.Label.StartsWith("moveBodies__reuse", StringComparison.Ordinal));
-        IrFunction reuseSpecialization = program.Functions.Single(function =>
-            function.Origin?.Kind == IrFunctionOriginKind.ReuseSpecialization);
-        IrFunctionOrigin reuseOrigin = reuseSpecialization.Origin
-            ?? throw new InvalidOperationException("Missing reuse origin.");
-        SourceFunctionOrigin sourceOrigin = reuseOrigin.Source
-            ?? throw new InvalidOperationException("Missing reuse source origin.");
-        sourceOrigin.SourceName.ShouldBe("moveBodies");
-        reuseOrigin.ParentGeneratedLabel.ShouldNotBeNull();
-        string discriminator = reuseOrigin.StableDiscriminator
-            ?? throw new InvalidOperationException("Missing reuse discriminator.");
-        discriminator.ShouldContain("moveBodies|");
-
-        IrFunction specialization = program.Functions.Single(function =>
-            function.Instructions.Count(instruction => instruction is IrInst.AllocReusing) == 2
-                && function.Instructions.Any(instruction =>
-                    instruction is IrInst.AllocReusing { ListCell: true }));
-        IrInst.AllocReusing[] allocations = specialization.Instructions
-            .OfType<IrInst.AllocReusing>()
-            .ToArray();
-
-        allocations.Length.ShouldBe(2);
-        allocations.Count(allocation => allocation.ListCell).ShouldBe(1);
-        allocations.Count(allocation => !allocation.ListCell && allocation.FieldCount == 2).ShouldBe(1);
-        allocations.ShouldAllBe(allocation => !allocation.RuntimeManaged);
-        specialization.Instructions.ShouldNotContain(instruction => instruction is IrInst.AllocAdtToSpace);
-        specialization.Instructions.ShouldNotContain(instruction => instruction is IrInst.AllocAdt);
+        ShouldTakeOrdinaryOwnedCall(program, program.EntryFunction, "moveBodies");
     }
 
     [Test]
@@ -144,7 +120,7 @@ public sealed class ReuseTokenTests
     }
 
     [Test]
-    public void Mutual_recursion_wrapper_keeps_source_ownership_for_fresh_result_reuse()
+    public void Mutual_recursion_wrapper_result_takes_ordinary_call_and_is_released()
     {
         IrProgram program = LowerProgram("""
             type Body =
@@ -174,12 +150,11 @@ public sealed class ReuseTokenTests
 
         program.Functions.ShouldContain(function =>
             function.Label.StartsWith("__recgroup_dispatch", StringComparison.Ordinal));
-        program.Functions.ShouldContain(function =>
-            function.Label.StartsWith("moveBodies__reuse", StringComparison.Ordinal));
+        ShouldTakeOrdinaryOwnedCall(program, program.EntryFunction, "moveBodies");
     }
 
     [Test]
-    public void Recursive_group_member_label_keeps_source_ownership_for_fresh_result_reuse()
+    public void Recursive_group_member_result_takes_ordinary_call_and_is_released()
     {
         IrProgram program = LowerProgram("""
             type Body =
@@ -206,8 +181,7 @@ public sealed class ReuseTokenTests
 
         program.Functions.ShouldNotContain(function =>
             function.Label.StartsWith("__recgroup_dispatch", StringComparison.Ordinal));
-        program.Functions.ShouldContain(function =>
-            function.Label.StartsWith("moveBodies__reuse", StringComparison.Ordinal));
+        ShouldTakeOrdinaryOwnedCall(program, program.EntryFunction, "moveBodies");
     }
 
     // Previously asserted that moveBodies got list-reuse-specialized inside run's own TCO loop
@@ -223,9 +197,12 @@ public sealed class ReuseTokenTests
     // computed, which argument will splice — a prediction that changed which of the lowering's two
     // passes ends up owning the final capture set (see git history for the abandoned attempt), an
     // effect with no connection to this test's own call shape. moveBodies still runs correctly here,
-    // just through an ordinary closure call instead of a list-reusing specialization.
+    // just through an ordinary closure call instead of a list-reusing specialization. advance itself
+    // hands moveBodies the reference-counted result of makeBodies, which a reuse specialization (built
+    // for arena accumulators) would rewrite without owning, so that call takes the ordinary path too
+    // and no specialization of moveBodies is generated anywhere.
     [Test]
-    public void Helper_referencing_reuse_specializable_function_falls_back_to_ordinary_call_outside_reuse_context()
+    public void Helper_passing_fresh_result_to_reuse_specializable_function_takes_ordinary_call()
     {
         IrProgram program = LowerProgram("""
             type Body =
@@ -263,8 +240,11 @@ public sealed class ReuseTokenTests
                     && label.StartsWith("moveBodies__reuse", StringComparison.Ordinal)))
             .ShouldBeFalse();
 
-        program.Functions.ShouldContain(function =>
-            function.Label.StartsWith("moveBodies__reuse", StringComparison.Ordinal));
+        IrFunction advance = program.Functions.Single(function =>
+            function.Origin != null
+            && function.Origin.Kind == IrFunctionOriginKind.ClosureHelper
+            && string.Equals(function.Origin.Source?.SourceName, "advance", StringComparison.Ordinal));
+        ShouldTakeOrdinaryOwnedCall(program, advance, "moveBodies");
     }
 
     [Test]
@@ -898,6 +878,28 @@ public sealed class ReuseTokenTests
             .Any(function => function.Instructions.Any(
                 instruction => instruction is IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.RcNormalization }))
             .ShouldBeFalse("a hand-off through a guard to a provably inspect-only callee must borrow");
+    }
+
+    // The call hands the reference-counted argument over owned (with its runtime ownership flag),
+    // no reuse specialization of the callee exists, and the callee's ordinary body releases the list
+    // cells it consumes.
+    private static void ShouldTakeOrdinaryOwnedCall(IrProgram program, IrFunction caller, string callee)
+    {
+        program.Functions.ShouldNotContain(function =>
+            function.Label.StartsWith(callee + "__reuse", StringComparison.Ordinal)
+            || function.Origin != null && function.Origin.Kind == IrFunctionOriginKind.ReuseSpecialization);
+        caller.Instructions.Any(instruction =>
+            instruction is IrInst.CallClosure { RuntimeManagedArgumentFlagTemp: >= 0 })
+            .ShouldBeTrue("the caller hands the reference-counted argument over with its ownership flag");
+        IrFunction body = program.Functions.Single(function =>
+            function.Origin != null
+            && function.Origin.Kind == IrFunctionOriginKind.ClosureHelper
+            && string.Equals(function.Origin.Source?.SourceName, callee, StringComparison.Ordinal));
+        body.Instructions.Any(instruction => instruction is IrInst.LoadArgumentOwnership)
+            .ShouldBeTrue("the ordinary body reads whether its argument was handed over owned");
+        body.Instructions.Any(instruction =>
+            instruction is IrInst.RcDrop { RuntimeManaged: true, TypeName: "List" })
+            .ShouldBeTrue("the ordinary body releases the list cells it consumes");
     }
 
     private static IrProgram LowerProgram(string source)
