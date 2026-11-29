@@ -2683,6 +2683,14 @@ let exportPartitionSymbols (partition: CodegenPartition) module_ (entryName: Str
                     |> firstFunctionAddress
                     |> weakenRuntimeFunctions(module_)(entryName)(liftedFunctions))
 
+// The entry is hidden in every module, not only in a partition: a copy routine's call under
+// ASHES_RC_SITES=1 stores the calling function's address, and hidden makes LLVM take the entry's
+// address directly instead of through the GOT the single-object linker does not build.
+let hiddenEntry entryValue =
+    Unit
+    |> (given (_) -> setVisibility(entryValue)(visibilityHidden))
+    |> (given (_) -> entryValue)
+
 // Builds `void <name>()` for `entryFunction` plus `i64 <label>(i64, i64, i64)` for every function
 // in `functions`, all in one fresh module, and returns `(module_, builder)`, matching every other
 // module builder's shape in `selfhost/tests/backend` so the same `emitModule` verification
@@ -2705,6 +2713,7 @@ let codegenFunctionsIn (partition: CodegenPartition) name context entryFunction 
                 false
                 |> functionType(voidType(context))([types.i64])(1u32)
                 |> addFunction(module_)(name)
+                |> hiddenEntry
             in
                 let _ = markEntryUnoptimizedIn(partition)(context)(entryValue)(entryFunction)
                 in
