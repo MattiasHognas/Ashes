@@ -13444,6 +13444,7 @@ public sealed partial class Lowering
     private void RecordLateCopiedCellDuplicates(Expr.Cons cons, int cellTemp, (int Temp, TypeRef Type) head, (int Temp, TypeRef Type) tail)
     {
         RecordLateCopiedCellHeadDuplicate(cons, cellTemp, head.Temp, head.Type);
+        RecordLateCopiedCellHeadPartRetains(cons, cellTemp);
         if (Environment.GetEnvironmentVariable("GRC_NO_LATECOPIEDCELLTAIL") is null)
         {
             RecordLateCopiedCellHeadDuplicate(cons, cellTemp, tail.Temp, tail.Type);
@@ -19319,8 +19320,8 @@ public sealed partial class Lowering
         LoweredValueRequest cellRequest = transfersChildren
             ? request with { TransfersRuntimeManagedChildren = true }
             : request;
-        LoweredValue head = LowerRuntimeManagedListElement(
-            cons.Head,
+        LoweredValue head = LowerSuccessorCellHead(
+            cons,
             cellRequest,
             expectedElementType);
         TypeRef listType = new TypeRef.TList(head.Type);
