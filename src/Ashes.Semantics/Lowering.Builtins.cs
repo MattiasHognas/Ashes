@@ -1248,6 +1248,12 @@ public sealed partial class Lowering
             textTemp,
             upper,
             request.EmitsRuntime(LoweredValueRuntimeRepresentation.String)));
+        // The result is a copy of the text's bytes, so a newly produced text is released once read.
+        if (ParsedTextReleaseEnabled)
+        {
+            ReleaseConsumedOwnedOperand(textTemp);
+        }
+
         return (target, new TypeRef.TStr());
     }
 
