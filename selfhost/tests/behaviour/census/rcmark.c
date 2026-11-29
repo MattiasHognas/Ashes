@@ -163,13 +163,21 @@ static void flagInner(void) {
 
 // RCMARK_HOLDERS=<file>: every unreachable cell is credited to the leak root whose structure holds
 // it, the first one in address order that reaches it through other unreachable cells, and the file
-// gets one line per (cell site, root site) pair, "<cells> <bytes> <cell-site-hex> <root-site-hex>":
-// where a structure's cells were allocated beside where its missing release belongs.
-typedef struct { uint64_t cellSite, rootSite, cells, bytes; } Pair;
+// gets one line per (cell site, root site, root shape) triple, "<cells> <bytes> <cell-site-hex>
+// <root-site-hex> <roots> <root-shape>": where a structure's cells were allocated beside where its
+// missing release belongs, how many leak roots hold them, and what those roots are, keyed as
+// by-shape keys a cell (its block size and its first payload word: a small number such as a tag, a
+// pointer, or "big").
+
+typedef struct { uint64_t cellSite, rootSite, rootShape, cells, bytes, roots; } Pair;
 static Pair *pairs; static uint64_t pairCapacity, pairCount;
 static uint8_t *owned;
 
-static void creditPair(uint64_t cellSite, uint64_t rootSite, uint64_t bytes) {
+static uint64_t pairHash(uint64_t cellSite, uint64_t rootSite, uint64_t rootShape) {
+    return (cellSite * 0x9e3779b97f4a7c15ULL ^ rootSite ^ rootShape * 0xc2b2ae3d27d4eb4fULL) & (pairCapacity - 1);
+}
+
+static void creditPair(uint64_t cellSite, uint64_t rootSite, uint64_t rootShape, uint64_t bytes, int isRoot) {
     if (pairCount * 2 >= pairCapacity) {
         uint64_t oldCapacity = pairCapacity; Pair *old = pairs;
         pairCapacity = pairCapacity ? pairCapacity * 2 : 1 << 16;
@@ -177,22 +185,40 @@ static void creditPair(uint64_t cellSite, uint64_t rootSite, uint64_t bytes) {
         if (!pairs) { perror("rcmark: holders"); exit(1); }
         pairCount = 0;
         for (uint64_t k = 0; k < oldCapacity; k++) if (old[k].cells) {
-            uint64_t h = (old[k].cellSite * 0x9e3779b97f4a7c15ULL ^ old[k].rootSite) & (pairCapacity - 1);
+            uint64_t h = pairHash(old[k].cellSite, old[k].rootSite, old[k].rootShape);
             while (pairs[h].cells) h = (h + 1) & (pairCapacity - 1);
             pairs[h] = old[k]; pairCount++;
         }
         free(old);
     }
-    uint64_t h = (cellSite * 0x9e3779b97f4a7c15ULL ^ rootSite) & (pairCapacity - 1);
-    while (pairs[h].cells && (pairs[h].cellSite != cellSite || pairs[h].rootSite != rootSite)) h = (h + 1) & (pairCapacity - 1);
-    if (!pairs[h].cells) { pairs[h].cellSite = cellSite; pairs[h].rootSite = rootSite; pairCount++; }
-    pairs[h].cells++; pairs[h].bytes += bytes;
+    uint64_t h = pairHash(cellSite, rootSite, rootShape);
+    while (pairs[h].cells && (pairs[h].cellSite != cellSite || pairs[h].rootSite != rootSite || pairs[h].rootShape != rootShape)) h = (h + 1) & (pairCapacity - 1);
+    if (!pairs[h].cells) { pairs[h].cellSite = cellSite; pairs[h].rootSite = rootSite; pairs[h].rootShape = rootShape; pairCount++; }
+    pairs[h].cells++; pairs[h].bytes += bytes; pairs[h].roots += isRoot;
 }
 
 static uint64_t siteOf(uint64_t i) { return *(const uint64_t *)(d + i * 16 - 24); }
 
+// A root's shape as by-shape keys a cell: its block size (payload plus header) in the high bits and
+// its first payload word below, a small number as it is, a pointer into the region as ptrShape, and
+// anything else as bigShape.
+static const uint64_t ptrShape = 0xfffff, bigShape = 0xffffe;
+static uint64_t shapeOf(uint64_t i) {
+    const uint64_t *header = (const uint64_t *)(d + i * 16 - 16);
+    uint64_t size = header[1], first = size >= 8 ? header[2] : 0;
+    uint64_t code = first >= base && first < base + 0x40000000000ULL ? ptrShape : first < 100000 ? first : bigShape;
+    return ((size + 16) << 20) | code;
+}
+
+static void printShape(FILE *f, uint64_t shape) {
+    uint64_t code = shape & 0xfffff;
+    if (code == ptrShape) fprintf(f, "%llu_ptr", (unsigned long long)(shape >> 20));
+    else if (code == bigShape) fprintf(f, "%llu_big", (unsigned long long)(shape >> 20));
+    else fprintf(f, "%llu_%llu", (unsigned long long)(shape >> 20), (unsigned long long)code);
+}
+
 static void ownFrom(uint64_t rootIndex) {
-    uint64_t rootSite = siteOf(rootIndex);
+    uint64_t rootSite = siteOf(rootIndex), rootShape = shapeOf(rootIndex);
     depth = 0;
     set(owned, rootIndex);
     stack[depth++] = rootIndex;
@@ -201,7 +227,7 @@ static void ownFrom(uint64_t rootIndex) {
         const uint64_t *header = (const uint64_t *)(d + i * 16 - 16);
         uint64_t size = header[1];
         if (i * 16 + size > len) size = len - i * 16;
-        creditPair(siteOf(i), rootSite, size + 16);
+        creditPair(siteOf(i), rootSite, rootShape, size + 16, i == rootIndex);
         const uint64_t *payload = header + 2;
         for (uint64_t k = 0; k < size / 8; k++) {
             uint64_t t = payload[k] & 0xffffffffffffULL;
@@ -231,8 +257,11 @@ static void writeHolders(const char *path) {
     }
     FILE *f = fopen(path, "w");
     if (!f) { perror("rcmark: holders file"); exit(1); }
-    for (uint64_t k = 0; k < pairCapacity; k++) if (pairs[k].cells)
-        fprintf(f, "%llu %llu %llx %llx\n", (unsigned long long)pairs[k].cells, (unsigned long long)pairs[k].bytes, (unsigned long long)pairs[k].cellSite, (unsigned long long)pairs[k].rootSite);
+    for (uint64_t k = 0; k < pairCapacity; k++) if (pairs[k].cells) {
+        fprintf(f, "%llu %llu %llx %llx %llu ", (unsigned long long)pairs[k].cells, (unsigned long long)pairs[k].bytes, (unsigned long long)pairs[k].cellSite, (unsigned long long)pairs[k].rootSite, (unsigned long long)pairs[k].roots);
+        printShape(f, pairs[k].rootShape);
+        fputc(10, f);
+    }
     fclose(f);
 }
 
