@@ -70,8 +70,7 @@ public sealed partial class Lowering
             || Prune(result.Type) is not TypeRef.TFun
             || LookupOwnedValue(name) is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, ReleaseKind: ResourceReleaseKind.None }
             || IsRuntimeManagedResultTemp(result.Temp)
-            || DefinitionOf(result.Temp) is not { } definition
-            || !_normalizableStageClosureResults.Contains(definition))
+            || !IsNormalizableStageClosureValue(result.Temp))
         {
             return result;
         }
@@ -91,14 +90,57 @@ public sealed partial class Lowering
             || resultType is not TypeRef.TFun
             || _generalRcOwnedSlots.Count == 0
             || IsRuntimeManagedResultTemp(bodyTemp)
-            || DefinitionOf(bodyTemp) is not { } definition
-            || !_normalizableStageClosureResults.Contains(definition)
+            || !IsNormalizableStageClosureValue(bodyTemp)
             || OwnedSlotsOutOfResultReach(bodyTemp, resultType, _generalRcOwnedSlots).Count == _generalRcOwnedSlots.Count)
         {
             return -1;
         }
 
         return EmitStageClosureResultCopy(bodyTemp, resultType);
+    }
+
+    // A closure built by a call recorded above, directly or through the slot a `match` or `if`
+    // joins its arms in, every arm storing such a closure (or the zero of an arm that cannot
+    // complete).
+    private bool IsNormalizableStageClosureValue(int temp, int depth = 0)
+    {
+        IrInst? definition = DefinitionOf(temp);
+        if (definition is null || depth > 4)
+        {
+            return false;
+        }
+
+        if (_normalizableStageClosureResults.Contains(definition))
+        {
+            return true;
+        }
+
+        if (definition is not IrInst.LoadLocal { Slot: int slot })
+        {
+            return false;
+        }
+
+        bool stored = false;
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is not IrInst.StoreLocal store || store.Slot != slot)
+            {
+                continue;
+            }
+
+            stored = true;
+            if (DefinitionOf(store.Source) is IrInst.LoadConstInt { Value: 0 })
+            {
+                continue;
+            }
+
+            if (!IsNormalizableStageClosureValue(store.Source, depth + 1))
+            {
+                return false;
+            }
+        }
+
+        return stored;
     }
 
     private int EmitStageClosureResultCopy(int bodyTemp, TypeRef resultType)
@@ -108,6 +150,11 @@ public sealed partial class Lowering
         int countedTemp = NewTemp();
         string copyLabel = NewLabel("rc_stage_closure_result_copy");
         string doneLabel = NewLabel("rc_stage_closure_result_done");
+        int zeroTemp = NewTemp();
+        int presentTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        Emit(new IrInst.CmpIntNe(presentTemp, bodyTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
         Emit(new IrInst.IsReferenceCounted(countedTemp, bodyTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
         Emit(new IrInst.Jump(doneLabel));
