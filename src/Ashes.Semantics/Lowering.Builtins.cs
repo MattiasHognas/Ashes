@@ -505,6 +505,22 @@ public sealed partial class Lowering
         }
     }
 
+    private static bool ParallelThunkArenaResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELTHUNKARENARESULT") is null;
+
+    // The pair `both` builds is an arena tuple that releases nothing: a thunk handing it a
+    // reference-counted result (a list `map` rebuilt on the reference-counted heap) left that result
+    // with no owner once the tuple was read. The call asks for an arena result instead, which the
+    // thunk deep-copies before releasing its own, as a call that cannot own its result does.
+    private int ParallelThunkResultRequest(TypeRef resultType)
+        => ParallelThunkArenaResultEnabled
+            && GeneralRcEnabled
+            && !CanArenaReset(Prune(resultType))
+            && !ContainsUnresolvedLayoutType(resultType, [])
+            && CanNormalizeRuntimeManagedResultIntoArena(resultType)
+            ? EmitArenaResultRequestWord(-1)
+            : -1;
+
     private (int, TypeRef) LowerParallelBoth(Expr leftThunk, Expr rightThunk)
     {
         var savedTailPos = _tcoCtx?.InTailPosition ?? false;
@@ -529,7 +545,7 @@ public sealed partial class Lowering
         {
             int descTemp = NewTemp();
             Emit(new IrInst.ParallelFork(descTemp, rightTemp));
-            Emit(new IrInst.CallClosure(aTemp, leftTemp, leftUnit));
+            Emit(new IrInst.CallClosure(aTemp, leftTemp, leftUnit, ParallelThunkResultRequest(aType)));
             int bRawTemp = NewTemp();
             Emit(new IrInst.ParallelJoin(bRawTemp, descTemp));
             bTemp = EmitDeepCopy(bRawTemp, bType);
@@ -537,10 +553,10 @@ public sealed partial class Lowering
         }
         else
         {
-            Emit(new IrInst.CallClosure(aTemp, leftTemp, leftUnit));
+            Emit(new IrInst.CallClosure(aTemp, leftTemp, leftUnit, ParallelThunkResultRequest(aType)));
             var (rightUnit, _) = LowerUnitValue();
             bTemp = NewTemp();
-            Emit(new IrInst.CallClosure(bTemp, rightTemp, rightUnit));
+            Emit(new IrInst.CallClosure(bTemp, rightTemp, rightUnit, ParallelThunkResultRequest(bType)));
         }
 
         int tupleTemp = NewTemp();
