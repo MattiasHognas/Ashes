@@ -346,7 +346,18 @@ public sealed partial class Lowering
         }
 
         HashSet<Expr> cut = new(ReferenceEqualityComparer.Instance) { settle.Call };
-        if (ComputeRecordReach(enclosing, cut) is not { } reach
+        _maOwnedCompleteCalls = OwnedCompleteCallReachRuleEnabled;
+        ResultReachState? computed;
+        try
+        {
+            computed = ComputeRecordReach(enclosing, cut);
+        }
+        finally
+        {
+            _maOwnedCompleteCalls = false;
+        }
+
+        if (computed is not { } reach
             || (reach.Causes & ~ResultReachCause.InternalSharing) != ResultReachCause.None
             || reach.Counts.Keys.Any(token => token.StartsWith("#S", StringComparison.Ordinal)))
         {
