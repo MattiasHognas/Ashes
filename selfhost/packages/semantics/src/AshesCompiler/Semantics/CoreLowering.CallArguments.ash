@@ -1359,8 +1359,9 @@ let readsResultOwnershipDecided (context: CoreCallContext) (arity: Int) (openRes
 // call does once an earlier arm has unified the result. It then reads the callee's returns bit and
 // copies the result out only on the bit's arena branch, with no arena request: asked for an arena
 // result, the callee's reference-counted result was copied unconditionally and never released.
+// Inside a loop body a self result keeps its deferral, as `pinsSelfResult` keeps it there.
 let tableSettledSelfResult (context: CoreCallContext) (arity: Int) (resultType: SemanticType) (state: CoreLoweringState) =
-    if arity == 1 && context.selfCallee && containsUnresolvedLayout(resultType)(state)
+    if arity == 1 && context.selfCallee && insideTcoLoop(state) == false && containsUnresolvedLayout(resultType)(state)
     then
         match (stateNodeTypes(state), recordedInstantiatedSiteType(state)) with
             | (Some(_table), Some(recorded)) ->
