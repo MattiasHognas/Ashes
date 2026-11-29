@@ -40,8 +40,8 @@ Function: addTraitImplementation
     result fresh: no
   perceus [lambda_3]
     dup:                  1
-    drop:                 0
-    uniqueness checks:    0
+    drop:                 2
+    uniqueness checks:    1
   perceus [lambda_2]
     dup:                  0
     drop:                 0
@@ -55,7 +55,7 @@ Function: addTraitImplementation
     drop:                 0
     uniqueness checks:    0
   representation [lambda_3]
-    conservative unknown: 16
+    conservative unknown: 17
     region:               21
     runtime rc:           41
   representation [lambda_2]

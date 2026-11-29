@@ -24,7 +24,7 @@ Function: collect
     drop:                 0
     uniqueness checks:    0
   representation [lambda_2]
-    conservative unknown: 7
+    conservative unknown: 8
     region:               10
     runtime rc:           50
     copy value:           9
@@ -70,18 +70,18 @@ Function: reversed
     result fresh: no
   perceus [lambda_15]
     dup:                  12
-    drop:                 11
-    uniqueness checks:    5
+    drop:                 13
+    uniqueness checks:    6
   perceus [lambda_14]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_15__scalarenv1]
     dup:                  12
-    drop:                 11
-    uniqueness checks:    5
+    drop:                 13
+    uniqueness checks:    6
   representation [lambda_15]
-    conservative unknown: 5
+    conservative unknown: 6
     region:               2
     runtime rc:           47
   representation [lambda_14]

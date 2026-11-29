@@ -204,7 +204,43 @@ public sealed partial class Lowering
             }
 
             AddChainRecord(chain, new AdoptionRecord(stage.Label, parameter, AdoptionRecordKind.TakeOver));
+            EmitTakeOverRelease(final, stage);
         }
+    }
+
+    private static bool TakeOverReleaseEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_TAKEOVERRELEASE") is null;
+
+    /// <summary>
+    /// In a final stage, once its result holds references of its own: when the record of the take-over
+    /// stage <paramref name="head"/> is 1, the caller handed that stage's argument over, so the final
+    /// stage, which knows its type, releases the captured value once.
+    /// </summary>
+    private void EmitTakeOverRelease(AdoptionStageFrame final, AdoptionStageFrame head)
+    {
+        int captureIndex = final.Captures.ToList().IndexOf(head.Lambda.ParamName);
+        if (!TakeOverReleaseEnabled || captureIndex < 0)
+        {
+            return;
+        }
+
+        var record = new AdoptionRecord(head.Label, head.Lambda.ParamName, AdoptionRecordKind.TakeOver);
+        string skipLabel = NewLabel("adoption_record_not_taken_over");
+        int recordTemp = NewTemp();
+        Emit(new IrInst.LoadEnv(recordTemp, AdoptionRecordPlaceholder(final.Label, record)));
+        Emit(new IrInst.JumpIfFalse(recordTemp, skipLabel));
+        int valueTemp = NewTemp();
+        Emit(new IrInst.LoadEnv(valueTemp, captureIndex));
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int presentTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(presentTemp, valueTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, skipLabel));
+        int referenceCountedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, valueTemp));
+        Emit(new IrInst.JumpIfFalse(referenceCountedTemp, skipLabel));
+        EmitRuntimeManagedChildDrop(valueTemp, Prune(head.ParameterType));
+        Emit(new IrInst.Label(skipLabel));
     }
 
     private static bool LaterStagesCanCarry(List<AdoptionStageFrame> chain, int head)

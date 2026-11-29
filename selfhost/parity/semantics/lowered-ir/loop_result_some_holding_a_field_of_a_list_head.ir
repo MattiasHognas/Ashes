@@ -520,8 +520,66 @@ function __rcdrop_record_11  [RuntimeManagedAdtDropper]
     LoadConstInt          Target=12 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
     Return                Source=12   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
 
+function __rcdrop_13  [RuntimeManagedAdtDropper]
+  locals=2 temps=6
+    LoadLocal             Target=0 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    RcIsUnique            Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rcdrop_shared_83   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    GetAdtTag             Target=2 Ptr=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    SwitchTag             TagTemp=2 Cases=[3] DefaultLabel=rcdrop_shared_83   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+  rcdrop_ctor_84:
+    GetAdtField           Target=3 Ptr=0 FieldIndex=1   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    RcDrop                SourceTemp=3 TypeName=String RuntimeManaged=true
+    Jump                  Target=rcdrop_shared_83   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+  rcdrop_ctor_85:
+    GetAdtField           Target=4 Ptr=0 FieldIndex=1   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    RcDrop                SourceTemp=4 TypeName=String RuntimeManaged=true
+    Jump                  Target=rcdrop_shared_83   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+  rcdrop_ctor_86:
+    Jump                  Target=rcdrop_shared_83   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+  rcdrop_shared_83:
+    RcDrop                SourceTemp=0 TypeName=Kind RuntimeManaged=true
+    LoadConstInt          Target=5 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    Return                Source=5   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+
+function __rcdrop_general_14  [RuntimeManagedAdtDropper]
+  locals=2 temps=4
+    LoadLocal             Target=0 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    RcIsUnique            Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_87   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    GetAdtTag             Target=2 Ptr=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_87   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+  rcdrop_general_ctor_88:
+    Jump                  Target=rcdrop_general_shared_87   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+  rcdrop_general_ctor_89:
+    Jump                  Target=rcdrop_general_shared_87   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+  rcdrop_general_shared_87:
+    RcDrop                SourceTemp=0 TypeName=Maybe RuntimeManaged=true
+    LoadConstInt          Target=3 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    Return                Source=3   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+
+function __rcdrop_general_12  [RuntimeManagedAdtDropper]
+  locals=2 temps=10
+    LoadLocal             Target=0 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    RcIsUnique            Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_81   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    LoadConstInt          Target=2 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=rcdrop_general_shared_81   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+  rcdrop_general_ctor_82:
+    GetAdtField           Target=3 Ptr=0 FieldIndex=0 Tagless=true   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    LoadConstInt          Target=4 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    CallKnown             Target=5 FuncLabel=__rcdrop_13 EnvTemp=4 ArgTemp=3   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    GetAdtField           Target=6 Ptr=0 FieldIndex=1 Tagless=true   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    LoadConstInt          Target=7 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    CallKnown             Target=8 FuncLabel=__rcdrop_general_14 EnvTemp=7 ArgTemp=6   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    Jump                  Target=rcdrop_general_shared_81   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+  rcdrop_general_shared_81:
+    RcDrop                SourceTemp=0 TypeName=Instruction RuntimeManaged=true
+    LoadConstInt          Target=9 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    Return                Source=9   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+
 function lambda_7  [ClosureHelper from recordReturnedClosureLabel]
-  locals=26 temps=98
+  locals=27 temps=111
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadEnv               Target=0 Index=0   (loop_result_some_holding_a_field_of_a_list_head.ash:28:11)
     LoadEnv               Target=1 Index=1   (loop_result_some_holding_a_field_of_a_list_head.ash:28:34)
@@ -719,6 +777,34 @@ function lambda_7  [ClosureHelper from recordReturnedClosureLabel]
     StoreLocal            Slot=25 Source=71   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
   rc_result_done_71:
     LoadLocal             Target=97 Slot=25   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    LoadEnv               Target=98 Index=4   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    JumpIfFalse           CondTemp=98 Target=adoption_record_not_taken_over_77   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    LoadEnv               Target=99 Index=2   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    LoadConstInt          Target=100 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    CmpIntNe              Target=101 Left=99 Right=100   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    JumpIfFalse           CondTemp=101 Target=adoption_record_not_taken_over_77   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    IsReferenceCounted    Target=102 SourceTemp=99
+    JumpIfFalse           CondTemp=102 Target=adoption_record_not_taken_over_77   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    StoreLocal            Slot=26 Source=99   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+  rcdrop_list_78:
+    LoadLocal             Target=103 Slot=26   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    LoadConstInt          Target=104 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    CmpIntNe              Target=105 Left=103 Right=104   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    JumpIfFalse           CondTemp=105 Target=rcdrop_list_end_80   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    RcIsUnique            Target=106 SourceTemp=103
+    JumpIfFalse           CondTemp=106 Target=rcdrop_list_shared_79   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    LoadMemOffset         Target=107 BasePtr=103 OffsetBytes=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    LoadConstInt          Target=108 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    CallKnown             Target=109 FuncLabel=__rcdrop_general_12 EnvTemp=108 ArgTemp=107   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    LoadMemOffset         Target=110 BasePtr=103 OffsetBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    RcDrop                SourceTemp=103 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=26 Source=110   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+    Jump                  Target=rcdrop_list_78   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+  rcdrop_list_shared_79:
+    RcDrop                SourceTemp=103 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_80   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
+  rcdrop_list_end_80:
+  adoption_record_not_taken_over_77:
     Return                Source=97   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
 
 function lambda_6  [ClosureHelper from recordReturnedClosureLabel]
@@ -759,118 +845,118 @@ function lambda_4  [SourceFunction from recordReturnedClosureLabel]
     MakeClosure           Target=3 FuncLabel=lambda_5 EnvPtrTemp=0 EnvSizeBytes=16   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
     Return                Source=3   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
 
-function __rcnorm_14  [RuntimeManagedAdtNormalizer]
+function __rcnorm_17  [RuntimeManagedAdtNormalizer]
   locals=4 temps=8
     LoadLocal             Target=0 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_102   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_115   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
     StoreLocal            Slot=2 Source=2   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_representation_done_103   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_copy_102:
+    Jump                  Target=rc_representation_done_116   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_representation_copy_115:
     GetAdtTag             Target=3 Ptr=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    SwitchTag             TagTemp=3 Cases=[2] DefaultLabel=rcnorm_ctor_104   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcnorm_ctor_104:
+    SwitchTag             TagTemp=3 Cases=[2] DefaultLabel=rcnorm_ctor_117   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rcnorm_ctor_117:
     CopyOutArena          DestTemp=4 SrcTemp=0 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=3 Source=4   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rcnorm_end_106   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcnorm_ctor_105:
+    Jump                  Target=rcnorm_end_119   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rcnorm_ctor_118:
     CopyOutArena          DestTemp=5 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=3 Source=5   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rcnorm_end_106   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcnorm_end_106:
+    Jump                  Target=rcnorm_end_119   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rcnorm_end_119:
     LoadLocal             Target=6 Slot=3   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=2 Source=6   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_done_103:
+  rc_representation_done_116:
     LoadLocal             Target=7 Slot=2   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Return                Source=7   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
 
-function __rcnorm_13  [RuntimeManagedAdtNormalizer]
+function __rcnorm_16  [RuntimeManagedAdtNormalizer]
   locals=8 temps=32
     LoadLocal             Target=0 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_88   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_101   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
     StoreLocal            Slot=2 Source=2   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_representation_done_89   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_copy_88:
+    Jump                  Target=rc_representation_done_102   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_representation_copy_101:
     CopyOutArena          DestTemp=3 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=4 Ptr=0 FieldIndex=0 Tagless=true   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     IsReferenceCounted    Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_90   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_103   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
     StoreLocal            Slot=3 Source=6   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_representation_done_91   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_copy_90:
+    Jump                  Target=rc_representation_done_104   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_representation_copy_103:
     GetAdtTag             Target=8 Ptr=4   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    SwitchTag             TagTemp=8 Cases=[3] DefaultLabel=rc_normalize_adt_92   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_normalize_adt_92:
+    SwitchTag             TagTemp=8 Cases=[3] DefaultLabel=rc_normalize_adt_105   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_normalize_adt_105:
     CopyOutArena          DestTemp=9 SrcTemp=4 StaticSizeBytes=72 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=10 Ptr=4 FieldIndex=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     IsReferenceCounted    Target=11 SourceTemp=10
-    JumpIfFalse           CondTemp=11 Target=rc_representation_copy_96   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=11 Target=rc_representation_copy_109   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     RcDup                 Target=12 SourceTemp=10 RuntimeManaged=true
     StoreLocal            Slot=5 Source=12   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_representation_done_97   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_copy_96:
+    Jump                  Target=rc_representation_done_110   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_representation_copy_109:
     CopyOutArena          DestTemp=13 SrcTemp=10 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=5 Source=13   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_done_97:
+  rc_representation_done_110:
     LoadLocal             Target=14 Slot=5   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     SetAdtField           Ptr=9 FieldIndex=1 Source=14   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=4 Source=9   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_normalize_adt_end_95   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_normalize_adt_93:
+    Jump                  Target=rc_normalize_adt_end_108   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_normalize_adt_106:
     CopyOutArena          DestTemp=15 SrcTemp=4 StaticSizeBytes=64 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=16 Ptr=4 FieldIndex=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     IsReferenceCounted    Target=17 SourceTemp=16
-    JumpIfFalse           CondTemp=17 Target=rc_representation_copy_98   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=17 Target=rc_representation_copy_111   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     RcDup                 Target=18 SourceTemp=16 RuntimeManaged=true
     StoreLocal            Slot=6 Source=18   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_representation_done_99   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_copy_98:
+    Jump                  Target=rc_representation_done_112   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_representation_copy_111:
     CopyOutArena          DestTemp=19 SrcTemp=16 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=6 Source=19   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_done_99:
+  rc_representation_done_112:
     LoadLocal             Target=20 Slot=6   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     SetAdtField           Ptr=15 FieldIndex=1 Source=20   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=4 Source=15   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_normalize_adt_end_95   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_normalize_adt_94:
+    Jump                  Target=rc_normalize_adt_end_108   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_normalize_adt_107:
     CopyOutArena          DestTemp=21 SrcTemp=4 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=4 Source=21   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_normalize_adt_end_95   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_normalize_adt_end_95:
+    Jump                  Target=rc_normalize_adt_end_108   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_normalize_adt_end_108:
     LoadLocal             Target=22 Slot=4   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=3 Source=22   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_done_91:
+  rc_representation_done_104:
     LoadLocal             Target=23 Slot=3   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     SetAdtField           Ptr=3 FieldIndex=0 Source=23 Tagless=true   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     GetAdtField           Target=24 Ptr=0 FieldIndex=1 Tagless=true   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     IsReferenceCounted    Target=25 SourceTemp=24
-    JumpIfFalse           CondTemp=25 Target=rc_representation_copy_100   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=25 Target=rc_representation_copy_113   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     RcDup                 Target=26 SourceTemp=24 RuntimeManaged=true
     StoreLocal            Slot=7 Source=26   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_representation_done_101   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_copy_100:
+    Jump                  Target=rc_representation_done_114   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_representation_copy_113:
     LoadConstInt          Target=28 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    CallKnown             Target=29 FuncLabel=__rcnorm_14 EnvTemp=28 ArgTemp=24   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    CallKnown             Target=29 FuncLabel=__rcnorm_17 EnvTemp=28 ArgTemp=24   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=7 Source=29   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_done_101:
+  rc_representation_done_114:
     LoadLocal             Target=30 Slot=7   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     SetAdtField           Ptr=3 FieldIndex=1 Source=30 Tagless=true   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=2 Source=3   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_done_89:
+  rc_representation_done_102:
     LoadLocal             Target=31 Slot=2   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Return                Source=31   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
 
-function __deepcopy_17  [AdtDeepCopier]
+function __deepcopy_20  [AdtDeepCopier]
   locals=2 temps=24
     LoadLocal             Target=0 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadEnv               Target=1 Index=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     GetAdtTag             Target=2 Ptr=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    SwitchTag             TagTemp=2 Cases=[3] DefaultLabel=__deepcopy_17_default   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  __deepcopy_17_c0:
+    SwitchTag             TagTemp=2 Cases=[3] DefaultLabel=__deepcopy_20_default   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  __deepcopy_20_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=8 Source=4   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
@@ -890,7 +976,7 @@ function __deepcopy_17  [AdtDeepCopier]
     LoadMemOffset         Target=12 BasePtr=0 OffsetBytes=64   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=64 Source=12   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Return                Source=3   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  __deepcopy_17_c1:
+  __deepcopy_20_c1:
     AllocAdt              Target=13 Tag=1 FieldCount=7   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadMemOffset         Target=14 BasePtr=0 OffsetBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=13 OffsetBytes=8 Source=14   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
@@ -908,69 +994,69 @@ function __deepcopy_17  [AdtDeepCopier]
     LoadMemOffset         Target=21 BasePtr=0 OffsetBytes=56   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=13 OffsetBytes=56 Source=21   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Return                Source=13   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  __deepcopy_17_c2:
+  __deepcopy_20_c2:
     AllocAdt              Target=22 Tag=2 FieldCount=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadMemOffset         Target=23 BasePtr=0 OffsetBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=22 OffsetBytes=8 Source=23   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Return                Source=22   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  __deepcopy_17_default:
+  __deepcopy_20_default:
     Return                Source=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
 
-function __deepcopy_18  [AdtDeepCopier]
+function __deepcopy_21  [AdtDeepCopier]
   locals=2 temps=6
     LoadLocal             Target=0 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadEnv               Target=1 Index=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     GetAdtTag             Target=2 Ptr=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=__deepcopy_18_default   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  __deepcopy_18_c0:
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=__deepcopy_21_default   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  __deepcopy_21_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Return                Source=3   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  __deepcopy_18_c1:
+  __deepcopy_21_c1:
     AllocAdt              Target=4 Tag=1 FieldCount=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadMemOffset         Target=5 BasePtr=0 OffsetBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=4 OffsetBytes=8 Source=5   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Return                Source=4   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  __deepcopy_18_default:
+  __deepcopy_21_default:
     Return                Source=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
 
-function __deepcopy_16  [AdtDeepCopier]
+function __deepcopy_19  [AdtDeepCopier]
   locals=2 temps=12
     LoadLocal             Target=0 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadEnv               Target=1 Index=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadConstInt          Target=2 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_16_default   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  __deepcopy_16_c0:
+    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_19_default   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  __deepcopy_19_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=2 Tagless=true   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Alloc                 Target=5 SizeBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    MakeClosure           Target=6 FuncLabel=__deepcopy_17 EnvPtrTemp=5 EnvSizeBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    MakeClosure           Target=6 FuncLabel=__deepcopy_20 EnvPtrTemp=5 EnvSizeBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=6   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     CallClosure           Target=7 ClosureTemp=6 ArgTemp=4   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=0 Source=7   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Alloc                 Target=9 SizeBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    MakeClosure           Target=10 FuncLabel=__deepcopy_18 EnvPtrTemp=9 EnvSizeBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    MakeClosure           Target=10 FuncLabel=__deepcopy_21 EnvPtrTemp=9 EnvSizeBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=9 OffsetBytes=0 Source=10   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     CallClosure           Target=11 ClosureTemp=10 ArgTemp=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=8 Source=11   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Return                Source=3   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  __deepcopy_16_default:
+  __deepcopy_19_default:
     Return                Source=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
 
-function __deepcopy_list_15  [ListDeepCopier]
+function __deepcopy_list_18  [ListDeepCopier]
   locals=2 temps=12
     LoadLocal             Target=0 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadEnv               Target=1 Index=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadConstInt          Target=2 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     CmpIntEq              Target=3 Left=0 Right=2   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_15_copy   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_18_copy   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadConstInt          Target=4 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Return                Source=4   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  __deepcopy_list_15_copy:
+  __deepcopy_list_18_copy:
     LoadMemOffset         Target=5 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Alloc                 Target=7 SizeBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    MakeClosure           Target=8 FuncLabel=__deepcopy_16 EnvPtrTemp=7 EnvSizeBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    MakeClosure           Target=8 FuncLabel=__deepcopy_19 EnvPtrTemp=7 EnvSizeBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=7 OffsetBytes=0 Source=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     CallClosure           Target=9 ClosureTemp=8 ArgTemp=5   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     CallClosure           Target=10 ClosureTemp=1 ArgTemp=6   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
@@ -979,65 +1065,7 @@ function __deepcopy_list_15  [ListDeepCopier]
     StoreMemOffset        BasePtr=11 OffsetBytes=8 Source=10   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Return                Source=11   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
 
-function __rcdrop_20  [RuntimeManagedAdtDropper]
-  locals=2 temps=6
-    LoadLocal             Target=0 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rcdrop_shared_117   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    GetAdtTag             Target=2 Ptr=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    SwitchTag             TagTemp=2 Cases=[3] DefaultLabel=rcdrop_shared_117   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcdrop_ctor_118:
-    GetAdtField           Target=3 Ptr=0 FieldIndex=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    RcDrop                SourceTemp=3 TypeName=String RuntimeManaged=true
-    Jump                  Target=rcdrop_shared_117   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcdrop_ctor_119:
-    GetAdtField           Target=4 Ptr=0 FieldIndex=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    RcDrop                SourceTemp=4 TypeName=String RuntimeManaged=true
-    Jump                  Target=rcdrop_shared_117   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcdrop_ctor_120:
-    Jump                  Target=rcdrop_shared_117   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcdrop_shared_117:
-    RcDrop                SourceTemp=0 TypeName=Kind RuntimeManaged=true
-    LoadConstInt          Target=5 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Return                Source=5   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-
-function __rcdrop_general_21  [RuntimeManagedAdtDropper]
-  locals=2 temps=4
-    LoadLocal             Target=0 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_121   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    GetAdtTag             Target=2 Ptr=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_121   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcdrop_general_ctor_122:
-    Jump                  Target=rcdrop_general_shared_121   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcdrop_general_ctor_123:
-    Jump                  Target=rcdrop_general_shared_121   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcdrop_general_shared_121:
-    RcDrop                SourceTemp=0 TypeName=Maybe RuntimeManaged=true
-    LoadConstInt          Target=3 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Return                Source=3   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-
-function __rcdrop_general_19  [RuntimeManagedAdtDropper]
-  locals=2 temps=10
-    LoadLocal             Target=0 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_115   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    LoadConstInt          Target=2 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=rcdrop_general_shared_115   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcdrop_general_ctor_116:
-    GetAdtField           Target=3 Ptr=0 FieldIndex=0 Tagless=true   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    LoadConstInt          Target=4 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    CallKnown             Target=5 FuncLabel=__rcdrop_20 EnvTemp=4 ArgTemp=3   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    GetAdtField           Target=6 Ptr=0 FieldIndex=1 Tagless=true   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    LoadConstInt          Target=7 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    CallKnown             Target=8 FuncLabel=__rcdrop_general_21 EnvTemp=7 ArgTemp=6   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rcdrop_general_shared_115   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcdrop_general_shared_115:
-    RcDrop                SourceTemp=0 TypeName=Instruction RuntimeManaged=true
-    LoadConstInt          Target=9 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Return                Source=9   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-
-function lambda_12  [SourceFunction from body]
+function lambda_15  [SourceFunction from body]
   locals=10 temps=75
     LoadConstInt          Target=0 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:21)
     LoadConstInt          Target=1 Value=7   (loop_result_some_holding_a_field_of_a_list_head.ash:32:114)
@@ -1080,121 +1108,121 @@ function lambda_12  [SourceFunction from body]
     StoreMemOffset        BasePtr=21 OffsetBytes=0 Source=20   (loop_result_some_holding_a_field_of_a_list_head.ash:32:21)
     StoreMemOffset        BasePtr=21 OffsetBytes=8 Source=16   (loop_result_some_holding_a_field_of_a_list_head.ash:32:21)
     IsReferenceCounted    Target=22 SourceTemp=21
-    JumpIfFalse           CondTemp=22 Target=rc_representation_copy_77   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=22 Target=rc_representation_copy_90   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     RcDup                 Target=23 SourceTemp=21 RuntimeManaged=true
     StoreLocal            Slot=2 Source=23   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_representation_done_78   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_copy_77:
+    Jump                  Target=rc_representation_done_91   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_representation_copy_90:
     IsReferenceCounted    Target=25 SourceTemp=21
-    JumpIfFalse           CondTemp=25 Target=rc_representation_copy_79   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=25 Target=rc_representation_copy_92   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     RcDup                 Target=26 SourceTemp=21 RuntimeManaged=true
     StoreLocal            Slot=3 Source=26   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_representation_done_80   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_copy_79:
+    Jump                  Target=rc_representation_done_93   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_representation_copy_92:
     LoadConstInt          Target=27 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=4 Source=21   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=5 Source=27   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=6 Source=27   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_normalize_list_81:
+  rc_normalize_list_94:
     LoadLocal             Target=28 Slot=4   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     CmpIntNe              Target=29 Left=28 Right=27   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    JumpIfFalse           CondTemp=29 Target=rc_normalize_list_end_82   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=29 Target=rc_normalize_list_end_95   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     IsReferenceCounted    Target=30 SourceTemp=28
-    JumpIfFalse           CondTemp=30 Target=rc_normalize_list_cell_83   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=30 Target=rc_normalize_list_cell_96   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     RcDup                 Target=31 SourceTemp=28 RuntimeManaged=true
     LoadLocal             Target=32 Slot=5   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     CmpIntNe              Target=33 Left=32 Right=27   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    JumpIfFalse           CondTemp=33 Target=rc_normalize_list_first_84   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=33 Target=rc_normalize_list_first_97   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadLocal             Target=34 Slot=6   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=34 OffsetBytes=8 Source=31   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_normalize_list_linked_85   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_normalize_list_first_84:
+    Jump                  Target=rc_normalize_list_linked_98   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_normalize_list_first_97:
     StoreLocal            Slot=5 Source=31   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_normalize_list_linked_85:
+  rc_normalize_list_linked_98:
     StoreLocal            Slot=6 Source=31   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_normalize_list_end_82   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_normalize_list_cell_83:
+    Jump                  Target=rc_normalize_list_end_95   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_normalize_list_cell_96:
     LoadMemOffset         Target=35 BasePtr=28 OffsetBytes=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadMemOffset         Target=36 BasePtr=28 OffsetBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     IsReferenceCounted    Target=37 SourceTemp=35
-    JumpIfFalse           CondTemp=37 Target=rc_representation_copy_86   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=37 Target=rc_representation_copy_99   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     RcDup                 Target=38 SourceTemp=35 RuntimeManaged=true
     StoreLocal            Slot=7 Source=38   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_representation_done_87   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_copy_86:
+    Jump                  Target=rc_representation_done_100   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_representation_copy_99:
     LoadConstInt          Target=40 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    CallKnown             Target=41 FuncLabel=__rcnorm_13 EnvTemp=40 ArgTemp=35   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    CallKnown             Target=41 FuncLabel=__rcnorm_16 EnvTemp=40 ArgTemp=35   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=7 Source=41   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_done_87:
+  rc_representation_done_100:
     LoadLocal             Target=42 Slot=7   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Alloc                 Target=43 SizeBytes=16 RuntimeManaged=true   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=43 OffsetBytes=0 Source=42   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=43 OffsetBytes=8 Source=27   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadLocal             Target=44 Slot=5   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     CmpIntNe              Target=45 Left=44 Right=27   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    JumpIfFalse           CondTemp=45 Target=rc_normalize_list_first_107   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=45 Target=rc_normalize_list_first_120   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadLocal             Target=46 Slot=6   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=46 OffsetBytes=8 Source=43   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_normalize_list_linked_108   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_normalize_list_first_107:
+    Jump                  Target=rc_normalize_list_linked_121   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_normalize_list_first_120:
     StoreLocal            Slot=5 Source=43   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_normalize_list_linked_108:
+  rc_normalize_list_linked_121:
     StoreLocal            Slot=6 Source=43   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=4 Source=36   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_normalize_list_81   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_normalize_list_end_82:
+    Jump                  Target=rc_normalize_list_94   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_normalize_list_end_95:
     LoadLocal             Target=47 Slot=5   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=3 Source=47   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_done_80:
+  rc_representation_done_93:
     LoadLocal             Target=48 Slot=3   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=2 Source=48   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_representation_done_78:
+  rc_representation_done_91:
     LoadLocal             Target=49 Slot=2   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadArgumentOwnership Target=50   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadConstInt          Target=51 Value=2   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     ShrInt                Target=52 Left=50 Right=51   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadConstInt          Target=53 Value=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     AndInt                Target=54 Left=52 Right=53   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    JumpIfFalse           CondTemp=54 Target=independent_result_not_requested_109   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=54 Target=independent_result_not_requested_122   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadArgumentOwnership Target=55   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadConstInt          Target=56 Value=-8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     AndInt                Target=57 Left=55 Right=56   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadConstInt          Target=58 Value=2305843009213693952   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=57 OffsetBytes=0 Source=58   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  independent_result_not_requested_109:
+  independent_result_not_requested_122:
     LoadArgumentOwnership Target=59   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadConstInt          Target=60 Value=1   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     ShrInt                Target=61 Left=59 Right=60   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     AndInt                Target=62 Left=61 Right=60   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    JumpIfFalse           CondTemp=62 Target=rc_result_owned_110   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=62 Target=rc_result_owned_123   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Alloc                 Target=63 SizeBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    MakeClosure           Target=64 FuncLabel=__deepcopy_list_15 EnvPtrTemp=63 EnvSizeBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    MakeClosure           Target=64 FuncLabel=__deepcopy_list_18 EnvPtrTemp=63 EnvSizeBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreMemOffset        BasePtr=63 OffsetBytes=0 Source=64   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     CallClosure           Target=65 ClosureTemp=64 ArgTemp=49   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=9 Source=49   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcdrop_list_112:
+  rcdrop_list_125:
     LoadLocal             Target=66 Slot=9   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadConstInt          Target=67 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     CmpIntNe              Target=68 Left=66 Right=67   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    JumpIfFalse           CondTemp=68 Target=rcdrop_list_end_114   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=68 Target=rcdrop_list_end_127   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     RcIsUnique            Target=69 SourceTemp=66
-    JumpIfFalse           CondTemp=69 Target=rcdrop_list_shared_113   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    JumpIfFalse           CondTemp=69 Target=rcdrop_list_shared_126   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadMemOffset         Target=70 BasePtr=66 OffsetBytes=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadConstInt          Target=71 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    CallKnown             Target=72 FuncLabel=__rcdrop_general_19 EnvTemp=71 ArgTemp=70   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    CallKnown             Target=72 FuncLabel=__rcdrop_general_12 EnvTemp=71 ArgTemp=70   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     LoadMemOffset         Target=73 BasePtr=66 OffsetBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     RcDrop                SourceTemp=66 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=9 Source=73   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rcdrop_list_112   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcdrop_list_shared_113:
+    Jump                  Target=rcdrop_list_125   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rcdrop_list_shared_126:
     RcDrop                SourceTemp=66 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_114   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rcdrop_list_end_114:
+    Jump                  Target=rcdrop_list_end_127   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rcdrop_list_end_127:
     StoreLocal            Slot=8 Source=65   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    Jump                  Target=rc_result_done_111   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_result_owned_110:
+    Jump                  Target=rc_result_done_124   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+  rc_result_owned_123:
     StoreLocal            Slot=8 Source=49   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-  rc_result_done_111:
+  rc_result_done_124:
     LoadLocal             Target=74 Slot=8   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Return                Source=74   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
 
@@ -1206,23 +1234,23 @@ function lambda_23  [ClosureHelper from loop]
     LoadArgumentOwnership Target=46   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadConstInt          Target=47 Value=1   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     AndInt                Target=48 Left=46 Right=47   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-    JumpIfFalse           CondTemp=48 Target=rc_arg_normalize_copy_128   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=48 Target=rc_arg_normalize_copy_132   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     StoreLocal            Slot=23 Source=45   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-    Jump                  Target=rc_arg_normalize_done_129   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  rc_arg_normalize_copy_128:
+    Jump                  Target=rc_arg_normalize_done_133   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+  rc_arg_normalize_copy_132:
     IsReferenceCounted    Target=49 SourceTemp=45
-    JumpIfFalse           CondTemp=49 Target=rc_representation_copy_130   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=49 Target=rc_representation_copy_134   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     RcDup                 Target=50 SourceTemp=45 RuntimeManaged=true
     StoreLocal            Slot=24 Source=50   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-    Jump                  Target=rc_representation_done_131   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  rc_representation_copy_130:
+    Jump                  Target=rc_representation_done_135   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+  rc_representation_copy_134:
     LoadConstInt          Target=53 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     CallKnown             Target=54 FuncLabel=__rcnorm_8 EnvTemp=53 ArgTemp=45   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     StoreLocal            Slot=24 Source=54   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  rc_representation_done_131:
+  rc_representation_done_135:
     LoadLocal             Target=55 Slot=24   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     StoreLocal            Slot=23 Source=55   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  rc_arg_normalize_done_129:
+  rc_arg_normalize_done_133:
     LoadLocal             Target=56 Slot=23   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     StoreLocal            Slot=1 Source=56   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadConstInt          Target=57 Value=1   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
@@ -1236,12 +1264,12 @@ function lambda_23  [ClosureHelper from loop]
     LoadLocal             Target=2 Slot=2   (loop_result_some_holding_a_field_of_a_list_head.ash:35:8)
     LoadConstInt          Target=3 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:35:13)
     CmpIntEq              Target=4 Left=2 Right=3   (loop_result_some_holding_a_field_of_a_list_head.ash:35:8)
-    JumpIfFalse           CondTemp=4 Target=else_124   (loop_result_some_holding_a_field_of_a_list_head.ash:35:5)
+    JumpIfFalse           CondTemp=4 Target=else_128   (loop_result_some_holding_a_field_of_a_list_head.ash:35:5)
     LoadLocal             Target=5 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:36:10)
     GetAdtField           Target=6 Ptr=5 FieldIndex=1 Tagless=true   (loop_result_some_holding_a_field_of_a_list_head.ash:36:10)
     StoreLocal            Slot=10 Source=6   (loop_result_some_holding_a_field_of_a_list_head.ash:35:5)
-    Jump                  Target=endif_125   (loop_result_some_holding_a_field_of_a_list_head.ash:35:5)
-  else_124:
+    Jump                  Target=endif_129   (loop_result_some_holding_a_field_of_a_list_head.ash:35:5)
+  else_128:
     LoadLocal             Target=7 Slot=2   (loop_result_some_holding_a_field_of_a_list_head.ash:40:17)
     LoadConstInt          Target=8 Value=1   (loop_result_some_holding_a_field_of_a_list_head.ash:40:21)
     SubInt                Target=9 Left=7 Right=8   (loop_result_some_holding_a_field_of_a_list_head.ash:40:17)
@@ -1286,115 +1314,115 @@ function lambda_23  [ClosureHelper from loop]
     LoadConstInt          Target=37 Value=1   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
     StoreLocal            Slot=22 Source=37   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
     LoadLocal             Target=38 Slot=20   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
-    JumpIfFalse           CondTemp=34 Target=rc_handed_over_not_adopted_126   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
-    Jump                  Target=rc_handed_over_done_127   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
-  rc_handed_over_not_adopted_126:
+    JumpIfFalse           CondTemp=34 Target=rc_handed_over_not_adopted_130   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
+    Jump                  Target=rc_handed_over_done_131   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
+  rc_handed_over_not_adopted_130:
     LoadConstInt          Target=39 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
     CallKnown             Target=40 FuncLabel=__rcdrop_record_11 EnvTemp=39 ArgTemp=33   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
-  rc_handed_over_done_127:
+  rc_handed_over_done_131:
     LoadLocal             Target=41 Slot=2   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
     LoadLocal             Target=42 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
     StoreLocal            Slot=2 Source=9   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
     StoreLocal            Slot=1 Source=38   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
     IsReferenceCounted    Target=98 SourceTemp=38
-    JumpIfFalse           CondTemp=98 Target=rc_representation_copy_143
+    JumpIfFalse           CondTemp=98 Target=rc_representation_copy_147
     RcDup                 Target=99 SourceTemp=38 RuntimeManaged=true
     StoreLocal            Slot=28 Source=99
-    Jump                  Target=rc_representation_done_144
-  rc_representation_copy_143:
+    Jump                  Target=rc_representation_done_148
+  rc_representation_copy_147:
     IsReferenceCounted    Target=101 SourceTemp=38
-    JumpIfFalse           CondTemp=101 Target=rc_representation_copy_145
+    JumpIfFalse           CondTemp=101 Target=rc_representation_copy_149
     RcDup                 Target=102 SourceTemp=38 RuntimeManaged=true
     StoreLocal            Slot=29 Source=102
-    Jump                  Target=rc_representation_done_146
-  rc_representation_copy_145:
+    Jump                  Target=rc_representation_done_150
+  rc_representation_copy_149:
     LoadConstInt          Target=104 Value=0
     CallKnown             Target=105 FuncLabel=__rcnorm_8 EnvTemp=104 ArgTemp=38
     StoreLocal            Slot=29 Source=105
-  rc_representation_done_146:
+  rc_representation_done_150:
     LoadLocal             Target=106 Slot=29
     StoreLocal            Slot=28 Source=106
-  rc_representation_done_144:
+  rc_representation_done_148:
     LoadLocal             Target=107 Slot=28
     LoadLocal             Target=108 Slot=6
-    JumpIfFalse           CondTemp=108 Target=rc_tco_drop_inactive_147
+    JumpIfFalse           CondTemp=108 Target=rc_tco_drop_inactive_151
     LoadConstInt          Target=109 Value=0
     CallKnown             Target=110 FuncLabel=__rcdrop_record_11 EnvTemp=109 ArgTemp=42
-  rc_tco_drop_inactive_147:
+  rc_tco_drop_inactive_151:
     LoadLocal             Target=111 Slot=17
     LoadConstInt          Target=112 Value=0
     CmpIntNe              Target=113 Left=111 Right=112
-    JumpIfFalse           CondTemp=113 Target=general_rc_owned_absent_148
+    JumpIfFalse           CondTemp=113 Target=general_rc_owned_absent_152
     IsReferenceCounted    Target=114 SourceTemp=111
-    JumpIfFalse           CondTemp=114 Target=general_rc_owned_absent_148
+    JumpIfFalse           CondTemp=114 Target=general_rc_owned_absent_152
     StoreLocal            Slot=30 Source=111
-  rcdrop_list_149:
+  rcdrop_list_153:
     LoadLocal             Target=115 Slot=30
     LoadConstInt          Target=116 Value=0
     CmpIntNe              Target=117 Left=115 Right=116
-    JumpIfFalse           CondTemp=117 Target=rcdrop_list_end_151
+    JumpIfFalse           CondTemp=117 Target=rcdrop_list_end_155
     RcIsUnique            Target=118 SourceTemp=115
-    JumpIfFalse           CondTemp=118 Target=rcdrop_list_shared_150
+    JumpIfFalse           CondTemp=118 Target=rcdrop_list_shared_154
     LoadMemOffset         Target=119 BasePtr=115 OffsetBytes=0
     LoadConstInt          Target=120 Value=0
-    CallKnown             Target=121 FuncLabel=__rcdrop_general_19 EnvTemp=120 ArgTemp=119
+    CallKnown             Target=121 FuncLabel=__rcdrop_general_12 EnvTemp=120 ArgTemp=119
     LoadMemOffset         Target=122 BasePtr=115 OffsetBytes=8
     RcDrop                SourceTemp=115 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=30 Source=122
-    Jump                  Target=rcdrop_list_149
-  rcdrop_list_shared_150:
+    Jump                  Target=rcdrop_list_153
+  rcdrop_list_shared_154:
     RcDrop                SourceTemp=115 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_151
-  rcdrop_list_end_151:
+    Jump                  Target=rcdrop_list_end_155
+  rcdrop_list_end_155:
     StoreLocal            Slot=17 Source=112
-  general_rc_owned_absent_148:
+  general_rc_owned_absent_152:
     LoadLocal             Target=123 Slot=21
     LoadConstInt          Target=124 Value=0
     CmpIntNe              Target=125 Left=123 Right=124
-    JumpIfFalse           CondTemp=125 Target=general_rc_owned_absent_152
+    JumpIfFalse           CondTemp=125 Target=general_rc_owned_absent_156
     IsReferenceCounted    Target=126 SourceTemp=123
-    JumpIfFalse           CondTemp=126 Target=general_rc_owned_absent_152
+    JumpIfFalse           CondTemp=126 Target=general_rc_owned_absent_156
     LoadConstInt          Target=127 Value=0
     CallKnown             Target=128 FuncLabel=__rcdrop_record_11 EnvTemp=127 ArgTemp=123
     StoreLocal            Slot=21 Source=124
-  general_rc_owned_absent_152:
+  general_rc_owned_absent_156:
     LoadLocal             Target=129 Slot=16
     LoadConstInt          Target=130 Value=0
     CmpIntNe              Target=131 Left=129 Right=130
-    JumpIfFalse           CondTemp=131 Target=general_rc_owned_absent_153
+    JumpIfFalse           CondTemp=131 Target=general_rc_owned_absent_157
     IsReferenceCounted    Target=132 SourceTemp=129
-    JumpIfFalse           CondTemp=132 Target=general_rc_owned_absent_153
+    JumpIfFalse           CondTemp=132 Target=general_rc_owned_absent_157
     StoreLocal            Slot=31 Source=129
-  rcdrop_list_154:
+  rcdrop_list_158:
     LoadLocal             Target=133 Slot=31
     LoadConstInt          Target=134 Value=0
     CmpIntNe              Target=135 Left=133 Right=134
-    JumpIfFalse           CondTemp=135 Target=rcdrop_list_end_156
+    JumpIfFalse           CondTemp=135 Target=rcdrop_list_end_160
     RcIsUnique            Target=136 SourceTemp=133
-    JumpIfFalse           CondTemp=136 Target=rcdrop_list_shared_155
+    JumpIfFalse           CondTemp=136 Target=rcdrop_list_shared_159
     LoadMemOffset         Target=137 BasePtr=133 OffsetBytes=0
     LoadConstInt          Target=138 Value=0
-    CallKnown             Target=139 FuncLabel=__rcdrop_general_19 EnvTemp=138 ArgTemp=137
+    CallKnown             Target=139 FuncLabel=__rcdrop_general_12 EnvTemp=138 ArgTemp=137
     LoadMemOffset         Target=140 BasePtr=133 OffsetBytes=8
     RcDrop                SourceTemp=133 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=31 Source=140
-    Jump                  Target=rcdrop_list_154
-  rcdrop_list_shared_155:
+    Jump                  Target=rcdrop_list_158
+  rcdrop_list_shared_159:
     RcDrop                SourceTemp=133 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_156
-  rcdrop_list_end_156:
+    Jump                  Target=rcdrop_list_end_160
+  rcdrop_list_end_160:
     StoreLocal            Slot=16 Source=130
-  general_rc_owned_absent_153:
+  general_rc_owned_absent_157:
     LoadLocal             Target=141 Slot=20
     LoadConstInt          Target=142 Value=0
     CmpIntNe              Target=143 Left=141 Right=142
-    JumpIfFalse           CondTemp=143 Target=general_rc_owned_absent_157
+    JumpIfFalse           CondTemp=143 Target=general_rc_owned_absent_161
     IsReferenceCounted    Target=144 SourceTemp=141
-    JumpIfFalse           CondTemp=144 Target=general_rc_owned_absent_157
+    JumpIfFalse           CondTemp=144 Target=general_rc_owned_absent_161
     LoadConstInt          Target=145 Value=0
     CallKnown             Target=146 FuncLabel=__rcdrop_record_11 EnvTemp=145 ArgTemp=141
     StoreLocal            Slot=20 Source=142
-  general_rc_owned_absent_157:
+  general_rc_owned_absent_161:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=27
     StoreLocal            Slot=1 Source=107
     LoadConstInt          Target=147 Value=1
@@ -1404,88 +1432,88 @@ function lambda_23  [ClosureHelper from loop]
     Jump                  Target=lambda_23_body   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
     LoadConstInt          Target=43 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:38:9)
     StoreLocal            Slot=10 Source=43   (loop_result_some_holding_a_field_of_a_list_head.ash:35:5)
-  endif_125:
+  endif_129:
     LoadLocal             Target=44 Slot=10   (loop_result_some_holding_a_field_of_a_list_head.ash:35:5)
     LoadLocal             Target=58 Slot=16   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadConstInt          Target=59 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     CmpIntNe              Target=60 Left=58 Right=59   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-    JumpIfFalse           CondTemp=60 Target=general_rc_owned_absent_132   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=60 Target=general_rc_owned_absent_136   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     IsReferenceCounted    Target=61 SourceTemp=58
-    JumpIfFalse           CondTemp=61 Target=general_rc_owned_absent_132   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=61 Target=general_rc_owned_absent_136   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     StoreLocal            Slot=25 Source=58   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  rcdrop_list_133:
+  rcdrop_list_137:
     LoadLocal             Target=62 Slot=25   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadConstInt          Target=63 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     CmpIntNe              Target=64 Left=62 Right=63   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-    JumpIfFalse           CondTemp=64 Target=rcdrop_list_end_135   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=64 Target=rcdrop_list_end_139   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     RcIsUnique            Target=65 SourceTemp=62
-    JumpIfFalse           CondTemp=65 Target=rcdrop_list_shared_134   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=65 Target=rcdrop_list_shared_138   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadMemOffset         Target=66 BasePtr=62 OffsetBytes=0   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadConstInt          Target=67 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-    CallKnown             Target=68 FuncLabel=__rcdrop_general_19 EnvTemp=67 ArgTemp=66   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    CallKnown             Target=68 FuncLabel=__rcdrop_general_12 EnvTemp=67 ArgTemp=66   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadMemOffset         Target=69 BasePtr=62 OffsetBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     RcDrop                SourceTemp=62 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=25 Source=69   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-    Jump                  Target=rcdrop_list_133   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  rcdrop_list_shared_134:
+    Jump                  Target=rcdrop_list_137   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+  rcdrop_list_shared_138:
     RcDrop                SourceTemp=62 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_135   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  rcdrop_list_end_135:
+    Jump                  Target=rcdrop_list_end_139   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+  rcdrop_list_end_139:
     StoreLocal            Slot=16 Source=59   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  general_rc_owned_absent_132:
+  general_rc_owned_absent_136:
     LoadLocal             Target=70 Slot=17   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadConstInt          Target=71 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     CmpIntNe              Target=72 Left=70 Right=71   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-    JumpIfFalse           CondTemp=72 Target=general_rc_owned_absent_136   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=72 Target=general_rc_owned_absent_140   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     IsReferenceCounted    Target=73 SourceTemp=70
-    JumpIfFalse           CondTemp=73 Target=general_rc_owned_absent_136   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=73 Target=general_rc_owned_absent_140   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     StoreLocal            Slot=26 Source=70   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  rcdrop_list_137:
+  rcdrop_list_141:
     LoadLocal             Target=74 Slot=26   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadConstInt          Target=75 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     CmpIntNe              Target=76 Left=74 Right=75   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-    JumpIfFalse           CondTemp=76 Target=rcdrop_list_end_139   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=76 Target=rcdrop_list_end_143   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     RcIsUnique            Target=77 SourceTemp=74
-    JumpIfFalse           CondTemp=77 Target=rcdrop_list_shared_138   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=77 Target=rcdrop_list_shared_142   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadMemOffset         Target=78 BasePtr=74 OffsetBytes=0   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadConstInt          Target=79 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-    CallKnown             Target=80 FuncLabel=__rcdrop_general_19 EnvTemp=79 ArgTemp=78   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    CallKnown             Target=80 FuncLabel=__rcdrop_general_12 EnvTemp=79 ArgTemp=78   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadMemOffset         Target=81 BasePtr=74 OffsetBytes=8   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     RcDrop                SourceTemp=74 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=26 Source=81   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-    Jump                  Target=rcdrop_list_137   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  rcdrop_list_shared_138:
+    Jump                  Target=rcdrop_list_141   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+  rcdrop_list_shared_142:
     RcDrop                SourceTemp=74 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_139   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  rcdrop_list_end_139:
+    Jump                  Target=rcdrop_list_end_143   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+  rcdrop_list_end_143:
     StoreLocal            Slot=17 Source=71   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  general_rc_owned_absent_136:
+  general_rc_owned_absent_140:
     LoadLocal             Target=82 Slot=20   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadConstInt          Target=83 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     CmpIntNe              Target=84 Left=82 Right=83   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-    JumpIfFalse           CondTemp=84 Target=general_rc_owned_absent_140   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=84 Target=general_rc_owned_absent_144   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     IsReferenceCounted    Target=85 SourceTemp=82
-    JumpIfFalse           CondTemp=85 Target=general_rc_owned_absent_140   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=85 Target=general_rc_owned_absent_144   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadConstInt          Target=86 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     CallKnown             Target=87 FuncLabel=__rcdrop_record_11 EnvTemp=86 ArgTemp=82   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     StoreLocal            Slot=20 Source=83   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  general_rc_owned_absent_140:
+  general_rc_owned_absent_144:
     LoadLocal             Target=88 Slot=21   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadConstInt          Target=89 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     CmpIntNe              Target=90 Left=88 Right=89   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-    JumpIfFalse           CondTemp=90 Target=general_rc_owned_absent_141   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=90 Target=general_rc_owned_absent_145   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     IsReferenceCounted    Target=91 SourceTemp=88
-    JumpIfFalse           CondTemp=91 Target=general_rc_owned_absent_141   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=91 Target=general_rc_owned_absent_145   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadConstInt          Target=92 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     CallKnown             Target=93 FuncLabel=__rcdrop_record_11 EnvTemp=92 ArgTemp=88   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     StoreLocal            Slot=21 Source=89   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  general_rc_owned_absent_141:
+  general_rc_owned_absent_145:
     LoadLocal             Target=94 Slot=1   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadLocal             Target=95 Slot=6   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-    JumpIfFalse           CondTemp=95 Target=rc_tco_exit_drop_inactive_142   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
+    JumpIfFalse           CondTemp=95 Target=rc_tco_exit_drop_inactive_146   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadConstInt          Target=96 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     CallKnown             Target=97 FuncLabel=__rcdrop_record_11 EnvTemp=96 ArgTemp=94   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
-  rc_tco_exit_drop_inactive_142:
+  rc_tco_exit_drop_inactive_146:
     Return                Source=44   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
 
 function lambda_22  [SourceFunction from loop]
@@ -1515,7 +1543,7 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=3 Source=4   (loop_result_some_holding_a_field_of_a_list_head.ash:27:1)
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadConstInt          Target=5 Value=0   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
-    MakeClosureStack      Target=6 FuncLabel=lambda_12 EnvPtrTemp=5 EnvSizeBytes=0 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
+    MakeClosureStack      Target=6 FuncLabel=lambda_15 EnvPtrTemp=5 EnvSizeBytes=0 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     StoreLocal            Slot=6 Source=6   (loop_result_some_holding_a_field_of_a_list_head.ash:32:1)
     Alloc                 Target=7 SizeBytes=16   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)
     LoadLocal             Target=8 Slot=3   (loop_result_some_holding_a_field_of_a_list_head.ash:34:1)

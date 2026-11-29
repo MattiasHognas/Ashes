@@ -154,8 +154,8 @@ Function: firstLabels
 Function: reversed [lambda_15]
   Operations
     dup:                  12
-    drop:                 11
-    uniqueness checks:    5
+    drop:                 13
+    uniqueness checks:    6
     allocations:          6
     reused allocations:   0
     reuse tokens:         0
@@ -184,8 +184,8 @@ Function: total [lambda_10__scalarenv0]
 Function: reversed [lambda_15__scalarenv1]
   Operations
     dup:                  12
-    drop:                 11
-    uniqueness checks:    5
+    drop:                 13
+    uniqueness checks:    6
     allocations:          6
     reused allocations:   0
     reuse tokens:         0

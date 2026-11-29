@@ -94,8 +94,8 @@ Function: __deepcopy_11
 Function: heaviest [lambda_7]
   Operations
     dup:                  11
-    drop:                 12
-    uniqueness checks:    5
+    drop:                 14
+    uniqueness checks:    6
     allocations:          3
     reused allocations:   0
     reuse tokens:         0
@@ -144,8 +144,8 @@ Function: build [lambda_1__scalarenv0]
 Function: heaviest [lambda_7__scalarenv1]
   Operations
     dup:                  11
-    drop:                 12
-    uniqueness checks:    5
+    drop:                 14
+    uniqueness checks:    6
     allocations:          3
     reused allocations:   0
     reuse tokens:         0
