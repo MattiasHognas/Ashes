@@ -761,6 +761,26 @@ public sealed partial class Lowering
         _pendingArenaParameterCopies.Add(new PendingArenaParameterCopy(tco, retainedTemp, retain.SourceTemp, elementType));
     }
 
+    // An arena cell that is the loop's result, holding a parameter whose placement is still pending:
+    // the exit releases a parameter that ends up on the reference-counted heap, and the arena cell
+    // never releases the retain it took, so the reference outlives the program. The retain becomes
+    // an arena copy at finalization instead.
+    private void DeferArenaCopyOfPendingLoopResultParameter(Expr element, TypeRef elementType, int sourceTemp, int retainedTemp)
+    {
+        if (!GeneralRcEnabled
+            || Environment.GetEnvironmentVariable("GRC_NO_PENDINGLOOPRESULTPARAMCOPY") is not null
+            || _tcoCtx is not { InTailPosition: true } tco
+            || _backEdgeArgumentPosition is not null
+            || _tcoArgumentDestination is not null
+            || TryResolveTcoParameterRead(element, elementType, out bool isFieldRead) is null
+            || isFieldRead)
+        {
+            return;
+        }
+
+        _pendingArenaParameterCopies.Add(new PendingArenaParameterCopy(tco, retainedTemp, sourceTemp, elementType));
+    }
+
     // The retain becomes an arena copy of the parameter once the parameter is placed on the
     // reference-counted heap and its type allows the copy; a parameter left in the arena keeps the
     // erased marker.

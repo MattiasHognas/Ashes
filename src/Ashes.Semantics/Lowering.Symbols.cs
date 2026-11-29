@@ -1753,7 +1753,13 @@ public sealed partial class Lowering
 
             if (!IsRuntimeManagedTcoParamSlot(local))
             {
-                argumentTemps[index] = EmitPendingRuntimeManagedConstructorFieldRetain(argumentTemps[index], local.Slot);
+                int pendingSourceTemp = argumentTemps[index];
+                argumentTemps[index] = EmitPendingRuntimeManagedConstructorFieldRetain(pendingSourceTemp, local.Slot, out int pendingRetainTemp);
+                if (!runtimeManagedCandidate)
+                {
+                    DeferArenaCopyOfPendingLoopResultParameter(arguments[index], argumentTypes[index], pendingSourceTemp, pendingRetainTemp);
+                }
+
                 NoteOwnFieldParameterRetain(arguments[index], retained: false);
             }
             else if (!runtimeManagedCandidate && TryGetArenaSuccessorDestination(out int destinationSlot))
@@ -1832,7 +1838,7 @@ public sealed partial class Lowering
         return retainedTemp;
     }
 
-    private int EmitPendingRuntimeManagedConstructorFieldRetain(int sourceTemp, int parameterSlot)
+    private int EmitPendingRuntimeManagedConstructorFieldRetain(int sourceTemp, int parameterSlot, out int retainedTemp)
     {
         int runtimeManagedFlagTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(runtimeManagedFlagTemp, 1));
@@ -1842,7 +1848,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(resultSlot, sourceTemp));
         string doneLabel = NewLabel("rc_constructor_field_not_retained");
         Emit(new IrInst.JumpIfFalse(runtimeManagedFlagTemp, doneLabel));
-        int retainedTemp = EmitRuntimeManagedConstructorFieldRetain(sourceTemp, mayBeEmpty: true);
+        retainedTemp = EmitRuntimeManagedConstructorFieldRetain(sourceTemp, mayBeEmpty: true);
         Emit(new IrInst.StoreLocal(resultSlot, retainedTemp));
         Emit(new IrInst.Label(doneLabel));
         int resultTemp = NewTemp();
