@@ -2922,7 +2922,7 @@ public sealed partial class Lowering
             state.AnyChoiceEdge[i] |= choiceEdge;
             state.HandedOnOrGrownEdges[i] = (state.HandedOnOrGrownEdges[i] ?? true)
                 && IsHandedOnOrGrownEdge(local, structural, parameterScope);
-            RecordWalkOrRefillEdge(state, i, local, structural, parameterScope, IsCallResultPartRebuild(structural, passesParameterItself, state), tailOwners);
+            RecordWalkOrRefillEdge(state, i, local, structural, parameterScope, IsCallResultPartRebuild(structural, passesParameterItself, state), tailOwners, IsConsOntoLetBoundCall(structural, parameterScope, tailOwners, letValues));
             RecordConsedTailEdge(state, i, local, structural, tailOwners, parameterScope);
             RecordInnerTailEdge(state, i, local, structural, passesParameterItself);
         }
@@ -3206,7 +3206,8 @@ public sealed partial class Lowering
         Expr structural,
         IReadOnlyDictionary<string, int> parameterScope,
         bool callResultPart,
-        IReadOnlyDictionary<string, int> tailOwners)
+        IReadOnlyDictionary<string, int> tailOwners,
+        bool consOntoLetBoundCall = false)
     {
         bool push = WalkedStacksEnabled
             && (local == TcoSelfCallArgumentShape.GrownCons
@@ -3225,7 +3226,7 @@ public sealed partial class Lowering
             && local != TcoSelfCallArgumentShape.UnchangedPassthrough
             && (structural is Expr.Call
                 || (callResultPart && WalkRefillCallPartEnabled)
-                || (WalkRefillConsOntoCallEnabled && IsConsOntoCall(structural)));
+                || (WalkRefillConsOntoCallEnabled && (IsConsOntoCall(structural) || consOntoLetBoundCall)));
         bool emptied = RefillOnlyListsEnabled && structural is Expr.ListLit { Elements.Count: 0 };
         state.WalkOrRefillEdges[ordinal] = (state.WalkOrRefillEdges[ordinal] ?? true)
             && (walk || refill || emptied || push || local == TcoSelfCallArgumentShape.UnchangedPassthrough);
@@ -3238,6 +3239,37 @@ public sealed partial class Lowering
     // list and the cells push onto the refill, so the edge refills it.
     private static bool IsConsOntoCall(Expr structural)
         => structural is Expr.Cons cons && (cons.Tail is Expr.Call || IsConsOntoCall(cons.Tail));
+
+    // Cells consed onto a let binding of a call's result (`let afterLeft = walk(acc)(left) in
+    // walk((key :: value) :: afterLeft)(right)`): the binding names the refill, so the edge refills
+    // the list as cells consed onto the call itself do.
+    private static bool IsConsOntoLetBoundCall(
+        Expr structural,
+        IReadOnlyDictionary<string, int> parameterScope,
+        IReadOnlyDictionary<string, int> tailOwners,
+        IReadOnlyDictionary<string, Expr> letValues)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CONSONTOLETCALL") is not null)
+        {
+            return false;
+        }
+
+        Expr current = structural;
+        for (int depth = 0; depth < 64 && current is Expr.Cons cons; depth++)
+        {
+            if (cons.Tail is Expr.Var tail
+                && !parameterScope.ContainsKey(tail.Name)
+                && !tailOwners.ContainsKey(tail.Name)
+                && letValues.TryGetValue(tail.Name, out Expr? bound))
+            {
+                return ResolveLetAliasChain(bound, parameterScope, tailOwners, letValues) is Expr.Call;
+            }
+
+            current = cons.Tail;
+        }
+
+        return false;
+    }
 
     private static bool WalkRefillConsOntoCallEnabled => Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLCONSONTOCALL") is null;
 
