@@ -449,11 +449,11 @@ public sealed partial class Lowering
         {
             if (_inst[i] is IrInst.CallClosure call && call.Target == resultTemp)
             {
-                return EmitClosureReturnsGeneralRcOwnedFlag(call.ClosureTemp);
+                return OrAdoptionOwnedResultFlag(resultTemp, EmitClosureReturnsGeneralRcOwnedFlag(call.ClosureTemp));
             }
         }
 
-        return -1;
+        return OrAdoptionOwnedResultFlag(resultTemp, -1);
     }
 
     private int EmitClosureReturnsGeneralRcOwnedFlag(int closureTemp)

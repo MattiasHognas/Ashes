@@ -421,6 +421,7 @@ public sealed partial class Lowering
         Environment.GetEnvironmentVariable("GRC_NO_STAGETAKEOVERBIT") is null;
 
     private Dictionary<string, IrFunction>? _adoptionFunctionsByLabel;
+    private int _adoptionFunctionsIndexedCount;
 
     /// <summary>
     /// Whether a call of the closure over <paramref name="label"/> returns a closure freshly made by
@@ -435,8 +436,15 @@ public sealed partial class Lowering
             return false;
         }
 
-        _adoptionFunctionsByLabel ??= _funcs.GroupBy(function => function.Label, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        if (_adoptionFunctionsByLabel is null
+            || _adoptionFunctionsIndexedCount != _funcs.Count)
+        {
+            // Functions lowered since the last lookup are indexed again.
+            _adoptionFunctionsByLabel = _funcs.GroupBy(function => function.Label, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+            _adoptionFunctionsIndexedCount = _funcs.Count;
+        }
+
         return _adoptionFunctionsByLabel.TryGetValue(label, out IrFunction? function)
             && (_recordingStageLabels.Contains(label)
                 ? ReturnsFreshRecordClosure(function, label)

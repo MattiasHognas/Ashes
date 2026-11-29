@@ -15108,6 +15108,7 @@ public sealed partial class Lowering
             _configuration.EnableElementSpecialization
                 ? ResolveElementSpecializationCandidate(rootExpr, collectedArgs.Count)
                 : null;
+        AdoptionCallState adoptionCall = new();
         for (int i = 0; i < collectedArgs.Count; i++)
         {
             currentType = Prune(currentType);
@@ -15144,11 +15145,11 @@ public sealed partial class Lowering
                     ref currentTemp);
             }
             int stageClosureTemp = currentTemp;
-            AdoptionModeApplication? modeApplication = BeginAdoptionModeApplication(rootExpr, collectedArgs, i);
+            AdoptionModeApplication? modeApplication = BeginAdoptionModeApplication(adoptionCall, rootExpr, collectedArgs, i, argType, consumedRuntimeArguments, ref argTemp);
             LowerCallApplyLoweredArgument(
                 call, rootExpr, collectedArgs, i, funType, argTemp, argType,
                 ref currentTemp, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp);
-            EndAdoptionModeApplication(modeApplication, stageClosureTemp, currentTemp);
+            EndAdoptionModeApplication(adoptionCall, modeApplication, collectedArgs, i, stageClosureTemp, currentTemp, consumedRuntimeArguments);
             currentType = Prune(funType.Ret);
             if (i < collectedArgs.Count - 1)
             {

@@ -68,19 +68,43 @@ public sealed partial class Lowering
     }
 
     /// <summary>
-    /// Before the application of argument <paramref name="index"/> of a call in an owned-mode body:
+    /// Before the application of argument <paramref name="index"/> of a call: in an owned-mode body,
     /// loads the mode word when the argument is a covered value, or when this is the final application
-    /// of a call one of whose arguments is, and for the final application arms the arena-request gate.
+    /// of a call one of whose arguments is, and for the final application arms the arena-request gate;
+    /// in any other caller, prepares the call's owned mode (Lowering.AdoptionCaller).
     /// </summary>
-    private AdoptionModeApplication? BeginAdoptionModeApplication(Expr rootExpr, List<Expr> arguments, int index)
+    private AdoptionModeApplication? BeginAdoptionModeApplication(
+        AdoptionCallState state,
+        Expr rootExpr,
+        List<Expr> arguments,
+        int index,
+        TypeRef argumentType,
+        List<ConsumedRuntimeArgument> consumedRuntimeArguments,
+        ref int argumentTemp)
     {
-        if (!AdoptionOwnedModeEnabled
-            || _adoptionStageStack.Count == 0
-            || _adoptionStageStack[^1] is not { Modes.Count: > 0 } frame)
+        if (!AdoptionOwnedModeEnabled)
         {
             return null;
         }
 
+        if (_adoptionStageStack.Count > 0
+            && _adoptionStageStack[^1] is { Modes.Count: > 0 } frame
+            && BeginOwnedModeBodyApplication(frame, rootExpr, arguments, index) is { } application)
+        {
+            return application;
+        }
+
+        BeginAdoptionCallerApplication(state, rootExpr, arguments, index, argumentType, consumedRuntimeArguments, ref argumentTemp);
+        BeginAdoptionCallerFinalApplication(state, arguments, index);
+        return null;
+    }
+
+    private AdoptionModeApplication? BeginOwnedModeBodyApplication(
+        AdoptionStageFrame frame,
+        Expr rootExpr,
+        List<Expr> arguments,
+        int index)
+    {
         bool final = index == arguments.Count - 1;
         foreach (AdoptionMode mode in frame.Modes)
         {
@@ -112,11 +136,24 @@ public sealed partial class Lowering
 
     /// <summary>
     /// After the application: hands the covered value on owned when the call returned the next
-    /// closure, and disarms the arena-request gate.
+    /// closure, settles an owned-mode caller's hand-over, and disarms the arena-request gate.
     /// </summary>
-    private void EndAdoptionModeApplication(AdoptionModeApplication? application, int stageClosureTemp, int returnedTemp)
+    private void EndAdoptionModeApplication(
+        AdoptionCallState state,
+        AdoptionModeApplication? application,
+        List<Expr> arguments,
+        int index,
+        int stageClosureTemp,
+        int returnedTemp,
+        List<ConsumedRuntimeArgument> consumedRuntimeArguments)
     {
         _adoptionArenaRequestModeTemp = -1;
+        if (application is null)
+        {
+            EndAdoptionCallerApplication(state, arguments, index, stageClosureTemp, returnedTemp, consumedRuntimeArguments);
+            return;
+        }
+
         if (application is not { HandsOver: true } owned)
         {
             return;
@@ -140,8 +177,8 @@ public sealed partial class Lowering
 
     // Stores 1 into the record of the closure a stage call returned, when the mode is owned and the
     // closure called carries bit 59: its call made the returned closure, whose last environment word
-    // is the record.
-    private void EmitAdoptionRecordHandOver(int stageClosureTemp, int returnedTemp, int modeTemp)
+    // is the record. A caller's hand-over slot, when given, is set to 1 with it.
+    private void EmitAdoptionRecordHandOver(int stageClosureTemp, int returnedTemp, int modeTemp, int handedSlot = -1)
     {
         int packedTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(packedTemp, stageClosureTemp, 16));
@@ -170,6 +207,10 @@ public sealed partial class Lowering
         int oneTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(oneTemp, 1));
         Emit(new IrInst.StoreMemOffset(addressTemp, 0, oneTemp));
+        if (handedSlot >= 0)
+        {
+            Emit(new IrInst.StoreLocal(handedSlot, oneTemp));
+        }
         Emit(new IrInst.Label(skipLabel));
     }
 
