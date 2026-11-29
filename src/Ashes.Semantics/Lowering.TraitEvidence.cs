@@ -1675,10 +1675,11 @@ public sealed partial class Lowering
         }
 
         int applied = LowerTraitOperatorSpecializationClosure(label);
-        foreach (int argumentTemp in loweredArguments.Temps)
+        for (int i = 0; i < loweredArguments.Temps.Count; i++)
         {
             int next = NewTemp();
-            Emit(new IrInst.CallClosure(next, applied, argumentTemp));
+            bool requestsArenaResult = !takesOwnedResult && i == loweredArguments.Temps.Count - 1 && DictionaryChainRequestsArenaResult(resultType);
+            EmitClosureCall(next, applied, loweredArguments.Temps[i], borrowsArgument: false, requestsArenaResult: requestsArenaResult);
             applied = next;
         }
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);

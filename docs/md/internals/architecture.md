@@ -2102,7 +2102,11 @@ types takes it over as any other call does: the call opens a window after its di
 built, reads the final closure's owned-result bit, and keeps the result in an owned slot,
 normalizing it into one when the bit is clear; the dictionary chain used to keep it as a bare value
 nobody released, whether the dictionary was resolved at the call or threaded in from the enclosing
-function (`GRC_NO_DICTIONARYCALLOWNEDRESULT`, stage 0).
+function (`GRC_NO_DICTIONARYCALLOWNEDRESULT`, stage 0). A result outside those types that the arena can
+hold (a tuple of a string list and a count, a string list, an optional string) is still kept as an
+arena value, so the final application, of the chain or of a copy lowered at concrete types, asks
+the callee for an arena copy, which a callee that built it on the reference-counted heap makes
+before releasing its own (`GRC_NO_DICTIONARYCHAINARENARESULT`, stage 0).
 A string compared with `==` or `!=` takes the primitive comparison rather than the trait method, and
 is released after it on the same terms when no binding owns it (`GRC_NO_STRCOMPAREOPERAND`). An operand
 read out of a local an owner releases (a `let` binding, or a call result's owned slot) is left to that

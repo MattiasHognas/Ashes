@@ -168,11 +168,32 @@ public sealed partial class Lowering
 
     // A closure call producing a static-evidence chain's result: one asking for the whole result
     // when the result is a function. Returns the mask cell's temp, -1 when nothing was asked.
+    private static bool DictionaryChainArenaResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCHAINARENARESULT") is null;
+
+    // A dictionary chain keeps a result outside the contract's types as an arena value: it reads no
+    // returns bit and never releases it. A callee that built it on the reference-counted heap (a
+    // tuple of a string list and a count) would hand over a reference nothing releases, so the
+    // final application asks for an arena result, which such a callee deep-copies into the arena
+    // before releasing its own. A string's request and a function's hand-over are asked for apart.
+    private bool DictionaryChainRequestsArenaResult(TypeRef resultType)
+    {
+        TypeRef pruned = Prune(resultType);
+        return DictionaryChainArenaResultEnabled
+            && GeneralRcEnabled
+            && !_inCoroutineBody
+            && pruned is not (TypeRef.TFun or TypeRef.TStr)
+            && !CanArenaReset(pruned)
+            && !ContainsUnresolvedLayoutType(pruned, [])
+            && !IsGeneralRcValueType(pruned)
+            && CanNormalizeRuntimeManagedResultIntoArena(pruned);
+    }
+
     private int EmitStaticEvidenceResultCall(int target, int closureTemp, int argumentTemp, TypeRef resultType)
     {
         if (!RequestsStaticEvidenceResultHandOver(resultType))
         {
-            Emit(new IrInst.CallClosure(target, closureTemp, argumentTemp));
+            EmitClosureCall(target, closureTemp, argumentTemp, borrowsArgument: false, requestsArenaResult: DictionaryChainRequestsArenaResult(resultType));
             return -1;
         }
 
