@@ -3517,6 +3517,20 @@ public sealed partial class Lowering
         }
     }
 
+    // The operands of a big-integer operation: its result is always written to a buffer of its own,
+    // never one of the operands, so a newly produced operand nothing owns is dead once it completes.
+    // The same temp on both sides is released once.
+    private void ReleaseConsumedBigIntOperands(int leftTemp, int rightTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_BIGINTOPERANDRELEASE") is not null)
+        {
+            return;
+        }
+
+        ReleaseConsumedOwnedOperand(leftTemp, "BigInt");
+        ReleaseConsumedOwnedOperand(rightTemp, "BigInt");
+    }
+
     private (int, TypeRef) LowerBigIntBinary(
         Expr leftArg,
         Expr rightArg,
@@ -3548,6 +3562,7 @@ public sealed partial class Lowering
             rightTemp,
             op,
             request.EmitsRuntime(LoweredValueRuntimeRepresentation.BigInt)));
+        ReleaseConsumedBigIntOperands(leftTemp, rightTemp);
         return (target, new TypeRef.TBigInt());
     }
 
