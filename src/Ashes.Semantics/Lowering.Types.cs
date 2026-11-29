@@ -39,6 +39,7 @@ internal enum TcoRcEligibilityReason
     FreshClosureNotProven,
     UnsupportedLayout,
     ClosureRecordString,
+    ArenaAggregateList,
 }
 
 internal enum TcoPlacementReason
