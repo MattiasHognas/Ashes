@@ -2220,11 +2220,35 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadConstInt(envPtr, 0));
             int closureTemp = NewTemp();
             Emit(new IrInst.MakeClosure(closureTemp, label, envPtr, 0));
-            return ApplyLoweredArgs(closureTemp, argTemps, resultType);
+            return ApplyParallelSpecializationArgs(closureTemp, argTemps, resultType);
         }
 
         var (combinatorTemp, _) = LowerVar(new Expr.Var(name));
         return ApplyLoweredArgs(combinatorTemp, argTemps, resultType);
+    }
+
+    private static bool ParallelSpecializationArenaResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELSPECARENARESULT") is null;
+
+    // The specialization's call is applied raw, so nothing takes its result over: a result its body
+    // built on the reference-counted heap (the list `map` rebuilds) was never released by the caller.
+    // The final call asks for an arena result instead, which the body deep-copies before releasing its
+    // own, as a call that cannot own its result does.
+    private (int, TypeRef) ApplyParallelSpecializationArgs(int closureTemp, int[] argTemps, TypeRef resultType)
+    {
+        if (!ParallelSpecializationArenaResultEnabled
+            || !GeneralRcEnabled
+            || argTemps.Length == 0
+            || CanArenaReset(Prune(resultType))
+            || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
+        {
+            return ApplyLoweredArgs(closureTemp, argTemps, resultType);
+        }
+
+        (int stageTemp, _) = ApplyLoweredArgs(closureTemp, argTemps[..^1], resultType);
+        int resultTemp = NewTemp();
+        Emit(new IrInst.CallClosure(resultTemp, stageTemp, argTemps[^1], EmitArenaResultRequestWord(-1)));
+        return (resultTemp, resultType);
     }
 
     private (int[] Temps, List<TypeRef> Types) LowerTypedSpecializationArguments(
