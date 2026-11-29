@@ -1332,11 +1332,13 @@ let ownershipDecisionType (context: CoreCallContext) (resultType: SemanticType) 
             | None -> resultType
     else resultType
 
+// A self call in tail position reads the bit as any other call does (stage 0's `needsResultOwnership`
+// has no tail condition): when its window closes, the bit decides whether the result is copied out
+// of the arena or taken over as the reference-counted value the callee returned.
 let readsResultOwnershipAtRunTime (context: CoreCallContext) (arity: Int) (openResultType: SemanticType) (state: CoreLoweringState) =
     (let resultType = ownershipDecisionType(context)(openResultType)(state)
     in
         match context with
-            | CoreCallContext { tailCall = true } -> (state, false, false)
             | CoreCallContext { facts = facts } ->
                 if asyncIndependentRcPlacementAllowed(state) && arity == 1 && selfCallArgumentReadsResultBit(context)(state)
                 then (state, true, false)
