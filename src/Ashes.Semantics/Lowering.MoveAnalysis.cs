@@ -2891,7 +2891,7 @@ public sealed partial class Lowering
             Expr structural = !passesParameterItself
                 && argument is Expr.Var letVar
                 && letValues.TryGetValue(letVar.Name, out Expr? boundValue)
-                    ? boundValue
+                    ? ResolveLetAliasChain(boundValue, parameterScope, tailOwners, letValues)
                     : argument;
             bool freshClosureRebuild = IsFreshClosureRebuildExpr(structural);
             bool bytesProvenanceSafeListRebuild =
@@ -2947,6 +2947,35 @@ public sealed partial class Lowering
             && parameterScope.ContainsKey(parameter.Name)
                 ? parameter
                 : argument;
+
+    // A let bound to another local let (`let fallback = setInt(...) in let next = fallback in
+    // loop(next)`) names that binding's value: the edge is classified by the value at the end of
+    // the chain, as it is for a single binding. A loop parameter or a consumed tail ends the chain,
+    // since those are classified by the name itself.
+    private static Expr ResolveLetAliasChain(
+        Expr bound,
+        IReadOnlyDictionary<string, int> parameterScope,
+        IReadOnlyDictionary<string, int> tailOwners,
+        IReadOnlyDictionary<string, Expr> letValues)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LETALIASCHAIN") is not null)
+        {
+            return bound;
+        }
+
+        Expr current = bound;
+        for (int depth = 0; depth < 8
+            && current is Expr.Var alias
+            && !parameterScope.ContainsKey(alias.Name)
+            && !tailOwners.ContainsKey(alias.Name)
+            && letValues.TryGetValue(alias.Name, out Expr? next)
+            && !ReferenceEquals(next, current); depth++)
+        {
+            current = next;
+        }
+
+        return current;
+    }
 
     // An arena-self-contained list rebuild at every site, or at every site that does not hand the
     // parameter on unchanged; at those, a part matched out of a call's result counts as a rebuild.
