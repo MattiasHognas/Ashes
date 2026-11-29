@@ -14403,7 +14403,8 @@ public sealed partial class Lowering
 
     // A trait-constrained callee's entry takes its dictionary and returns the first real stage from
     // a match over the dictionary, so no returned closure is recorded for it: the entry's own body
-    // building a closure whose object holds reference-counted captures answers instead.
+    // building a closure whose object holds reference-counted captures, or copying the closure it
+    // returns onto the reference-counted heap, answers instead.
     private bool DictionaryEntryBuildsRuntimeManagedStage(string entryLabel)
     {
         foreach (IrFunction function in _funcs)
@@ -14411,13 +14412,21 @@ public sealed partial class Lowering
             if (string.Equals(function.Label, entryLabel, StringComparison.Ordinal))
             {
                 return function.Instructions.Exists(instruction =>
-                    instruction is IrInst.MakeClosure { RuntimeManaged: true } closure
-                    && _runtimeManagedCaptureLambdaLabels.Contains(closure.FuncLabel));
+                    (instruction is IrInst.MakeClosure { RuntimeManaged: true } closure
+                        && _runtimeManagedCaptureLambdaLabels.Contains(closure.FuncLabel))
+                    || (CopiedEntryStageReleaseEnabled
+                        && instruction is IrInst.CopyOutClosure { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization }));
             }
         }
 
         return false;
     }
+
+    // An entry that forwards its dictionary to another constrained function copies the closure that
+    // function returns out of its own window onto the reference-counted heap, so each call hands the
+    // caller a fresh stage no one else holds.
+    private static bool CopiedEntryStageReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COPIEDENTRYSTAGE") is null;
 
     // Whether a known callee returns, within the first stageCount stages, a closure whose object holds
     // reference-counted captures: the chain of returned closure labels is followed from its entry.
