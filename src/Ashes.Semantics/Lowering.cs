@@ -14405,7 +14405,7 @@ public sealed partial class Lowering
                 currentType,
                 consumedRuntimeArguments,
                 runtimeManagedResultFlagTemp,
-                _discardedResultCalls.Contains(call));
+                _discardedResultCalls.Contains(call), ArenaSuccessorParametersNamingCallResult(call));
             FinishCallStageClosures(rootExpr, stageClosures, collectedArgs.Count, result.Value);
             return result.Value;
         }
@@ -14603,7 +14603,8 @@ public sealed partial class Lowering
         TypeRef currentType,
         List<ConsumedRuntimeArgument> consumedRuntimeArguments,
         int runtimeManagedResultFlagTemp,
-        bool resultDiscarded = false)
+        bool resultDiscarded = false,
+        IReadOnlyList<int>? arenaSuccessorParameters = null)
     {
         UnifyExpectedType(currentType, request);
         RecordOrPinCallResultType(rootExpr, collectedArgs.Count, currentType);
@@ -14614,7 +14615,7 @@ public sealed partial class Lowering
         TrackStableReuseCallResult(currentTemp, stableReuseResult);
         CopyOutKind callResultCopyKind = GetCallCopyOutKind(callResultType, out _, out IrInst.ListHeadCopyKind callResultHeadCopy);
         runtimeManagedResult = ResolveUncopyableResultRuntimeManaged(rootExpr, collectedArgs.Count, callResultType, callResultCopyKind, runtimeManagedResult);
-        bool generalRcResult = Environment.GetEnvironmentVariable("GRC_NO_CALL") is null && !stableReuseResult && IsGeneralRcValueType(callResultType);
+        bool generalRcResult = Environment.GetEnvironmentVariable("GRC_NO_CALL") is null && !stableReuseResult && !ArenaSuccessorKeepsPartOfCallResult(arenaSuccessorParameters, callResultType) && IsGeneralRcValueType(callResultType);
         // Only a function known to normalize its result under the contract hands it over owned.
         bool calleeReturnsOwned = generalRcResult && CalleeReturnsGeneralRcOwned(rootExpr, collectedArgs.Count, Prune(currentType));
         runtimeManagedResult = runtimeManagedResult && !generalRcResult;
