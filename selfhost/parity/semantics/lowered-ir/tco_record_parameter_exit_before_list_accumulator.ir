@@ -816,7 +816,7 @@ function _start_main  [ProgramEntry]
     AllocAdt              Target=21 Tag=0 FieldCount=0   (tco_record_parameter_exit_before_list_accumulator.ash:24:1)
     StoreLocal            Slot=12 Source=21   (tco_record_parameter_exit_before_list_accumulator.ash:22:1)
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=13
-    CopyOutArena          DestTemp=23 SrcTemp=21 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=23 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_record_parameter_exit_before_list_accumulator.ash:22:1)
     ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=13
     LoadLocal             Target=24 Slot=7
     LoadConstInt          Target=25 Value=0

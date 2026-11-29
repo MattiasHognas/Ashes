@@ -216,7 +216,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=20 Slot=8   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
     CleanupResource       SourceTemp=20 TypeName=Function
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=14
-    CopyOutArena          DestTemp=21 SrcTemp=19 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=21 Tag=0 FieldCount=0 RuntimeManaged=true   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=14
     StoreLocal            Slot=15 Source=21   (back_edge_helper_calling_unreachable_helper_is_called.ash:6:1)
     LoadLocal             Target=22 Slot=5   (back_edge_helper_calling_unreachable_helper_is_called.ash:6:1)

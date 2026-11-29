@@ -1212,7 +1212,7 @@ function _start_main  [ProgramEntry]
     AllocAdt              Target=75 Tag=0 FieldCount=0   (record_update_successor_of_loop_parameter.ash:37:1)
     StoreLocal            Slot=16 Source=75   (record_update_successor_of_loop_parameter.ash:35:1)
     RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=17
-    CopyOutArena          DestTemp=77 SrcTemp=75 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=77 Tag=0 FieldCount=0 RuntimeManaged=true   (record_update_successor_of_loop_parameter.ash:35:1)
     ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=17
     StoreLocal            Slot=18 Source=77   (record_update_successor_of_loop_parameter.ash:6:1)
     LoadLocal             Target=78 Slot=2   (record_update_successor_of_loop_parameter.ash:6:1)

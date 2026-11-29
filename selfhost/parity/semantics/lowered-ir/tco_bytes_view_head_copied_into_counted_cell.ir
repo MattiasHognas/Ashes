@@ -305,7 +305,7 @@ function _start_main  [ProgramEntry]
     Jump                  Target=rcdrop_list_end_37   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
   rcdrop_list_end_37:
     RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=9
-    CopyOutArena          DestTemp=18 SrcTemp=10 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=18 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
     ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=9
     StoreLocal            Slot=4 Source=18   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
     Jump                  Target=match_end_31   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
@@ -349,7 +349,7 @@ function _start_main  [ProgramEntry]
     Jump                  Target=rcdrop_list_end_41   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
   rcdrop_list_end_41:
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=16
-    CopyOutArena          DestTemp=35 SrcTemp=26 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=35 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=16
     StoreLocal            Slot=4 Source=35   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
     Jump                  Target=match_end_31   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)

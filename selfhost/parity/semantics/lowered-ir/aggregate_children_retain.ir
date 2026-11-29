@@ -367,7 +367,7 @@ function _start_main  [ProgramEntry]
   rc_drop_tuple_shared_23:
     RcDrop                SourceTemp=48 TypeName=Tuple RuntimeManaged=true
     RestoreArenaState     CursorLocalSlot=26 EndLocalSlot=27 PreRestoreEndSlot=31
-    CopyOutArena          DestTemp=61 SrcTemp=46 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=61 Tag=0 FieldCount=0 RuntimeManaged=true   (aggregate_children_retain.ash:25:1)
     ReclaimArenaChunks    SavedEndSlot=27 PreRestoreEndSlot=31
     StoreLocal            Slot=25 Source=61   (aggregate_children_retain.ash:25:1)
     Jump                  Target=match_end_19   (aggregate_children_retain.ash:25:1)
@@ -416,7 +416,7 @@ function _start_main  [ProgramEntry]
   rc_drop_tuple_shared_29:
     RcDrop                SourceTemp=64 TypeName=Tuple RuntimeManaged=true
     RestoreArenaState     CursorLocalSlot=33 EndLocalSlot=34 PreRestoreEndSlot=37
-    CopyOutArena          DestTemp=77 SrcTemp=63 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=77 Tag=0 FieldCount=0 RuntimeManaged=true   (aggregate_children_retain.ash:25:1)
     ReclaimArenaChunks    SavedEndSlot=34 PreRestoreEndSlot=37
     StoreLocal            Slot=25 Source=77   (aggregate_children_retain.ash:25:1)
     Jump                  Target=match_end_19   (aggregate_children_retain.ash:25:1)

@@ -489,7 +489,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=15 Slot=3   (constructor_owning_fresh_list_child.ash:13:1)
     CleanupResource       SourceTemp=15 TypeName=Function
     RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=9
-    CopyOutArena          DestTemp=16 SrcTemp=14 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    AllocAdt              Target=16 Tag=0 FieldCount=0 RuntimeManaged=true   (constructor_owning_fresh_list_child.ash:13:1)
     ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=9
     Return                Source=16
 
