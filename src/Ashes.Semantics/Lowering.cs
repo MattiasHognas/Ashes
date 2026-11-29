@@ -9012,6 +9012,59 @@ public sealed partial class Lowering
             && _constructorSymbols.TryGetValue(constructorName, out ConstructorSymbol? constructor)
             && constructor.ParameterTypes.Any(field => Prune(field) is TypeRef.TFun);
 
+    // A closure-field value reaches nothing through the parameter only while the parameter sits in
+    // its plain data fields: a closure that captures the parameter is reference counted and keeps
+    // its capture past the caller's own reference, so a field that can hold a closure and mentions
+    // the parameter makes the value reach it.
+    private bool ClosureFieldValueReachesNothing(
+        string constructorName,
+        IReadOnlyList<(string? Name, Expr Value)> fields,
+        string variableName)
+    {
+        if (!IsClosureFieldConstructor(constructorName)
+            || !_constructorSymbols.TryGetValue(constructorName, out ConstructorSymbol? constructor))
+        {
+            return false;
+        }
+
+        IReadOnlyList<string> fieldNames = constructor.DeclaringSyntax.FieldNames;
+        for (int i = 0; i < fields.Count; i++)
+        {
+            int position = fields[i].Name is { } name ? IndexOfFieldName(fieldNames, name) : i;
+            bool mayHoldClosure = position < 0
+                || position >= constructor.ParameterTypes.Count
+                || TypeMayHoldClosure(constructor.ParameterTypes[position]);
+            if (mayHoldClosure && ExprReferencesName(fields[i].Value, variableName))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static int IndexOfFieldName(IReadOnlyList<string> fieldNames, string name)
+    {
+        for (int i = 0; i < fieldNames.Count; i++)
+        {
+            if (string.Equals(fieldNames[i], name, StringComparison.Ordinal))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private bool TypeMayHoldClosure(TypeRef type)
+        => Prune(type) switch
+        {
+            TypeRef.TStr or TypeRef.TBytes or TypeRef.TInt or TypeRef.TBigInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune => false,
+            TypeRef.TList list => TypeMayHoldClosure(list.Element),
+            TypeRef.TTuple tuple => tuple.Elements.Any(TypeMayHoldClosure),
+            _ => true,
+        };
+
     private bool ResultAlwaysReachesVariable(
         Expr expression,
         string variableName,
@@ -9041,7 +9094,10 @@ public sealed partial class Lowering
                     && match.Cases.All(matchCase =>
                         !PatternBinds(matchCase.Pattern, variableName)
                         && ResultAlwaysReachesVariable(matchCase.Body, variableName, callDepth, throughCells));
-            case Expr.RecordLit record when IsClosureFieldConstructor(record.TypeName):
+            case Expr.RecordLit record when ClosureFieldValueReachesNothing(
+                record.TypeName,
+                record.Fields.Select(field => ((string?)field.Name, field.Value)).ToList(),
+                variableName):
                 return false;
             case Expr.RecordLit record:
                 return record.Fields.Any(field =>
@@ -9082,7 +9138,10 @@ public sealed partial class Lowering
         if (root is Expr.Var constructor
             && _constructorSymbols.ContainsKey(constructor.Name))
         {
-            return !IsClosureFieldConstructor(constructor.Name)
+            return !ClosureFieldValueReachesNothing(
+                    constructor.Name,
+                    arguments.Select(argument => ((string?)null, argument)).ToList(),
+                    variableName)
                 && arguments.Any(argument =>
                     ResultAlwaysReachesVariable(argument, variableName, callDepth));
         }
