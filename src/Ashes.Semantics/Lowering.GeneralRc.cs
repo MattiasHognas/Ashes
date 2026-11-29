@@ -2501,6 +2501,14 @@ public sealed partial class Lowering
         TypeSymbol symbol = named.Symbol;
         if (symbol.Constructors.Count == 1)
         {
+            if (IsImmortalNullaryNormalizationType(named))
+            {
+                int nullaryTemp = NewTemp();
+                TryEmitImmortalNullaryNormalization(nullaryTemp, named);
+                MarkRuntimeManagedTemp(nullaryTemp);
+                return nullaryTemp;
+            }
+
             return EmitRuntimeManagedConstructorCopy(sourceTemp, named, symbol.Constructors[0]);
         }
 

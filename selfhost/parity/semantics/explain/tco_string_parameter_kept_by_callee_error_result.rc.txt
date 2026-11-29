@@ -126,10 +126,10 @@ Function: validateAll [lambda_7]
     dup:                  16
     drop:                 17
     uniqueness checks:    3
-    allocations:          4
+    allocations:          5
     reused allocations:   0
     reuse tokens:         0
-    copies:               14
+    copies:               13
 
 Function: validateAll [lambda_6]
   Operations

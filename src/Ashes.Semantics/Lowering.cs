@@ -2091,7 +2091,7 @@ public sealed partial class Lowering
         {
             return EmitRuntimeManagedTcoDeepCopy(sourceTemp, named, releaseAdtSourceChildren: SuccessorOwnsItsChildren(named, sourceExpression), sourceExpression);
         }
-        else
+        else if (!TryEmitImmortalNullaryNormalization(normalizedTemp, argType))
         {
             Emit(new IrInst.CopyOutArena(
                 normalizedTemp,
@@ -2382,12 +2382,7 @@ public sealed partial class Lowering
                 EmitRuntimeManagedTcoTupleDeepCopy(resultTemp, sourceTemp, tuple);
                 break;
             case TypeRef.TNamedType named when CanCopyOutAdt(named, out int sizeBytes):
-                Emit(new IrInst.CopyOutArena(
-                    resultTemp,
-                    sourceTemp,
-                    sizeBytes,
-                    RuntimeManaged: true,
-                    IrInst.CopyOutPurpose.RcNormalization));
+                EmitAdtRcNormalizationCopy(resultTemp, sourceTemp, sizeBytes, named);
                 break;
             case TypeRef.TNamedType named when CanRuntimeManageTcoAdt(named) && (releaseAdtSourceChildren || !IsInlineCopiedContractRecord(named)):
                 return EmitRuntimeManagedTcoAdtDeepCopy(sourceTemp, named, releaseAdtSourceChildren, sourceExpression);
@@ -17144,6 +17139,39 @@ public sealed partial class Lowering
             && Prune(type) is TypeRef.TNamedType { Symbol.Constructors: [{ Arity: 0 }] } named
             && !IsTaglessAdt(named)
             && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name);
+
+    private static bool NullaryNormalizationCellRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_NULLARYNORMALIZATIONCELL") is null;
+
+    // A normalization copy of a sole nullary constructor value (an arena Unit joined out of a match
+    // arm, a loop argument, an aggregate field) is the shared immortal cell for its tag, like the
+    // call and scope copy-outs: a fresh copy is a cell that no owner of the joined value releases.
+    private bool IsImmortalNullaryNormalizationType(TypeRef type)
+        => NullaryNormalizationCellRuleEnabled && IsSoleNullaryConstructorType(type);
+
+    private bool TryEmitImmortalNullaryNormalization(int destTemp, TypeRef type)
+    {
+        if (!IsImmortalNullaryNormalizationType(type))
+        {
+            return false;
+        }
+
+        Emit(new IrInst.AllocAdt(destTemp, Tag: 0, FieldCount: 0, RuntimeManaged: true));
+        return true;
+    }
+
+    private void EmitAdtRcNormalizationCopy(int destTemp, int sourceTemp, int sizeBytes, TypeRef.TNamedType named)
+    {
+        if (!TryEmitImmortalNullaryNormalization(destTemp, named))
+        {
+            Emit(new IrInst.CopyOutArena(
+                destTemp,
+                sourceTemp,
+                sizeBytes,
+                RuntimeManaged: true,
+                IrInst.CopyOutPurpose.RcNormalization));
+        }
+    }
 
     // `resultNormalized` reports whether the result was copied out of the call's window here (a
     // copy-out or deep copy, unconditionally or on the arena branch of a runtime-managed flag),
