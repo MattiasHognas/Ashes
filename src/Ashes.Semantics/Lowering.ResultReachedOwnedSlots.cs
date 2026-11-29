@@ -133,14 +133,34 @@ public sealed partial class Lowering
             }
 
             TypeRef elementType = Prune(tuple.Elements[offset / 8]);
-            if (CanArenaReset(elementType) || !IsNewlyProducedRcTemp(source))
+            if (CanArenaReset(elementType))
             {
+                continue;
+            }
+
+            if (!IsNewlyProducedRcTemp(source))
+            {
+                ReleaseOwnedFieldsOfCopiedArenaRecordElement(source, elementType);
                 continue;
             }
 
             int childTemp = NewTemp();
             Emit(new IrInst.LoadMemOffset(childTemp, bodyTemp, offset));
             EmitRuntimeManagedChildDrop(childTemp, elementType);
+        }
+    }
+
+    private static bool ArenaTupleRecordElementMoveEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLERECORDELEMENTMOVE") is null;
+
+    // An element of such a tuple built as an arena record of one constructor (`(Record(f = if c then
+    // None else owned), state)`): the copy of the tuple copies the record too, retaining its fields,
+    // so the record's own retained fields are released as for a record result.
+    private void ReleaseOwnedFieldsOfCopiedArenaRecordElement(int elementTemp, TypeRef elementType)
+    {
+        if (ArenaTupleRecordElementMoveEnabled && SoleArenaCellOf(elementTemp, allowRecord: true) >= 0)
+        {
+            ReleaseOwnedFieldsOfCopiedArenaRecord(elementTemp, elementType);
         }
     }
 
@@ -679,4 +699,31 @@ public sealed partial class Lowering
         or IrInst.TextFromFloat or IrInst.TextFormatFloat or IrInst.TextToHex
         or IrInst.IsReferenceCounted or IrInst.RcIsUnique or IrInst.GetAdtTag or IrInst.BytesLength
         or IrInst.LoadArgumentOwnership or IrInst.MonotonicMillis;
+}
+
+public sealed partial class Lowering
+{
+    /// <summary>
+    /// A reference-counted tuple literal copies an element built in place as an arena record of one
+    /// constructor (`(Record(f = if c then None else owned), state)`) onto the heap, retaining its
+    /// fields: the record is dead once copied, so the references it took are released as for a
+    /// record result.
+    /// </summary>
+    private void ReleaseFieldsOfCopiedConstructorElements(
+        Ashes.Frontend.Expr.TupleLit tuple,
+        int[] elementTemps,
+        List<LoweredValue> elements,
+        bool[] normalized)
+    {
+        for (int i = 0; i < elements.Count && i < tuple.Elements.Count; i++)
+        {
+            if (normalized[i]
+                && elements[i].Temp != elementTemps[i]
+                && StripOrSelf(tuple.Elements[i]) is var element
+                && (element is Ashes.Frontend.Expr.RecordLit || IsConstructorExpression(element)))
+            {
+                ReleaseOwnedFieldsOfCopiedArenaRecordElement(elementTemps[i], Prune(elements[i].Type));
+            }
+        }
+    }
 }
