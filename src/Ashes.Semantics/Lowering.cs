@@ -19744,6 +19744,15 @@ public sealed partial class Lowering
             && Environment.GetEnvironmentVariable("GRC_NO_PRODUCERCALLHEAD") is null
                 ? EmitClosureResultOrCopy(head.Temp, headType)
                 : EmitRuntimeManagedTcoDeepCopy(head.Temp, headType);
+        // The copy of an arena tuple literal takes its own references, so the duplicates its
+        // pattern owners took for its elements are released behind it (`GRC_NO_PRODUCERHEADTUPLEDUP`).
+        if (headType is TypeRef.TTuple
+            && ownedTemp != head.Temp
+            && Environment.GetEnvironmentVariable("GRC_NO_PRODUCERHEADTUPLEDUP") is null)
+        {
+            ReleaseNormalizedHeadTupleDuplicates(head.Temp);
+        }
+
         MarkRuntimeManagedTemp(ownedTemp);
         return CreateLoweredValue(ownedTemp, head.Type);
     }
