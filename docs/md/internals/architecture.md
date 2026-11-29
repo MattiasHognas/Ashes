@@ -2818,7 +2818,10 @@ word's three low bits are all taken, so no other bit is free either.
   reference-counted heap), so its own reference and its release after the call
   are unchanged, and takes the result over as owned. It picks the owned mode
   only when every closure the function hands the value to is an argument whose
-  stage carries bit 59.
+  stage carries bit 59: a known function, a closure a local `let` binds (its
+  local is stored once in the caller, by that closure's construction), or a
+  partial application of either. A closure picked by a condition or read from a
+  value is not one (`GRC_NO_LOCALCLOSUREROUTE` drops the local `let` case).
 - A take-over stage's final stage releases the adopted capture once when its
   record is 1, after its result has been normalized to hold references of its
   own.
