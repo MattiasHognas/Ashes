@@ -4209,6 +4209,7 @@ public sealed partial class Lowering
     private int StoreSequentialLetValue(Expr.Let let, int valueTemp, TypeRef valueType)
     {
         NoteGeneralRcOwnedSlotBinders(valueTemp, [let.Name]);
+        NoteHandedOverClosureBinding(valueTemp, let.Name);
         int slot = NewLocal();
         Emit(new IrInst.StoreLocal(slot, valueTemp));
         RecordLocalBytesProvenance(slot, valueTemp);
