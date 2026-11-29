@@ -205,3 +205,50 @@ public sealed partial class Lowering
         return null;
     }
 }
+
+public sealed partial class Lowering
+{
+    private static bool TmcCloseArmCellHeadSlotRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_TMCCLOSEARMCELLHEADSLOT") is null;
+
+    /// <summary>
+    /// A tail-modulo-cons loop's exit arm consing onto the function's own recursive call reaches no
+    /// join when the loop's other arms are back edges: the value goes straight to the closing of the
+    /// chain, which copies it onto the reference-counted heap with a reference of its own to each
+    /// head. That copy is the join's copy for the arm's cell, so the duplicate the cell took of its
+    /// head goes to the slot registered at the cons, written right behind the arm's store of its cell
+    /// (on that arm's path only). Done only when the closing copies the exit value on every path.
+    /// </summary>
+    private void WriteArmCellHeadSlotsCopiedByTmcClose(TcoContext tco, bool bodyRuntimeManaged)
+    {
+        if (!TmcCloseArmCellHeadSlotRuleEnabled
+            || bodyRuntimeManaged
+            || tco.ResultType is null
+            || !(IsGeneralRcValueType(Prune(tco.ResultType)) || OwnsBorrowedTmcListBase(tco, bodyRuntimeManaged)))
+        {
+            return;
+        }
+
+        foreach ((int cellTemp, ArmCellHeadSlot record) in _armCellHeadSlots.ToList())
+        {
+            if (!ReferenceEquals(record.Body, _inst))
+            {
+                continue;
+            }
+
+            int storeIndex = _inst.FindIndex(instruction => instruction is IrInst.StoreLocal store && store.Source == cellTemp);
+            if (storeIndex < 0)
+            {
+                continue;
+            }
+
+            _armCellHeadSlots.Remove(cellTemp);
+            // The closing runs once the loop's retains are final, so a duplicate that is still a
+            // real retain is written to its slot at once; any other retained nothing to release.
+            if (DefinitionOf(record.Duplicate) is IrInst.RcDup { RuntimeManaged: true })
+            {
+                _inst.Insert(storeIndex + 1, new IrInst.StoreLocal(record.Slot, record.Duplicate));
+            }
+        }
+    }
+}
