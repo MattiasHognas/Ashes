@@ -1077,11 +1077,12 @@ public sealed partial class Lowering
     {
         TypeRef pruned = Prune(resultType);
         bool requestsArenaResult = Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORARENARESULT") is null
-            && pruned is TypeRef.TNamedType
-            && !CanArenaReset(pruned)
-            && !ContainsUnresolvedLayoutType(pruned, [])
-            && !IsGeneralRcValueType(pruned)
-            && CanNormalizeRuntimeManagedResultIntoArena(pruned);
+            && ((pruned is TypeRef.TNamedType
+                    && !CanArenaReset(pruned)
+                    && !ContainsUnresolvedLayoutType(pruned, [])
+                    && !IsGeneralRcValueType(pruned)
+                    && CanNormalizeRuntimeManagedResultIntoArena(pruned))
+                || RequestsGenericTraitOperatorArenaResult(pruned));
         if (!requestsArenaResult)
         {
             Emit(new IrInst.CallClosure(target, closureTemp, argumentTemp));
@@ -1090,6 +1091,15 @@ public sealed partial class Lowering
 
         EmitClosureCall(target, closureTemp, argumentTemp, borrowsArgument: false, requestsArenaResult: true);
     }
+
+    // A result of the constrained type variable itself, in a body shared by every instance: the
+    // caller cannot take it over, so it is asked for as an arena copy, which an instance method of
+    // a heap type writes before releasing its own and a scalar one ignores.
+    private bool RequestsGenericTraitOperatorArenaResult(TypeRef pruned)
+        => pruned is TypeRef.TVar
+            && GeneralRcEnabled
+            && !_inCoroutineBody
+            && Environment.GetEnvironmentVariable("GRC_NO_GENERICTRAITOPERATORARENA") is null;
 
     private TypeRef PruneOperatorType(TypeRef type) => Prune(type);
 
