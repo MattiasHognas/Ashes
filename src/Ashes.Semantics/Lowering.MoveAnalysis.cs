@@ -5661,9 +5661,7 @@ public sealed partial class Lowering
             return RecordSelfCompose(selfPaths, info.Params, args, env, scope);
         }
 
-        var result = new ResultReachState(
-            new Dictionary<string, int>(StringComparer.Ordinal),
-            summary.Causes);
+        var result = new ResultReachState(new Dictionary<string, int>(StringComparer.Ordinal), summary.Causes);
         HashSet<int>? covered = _maExpressionFreshness is not null ? new HashSet<int>() : null;
         foreach (var (root, mult) in summary.Counts)
         {
@@ -5671,6 +5669,12 @@ public sealed partial class Lowering
             if (idx < 0 || idx >= args.Count)
             {
                 return ReachPoisoned(ResultReachCause.ConservativeUnknown);
+            }
+
+            // A let-scoped settlement's reach: an owned result holds its own reference or copy.
+            if (_maOwnedCompleteCalls && OwnedCallResultCopiesArgument(OwnedContractResultTypes(key), args[idx]))
+            {
+                continue;
             }
 
             ResultReachState argumentReach = ResultReach(args[idx], env, scope);

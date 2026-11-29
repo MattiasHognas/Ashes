@@ -1254,7 +1254,7 @@ public sealed partial class Lowering
 
         if (contractResult)
         {
-            NoteOwnedContractResult(label);
+            NoteOwnedContractResult(label, pruned);
         }
 
         bool resultIndependent = contractResult || normalizesOwnedResult || CanArenaReset(pruned) || IsRuntimeManagedResultTemp(resultTemp);
