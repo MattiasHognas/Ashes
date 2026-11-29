@@ -347,16 +347,11 @@ public sealed partial class Lowering
             operationTemps.Add(SynthesizeOpArg(info.Ops[i].Cap, info.Ops[i].Op, opTypes[i], span));
         }
         int applied = ApplyStaticEvidenceArguments(fnTemp, operationTemps);
-
-        foreach (var realTemp in realTemps)
-        {
-            int next = NewTemp();
-            Emit(new IrInst.CallClosure(next, applied, realTemp));
-            applied = next;
-        }
-
-        return (applied, currentType);
+        return (ApplyCapabilityCallArguments(applied, realTemps, Prune(currentType), DictionaryFunctionCallResultEnabled), currentType);
     }
+
+    private static bool DictionaryFunctionCallResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CAPABILITYDICTCALLRESULT") is null;
 
     /// <summary>
     /// Peels one arrow per op-parameter to expose the (body-shared) op-parameter types, returning

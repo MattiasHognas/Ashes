@@ -127,6 +127,7 @@ public sealed partial class Lowering
             rightTemp,
             "add",
             request.EmitsRuntime(LoweredValueRuntimeRepresentation.BigInt)));
+        ReleaseConsumedBigIntOperands(leftTemp, rightTemp);
         return (target, new TypeRef.TBigInt());
     }
 
@@ -446,6 +447,7 @@ public sealed partial class Lowering
         {
             int target = NewTemp();
             Emit(new IrInst.BigIntBinary(target, leftTemp, rightTemp, "mod"));
+            ReleaseConsumedBigIntOperands(leftTemp, rightTemp);
             return (target, new TypeRef.TBigInt());
         }
 
@@ -1013,6 +1015,7 @@ public sealed partial class Lowering
     {
         int cmpTemp = NewTemp();
         Emit(new IrInst.BigIntCompare(cmpTemp, leftTemp, rightTemp));
+        ReleaseConsumedBigIntOperands(leftTemp, rightTemp);
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         int target = NewTemp();
@@ -1071,6 +1074,7 @@ public sealed partial class Lowering
         {
             int target = NewTemp();
             Emit(new IrInst.BigIntBinary(target, leftTemp, rightTemp, bigIntOp));
+            ReleaseConsumedBigIntOperands(leftTemp, rightTemp);
             return (target, new TypeRef.TBigInt());
         }
 
@@ -1185,6 +1189,7 @@ public sealed partial class Lowering
         {
             int cmpTemp = NewTemp();
             Emit(new IrInst.BigIntCompare(cmpTemp, leftTemp, rightTemp));
+            ReleaseConsumedBigIntOperands(leftTemp, rightTemp);
             int zeroTemp = NewTemp();
             Emit(new IrInst.LoadConstInt(zeroTemp, 0));
             int target = NewTemp();
