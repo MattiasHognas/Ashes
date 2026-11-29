@@ -1418,12 +1418,38 @@ let recursive plannedMarkerRetains (markers: List((Int, Int))) (state: CoreLower
                     match freshLabel("pattern_owner_aggregate_retain_skip")(allocated) with
                         | FreshLabel { state = labelled, label = skipLabel } -> plannedMarkerRetains(rest)(labelled)((marker, source, countedTemp, countedTemp + 1, skipLabel) :: retains)
 
+// The values stored into `slot`.
+let recursive storedIntoSlot (slot: Int) (instructions: List(IrInstruction)) (sources: List(Int)) =
+    match instructions with
+        | [] -> sources
+        | IrInstruction { instruction = StoreLocal(stored, source) } :: rest ->
+            if stored == slot
+            then storedIntoSlot(slot)(rest)(source :: sources)
+            else storedIntoSlot(slot)(rest)(sources)
+        | _instruction :: rest -> storedIntoSlot(slot)(rest)(sources)
+
+// The temps whose value the body hands to its caller: the body result and, through every slot it
+// or such a value reloads (a join), each value stored into that slot.
+let recursive handedToCallerFrom (pending: List(Int)) (seenSlots: List(Int)) (instructions: List(IrInstruction)) (handed: List(Int)) =
+    match pending with
+        | [] -> handed
+        | temp :: rest ->
+            match loadedSlotOfTemp(temp)(instructions) with
+                | Some(slot) ->
+                    if containsInt(slot)(seenSlots)
+                    then handedToCallerFrom(rest)(seenSlots)(instructions)(temp :: handed)
+                    else
+                        handedToCallerFrom(append(storedIntoSlot(slot)(instructions)([]))(rest))(slot :: seenSlots)(instructions)(temp :: handed)
+                | None -> handedToCallerFrom(rest)(seenSlots)(instructions)(temp :: handed)
+
 // A pattern owner whose root parameter stays in the arena keeps its identity markers, but a
 // reference-counted aggregate that stores one of them releases it with itself, and a branch that
 // hands one on as its result (a join the result's owner releases) releases it with that owner: such a marker is
 // followed by a real retain of a reference-counted value, so the aggregate owns its child whatever
-// the root's placement.
-let retainUnplacedAggregateMarkers (site: PatternOwnerSite) (state: CoreLoweringState) =
+// the root's placement. A marker the body hands to its caller as an unowned result gets no such
+// retain: the caller copies an unowned result out of the arena and releases nothing of it, as it
+// does stage 0's, which keeps no reference for such a part either.
+let retainUnplacedAggregateMarkers (handedToCaller: List(Int)) (site: PatternOwnerSite) (state: CoreLoweringState) =
     (let instructions = reverse(state.reversedInstructions)
     in
         let aliases = patternOwnerAliases(instructions)(site.siteSlot)([])
@@ -1433,6 +1459,7 @@ let retainUnplacedAggregateMarkers (site: PatternOwnerSite) (state: CoreLowering
             in
                 match aggregateMarkersOf(instructions)(aliases)(state
                 |> statePatternOwnerResultTemps
+                |> Ashes.Collection.List.filter(given (temp: Int) -> containsInt(temp)(handedToCaller) == false)
                 |> append(stored))([]) with
                     | [] -> state
                     | markers ->
@@ -1445,27 +1472,30 @@ let recursive patternOwnerSiteIn (site: PatternOwnerSite) (sites: List(PatternOw
         | [] -> false
         | candidate :: rest -> candidate.siteSlot == site.siteSlot && candidate.siteInsertCount == site.siteInsertCount || patternOwnerSiteIn(site)(rest)
 
-let recursive retainUnplacedAggregateMarkersOf (sites: List(PatternOwnerSite)) (placed: List(PatternOwnerSite)) (state: CoreLoweringState) =
+let recursive retainUnplacedAggregateMarkersOf (handedToCaller: List(Int)) (sites: List(PatternOwnerSite)) (placed: List(PatternOwnerSite)) (state: CoreLoweringState) =
     match sites with
         | [] -> state
         | site :: rest ->
             if resultSurvivesReset(site.siteType)(state) || patternOwnerSiteIn(site)(placed)
-            then retainUnplacedAggregateMarkersOf(rest)(placed)(state)
+            then retainUnplacedAggregateMarkersOf(handedToCaller)(rest)(placed)(state)
             else
                 state
-                |> retainUnplacedAggregateMarkers(site)
-                |> retainUnplacedAggregateMarkersOf(rest)(placed)
+                |> retainUnplacedAggregateMarkers(handedToCaller)(site)
+                |> retainUnplacedAggregateMarkersOf(handedToCaller)(rest)(placed)
 
 // Stage 0's `FinalizePerceusPatternBindingOwners`, run once the loop's parameter placements are
 // known and before the entry normalization is spliced in below every site.
-let finalizePatternOwnerSites (managedLists: List((Int, Int, SemanticType))) (managedAdts: List((Int, Int, SemanticType, Str))) (candidates: List(TcoManagedCandidate)) (state: CoreLoweringState) =
+let finalizePatternOwnerSites (managedLists: List((Int, Int, SemanticType))) (managedAdts: List((Int, Int, SemanticType, Str))) (candidates: List(TcoManagedCandidate)) (bodyTemp: Int) (state: CoreLoweringState) =
     state
     |> placedPatternOwnerSites(statePatternOwnerSites(state))(managedLists)(managedAdts)(candidates)
     |> (given (placed: List(PatternOwnerSite)) ->
         state
         |> promotePatternOwnerSites(placed)
         |> splicePatternOwnerDups(placed)
-        |> retainUnplacedAggregateMarkersOf(statePatternOwnerSites(state))(placed)
+        |> retainUnplacedAggregateMarkersOf(if isRuntimeTemp(bodyTemp)(state)
+        then []
+        else
+            handedToCallerFrom([bodyTemp])([])(reverse(state.reversedInstructions))([]))(statePatternOwnerSites(state))(placed)
         |> (given (finalized: CoreLoweringState) -> withStatePatternOwnerSites([])(finalized)))
 
 // A loop parameter placed on the reference-counted heap: a runtime-managed list or ADT slot, or
@@ -2097,7 +2127,7 @@ let finalizeTcoManagedPlacementResolved (label: Str) (frame: CoreTcoLoopFrame) (
                 given (managedStrs: List((Int, Int))) ->
                     state
                     |> retireUnusedListActiveSlots(frame.listActiveSlots)(managedLists)(managedAdts)(managedStrs)
-                    |> finalizePatternOwnerSites(managedLists)(managedAdts)(candidates)
+                    |> finalizePatternOwnerSites(managedLists)(managedAdts)(candidates)(bodyTemp)
                     |> promoteTcoParameterRetains(managedLists)(managedAdts)(candidates)
                     |> finalizeAccessorResultRetains(managedLists)(managedAdts)(candidates)
                     |> markPromotedRetainJoin(bodyTemp)
