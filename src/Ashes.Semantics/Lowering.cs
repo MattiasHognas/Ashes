@@ -4326,7 +4326,7 @@ public sealed partial class Lowering
             && (AllowsOrdinaryRcPlacement || _loweringHandlerArmOwnResult);
         bool runtimeManagedString = placementAllowsRuntimeRc
             && (IsRuntimeRcStringProducer(body) || IsReconcilableFreshStringJoin(body));
-        bool runtimeManagedAdt = placementAllowsRuntimeRc && ProducesFreshRuntimeManageableAdt(body);
+        bool runtimeManagedAdt = DecideSelfProducerFreshness(body, () => placementAllowsRuntimeRc && ProducesFreshRuntimeManageableAdt(body));
         bool runtimeManagedList = placementAllowsRuntimeRc && ProducesFreshRuntimeManageableList(body);
         bool runtimeManagedBytes = placementAllowsRuntimeRc
             && IsRuntimeRcBytesProducer(body)
@@ -11202,10 +11202,12 @@ public sealed partial class Lowering
         LoweredValueRequest bodyRequest = traitDictionaryScope is not null && Prune(resultType) is not TypeRef.TVar
             ? default(LoweredValueRequest).WithExpectedType(resultType)
             : default;
+        SelfProducerFrame? savedSelfProducer = EnterSelfProducerFrame(lam, selfName);
         var (bodyTemp, bodyType) = AllowsAsyncIndependentRcPlacement
             && (AllowsOrdinaryRcPlacement || _loweringHandlerArmOwnResult)
             ? LowerEscapingResult(lam.Body, normalizeStaticString: true, request: bodyRequest)
             : LowerExpr(lam.Body, bodyRequest).AsPair();
+        _selfProducer = savedSelfProducer;
         _ambientRow = savedAmbientRow;
         PopDictFnShadow(lam.ParamName, pushedDictShadow);
         ExitTraitDictionaryParameterScope(traitDictionaryScope);

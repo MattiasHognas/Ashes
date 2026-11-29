@@ -3527,8 +3527,9 @@ public sealed partial class Lowering
     }
 
     // A child field of a fresh self-recursive cell: a fresh constructor tree, or a call to a known
-    // function whose compiled result is a reference-counted value of the same type, which the cell
-    // takes over as it is.
+    // function whose compiled result is a reference-counted value of the same type, or a self call
+    // of a function that builds its result on the reference-counted heap on every path, which the
+    // cell takes over as it is.
     private bool IsFreshRecursiveChild(Expr expression, TypeRef fieldType, TypeSymbol expectedType)
     {
         if (IsFreshConstructorTree(expression, expectedType))
@@ -3544,9 +3545,20 @@ public sealed partial class Lowering
             return false;
         }
 
+        if (IsFreshSelfProducerCall(call))
+        {
+            return true;
+        }
+
         List<Expr> callArguments = [];
         Expr root = CollectCallArgs(call, callArguments);
-        return IsDirectRuntimeManagedFunctionCall(root, callArguments.Count, named);
+        if (!IsDirectRuntimeManagedFunctionCall(root, callArguments.Count, named))
+        {
+            return false;
+        }
+
+        NoteCountedRecursiveChild();
+        return true;
     }
 
     private bool IsFreshConstructorTree(Expr expression, TypeSymbol expectedType)
