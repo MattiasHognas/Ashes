@@ -837,7 +837,57 @@ public sealed partial class Lowering
             Emit(new IrInst.CallClosure(next, applied, arguments[i], ownershipWordTemp));
             applied = next;
         }
+
+        ReleaseFreshStringArgumentsOfTraitMethod(arguments, applied, resultType);
         return applied;
+    }
+
+    private static bool TraitMethodStringArgumentReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODSTRINGARGUMENTRELEASE") is null;
+
+    // The method borrows its arguments (no ownership word gives them over), so a newly produced
+    // string argument nothing else owns is released once the call returns, unless the result is
+    // that very string. A scalar result holds nothing; a string result is either a string of its
+    // own or the argument, and a string holds no references.
+    private void ReleaseFreshStringArgumentsOfTraitMethod(List<int> arguments, int resultTemp, TypeRef resultType)
+    {
+        TypeRef result = Prune(resultType);
+        if (!TraitMethodStringArgumentReleaseEnabled
+            || !GeneralRcEnabled
+            || result is not (TypeRef.TStr or TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune))
+        {
+            return;
+        }
+
+        foreach (int argumentTemp in arguments)
+        {
+            if (_tempOwnershipFacts.GetValueOrDefault(argumentTemp) is not
+                {
+                    Representation: LoweredTempRepresentation.RuntimeRc,
+                    Ownership: LoweredTempOwnershipKind.NewlyProduced,
+                    Type: { } argumentType,
+                } || Prune(argumentType) is not TypeRef.TStr)
+            {
+                continue;
+            }
+
+            if (result is not TypeRef.TStr)
+            {
+                ReleaseConsumedOwnedOperand(argumentTemp);
+                continue;
+            }
+
+            string keptLabel = NewLabel("trait_method_result_is_argument");
+            int sameTemp = NewTemp();
+            Emit(new IrInst.CmpIntEq(sameTemp, resultTemp, argumentTemp));
+            int notSameTemp = NewTemp();
+            int oneTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(oneTemp, 1));
+            Emit(new IrInst.XorInt(notSameTemp, sameTemp, oneTemp));
+            Emit(new IrInst.JumpIfFalse(notSameTemp, keptLabel));
+            ReleaseConsumedOwnedOperand(argumentTemp);
+            Emit(new IrInst.Label(keptLabel));
+        }
     }
 
     private bool RequestsArenaTraitMethodResult(TypeRef resultType)
