@@ -19699,7 +19699,7 @@ public sealed partial class Lowering
         }
         else
         {
-            tailTemp = KeepArenaCellPartsOwned(cons, head, tailTemp, tailType, transfersChildren);
+            tailTemp = KeepArenaCellPartsOwned(cons, head, tailTemp, tailType, transfersChildren, CopiesFreshConstructorHeadIntoLoopCell(cons, head, request, lateHeadDuplicate >= 0));
         }
         MarkResourceArgMoved(cons.Head);
         MarkResourceArgMoved(cons.Tail);
@@ -19844,14 +19844,17 @@ public sealed partial class Lowering
                 || (type is TypeRef.TNamedType named && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name))
                 || (type is TypeRef.TBytes && Environment.GetEnvironmentVariable("GRC_NO_FRESHBYTESHEAD") is null));
 
-    private int KeepArenaCellPartsOwned(Expr.Cons cons, LoweredValue head, int tailTemp, TypeRef tailType, bool transfersChildren)
+    private int KeepArenaCellPartsOwned(Expr.Cons cons, LoweredValue head, int tailTemp, TypeRef tailType, bool transfersChildren, bool headCopiedIntoArena)
     {
         if (transfersChildren)
         {
             // An arena cell that escapes carries a runtime-managed tail (an owned binding or a loop
             // parameter) out of the scope that owns it, exactly like an escaping arena tuple element.
             tailTemp = RetainEscapingArenaCellTail(cons.Tail, tailTemp, tailType);
-            KeepEscapingArenaCellFreshHeadOwned(head);
+            if (!headCopiedIntoArena)
+            {
+                KeepEscapingArenaCellFreshHeadOwned(head);
+            }
         }
         else if (ArenaCellKeepsFreshBytesHeadOwned(head))
         {
@@ -19901,6 +19904,11 @@ public sealed partial class Lowering
         if (TryCopyFreshScalarListHeadIntoArenaCell(cons, head, request, lateDuplicate) is { } copiedList)
         {
             return copiedList;
+        }
+
+        if (TryCopyFreshConstructorHeadIntoArenaCell(cons, head, request, lateDuplicate) is { } copiedConstructor)
+        {
+            return copiedConstructor;
         }
 
         bool retained = DefinitionOf(head.Temp) is IrInst.RcDup { RuntimeManaged: true };
@@ -19963,6 +19971,60 @@ public sealed partial class Lowering
         _tempOwnershipFacts[head.Temp] = _tempOwnershipFacts[head.Temp] with { Ownership = LoweredTempOwnershipKind.Transferred };
         return CreateLoweredValue(copiedTemp, head.Type);
     }
+
+    // A constructor cell built on the reference-counted heap to own a call's result
+    // (`Visit(targetsOf(adj)(name)) :: rest` pushed onto an arena worklist) is likewise held only by
+    // the arena cell inside a loop, where an owned slot would keep one iteration's cell and lose the
+    // others: the cell stores an arena deep copy and the original, with the value it owns, is
+    // released right away (GRC_NO_ARENACELLFRESHCTORHEAD).
+    private LoweredValue? TryCopyFreshConstructorHeadIntoArenaCell(Expr cell, LoweredValue head, LoweredValueRequest request, bool lateDuplicate)
+    {
+        if (!CopiesFreshConstructorHeadIntoLoopCell(cell, head, request, lateDuplicate)
+            || _freshHeadsOwnedBySlot.Contains(head.Temp)
+            || Prune(head.Type) is not TypeRef.TNamedType named)
+        {
+            return null;
+        }
+
+        if (DefinitionOf(head.Temp) is not IrInst.AllocAdt allocation
+            || named.Symbol.Constructors.FirstOrDefault(constructor => GetConstructorTag(constructor) == allocation.Tag) is not { } built
+            || built.Arity != allocation.FieldCount)
+        {
+            return null;
+        }
+
+        // The cell is rebuilt field by field, each heap field deep-copied into the arena, so a field
+        // of strings or of a list of them is copied without a synthesized copier closure.
+        int copiedTemp = NewTemp();
+        Emit(new IrInst.AllocAdt(copiedTemp, allocation.Tag, allocation.FieldCount, RuntimeManaged: false, allocation.Tagless));
+        for (int index = 0; index < allocation.FieldCount; index++)
+        {
+            int fieldTemp = NewTemp();
+            Emit(new IrInst.GetAdtField(fieldTemp, head.Temp, index, allocation.Tagless));
+            int copiedField = EmitDeepCopy(fieldTemp, Prune(InstantiateConstructorParameterType(built, index, named)));
+            Emit(new IrInst.SetAdtField(copiedTemp, index, copiedField, allocation.Tagless));
+        }
+
+        EmitRuntimeManagedChildDrop(head.Temp, named);
+        _tempOwnershipFacts[head.Temp] = _tempOwnershipFacts[head.Temp] with { Ownership = LoweredTempOwnershipKind.Transferred };
+        return CreateLoweredValue(copiedTemp, head.Type);
+    }
+
+    private bool CopiesFreshConstructorHeadIntoLoopCell(Expr cell, LoweredValue head, LoweredValueRequest request, bool lateDuplicate)
+        => GeneralRcEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_ARENACELLFRESHCTORHEAD") is null
+            && _tcoCtx is not null
+            && !lateDuplicate
+            && Prune(head.Type) is TypeRef.TNamedType named
+            && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+            && !IsGeneralRcValueType(named)
+            && !ContainsUnresolvedLayoutType(named, [])
+            && IsDeepCopyOutSafeType(named)
+            && DefinitionOf(head.Temp) is IrInst.AllocAdt { RuntimeManaged: true, FieldCount: > 0 }
+            && IsNewlyProducedRcTemp(head.Temp)
+            && !IsBackEdgeCopiedCell(cell)
+            && !(request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
+                && IsRuntimeManageableListElement(head.Type, head.Temp));
 
     private bool CopiesFreshScalarListHeadIntoLoopCell(LoweredValue head)
         => Environment.GetEnvironmentVariable("GRC_NO_ARENACELLFRESHLISTHEAD") is null
