@@ -4,6 +4,29 @@ namespace Ashes.Semantics;
 
 public sealed partial class Lowering
 {
+    private static bool HandedOverFreshSourceReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDOVERFRESHSOURCE") is null;
+
+    // The handed-over reference is a retain or a copy of its own, so a fresh source's reference
+    // (a call result passed straight on, `makeNode(left)(key)(onHit(value))`) is still the caller's
+    // to release once the result was copied out (GRC_NO_HANDEDOVERFRESHSOURCE).
+    private int EmitHandedOverFreshOrBorrowedArgument(
+        Expr argument,
+        int argumentTemp,
+        TypeRef argumentType,
+        List<ConsumedRuntimeArgument> consumedRuntimeArguments)
+    {
+        bool freshSource = HandedOverFreshSourceReleaseEnabled && IsFreshRuntimeArgument(argument, argumentTemp);
+        int handedOver = EmitHandedOverGenericStringArgument(argumentTemp, argumentType, consumedRuntimeArguments);
+        if (freshSource)
+        {
+            consumedRuntimeArguments.Add(new ConsumedRuntimeArgument(
+                argumentTemp, argumentType, PreserveEscapedChildren: false));
+        }
+
+        return handedOver;
+    }
+
     private (int Temp, bool CopiedToSpace) PrepareGenericCallArgument(
         Expr rootExpr,
         Expr argument,
@@ -29,7 +52,7 @@ public sealed partial class Lowering
             || OwnsGenericAdtArgument(resolved, functionType, remainingArguments)
             || OwnsGenericListArgument(resolved, functionType, remainingArguments))
         {
-            return (EmitHandedOverGenericStringArgument(argumentTemp, resolved, consumedRuntimeArguments), false);
+            return (EmitHandedOverFreshOrBorrowedArgument(argument, argumentTemp, resolved, consumedRuntimeArguments), false);
         }
 
         // Lent to the callee as the persistent copy was: the call borrows it, and the caller's
