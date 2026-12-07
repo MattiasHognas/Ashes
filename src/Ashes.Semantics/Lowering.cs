@@ -16009,7 +16009,7 @@ public sealed partial class Lowering
                 || LoopSelfCallAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
                 || UnknownCalleeDeepCopiedAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType),
             _ => false,
-        };
+        } || CapturedSelfTupleResultOwnedAtRunTime(rootExpr, argumentCount, resultType);
 
     // A list result of an element specialization with no fixed copy-out whose elements the generic
     // list deep copy can rebuild (a list of an enum's nullary constructors): the specialization may
@@ -17530,8 +17530,9 @@ public sealed partial class Lowering
         resultNormalized = false;
         resultDeepCopied = false;
         if (runtimeManagedResultFlagTemp >= 0
-            && Prune(callResultType) is TypeRef.TNamedType
-            && (CanNormalizeIntoOwnedRuntimeValue(callResultType) || IsDeepCopiedOnlyCallResultAdt(callResultType)))
+            && (Prune(callResultType) is TypeRef.TNamedType
+                && (CanNormalizeIntoOwnedRuntimeValue(callResultType) || IsDeepCopiedOnlyCallResultAdt(callResultType))
+                || IsRunTimeOwnedTupleResult(callResultType)))
         {
             resultNormalized = true;
             return LowerCallConditionalNormalizeResult(
