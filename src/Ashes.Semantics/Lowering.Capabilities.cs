@@ -1940,9 +1940,10 @@ public sealed partial class Lowering
     {
         rewritten = expr;
         error = "";
-        switch (expr)
+        switch (ClassifyResumeArmShape(expr))
         {
-            case Expr.Call { Func: Expr.Var { Name: "resume" } } call:
+            case ResumeArmShape.TailResume:
+                Expr.Call call = (Expr.Call)expr;
                 if (ExprReferencesName(call.Arg, "resume", shadowed: false))
                 {
                     error = UnsupportedResumePosition;
@@ -1952,23 +1953,25 @@ public sealed partial class Lowering
                 rewritten = call.Arg;
                 return true;
 
-            case Expr.Let { Value: Expr.Call { Func: Expr.Var { Name: "resume" } } resumeCall } oneShotLet:
-                return TryRewriteResumeOneShotLet(oneShotLet, resumeCall, handleResultType, out rewritten, out error);
+            case ResumeArmShape.OneShotLet:
+                Expr.Let oneShotLet = (Expr.Let)expr;
+                return TryRewriteResumeOneShotLet(oneShotLet, (Expr.Call)oneShotLet.Value, handleResultType, out rewritten, out error);
 
-            case Expr.Let let:
-                return TryRewriteResumeLet(let, handleResultType, out rewritten, out error);
+            case ResumeArmShape.Let:
+                return TryRewriteResumeLet((Expr.Let)expr, handleResultType, out rewritten, out error);
 
-            case Expr.LetRecursive letRecursive:
-                return TryRewriteResumeLetRecursive(letRecursive, handleResultType, out rewritten, out error);
+            case ResumeArmShape.LetRecursive:
+                return TryRewriteResumeLetRecursive((Expr.LetRecursive)expr, handleResultType, out rewritten, out error);
 
-            case Expr.If iff:
-                return TryRewriteResumeIf(iff, handleResultType, out rewritten, out error);
+            case ResumeArmShape.If:
+                return TryRewriteResumeIf((Expr.If)expr, handleResultType, out rewritten, out error);
 
-            case Expr.Match { Value: Expr.Call { Func: Expr.Var { Name: "resume" } } scrutineeResume } oneShotMatch:
-                return TryRewriteResumeOneShotMatch(oneShotMatch, scrutineeResume, handleResultType, out rewritten, out error);
+            case ResumeArmShape.OneShotMatch:
+                Expr.Match oneShotMatch = (Expr.Match)expr;
+                return TryRewriteResumeOneShotMatch(oneShotMatch, (Expr.Call)oneShotMatch.Value, handleResultType, out rewritten, out error);
 
-            case Expr.Match match:
-                return TryRewriteResumeMatchCases(match, handleResultType, out rewritten, out error);
+            case ResumeArmShape.MatchCases:
+                return TryRewriteResumeMatchCases((Expr.Match)expr, handleResultType, out rewritten, out error);
 
             default:
                 error = ExprReferencesName(expr, "resume", shadowed: false)
@@ -1977,6 +1980,52 @@ public sealed partial class Lowering
                 return false;
         }
     }
+
+    /// <summary>The arm-body node kinds <see cref="TryRewriteResume"/> distinguishes.</summary>
+    private enum ResumeArmShape
+    {
+        TailResume,
+        OneShotLet,
+        Let,
+        LetRecursive,
+        If,
+        OneShotMatch,
+        MatchCases,
+        Other,
+    }
+
+    private static ResumeArmShape ClassifyResumeArmShape(Expr expr) => expr switch
+    {
+        Expr.Call { Func: Expr.Var { Name: "resume" } } => ResumeArmShape.TailResume,
+        Expr.Let { Value: Expr.Call { Func: Expr.Var { Name: "resume" } } } => ResumeArmShape.OneShotLet,
+        Expr.Let => ResumeArmShape.Let,
+        Expr.LetRecursive => ResumeArmShape.LetRecursive,
+        Expr.If => ResumeArmShape.If,
+        Expr.Match { Value: Expr.Call { Func: Expr.Var { Name: "resume" } } } => ResumeArmShape.OneShotMatch,
+        Expr.Match => ResumeArmShape.MatchCases,
+        _ => ResumeArmShape.Other,
+    };
+
+    /// <summary>
+    /// True when <see cref="TryRewriteResume"/> splits a post-resume continuation off some path of
+    /// this operation-arm body: it follows the same tail positions and stops at the same one-shot
+    /// let and one-shot match nodes that become <see cref="BuildCapabilityPost"/> calls. An arm
+    /// whose every path resumes in tail position runs as a plain call and never leaves a post.
+    /// </summary>
+    private static bool ResumeArmBodyCanLeavePost(Expr expr) => ClassifyResumeArmShape(expr) switch
+    {
+        ResumeArmShape.OneShotLet or ResumeArmShape.OneShotMatch => true,
+        ResumeArmShape.Let => ResumeArmBodyCanLeavePost(((Expr.Let)expr).Body),
+        ResumeArmShape.LetRecursive => ResumeArmBodyCanLeavePost(((Expr.LetRecursive)expr).Body),
+        ResumeArmShape.If => ResumeArmBodyCanLeavePost(((Expr.If)expr).Then)
+            || ResumeArmBodyCanLeavePost(((Expr.If)expr).Else),
+        ResumeArmShape.MatchCases => ((Expr.Match)expr).Cases.Any(matchCase => ResumeArmBodyCanLeavePost(matchCase.Body)),
+        _ => false,
+    };
+
+    /// <summary>True when some operation arm of <paramref name="handle"/> can leave a post pending.</summary>
+    private static bool HandleCanLeavePost(Expr.Handle handle) =>
+        handle.Arms.Any(arm => arm.CapabilityName is not null && ResumeArmBodyCanLeavePost(arm.Body));
 
     // One-shot let: `let x = resume(v) in B` splits into `v` plus post `given x -> B`.
     private bool TryRewriteResumeOneShotLet(Expr.Let oneShotLet, Expr.Call resumeCall, TypeRef handleResultType, out Expr rewritten, out string error)
