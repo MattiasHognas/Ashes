@@ -280,8 +280,315 @@ function lambda_7  [SourceFunction from firstName]
     LoadLocal             Target=26 Slot=13   (generic_list_result_deep_copy.ash:14:1)
     Return                Source=26   (generic_list_result_deep_copy.ash:14:1)
 
+function __deepcopy_list_9  [ListDeepCopier]
+  locals=2 temps=12
+    LoadLocal             Target=0 Slot=1   (generic_list_result_deep_copy.ash:5:1)
+    LoadEnv               Target=1 Index=0   (generic_list_result_deep_copy.ash:5:1)
+    LoadConstInt          Target=2 Value=0   (generic_list_result_deep_copy.ash:5:1)
+    CmpIntEq              Target=3 Left=0 Right=2   (generic_list_result_deep_copy.ash:5:1)
+    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_9_copy   (generic_list_result_deep_copy.ash:5:1)
+    LoadConstInt          Target=4 Value=0   (generic_list_result_deep_copy.ash:5:1)
+    Return                Source=4   (generic_list_result_deep_copy.ash:5:1)
+  __deepcopy_list_9_copy:
+    LoadMemOffset         Target=5 BasePtr=0 OffsetBytes=0   (generic_list_result_deep_copy.ash:5:1)
+    LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=8   (generic_list_result_deep_copy.ash:5:1)
+    Alloc                 Target=7 SizeBytes=8   (generic_list_result_deep_copy.ash:5:1)
+    MakeClosure           Target=8 FuncLabel=__deepcopy_5 EnvPtrTemp=7 EnvSizeBytes=8   (generic_list_result_deep_copy.ash:5:1)
+    StoreMemOffset        BasePtr=7 OffsetBytes=0 Source=8   (generic_list_result_deep_copy.ash:5:1)
+    CallClosure           Target=9 ClosureTemp=8 ArgTemp=5   (generic_list_result_deep_copy.ash:5:1)
+    CallClosure           Target=10 ClosureTemp=1 ArgTemp=6   (generic_list_result_deep_copy.ash:5:1)
+    Alloc                 Target=11 SizeBytes=16   (generic_list_result_deep_copy.ash:5:1)
+    StoreMemOffset        BasePtr=11 OffsetBytes=0 Source=9   (generic_list_result_deep_copy.ash:5:1)
+    StoreMemOffset        BasePtr=11 OffsetBytes=8 Source=10   (generic_list_result_deep_copy.ash:5:1)
+    Return                Source=11   (generic_list_result_deep_copy.ash:5:1)
+
+function lambda_8  [ClosureHelper from mapAll]
+  locals=36 temps=113
+    LoadLocal             Target=0 Slot=1   (generic_list_result_deep_copy.ash:6:11)
+    SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
+    LoadConstInt          Target=1 Value=0   (generic_list_result_deep_copy.ash:6:5)
+    CmpIntEq              Target=2 Left=0 Right=1   (generic_list_result_deep_copy.ash:6:5)
+    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_31   (generic_list_result_deep_copy.ash:6:5)
+    LoadConstInt          Target=3 Value=0   (generic_list_result_deep_copy.ash:7:17)
+    StoreLocal            Slot=2 Source=3   (generic_list_result_deep_copy.ash:6:5)
+    Jump                  Target=match_end_28   (generic_list_result_deep_copy.ash:6:5)
+  match_arm_cleanup_31:
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=6
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=6
+    Jump                  Target=match_next_30   (generic_list_result_deep_copy.ash:6:5)
+  match_next_30:
+    SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
+    LoadConstInt          Target=4 Value=0   (generic_list_result_deep_copy.ash:6:5)
+    CmpIntNe              Target=5 Left=0 Right=4   (generic_list_result_deep_copy.ash:6:5)
+    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_32   (generic_list_result_deep_copy.ash:6:5)
+    LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=0   (generic_list_result_deep_copy.ash:6:5)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (generic_list_result_deep_copy.ash:6:5)
+    StoreLocal            Slot=9 Source=6   (generic_list_result_deep_copy.ash:6:5)
+    StoreLocal            Slot=10 Source=7   (generic_list_result_deep_copy.ash:6:5)
+    SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
+    SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
+    LoadEnv               Target=8 Index=0   (generic_list_result_deep_copy.ash:9:26)
+    LoadEnv               Target=9 Index=1   (generic_list_result_deep_copy.ash:9:33)
+    CallClosure           Target=10 ClosureTemp=8 ArgTemp=9   (generic_list_result_deep_copy.ash:9:26)
+    LoadLocal             Target=11 Slot=10   (generic_list_result_deep_copy.ash:9:36)
+    Borrow                Target=12 SourceTemp=11
+    LoadMemOffset         Target=13 BasePtr=10 OffsetBytes=16   (generic_list_result_deep_copy.ash:9:26)
+    LoadConstInt          Target=14 Value=63   (generic_list_result_deep_copy.ash:9:26)
+    ShrInt                Target=15 Left=13 Right=14   (generic_list_result_deep_copy.ash:9:26)
+    RcDup                 Target=112 SourceTemp=12   (generic_list_result_deep_copy.ash:9:26)
+    CallClosure           Target=16 ClosureTemp=10 ArgTemp=12   (generic_list_result_deep_copy.ash:9:26)
+    StoreLocal            Slot=16 Source=16   (generic_list_result_deep_copy.ash:9:26)
+    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
+    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
+    LoadLocal             Target=17 Slot=16   (generic_list_result_deep_copy.ash:9:26)
+    StoreLocal            Slot=17 Source=17   (generic_list_result_deep_copy.ash:9:13)
+    SaveArenaState        CursorLocalSlot=18 EndLocalSlot=19
+    LoadEnv               Target=18 Index=1   (generic_list_result_deep_copy.ash:10:16)
+    LoadLocal             Target=19 Slot=9   (generic_list_result_deep_copy.ash:10:18)
+    CallClosure           Target=20 ClosureTemp=18 ArgTemp=19   (generic_list_result_deep_copy.ash:10:16)
+    LoadMemOffset         Target=21 BasePtr=18 OffsetBytes=16   (generic_list_result_deep_copy.ash:10:16)
+    LoadConstInt          Target=22 Value=60   (generic_list_result_deep_copy.ash:10:16)
+    ShrInt                Target=23 Left=21 Right=22   (generic_list_result_deep_copy.ash:10:16)
+    LoadConstInt          Target=24 Value=1   (generic_list_result_deep_copy.ash:10:16)
+    AndInt                Target=25 Left=23 Right=24   (generic_list_result_deep_copy.ash:10:16)
+    StoreLocal            Slot=21 Source=20   (generic_list_result_deep_copy.ash:10:16)
+    RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=20
+    JumpIfFalse           CondTemp=25 Target=general_rc_result_normalize_34   (generic_list_result_deep_copy.ash:10:16)
+    Jump                  Target=general_rc_result_owned_33   (generic_list_result_deep_copy.ash:10:16)
+  general_rc_result_normalize_34:
+    IsReferenceCounted    Target=26 SourceTemp=20
+    JumpIfFalse           CondTemp=26 Target=rc_representation_copy_35   (generic_list_result_deep_copy.ash:10:16)
+    RcDup                 Target=27 SourceTemp=20 RuntimeManaged=true
+    StoreLocal            Slot=22 Source=27   (generic_list_result_deep_copy.ash:10:16)
+    Jump                  Target=rc_representation_done_36   (generic_list_result_deep_copy.ash:10:16)
+  rc_representation_copy_35:
+    LoadConstInt          Target=29 Value=0   (generic_list_result_deep_copy.ash:10:16)
+    CallKnown             Target=30 FuncLabel=__rcnorm_4 EnvTemp=29 ArgTemp=20   (generic_list_result_deep_copy.ash:10:16)
+    StoreLocal            Slot=22 Source=30   (generic_list_result_deep_copy.ash:10:16)
+  rc_representation_done_36:
+    LoadLocal             Target=31 Slot=22   (generic_list_result_deep_copy.ash:10:16)
+    StoreLocal            Slot=21 Source=31   (generic_list_result_deep_copy.ash:10:16)
+  general_rc_result_owned_33:
+    ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=20
+    LoadLocal             Target=32 Slot=21   (generic_list_result_deep_copy.ash:10:16)
+    LoadLocal             Target=33 Slot=17   (generic_list_result_deep_copy.ash:10:24)
+    Borrow                Target=34 SourceTemp=33
+    Alloc                 Target=35 SizeBytes=16   (generic_list_result_deep_copy.ash:10:16)
+    StoreMemOffset        BasePtr=35 OffsetBytes=0 Source=32   (generic_list_result_deep_copy.ash:10:16)
+    StoreMemOffset        BasePtr=35 OffsetBytes=8 Source=34   (generic_list_result_deep_copy.ash:10:16)
+    StoreLocal            Slot=23 Source=35   (generic_list_result_deep_copy.ash:9:13)
+    LoadLocal             Target=37 Slot=23   (generic_list_result_deep_copy.ash:9:13)
+    StoreLocal            Slot=2 Source=37   (generic_list_result_deep_copy.ash:6:5)
+    RcDrop                SourceTemp=17 TypeName=List OwnerSlot=17
+    RcDrop                SourceTemp=7 TypeName=List OwnerSlot=10
+    Jump                  Target=match_end_28   (generic_list_result_deep_copy.ash:6:5)
+  match_arm_cleanup_32:
+    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=26
+    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=26
+    Jump                  Target=match_none_29   (generic_list_result_deep_copy.ash:6:5)
+  match_none_29:
+    LoadConstInt          Target=39 Value=0   (generic_list_result_deep_copy.ash:6:5)
+    StoreLocal            Slot=2 Source=39   (generic_list_result_deep_copy.ash:6:5)
+  match_end_28:
+    LoadLocal             Target=40 Slot=2   (generic_list_result_deep_copy.ash:6:5)
+    IsReferenceCounted    Target=41 SourceTemp=40
+    JumpIfFalse           CondTemp=41 Target=rc_representation_copy_37   (generic_list_result_deep_copy.ash:5:1)
+    RcDup                 Target=42 SourceTemp=40 RuntimeManaged=true
+    StoreLocal            Slot=27 Source=42   (generic_list_result_deep_copy.ash:5:1)
+    Jump                  Target=rc_representation_done_38   (generic_list_result_deep_copy.ash:5:1)
+  rc_representation_copy_37:
+    IsReferenceCounted    Target=44 SourceTemp=40
+    JumpIfFalse           CondTemp=44 Target=rc_representation_copy_39   (generic_list_result_deep_copy.ash:5:1)
+    RcDup                 Target=45 SourceTemp=40 RuntimeManaged=true
+    StoreLocal            Slot=28 Source=45   (generic_list_result_deep_copy.ash:5:1)
+    Jump                  Target=rc_representation_done_40   (generic_list_result_deep_copy.ash:5:1)
+  rc_representation_copy_39:
+    LoadConstInt          Target=46 Value=0   (generic_list_result_deep_copy.ash:5:1)
+    StoreLocal            Slot=29 Source=40   (generic_list_result_deep_copy.ash:5:1)
+    StoreLocal            Slot=30 Source=46   (generic_list_result_deep_copy.ash:5:1)
+    StoreLocal            Slot=31 Source=46   (generic_list_result_deep_copy.ash:5:1)
+  rc_normalize_list_41:
+    LoadLocal             Target=47 Slot=29   (generic_list_result_deep_copy.ash:5:1)
+    CmpIntNe              Target=48 Left=47 Right=46   (generic_list_result_deep_copy.ash:5:1)
+    JumpIfFalse           CondTemp=48 Target=rc_normalize_list_end_42   (generic_list_result_deep_copy.ash:5:1)
+    IsReferenceCounted    Target=49 SourceTemp=47
+    JumpIfFalse           CondTemp=49 Target=rc_normalize_list_cell_43   (generic_list_result_deep_copy.ash:5:1)
+    RcDup                 Target=50 SourceTemp=47 RuntimeManaged=true
+    LoadLocal             Target=51 Slot=30   (generic_list_result_deep_copy.ash:5:1)
+    CmpIntNe              Target=52 Left=51 Right=46   (generic_list_result_deep_copy.ash:5:1)
+    JumpIfFalse           CondTemp=52 Target=rc_normalize_list_first_44   (generic_list_result_deep_copy.ash:5:1)
+    LoadLocal             Target=53 Slot=31   (generic_list_result_deep_copy.ash:5:1)
+    StoreMemOffset        BasePtr=53 OffsetBytes=8 Source=50   (generic_list_result_deep_copy.ash:5:1)
+    Jump                  Target=rc_normalize_list_linked_45   (generic_list_result_deep_copy.ash:5:1)
+  rc_normalize_list_first_44:
+    StoreLocal            Slot=30 Source=50   (generic_list_result_deep_copy.ash:5:1)
+  rc_normalize_list_linked_45:
+    StoreLocal            Slot=31 Source=50   (generic_list_result_deep_copy.ash:5:1)
+    Jump                  Target=rc_normalize_list_end_42   (generic_list_result_deep_copy.ash:5:1)
+  rc_normalize_list_cell_43:
+    LoadMemOffset         Target=54 BasePtr=47 OffsetBytes=0   (generic_list_result_deep_copy.ash:5:1)
+    LoadMemOffset         Target=55 BasePtr=47 OffsetBytes=8   (generic_list_result_deep_copy.ash:5:1)
+    IsReferenceCounted    Target=56 SourceTemp=54
+    JumpIfFalse           CondTemp=56 Target=rc_representation_copy_46   (generic_list_result_deep_copy.ash:5:1)
+    RcDup                 Target=57 SourceTemp=54 RuntimeManaged=true
+    StoreLocal            Slot=32 Source=57   (generic_list_result_deep_copy.ash:5:1)
+    Jump                  Target=rc_representation_done_47   (generic_list_result_deep_copy.ash:5:1)
+  rc_representation_copy_46:
+    LoadConstInt          Target=59 Value=0   (generic_list_result_deep_copy.ash:5:1)
+    CallKnown             Target=60 FuncLabel=__rcnorm_4 EnvTemp=59 ArgTemp=54   (generic_list_result_deep_copy.ash:5:1)
+    StoreLocal            Slot=32 Source=60   (generic_list_result_deep_copy.ash:5:1)
+  rc_representation_done_47:
+    LoadLocal             Target=61 Slot=32   (generic_list_result_deep_copy.ash:5:1)
+    Alloc                 Target=62 SizeBytes=16 RuntimeManaged=true   (generic_list_result_deep_copy.ash:5:1)
+    StoreMemOffset        BasePtr=62 OffsetBytes=0 Source=61   (generic_list_result_deep_copy.ash:5:1)
+    StoreMemOffset        BasePtr=62 OffsetBytes=8 Source=46   (generic_list_result_deep_copy.ash:5:1)
+    LoadLocal             Target=63 Slot=30   (generic_list_result_deep_copy.ash:5:1)
+    CmpIntNe              Target=64 Left=63 Right=46   (generic_list_result_deep_copy.ash:5:1)
+    JumpIfFalse           CondTemp=64 Target=rc_normalize_list_first_48   (generic_list_result_deep_copy.ash:5:1)
+    LoadLocal             Target=65 Slot=31   (generic_list_result_deep_copy.ash:5:1)
+    StoreMemOffset        BasePtr=65 OffsetBytes=8 Source=62   (generic_list_result_deep_copy.ash:5:1)
+    Jump                  Target=rc_normalize_list_linked_49   (generic_list_result_deep_copy.ash:5:1)
+  rc_normalize_list_first_48:
+    StoreLocal            Slot=30 Source=62   (generic_list_result_deep_copy.ash:5:1)
+  rc_normalize_list_linked_49:
+    StoreLocal            Slot=31 Source=62   (generic_list_result_deep_copy.ash:5:1)
+    StoreLocal            Slot=29 Source=55   (generic_list_result_deep_copy.ash:5:1)
+    Jump                  Target=rc_normalize_list_41   (generic_list_result_deep_copy.ash:5:1)
+  rc_normalize_list_end_42:
+    LoadLocal             Target=66 Slot=30   (generic_list_result_deep_copy.ash:5:1)
+    StoreLocal            Slot=28 Source=66   (generic_list_result_deep_copy.ash:5:1)
+  rc_representation_done_40:
+    LoadLocal             Target=67 Slot=28   (generic_list_result_deep_copy.ash:5:1)
+    StoreLocal            Slot=27 Source=67   (generic_list_result_deep_copy.ash:5:1)
+  rc_representation_done_38:
+    LoadLocal             Target=68 Slot=27   (generic_list_result_deep_copy.ash:5:1)
+    LoadArgumentOwnership Target=69   (generic_list_result_deep_copy.ash:5:1)
+    LoadConstInt          Target=70 Value=2   (generic_list_result_deep_copy.ash:5:1)
+    ShrInt                Target=71 Left=69 Right=70   (generic_list_result_deep_copy.ash:5:1)
+    LoadConstInt          Target=72 Value=1   (generic_list_result_deep_copy.ash:5:1)
+    AndInt                Target=73 Left=71 Right=72   (generic_list_result_deep_copy.ash:5:1)
+    JumpIfFalse           CondTemp=73 Target=independent_result_not_requested_50   (generic_list_result_deep_copy.ash:5:1)
+    LoadArgumentOwnership Target=74   (generic_list_result_deep_copy.ash:5:1)
+    LoadConstInt          Target=75 Value=-8   (generic_list_result_deep_copy.ash:5:1)
+    AndInt                Target=76 Left=74 Right=75   (generic_list_result_deep_copy.ash:5:1)
+    LoadConstInt          Target=77 Value=2305843009213693952   (generic_list_result_deep_copy.ash:5:1)
+    StoreMemOffset        BasePtr=76 OffsetBytes=0 Source=77   (generic_list_result_deep_copy.ash:5:1)
+  independent_result_not_requested_50:
+    LoadLocal             Target=78 Slot=16   (generic_list_result_deep_copy.ash:5:1)
+    LoadConstInt          Target=79 Value=0   (generic_list_result_deep_copy.ash:5:1)
+    CmpIntNe              Target=80 Left=78 Right=79   (generic_list_result_deep_copy.ash:5:1)
+    JumpIfFalse           CondTemp=80 Target=general_rc_owned_absent_51   (generic_list_result_deep_copy.ash:5:1)
+    IsReferenceCounted    Target=81 SourceTemp=78
+    JumpIfFalse           CondTemp=81 Target=general_rc_owned_absent_51   (generic_list_result_deep_copy.ash:5:1)
+    StoreLocal            Slot=33 Source=78   (generic_list_result_deep_copy.ash:5:1)
+  rcdrop_list_52:
+    LoadLocal             Target=82 Slot=33   (generic_list_result_deep_copy.ash:5:1)
+    LoadConstInt          Target=83 Value=0   (generic_list_result_deep_copy.ash:5:1)
+    CmpIntNe              Target=84 Left=82 Right=83   (generic_list_result_deep_copy.ash:5:1)
+    JumpIfFalse           CondTemp=84 Target=rcdrop_list_end_54   (generic_list_result_deep_copy.ash:5:1)
+    RcIsUnique            Target=85 SourceTemp=82
+    JumpIfFalse           CondTemp=85 Target=rcdrop_list_shared_53   (generic_list_result_deep_copy.ash:5:1)
+    LoadMemOffset         Target=86 BasePtr=82 OffsetBytes=0   (generic_list_result_deep_copy.ash:5:1)
+    LoadConstInt          Target=87 Value=0   (generic_list_result_deep_copy.ash:5:1)
+    CallKnown             Target=88 FuncLabel=__rcdrop_record_6 EnvTemp=87 ArgTemp=86   (generic_list_result_deep_copy.ash:5:1)
+    LoadMemOffset         Target=89 BasePtr=82 OffsetBytes=8   (generic_list_result_deep_copy.ash:5:1)
+    RcDrop                SourceTemp=82 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=33 Source=89   (generic_list_result_deep_copy.ash:5:1)
+    Jump                  Target=rcdrop_list_52   (generic_list_result_deep_copy.ash:5:1)
+  rcdrop_list_shared_53:
+    RcDrop                SourceTemp=82 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_54   (generic_list_result_deep_copy.ash:5:1)
+  rcdrop_list_end_54:
+    StoreLocal            Slot=16 Source=79   (generic_list_result_deep_copy.ash:5:1)
+  general_rc_owned_absent_51:
+    LoadLocal             Target=90 Slot=21   (generic_list_result_deep_copy.ash:5:1)
+    LoadConstInt          Target=91 Value=0   (generic_list_result_deep_copy.ash:5:1)
+    CmpIntNe              Target=92 Left=90 Right=91   (generic_list_result_deep_copy.ash:5:1)
+    JumpIfFalse           CondTemp=92 Target=general_rc_owned_absent_55   (generic_list_result_deep_copy.ash:5:1)
+    IsReferenceCounted    Target=93 SourceTemp=90
+    JumpIfFalse           CondTemp=93 Target=general_rc_owned_absent_55   (generic_list_result_deep_copy.ash:5:1)
+    LoadConstInt          Target=94 Value=0   (generic_list_result_deep_copy.ash:5:1)
+    CallKnown             Target=95 FuncLabel=__rcdrop_record_6 EnvTemp=94 ArgTemp=90   (generic_list_result_deep_copy.ash:5:1)
+    StoreLocal            Slot=21 Source=91   (generic_list_result_deep_copy.ash:5:1)
+  general_rc_owned_absent_55:
+    LoadArgumentOwnership Target=96   (generic_list_result_deep_copy.ash:5:1)
+    LoadConstInt          Target=97 Value=1   (generic_list_result_deep_copy.ash:5:1)
+    ShrInt                Target=98 Left=96 Right=97   (generic_list_result_deep_copy.ash:5:1)
+    AndInt                Target=99 Left=98 Right=97   (generic_list_result_deep_copy.ash:5:1)
+    JumpIfFalse           CondTemp=99 Target=rc_result_owned_56   (generic_list_result_deep_copy.ash:5:1)
+    Alloc                 Target=100 SizeBytes=8   (generic_list_result_deep_copy.ash:5:1)
+    MakeClosure           Target=101 FuncLabel=__deepcopy_list_9 EnvPtrTemp=100 EnvSizeBytes=8   (generic_list_result_deep_copy.ash:5:1)
+    StoreMemOffset        BasePtr=100 OffsetBytes=0 Source=101   (generic_list_result_deep_copy.ash:5:1)
+    CallClosure           Target=102 ClosureTemp=101 ArgTemp=68   (generic_list_result_deep_copy.ash:5:1)
+    StoreLocal            Slot=35 Source=68   (generic_list_result_deep_copy.ash:5:1)
+  rcdrop_list_58:
+    LoadLocal             Target=103 Slot=35   (generic_list_result_deep_copy.ash:5:1)
+    LoadConstInt          Target=104 Value=0   (generic_list_result_deep_copy.ash:5:1)
+    CmpIntNe              Target=105 Left=103 Right=104   (generic_list_result_deep_copy.ash:5:1)
+    JumpIfFalse           CondTemp=105 Target=rcdrop_list_end_60   (generic_list_result_deep_copy.ash:5:1)
+    RcIsUnique            Target=106 SourceTemp=103
+    JumpIfFalse           CondTemp=106 Target=rcdrop_list_shared_59   (generic_list_result_deep_copy.ash:5:1)
+    LoadMemOffset         Target=107 BasePtr=103 OffsetBytes=0   (generic_list_result_deep_copy.ash:5:1)
+    LoadConstInt          Target=108 Value=0   (generic_list_result_deep_copy.ash:5:1)
+    CallKnown             Target=109 FuncLabel=__rcdrop_record_6 EnvTemp=108 ArgTemp=107   (generic_list_result_deep_copy.ash:5:1)
+    LoadMemOffset         Target=110 BasePtr=103 OffsetBytes=8   (generic_list_result_deep_copy.ash:5:1)
+    RcDrop                SourceTemp=103 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=35 Source=110   (generic_list_result_deep_copy.ash:5:1)
+    Jump                  Target=rcdrop_list_58   (generic_list_result_deep_copy.ash:5:1)
+  rcdrop_list_shared_59:
+    RcDrop                SourceTemp=103 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_60   (generic_list_result_deep_copy.ash:5:1)
+  rcdrop_list_end_60:
+    StoreLocal            Slot=34 Source=102   (generic_list_result_deep_copy.ash:5:1)
+    Jump                  Target=rc_result_done_57   (generic_list_result_deep_copy.ash:5:1)
+  rc_result_owned_56:
+    StoreLocal            Slot=34 Source=68   (generic_list_result_deep_copy.ash:5:1)
+  rc_result_done_57:
+    LoadLocal             Target=111 Slot=34   (generic_list_result_deep_copy.ash:5:1)
+    Return                Source=111   (generic_list_result_deep_copy.ash:5:1)
+
+function __rc_cdrop_10  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (generic_list_result_deep_copy.ash:5:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (generic_list_result_deep_copy.ash:5:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (generic_list_result_deep_copy.ash:5:1)
+    Return                Source=2   (generic_list_result_deep_copy.ash:5:1)
+
+function lambda_8$env_normalize  [ClosureEnvironmentNormalizer from mapAll]
+  locals=3 temps=9
+    LoadLocal             Target=0 Slot=0   (generic_list_result_deep_copy.ash:5:1)
+    LoadLocal             Target=1 Slot=1   (generic_list_result_deep_copy.ash:5:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (generic_list_result_deep_copy.ash:5:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_61   (generic_list_result_deep_copy.ash:5:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (generic_list_result_deep_copy.ash:5:1)
+    Jump                  Target=rc_representation_done_62   (generic_list_result_deep_copy.ash:5:1)
+  rc_representation_copy_61:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (generic_list_result_deep_copy.ash:5:1)
+    StoreLocal            Slot=2 Source=5   (generic_list_result_deep_copy.ash:5:1)
+  rc_representation_done_62:
+    LoadLocal             Target=6 Slot=2   (generic_list_result_deep_copy.ash:5:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (generic_list_result_deep_copy.ash:5:1)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (generic_list_result_deep_copy.ash:5:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (generic_list_result_deep_copy.ash:5:1)
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_10   (generic_list_result_deep_copy.ash:5:1)
+    Return                Source=8   (generic_list_result_deep_copy.ash:5:1)
+
+function lambda_0__element  [ElementSpecialization from mapAll]
+  locals=2 temps=5
+    Alloc                 Target=0 SizeBytes=16   (generic_list_result_deep_copy.ash:5:1)
+    LoadLocal             Target=2 Slot=0   (generic_list_result_deep_copy.ash:5:1)
+    MakeClosure           Target=1 FuncLabel=lambda_0__element EnvPtrTemp=2 EnvSizeBytes=0   (generic_list_result_deep_copy.ash:5:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (generic_list_result_deep_copy.ash:5:1)
+    LoadLocal             Target=3 Slot=1   (generic_list_result_deep_copy.ash:5:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=3   (generic_list_result_deep_copy.ash:5:1)
+    MakeClosure           Target=4 FuncLabel=lambda_8 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (generic_list_result_deep_copy.ash:5:1)
+    Return                Source=4
+
 function _start_main  [ProgramEntry]
-  locals=25 temps=75
+  locals=20 temps=44
     LoadConstInt          Target=0 Value=0   (generic_list_result_deep_copy.ash:5:1)
     MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (generic_list_result_deep_copy.ash:5:1)
     StoreLocal            Slot=0 Source=1   (generic_list_result_deep_copy.ash:5:1)
@@ -300,153 +607,75 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=8 Slot=0   (generic_list_result_deep_copy.ash:19:26)
     LoadLocal             Target=9 Slot=3   (generic_list_result_deep_copy.ash:19:33)
     Borrow                Target=10 SourceTemp=9
-    CallClosure           Target=11 ClosureTemp=8 ArgTemp=10   (generic_list_result_deep_copy.ash:19:26)
-    LoadConstInt          Target=12 Value=0   (generic_list_result_deep_copy.ash:19:41)
-    LoadConstInt          Target=13 Value=3   (generic_list_result_deep_copy.ash:19:48)
-    Alloc                 Target=14 SizeBytes=16   (generic_list_result_deep_copy.ash:19:41)
-    StoreMemOffset        BasePtr=14 OffsetBytes=0 Source=13   (generic_list_result_deep_copy.ash:19:41)
-    StoreMemOffset        BasePtr=14 OffsetBytes=8 Source=12   (generic_list_result_deep_copy.ash:19:41)
-    LoadConstInt          Target=15 Value=2   (generic_list_result_deep_copy.ash:19:45)
+    LoadConstInt          Target=11 Value=0   (generic_list_result_deep_copy.ash:19:26)
+    MakeClosure           Target=12 FuncLabel=lambda_0__element EnvPtrTemp=11 EnvSizeBytes=0   (generic_list_result_deep_copy.ash:19:26)
+    StoreLocal            Slot=11 Source=12   (generic_list_result_deep_copy.ash:19:26)
+    CallClosure           Target=13 ClosureTemp=12 ArgTemp=10   (generic_list_result_deep_copy.ash:19:26)
+    LoadConstInt          Target=14 Value=0   (generic_list_result_deep_copy.ash:19:41)
+    LoadConstInt          Target=15 Value=3   (generic_list_result_deep_copy.ash:19:48)
     Alloc                 Target=16 SizeBytes=16   (generic_list_result_deep_copy.ash:19:41)
     StoreMemOffset        BasePtr=16 OffsetBytes=0 Source=15   (generic_list_result_deep_copy.ash:19:41)
     StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=14   (generic_list_result_deep_copy.ash:19:41)
-    LoadConstInt          Target=17 Value=1   (generic_list_result_deep_copy.ash:19:42)
+    LoadConstInt          Target=17 Value=2   (generic_list_result_deep_copy.ash:19:45)
     Alloc                 Target=18 SizeBytes=16   (generic_list_result_deep_copy.ash:19:41)
     StoreMemOffset        BasePtr=18 OffsetBytes=0 Source=17   (generic_list_result_deep_copy.ash:19:41)
     StoreMemOffset        BasePtr=18 OffsetBytes=8 Source=16   (generic_list_result_deep_copy.ash:19:41)
-    CallClosure           Target=19 ClosureTemp=11 ArgTemp=18   (generic_list_result_deep_copy.ash:19:26)
-    LoadMemOffset         Target=20 BasePtr=11 OffsetBytes=16   (generic_list_result_deep_copy.ash:19:26)
-    LoadConstInt          Target=21 Value=60   (generic_list_result_deep_copy.ash:19:26)
-    ShrInt                Target=22 Left=20 Right=21   (generic_list_result_deep_copy.ash:19:26)
-    LoadConstInt          Target=23 Value=1   (generic_list_result_deep_copy.ash:19:26)
-    AndInt                Target=24 Left=22 Right=23   (generic_list_result_deep_copy.ash:19:26)
-    StoreLocal            Slot=12 Source=19   (generic_list_result_deep_copy.ash:19:26)
-    RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=11
-    JumpIfFalse           CondTemp=24 Target=general_rc_result_normalize_29   (generic_list_result_deep_copy.ash:19:26)
-    Jump                  Target=general_rc_result_owned_28   (generic_list_result_deep_copy.ash:19:26)
-  general_rc_result_normalize_29:
-    IsReferenceCounted    Target=25 SourceTemp=19
-    JumpIfFalse           CondTemp=25 Target=rc_representation_copy_30   (generic_list_result_deep_copy.ash:19:26)
-    RcDup                 Target=26 SourceTemp=19 RuntimeManaged=true
-    StoreLocal            Slot=13 Source=26   (generic_list_result_deep_copy.ash:19:26)
-    Jump                  Target=rc_representation_done_31   (generic_list_result_deep_copy.ash:19:26)
-  rc_representation_copy_30:
-    IsReferenceCounted    Target=28 SourceTemp=19
-    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_32   (generic_list_result_deep_copy.ash:19:26)
-    RcDup                 Target=29 SourceTemp=19 RuntimeManaged=true
-    StoreLocal            Slot=14 Source=29   (generic_list_result_deep_copy.ash:19:26)
-    Jump                  Target=rc_representation_done_33   (generic_list_result_deep_copy.ash:19:26)
-  rc_representation_copy_32:
-    LoadConstInt          Target=30 Value=0   (generic_list_result_deep_copy.ash:19:26)
-    StoreLocal            Slot=15 Source=19   (generic_list_result_deep_copy.ash:19:26)
-    StoreLocal            Slot=16 Source=30   (generic_list_result_deep_copy.ash:19:26)
-    StoreLocal            Slot=17 Source=30   (generic_list_result_deep_copy.ash:19:26)
-  rc_normalize_list_34:
-    LoadLocal             Target=31 Slot=15   (generic_list_result_deep_copy.ash:19:26)
-    CmpIntNe              Target=32 Left=31 Right=30   (generic_list_result_deep_copy.ash:19:26)
-    JumpIfFalse           CondTemp=32 Target=rc_normalize_list_end_35   (generic_list_result_deep_copy.ash:19:26)
-    IsReferenceCounted    Target=33 SourceTemp=31
-    JumpIfFalse           CondTemp=33 Target=rc_normalize_list_cell_36   (generic_list_result_deep_copy.ash:19:26)
-    RcDup                 Target=34 SourceTemp=31 RuntimeManaged=true
-    LoadLocal             Target=35 Slot=16   (generic_list_result_deep_copy.ash:19:26)
-    CmpIntNe              Target=36 Left=35 Right=30   (generic_list_result_deep_copy.ash:19:26)
-    JumpIfFalse           CondTemp=36 Target=rc_normalize_list_first_37   (generic_list_result_deep_copy.ash:19:26)
-    LoadLocal             Target=37 Slot=17   (generic_list_result_deep_copy.ash:19:26)
-    StoreMemOffset        BasePtr=37 OffsetBytes=8 Source=34   (generic_list_result_deep_copy.ash:19:26)
-    Jump                  Target=rc_normalize_list_linked_38   (generic_list_result_deep_copy.ash:19:26)
-  rc_normalize_list_first_37:
-    StoreLocal            Slot=16 Source=34   (generic_list_result_deep_copy.ash:19:26)
-  rc_normalize_list_linked_38:
-    StoreLocal            Slot=17 Source=34   (generic_list_result_deep_copy.ash:19:26)
-    Jump                  Target=rc_normalize_list_end_35   (generic_list_result_deep_copy.ash:19:26)
-  rc_normalize_list_cell_36:
-    LoadMemOffset         Target=38 BasePtr=31 OffsetBytes=0   (generic_list_result_deep_copy.ash:19:26)
-    LoadMemOffset         Target=39 BasePtr=31 OffsetBytes=8   (generic_list_result_deep_copy.ash:19:26)
-    IsReferenceCounted    Target=40 SourceTemp=38
-    JumpIfFalse           CondTemp=40 Target=rc_representation_copy_39   (generic_list_result_deep_copy.ash:19:26)
-    RcDup                 Target=41 SourceTemp=38 RuntimeManaged=true
-    StoreLocal            Slot=18 Source=41   (generic_list_result_deep_copy.ash:19:26)
-    Jump                  Target=rc_representation_done_40   (generic_list_result_deep_copy.ash:19:26)
-  rc_representation_copy_39:
-    LoadConstInt          Target=43 Value=0   (generic_list_result_deep_copy.ash:19:26)
-    CallKnown             Target=44 FuncLabel=__rcnorm_4 EnvTemp=43 ArgTemp=38   (generic_list_result_deep_copy.ash:19:26)
-    StoreLocal            Slot=18 Source=44   (generic_list_result_deep_copy.ash:19:26)
-  rc_representation_done_40:
-    LoadLocal             Target=45 Slot=18   (generic_list_result_deep_copy.ash:19:26)
-    Alloc                 Target=46 SizeBytes=16 RuntimeManaged=true   (generic_list_result_deep_copy.ash:19:26)
-    StoreMemOffset        BasePtr=46 OffsetBytes=0 Source=45   (generic_list_result_deep_copy.ash:19:26)
-    StoreMemOffset        BasePtr=46 OffsetBytes=8 Source=30   (generic_list_result_deep_copy.ash:19:26)
-    LoadLocal             Target=47 Slot=16   (generic_list_result_deep_copy.ash:19:26)
-    CmpIntNe              Target=48 Left=47 Right=30   (generic_list_result_deep_copy.ash:19:26)
-    JumpIfFalse           CondTemp=48 Target=rc_normalize_list_first_41   (generic_list_result_deep_copy.ash:19:26)
-    LoadLocal             Target=49 Slot=17   (generic_list_result_deep_copy.ash:19:26)
-    StoreMemOffset        BasePtr=49 OffsetBytes=8 Source=46   (generic_list_result_deep_copy.ash:19:26)
-    Jump                  Target=rc_normalize_list_linked_42   (generic_list_result_deep_copy.ash:19:26)
-  rc_normalize_list_first_41:
-    StoreLocal            Slot=16 Source=46   (generic_list_result_deep_copy.ash:19:26)
-  rc_normalize_list_linked_42:
-    StoreLocal            Slot=17 Source=46   (generic_list_result_deep_copy.ash:19:26)
-    StoreLocal            Slot=15 Source=39   (generic_list_result_deep_copy.ash:19:26)
-    Jump                  Target=rc_normalize_list_34   (generic_list_result_deep_copy.ash:19:26)
-  rc_normalize_list_end_35:
-    LoadLocal             Target=50 Slot=16   (generic_list_result_deep_copy.ash:19:26)
-    StoreLocal            Slot=14 Source=50   (generic_list_result_deep_copy.ash:19:26)
-  rc_representation_done_33:
-    LoadLocal             Target=51 Slot=14   (generic_list_result_deep_copy.ash:19:26)
-    StoreLocal            Slot=13 Source=51   (generic_list_result_deep_copy.ash:19:26)
-  rc_representation_done_31:
-    LoadLocal             Target=52 Slot=13   (generic_list_result_deep_copy.ash:19:26)
-    StoreLocal            Slot=12 Source=52   (generic_list_result_deep_copy.ash:19:26)
-  general_rc_result_owned_28:
-    ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=11
-    LoadLocal             Target=53 Slot=12   (generic_list_result_deep_copy.ash:19:26)
-    LoadMemOffset         Target=54 BasePtr=7 OffsetBytes=16   (generic_list_result_deep_copy.ash:19:16)
-    LoadConstInt          Target=55 Value=63   (generic_list_result_deep_copy.ash:19:16)
-    ShrInt                Target=56 Left=54 Right=55   (generic_list_result_deep_copy.ash:19:16)
-    CallClosure           Target=57 ClosureTemp=7 ArgTemp=53   (generic_list_result_deep_copy.ash:19:16)
-    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=19
-    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=19
-    PrintStr              Source=57   (generic_list_result_deep_copy.ash:19:1)
-    RcDrop                SourceTemp=57 TypeName=String RuntimeManaged=true
-    AllocAdt              Target=58 Tag=0 FieldCount=0   (generic_list_result_deep_copy.ash:19:1)
-    StoreLocal            Slot=20 Source=58   (generic_list_result_deep_copy.ash:14:1)
-    LoadLocal             Target=59 Slot=6   (generic_list_result_deep_copy.ash:14:1)
-    CleanupResource       SourceTemp=59 TypeName=Function
-    RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=21
-    AllocAdt              Target=60 Tag=0 FieldCount=0 RuntimeManaged=true   (generic_list_result_deep_copy.ash:14:1)
-    ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=21
-    StoreLocal            Slot=22 Source=60   (generic_list_result_deep_copy.ash:12:1)
-    LoadLocal             Target=61 Slot=3   (generic_list_result_deep_copy.ash:12:1)
-    CleanupResource       SourceTemp=61 TypeName=Function
-    RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=23
-    ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=23
-    LoadLocal             Target=62 Slot=22   (generic_list_result_deep_copy.ash:12:1)
-    LoadLocal             Target=63 Slot=12
-    LoadConstInt          Target=64 Value=0
-    CmpIntNe              Target=65 Left=63 Right=64
-    JumpIfFalse           CondTemp=65 Target=general_rc_owned_absent_43
-    IsReferenceCounted    Target=66 SourceTemp=63
-    JumpIfFalse           CondTemp=66 Target=general_rc_owned_absent_43
-    StoreLocal            Slot=24 Source=63
-  rcdrop_list_44:
-    LoadLocal             Target=67 Slot=24
-    LoadConstInt          Target=68 Value=0
-    CmpIntNe              Target=69 Left=67 Right=68
-    JumpIfFalse           CondTemp=69 Target=rcdrop_list_end_46
-    RcIsUnique            Target=70 SourceTemp=67
-    JumpIfFalse           CondTemp=70 Target=rcdrop_list_shared_45
-    LoadMemOffset         Target=71 BasePtr=67 OffsetBytes=0
-    LoadConstInt          Target=72 Value=0
-    CallKnown             Target=73 FuncLabel=__rcdrop_record_6 EnvTemp=72 ArgTemp=71
-    LoadMemOffset         Target=74 BasePtr=67 OffsetBytes=8
-    RcDrop                SourceTemp=67 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=24 Source=74
-    Jump                  Target=rcdrop_list_44
-  rcdrop_list_shared_45:
-    RcDrop                SourceTemp=67 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_46
-  rcdrop_list_end_46:
-    StoreLocal            Slot=12 Source=64
-  general_rc_owned_absent_43:
-    Return                Source=62
+    LoadConstInt          Target=19 Value=1   (generic_list_result_deep_copy.ash:19:42)
+    Alloc                 Target=20 SizeBytes=16   (generic_list_result_deep_copy.ash:19:41)
+    StoreMemOffset        BasePtr=20 OffsetBytes=0 Source=19   (generic_list_result_deep_copy.ash:19:41)
+    StoreMemOffset        BasePtr=20 OffsetBytes=8 Source=18   (generic_list_result_deep_copy.ash:19:41)
+    CallClosure           Target=21 ClosureTemp=13 ArgTemp=20   (generic_list_result_deep_copy.ash:19:26)
+    StoreLocal            Slot=13 Source=21   (generic_list_result_deep_copy.ash:19:26)
+    RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=12
+    ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=12
+    LoadLocal             Target=22 Slot=13   (generic_list_result_deep_copy.ash:19:26)
+    LoadMemOffset         Target=23 BasePtr=7 OffsetBytes=16   (generic_list_result_deep_copy.ash:19:16)
+    LoadConstInt          Target=24 Value=63   (generic_list_result_deep_copy.ash:19:16)
+    ShrInt                Target=25 Left=23 Right=24   (generic_list_result_deep_copy.ash:19:16)
+    CallClosure           Target=26 ClosureTemp=7 ArgTemp=22   (generic_list_result_deep_copy.ash:19:16)
+    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=14
+    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=14
+    PrintStr              Source=26   (generic_list_result_deep_copy.ash:19:1)
+    RcDrop                SourceTemp=26 TypeName=String RuntimeManaged=true
+    AllocAdt              Target=27 Tag=0 FieldCount=0   (generic_list_result_deep_copy.ash:19:1)
+    StoreLocal            Slot=15 Source=27   (generic_list_result_deep_copy.ash:14:1)
+    LoadLocal             Target=28 Slot=6   (generic_list_result_deep_copy.ash:14:1)
+    CleanupResource       SourceTemp=28 TypeName=Function
+    RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=16
+    AllocAdt              Target=29 Tag=0 FieldCount=0 RuntimeManaged=true   (generic_list_result_deep_copy.ash:14:1)
+    ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=16
+    StoreLocal            Slot=17 Source=29   (generic_list_result_deep_copy.ash:12:1)
+    LoadLocal             Target=30 Slot=3   (generic_list_result_deep_copy.ash:12:1)
+    CleanupResource       SourceTemp=30 TypeName=Function
+    RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=18
+    ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=18
+    LoadLocal             Target=31 Slot=17   (generic_list_result_deep_copy.ash:12:1)
+    LoadLocal             Target=32 Slot=13
+    LoadConstInt          Target=33 Value=0
+    CmpIntNe              Target=34 Left=32 Right=33
+    JumpIfFalse           CondTemp=34 Target=general_rc_owned_absent_63
+    IsReferenceCounted    Target=35 SourceTemp=32
+    JumpIfFalse           CondTemp=35 Target=general_rc_owned_absent_63
+    StoreLocal            Slot=19 Source=32
+  rcdrop_list_64:
+    LoadLocal             Target=36 Slot=19
+    LoadConstInt          Target=37 Value=0
+    CmpIntNe              Target=38 Left=36 Right=37
+    JumpIfFalse           CondTemp=38 Target=rcdrop_list_end_66
+    RcIsUnique            Target=39 SourceTemp=36
+    JumpIfFalse           CondTemp=39 Target=rcdrop_list_shared_65
+    LoadMemOffset         Target=40 BasePtr=36 OffsetBytes=0
+    LoadConstInt          Target=41 Value=0
+    CallKnown             Target=42 FuncLabel=__rcdrop_record_6 EnvTemp=41 ArgTemp=40
+    LoadMemOffset         Target=43 BasePtr=36 OffsetBytes=8
+    RcDrop                SourceTemp=36 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=19 Source=43
+    Jump                  Target=rcdrop_list_64
+  rcdrop_list_shared_65:
+    RcDrop                SourceTemp=36 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_66
+  rcdrop_list_end_66:
+    StoreLocal            Slot=13 Source=33
+  general_rc_owned_absent_63:
+    Return                Source=31
 

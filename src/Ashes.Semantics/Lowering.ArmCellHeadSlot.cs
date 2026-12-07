@@ -38,7 +38,57 @@ public sealed partial class Lowering
     {
         KeepResultCellHeadDuplicateOwned(cons, cellTemp, headDuplicate, head.Type);
         KeepArmCellTailMarkerOwned(cons, cellTemp, tail.Temp, tail.Type);
+        KeepArmCellHeadTupleMarkersOwned(cons, cellTemp, head.Temp);
         RecordArmCellFreshHeadSlot(cons, cellTemp, head, headDuplicate);
+    }
+
+    private static bool ArmCellHeadTupleMarkerSlotRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_ARMCELLHEADTUPLEMARKERSLOT") is null;
+
+    // The same loop result cell with a tuple head holding a binding matched out of the parameter
+    // (`(key, value) :: tail`, the replacing arm of an upsert): the arena tuple took the pattern
+    // owner's duplicate of each such element, and the copy that normalizes the result holds a
+    // reference of its own, so each duplicate goes to an owned slot exactly as the tail's does.
+    private void KeepArmCellHeadTupleMarkersOwned(Expr.Cons cons, int cellTemp, int headTemp)
+    {
+        if (!ArmCellHeadTupleMarkerSlotRuleEnabled
+            || !GeneralRcEnabled
+            || _tcoCtx is not { InTailPosition: true }
+            || StripOrSelf(cons.Head) is not Expr.TupleLit
+            || StripOrSelf(cons.Tail) is not Expr.Var
+            || _backEdgeArgumentPosition is not null
+            || _tcoArgumentDestination is not null
+            || _callArgumentRetainFrame is not null
+            || IsBackEdgeCopiedCell(cons)
+            || _backEdgeLateCopiedCells.Contains(cons)
+            || _backEdgeRecordFieldCells.Contains(cons)
+            || _constructorFieldArgument is not null
+            || IsRuntimeManagedResultTemp(cellTemp)
+            || DefinitionOf(cellTemp) is not IrInst.Alloc { RuntimeManaged: false }
+            || DefinitionOf(headTemp) is not IrInst.Alloc { RuntimeManaged: false }
+            || !_arenaTupleOwnerDuplicatesByBody.TryGetValue(_inst, out Dictionary<int, List<(int Temp, TypeRef Type)>>? byTuple)
+            || !byTuple.TryGetValue(headTemp, out List<(int Temp, TypeRef Type)>? duplicates))
+        {
+            return;
+        }
+
+        List<(int Temp, TypeRef Type)> kept = [];
+        foreach ((int temp, TypeRef type) in duplicates)
+        {
+            TypeRef elementType = Prune(type);
+            if (IsArenaCellPatternOwnerMarker(temp)
+                && IsBorrowedRetainableParameterType(elementType)
+                && !ContainsUnresolvedLayoutType(elementType, []))
+            {
+                HandArenaCellMarkerToOwnedSlot(temp, elementType);
+            }
+            else
+            {
+                kept.Add((temp, type));
+            }
+        }
+
+        byTuple[headTemp] = kept;
     }
 
     private static bool ArmCellTailMarkerSlotRuleEnabled =>

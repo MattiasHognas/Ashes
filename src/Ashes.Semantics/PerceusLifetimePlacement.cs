@@ -15,7 +15,7 @@ internal sealed record LifetimePlacementResult(List<IrInst> Instructions, int Te
 /// </summary>
 internal static partial class PerceusLifetimePlacement
 {
-    public static IrProgram Place(IrProgram program, IReadOnlySet<IrInst.CallClosure>? borrowedArgumentCalls = null)
+    public static IrProgram Place(IrProgram program, IReadOnlySet<IrInst>? borrowedArgumentCalls = null)
     {
         IrFunction entry = Ashes.Frontend.CompilePhaseTiming.Measure("lower.placement.entry", () => Place(program.EntryFunction, borrowedArgumentCalls));
         var functions = new List<IrFunction>(program.Functions.Count);
@@ -30,7 +30,7 @@ internal static partial class PerceusLifetimePlacement
         return program with { EntryFunction = entry, Functions = functions };
     }
 
-    public static IrFunction Place(IrFunction function, IReadOnlySet<IrInst.CallClosure>? borrowedArgumentCalls = null)
+    public static IrFunction Place(IrFunction function, IReadOnlySet<IrInst>? borrowedArgumentCalls = null)
     {
         // A coroutine's markers are placed on its linear pre-transform body, where the await
         // boundary is still an ordinary CFG edge. Its split state-dispatch form is not a second
@@ -59,7 +59,7 @@ internal static partial class PerceusLifetimePlacement
         List<IrInst> body,
         int bodyTempCount,
         string functionLabel,
-        IReadOnlySet<IrInst.CallClosure>? borrowedArgumentCalls = null,
+        IReadOnlySet<IrInst>? borrowedArgumentCalls = null,
         int localCount = -1)
     {
         List<IrInst> instructions = [.. body];
@@ -152,7 +152,7 @@ internal static partial class PerceusLifetimePlacement
         ref int[]? dominators,
         Dictionary<IrInst, int[]> usedTempsByInstruction,
         string functionLabel,
-        IReadOnlySet<IrInst.CallClosure>? borrowedArgumentCalls,
+        IReadOnlySet<IrInst>? borrowedArgumentCalls,
         HashSet<int> arenaAdtCells)
     {
         if (!TryRemoveLexicalAnchor(instructions, ownerSlot, anchor, anchorIndex, out OwnerRegion owner))
@@ -177,6 +177,16 @@ internal static partial class PerceusLifetimePlacement
         }
 
         HashSet<int> ownerAliases = CollectOwnerAliases(instructions, blocks, region, ownerSlot, arenaAdtCells);
+
+        // An arena cell the owner is stored into borrows the owner's reference, unless an alias
+        // carries the cell to a tail-call back edge: the back edge's copy of a by-name arena
+        // successor releases the dying successor's children as owned references, so such a store
+        // retains one for it exactly as a runtime-managed cell's store does.
+        ArenaCellRetain retain = ClassifyArenaCells(instructions, blocks, region, ownerSlot, ownerAliases, borrowedArgumentCalls, out int escapeLoad);
+        HashSet<int> borrowingArenaCells = retain == ArenaCellRetain.Borrow ? arenaAdtCells : [];
+        HashSet<int> liveAliases = retain == ArenaCellRetain.Borrow
+            ? WithBorrowingCellFieldReads(instructions, blocks, region, ownerAliases, arenaAdtCells)
+            : ownerAliases;
         foreach (int blockIndex in region)
         {
             Block block = blocks[blockIndex];
@@ -185,17 +195,10 @@ internal static partial class PerceusLifetimePlacement
                 instructions,
                 block,
                 ownerSlot,
-                ownerAliases,
+                liveAliases,
                 usedTempsByInstruction);
             block.HasUse = block.OwnerUses.Count > 0;
         }
-
-        // An arena cell the owner is stored into borrows the owner's reference, unless an alias
-        // carries the cell to a tail-call back edge: the back edge's copy of a by-name arena
-        // successor releases the dying successor's children as owned references, so such a store
-        // retains one for it exactly as a runtime-managed cell's store does.
-        ArenaCellRetain retain = ClassifyArenaCells(instructions, blocks, region, ownerSlot, ownerAliases, out int escapeLoad);
-        HashSet<int> borrowingArenaCells = retain == ArenaCellRetain.Borrow ? arenaAdtCells : [];
 
         ComputeLiveness(blocks, region, definitionBlock);
         var retargets = new Dictionary<int, IrInst>();
@@ -297,7 +300,7 @@ internal static partial class PerceusLifetimePlacement
         int ownerSlot,
         IrInst.RcDrop anchor,
         string functionLabel,
-        IReadOnlySet<IrInst.CallClosure>? borrowedArgumentCalls,
+        IReadOnlySet<IrInst>? borrowedArgumentCalls,
         HashSet<int> arenaAdtCells,
         Dictionary<int, IrInst> retargets,
         ref int tempCount)
@@ -452,7 +455,7 @@ internal static partial class PerceusLifetimePlacement
         Block block,
         bool runtimeManaged,
         bool mayBeEmpty,
-        IReadOnlySet<IrInst.CallClosure>? borrowedArgumentCalls,
+        IReadOnlySet<IrInst>? borrowedArgumentCalls,
         HashSet<int> arenaAdtCells,
         ref int tempCount,
         Dictionary<int, List<IrInst>> insertions)

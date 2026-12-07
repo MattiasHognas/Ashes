@@ -692,7 +692,10 @@ public sealed partial class Lowering
         bool closedMonomorphicHint = encounteredRequirements.Count > 0
             && !ValueTypeRemainsAbstract(scheme.Body)
             && TraitTypeOperations.FreeVariables(scheme).Count == 0;
+        // A copy at concrete types lowers a binding's own source again: what it settles there describes the
+        // copy, never the binding, whose generic lowering reads these hints.
         if (!_collectInferredTraitElaboration
+            || _elementSpecializationDepth != 0
             || writtenRequirements.Count > 0
             || scheme.Constraints.Count == 0 && !needsLateTypeHint && !closedMonomorphicHint)
         {

@@ -51,7 +51,9 @@ public sealed partial class Lowering
 
     private List<IrInst> _inst = new();
     private readonly List<IrFunction> _funcs = new();
-    private readonly HashSet<IrInst.CallClosure> _borrowedArgumentCalls = new(ReferenceEqualityComparer.Instance);
+    // Calls whose argument the callee borrows, and copies that retain an arena cell's children
+    // without releasing them: hints for lifetime placement.
+    private readonly HashSet<IrInst> _borrowedArgumentCalls = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<IrInst.CallClosure> _arenaResultRequestingCalls = new(ReferenceEqualityComparer.Instance);
 
     private bool _hasDeferredTupleMaterializations;
@@ -4227,6 +4229,7 @@ public sealed partial class Lowering
 
         LowerLetRegisterKnownFunctionIdentity(let, slot, scheme, depth0Before);
         RegisterElementSpecializationCandidate(let.Name, let, let.Value, scheme, abstractElementTmcDeclinesBefore, abstractAccumulatorBackEdgesBefore);
+        TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme);
 
         PushLetScope(let, slot, scheme);
         PushOwnershipScope();
@@ -8067,7 +8070,9 @@ public sealed partial class Lowering
             return branchTemp;
         }
 
+        int copyStart = _inst.Count;
         int ownedTemp = EmitRuntimeManagedTcoParamCopy(branchTemp, resultType);
+        NoteChildRetainingCopies(copyStart);
         MarkRuntimeManagedTemp(ownedTemp);
         return ownedTemp;
     }
@@ -8388,6 +8393,7 @@ public sealed partial class Lowering
         PatchAdoptionRecordReads(loweredFunction, label, captures.Count);
         RecordClosureLabelType(label, funTy);
         int recordCount = EmitAdoptionRecordStores(label, envPtrTemp, captureAllocIndex, captures.Count);
+        RecordClosureLayout(label, captures, recordCount);
         if (sharedTraitMethodKey is not null)
         {
             _sharedTraitMethodLambdas[sharedTraitMethodKey] = new SharedTraitMethodLambda(
@@ -8424,7 +8430,8 @@ public sealed partial class Lowering
         if (selfName is not null
             || fillRanges is null
             || captureAllocIndex < 0
-            || _collectInferredTraitElaboration)
+            || _collectInferredTraitElaboration
+            || KeepsForcedCaptures(loweredFunction.Label))
         {
             return captures;
         }
@@ -10073,12 +10080,32 @@ public sealed partial class Lowering
         LowerLambdaCoreSpliceRuntimeManagedTcoParams(tco, insertIndex);
     }
 
+    // A function returning its local recursive worker (`let recursive go xs = ... in go`) returns
+    // the slot the worker's closure was stored into: the closure the slot's only store made is the
+    // one returned, so a saturated call through it reads the worker's compiled result
+    // (GRC_NO_RETURNEDWORKERLABEL).
+    private int ReturnedLocalClosureTemp(int bodyTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_RETURNEDWORKERLABEL") is not null
+            || _inst.LastOrDefault(instruction => instruction is IrInst.LoadLocal load && load.Target == bodyTemp) is not IrInst.LoadLocal reload)
+        {
+            return bodyTemp;
+        }
+
+        List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == reload.Slot)];
+        return stores is [var single]
+            && _inst.Any(instruction => instruction is IrInst.MakeClosure { Target: var target } && target == single.Source)
+                ? single.Source
+                : bodyTemp;
+    }
+
     // Curried functions return the next lambda as a closure. This records THAT chain only (consumed
     // solely by IsKnownRuntimeNormalizedFunctionArgument's TCO-argument-normalization question) —
     // result-ownership resolution now goes through GetOwnershipSummary(name).ResultProvenance instead
     // (see LowerLambdaCore's caller of this method for the per-body freshness fact used there).
     private void RecordReturnedClosureLabel(string label, int bodyTemp)
     {
+        bodyTemp = ReturnedLocalClosureTemp(bodyTemp);
         string? returnedLabel = _inst.LastOrDefault(instruction => instruction switch
         {
             IrInst.MakeClosure { Target: var target } => target == bodyTemp,
@@ -10286,13 +10313,17 @@ public sealed partial class Lowering
         // sibling's closure can be reconstructed (via Binding.Self) using the current member's env.
         // Otherwise compute this lambda's own captures and build its env. Remove vars that are not in
         // scope (should not happen if earlier checks).
-        var captures = recursiveGroup is not null
-            ? recursiveGroup.SharedCaptures
-            : free.Where(n => Lookup(n) is Binding.Local or Binding.Env or Binding.EnvScheme or Binding.Self or Binding.Scheme).Distinct(StringComparer.Ordinal).ToList();
+        List<string>? forcedCaptures = recursiveGroup is null ? TakeForcedCopyCaptures() : null;
+        var captures = forcedCaptures
+            ?? (recursiveGroup is not null
+                ? recursiveGroup.SharedCaptures
+                : free.Where(n => Lookup(n) is Binding.Local or Binding.Env or Binding.EnvScheme or Binding.Self or Binding.Scheme).Distinct(StringComparer.Ordinal).ToList());
         var knownCaptureLabels = new Dictionary<int, string>();
         for (int i = 0; i < captures.Count; i++)
         {
-            if (TryResolveKnownFunctionLabel(captures[i], out string knownLabel))
+            if (forcedCaptures is null
+                ? TryResolveKnownFunctionLabel(captures[i], out string knownLabel)
+                : TryResolveDefinitionScopeLabel(captures[i], out knownLabel))
             {
                 knownCaptureLabels[i] = knownLabel;
             }

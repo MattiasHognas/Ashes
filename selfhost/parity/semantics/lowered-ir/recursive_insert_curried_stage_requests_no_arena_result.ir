@@ -172,278 +172,421 @@ function lambda_0  [SourceFunction from insert]
     MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=16   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
     Return                Source=4   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
 
-function __rcnorm_4  [RuntimeManagedAdtNormalizer]
+function __rcnorm_6  [RuntimeManagedAdtNormalizer]
   locals=7 temps=27
-    LoadLocal             Target=0 Slot=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    LoadLocal             Target=0 Slot=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_19   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_22   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
     RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    Jump                  Target=rc_representation_done_20   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rc_representation_copy_19:
-    GetAdtTag             Target=3 Ptr=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    SwitchTag             TagTemp=3 Cases=[2] DefaultLabel=rcnorm_ctor_21   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rcnorm_ctor_21:
+    StoreLocal            Slot=2 Source=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Jump                  Target=rc_representation_done_23   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rc_representation_copy_22:
+    GetAdtTag             Target=3 Ptr=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    SwitchTag             TagTemp=3 Cases=[2] DefaultLabel=rcnorm_ctor_24   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rcnorm_ctor_24:
     CopyOutArena          DestTemp=4 SrcTemp=0 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=3 Source=4   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    Jump                  Target=rcnorm_end_23   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rcnorm_ctor_22:
+    StoreLocal            Slot=3 Source=4   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Jump                  Target=rcnorm_end_26   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rcnorm_ctor_25:
     CopyOutArena          DestTemp=5 SrcTemp=0 StaticSizeBytes=40 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=6 Ptr=0 FieldIndex=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    GetAdtField           Target=6 Ptr=0 FieldIndex=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
     IsReferenceCounted    Target=7 SourceTemp=6
-    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_24   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_27   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
     RcDup                 Target=8 SourceTemp=6 RuntimeManaged=true
-    StoreLocal            Slot=4 Source=8   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    Jump                  Target=rc_representation_done_25   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rc_representation_copy_24:
-    LoadConstInt          Target=10 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    CallKnown             Target=11 FuncLabel=__rcnorm_4 EnvTemp=10 ArgTemp=6   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    StoreLocal            Slot=4 Source=11   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rc_representation_done_25:
-    LoadLocal             Target=12 Slot=4   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    SetAdtField           Ptr=5 FieldIndex=0 Source=12   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    GetAdtField           Target=13 Ptr=0 FieldIndex=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    StoreLocal            Slot=4 Source=8   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Jump                  Target=rc_representation_done_28   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rc_representation_copy_27:
+    LoadConstInt          Target=10 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    CallKnown             Target=11 FuncLabel=__rcnorm_6 EnvTemp=10 ArgTemp=6   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreLocal            Slot=4 Source=11   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rc_representation_done_28:
+    LoadLocal             Target=12 Slot=4   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    SetAdtField           Ptr=5 FieldIndex=0 Source=12   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    GetAdtField           Target=13 Ptr=0 FieldIndex=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
     IsReferenceCounted    Target=14 SourceTemp=13
-    JumpIfFalse           CondTemp=14 Target=rc_representation_copy_26   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    JumpIfFalse           CondTemp=14 Target=rc_representation_copy_29   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
     RcDup                 Target=15 SourceTemp=13 RuntimeManaged=true
-    StoreLocal            Slot=5 Source=15   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    Jump                  Target=rc_representation_done_27   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rc_representation_copy_26:
+    StoreLocal            Slot=5 Source=15   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Jump                  Target=rc_representation_done_30   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rc_representation_copy_29:
     CopyOutArena          DestTemp=16 SrcTemp=13 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=5 Source=16   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rc_representation_done_27:
-    LoadLocal             Target=17 Slot=5   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    SetAdtField           Ptr=5 FieldIndex=2 Source=17   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    GetAdtField           Target=18 Ptr=0 FieldIndex=3   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    StoreLocal            Slot=5 Source=16   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rc_representation_done_30:
+    LoadLocal             Target=17 Slot=5   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    SetAdtField           Ptr=5 FieldIndex=2 Source=17   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    GetAdtField           Target=18 Ptr=0 FieldIndex=3   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
     IsReferenceCounted    Target=19 SourceTemp=18
-    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_28   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_31   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
     RcDup                 Target=20 SourceTemp=18 RuntimeManaged=true
-    StoreLocal            Slot=6 Source=20   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    Jump                  Target=rc_representation_done_29   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rc_representation_copy_28:
-    LoadConstInt          Target=22 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    CallKnown             Target=23 FuncLabel=__rcnorm_4 EnvTemp=22 ArgTemp=18   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    StoreLocal            Slot=6 Source=23   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rc_representation_done_29:
-    LoadLocal             Target=24 Slot=6   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    SetAdtField           Ptr=5 FieldIndex=3 Source=24   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    StoreLocal            Slot=3 Source=5   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    Jump                  Target=rcnorm_end_23   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rcnorm_end_23:
-    LoadLocal             Target=25 Slot=3   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    StoreLocal            Slot=2 Source=25   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rc_representation_done_20:
-    LoadLocal             Target=26 Slot=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    Return                Source=26   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    StoreLocal            Slot=6 Source=20   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Jump                  Target=rc_representation_done_32   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rc_representation_copy_31:
+    LoadConstInt          Target=22 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    CallKnown             Target=23 FuncLabel=__rcnorm_6 EnvTemp=22 ArgTemp=18   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreLocal            Slot=6 Source=23   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rc_representation_done_32:
+    LoadLocal             Target=24 Slot=6   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    SetAdtField           Ptr=5 FieldIndex=3 Source=24   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreLocal            Slot=3 Source=5   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Jump                  Target=rcnorm_end_26   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rcnorm_end_26:
+    LoadLocal             Target=25 Slot=3   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreLocal            Slot=2 Source=25   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rc_representation_done_23:
+    LoadLocal             Target=26 Slot=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Return                Source=26   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
 
-function __rcdrop_general_5  [RuntimeManagedAdtDropper]
+function __rcdrop_general_7  [RuntimeManagedAdtDropper]
   locals=2 temps=11
-    LoadLocal             Target=0 Slot=1
+    LoadLocal             Target=0 Slot=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_44
-    GetAdtTag             Target=2 Ptr=0
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_44
-  rcdrop_general_ctor_45:
-    Jump                  Target=rcdrop_general_shared_44
-  rcdrop_general_ctor_46:
-    GetAdtField           Target=3 Ptr=0 FieldIndex=0
-    LoadConstInt          Target=4 Value=0
-    CallKnown             Target=5 FuncLabel=__rcdrop_general_5 EnvTemp=4 ArgTemp=3
-    GetAdtField           Target=6 Ptr=0 FieldIndex=2
+    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_35   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    GetAdtTag             Target=2 Ptr=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_35   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rcdrop_general_ctor_36:
+    Jump                  Target=rcdrop_general_shared_35   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rcdrop_general_ctor_37:
+    GetAdtField           Target=3 Ptr=0 FieldIndex=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadConstInt          Target=4 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    CallKnown             Target=5 FuncLabel=__rcdrop_general_7 EnvTemp=4 ArgTemp=3   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    GetAdtField           Target=6 Ptr=0 FieldIndex=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
     RcDrop                SourceTemp=6 TypeName=String RuntimeManaged=true
-    GetAdtField           Target=7 Ptr=0 FieldIndex=3
-    LoadConstInt          Target=8 Value=0
-    CallKnown             Target=9 FuncLabel=__rcdrop_general_5 EnvTemp=8 ArgTemp=7
-    Jump                  Target=rcdrop_general_shared_44
-  rcdrop_general_shared_44:
+    GetAdtField           Target=7 Ptr=0 FieldIndex=3   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadConstInt          Target=8 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    CallKnown             Target=9 FuncLabel=__rcdrop_general_7 EnvTemp=8 ArgTemp=7   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Jump                  Target=rcdrop_general_shared_35   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rcdrop_general_shared_35:
     RcDrop                SourceTemp=0 TypeName=Tree RuntimeManaged=true
-    LoadConstInt          Target=10 Value=0
-    Return                Source=10
+    LoadConstInt          Target=10 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Return                Source=10   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+
+function lambda_5  [ClosureHelper from insert]
+  locals=26 temps=91
+    LoadLocal             Target=0 Slot=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:11)
+    SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
+    LoadConstInt          Target=1 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    CmpIntNe              Target=2 Left=0 Right=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_14   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    GetAdtTag             Target=3 Ptr=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    LoadConstInt          Target=5 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    CmpIntEq              Target=4 Left=3 Right=5   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_14   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    AllocAdt              Target=6 Tag=0 FieldCount=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:7:24)
+    LoadEnv               Target=7 Index=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:7:30)
+    LoadEnv               Target=8 Index=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:7:35)
+    AllocAdt              Target=9 Tag=0 FieldCount=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:7:42)
+    AllocAdt              Target=10 Tag=1 FieldCount=4   (recursive_insert_curried_stage_requests_no_arena_result.ash:7:19)
+    SetAdtField           Ptr=10 FieldIndex=0 Source=6   (recursive_insert_curried_stage_requests_no_arena_result.ash:7:19)
+    SetAdtField           Ptr=10 FieldIndex=1 Source=7   (recursive_insert_curried_stage_requests_no_arena_result.ash:7:19)
+    SetAdtField           Ptr=10 FieldIndex=2 Source=8   (recursive_insert_curried_stage_requests_no_arena_result.ash:7:19)
+    SetAdtField           Ptr=10 FieldIndex=3 Source=9   (recursive_insert_curried_stage_requests_no_arena_result.ash:7:19)
+    StoreLocal            Slot=2 Source=10   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    Jump                  Target=match_end_11   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+  match_arm_cleanup_14:
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=6
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=6
+    Jump                  Target=match_next_13   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+  match_next_13:
+    SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
+    LoadConstInt          Target=11 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    CmpIntNe              Target=12 Left=0 Right=11   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    JumpIfFalse           CondTemp=12 Target=match_arm_cleanup_15   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    GetAdtTag             Target=13 Ptr=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    LoadConstInt          Target=15 Value=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    CmpIntEq              Target=14 Left=13 Right=15   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    JumpIfFalse           CondTemp=14 Target=match_arm_cleanup_15   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    GetAdtField           Target=16 Ptr=0 FieldIndex=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    StoreLocal            Slot=9 Source=16   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    GetAdtField           Target=17 Ptr=0 FieldIndex=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    StoreLocal            Slot=10 Source=17   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    GetAdtField           Target=18 Ptr=0 FieldIndex=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    StoreLocal            Slot=11 Source=18   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    GetAdtField           Target=19 Ptr=0 FieldIndex=3   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    StoreLocal            Slot=12 Source=19   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    LoadEnv               Target=20 Index=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:9:16)
+    LoadLocal             Target=21 Slot=10   (recursive_insert_curried_stage_requests_no_arena_result.ash:9:22)
+    CmpIntLt              Target=22 Left=20 Right=21   (recursive_insert_curried_stage_requests_no_arena_result.ash:9:16)
+    JumpIfFalse           CondTemp=22 Target=else_16   (recursive_insert_curried_stage_requests_no_arena_result.ash:9:13)
+    SaveArenaState        CursorLocalSlot=14 EndLocalSlot=15
+    LoadEnv               Target=23 Index=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:23)
+    LoadEnv               Target=24 Index=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:30)
+    CallClosure           Target=25 ClosureTemp=23 ArgTemp=24   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:23)
+    LoadEnv               Target=26 Index=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:35)
+    CallClosure           Target=27 ClosureTemp=25 ArgTemp=26   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:23)
+    LoadLocal             Target=28 Slot=9   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:42)
+    Borrow                Target=29 SourceTemp=28
+    CallClosure           Target=30 ClosureTemp=27 ArgTemp=29   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:23)
+    StoreLocal            Slot=17 Source=30   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:23)
+    RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=16
+    ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=16
+    LoadLocal             Target=31 Slot=17   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:23)
+    LoadLocal             Target=32 Slot=10   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:49)
+    LoadLocal             Target=33 Slot=11   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:58)
+    Borrow                Target=34 SourceTemp=33
+    LoadLocal             Target=35 Slot=12   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:68)
+    Borrow                Target=36 SourceTemp=35
+    AllocAdt              Target=37 Tag=1 FieldCount=4   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:18)
+    SetAdtField           Ptr=37 FieldIndex=0 Source=31   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:18)
+    SetAdtField           Ptr=37 FieldIndex=1 Source=32   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:18)
+    SetAdtField           Ptr=37 FieldIndex=2 Source=34   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:18)
+    SetAdtField           Ptr=37 FieldIndex=3 Source=36   (recursive_insert_curried_stage_requests_no_arena_result.ash:10:18)
+    StoreLocal            Slot=13 Source=37   (recursive_insert_curried_stage_requests_no_arena_result.ash:9:13)
+    Jump                  Target=endif_17   (recursive_insert_curried_stage_requests_no_arena_result.ash:9:13)
+  else_16:
+    LoadLocal             Target=38 Slot=10   (recursive_insert_curried_stage_requests_no_arena_result.ash:12:20)
+    LoadEnv               Target=39 Index=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:12:30)
+    CmpIntLt              Target=40 Left=38 Right=39   (recursive_insert_curried_stage_requests_no_arena_result.ash:12:20)
+    JumpIfFalse           CondTemp=40 Target=else_18   (recursive_insert_curried_stage_requests_no_arena_result.ash:12:17)
+    LoadLocal             Target=41 Slot=9   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:27)
+    Borrow                Target=42 SourceTemp=41
+    LoadLocal             Target=43 Slot=10   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:33)
+    LoadLocal             Target=44 Slot=11   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:42)
+    Borrow                Target=45 SourceTemp=44
+    SaveArenaState        CursorLocalSlot=19 EndLocalSlot=20
+    LoadEnv               Target=46 Index=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:52)
+    LoadEnv               Target=47 Index=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:59)
+    CallClosure           Target=48 ClosureTemp=46 ArgTemp=47   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:52)
+    LoadEnv               Target=49 Index=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:64)
+    CallClosure           Target=50 ClosureTemp=48 ArgTemp=49   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:52)
+    LoadLocal             Target=51 Slot=12   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:71)
+    Borrow                Target=52 SourceTemp=51
+    CallClosure           Target=53 ClosureTemp=50 ArgTemp=52   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:52)
+    StoreLocal            Slot=22 Source=53   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:52)
+    RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=21
+    ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=21
+    LoadLocal             Target=54 Slot=22   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:52)
+    AllocAdt              Target=55 Tag=1 FieldCount=4   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:22)
+    SetAdtField           Ptr=55 FieldIndex=0 Source=42   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:22)
+    SetAdtField           Ptr=55 FieldIndex=1 Source=43   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:22)
+    SetAdtField           Ptr=55 FieldIndex=2 Source=45   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:22)
+    SetAdtField           Ptr=55 FieldIndex=3 Source=54   (recursive_insert_curried_stage_requests_no_arena_result.ash:13:22)
+    StoreLocal            Slot=18 Source=55   (recursive_insert_curried_stage_requests_no_arena_result.ash:12:17)
+    Jump                  Target=endif_19   (recursive_insert_curried_stage_requests_no_arena_result.ash:12:17)
+  else_18:
+    LoadLocal             Target=56 Slot=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:14:22)
+    StoreLocal            Slot=18 Source=56   (recursive_insert_curried_stage_requests_no_arena_result.ash:12:17)
+  endif_19:
+    LoadLocal             Target=57 Slot=18   (recursive_insert_curried_stage_requests_no_arena_result.ash:12:17)
+    StoreLocal            Slot=13 Source=57   (recursive_insert_curried_stage_requests_no_arena_result.ash:9:13)
+  endif_17:
+    LoadLocal             Target=58 Slot=13   (recursive_insert_curried_stage_requests_no_arena_result.ash:9:13)
+    StoreLocal            Slot=2 Source=58   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    RcDrop                SourceTemp=19 TypeName=Tree OwnerSlot=12
+    RcDrop                SourceTemp=18 TypeName=String OwnerSlot=11
+    RcDrop                SourceTemp=16 TypeName=Tree OwnerSlot=9
+    Jump                  Target=match_end_11   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+  match_arm_cleanup_15:
+    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=24
+    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=24
+    Jump                  Target=match_none_12   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+  match_none_12:
+    LoadConstInt          Target=62 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    StoreLocal            Slot=2 Source=62   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+  match_end_11:
+    LoadLocal             Target=63 Slot=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:6:5)
+    IsReferenceCounted    Target=64 SourceTemp=63
+    JumpIfFalse           CondTemp=64 Target=rc_representation_copy_20   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    RcDup                 Target=65 SourceTemp=63 RuntimeManaged=true
+    StoreLocal            Slot=25 Source=65   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Jump                  Target=rc_representation_done_21   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rc_representation_copy_20:
+    LoadConstInt          Target=67 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    CallKnown             Target=68 FuncLabel=__rcnorm_6 EnvTemp=67 ArgTemp=63   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreLocal            Slot=25 Source=68   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rc_representation_done_21:
+    LoadLocal             Target=69 Slot=25   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadArgumentOwnership Target=70   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadConstInt          Target=71 Value=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    ShrInt                Target=72 Left=70 Right=71   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadConstInt          Target=73 Value=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    AndInt                Target=74 Left=72 Right=73   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    JumpIfFalse           CondTemp=74 Target=independent_result_not_requested_33   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadArgumentOwnership Target=75   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadConstInt          Target=76 Value=-8   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    AndInt                Target=77 Left=75 Right=76   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadConstInt          Target=78 Value=2305843009213693952   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreMemOffset        BasePtr=77 OffsetBytes=0 Source=78   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  independent_result_not_requested_33:
+    LoadLocal             Target=79 Slot=17   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadConstInt          Target=80 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    CmpIntNe              Target=81 Left=79 Right=80   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    JumpIfFalse           CondTemp=81 Target=general_rc_owned_absent_34   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    IsReferenceCounted    Target=82 SourceTemp=79
+    JumpIfFalse           CondTemp=82 Target=general_rc_owned_absent_34   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadConstInt          Target=83 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    CallKnown             Target=84 FuncLabel=__rcdrop_general_7 EnvTemp=83 ArgTemp=79   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreLocal            Slot=17 Source=80   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  general_rc_owned_absent_34:
+    LoadLocal             Target=85 Slot=22   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadConstInt          Target=86 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    CmpIntNe              Target=87 Left=85 Right=86   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    JumpIfFalse           CondTemp=87 Target=general_rc_owned_absent_38   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    IsReferenceCounted    Target=88 SourceTemp=85
+    JumpIfFalse           CondTemp=88 Target=general_rc_owned_absent_38   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadConstInt          Target=89 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    CallKnown             Target=90 FuncLabel=__rcdrop_general_7 EnvTemp=89 ArgTemp=85   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreLocal            Slot=22 Source=86   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  general_rc_owned_absent_38:
+    Return                Source=69   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+
+function lambda_4  [ClosureHelper from insert]
+  locals=2 temps=5
+    Alloc                 Target=0 SizeBytes=24   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadEnv               Target=1 Index=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadLocal             Target=2 Slot=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadEnv               Target=3 Index=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=3   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    MakeClosure           Target=4 FuncLabel=lambda_5 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Return                Source=4   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+
+function __rc_cdrop_8  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Return                Source=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+
+function lambda_4$env_normalize  [ClosureEnvironmentNormalizer from insert]
+  locals=3 temps=9
+    LoadLocal             Target=0 Slot=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadLocal             Target=1 Slot=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_39   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Jump                  Target=rc_representation_done_40   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rc_representation_copy_39:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreLocal            Slot=2 Source=5   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+  rc_representation_done_40:
+    LoadLocal             Target=6 Slot=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=6   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_8   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Return                Source=8   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+
+function lambda_0__element  [ElementSpecialization from insert]
+  locals=2 temps=5
+    Alloc                 Target=0 SizeBytes=16   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadLocal             Target=1 Slot=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    LoadLocal             Target=3 Slot=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    MakeClosure           Target=2 FuncLabel=lambda_0__element EnvPtrTemp=3 EnvSizeBytes=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    MakeClosure           Target=4 FuncLabel=lambda_4 EnvPtrTemp=0 EnvSizeBytes=16   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
+    Return                Source=4
 
 function _start_main  [ProgramEntry]
-  locals=26 temps=93
+  locals=24 temps=55
     LoadConstInt          Target=0 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
     MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
     StoreLocal            Slot=0 Source=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:5:1)
     SaveArenaState        CursorLocalSlot=1 EndLocalSlot=2
     LoadLocal             Target=2 Slot=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
     LoadConstInt          Target=3 Value=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:29)
-    CallClosure           Target=4 ClosureTemp=2 ArgTemp=3   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    LoadConstStr          Target=5 StrLabel=str_0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:32)
-    IsReferenceCounted    Target=6 SourceTemp=5
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_11   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    RcDup                 Target=7 SourceTemp=5 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=7   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    Jump                  Target=rc_representation_done_12   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-  rc_representation_copy_11:
-    CopyOutArena          DestTemp=8 SrcTemp=5 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=3 Source=8   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-  rc_representation_done_12:
-    LoadLocal             Target=9 Slot=3   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    LoadConstInt          Target=10 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    LoadMemOffset         Target=11 BasePtr=4 OffsetBytes=16   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    LoadConstInt          Target=12 Value=62   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    ShrInt                Target=13 Left=11 Right=12   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    LoadConstInt          Target=14 Value=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    AndInt                Target=15 Left=13 Right=14   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    CallClosure           Target=16 ClosureTemp=4 ArgTemp=9 RuntimeManagedArgumentFlagTemp=15   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
+    LoadConstInt          Target=4 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
+    MakeClosure           Target=5 FuncLabel=lambda_0__element EnvPtrTemp=4 EnvSizeBytes=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
+    StoreLocal            Slot=3 Source=5   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
+    CallClosure           Target=6 ClosureTemp=5 ArgTemp=3   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
+    LoadConstStr          Target=7 StrLabel=str_0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:32)
+    CallClosure           Target=8 ClosureTemp=6 ArgTemp=7   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
-    LoadLocal             Target=17 Slot=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    LoadConstInt          Target=18 Value=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:44)
-    CallClosure           Target=19 ClosureTemp=17 ArgTemp=18   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    LoadConstStr          Target=20 StrLabel=str_1   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:47)
-    IsReferenceCounted    Target=21 SourceTemp=20
-    JumpIfFalse           CondTemp=21 Target=rc_representation_copy_13   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    RcDup                 Target=22 SourceTemp=20 RuntimeManaged=true
-    StoreLocal            Slot=6 Source=22   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    Jump                  Target=rc_representation_done_14   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rc_representation_copy_13:
-    CopyOutArena          DestTemp=23 SrcTemp=20 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=6 Source=23   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rc_representation_done_14:
-    LoadLocal             Target=24 Slot=6   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    LoadConstInt          Target=25 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    LoadMemOffset         Target=26 BasePtr=19 OffsetBytes=16   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    LoadConstInt          Target=27 Value=62   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    ShrInt                Target=28 Left=26 Right=27   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    LoadConstInt          Target=29 Value=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    AndInt                Target=30 Left=28 Right=29   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    CallClosure           Target=31 ClosureTemp=19 ArgTemp=24 RuntimeManagedArgumentFlagTemp=30   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    AllocAdt              Target=32 Tag=0 FieldCount=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:52)
-    CallClosure           Target=33 ClosureTemp=31 ArgTemp=32   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    LoadMemOffset         Target=34 BasePtr=31 OffsetBytes=16   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    LoadConstInt          Target=35 Value=60   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    ShrInt                Target=36 Left=34 Right=35   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    LoadConstInt          Target=37 Value=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    AndInt                Target=38 Left=36 Right=37   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    StoreLocal            Slot=8 Source=33   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    LoadLocal             Target=9 Slot=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    LoadConstInt          Target=10 Value=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:44)
+    LoadConstInt          Target=11 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    MakeClosure           Target=12 FuncLabel=lambda_0__element EnvPtrTemp=11 EnvSizeBytes=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    StoreLocal            Slot=6 Source=12   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    CallClosure           Target=13 ClosureTemp=12 ArgTemp=10   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    LoadConstStr          Target=14 StrLabel=str_1   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:47)
+    CallClosure           Target=15 ClosureTemp=13 ArgTemp=14   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    AllocAdt              Target=16 Tag=0 FieldCount=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:52)
+    CallClosure           Target=17 ClosureTemp=15 ArgTemp=16   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    StoreLocal            Slot=8 Source=17   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=7
-    JumpIfFalse           CondTemp=38 Target=general_rc_result_normalize_16   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    Jump                  Target=general_rc_result_owned_15   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  general_rc_result_normalize_16:
-    IsReferenceCounted    Target=39 SourceTemp=33
-    JumpIfFalse           CondTemp=39 Target=rc_representation_copy_17   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    RcDup                 Target=40 SourceTemp=33 RuntimeManaged=true
-    StoreLocal            Slot=9 Source=40   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    Jump                  Target=rc_representation_done_18   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rc_representation_copy_17:
-    LoadConstInt          Target=42 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    CallKnown             Target=43 FuncLabel=__rcnorm_4 EnvTemp=42 ArgTemp=33   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    StoreLocal            Slot=9 Source=43   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rc_representation_done_18:
-    LoadLocal             Target=44 Slot=9   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    StoreLocal            Slot=8 Source=44   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  general_rc_result_owned_15:
     ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=7
-    LoadLocal             Target=45 Slot=8   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    JumpIfFalse           CondTemp=25 Target=rc_handed_over_not_adopted_30   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-    Jump                  Target=rc_handed_over_done_31   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
-  rc_handed_over_not_adopted_30:
-    RcDrop                SourceTemp=24 TypeName=String RuntimeManaged=true
-  rc_handed_over_done_31:
-    CallClosure           Target=46 ClosureTemp=16 ArgTemp=45   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    LoadMemOffset         Target=47 BasePtr=16 OffsetBytes=16   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    LoadConstInt          Target=48 Value=60   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    ShrInt                Target=49 Left=47 Right=48   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    LoadConstInt          Target=50 Value=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    AndInt                Target=51 Left=49 Right=50   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    StoreLocal            Slot=11 Source=46   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=10
-    JumpIfFalse           CondTemp=51 Target=general_rc_result_normalize_33   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    Jump                  Target=general_rc_result_owned_32   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-  general_rc_result_normalize_33:
-    IsReferenceCounted    Target=52 SourceTemp=46
-    JumpIfFalse           CondTemp=52 Target=rc_representation_copy_34   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    RcDup                 Target=53 SourceTemp=46 RuntimeManaged=true
-    StoreLocal            Slot=12 Source=53   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    Jump                  Target=rc_representation_done_35   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-  rc_representation_copy_34:
-    LoadConstInt          Target=55 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    CallKnown             Target=56 FuncLabel=__rcnorm_4 EnvTemp=55 ArgTemp=46   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    StoreLocal            Slot=12 Source=56   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-  rc_representation_done_35:
-    LoadLocal             Target=57 Slot=12   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    StoreLocal            Slot=11 Source=57   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-  general_rc_result_owned_32:
-    ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=10
-    LoadLocal             Target=58 Slot=11   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    JumpIfFalse           CondTemp=10 Target=rc_handed_over_not_adopted_36   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-    Jump                  Target=rc_handed_over_done_37   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
-  rc_handed_over_not_adopted_36:
-    RcDrop                SourceTemp=9 TypeName=String RuntimeManaged=true
-  rc_handed_over_done_37:
-    SaveArenaState        CursorLocalSlot=14 EndLocalSlot=15
-    LoadConstInt          Target=59 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    CmpIntNe              Target=60 Left=58 Right=59   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    JumpIfFalse           CondTemp=60 Target=match_arm_cleanup_41   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    GetAdtTag             Target=61 Ptr=58   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    LoadConstInt          Target=63 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    CmpIntEq              Target=62 Left=61 Right=63   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    JumpIfFalse           CondTemp=62 Target=match_arm_cleanup_41   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    LoadConstInt          Target=64 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:17:15)
-    StoreLocal            Slot=13 Source=64   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=16
-    ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=16
-    Jump                  Target=match_end_38   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-  match_arm_cleanup_41:
-    RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=17
-    ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=17
-    Jump                  Target=match_next_40   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-  match_next_40:
-    SaveArenaState        CursorLocalSlot=18 EndLocalSlot=19
-    LoadConstInt          Target=65 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    CmpIntNe              Target=66 Left=58 Right=65   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    JumpIfFalse           CondTemp=66 Target=match_arm_cleanup_42   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    GetAdtTag             Target=67 Ptr=58   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    LoadConstInt          Target=69 Value=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    CmpIntEq              Target=68 Left=67 Right=69   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    JumpIfFalse           CondTemp=68 Target=match_arm_cleanup_42   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    GetAdtField           Target=70 Ptr=58 FieldIndex=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    StoreLocal            Slot=20 Source=70   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    RcDrop                SourceTemp=70 TypeName=Tree OwnerSlot=20
-    GetAdtField           Target=71 Ptr=58 FieldIndex=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    StoreLocal            Slot=21 Source=71   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    GetAdtField           Target=72 Ptr=58 FieldIndex=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    StoreLocal            Slot=22 Source=72   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    RcDrop                SourceTemp=72 TypeName=String OwnerSlot=22
-    GetAdtField           Target=73 Ptr=58 FieldIndex=3   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    StoreLocal            Slot=23 Source=73   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    RcDrop                SourceTemp=73 TypeName=Tree OwnerSlot=23
-    LoadLocal             Target=74 Slot=21   (recursive_insert_curried_stage_requests_no_arena_result.ash:18:43)
-    StoreLocal            Slot=13 Source=74   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=24
-    ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=24
-    Jump                  Target=match_end_38   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-  match_arm_cleanup_42:
-    RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=25
-    ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=25
-    Jump                  Target=match_none_39   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-  match_none_39:
-    LoadConstInt          Target=78 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    StoreLocal            Slot=13 Source=78   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-  match_end_38:
-    LoadLocal             Target=79 Slot=13   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
-    PrintInt              Source=79   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:1)
-    AllocAdt              Target=80 Tag=0 FieldCount=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:1)
-    LoadLocal             Target=81 Slot=8
-    LoadConstInt          Target=82 Value=0
-    CmpIntNe              Target=83 Left=81 Right=82
-    JumpIfFalse           CondTemp=83 Target=general_rc_owned_absent_43
-    IsReferenceCounted    Target=84 SourceTemp=81
-    JumpIfFalse           CondTemp=84 Target=general_rc_owned_absent_43
-    LoadConstInt          Target=85 Value=0
-    CallKnown             Target=86 FuncLabel=__rcdrop_general_5 EnvTemp=85 ArgTemp=81
-    StoreLocal            Slot=8 Source=82
-  general_rc_owned_absent_43:
-    LoadLocal             Target=87 Slot=11
-    LoadConstInt          Target=88 Value=0
-    CmpIntNe              Target=89 Left=87 Right=88
-    JumpIfFalse           CondTemp=89 Target=general_rc_owned_absent_47
-    IsReferenceCounted    Target=90 SourceTemp=87
-    JumpIfFalse           CondTemp=90 Target=general_rc_owned_absent_47
-    LoadConstInt          Target=91 Value=0
-    CallKnown             Target=92 FuncLabel=__rcdrop_general_5 EnvTemp=91 ArgTemp=87
-    StoreLocal            Slot=11 Source=88
+    LoadLocal             Target=18 Slot=8   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:37)
+    CallClosure           Target=19 ClosureTemp=8 ArgTemp=18   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
+    StoreLocal            Slot=10 Source=19   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
+    RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=9
+    ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=9
+    LoadLocal             Target=20 Slot=10   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:22)
+    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
+    LoadConstInt          Target=21 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    CmpIntNe              Target=22 Left=20 Right=21   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    JumpIfFalse           CondTemp=22 Target=match_arm_cleanup_44   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    GetAdtTag             Target=23 Ptr=20   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    LoadConstInt          Target=25 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    CmpIntEq              Target=24 Left=23 Right=25   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    JumpIfFalse           CondTemp=24 Target=match_arm_cleanup_44   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    LoadConstInt          Target=26 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:17:15)
+    StoreLocal            Slot=11 Source=26   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
+    Jump                  Target=match_end_41   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+  match_arm_cleanup_44:
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=15
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=15
+    Jump                  Target=match_next_43   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+  match_next_43:
+    SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
+    LoadConstInt          Target=27 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    CmpIntNe              Target=28 Left=20 Right=27   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    JumpIfFalse           CondTemp=28 Target=match_arm_cleanup_45   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    GetAdtTag             Target=29 Ptr=20   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    LoadConstInt          Target=31 Value=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    CmpIntEq              Target=30 Left=29 Right=31   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    JumpIfFalse           CondTemp=30 Target=match_arm_cleanup_45   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    GetAdtField           Target=32 Ptr=20 FieldIndex=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    StoreLocal            Slot=18 Source=32   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    RcDrop                SourceTemp=32 TypeName=Tree OwnerSlot=18
+    GetAdtField           Target=33 Ptr=20 FieldIndex=1   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    StoreLocal            Slot=19 Source=33   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    GetAdtField           Target=34 Ptr=20 FieldIndex=2   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    StoreLocal            Slot=20 Source=34   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    RcDrop                SourceTemp=34 TypeName=String OwnerSlot=20
+    GetAdtField           Target=35 Ptr=20 FieldIndex=3   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    StoreLocal            Slot=21 Source=35   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    RcDrop                SourceTemp=35 TypeName=Tree OwnerSlot=21
+    LoadLocal             Target=36 Slot=19   (recursive_insert_curried_stage_requests_no_arena_result.ash:18:43)
+    StoreLocal            Slot=11 Source=36   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=22
+    ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=22
+    Jump                  Target=match_end_41   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+  match_arm_cleanup_45:
+    RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=23
+    ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=23
+    Jump                  Target=match_none_42   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+  match_none_42:
+    LoadConstInt          Target=40 Value=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    StoreLocal            Slot=11 Source=40   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+  match_end_41:
+    LoadLocal             Target=41 Slot=11   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:16)
+    PrintInt              Source=41   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:1)
+    AllocAdt              Target=42 Tag=0 FieldCount=0   (recursive_insert_curried_stage_requests_no_arena_result.ash:16:1)
+    LoadLocal             Target=43 Slot=8
+    LoadConstInt          Target=44 Value=0
+    CmpIntNe              Target=45 Left=43 Right=44
+    JumpIfFalse           CondTemp=45 Target=general_rc_owned_absent_46
+    IsReferenceCounted    Target=46 SourceTemp=43
+    JumpIfFalse           CondTemp=46 Target=general_rc_owned_absent_46
+    LoadConstInt          Target=47 Value=0
+    CallKnown             Target=48 FuncLabel=__rcdrop_general_7 EnvTemp=47 ArgTemp=43
+    StoreLocal            Slot=8 Source=44
+  general_rc_owned_absent_46:
+    LoadLocal             Target=49 Slot=10
+    LoadConstInt          Target=50 Value=0
+    CmpIntNe              Target=51 Left=49 Right=50
+    JumpIfFalse           CondTemp=51 Target=general_rc_owned_absent_47
+    IsReferenceCounted    Target=52 SourceTemp=49
+    JumpIfFalse           CondTemp=52 Target=general_rc_owned_absent_47
+    LoadConstInt          Target=53 Value=0
+    CallKnown             Target=54 FuncLabel=__rcdrop_general_7 EnvTemp=53 ArgTemp=49
+    StoreLocal            Slot=10 Source=50
   general_rc_owned_absent_47:
-    Return                Source=80
+    Return                Source=42
 

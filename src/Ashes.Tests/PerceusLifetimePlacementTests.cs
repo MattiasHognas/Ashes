@@ -110,7 +110,7 @@ public sealed class PerceusLifetimePlacementTests
             new IrInst.Return(4),
         ], tempCount: 8);
 
-        IrFunction placed = PerceusLifetimePlacement.Place(function, new HashSet<IrInst.CallClosure> { call });
+        IrFunction placed = PerceusLifetimePlacement.Place(function, new HashSet<IrInst> { call });
 
         placed.Instructions.Any(instruction => instruction is IrInst.RcDup).ShouldBeFalse();
     }

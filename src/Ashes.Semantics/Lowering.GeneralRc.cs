@@ -1854,6 +1854,25 @@ public sealed partial class Lowering
         return resultTemp;
     }
 
+    // A fresh arm value that is a constructor cell this function allocated in the arena is never
+    // reference-counted, so it is copied outright: storing the cell itself into the result slot
+    // for the dead already-owned path would carry the cell past the arm for lifetime placement,
+    // which then makes the cell retain the owner it holds, a retain no copy releases
+    // (`GRC_NO_ARENACELLARMCOPY`).
+    private int EmitFreshArmResultCopy(List<IrInst> body, int sourceTemp, TypeRef type)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACELLARMCOPY") is not null
+            || !body.Exists(instruction => instruction is IrInst.AllocAdt { RuntimeManaged: false } cell && cell.Target == sourceTemp))
+        {
+            return EmitOwnedResultOrCopy(sourceTemp, type);
+        }
+
+        int copyStart = _inst.Count;
+        int copiedTemp = EmitRuntimeManagedTcoDeepCopy(sourceTemp, type);
+        NoteChildRetainingCopies(copyStart);
+        return copiedTemp;
+    }
+
     private int EmitOwnedResultOrCopy(int sourceTemp, TypeRef type)
     {
         int resultSlot = NewLocal();
@@ -1865,11 +1884,34 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, copyLabel));
         Emit(new IrInst.Jump(ownedLabel));
         Emit(new IrInst.Label(copyLabel));
+        int copyStart = _inst.Count;
         Emit(new IrInst.StoreLocal(resultSlot, EmitRuntimeManagedTcoDeepCopy(sourceTemp, type)));
+        NoteChildRetainingCopies(copyStart);
         Emit(new IrInst.Label(ownedLabel));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         return resultTemp;
+    }
+
+    // The copies of an arena value this normalization made retain every reference-counted child
+    // and release none of the arena cell's: lifetime placement lets an arena cell such a copy
+    // reads borrow an owner stored into it (`Some(label) -> Known(label)` built in the arena and
+    // copied out), rather than retaining one the arena cell never releases
+    // (GRC_NO_CHILDRETAININGCOPY).
+    private void NoteChildRetainingCopies(int start)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CHILDRETAININGCOPY") is not null)
+        {
+            return;
+        }
+
+        for (int index = start; index < _inst.Count; index++)
+        {
+            if (_inst[index] is IrInst.CopyOutArena { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization } copy)
+            {
+                _borrowedArgumentCalls.Add(copy);
+            }
+        }
     }
 
     /// <summary>
