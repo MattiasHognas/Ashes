@@ -64,6 +64,8 @@ public sealed partial class Lowering
             EmitHandOverIfSame(resultTemp, valueTemp, releasable, doneLabel, () => { });
         }
 
+        EmitOwnedPartResultHandOvers(label, resultTemp, resultType, candidates, releasable, doneLabel);
+
         List<GeneralRcOwnedSlot> closureCandidates = ClosureResultCopyCandidates(resultType, candidates);
         string closureCopyLabel = NewLabel("whole_result_closure_copy");
         Emit(new IrInst.Jump(closureCandidates.Count > 0 ? closureCopyLabel : keepLabel));
@@ -367,10 +369,11 @@ public sealed partial class Lowering
             && !_inCoroutineBody
             && Prune(resultType) is TypeRef.TFun;
 
-    // The whole-result request of the call producing a closure result, taken off the pending
+    // The whole-result request of the call producing a closure result, or a named result a callee
+    // may hand an owned value's part of over (OwnedScrutineePart), taken off the pending
     // requests so the arena path does not withdraw it; null when it asked for none.
     private TupleResultPartsRequest? TakeWholeClosureResultRequest(int resultTemp, TypeRef resultType)
-        => RequestsWholeClosureResult(resultType)
+        => RequestsWholeClosureResult(resultType) || TakesOwnedPartResult(resultType)
             ? TakeTupleResultPartsRequest(resultTemp, withdraw: false)
             : null;
 

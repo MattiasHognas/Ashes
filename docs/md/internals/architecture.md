@@ -2201,6 +2201,21 @@ the copy, and the copy is handed over the same way. The caller then takes the re
 value of its own type, without copying it. A function returning another call's result of unresolved
 type as it is forwards the request to that call, as for a tuple.
 
+The result can also be a part of an owned value: a function that matches an owned call result and
+returns what its pattern bound (`match getInt(key)(table) with Some(found) -> found | None ->
+fallback`) returns a field of a cell it owns, so that cell is in the result's reach and was left
+unreleased behind it (three cells a call for a `Maybe` around a recursive variant). When it is
+asked, and its result is at run time a reference-counted field of a reference-counted owned value
+of a type outside the contract (a recursive variant, say), the function retains the part, releases
+the owned value whole, and writes bit 62 into the mask: the part is handed over owned. A counted
+cell holds only counted or immortal parts, so the part is never an arena value; a scalar part
+reaches no owned value and needs nothing. A caller asks a known callee that emits such a check
+whenever the call's result is a resolved named type the reference-counted heap can own and that
+takes no copy-out, and on bit 62 keeps the result in an owned slot, released at its exit or the
+loop's back edge, as it keeps a closure handed over whole. A matched parameter is borrowed, not
+owned, and takes no part of this; a callee the caller cannot name is not asked and still keeps its
+owned value (`GRC_NO_OWNEDSCRUTINEEPART`).
+
 A result built as an arena record of a type with one constructor and copied onto the
 reference-counted heap is garbage once the copy holds references of its own. A field joining
 retains the function took, which no owned slot releases, with arena nullary values moves into the
