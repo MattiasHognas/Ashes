@@ -117,12 +117,18 @@ public sealed partial class Lowering
         Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDSELFTUPLERESULT") is null;
 
     // A tuple result the conditional normalization takes over when reference-counted and deep-copies
-    // when in the arena.
+    // when in the arena. A tuple of scalars only holds no heap part and is placed in the arena like
+    // any scalar value: its readers take it as an arena value and release nothing, so a heap copy of
+    // it would never be released.
     private bool IsRunTimeOwnedTupleResult(TypeRef resultType)
         => CapturedSelfTupleResultRuleEnabled
             && Prune(resultType) is TypeRef.TTuple tuple
             && !CanArenaReset(tuple)
+            && (!ScalarTupleResultSkipEnabled || tuple.Elements.Any(element => !CanArenaReset(Prune(element))))
             && CanEmitRuntimeManagedListElementDeepCopy(tuple);
+
+    private static bool ScalarTupleResultSkipEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_SCALARTUPLERESULTSKIP") is null;
 
     // Whether the function the call's last argument reaches, through a captured self, its own name or
     // a group sibling, is still being lowered or not compiled yet, so its result's placement is read
