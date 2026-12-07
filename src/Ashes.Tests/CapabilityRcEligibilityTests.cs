@@ -74,7 +74,9 @@ public sealed class CapabilityRcEligibilityTests
             let runLogged =
                 given (u) ->
                     handle Log.log("hi") with
-                        | Log.log(msg) -> resume(Unit)
+                        | Log.log(msg) ->
+                            let r = resume(Unit)
+                            in r
 
             let _ = runLogged(Unit) in
             build(Unit)
@@ -83,6 +85,25 @@ public sealed class CapabilityRcEligibilityTests
         GetSummary(lowering, "runLogged").MayExecuteUnderLiveHandlerPost.ShouldBeTrue();
         GetSummary(lowering, "build").MayExecuteUnderLiveHandlerPost.ShouldBeFalse();
         AllInstructions(ir).OfType<IrInst.ConcatStr>().ShouldContain(c => c.RuntimeManaged);
+    }
+
+    [Test]
+    public void Tail_resumptive_handle_leaves_no_function_under_a_live_post()
+    {
+        (Lowering lowering, IrProgram _) = LowerProgramAndAnalysis(
+            """
+            capability Log =
+                | log : Str -> Unit
+
+            let runLogged =
+                given (u) ->
+                    handle Log.log("hi") with
+                        | Log.log(msg) -> resume(Unit)
+
+            runLogged(Unit)
+            """);
+
+        GetSummary(lowering, "runLogged").MayExecuteUnderLiveHandlerPost.ShouldBeFalse();
     }
 
     [Test]
