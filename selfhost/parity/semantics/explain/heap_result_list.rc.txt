@@ -11,6 +11,16 @@ Function: wrap
     reuse tokens:         0
     copies:               0
 
+Function: wrap [lambda_0__element]
+  Operations
+    dup:                  0
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          2
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: _start_main
   Operations
     dup:                  0

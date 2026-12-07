@@ -22,7 +22,19 @@ public sealed partial class Lowering
         string GenericLabel,
         Expr Binder,
         Expr.Lambda Lambda,
-        int ChainArity);
+        int ChainArity)
+    {
+        // A type copy: kept whenever it lowers cleanly, lowered with the generic closure's captures.
+        public bool TypeCopy { get; init; }
+
+        public IReadOnlyList<string>? Captures { get; init; }
+
+        public ImmutableSortedDictionary<string, Binding>[]? DefinitionScopes { get; init; }
+
+        public IReadOnlyDictionary<int, string>? DefinitionKnownLabels { get; init; }
+
+        public TypeScheme? Scheme { get; init; }
+    }
 
     private readonly Dictionary<string, ElementSpecializationCandidate> _elementSpecializationCandidates =
         new(StringComparer.Ordinal);
@@ -205,18 +217,19 @@ public sealed partial class Lowering
         int declinesBeforeValue,
         int accumulatorBackEdgesBefore)
     {
+        TypeScheme? scheme = _topLevelFunctionRefs.TryGetValue(binder.Name, out var recursiveReference)
+            ? recursiveReference.Scheme
+            : Lookup(binder.Name) switch
+            {
+                Binding.Scheme bound => bound.S,
+                Binding.EnvScheme captured => captured.S,
+                _ => null,
+            };
         RegisterConstrainedSpecializationCandidate(
             binder.Name,
             binder,
             binder.Value,
-            _topLevelFunctionRefs.TryGetValue(binder.Name, out var recursiveReference)
-                ? recursiveReference.Scheme
-                : Lookup(binder.Name) switch
-                {
-                    Binding.Scheme bound => bound.S,
-                    Binding.EnvScheme captured => captured.S,
-                    _ => null,
-                },
+            scheme,
             usesTraitDictionary,
             declinesBeforeValue);
         if (!usesTraitDictionary && _topLevelFunctionRefs.TryGetValue(binder.Name, out var reference))
@@ -228,6 +241,11 @@ public sealed partial class Lowering
                 reference.Scheme,
                 declinesBeforeValue,
                 accumulatorBackEdgesBefore);
+        }
+
+        if (!usesTraitDictionary)
+        {
+            TryRegisterGenericTypeCopyCandidate(binder.Name, binder, binder.Value, scheme);
         }
     }
 
@@ -294,7 +312,11 @@ public sealed partial class Lowering
         ref int calleeTemp)
     {
         List<TypeRef> parameterTypes = CollectAppliedParameterTypes(calleeType, candidate.ChainArity);
-        RecordOrPinSpecializationTypes(rootExpression, parameterTypes);
+        if (!candidate.TypeCopy || ProvenTypesSettleEveryParameter(rootExpression, parameterTypes))
+        {
+            RecordOrPinSpecializationTypes(rootExpression, parameterTypes);
+        }
+
         if (parameterTypes.Count != candidate.ChainArity
             || parameterTypes.Any(ValueTypeRemainsAbstract))
         {
@@ -306,14 +328,13 @@ public sealed partial class Lowering
             return -1;
         }
 
-        int environmentTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(environmentTemp, 0));
+        (int environmentTemp, int environmentSize) = TypeCopyEnvironment(candidate, calleeTemp);
         int closureTemp = NewTemp();
         Emit(new IrInst.MakeClosure(
             closureTemp,
             label,
             environmentTemp,
-            0,
+            environmentSize,
             ReturnsRuntimeManaged: _bodyRuntimeManagedByLabel.GetValueOrDefault(label),
             AcceptsRuntimeManagedArgument: _runtimeNormalizedFunctionArgumentLabels.Contains(label)));
 
@@ -440,6 +461,7 @@ public sealed partial class Lowering
     {
         int diagnosticsBefore = _diag.StructuredErrors.Count;
         ElementSpecializationSavedContext saved = EnterElementSpecializationContext(parameterTypes);
+        EnterTypeCopyScope(candidate, label);
         try
         {
             IrFunctionOriginSeed originSeed = CreateSpecializationOriginSeed(
@@ -450,6 +472,7 @@ public sealed partial class Lowering
             if (candidate.Binder is Expr.LetRecursive recursiveBinder)
             {
                 TypeRef recursiveType = NewTypeVar();
+                SeedTypeCopySelfType(candidate, recursiveType, parameterTypes);
                 (_, TypeRef valueType) = LowerLetRecursiveLambdaValue(
                     recursiveBinder,
                     candidate.Lambda,
@@ -480,10 +503,12 @@ public sealed partial class Lowering
                 return false;
             }
 
-            return _elementSpecializationTmcDeclines == 0 && _elementSpecializationSelfReferences == 0;
+            return candidate.TypeCopy || (_elementSpecializationTmcDeclines == 0 && _elementSpecializationSelfReferences == 0);
         }
         finally
         {
+            _forcedCopyCaptures = null;
+            _definitionScopeKnownLabels = null;
             LeaveElementSpecializationContext(saved);
         }
     }

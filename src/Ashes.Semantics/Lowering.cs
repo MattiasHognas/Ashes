@@ -4200,6 +4200,7 @@ public sealed partial class Lowering
 
         LowerLetRegisterKnownFunctionIdentity(let, slot, scheme, depth0Before);
         RegisterElementSpecializationCandidate(let.Name, let, let.Value, scheme, abstractElementTmcDeclinesBefore, abstractAccumulatorBackEdgesBefore);
+        TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme);
 
         PushLetScope(let, slot, scheme);
         PushOwnershipScope();
@@ -8335,6 +8336,7 @@ public sealed partial class Lowering
             selfName, captures, captureAllocIndex, captureFillRanges, loweredFunction);
         PatchAdoptionRecordReads(loweredFunction, label, captures.Count);
         int recordCount = EmitAdoptionRecordStores(label, envPtrTemp, captureAllocIndex, captures.Count);
+        RecordClosureLayout(label, captures, recordCount);
         if (sharedTraitMethodKey is not null)
         {
             _sharedTraitMethodLambdas[sharedTraitMethodKey] = new SharedTraitMethodLambda(
@@ -8371,7 +8373,8 @@ public sealed partial class Lowering
         if (selfName is not null
             || fillRanges is null
             || captureAllocIndex < 0
-            || _collectInferredTraitElaboration)
+            || _collectInferredTraitElaboration
+            || KeepsForcedCaptures(loweredFunction.Label))
         {
             return captures;
         }
@@ -10217,13 +10220,17 @@ public sealed partial class Lowering
         // sibling's closure can be reconstructed (via Binding.Self) using the current member's env.
         // Otherwise compute this lambda's own captures and build its env. Remove vars that are not in
         // scope (should not happen if earlier checks).
-        var captures = recursiveGroup is not null
-            ? recursiveGroup.SharedCaptures
-            : free.Where(n => Lookup(n) is Binding.Local or Binding.Env or Binding.EnvScheme or Binding.Self or Binding.Scheme).Distinct(StringComparer.Ordinal).ToList();
+        List<string>? forcedCaptures = recursiveGroup is null ? TakeForcedCopyCaptures() : null;
+        var captures = forcedCaptures
+            ?? (recursiveGroup is not null
+                ? recursiveGroup.SharedCaptures
+                : free.Where(n => Lookup(n) is Binding.Local or Binding.Env or Binding.EnvScheme or Binding.Self or Binding.Scheme).Distinct(StringComparer.Ordinal).ToList());
         var knownCaptureLabels = new Dictionary<int, string>();
         for (int i = 0; i < captures.Count; i++)
         {
-            if (TryResolveKnownFunctionLabel(captures[i], out string knownLabel))
+            if (forcedCaptures is null
+                ? TryResolveKnownFunctionLabel(captures[i], out string knownLabel)
+                : TryResolveDefinitionScopeLabel(captures[i], out knownLabel))
             {
                 knownCaptureLabels[i] = knownLabel;
             }

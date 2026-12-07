@@ -125,7 +125,7 @@ already-compiled binaries and their debug information.
 
 Ashes has **no separate compilation and no binary artifacts**: `ProjectSupport.BuildCompilationPlan`
 resolves imports across directories and stitches every module into one source string that is
-type-inferred, monomorphized, and lowered as a unit. Three consequences shape the whole package model:
+type-inferred and lowered as a unit (a generic function's body is lowered once and shared by every use; the copies at concrete types described under [Memory Model](#memory-model) are the exception). Three consequences shape the whole package model:
 
 Before stitching, each source module's optional explicit export interface is validated and converted
 to one shared value/type/constructor/submodule surface. The stitcher uses that surface for whole-module
@@ -1330,6 +1330,37 @@ site, since a loop parameter's type is often fixed only by the call that would r
 a candidate's name resolves to the top-level function (the copy's scope holds only its own
 parameters), and the copy's call to itself is a plain self call. A copy that reports a diagnostic is
 abandoned with its reports, and the call stays a dictionary call.
+
+**Type copies** (`GRC_NO_GENERICTYPECOPIES`) cover generic functions whose shared body cannot manage
+its own result. A generic body is lowered once, and inside it a value whose type is a type variable is
+an untagged word: a result whose layout still holds a type variable below its root (a
+`List((Constraint, a))`, a `Maybe(a)`, a `MapTree(Str, v)`) cannot be normalized at the return, so
+the owned slots that reach it stay unreleased, and an arena result borrowing a counted value keeps
+that value from ever being released. A top-level, unconstrained, capability-free function is a
+candidate when its result after its curried parameters holds a type variable below the root and every
+variable of that result occurs in one of its own parameters. A function returning a closure (`Map.setStr`
+returns its worker) is a candidate too, judged by the closure's final result, only with
+`GRC_RETURNEDCLOSURETYPECOPIES=1`: a saturated call through a returned worker leaks at concrete types
+today whether the function is generic or not, so copying those trades one leak for another.
+A call that settles every parameter routes to a copy
+lowered from the function's source at those types, with resolved layouts and the ordinary ownership
+contract; the copy is kept whenever it lowers without a diagnostic, recursion included, because the
+generic call it replaces leaks. A recursive copy's self binding takes the function's type at the
+copy's parameter types before the body is lowered, so its self calls see the concrete result a
+hand-written function of those types sees. Copies share the element specialization's cache: one copy
+per function and instantiation for the whole program, whatever the number of call sites or modules.
+Unlike those copies a type copy does not need an empty environment: a top-level function that
+references other top-level bindings captures them, so the copy is lowered in the scope the function
+was defined in, with the generic closure's own capture list (never pruned) and the code labels the
+top-level frame knows for those bindings, and the call site builds the copy's closure over the
+generic closure's environment, which only ever holds top-level values. A call pins its parameter types
+from the discovery pass only when that settles every one of them: a partial pin inside a generic body
+would bind the shared body's own variables. Nothing a copy settles is recorded as a binding's inferred
+type hint, since the binding's generic lowering reads those hints. A function already registered as an
+element specialization candidate keeps that role. Not copied (the shared body stays): constrained
+functions (constrained specialization covers them), capability-row arrows, local functions,
+mutual-recursion groups, a stage whose closure carries adoption records, first-class references and
+partial applications, and calls whose parameter types stay abstract.
 
 `TcoParamReuseAffinity.SelfAppendOnly` independently records the affine ownership discipline used
 by string reservation reuse. Along every loop-continuing path, the parameter may occur only as the
