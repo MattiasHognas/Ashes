@@ -2519,8 +2519,7 @@ public sealed partial class Lowering
                 armTailOwners.Remove(binder);
             }
 
-            if (match.Value is Expr.Var source
-                && parameterScope.TryGetValue(source.Name, out int sourceParameterOrdinal)
+            if (TryGetMatchedParameterOrdinal(match.Value, parameterScope, letValues, out int sourceParameterOrdinal)
                 && matchCase.Pattern is Pattern.Cons { Tail: Pattern.Var tail })
             {
                 armTailOwners[tail.Name] = sourceParameterOrdinal;
@@ -2779,6 +2778,34 @@ public sealed partial class Lowering
         }
 
         return scope;
+    }
+
+    // A merged group's dispatch loop binds each member's parameters to the dispatch arguments its
+    // slots share (`let reqs = __recgroup_arg0`): a tail matched out of the member parameter is
+    // that loop parameter's consumed tail (GRC_NO_DISPATCHPARAMALIAS). Only the tail owner reads
+    // through the binding; the member parameter is otherwise a name of its own.
+    private static bool TryGetMatchedParameterOrdinal(
+        Expr scrutinee,
+        IReadOnlyDictionary<string, int> parameterScope,
+        IReadOnlyDictionary<string, Expr> letValues,
+        out int ordinal)
+    {
+        ordinal = -1;
+        if (scrutinee is not Expr.Var source)
+        {
+            return false;
+        }
+
+        if (parameterScope.TryGetValue(source.Name, out ordinal))
+        {
+            return true;
+        }
+
+        return Environment.GetEnvironmentVariable("GRC_NO_DISPATCHPARAMALIAS") is null
+            && letValues.TryGetValue(source.Name, out Expr? bound)
+            && bound is Expr.Var argument
+            && argument.Name.StartsWith("__recgroup_arg", StringComparison.Ordinal)
+            && parameterScope.TryGetValue(argument.Name, out ordinal);
     }
 
     private static IReadOnlyDictionary<string, int> RemoveTcoParameterNames(
