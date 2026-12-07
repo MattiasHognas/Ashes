@@ -14,25 +14,141 @@ public sealed partial class Lowering
     // Returns the ordinals of the arena-kept parameters such a successor is passed at, or null.
     private List<int>? ArenaSuccessorParametersNamingCallResult(Expr.Call call)
     {
-        if (!ArenaLoopCallKeepRuleEnabled
-            || _tcoCtx is not { Body: { } body } tco
-            || FindMatchOnScrutinee(body, call) is not { } match)
+        if (!ArenaLoopCallKeepRuleEnabled || _tcoCtx is not { Body: { } body } tco)
         {
             return null;
         }
 
         List<int> ordinals = [];
-        foreach (MatchCase matchCase in match.Cases)
+        _keptScrutineeUnbound = false;
+        if (FindMatchOnScrutinee(body, call) is { } match)
         {
-            HashSet<string> binders = PatternBinderNames(matchCase.Pattern);
-            if (binders.Count > 0)
+            _keptScrutineeUnbound = !match.Cases.Any(matchCase => BindsWholeValue(matchCase.Pattern));
+            foreach (MatchCase matchCase in match.Cases)
             {
-                AddLetBoundNamesReachingBinders(matchCase.Body, binders);
-                CollectArenaSuccessorsNamingBinder(matchCase.Body, binders, tco, ordinals);
+                HashSet<string> binders = PatternBinderNames(matchCase.Pattern);
+                if (binders.Count > 0)
+                {
+                    AddLetBoundNamesReachingBinders(matchCase.Body, binders);
+                    CollectArenaSuccessorsNamingBinder(matchCase.Body, binders, tco, ordinals);
+                }
+            }
+
+            if (LetBoundCallKeepRuleEnabled && ArmsNameTheirBinders(match) && FindLetBoundTo(body, match) is { } matchLet)
+            {
+                CollectArenaSuccessorsNamingLetValue(matchLet, tco, ordinals);
             }
         }
 
         return ordinals.Count > 0 ? ordinals : null;
+    }
+
+    // A nullary constructor written bare (`None`) is a variable pattern that binds nothing.
+    private bool BindsWholeValue(Pattern pattern) => pattern switch
+    {
+        Pattern.Var variable => !(TryResolveConstructorSymbol(variable.Name, GetSpan(variable), out ConstructorSymbol? constructor) && constructor.Arity == 0),
+        Pattern.As => true,
+        Pattern.Or alternatives => alternatives.Alternatives.Any(BindsWholeValue),
+        _ => false,
+    };
+
+    private static bool LetBoundCallKeepRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDCALLKEEP") is null;
+
+    // A scrutinee whose match is a `let`'s value, with arms building that value from its binders
+    // (`let lowered = match find(name)(fields) with | None -> unchanged(state) | Some(e) -> state
+    // |> lowerWith(e) in match lowered with | Lowered { state = next } -> loop(...)(next)`): a name
+    // bound from the let's value, or matched out of it, can carry a part of the scrutinee to a
+    // successor in the let's body. Such a successor accumulates when it names its own parameter,
+    // or when the let's value read it.
+    private void CollectArenaSuccessorsNamingLetValue(Expr.Let let, TcoContext tco, List<int> ordinals)
+    {
+        HashSet<string> derived = new(StringComparer.Ordinal) { let.Name };
+        AddNamesMatchedOrBoundFrom(let.Body, derived);
+        HashSet<string> sources = FreeVars(let.Value, new HashSet<string>(StringComparer.Ordinal));
+        CollectArenaSuccessorsNamingBinder(let.Body, derived, tco, ordinals, sources);
+    }
+
+    private bool ArmsNameTheirBinders(Expr.Match match)
+    {
+        foreach (MatchCase matchCase in match.Cases)
+        {
+            HashSet<string> binders = PatternBinderNames(matchCase.Pattern);
+            AddLetBoundNamesReachingBinders(matchCase.Body, binders);
+            if (FreeVars(matchCase.Body, new HashSet<string>(StringComparer.Ordinal)).Overlaps(binders))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The names let-bound to, or matched out of, a value naming one of the names, transitively.
+    private void AddNamesMatchedOrBoundFrom(Expr body, HashSet<string> names)
+    {
+        bool grew = true;
+        while (grew)
+        {
+            grew = false;
+            Stack<Expr> pending = new();
+            pending.Push(body);
+            while (pending.Count > 0)
+            {
+                Expr expression = pending.Pop();
+                if (expression is Expr.Lambda)
+                {
+                    continue;
+                }
+
+                if (expression is Expr.Let let && !names.Contains(let.Name) && FreeVars(let.Value, new HashSet<string>(StringComparer.Ordinal)).Overlaps(names))
+                {
+                    grew |= names.Add(let.Name);
+                }
+
+                if (expression is Expr.Match match && FreeVars(match.Value, new HashSet<string>(StringComparer.Ordinal)).Overlaps(names))
+                {
+                    foreach (MatchCase matchCase in match.Cases)
+                    {
+                        foreach (string binder in PatternBinderNames(matchCase.Pattern))
+                        {
+                            grew |= names.Add(binder);
+                        }
+                    }
+                }
+
+                foreach (Expr child in BinderScanChildren(expression))
+                {
+                    pending.Push(child);
+                }
+            }
+        }
+    }
+
+    private static Expr.Let? FindLetBoundTo(Expr root, Expr value)
+    {
+        Stack<Expr> pending = new();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            Expr expression = pending.Pop();
+            if (expression is Expr.Let let && ReferenceEquals(let.Value, value))
+            {
+                return let;
+            }
+
+            if (expression is Expr.Lambda && !ReferenceEquals(expression, root))
+            {
+                continue;
+            }
+
+            foreach (Expr child in BinderScanChildren(expression))
+            {
+                pending.Push(child);
+            }
+        }
+
+        return null;
     }
 
     // Whether one of those parameters is of a type that can hold a heap part of the result.
@@ -121,7 +237,7 @@ public sealed partial class Lowering
 
     // The arena-kept parameters at which a tail self call in this arm passes an argument naming one
     // of the binders.
-    private void CollectArenaSuccessorsNamingBinder(Expr armBody, HashSet<string> binders, TcoContext tco, List<int> ordinals)
+    private void CollectArenaSuccessorsNamingBinder(Expr armBody, HashSet<string> binders, TcoContext tco, List<int> ordinals, HashSet<string>? sources = null)
     {
         Stack<Expr> pending = new();
         pending.Push(armBody);
@@ -135,7 +251,7 @@ public sealed partial class Lowering
 
             if (expression is Expr.Call)
             {
-                CollectSelfCallArenaArgumentsNamingBinder(expression, binders, tco, ordinals);
+                CollectSelfCallArenaArgumentsNamingBinder(expression, binders, tco, ordinals, sources);
             }
 
             foreach (Expr child in BinderScanChildren(expression))
@@ -145,7 +261,7 @@ public sealed partial class Lowering
         }
     }
 
-    private void CollectSelfCallArenaArgumentsNamingBinder(Expr call, HashSet<string> binders, TcoContext tco, List<int> ordinals)
+    private void CollectSelfCallArenaArgumentsNamingBinder(Expr call, HashSet<string> binders, TcoContext tco, List<int> ordinals, HashSet<string>? sources)
     {
         List<Expr> arguments = [];
         Expr root = CollectCallArgs(call, arguments);
@@ -165,7 +281,7 @@ public sealed partial class Lowering
             }
 
             HashSet<string> named = FreeVars(arguments[index], new HashSet<string>(StringComparer.Ordinal));
-            if (named.Overlaps(binders) && AccumulatesOntoOwnParameter(named, tco, index))
+            if (named.Overlaps(binders) && (AccumulatesOntoOwnParameter(named, tco, index) || (sources is not null && AccumulatesOntoOwnParameter(sources, tco, index))))
             {
                 ordinals.Add(index);
             }
