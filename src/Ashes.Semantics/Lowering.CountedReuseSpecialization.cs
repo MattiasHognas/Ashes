@@ -19,7 +19,7 @@ public sealed partial class Lowering
     private bool CountedReuseSpecializationEnabled =>
         _configuration.EnableCountedReuseSpecialization && CountedReuseSpecializationSwitchOn;
 
-    private bool InCountedReuseSpecialization => CountedReuseSpecializationEnabled && _inSpecialization;
+    private bool InCountedReuseSpecialization => CountedReuseSpecializationEnabled && InReuseSpecializationBody;
 
     // The matched type of the innermost match being lowered, for the children of its tokens.
     private TypeRef.TNamedType? _countedReuseScrutineeType;

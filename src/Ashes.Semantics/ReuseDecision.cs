@@ -102,6 +102,7 @@ internal enum ReuseDecisionReason
     NoReuseTokenAvailable,
     RuntimeUniquenessFallback,
     HelperUnreachableFromSpecialization,
+    CountedSpecializationDeclined,
 }
 
 /// <summary>A stable source name plus optional lowering identities for a reuse candidate.</summary>
