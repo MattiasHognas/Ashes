@@ -213,46 +213,46 @@ function lambda_1  [ClosureHelper from countCloses]
     StoreLocal            Slot=2 Source=15   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:21:24)
     StoreLocal            Slot=1 Source=14   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:21:24)
     LoadLocal             Target=56 Slot=8
-    JumpIfFalse           CondTemp=56 Target=rc_tco_drop_inactive_142
+    JumpIfFalse           CondTemp=56 Target=rc_tco_drop_inactive_174
     StoreLocal            Slot=29 Source=18
-  rcdrop_list_143:
+  rcdrop_list_175:
     LoadLocal             Target=57 Slot=29
     LoadConstInt          Target=58 Value=0
     CmpIntNe              Target=59 Left=57 Right=58
-    JumpIfFalse           CondTemp=59 Target=rcdrop_list_end_145
+    JumpIfFalse           CondTemp=59 Target=rcdrop_list_end_177
     RcIsUnique            Target=60 SourceTemp=57
-    JumpIfFalse           CondTemp=60 Target=rcdrop_list_shared_144
+    JumpIfFalse           CondTemp=60 Target=rcdrop_list_shared_176
     LoadMemOffset         Target=61 BasePtr=57 OffsetBytes=0
     LoadConstInt          Target=62 Value=0
     CallKnown             Target=63 FuncLabel=__rcdrop_record_3 EnvTemp=62 ArgTemp=61
     LoadMemOffset         Target=64 BasePtr=57 OffsetBytes=8
     RcDrop                SourceTemp=57 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=29 Source=64
-    Jump                  Target=rcdrop_list_143
-  rcdrop_list_shared_144:
+    Jump                  Target=rcdrop_list_175
+  rcdrop_list_shared_176:
     RcDrop                SourceTemp=57 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_145
-  rcdrop_list_end_145:
-  rc_tco_drop_inactive_142:
+    Jump                  Target=rcdrop_list_end_177
+  rcdrop_list_end_177:
+  rc_tco_drop_inactive_174:
     StoreLocal            Slot=30 Source=16
-  rcdrop_list_146:
+  rcdrop_list_178:
     LoadLocal             Target=65 Slot=30
     LoadConstInt          Target=66 Value=0
     CmpIntNe              Target=67 Left=65 Right=66
-    JumpIfFalse           CondTemp=67 Target=rcdrop_list_end_148
+    JumpIfFalse           CondTemp=67 Target=rcdrop_list_end_180
     RcIsUnique            Target=68 SourceTemp=65
-    JumpIfFalse           CondTemp=68 Target=rcdrop_list_shared_147
+    JumpIfFalse           CondTemp=68 Target=rcdrop_list_shared_179
     LoadMemOffset         Target=69 BasePtr=65 OffsetBytes=0
     LoadConstInt          Target=70 Value=0
     CallKnown             Target=71 FuncLabel=__rcdrop_record_3 EnvTemp=70 ArgTemp=69
     LoadMemOffset         Target=72 BasePtr=65 OffsetBytes=8
     RcDrop                SourceTemp=65 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=30 Source=72
-    Jump                  Target=rcdrop_list_146
-  rcdrop_list_shared_147:
+    Jump                  Target=rcdrop_list_178
+  rcdrop_list_shared_179:
     RcDrop                SourceTemp=65 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_148
-  rcdrop_list_end_148:
+    Jump                  Target=rcdrop_list_end_180
+  rcdrop_list_end_180:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=28
     LoadConstInt          Target=73 Value=0
     StoreLocal            Slot=6 Source=73
@@ -302,6 +302,112 @@ function lambda_1  [ClosureHelper from countCloses]
   rc_tco_exit_drop_inactive_24:
     Return                Source=23   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
 
+function __rc_cdrop_5  [RuntimeManagedClosureDropper]
+  locals=3 temps=11
+    LoadLocal             Target=0 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    StoreLocal            Slot=2 Source=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rcdrop_list_35:
+    LoadLocal             Target=2 Slot=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    LoadConstInt          Target=3 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    CmpIntNe              Target=4 Left=2 Right=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_37   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    RcIsUnique            Target=5 SourceTemp=2
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_36   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    LoadConstInt          Target=7 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    CallKnown             Target=8 FuncLabel=__rcdrop_record_3 EnvTemp=7 ArgTemp=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=9   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    Jump                  Target=rcdrop_list_35   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rcdrop_list_shared_36:
+    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_37   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rcdrop_list_end_37:
+    LoadConstInt          Target=10 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    Return                Source=10   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+
+function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from countCloses]
+  locals=8 temps=32
+    LoadLocal             Target=0 Slot=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    LoadLocal             Target=1 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_38   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    Jump                  Target=rc_representation_done_39   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rc_representation_copy_38:
+    IsReferenceCounted    Target=6 SourceTemp=2
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_40   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    RcDup                 Target=7 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    Jump                  Target=rc_representation_done_41   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rc_representation_copy_40:
+    LoadConstInt          Target=8 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    StoreLocal            Slot=4 Source=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    StoreLocal            Slot=5 Source=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    StoreLocal            Slot=6 Source=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rc_normalize_list_42:
+    LoadLocal             Target=9 Slot=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    CmpIntNe              Target=10 Left=9 Right=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_end_43   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    IsReferenceCounted    Target=11 SourceTemp=9
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_cell_44   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    RcDup                 Target=12 SourceTemp=9 RuntimeManaged=true
+    LoadLocal             Target=13 Slot=5   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    CmpIntNe              Target=14 Left=13 Right=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    JumpIfFalse           CondTemp=14 Target=rc_normalize_list_first_45   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    LoadLocal             Target=15 Slot=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=12   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    Jump                  Target=rc_normalize_list_linked_46   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rc_normalize_list_first_45:
+    StoreLocal            Slot=5 Source=12   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rc_normalize_list_linked_46:
+    StoreLocal            Slot=6 Source=12   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    Jump                  Target=rc_normalize_list_end_43   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rc_normalize_list_cell_44:
+    LoadMemOffset         Target=16 BasePtr=9 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    LoadMemOffset         Target=17 BasePtr=9 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    IsReferenceCounted    Target=18 SourceTemp=16
+    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_47   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    RcDup                 Target=19 SourceTemp=16 RuntimeManaged=true
+    StoreLocal            Slot=7 Source=19   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    Jump                  Target=rc_representation_done_48   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rc_representation_copy_47:
+    LoadConstInt          Target=21 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    CallKnown             Target=22 FuncLabel=__rcnorm_2 EnvTemp=21 ArgTemp=16   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    StoreLocal            Slot=7 Source=22   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rc_representation_done_48:
+    LoadLocal             Target=23 Slot=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    Alloc                 Target=24 SizeBytes=16 RuntimeManaged=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=23   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    StoreMemOffset        BasePtr=24 OffsetBytes=8 Source=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    LoadLocal             Target=25 Slot=5   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    CmpIntNe              Target=26 Left=25 Right=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    JumpIfFalse           CondTemp=26 Target=rc_normalize_list_first_49   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    LoadLocal             Target=27 Slot=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    StoreMemOffset        BasePtr=27 OffsetBytes=8 Source=24   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    Jump                  Target=rc_normalize_list_linked_50   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rc_normalize_list_first_49:
+    StoreLocal            Slot=5 Source=24   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rc_normalize_list_linked_50:
+    StoreLocal            Slot=6 Source=24   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    StoreLocal            Slot=4 Source=17   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    Jump                  Target=rc_normalize_list_42   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rc_normalize_list_end_43:
+    LoadLocal             Target=28 Slot=5   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    StoreLocal            Slot=3 Source=28   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rc_representation_done_41:
+    LoadLocal             Target=29 Slot=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    StoreLocal            Slot=2 Source=29   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+  rc_representation_done_39:
+    LoadLocal             Target=30 Slot=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=30   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    LoadFuncAddr          Target=31 FuncLabel=__rc_cdrop_5   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+    Return                Source=31   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
+
 function lambda_0  [SourceFunction from countCloses]
   locals=2 temps=5
     Alloc                 Target=0 SizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
@@ -310,184 +416,184 @@ function lambda_0  [SourceFunction from countCloses]
     MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
     Return                Source=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
 
-function __rcnorm_8  [RuntimeManagedAdtNormalizer]
+function __rcnorm_9  [RuntimeManagedAdtNormalizer]
   locals=5 temps=15
     LoadLocal             Target=0 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_39   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_55   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
     StoreLocal            Slot=2 Source=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_representation_done_40   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_copy_39:
+    Jump                  Target=rc_representation_done_56   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_copy_55:
     CopyOutArena          DestTemp=3 SrcTemp=0 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=4 Ptr=0 FieldIndex=0 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     IsReferenceCounted    Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_41   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_57   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
     StoreLocal            Slot=3 Source=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_representation_done_42   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_copy_41:
+    Jump                  Target=rc_representation_done_58   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_copy_57:
     CopyOutList           DestTemp=7 SrcTemp=4 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=3 Source=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_done_42:
+  rc_representation_done_58:
     LoadLocal             Target=8 Slot=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     SetAdtField           Ptr=3 FieldIndex=0 Source=8 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     GetAdtField           Target=9 Ptr=0 FieldIndex=1 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     IsReferenceCounted    Target=10 SourceTemp=9
-    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_43   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_59   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDup                 Target=11 SourceTemp=9 RuntimeManaged=true
     StoreLocal            Slot=4 Source=11   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_representation_done_44   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_copy_43:
+    Jump                  Target=rc_representation_done_60   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_copy_59:
     CopyOutArena          DestTemp=12 SrcTemp=9 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=4 Source=12   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_done_44:
+  rc_representation_done_60:
     LoadLocal             Target=13 Slot=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     SetAdtField           Ptr=3 FieldIndex=1 Source=13 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=2 Source=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_done_40:
+  rc_representation_done_56:
     LoadLocal             Target=14 Slot=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=14   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
 
-function __rcnorm_9  [RuntimeManagedAdtNormalizer]
+function __rcnorm_10  [RuntimeManagedAdtNormalizer]
   locals=10 temps=41
     LoadLocal             Target=0 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_47   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_63   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
     StoreLocal            Slot=2 Source=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_representation_done_48   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_copy_47:
+    Jump                  Target=rc_representation_done_64   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_copy_63:
     CopyOutArena          DestTemp=3 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=4 Ptr=0 FieldIndex=0 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     IsReferenceCounted    Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_49   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_65   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
     StoreLocal            Slot=3 Source=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_representation_done_50   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_copy_49:
+    Jump                  Target=rc_representation_done_66   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_copy_65:
     LoadConstInt          Target=8 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    CallKnown             Target=9 FuncLabel=__rcnorm_8 EnvTemp=8 ArgTemp=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    CallKnown             Target=9 FuncLabel=__rcnorm_9 EnvTemp=8 ArgTemp=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=3 Source=9   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_done_50:
+  rc_representation_done_66:
     LoadLocal             Target=10 Slot=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     SetAdtField           Ptr=3 FieldIndex=0 Source=10 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     GetAdtField           Target=11 Ptr=0 FieldIndex=1 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     IsReferenceCounted    Target=12 SourceTemp=11
-    JumpIfFalse           CondTemp=12 Target=rc_representation_copy_51   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=12 Target=rc_representation_copy_67   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDup                 Target=13 SourceTemp=11 RuntimeManaged=true
     StoreLocal            Slot=4 Source=13   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_representation_done_52   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_copy_51:
+    Jump                  Target=rc_representation_done_68   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_copy_67:
     IsReferenceCounted    Target=15 SourceTemp=11
-    JumpIfFalse           CondTemp=15 Target=rc_representation_copy_53   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=15 Target=rc_representation_copy_69   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDup                 Target=16 SourceTemp=11 RuntimeManaged=true
     StoreLocal            Slot=5 Source=16   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_representation_done_54   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_copy_53:
+    Jump                  Target=rc_representation_done_70   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_copy_69:
     LoadConstInt          Target=17 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=6 Source=11   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=7 Source=17   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=8 Source=17   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_normalize_list_55:
+  rc_normalize_list_71:
     LoadLocal             Target=18 Slot=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CmpIntNe              Target=19 Left=18 Right=17   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    JumpIfFalse           CondTemp=19 Target=rc_normalize_list_end_56   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=19 Target=rc_normalize_list_end_72   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     IsReferenceCounted    Target=20 SourceTemp=18
-    JumpIfFalse           CondTemp=20 Target=rc_normalize_list_cell_57   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=20 Target=rc_normalize_list_cell_73   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDup                 Target=21 SourceTemp=18 RuntimeManaged=true
     LoadLocal             Target=22 Slot=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CmpIntNe              Target=23 Left=22 Right=17   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    JumpIfFalse           CondTemp=23 Target=rc_normalize_list_first_58   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=23 Target=rc_normalize_list_first_74   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadLocal             Target=24 Slot=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=24 OffsetBytes=8 Source=21   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_normalize_list_linked_59   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_normalize_list_first_58:
+    Jump                  Target=rc_normalize_list_linked_75   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_normalize_list_first_74:
     StoreLocal            Slot=7 Source=21   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_normalize_list_linked_59:
+  rc_normalize_list_linked_75:
     StoreLocal            Slot=8 Source=21   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_normalize_list_end_56   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_normalize_list_cell_57:
+    Jump                  Target=rc_normalize_list_end_72   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_normalize_list_cell_73:
     LoadMemOffset         Target=25 BasePtr=18 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadMemOffset         Target=26 BasePtr=18 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     IsReferenceCounted    Target=27 SourceTemp=25
-    JumpIfFalse           CondTemp=27 Target=rc_representation_copy_60   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=27 Target=rc_representation_copy_76   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDup                 Target=28 SourceTemp=25 RuntimeManaged=true
     StoreLocal            Slot=9 Source=28   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_representation_done_61   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_copy_60:
+    Jump                  Target=rc_representation_done_77   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_copy_76:
     LoadConstInt          Target=30 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CallKnown             Target=31 FuncLabel=__rcnorm_2 EnvTemp=30 ArgTemp=25   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=9 Source=31   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_done_61:
+  rc_representation_done_77:
     LoadLocal             Target=32 Slot=9   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Alloc                 Target=33 SizeBytes=16 RuntimeManaged=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=33 OffsetBytes=0 Source=32   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=33 OffsetBytes=8 Source=17   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadLocal             Target=34 Slot=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CmpIntNe              Target=35 Left=34 Right=17   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    JumpIfFalse           CondTemp=35 Target=rc_normalize_list_first_62   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=35 Target=rc_normalize_list_first_78   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadLocal             Target=36 Slot=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=36 OffsetBytes=8 Source=33   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_normalize_list_linked_63   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_normalize_list_first_62:
+    Jump                  Target=rc_normalize_list_linked_79   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_normalize_list_first_78:
     StoreLocal            Slot=7 Source=33   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_normalize_list_linked_63:
+  rc_normalize_list_linked_79:
     StoreLocal            Slot=8 Source=33   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=6 Source=26   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_normalize_list_55   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_normalize_list_end_56:
+    Jump                  Target=rc_normalize_list_71   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_normalize_list_end_72:
     LoadLocal             Target=37 Slot=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=5 Source=37   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_done_54:
+  rc_representation_done_70:
     LoadLocal             Target=38 Slot=5   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=4 Source=38   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_done_52:
+  rc_representation_done_68:
     LoadLocal             Target=39 Slot=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     SetAdtField           Ptr=3 FieldIndex=1 Source=39 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=2 Source=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_done_48:
+  rc_representation_done_64:
     LoadLocal             Target=40 Slot=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=40   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
 
-function __rcdrop_record_10  [RuntimeManagedAdtDropper]
+function __rcdrop_record_11  [RuntimeManagedAdtDropper]
   locals=3 temps=11
     LoadLocal             Target=0 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_64   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_80   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     GetAdtField           Target=2 Ptr=0 FieldIndex=0 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=2 Source=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rcdrop_list_65:
+  rcdrop_list_81:
     LoadLocal             Target=3 Slot=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=4 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CmpIntNe              Target=5 Left=3 Right=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_67   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_83   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcIsUnique            Target=6 SourceTemp=3
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_66   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_82   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDrop                SourceTemp=7 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=8 BasePtr=3 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rcdrop_list_65   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rcdrop_list_shared_66:
+    Jump                  Target=rcdrop_list_81   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rcdrop_list_shared_82:
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_67   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rcdrop_list_end_67:
+    Jump                  Target=rcdrop_list_end_83   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rcdrop_list_end_83:
     GetAdtField           Target=9 Ptr=0 FieldIndex=1 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDrop                SourceTemp=9 TypeName=String RuntimeManaged=true
-  rc_drop_shared_64:
+  rc_drop_shared_80:
     RcDrop                SourceTemp=0 TypeName=State RuntimeManaged=true
     LoadConstInt          Target=10 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=10   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
 
-function __deepcopy_12  [AdtDeepCopier]
+function __deepcopy_13  [AdtDeepCopier]
   locals=2 temps=9
     LoadLocal             Target=0 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadEnv               Target=1 Index=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=2 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_12_default   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  __deepcopy_12_c0:
+    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_13_default   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  __deepcopy_13_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=3 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CopyOutList           DestTemp=5 SrcTemp=4 HeadCopy=String Purpose=IndependentClone   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
@@ -498,38 +604,38 @@ function __deepcopy_12  [AdtDeepCopier]
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=16   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=16 Source=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  __deepcopy_12_default:
+  __deepcopy_13_default:
     Return                Source=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
 
-function __deepcopy_15  [AdtDeepCopier]
+function __deepcopy_16  [AdtDeepCopier]
   locals=2 temps=7
     LoadLocal             Target=0 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadEnv               Target=1 Index=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     GetAdtTag             Target=2 Ptr=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=__deepcopy_15_default   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  __deepcopy_15_c0:
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=__deepcopy_16_default   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  __deepcopy_16_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  __deepcopy_15_c1:
+  __deepcopy_16_c1:
     AllocAdt              Target=4 Tag=1 FieldCount=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadMemOffset         Target=5 BasePtr=0 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CopyOutArena          DestTemp=6 SrcTemp=5 Purpose=IndependentClone
     StoreMemOffset        BasePtr=4 OffsetBytes=8 Source=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  __deepcopy_15_default:
+  __deepcopy_16_default:
     Return                Source=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
 
-function __deepcopy_14  [AdtDeepCopier]
+function __deepcopy_15  [AdtDeepCopier]
   locals=2 temps=10
     LoadLocal             Target=0 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadEnv               Target=1 Index=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=2 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_14_default   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  __deepcopy_14_c0:
+    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_15_default   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  __deepcopy_15_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=2 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Alloc                 Target=5 SizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    MakeClosure           Target=6 FuncLabel=__deepcopy_15 EnvPtrTemp=5 EnvSizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    MakeClosure           Target=6 FuncLabel=__deepcopy_16 EnvPtrTemp=5 EnvSizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CallClosure           Target=7 ClosureTemp=6 ArgTemp=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=0 Source=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
@@ -537,23 +643,23 @@ function __deepcopy_14  [AdtDeepCopier]
     CopyOutList           DestTemp=9 SrcTemp=8 HeadCopy=String Purpose=IndependentClone   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=8 Source=9   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  __deepcopy_14_default:
+  __deepcopy_15_default:
     Return                Source=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
 
-function __deepcopy_list_13  [ListDeepCopier]
+function __deepcopy_list_14  [ListDeepCopier]
   locals=2 temps=12
     LoadLocal             Target=0 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadEnv               Target=1 Index=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=2 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CmpIntEq              Target=3 Left=0 Right=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_13_copy   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_14_copy   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=4 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  __deepcopy_list_13_copy:
+  __deepcopy_list_14_copy:
     LoadMemOffset         Target=5 BasePtr=0 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Alloc                 Target=7 SizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    MakeClosure           Target=8 FuncLabel=__deepcopy_14 EnvPtrTemp=7 EnvSizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    MakeClosure           Target=8 FuncLabel=__deepcopy_15 EnvPtrTemp=7 EnvSizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=7 OffsetBytes=0 Source=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CallClosure           Target=9 ClosureTemp=8 ArgTemp=5   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CallClosure           Target=10 ClosureTemp=1 ArgTemp=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
@@ -562,86 +668,86 @@ function __deepcopy_list_13  [ListDeepCopier]
     StoreMemOffset        BasePtr=11 OffsetBytes=8 Source=10   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=11   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
 
-function __deepcopy_11  [AdtDeepCopier]
+function __deepcopy_12  [AdtDeepCopier]
   locals=2 temps=12
     LoadLocal             Target=0 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadEnv               Target=1 Index=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=2 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_11_default   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  __deepcopy_11_c0:
+    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_12_default   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  __deepcopy_12_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=2 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Alloc                 Target=5 SizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    MakeClosure           Target=6 FuncLabel=__deepcopy_12 EnvPtrTemp=5 EnvSizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    MakeClosure           Target=6 FuncLabel=__deepcopy_13 EnvPtrTemp=5 EnvSizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CallClosure           Target=7 ClosureTemp=6 ArgTemp=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=0 Source=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Alloc                 Target=9 SizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    MakeClosure           Target=10 FuncLabel=__deepcopy_list_13 EnvPtrTemp=9 EnvSizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    MakeClosure           Target=10 FuncLabel=__deepcopy_list_14 EnvPtrTemp=9 EnvSizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=9 OffsetBytes=0 Source=10   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CallClosure           Target=11 ClosureTemp=10 ArgTemp=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=8 Source=11   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  __deepcopy_11_default:
+  __deepcopy_12_default:
     Return                Source=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
 
-function __rcdrop_record_16  [RuntimeManagedAdtDropper]
+function __rcdrop_record_17  [RuntimeManagedAdtDropper]
   locals=3 temps=15
     LoadLocal             Target=0 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_75   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_91   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     GetAdtField           Target=2 Ptr=0 FieldIndex=0 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=3 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    CallKnown             Target=4 FuncLabel=__rcdrop_record_10 EnvTemp=3 ArgTemp=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    CallKnown             Target=4 FuncLabel=__rcdrop_record_11 EnvTemp=3 ArgTemp=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     GetAdtField           Target=5 Ptr=0 FieldIndex=1 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=2 Source=5   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rcdrop_list_76:
+  rcdrop_list_92:
     LoadLocal             Target=6 Slot=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=7 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CmpIntNe              Target=8 Left=6 Right=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    JumpIfFalse           CondTemp=8 Target=rcdrop_list_end_78   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=8 Target=rcdrop_list_end_94   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcIsUnique            Target=9 SourceTemp=6
-    JumpIfFalse           CondTemp=9 Target=rcdrop_list_shared_77   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=9 Target=rcdrop_list_shared_93   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadMemOffset         Target=10 BasePtr=6 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=11 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CallKnown             Target=12 FuncLabel=__rcdrop_record_3 EnvTemp=11 ArgTemp=10   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadMemOffset         Target=13 BasePtr=6 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDrop                SourceTemp=6 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=13   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rcdrop_list_76   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rcdrop_list_shared_77:
+    Jump                  Target=rcdrop_list_92   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rcdrop_list_shared_93:
     RcDrop                SourceTemp=6 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_78   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rcdrop_list_end_78:
-  rc_drop_shared_75:
+    Jump                  Target=rcdrop_list_end_94   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rcdrop_list_end_94:
+  rc_drop_shared_91:
     RcDrop                SourceTemp=0 TypeName=Opened RuntimeManaged=true
     LoadConstInt          Target=14 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=14   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
 
-function lambda_7  [ClosureHelper from open]
+function lambda_8  [ClosureHelper from open]
   locals=9 temps=78
     LoadLocal             Target=16 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadArgumentOwnership Target=17   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=18 Value=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     AndInt                Target=19 Left=17 Right=18   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    JumpIfFalse           CondTemp=19 Target=rc_arg_normalize_copy_35   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=19 Target=rc_arg_normalize_copy_51   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=2 Source=16   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_arg_normalize_done_36   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_arg_normalize_copy_35:
+    Jump                  Target=rc_arg_normalize_done_52   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_arg_normalize_copy_51:
     IsReferenceCounted    Target=20 SourceTemp=16
-    JumpIfFalse           CondTemp=20 Target=rc_representation_copy_37   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=20 Target=rc_representation_copy_53   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDup                 Target=21 SourceTemp=16 RuntimeManaged=true
     StoreLocal            Slot=3 Source=21   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_representation_done_38   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_copy_37:
+    Jump                  Target=rc_representation_done_54   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_copy_53:
     LoadConstInt          Target=24 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    CallKnown             Target=25 FuncLabel=__rcnorm_8 EnvTemp=24 ArgTemp=16   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    CallKnown             Target=25 FuncLabel=__rcnorm_9 EnvTemp=24 ArgTemp=16   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=3 Source=25   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_done_38:
+  rc_representation_done_54:
     LoadLocal             Target=26 Slot=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=2 Source=26   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_arg_normalize_done_36:
+  rc_arg_normalize_done_52:
     LoadLocal             Target=27 Slot=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=1 Source=27   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadLocal             Target=0 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:85)
@@ -671,98 +777,208 @@ function lambda_7  [ClosureHelper from open]
     SetAdtField           Ptr=15 FieldIndex=0 Source=7 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:63)
     SetAdtField           Ptr=15 FieldIndex=1 Source=14 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:63)
     IsReferenceCounted    Target=28 SourceTemp=15
-    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_45   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_61   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDup                 Target=29 SourceTemp=15 RuntimeManaged=true
     StoreLocal            Slot=4 Source=29   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_representation_done_46   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_copy_45:
+    Jump                  Target=rc_representation_done_62   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_copy_61:
     LoadConstInt          Target=32 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    CallKnown             Target=33 FuncLabel=__rcnorm_9 EnvTemp=32 ArgTemp=15   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    CallKnown             Target=33 FuncLabel=__rcnorm_10 EnvTemp=32 ArgTemp=15   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=4 Source=33   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_done_46:
+  rc_representation_done_62:
     LoadLocal             Target=34 Slot=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadLocal             Target=35 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=36 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    CallKnown             Target=37 FuncLabel=__rcdrop_record_10 EnvTemp=36 ArgTemp=35   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    CallKnown             Target=37 FuncLabel=__rcdrop_record_11 EnvTemp=36 ArgTemp=35   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=5 Source=34   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     IsReferenceCounted    Target=38 SourceTemp=34
-    JumpIfFalse           CondTemp=38 Target=general_rc_result_arena_copy_68   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=general_rc_result_already_owned_69   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  general_rc_result_arena_copy_68:
+    JumpIfFalse           CondTemp=38 Target=general_rc_result_arena_copy_84   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    Jump                  Target=general_rc_result_already_owned_85   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  general_rc_result_arena_copy_84:
     IsReferenceCounted    Target=39 SourceTemp=34
-    JumpIfFalse           CondTemp=39 Target=rc_representation_copy_70   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=39 Target=rc_representation_copy_86   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDup                 Target=40 SourceTemp=34 RuntimeManaged=true
     StoreLocal            Slot=6 Source=40   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_representation_done_71   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_copy_70:
+    Jump                  Target=rc_representation_done_87   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_copy_86:
     LoadConstInt          Target=42 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    CallKnown             Target=43 FuncLabel=__rcnorm_9 EnvTemp=42 ArgTemp=34   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    CallKnown             Target=43 FuncLabel=__rcnorm_10 EnvTemp=42 ArgTemp=34   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=6 Source=43   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_representation_done_71:
+  rc_representation_done_87:
     LoadLocal             Target=44 Slot=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=5 Source=44   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  general_rc_result_already_owned_69:
+  general_rc_result_already_owned_85:
     LoadLocal             Target=45 Slot=5   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadArgumentOwnership Target=46   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=47 Value=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     ShrInt                Target=48 Left=46 Right=47   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=49 Value=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     AndInt                Target=50 Left=48 Right=49   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    JumpIfFalse           CondTemp=50 Target=independent_result_not_requested_72   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=50 Target=independent_result_not_requested_88   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadArgumentOwnership Target=51   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=52 Value=-8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     AndInt                Target=53 Left=51 Right=52   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=54 Value=2305843009213693952   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=53 OffsetBytes=0 Source=54   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  independent_result_not_requested_72:
+  independent_result_not_requested_88:
     LoadArgumentOwnership Target=55   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=56 Value=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     ShrInt                Target=57 Left=55 Right=56   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     AndInt                Target=58 Left=57 Right=56   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    JumpIfFalse           CondTemp=58 Target=rc_result_owned_73   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=58 Target=rc_result_owned_89   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Alloc                 Target=59 SizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    MakeClosure           Target=60 FuncLabel=__deepcopy_11 EnvPtrTemp=59 EnvSizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    MakeClosure           Target=60 FuncLabel=__deepcopy_12 EnvPtrTemp=59 EnvSizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=59 OffsetBytes=0 Source=60   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CallClosure           Target=61 ClosureTemp=60 ArgTemp=45   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=62 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    CallKnown             Target=63 FuncLabel=__rcdrop_record_16 EnvTemp=62 ArgTemp=45   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    CallKnown             Target=63 FuncLabel=__rcdrop_record_17 EnvTemp=62 ArgTemp=45   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=7 Source=61   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rc_result_done_74   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_result_owned_73:
+    Jump                  Target=rc_result_done_90   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_result_owned_89:
     StoreLocal            Slot=7 Source=45   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rc_result_done_74:
+  rc_result_done_90:
     LoadLocal             Target=64 Slot=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadEnv               Target=65 Index=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    JumpIfFalse           CondTemp=65 Target=adoption_record_not_taken_over_79   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=65 Target=adoption_record_not_taken_over_95   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadEnv               Target=66 Index=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=67 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CmpIntNe              Target=68 Left=66 Right=67   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    JumpIfFalse           CondTemp=68 Target=adoption_record_not_taken_over_79   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=68 Target=adoption_record_not_taken_over_95   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     IsReferenceCounted    Target=69 SourceTemp=66
-    JumpIfFalse           CondTemp=69 Target=adoption_record_not_taken_over_79   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=69 Target=adoption_record_not_taken_over_95   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=8 Source=66   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rcdrop_list_80:
+  rcdrop_list_96:
     LoadLocal             Target=70 Slot=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=71 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CmpIntNe              Target=72 Left=70 Right=71   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    JumpIfFalse           CondTemp=72 Target=rcdrop_list_end_82   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=72 Target=rcdrop_list_end_98   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcIsUnique            Target=73 SourceTemp=70
-    JumpIfFalse           CondTemp=73 Target=rcdrop_list_shared_81   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=73 Target=rcdrop_list_shared_97   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadMemOffset         Target=74 BasePtr=70 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=75 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     CallKnown             Target=76 FuncLabel=__rcdrop_record_3 EnvTemp=75 ArgTemp=74   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadMemOffset         Target=77 BasePtr=70 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     RcDrop                SourceTemp=70 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=8 Source=77   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    Jump                  Target=rcdrop_list_80   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rcdrop_list_shared_81:
+    Jump                  Target=rcdrop_list_96   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rcdrop_list_shared_97:
     RcDrop                SourceTemp=70 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_82   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-  rcdrop_list_end_82:
-  adoption_record_not_taken_over_79:
+    Jump                  Target=rcdrop_list_end_98   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rcdrop_list_end_98:
+  adoption_record_not_taken_over_95:
     Return                Source=64   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
 
-function lambda_6  [ClosureHelper from open]
+function __rc_cdrop_18  [RuntimeManagedClosureDropper]
+  locals=3 temps=11
+    LoadLocal             Target=0 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreLocal            Slot=2 Source=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rcdrop_list_99:
+    LoadLocal             Target=2 Slot=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    LoadConstInt          Target=3 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    CmpIntNe              Target=4 Left=2 Right=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_101   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    RcIsUnique            Target=5 SourceTemp=2
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_100   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    LoadConstInt          Target=7 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    CallKnown             Target=8 FuncLabel=__rcdrop_record_3 EnvTemp=7 ArgTemp=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=9   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    Jump                  Target=rcdrop_list_99   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rcdrop_list_shared_100:
+    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_101   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rcdrop_list_end_101:
+    LoadConstInt          Target=10 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    Return                Source=10   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+
+function lambda_8$env_normalize  [ClosureEnvironmentNormalizer from open]
+  locals=8 temps=34
+    LoadLocal             Target=0 Slot=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    LoadLocal             Target=1 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    IsReferenceCounted    Target=4 SourceTemp=3
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_102   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    RcDup                 Target=5 SourceTemp=3 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    Jump                  Target=rc_representation_done_103   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_copy_102:
+    IsReferenceCounted    Target=7 SourceTemp=3
+    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_104   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    RcDup                 Target=8 SourceTemp=3 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    Jump                  Target=rc_representation_done_105   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_copy_104:
+    LoadConstInt          Target=9 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreLocal            Slot=4 Source=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreLocal            Slot=5 Source=9   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreLocal            Slot=6 Source=9   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_normalize_list_106:
+    LoadLocal             Target=10 Slot=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    CmpIntNe              Target=11 Left=10 Right=9   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_end_107   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    IsReferenceCounted    Target=12 SourceTemp=10
+    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_cell_108   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    RcDup                 Target=13 SourceTemp=10 RuntimeManaged=true
+    LoadLocal             Target=14 Slot=5   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    CmpIntNe              Target=15 Left=14 Right=9   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_first_109   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    LoadLocal             Target=16 Slot=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=13   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    Jump                  Target=rc_normalize_list_linked_110   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_normalize_list_first_109:
+    StoreLocal            Slot=5 Source=13   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_normalize_list_linked_110:
+    StoreLocal            Slot=6 Source=13   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    Jump                  Target=rc_normalize_list_end_107   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_normalize_list_cell_108:
+    LoadMemOffset         Target=17 BasePtr=10 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    LoadMemOffset         Target=18 BasePtr=10 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    IsReferenceCounted    Target=19 SourceTemp=17
+    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_111   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    RcDup                 Target=20 SourceTemp=17 RuntimeManaged=true
+    StoreLocal            Slot=7 Source=20   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    Jump                  Target=rc_representation_done_112   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_copy_111:
+    LoadConstInt          Target=22 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    CallKnown             Target=23 FuncLabel=__rcnorm_2 EnvTemp=22 ArgTemp=17   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreLocal            Slot=7 Source=23   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_done_112:
+    LoadLocal             Target=24 Slot=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    Alloc                 Target=25 SizeBytes=16 RuntimeManaged=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreMemOffset        BasePtr=25 OffsetBytes=0 Source=24   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreMemOffset        BasePtr=25 OffsetBytes=8 Source=9   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    LoadLocal             Target=26 Slot=5   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    CmpIntNe              Target=27 Left=26 Right=9   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    JumpIfFalse           CondTemp=27 Target=rc_normalize_list_first_113   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    LoadLocal             Target=28 Slot=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreMemOffset        BasePtr=28 OffsetBytes=8 Source=25   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    Jump                  Target=rc_normalize_list_linked_114   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_normalize_list_first_113:
+    StoreLocal            Slot=5 Source=25   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_normalize_list_linked_114:
+    StoreLocal            Slot=6 Source=25   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreLocal            Slot=4 Source=18   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    Jump                  Target=rc_normalize_list_106   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_normalize_list_end_107:
+    LoadLocal             Target=29 Slot=5   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreLocal            Slot=3 Source=29   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_done_105:
+    LoadLocal             Target=30 Slot=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreLocal            Slot=2 Source=30   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+  rc_representation_done_103:
+    LoadLocal             Target=31 Slot=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=31   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    LoadMemOffset         Target=32 BasePtr=0 OffsetBytes=16   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=32   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    LoadFuncAddr          Target=33 FuncLabel=__rc_cdrop_18   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    Return                Source=33   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+
+function lambda_7  [ClosureHelper from open]
   locals=2 temps=5
     Alloc                 Target=0 SizeBytes=24   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadEnv               Target=1 Index=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
@@ -771,10 +987,10 @@ function lambda_6  [ClosureHelper from open]
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadConstInt          Target=3 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    MakeClosure           Target=4 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    MakeClosure           Target=4 FuncLabel=lambda_8 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
 
-function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from open]
+function lambda_7$env_normalize  [ClosureEnvironmentNormalizer from open]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadLocal             Target=1 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
@@ -783,15 +999,15 @@ function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from open]
     LoadConstInt          Target=3 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
 
-function lambda_5  [SourceFunction from open]
+function lambda_6  [SourceFunction from open]
   locals=2 temps=3
     Alloc                 Target=0 SizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     LoadLocal             Target=1 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    MakeClosure           Target=2 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=8 TakesOverHandedArgument=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    MakeClosure           Target=2 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=8 TakesOverHandedArgument=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Return                Source=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
 
-function lambda_19  [ClosureHelper from lowerItems]
+function lambda_21  [ClosureHelper from lowerItems]
   locals=69 temps=273
     LoadEnv               Target=0 Index=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=2 Source=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
@@ -799,51 +1015,51 @@ function lambda_19  [ClosureHelper from lowerItems]
     StoreLocal            Slot=3 Source=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadLocal             Target=96 Slot=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     IsReferenceCounted    Target=97 SourceTemp=96
-    JumpIfFalse           CondTemp=97 Target=rc_representation_copy_100   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    JumpIfFalse           CondTemp=97 Target=rc_representation_copy_132   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     RcDup                 Target=98 SourceTemp=96 RuntimeManaged=true
     StoreLocal            Slot=41 Source=98   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    Jump                  Target=rc_representation_done_101   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rc_representation_copy_100:
+    Jump                  Target=rc_representation_done_133   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+  rc_representation_copy_132:
     LoadConstInt          Target=100 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=42 Source=96   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=43 Source=100   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=44 Source=100   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rc_normalize_list_102:
+  rc_normalize_list_134:
     LoadLocal             Target=101 Slot=42   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     CmpIntNe              Target=102 Left=101 Right=100   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    JumpIfFalse           CondTemp=102 Target=rc_normalize_list_end_103   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    JumpIfFalse           CondTemp=102 Target=rc_normalize_list_end_135   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadMemOffset         Target=103 BasePtr=101 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadMemOffset         Target=104 BasePtr=101 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     IsReferenceCounted    Target=105 SourceTemp=103
-    JumpIfFalse           CondTemp=105 Target=rc_representation_copy_104   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    JumpIfFalse           CondTemp=105 Target=rc_representation_copy_136   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     RcDup                 Target=106 SourceTemp=103 RuntimeManaged=true
     StoreLocal            Slot=45 Source=106   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    Jump                  Target=rc_representation_done_105   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rc_representation_copy_104:
+    Jump                  Target=rc_representation_done_137   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+  rc_representation_copy_136:
     LoadConstInt          Target=108 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     CallKnown             Target=109 FuncLabel=__rcnorm_2 EnvTemp=108 ArgTemp=103   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=45 Source=109   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rc_representation_done_105:
+  rc_representation_done_137:
     LoadLocal             Target=110 Slot=45   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     Alloc                 Target=111 SizeBytes=16 RuntimeManaged=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreMemOffset        BasePtr=111 OffsetBytes=0 Source=110   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreMemOffset        BasePtr=111 OffsetBytes=8 Source=100   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadLocal             Target=112 Slot=43   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     CmpIntNe              Target=113 Left=112 Right=100   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    JumpIfFalse           CondTemp=113 Target=rc_normalize_list_first_106   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    JumpIfFalse           CondTemp=113 Target=rc_normalize_list_first_138   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadLocal             Target=114 Slot=44   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreMemOffset        BasePtr=114 OffsetBytes=8 Source=111   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    Jump                  Target=rc_normalize_list_linked_107   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rc_normalize_list_first_106:
+    Jump                  Target=rc_normalize_list_linked_139   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+  rc_normalize_list_first_138:
     StoreLocal            Slot=43 Source=111   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rc_normalize_list_linked_107:
+  rc_normalize_list_linked_139:
     StoreLocal            Slot=44 Source=111   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=42 Source=104   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    Jump                  Target=rc_normalize_list_102   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rc_normalize_list_end_103:
+    Jump                  Target=rc_normalize_list_134   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+  rc_normalize_list_end_135:
     LoadLocal             Target=115 Slot=43   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=41 Source=115   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rc_representation_done_101:
+  rc_representation_done_133:
     LoadLocal             Target=116 Slot=41   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=3 Source=116   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadConstInt          Target=117 Value=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
@@ -852,23 +1068,23 @@ function lambda_19  [ClosureHelper from lowerItems]
     LoadArgumentOwnership Target=119   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadConstInt          Target=120 Value=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     AndInt                Target=121 Left=119 Right=120   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    JumpIfFalse           CondTemp=121 Target=rc_arg_normalize_copy_108   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    JumpIfFalse           CondTemp=121 Target=rc_arg_normalize_copy_140   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=46 Source=118   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    Jump                  Target=rc_arg_normalize_done_109   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rc_arg_normalize_copy_108:
+    Jump                  Target=rc_arg_normalize_done_141   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+  rc_arg_normalize_copy_140:
     IsReferenceCounted    Target=122 SourceTemp=118
-    JumpIfFalse           CondTemp=122 Target=rc_representation_copy_110   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    JumpIfFalse           CondTemp=122 Target=rc_representation_copy_142   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     RcDup                 Target=123 SourceTemp=118 RuntimeManaged=true
     StoreLocal            Slot=47 Source=123   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    Jump                  Target=rc_representation_done_111   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rc_representation_copy_110:
+    Jump                  Target=rc_representation_done_143   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+  rc_representation_copy_142:
     LoadConstInt          Target=126 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    CallKnown             Target=127 FuncLabel=__rcnorm_8 EnvTemp=126 ArgTemp=118   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    CallKnown             Target=127 FuncLabel=__rcnorm_9 EnvTemp=126 ArgTemp=118   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=47 Source=127   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rc_representation_done_111:
+  rc_representation_done_143:
     LoadLocal             Target=128 Slot=47   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=46 Source=128   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rc_arg_normalize_done_109:
+  rc_arg_normalize_done_141:
     LoadLocal             Target=129 Slot=46   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=1 Source=129   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadConstInt          Target=130 Value=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
@@ -876,14 +1092,14 @@ function lambda_19  [ClosureHelper from lowerItems]
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadConstInt          Target=2 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=6 Source=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  lambda_19_body:
+  lambda_21_body:
     SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
     SaveStackPointer      Slot=11   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadLocal             Target=3 Slot=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:11)
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
     LoadConstInt          Target=4 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
     CmpIntEq              Target=5 Left=3 Right=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
-    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_86   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
+    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_118   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
     LoadLocal             Target=6 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:27:17)
     GetAdtField           Target=7 Ptr=6 FieldIndex=2 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:27:17)
     SaveArenaState        CursorLocalSlot=15 EndLocalSlot=16
@@ -898,16 +1114,16 @@ function lambda_19  [ClosureHelper from lowerItems]
     StoreLocal            Slot=12 Source=13   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=18
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=18
-    Jump                  Target=match_end_83   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
-  match_arm_cleanup_86:
+    Jump                  Target=match_end_115   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
+  match_arm_cleanup_118:
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=19
-    Jump                  Target=match_next_85   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
-  match_next_85:
+    Jump                  Target=match_next_117   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
+  match_next_117:
     SaveArenaState        CursorLocalSlot=20 EndLocalSlot=21
     LoadConstInt          Target=14 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
     CmpIntNe              Target=15 Left=3 Right=14   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
-    JumpIfFalse           CondTemp=15 Target=match_arm_cleanup_87   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
+    JumpIfFalse           CondTemp=15 Target=match_arm_cleanup_119   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
     LoadMemOffset         Target=16 BasePtr=3 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
     LoadMemOffset         Target=17 BasePtr=3 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
     StoreLocal            Slot=22 Source=16   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
@@ -919,7 +1135,7 @@ function lambda_19  [ClosureHelper from lowerItems]
     SubInt                Target=22 Left=18 Right=21   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:29:16)
     LoadConstInt          Target=23 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:29:29)
     CmpIntEq              Target=24 Left=22 Right=23   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:29:16)
-    JumpIfFalse           CondTemp=24 Target=else_88   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:29:13)
+    JumpIfFalse           CondTemp=24 Target=else_120   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:29:13)
     LoadLocal             Target=25 Slot=23   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:30:29)
     Borrow                Target=26 SourceTemp=25
     AllocAdt              Target=27 Tag=0 FieldCount=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:30:53)
@@ -950,123 +1166,123 @@ function lambda_19  [ClosureHelper from lowerItems]
     StoreLocal            Slot=3 Source=33   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:30:18)
     StoreLocal            Slot=1 Source=39   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:30:18)
     IsReferenceCounted    Target=157 SourceTemp=33
-    JumpIfFalse           CondTemp=157 Target=rc_representation_copy_149
+    JumpIfFalse           CondTemp=157 Target=rc_representation_copy_181
     RcDup                 Target=158 SourceTemp=33 RuntimeManaged=true
     StoreLocal            Slot=50 Source=158
-    Jump                  Target=rc_representation_done_150
-  rc_representation_copy_149:
+    Jump                  Target=rc_representation_done_182
+  rc_representation_copy_181:
     IsReferenceCounted    Target=160 SourceTemp=33
-    JumpIfFalse           CondTemp=160 Target=rc_representation_copy_151
+    JumpIfFalse           CondTemp=160 Target=rc_representation_copy_183
     RcDup                 Target=161 SourceTemp=33 RuntimeManaged=true
     StoreLocal            Slot=51 Source=161
-    Jump                  Target=rc_representation_done_152
-  rc_representation_copy_151:
+    Jump                  Target=rc_representation_done_184
+  rc_representation_copy_183:
     LoadConstInt          Target=162 Value=0
     StoreLocal            Slot=52 Source=33
     StoreLocal            Slot=53 Source=162
     StoreLocal            Slot=54 Source=162
-  rc_normalize_list_153:
+  rc_normalize_list_185:
     LoadLocal             Target=163 Slot=52
     CmpIntNe              Target=164 Left=163 Right=162
-    JumpIfFalse           CondTemp=164 Target=rc_normalize_list_end_154
+    JumpIfFalse           CondTemp=164 Target=rc_normalize_list_end_186
     IsReferenceCounted    Target=165 SourceTemp=163
-    JumpIfFalse           CondTemp=165 Target=rc_normalize_list_cell_155
+    JumpIfFalse           CondTemp=165 Target=rc_normalize_list_cell_187
     RcDup                 Target=166 SourceTemp=163 RuntimeManaged=true
     LoadLocal             Target=167 Slot=53
     CmpIntNe              Target=168 Left=167 Right=162
-    JumpIfFalse           CondTemp=168 Target=rc_normalize_list_first_156
+    JumpIfFalse           CondTemp=168 Target=rc_normalize_list_first_188
     LoadLocal             Target=169 Slot=54
     StoreMemOffset        BasePtr=169 OffsetBytes=8 Source=166
-    Jump                  Target=rc_normalize_list_linked_157
-  rc_normalize_list_first_156:
+    Jump                  Target=rc_normalize_list_linked_189
+  rc_normalize_list_first_188:
     StoreLocal            Slot=53 Source=166
-  rc_normalize_list_linked_157:
+  rc_normalize_list_linked_189:
     StoreLocal            Slot=54 Source=166
-    Jump                  Target=rc_normalize_list_end_154
-  rc_normalize_list_cell_155:
+    Jump                  Target=rc_normalize_list_end_186
+  rc_normalize_list_cell_187:
     LoadMemOffset         Target=170 BasePtr=163 OffsetBytes=0
     LoadMemOffset         Target=171 BasePtr=163 OffsetBytes=8
     IsReferenceCounted    Target=172 SourceTemp=170
-    JumpIfFalse           CondTemp=172 Target=rc_representation_copy_158
+    JumpIfFalse           CondTemp=172 Target=rc_representation_copy_190
     RcDup                 Target=173 SourceTemp=170 RuntimeManaged=true
     StoreLocal            Slot=55 Source=173
-    Jump                  Target=rc_representation_done_159
-  rc_representation_copy_158:
+    Jump                  Target=rc_representation_done_191
+  rc_representation_copy_190:
     LoadConstInt          Target=175 Value=0
     CallKnown             Target=176 FuncLabel=__rcnorm_2 EnvTemp=175 ArgTemp=170
     StoreLocal            Slot=55 Source=176
-  rc_representation_done_159:
+  rc_representation_done_191:
     LoadLocal             Target=177 Slot=55
     Alloc                 Target=178 SizeBytes=16 RuntimeManaged=true
     StoreMemOffset        BasePtr=178 OffsetBytes=0 Source=177
     StoreMemOffset        BasePtr=178 OffsetBytes=8 Source=162
     LoadLocal             Target=179 Slot=53
     CmpIntNe              Target=180 Left=179 Right=162
-    JumpIfFalse           CondTemp=180 Target=rc_normalize_list_first_160
+    JumpIfFalse           CondTemp=180 Target=rc_normalize_list_first_192
     LoadLocal             Target=181 Slot=54
     StoreMemOffset        BasePtr=181 OffsetBytes=8 Source=178
-    Jump                  Target=rc_normalize_list_linked_161
-  rc_normalize_list_first_160:
+    Jump                  Target=rc_normalize_list_linked_193
+  rc_normalize_list_first_192:
     StoreLocal            Slot=53 Source=178
-  rc_normalize_list_linked_161:
+  rc_normalize_list_linked_193:
     StoreLocal            Slot=54 Source=178
     StoreLocal            Slot=52 Source=171
-    Jump                  Target=rc_normalize_list_153
-  rc_normalize_list_end_154:
+    Jump                  Target=rc_normalize_list_185
+  rc_normalize_list_end_186:
     LoadLocal             Target=182 Slot=53
     StoreLocal            Slot=51 Source=182
-  rc_representation_done_152:
+  rc_representation_done_184:
     LoadLocal             Target=183 Slot=51
     StoreLocal            Slot=50 Source=183
-  rc_representation_done_150:
+  rc_representation_done_182:
     LoadLocal             Target=184 Slot=50
     IsReferenceCounted    Target=185 SourceTemp=39
-    JumpIfFalse           CondTemp=185 Target=rc_representation_copy_162
+    JumpIfFalse           CondTemp=185 Target=rc_representation_copy_194
     RcDup                 Target=186 SourceTemp=39 RuntimeManaged=true
     StoreLocal            Slot=56 Source=186
-    Jump                  Target=rc_representation_done_163
-  rc_representation_copy_162:
+    Jump                  Target=rc_representation_done_195
+  rc_representation_copy_194:
     IsReferenceCounted    Target=188 SourceTemp=39
-    JumpIfFalse           CondTemp=188 Target=rc_representation_copy_164
+    JumpIfFalse           CondTemp=188 Target=rc_representation_copy_196
     RcDup                 Target=189 SourceTemp=39 RuntimeManaged=true
     StoreLocal            Slot=57 Source=189
-    Jump                  Target=rc_representation_done_165
-  rc_representation_copy_164:
+    Jump                  Target=rc_representation_done_197
+  rc_representation_copy_196:
     LoadConstInt          Target=191 Value=0
-    CallKnown             Target=192 FuncLabel=__rcnorm_8 EnvTemp=191 ArgTemp=39
+    CallKnown             Target=192 FuncLabel=__rcnorm_9 EnvTemp=191 ArgTemp=39
     StoreLocal            Slot=57 Source=192
-  rc_representation_done_165:
+  rc_representation_done_197:
     LoadLocal             Target=193 Slot=57
     StoreLocal            Slot=56 Source=193
-  rc_representation_done_163:
+  rc_representation_done_195:
     LoadLocal             Target=194 Slot=56
     LoadLocal             Target=195 Slot=7
-    JumpIfFalse           CondTemp=195 Target=rc_tco_drop_inactive_166
+    JumpIfFalse           CondTemp=195 Target=rc_tco_drop_inactive_198
     StoreLocal            Slot=58 Source=41
-  rcdrop_list_167:
+  rcdrop_list_199:
     LoadLocal             Target=196 Slot=58
     LoadConstInt          Target=197 Value=0
     CmpIntNe              Target=198 Left=196 Right=197
-    JumpIfFalse           CondTemp=198 Target=rcdrop_list_end_169
+    JumpIfFalse           CondTemp=198 Target=rcdrop_list_end_201
     RcIsUnique            Target=199 SourceTemp=196
-    JumpIfFalse           CondTemp=199 Target=rcdrop_list_shared_168
+    JumpIfFalse           CondTemp=199 Target=rcdrop_list_shared_200
     LoadMemOffset         Target=200 BasePtr=196 OffsetBytes=0
     LoadConstInt          Target=201 Value=0
     CallKnown             Target=202 FuncLabel=__rcdrop_record_3 EnvTemp=201 ArgTemp=200
     LoadMemOffset         Target=203 BasePtr=196 OffsetBytes=8
     RcDrop                SourceTemp=196 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=58 Source=203
-    Jump                  Target=rcdrop_list_167
-  rcdrop_list_shared_168:
+    Jump                  Target=rcdrop_list_199
+  rcdrop_list_shared_200:
     RcDrop                SourceTemp=196 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_169
-  rcdrop_list_end_169:
-  rc_tco_drop_inactive_166:
+    Jump                  Target=rcdrop_list_end_201
+  rcdrop_list_end_201:
+  rc_tco_drop_inactive_198:
     LoadLocal             Target=204 Slot=8
-    JumpIfFalse           CondTemp=204 Target=rc_tco_drop_inactive_170
+    JumpIfFalse           CondTemp=204 Target=rc_tco_drop_inactive_202
     LoadConstInt          Target=205 Value=0
-    CallKnown             Target=206 FuncLabel=__rcdrop_record_10 EnvTemp=205 ArgTemp=42
-  rc_tco_drop_inactive_170:
+    CallKnown             Target=206 FuncLabel=__rcdrop_record_11 EnvTemp=205 ArgTemp=42
+  rc_tco_drop_inactive_202:
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=49
     StoreLocal            Slot=3 Source=184
     LoadConstInt          Target=207 Value=1
@@ -1076,11 +1292,11 @@ function lambda_19  [ClosureHelper from lowerItems]
     StoreLocal            Slot=8 Source=208
     ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=49
     RestoreStackPointer   Slot=11   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:30:18)
-    Jump                  Target=lambda_19_body   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:30:18)
+    Jump                  Target=lambda_21_body   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:30:18)
     LoadConstInt          Target=43 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:30:18)
     StoreLocal            Slot=24 Source=43   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:29:13)
-    Jump                  Target=endif_89   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:29:13)
-  else_88:
+    Jump                  Target=endif_121   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:29:13)
+  else_120:
     SaveArenaState        CursorLocalSlot=25 EndLocalSlot=26
     LoadEnv               Target=44 Index=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
     Borrow                Target=45 SourceTemp=44
@@ -1107,39 +1323,39 @@ function lambda_19  [ClosureHelper from lowerItems]
     LoadConstInt          Target=62 Value=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
     StoreLocal            Slot=30 Source=62   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
     LoadLocal             Target=63 Slot=28   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
-    JumpIfFalse           CondTemp=55 Target=rc_handed_over_not_adopted_90   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
-    Jump                  Target=rc_handed_over_done_91   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
-  rc_handed_over_not_adopted_90:
+    JumpIfFalse           CondTemp=55 Target=rc_handed_over_not_adopted_122   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
+    Jump                  Target=rc_handed_over_done_123   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
+  rc_handed_over_not_adopted_122:
     StoreLocal            Slot=31 Source=54   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
-  rcdrop_list_92:
+  rcdrop_list_124:
     LoadLocal             Target=64 Slot=31   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
     LoadConstInt          Target=65 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
     CmpIntNe              Target=66 Left=64 Right=65   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
-    JumpIfFalse           CondTemp=66 Target=rcdrop_list_end_94   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
+    JumpIfFalse           CondTemp=66 Target=rcdrop_list_end_126   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
     RcIsUnique            Target=67 SourceTemp=64
-    JumpIfFalse           CondTemp=67 Target=rcdrop_list_shared_93   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
+    JumpIfFalse           CondTemp=67 Target=rcdrop_list_shared_125   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
     LoadMemOffset         Target=68 BasePtr=64 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
     LoadConstInt          Target=69 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
     CallKnown             Target=70 FuncLabel=__rcdrop_record_3 EnvTemp=69 ArgTemp=68   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
     LoadMemOffset         Target=71 BasePtr=64 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
     RcDrop                SourceTemp=64 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=31 Source=71   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
-    Jump                  Target=rcdrop_list_92   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
-  rcdrop_list_shared_93:
+    Jump                  Target=rcdrop_list_124   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
+  rcdrop_list_shared_125:
     RcDrop                SourceTemp=64 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_94   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
-  rcdrop_list_end_94:
-  rc_handed_over_done_91:
-    JumpIfFalse           CondTemp=59 Target=rc_handed_over_not_adopted_95   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
-    Jump                  Target=rc_handed_over_done_96   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
-  rc_handed_over_not_adopted_95:
+    Jump                  Target=rcdrop_list_end_126   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
+  rcdrop_list_end_126:
+  rc_handed_over_done_123:
+    JumpIfFalse           CondTemp=59 Target=rc_handed_over_not_adopted_127   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
+    Jump                  Target=rc_handed_over_done_128   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
+  rc_handed_over_not_adopted_127:
     LoadConstInt          Target=72 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
-    CallKnown             Target=73 FuncLabel=__rcdrop_record_10 EnvTemp=72 ArgTemp=58   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
-  rc_handed_over_done_96:
+    CallKnown             Target=73 FuncLabel=__rcdrop_record_11 EnvTemp=72 ArgTemp=58   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:23)
+  rc_handed_over_done_128:
     SaveArenaState        CursorLocalSlot=33 EndLocalSlot=34
     LoadConstInt          Target=74 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
     CmpIntNe              Target=75 Left=63 Right=74   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
-    JumpIfFalse           CondTemp=75 Target=match_arm_cleanup_99   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
+    JumpIfFalse           CondTemp=75 Target=match_arm_cleanup_131   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
     GetAdtField           Target=76 Ptr=63 FieldIndex=0 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
     StoreLocal            Slot=35 Source=76   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
     GetAdtField           Target=77 Ptr=63 FieldIndex=1 Tagless=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
@@ -1158,146 +1374,146 @@ function lambda_19  [ClosureHelper from lowerItems]
     StoreLocal            Slot=3 Source=81   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:33:87)
     StoreLocal            Slot=1 Source=83   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:33:87)
     IsReferenceCounted    Target=209 SourceTemp=81
-    JumpIfFalse           CondTemp=209 Target=rc_representation_copy_171
+    JumpIfFalse           CondTemp=209 Target=rc_representation_copy_203
     RcDup                 Target=210 SourceTemp=81 RuntimeManaged=true
     RcDrop                SourceTemp=77 TypeName=List OwnerSlot=36
     StoreLocal            Slot=60 Source=210
-    Jump                  Target=rc_representation_done_172
-  rc_representation_copy_171:
+    Jump                  Target=rc_representation_done_204
+  rc_representation_copy_203:
     IsReferenceCounted    Target=212 SourceTemp=81
-    JumpIfFalse           CondTemp=212 Target=rc_representation_copy_173
+    JumpIfFalse           CondTemp=212 Target=rc_representation_copy_205
     RcDup                 Target=213 SourceTemp=81 RuntimeManaged=true
     RcDrop                SourceTemp=77 TypeName=List OwnerSlot=36
     StoreLocal            Slot=61 Source=213
-    Jump                  Target=rc_representation_done_174
-  rc_representation_copy_173:
+    Jump                  Target=rc_representation_done_206
+  rc_representation_copy_205:
     LoadConstInt          Target=214 Value=0
     StoreLocal            Slot=62 Source=81
     StoreLocal            Slot=63 Source=214
     StoreLocal            Slot=64 Source=214
-  rc_normalize_list_175:
+  rc_normalize_list_207:
     LoadLocal             Target=215 Slot=62
     CmpIntNe              Target=216 Left=215 Right=214
-    JumpIfFalse           CondTemp=216 Target=lambda_19_rc_edge_36_78
+    JumpIfFalse           CondTemp=216 Target=lambda_21_rc_edge_36_78
     IsReferenceCounted    Target=217 SourceTemp=215
-    JumpIfFalse           CondTemp=217 Target=rc_normalize_list_cell_177
+    JumpIfFalse           CondTemp=217 Target=rc_normalize_list_cell_209
     RcDup                 Target=218 SourceTemp=215 RuntimeManaged=true
     RcDrop                SourceTemp=77 TypeName=List OwnerSlot=36
     LoadLocal             Target=219 Slot=63
     CmpIntNe              Target=220 Left=219 Right=214
-    JumpIfFalse           CondTemp=220 Target=rc_normalize_list_first_178
+    JumpIfFalse           CondTemp=220 Target=rc_normalize_list_first_210
     LoadLocal             Target=221 Slot=64
     StoreMemOffset        BasePtr=221 OffsetBytes=8 Source=218
-    Jump                  Target=rc_normalize_list_linked_179
-  rc_normalize_list_first_178:
+    Jump                  Target=rc_normalize_list_linked_211
+  rc_normalize_list_first_210:
     StoreLocal            Slot=63 Source=218
-  rc_normalize_list_linked_179:
+  rc_normalize_list_linked_211:
     StoreLocal            Slot=64 Source=218
-    Jump                  Target=rc_normalize_list_end_176
-  rc_normalize_list_cell_177:
+    Jump                  Target=rc_normalize_list_end_208
+  rc_normalize_list_cell_209:
     LoadMemOffset         Target=222 BasePtr=215 OffsetBytes=0
     LoadMemOffset         Target=223 BasePtr=215 OffsetBytes=8
     IsReferenceCounted    Target=224 SourceTemp=222
-    JumpIfFalse           CondTemp=224 Target=rc_representation_copy_180
+    JumpIfFalse           CondTemp=224 Target=rc_representation_copy_212
     RcDup                 Target=225 SourceTemp=222 RuntimeManaged=true
     StoreLocal            Slot=65 Source=225
-    Jump                  Target=rc_representation_done_181
-  rc_representation_copy_180:
+    Jump                  Target=rc_representation_done_213
+  rc_representation_copy_212:
     LoadConstInt          Target=227 Value=0
     CallKnown             Target=228 FuncLabel=__rcnorm_2 EnvTemp=227 ArgTemp=222
     StoreLocal            Slot=65 Source=228
-  rc_representation_done_181:
+  rc_representation_done_213:
     LoadLocal             Target=229 Slot=65
     Alloc                 Target=230 SizeBytes=16 RuntimeManaged=true
     StoreMemOffset        BasePtr=230 OffsetBytes=0 Source=229
     StoreMemOffset        BasePtr=230 OffsetBytes=8 Source=214
     LoadLocal             Target=231 Slot=63
     CmpIntNe              Target=232 Left=231 Right=214
-    JumpIfFalse           CondTemp=232 Target=rc_normalize_list_first_182
+    JumpIfFalse           CondTemp=232 Target=rc_normalize_list_first_214
     LoadLocal             Target=233 Slot=64
     StoreMemOffset        BasePtr=233 OffsetBytes=8 Source=230
-    Jump                  Target=rc_normalize_list_linked_183
-  rc_normalize_list_first_182:
+    Jump                  Target=rc_normalize_list_linked_215
+  rc_normalize_list_first_214:
     StoreLocal            Slot=63 Source=230
-  rc_normalize_list_linked_183:
+  rc_normalize_list_linked_215:
     StoreLocal            Slot=64 Source=230
     StoreLocal            Slot=62 Source=223
-    Jump                  Target=rc_normalize_list_175
-  rc_normalize_list_end_176:
+    Jump                  Target=rc_normalize_list_207
+  rc_normalize_list_end_208:
     LoadLocal             Target=234 Slot=63
     StoreLocal            Slot=61 Source=234
-  rc_representation_done_174:
+  rc_representation_done_206:
     LoadLocal             Target=235 Slot=61
     StoreLocal            Slot=60 Source=235
-  rc_representation_done_172:
+  rc_representation_done_204:
     LoadLocal             Target=236 Slot=60
     IsReferenceCounted    Target=237 SourceTemp=83
-    JumpIfFalse           CondTemp=237 Target=rc_representation_copy_184
+    JumpIfFalse           CondTemp=237 Target=rc_representation_copy_216
     RcDup                 Target=238 SourceTemp=83 RuntimeManaged=true
     StoreLocal            Slot=66 Source=238
-    Jump                  Target=rc_representation_done_185
-  rc_representation_copy_184:
+    Jump                  Target=rc_representation_done_217
+  rc_representation_copy_216:
     IsReferenceCounted    Target=240 SourceTemp=83
-    JumpIfFalse           CondTemp=240 Target=rc_representation_copy_186
+    JumpIfFalse           CondTemp=240 Target=rc_representation_copy_218
     RcDup                 Target=241 SourceTemp=83 RuntimeManaged=true
     StoreLocal            Slot=67 Source=241
-    Jump                  Target=rc_representation_done_187
-  rc_representation_copy_186:
+    Jump                  Target=rc_representation_done_219
+  rc_representation_copy_218:
     LoadConstInt          Target=243 Value=0
-    CallKnown             Target=244 FuncLabel=__rcnorm_8 EnvTemp=243 ArgTemp=83
+    CallKnown             Target=244 FuncLabel=__rcnorm_9 EnvTemp=243 ArgTemp=83
     StoreLocal            Slot=67 Source=244
-  rc_representation_done_187:
+  rc_representation_done_219:
     LoadLocal             Target=245 Slot=67
     StoreLocal            Slot=66 Source=245
-  rc_representation_done_185:
+  rc_representation_done_217:
     LoadLocal             Target=246 Slot=66
     LoadLocal             Target=247 Slot=7
-    JumpIfFalse           CondTemp=247 Target=rc_tco_drop_inactive_188
+    JumpIfFalse           CondTemp=247 Target=rc_tco_drop_inactive_220
     StoreLocal            Slot=68 Source=85
-  rcdrop_list_189:
+  rcdrop_list_221:
     LoadLocal             Target=248 Slot=68
     LoadConstInt          Target=249 Value=0
     CmpIntNe              Target=250 Left=248 Right=249
-    JumpIfFalse           CondTemp=250 Target=rcdrop_list_end_191
+    JumpIfFalse           CondTemp=250 Target=rcdrop_list_end_223
     RcIsUnique            Target=251 SourceTemp=248
-    JumpIfFalse           CondTemp=251 Target=rcdrop_list_shared_190
+    JumpIfFalse           CondTemp=251 Target=rcdrop_list_shared_222
     LoadMemOffset         Target=252 BasePtr=248 OffsetBytes=0
     LoadConstInt          Target=253 Value=0
     CallKnown             Target=254 FuncLabel=__rcdrop_record_3 EnvTemp=253 ArgTemp=252
     LoadMemOffset         Target=255 BasePtr=248 OffsetBytes=8
     RcDrop                SourceTemp=248 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=68 Source=255
-    Jump                  Target=rcdrop_list_189
-  rcdrop_list_shared_190:
+    Jump                  Target=rcdrop_list_221
+  rcdrop_list_shared_222:
     RcDrop                SourceTemp=248 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_191
-  rcdrop_list_end_191:
-  rc_tco_drop_inactive_188:
+    Jump                  Target=rcdrop_list_end_223
+  rcdrop_list_end_223:
+  rc_tco_drop_inactive_220:
     LoadLocal             Target=256 Slot=8
-    JumpIfFalse           CondTemp=256 Target=rc_tco_drop_inactive_192
+    JumpIfFalse           CondTemp=256 Target=rc_tco_drop_inactive_224
     LoadConstInt          Target=257 Value=0
-    CallKnown             Target=258 FuncLabel=__rcdrop_record_10 EnvTemp=257 ArgTemp=86
-  rc_tco_drop_inactive_192:
+    CallKnown             Target=258 FuncLabel=__rcdrop_record_11 EnvTemp=257 ArgTemp=86
+  rc_tco_drop_inactive_224:
     LoadLocal             Target=259 Slot=29
     LoadConstInt          Target=260 Value=0
     CmpIntNe              Target=261 Left=259 Right=260
-    JumpIfFalse           CondTemp=261 Target=general_rc_owned_absent_193
+    JumpIfFalse           CondTemp=261 Target=general_rc_owned_absent_225
     IsReferenceCounted    Target=262 SourceTemp=259
-    JumpIfFalse           CondTemp=262 Target=general_rc_owned_absent_193
+    JumpIfFalse           CondTemp=262 Target=general_rc_owned_absent_225
     LoadConstInt          Target=263 Value=0
-    CallKnown             Target=264 FuncLabel=__rcdrop_record_16 EnvTemp=263 ArgTemp=259
+    CallKnown             Target=264 FuncLabel=__rcdrop_record_17 EnvTemp=263 ArgTemp=259
     StoreLocal            Slot=29 Source=260
-  general_rc_owned_absent_193:
+  general_rc_owned_absent_225:
     LoadLocal             Target=265 Slot=28
     LoadConstInt          Target=266 Value=0
     CmpIntNe              Target=267 Left=265 Right=266
-    JumpIfFalse           CondTemp=267 Target=general_rc_owned_absent_194
+    JumpIfFalse           CondTemp=267 Target=general_rc_owned_absent_226
     IsReferenceCounted    Target=268 SourceTemp=265
-    JumpIfFalse           CondTemp=268 Target=general_rc_owned_absent_194
+    JumpIfFalse           CondTemp=268 Target=general_rc_owned_absent_226
     LoadConstInt          Target=269 Value=0
-    CallKnown             Target=270 FuncLabel=__rcdrop_record_16 EnvTemp=269 ArgTemp=265
+    CallKnown             Target=270 FuncLabel=__rcdrop_record_17 EnvTemp=269 ArgTemp=265
     StoreLocal            Slot=28 Source=266
-  general_rc_owned_absent_194:
+  general_rc_owned_absent_226:
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=59
     StoreLocal            Slot=3 Source=236
     LoadConstInt          Target=271 Value=1
@@ -1308,93 +1524,93 @@ function lambda_19  [ClosureHelper from lowerItems]
     StoreLocal            Slot=8 Source=272
     ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=59
     RestoreStackPointer   Slot=11   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:33:87)
-    Jump                  Target=lambda_19_body   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:33:87)
+    Jump                  Target=lambda_21_body   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:33:87)
     LoadConstInt          Target=87 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:33:87)
     StoreLocal            Slot=32 Source=87   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
     RestoreArenaState     CursorLocalSlot=33 EndLocalSlot=34 PreRestoreEndSlot=37
     ReclaimArenaChunks    SavedEndSlot=34 PreRestoreEndSlot=37
-    Jump                  Target=match_end_97   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
-  match_arm_cleanup_99:
+    Jump                  Target=match_end_129   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
+  match_arm_cleanup_131:
     RcDrop                SourceTemp=17 TypeName=List OwnerSlot=23
     RestoreArenaState     CursorLocalSlot=33 EndLocalSlot=34 PreRestoreEndSlot=38
     ReclaimArenaChunks    SavedEndSlot=34 PreRestoreEndSlot=38
-    Jump                  Target=match_none_98   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
-  match_none_98:
+    Jump                  Target=match_none_130   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
+  match_none_130:
     LoadConstInt          Target=90 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
     StoreLocal            Slot=32 Source=90   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
-  match_end_97:
+  match_end_129:
     LoadLocal             Target=91 Slot=32   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:32:17)
     StoreLocal            Slot=24 Source=91   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:29:13)
-  endif_89:
+  endif_121:
     LoadLocal             Target=92 Slot=24   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:29:13)
     StoreLocal            Slot=12 Source=92   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
     RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=39
     ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=39
-    Jump                  Target=match_end_83   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
-  match_arm_cleanup_87:
+    Jump                  Target=match_end_115   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
+  match_arm_cleanup_119:
     RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=40
     ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=40
-    Jump                  Target=match_none_84   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
-  match_none_84:
+    Jump                  Target=match_none_116   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
+  match_none_116:
     LoadConstInt          Target=94 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
     StoreLocal            Slot=12 Source=94   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
-  match_end_83:
+  match_end_115:
     LoadLocal             Target=95 Slot=12   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:26:5)
     LoadLocal             Target=131 Slot=28   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadConstInt          Target=132 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     CmpIntNe              Target=133 Left=131 Right=132   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    JumpIfFalse           CondTemp=133 Target=general_rc_owned_absent_112   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    JumpIfFalse           CondTemp=133 Target=general_rc_owned_absent_144   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     IsReferenceCounted    Target=134 SourceTemp=131
-    JumpIfFalse           CondTemp=134 Target=general_rc_owned_absent_112   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    JumpIfFalse           CondTemp=134 Target=general_rc_owned_absent_144   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadConstInt          Target=135 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    CallKnown             Target=136 FuncLabel=__rcdrop_record_16 EnvTemp=135 ArgTemp=131   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    CallKnown             Target=136 FuncLabel=__rcdrop_record_17 EnvTemp=135 ArgTemp=131   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=28 Source=132   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  general_rc_owned_absent_112:
+  general_rc_owned_absent_144:
     LoadLocal             Target=137 Slot=29   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadConstInt          Target=138 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     CmpIntNe              Target=139 Left=137 Right=138   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    JumpIfFalse           CondTemp=139 Target=general_rc_owned_absent_113   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    JumpIfFalse           CondTemp=139 Target=general_rc_owned_absent_145   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     IsReferenceCounted    Target=140 SourceTemp=137
-    JumpIfFalse           CondTemp=140 Target=general_rc_owned_absent_113   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    JumpIfFalse           CondTemp=140 Target=general_rc_owned_absent_145   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadConstInt          Target=141 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    CallKnown             Target=142 FuncLabel=__rcdrop_record_16 EnvTemp=141 ArgTemp=137   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    CallKnown             Target=142 FuncLabel=__rcdrop_record_17 EnvTemp=141 ArgTemp=137   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=29 Source=138   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  general_rc_owned_absent_113:
+  general_rc_owned_absent_145:
     LoadLocal             Target=143 Slot=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadLocal             Target=144 Slot=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    JumpIfFalse           CondTemp=144 Target=rc_tco_exit_drop_inactive_114   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    JumpIfFalse           CondTemp=144 Target=rc_tco_exit_drop_inactive_146   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=48 Source=143   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rcdrop_list_115:
+  rcdrop_list_147:
     LoadLocal             Target=145 Slot=48   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadConstInt          Target=146 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     CmpIntNe              Target=147 Left=145 Right=146   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    JumpIfFalse           CondTemp=147 Target=rcdrop_list_end_117   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    JumpIfFalse           CondTemp=147 Target=rcdrop_list_end_149   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     RcIsUnique            Target=148 SourceTemp=145
-    JumpIfFalse           CondTemp=148 Target=rcdrop_list_shared_116   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    JumpIfFalse           CondTemp=148 Target=rcdrop_list_shared_148   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadMemOffset         Target=149 BasePtr=145 OffsetBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadConstInt          Target=150 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     CallKnown             Target=151 FuncLabel=__rcdrop_record_3 EnvTemp=150 ArgTemp=149   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadMemOffset         Target=152 BasePtr=145 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     RcDrop                SourceTemp=145 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=48 Source=152   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    Jump                  Target=rcdrop_list_115   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rcdrop_list_shared_116:
+    Jump                  Target=rcdrop_list_147   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+  rcdrop_list_shared_148:
     RcDrop                SourceTemp=145 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_117   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rcdrop_list_end_117:
-  rc_tco_exit_drop_inactive_114:
+    Jump                  Target=rcdrop_list_end_149   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+  rcdrop_list_end_149:
+  rc_tco_exit_drop_inactive_146:
     LoadLocal             Target=153 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadLocal             Target=154 Slot=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    JumpIfFalse           CondTemp=154 Target=rc_tco_exit_drop_inactive_118   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    JumpIfFalse           CondTemp=154 Target=rc_tco_exit_drop_inactive_150   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadConstInt          Target=155 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    CallKnown             Target=156 FuncLabel=__rcdrop_record_10 EnvTemp=155 ArgTemp=153   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  rc_tco_exit_drop_inactive_118:
+    CallKnown             Target=156 FuncLabel=__rcdrop_record_11 EnvTemp=155 ArgTemp=153   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+  rc_tco_exit_drop_inactive_150:
     Return                Source=95   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-  lambda_19_rc_edge_36_78:
+  lambda_21_rc_edge_36_78:
     RcDrop                SourceTemp=77 TypeName=List OwnerSlot=36
-    Jump                  Target=rc_normalize_list_end_176
+    Jump                  Target=rc_normalize_list_end_208
 
-function lambda_18  [ClosureHelper from lowerItems]
+function lambda_20  [ClosureHelper from lowerItems]
   locals=2 temps=8
     Alloc                 Target=0 SizeBytes=32   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadEnv               Target=1 Index=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
@@ -1406,10 +1622,10 @@ function lambda_18  [ClosureHelper from lowerItems]
     LoadEnv               Target=5 Index=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     Borrow                Target=6 SourceTemp=5
     StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    MakeClosure           Target=7 FuncLabel=lambda_19 EnvPtrTemp=0 EnvSizeBytes=32 AcceptsRuntimeManagedArgument=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    MakeClosure           Target=7 FuncLabel=lambda_21 EnvPtrTemp=0 EnvSizeBytes=32 AcceptsRuntimeManagedArgument=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     Return                Source=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
 
-function lambda_17  [SourceFunction from lowerItems]
+function lambda_19  [SourceFunction from lowerItems]
   locals=2 temps=8
     Alloc                 Target=0 SizeBytes=24   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadLocal             Target=1 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
@@ -1419,10 +1635,10 @@ function lambda_17  [SourceFunction from lowerItems]
     LoadEnv               Target=5 Index=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     Borrow                Target=6 SourceTemp=5
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    MakeClosure           Target=7 FuncLabel=lambda_18 EnvPtrTemp=0 EnvSizeBytes=24   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    MakeClosure           Target=7 FuncLabel=lambda_20 EnvPtrTemp=0 EnvSizeBytes=24   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     Return                Source=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
 
-function lambda_21  [ClosureHelper from items]
+function lambda_23  [ClosureHelper from items]
   locals=19 temps=61
     LoadEnv               Target=0 Index=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     StoreLocal            Slot=2 Source=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
@@ -1430,22 +1646,22 @@ function lambda_21  [ClosureHelper from items]
     LoadArgumentOwnership Target=25   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     LoadConstInt          Target=26 Value=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     AndInt                Target=27 Left=25 Right=26   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-    JumpIfFalse           CondTemp=27 Target=rc_arg_normalize_copy_123   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+    JumpIfFalse           CondTemp=27 Target=rc_arg_normalize_copy_155   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     StoreLocal            Slot=12 Source=24   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-    Jump                  Target=rc_arg_normalize_done_124   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-  rc_arg_normalize_copy_123:
+    Jump                  Target=rc_arg_normalize_done_156   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+  rc_arg_normalize_copy_155:
     IsReferenceCounted    Target=28 SourceTemp=24
-    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_125   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_157   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     RcDup                 Target=29 SourceTemp=24 RuntimeManaged=true
     StoreLocal            Slot=13 Source=29   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-    Jump                  Target=rc_representation_done_126   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-  rc_representation_copy_125:
+    Jump                  Target=rc_representation_done_158   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+  rc_representation_copy_157:
     CopyOutList           DestTemp=30 SrcTemp=24 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     StoreLocal            Slot=13 Source=30   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-  rc_representation_done_126:
+  rc_representation_done_158:
     LoadLocal             Target=31 Slot=13   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     StoreLocal            Slot=12 Source=31   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-  rc_arg_normalize_done_124:
+  rc_arg_normalize_done_156:
     LoadLocal             Target=32 Slot=12   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     StoreLocal            Slot=1 Source=32   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     LoadConstInt          Target=33 Value=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
@@ -1453,17 +1669,17 @@ function lambda_21  [ClosureHelper from items]
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     StoreLocal            Slot=5 Source=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-  lambda_21_body:
+  lambda_23_body:
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     SaveStackPointer      Slot=9   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     LoadLocal             Target=2 Slot=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:36:8)
     LoadConstInt          Target=3 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:36:13)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:36:8)
-    JumpIfFalse           CondTemp=4 Target=else_119   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:36:5)
+    JumpIfFalse           CondTemp=4 Target=else_151   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:36:5)
     LoadLocal             Target=5 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:37:10)
     StoreLocal            Slot=10 Source=5   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:36:5)
-    Jump                  Target=endif_120   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:36:5)
-  else_119:
+    Jump                  Target=endif_152   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:36:5)
+  else_151:
     LoadLocal             Target=6 Slot=2   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:16)
     LoadConstInt          Target=7 Value=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:20)
     SubInt                Target=8 Left=6 Right=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:16)
@@ -1475,12 +1691,12 @@ function lambda_21  [ClosureHelper from items]
     LoadConstInt          Target=14 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:23)
     CmpIntEq              Target=15 Left=12 Right=14   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:23)
     OrInt                 Target=16 Left=13 Right=15   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:23)
-    JumpIfFalse           CondTemp=16 Target=rc_tail_copy_122   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:23)
-    Jump                  Target=rc_tail_done_121   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:23)
-  rc_tail_copy_122:
+    JumpIfFalse           CondTemp=16 Target=rc_tail_copy_154   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:23)
+    Jump                  Target=rc_tail_done_153   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:23)
+  rc_tail_copy_154:
     CopyOutList           DestTemp=17 SrcTemp=12 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:23)
     StoreLocal            Slot=11 Source=17   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:23)
-  rc_tail_done_121:
+  rc_tail_done_153:
     LoadLocal             Target=18 Slot=11   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:23)
     Alloc                 Target=19 SizeBytes=16 RuntimeManaged=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:23)
     StoreMemOffset        BasePtr=19 OffsetBytes=0 Source=11   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:23)
@@ -1495,10 +1711,10 @@ function lambda_21  [ClosureHelper from items]
     StoreLocal            Slot=6 Source=60
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=18
     RestoreStackPointer   Slot=9   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:10)
-    Jump                  Target=lambda_21_body   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:10)
+    Jump                  Target=lambda_23_body   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:10)
     LoadConstInt          Target=22 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:38:10)
     StoreLocal            Slot=10 Source=22   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:36:5)
-  endif_120:
+  endif_152:
     LoadLocal             Target=23 Slot=10   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:36:5)
     LoadConstInt          Target=34 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     StoreLocal            Slot=14 Source=34   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
@@ -1509,62 +1725,62 @@ function lambda_21  [ClosureHelper from items]
     CmpIntEq              Target=39 Left=38 Right=34   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     AndInt                Target=40 Left=36 Right=37   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     AndInt                Target=41 Left=40 Right=39   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-    JumpIfFalse           CondTemp=41 Target=rc_tco_exit_transfer_not_selected_127   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+    JumpIfFalse           CondTemp=41 Target=rc_tco_exit_transfer_not_selected_159   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     LoadConstInt          Target=42 Value=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     StoreLocal            Slot=14 Source=42   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-    Jump                  Target=rc_tco_exit_transfer_done_128   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-  rc_tco_exit_transfer_not_selected_127:
+    Jump                  Target=rc_tco_exit_transfer_done_160   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+  rc_tco_exit_transfer_not_selected_159:
     LoadLocal             Target=43 Slot=6   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-    JumpIfFalse           CondTemp=43 Target=rc_tco_exit_drop_inactive_129   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+    JumpIfFalse           CondTemp=43 Target=rc_tco_exit_drop_inactive_161   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     StoreLocal            Slot=15 Source=35   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-  rcdrop_list_130:
+  rcdrop_list_162:
     LoadLocal             Target=44 Slot=15   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     LoadConstInt          Target=45 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     CmpIntNe              Target=46 Left=44 Right=45   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-    JumpIfFalse           CondTemp=46 Target=rcdrop_list_end_132   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+    JumpIfFalse           CondTemp=46 Target=rcdrop_list_end_164   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     RcIsUnique            Target=47 SourceTemp=44
-    JumpIfFalse           CondTemp=47 Target=rcdrop_list_shared_131   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+    JumpIfFalse           CondTemp=47 Target=rcdrop_list_shared_163   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     LoadMemOffset         Target=48 BasePtr=44 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     RcDrop                SourceTemp=44 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=15 Source=48   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-    Jump                  Target=rcdrop_list_130   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-  rcdrop_list_shared_131:
+    Jump                  Target=rcdrop_list_162   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+  rcdrop_list_shared_163:
     RcDrop                SourceTemp=44 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_132   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-  rcdrop_list_end_132:
-  rc_tco_exit_drop_inactive_129:
-  rc_tco_exit_transfer_done_128:
+    Jump                  Target=rcdrop_list_end_164   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+  rcdrop_list_end_164:
+  rc_tco_exit_drop_inactive_161:
+  rc_tco_exit_transfer_done_160:
     LoadArgumentOwnership Target=49   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     LoadConstInt          Target=50 Value=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     ShrInt                Target=51 Left=49 Right=50   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     AndInt                Target=52 Left=51 Right=50   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-    JumpIfFalse           CondTemp=52 Target=rc_result_owned_133   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+    JumpIfFalse           CondTemp=52 Target=rc_result_owned_165   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     CopyOutList           DestTemp=53 SrcTemp=23 HeadCopy=Inline Purpose=ArenaResultBoundary   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     StoreLocal            Slot=17 Source=23   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-  rcdrop_list_135:
+  rcdrop_list_167:
     LoadLocal             Target=54 Slot=17   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     LoadConstInt          Target=55 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     CmpIntNe              Target=56 Left=54 Right=55   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-    JumpIfFalse           CondTemp=56 Target=rcdrop_list_end_137   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+    JumpIfFalse           CondTemp=56 Target=rcdrop_list_end_169   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     RcIsUnique            Target=57 SourceTemp=54
-    JumpIfFalse           CondTemp=57 Target=rcdrop_list_shared_136   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+    JumpIfFalse           CondTemp=57 Target=rcdrop_list_shared_168   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     LoadMemOffset         Target=58 BasePtr=54 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     RcDrop                SourceTemp=54 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=17 Source=58   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-    Jump                  Target=rcdrop_list_135   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-  rcdrop_list_shared_136:
+    Jump                  Target=rcdrop_list_167   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+  rcdrop_list_shared_168:
     RcDrop                SourceTemp=54 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_137   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-  rcdrop_list_end_137:
+    Jump                  Target=rcdrop_list_end_169   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+  rcdrop_list_end_169:
     StoreLocal            Slot=16 Source=53   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-    Jump                  Target=rc_result_done_134   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-  rc_result_owned_133:
+    Jump                  Target=rc_result_done_166   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+  rc_result_owned_165:
     StoreLocal            Slot=16 Source=23   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-  rc_result_done_134:
+  rc_result_done_166:
     LoadLocal             Target=59 Slot=16   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     Return                Source=59   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
 
-function lambda_21$env_normalize  [ClosureEnvironmentNormalizer from items]
+function lambda_23$env_normalize  [ClosureEnvironmentNormalizer from items]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     LoadLocal             Target=1 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
@@ -1573,12 +1789,12 @@ function lambda_21$env_normalize  [ClosureEnvironmentNormalizer from items]
     LoadConstInt          Target=3 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     Return                Source=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
 
-function lambda_20  [SourceFunction from items]
+function lambda_22  [SourceFunction from items]
   locals=2 temps=5
     Alloc                 Target=0 SizeBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     LoadLocal             Target=1 Slot=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-    MakeClosure           Target=4 FuncLabel=lambda_21 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+    MakeClosure           Target=4 FuncLabel=lambda_23 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     Return                Source=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
 
 function _start_main  [ProgramEntry]
@@ -1588,7 +1804,7 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=0 Source=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:18:1)
     SaveArenaState        CursorLocalSlot=1 EndLocalSlot=2
     LoadConstInt          Target=2 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
-    MakeClosureStack      Target=3 FuncLabel=lambda_5 EnvPtrTemp=2 EnvSizeBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
+    MakeClosureStack      Target=3 FuncLabel=lambda_6 EnvPtrTemp=2 EnvSizeBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     StoreLocal            Slot=3 Source=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)
     Alloc                 Target=4 SizeBytes=16   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadLocal             Target=5 Slot=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
@@ -1596,10 +1812,10 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=6 Slot=3   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     Borrow                Target=7 SourceTemp=6
     StoreMemOffset        BasePtr=4 OffsetBytes=8 Source=7   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
-    MakeClosure           Target=8 FuncLabel=lambda_17 EnvPtrTemp=4 EnvSizeBytes=16   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
+    MakeClosure           Target=8 FuncLabel=lambda_19 EnvPtrTemp=4 EnvSizeBytes=16   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     StoreLocal            Slot=4 Source=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:25:1)
     LoadConstInt          Target=9 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
-    MakeClosure           Target=10 FuncLabel=lambda_20 EnvPtrTemp=9 EnvSizeBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
+    MakeClosure           Target=10 FuncLabel=lambda_22 EnvPtrTemp=9 EnvSizeBytes=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     StoreLocal            Slot=5 Source=10   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:35:1)
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
     LoadLocal             Target=11 Slot=4   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
@@ -1620,10 +1836,10 @@ function _start_main  [ProgramEntry]
     LoadConstInt          Target=23 Value=1   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
     AndInt                Target=24 Left=22 Right=23   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
     StoreLocal            Slot=11 Source=19   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
-    JumpIfFalse           CondTemp=24 Target=rc_call_argument_not_retained_138   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
+    JumpIfFalse           CondTemp=24 Target=rc_call_argument_not_retained_170   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
     RcDup                 Target=25 SourceTemp=19 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=11 Source=25   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
-  rc_call_argument_not_retained_138:
+  rc_call_argument_not_retained_170:
     LoadLocal             Target=26 Slot=11   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
     CallClosure           Target=27 ClosureTemp=11 ArgTemp=26 RuntimeManagedArgumentFlagTemp=24   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
     LoadConstInt          Target=28 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:41)
@@ -1647,21 +1863,21 @@ function _start_main  [ProgramEntry]
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=12
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=12
     StoreLocal            Slot=13 Source=19   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
-  rcdrop_list_139:
+  rcdrop_list_171:
     LoadLocal             Target=39 Slot=13   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
     LoadConstInt          Target=40 Value=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
     CmpIntNe              Target=41 Left=39 Right=40   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
-    JumpIfFalse           CondTemp=41 Target=rcdrop_list_end_141   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
+    JumpIfFalse           CondTemp=41 Target=rcdrop_list_end_173   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
     RcIsUnique            Target=42 SourceTemp=39
-    JumpIfFalse           CondTemp=42 Target=rcdrop_list_shared_140   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
+    JumpIfFalse           CondTemp=42 Target=rcdrop_list_shared_172   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
     LoadMemOffset         Target=43 BasePtr=39 OffsetBytes=8   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
     RcDrop                SourceTemp=39 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=13 Source=43   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
-    Jump                  Target=rcdrop_list_139   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
-  rcdrop_list_shared_140:
+    Jump                  Target=rcdrop_list_171   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
+  rcdrop_list_shared_172:
     RcDrop                SourceTemp=39 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_141   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
-  rcdrop_list_end_141:
+    Jump                  Target=rcdrop_list_end_173   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:16)
+  rcdrop_list_end_173:
     PrintInt              Source=38   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:1)
     AllocAdt              Target=44 Tag=0 FieldCount=0   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:40:1)
     StoreLocal            Slot=14 Source=44   (tco_record_blocked_by_sibling_keeps_field_retain_pending.ash:23:1)

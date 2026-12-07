@@ -101,6 +101,26 @@ Function: heaviest [lambda_7]
     reuse tokens:         0
     copies:               1
 
+Function: __rc_cdrop_12
+  Operations
+    dup:                  0
+    drop:                 2
+    uniqueness checks:    1
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: heaviest [lambda_7$env_normalize]
+  Operations
+    dup:                  4
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          1
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: heaviest
   Operations
     dup:                  0
@@ -111,7 +131,7 @@ Function: heaviest
     reuse tokens:         0
     copies:               0
 
-Function: run [lambda_13]
+Function: run [lambda_14]
   Operations
     dup:                  0
     drop:                 8

@@ -223,46 +223,46 @@ function lambda_0  [SourceFunction from bump]
     LoadLocal             Target=33 Slot=1   (passthrough_or_fresh_result.ash:8:32)
     StoreLocal            Slot=1 Source=30   (passthrough_or_fresh_result.ash:8:32)
     LoadLocal             Target=140 Slot=5
-    JumpIfFalse           CondTemp=140 Target=rc_tco_drop_inactive_158
+    JumpIfFalse           CondTemp=140 Target=rc_tco_drop_inactive_179
     StoreLocal            Slot=44 Source=33
-  rcdrop_list_159:
+  rcdrop_list_180:
     LoadLocal             Target=141 Slot=44
     LoadConstInt          Target=142 Value=0
     CmpIntNe              Target=143 Left=141 Right=142
-    JumpIfFalse           CondTemp=143 Target=rcdrop_list_end_161
+    JumpIfFalse           CondTemp=143 Target=rcdrop_list_end_182
     RcIsUnique            Target=144 SourceTemp=141
-    JumpIfFalse           CondTemp=144 Target=rcdrop_list_shared_160
+    JumpIfFalse           CondTemp=144 Target=rcdrop_list_shared_181
     LoadMemOffset         Target=145 BasePtr=141 OffsetBytes=0
     LoadConstInt          Target=146 Value=0
     CallKnown             Target=147 FuncLabel=__rcdrop_1 EnvTemp=146 ArgTemp=145
     LoadMemOffset         Target=148 BasePtr=141 OffsetBytes=8
     RcDrop                SourceTemp=141 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=44 Source=148
-    Jump                  Target=rcdrop_list_159
-  rcdrop_list_shared_160:
+    Jump                  Target=rcdrop_list_180
+  rcdrop_list_shared_181:
     RcDrop                SourceTemp=141 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_161
-  rcdrop_list_end_161:
-  rc_tco_drop_inactive_158:
+    Jump                  Target=rcdrop_list_end_182
+  rcdrop_list_end_182:
+  rc_tco_drop_inactive_179:
     StoreLocal            Slot=45 Source=31
-  rcdrop_list_162:
+  rcdrop_list_183:
     LoadLocal             Target=149 Slot=45
     LoadConstInt          Target=150 Value=0
     CmpIntNe              Target=151 Left=149 Right=150
-    JumpIfFalse           CondTemp=151 Target=rcdrop_list_end_164
+    JumpIfFalse           CondTemp=151 Target=rcdrop_list_end_185
     RcIsUnique            Target=152 SourceTemp=149
-    JumpIfFalse           CondTemp=152 Target=rcdrop_list_shared_163
+    JumpIfFalse           CondTemp=152 Target=rcdrop_list_shared_184
     LoadMemOffset         Target=153 BasePtr=149 OffsetBytes=0
     LoadConstInt          Target=154 Value=0
     CallKnown             Target=155 FuncLabel=__rcdrop_1 EnvTemp=154 ArgTemp=153
     LoadMemOffset         Target=156 BasePtr=149 OffsetBytes=8
     RcDrop                SourceTemp=149 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=45 Source=156
-    Jump                  Target=rcdrop_list_162
-  rcdrop_list_shared_163:
+    Jump                  Target=rcdrop_list_183
+  rcdrop_list_shared_184:
     RcDrop                SourceTemp=149 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_164
-  rcdrop_list_end_164:
+    Jump                  Target=rcdrop_list_end_185
+  rcdrop_list_end_185:
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=43
     StoreLocal            Slot=1 Source=30
     LoadConstInt          Target=157 Value=1
@@ -345,46 +345,46 @@ function lambda_0  [SourceFunction from bump]
     LoadLocal             Target=68 Slot=1   (passthrough_or_fresh_result.ash:9:33)
     StoreLocal            Slot=1 Source=65   (passthrough_or_fresh_result.ash:9:33)
     LoadLocal             Target=158 Slot=5
-    JumpIfFalse           CondTemp=158 Target=rc_tco_drop_inactive_165
+    JumpIfFalse           CondTemp=158 Target=rc_tco_drop_inactive_186
     StoreLocal            Slot=47 Source=68
-  rcdrop_list_166:
+  rcdrop_list_187:
     LoadLocal             Target=159 Slot=47
     LoadConstInt          Target=160 Value=0
     CmpIntNe              Target=161 Left=159 Right=160
-    JumpIfFalse           CondTemp=161 Target=rcdrop_list_end_168
+    JumpIfFalse           CondTemp=161 Target=rcdrop_list_end_189
     RcIsUnique            Target=162 SourceTemp=159
-    JumpIfFalse           CondTemp=162 Target=rcdrop_list_shared_167
+    JumpIfFalse           CondTemp=162 Target=rcdrop_list_shared_188
     LoadMemOffset         Target=163 BasePtr=159 OffsetBytes=0
     LoadConstInt          Target=164 Value=0
     CallKnown             Target=165 FuncLabel=__rcdrop_1 EnvTemp=164 ArgTemp=163
     LoadMemOffset         Target=166 BasePtr=159 OffsetBytes=8
     RcDrop                SourceTemp=159 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=47 Source=166
-    Jump                  Target=rcdrop_list_166
-  rcdrop_list_shared_167:
+    Jump                  Target=rcdrop_list_187
+  rcdrop_list_shared_188:
     RcDrop                SourceTemp=159 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_168
-  rcdrop_list_end_168:
-  rc_tco_drop_inactive_165:
+    Jump                  Target=rcdrop_list_end_189
+  rcdrop_list_end_189:
+  rc_tco_drop_inactive_186:
     StoreLocal            Slot=48 Source=66
-  rcdrop_list_169:
+  rcdrop_list_190:
     LoadLocal             Target=167 Slot=48
     LoadConstInt          Target=168 Value=0
     CmpIntNe              Target=169 Left=167 Right=168
-    JumpIfFalse           CondTemp=169 Target=rcdrop_list_end_171
+    JumpIfFalse           CondTemp=169 Target=rcdrop_list_end_192
     RcIsUnique            Target=170 SourceTemp=167
-    JumpIfFalse           CondTemp=170 Target=rcdrop_list_shared_170
+    JumpIfFalse           CondTemp=170 Target=rcdrop_list_shared_191
     LoadMemOffset         Target=171 BasePtr=167 OffsetBytes=0
     LoadConstInt          Target=172 Value=0
     CallKnown             Target=173 FuncLabel=__rcdrop_1 EnvTemp=172 ArgTemp=171
     LoadMemOffset         Target=174 BasePtr=167 OffsetBytes=8
     RcDrop                SourceTemp=167 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=48 Source=174
-    Jump                  Target=rcdrop_list_169
-  rcdrop_list_shared_170:
+    Jump                  Target=rcdrop_list_190
+  rcdrop_list_shared_191:
     RcDrop                SourceTemp=167 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_171
-  rcdrop_list_end_171:
+    Jump                  Target=rcdrop_list_end_192
+  rcdrop_list_end_192:
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=46
     StoreLocal            Slot=1 Source=65
     LoadConstInt          Target=175 Value=1
@@ -1154,46 +1154,46 @@ function lambda_11  [ClosureHelper from count]
     StoreLocal            Slot=2 Source=15   (passthrough_or_fresh_result.ash:30:24)
     StoreLocal            Slot=1 Source=14   (passthrough_or_fresh_result.ash:30:24)
     LoadLocal             Target=63 Slot=8
-    JumpIfFalse           CondTemp=63 Target=rc_tco_drop_inactive_172
+    JumpIfFalse           CondTemp=63 Target=rc_tco_drop_inactive_193
     StoreLocal            Slot=31 Source=18
-  rcdrop_list_173:
+  rcdrop_list_194:
     LoadLocal             Target=64 Slot=31
     LoadConstInt          Target=65 Value=0
     CmpIntNe              Target=66 Left=64 Right=65
-    JumpIfFalse           CondTemp=66 Target=rcdrop_list_end_175
+    JumpIfFalse           CondTemp=66 Target=rcdrop_list_end_196
     RcIsUnique            Target=67 SourceTemp=64
-    JumpIfFalse           CondTemp=67 Target=rcdrop_list_shared_174
+    JumpIfFalse           CondTemp=67 Target=rcdrop_list_shared_195
     LoadMemOffset         Target=68 BasePtr=64 OffsetBytes=0
     LoadConstInt          Target=69 Value=0
     CallKnown             Target=70 FuncLabel=__rcdrop_1 EnvTemp=69 ArgTemp=68
     LoadMemOffset         Target=71 BasePtr=64 OffsetBytes=8
     RcDrop                SourceTemp=64 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=31 Source=71
-    Jump                  Target=rcdrop_list_173
-  rcdrop_list_shared_174:
+    Jump                  Target=rcdrop_list_194
+  rcdrop_list_shared_195:
     RcDrop                SourceTemp=64 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_175
-  rcdrop_list_end_175:
-  rc_tco_drop_inactive_172:
+    Jump                  Target=rcdrop_list_end_196
+  rcdrop_list_end_196:
+  rc_tco_drop_inactive_193:
     StoreLocal            Slot=32 Source=16
-  rcdrop_list_176:
+  rcdrop_list_197:
     LoadLocal             Target=72 Slot=32
     LoadConstInt          Target=73 Value=0
     CmpIntNe              Target=74 Left=72 Right=73
-    JumpIfFalse           CondTemp=74 Target=rcdrop_list_end_178
+    JumpIfFalse           CondTemp=74 Target=rcdrop_list_end_199
     RcIsUnique            Target=75 SourceTemp=72
-    JumpIfFalse           CondTemp=75 Target=rcdrop_list_shared_177
+    JumpIfFalse           CondTemp=75 Target=rcdrop_list_shared_198
     LoadMemOffset         Target=76 BasePtr=72 OffsetBytes=0
     LoadConstInt          Target=77 Value=0
     CallKnown             Target=78 FuncLabel=__rcdrop_1 EnvTemp=77 ArgTemp=76
     LoadMemOffset         Target=79 BasePtr=72 OffsetBytes=8
     RcDrop                SourceTemp=72 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=32 Source=79
-    Jump                  Target=rcdrop_list_176
-  rcdrop_list_shared_177:
+    Jump                  Target=rcdrop_list_197
+  rcdrop_list_shared_198:
     RcDrop                SourceTemp=72 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_178
-  rcdrop_list_end_178:
+    Jump                  Target=rcdrop_list_end_199
+  rcdrop_list_end_199:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=30
     LoadConstInt          Target=80 Value=0
     StoreLocal            Slot=6 Source=80
@@ -1242,6 +1242,134 @@ function lambda_11  [ClosureHelper from count]
   rcdrop_list_end_143:
   rc_tco_exit_drop_inactive_140:
     Return                Source=23   (passthrough_or_fresh_result.ash:27:1)
+
+function __rc_cdrop_12  [RuntimeManagedClosureDropper]
+  locals=3 temps=11
+    LoadLocal             Target=0 Slot=1   (passthrough_or_fresh_result.ash:27:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (passthrough_or_fresh_result.ash:27:1)
+    StoreLocal            Slot=2 Source=1   (passthrough_or_fresh_result.ash:27:1)
+  rcdrop_list_144:
+    LoadLocal             Target=2 Slot=2   (passthrough_or_fresh_result.ash:27:1)
+    LoadConstInt          Target=3 Value=0   (passthrough_or_fresh_result.ash:27:1)
+    CmpIntNe              Target=4 Left=2 Right=3   (passthrough_or_fresh_result.ash:27:1)
+    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_146   (passthrough_or_fresh_result.ash:27:1)
+    RcIsUnique            Target=5 SourceTemp=2
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_145   (passthrough_or_fresh_result.ash:27:1)
+    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (passthrough_or_fresh_result.ash:27:1)
+    LoadConstInt          Target=7 Value=0   (passthrough_or_fresh_result.ash:27:1)
+    CallKnown             Target=8 FuncLabel=__rcdrop_1 EnvTemp=7 ArgTemp=6   (passthrough_or_fresh_result.ash:27:1)
+    LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (passthrough_or_fresh_result.ash:27:1)
+    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=9   (passthrough_or_fresh_result.ash:27:1)
+    Jump                  Target=rcdrop_list_144   (passthrough_or_fresh_result.ash:27:1)
+  rcdrop_list_shared_145:
+    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_146   (passthrough_or_fresh_result.ash:27:1)
+  rcdrop_list_end_146:
+    LoadConstInt          Target=10 Value=0   (passthrough_or_fresh_result.ash:27:1)
+    Return                Source=10   (passthrough_or_fresh_result.ash:27:1)
+
+function lambda_11$env_normalize  [ClosureEnvironmentNormalizer from count]
+  locals=10 temps=39
+    LoadLocal             Target=0 Slot=0   (passthrough_or_fresh_result.ash:27:1)
+    LoadLocal             Target=1 Slot=1   (passthrough_or_fresh_result.ash:27:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (passthrough_or_fresh_result.ash:27:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_147   (passthrough_or_fresh_result.ash:27:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (passthrough_or_fresh_result.ash:27:1)
+    Jump                  Target=rc_representation_done_148   (passthrough_or_fresh_result.ash:27:1)
+  rc_representation_copy_147:
+    IsReferenceCounted    Target=6 SourceTemp=2
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_149   (passthrough_or_fresh_result.ash:27:1)
+    RcDup                 Target=7 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=7   (passthrough_or_fresh_result.ash:27:1)
+    Jump                  Target=rc_representation_done_150   (passthrough_or_fresh_result.ash:27:1)
+  rc_representation_copy_149:
+    LoadConstInt          Target=8 Value=0   (passthrough_or_fresh_result.ash:27:1)
+    StoreLocal            Slot=4 Source=2   (passthrough_or_fresh_result.ash:27:1)
+    StoreLocal            Slot=5 Source=8   (passthrough_or_fresh_result.ash:27:1)
+    StoreLocal            Slot=6 Source=8   (passthrough_or_fresh_result.ash:27:1)
+  rc_normalize_list_151:
+    LoadLocal             Target=9 Slot=4   (passthrough_or_fresh_result.ash:27:1)
+    CmpIntNe              Target=10 Left=9 Right=8   (passthrough_or_fresh_result.ash:27:1)
+    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_end_152   (passthrough_or_fresh_result.ash:27:1)
+    IsReferenceCounted    Target=11 SourceTemp=9
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_cell_153   (passthrough_or_fresh_result.ash:27:1)
+    RcDup                 Target=12 SourceTemp=9 RuntimeManaged=true
+    LoadLocal             Target=13 Slot=5   (passthrough_or_fresh_result.ash:27:1)
+    CmpIntNe              Target=14 Left=13 Right=8   (passthrough_or_fresh_result.ash:27:1)
+    JumpIfFalse           CondTemp=14 Target=rc_normalize_list_first_154   (passthrough_or_fresh_result.ash:27:1)
+    LoadLocal             Target=15 Slot=6   (passthrough_or_fresh_result.ash:27:1)
+    StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=12   (passthrough_or_fresh_result.ash:27:1)
+    Jump                  Target=rc_normalize_list_linked_155   (passthrough_or_fresh_result.ash:27:1)
+  rc_normalize_list_first_154:
+    StoreLocal            Slot=5 Source=12   (passthrough_or_fresh_result.ash:27:1)
+  rc_normalize_list_linked_155:
+    StoreLocal            Slot=6 Source=12   (passthrough_or_fresh_result.ash:27:1)
+    Jump                  Target=rc_normalize_list_end_152   (passthrough_or_fresh_result.ash:27:1)
+  rc_normalize_list_cell_153:
+    LoadMemOffset         Target=16 BasePtr=9 OffsetBytes=0   (passthrough_or_fresh_result.ash:27:1)
+    LoadMemOffset         Target=17 BasePtr=9 OffsetBytes=8   (passthrough_or_fresh_result.ash:27:1)
+    IsReferenceCounted    Target=18 SourceTemp=16
+    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_156   (passthrough_or_fresh_result.ash:27:1)
+    RcDup                 Target=19 SourceTemp=16 RuntimeManaged=true
+    StoreLocal            Slot=7 Source=19   (passthrough_or_fresh_result.ash:27:1)
+    Jump                  Target=rc_representation_done_157   (passthrough_or_fresh_result.ash:27:1)
+  rc_representation_copy_156:
+    GetAdtTag             Target=21 Ptr=16   (passthrough_or_fresh_result.ash:27:1)
+    SwitchTag             TagTemp=21 Cases=[2] DefaultLabel=rc_normalize_adt_158   (passthrough_or_fresh_result.ash:27:1)
+  rc_normalize_adt_158:
+    CopyOutArena          DestTemp=22 SrcTemp=16 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=8 Source=22   (passthrough_or_fresh_result.ash:27:1)
+    Jump                  Target=rc_normalize_adt_end_160   (passthrough_or_fresh_result.ash:27:1)
+  rc_normalize_adt_159:
+    CopyOutArena          DestTemp=23 SrcTemp=16 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=24 Ptr=16 FieldIndex=0   (passthrough_or_fresh_result.ash:27:1)
+    IsReferenceCounted    Target=25 SourceTemp=24
+    JumpIfFalse           CondTemp=25 Target=rc_representation_copy_161   (passthrough_or_fresh_result.ash:27:1)
+    RcDup                 Target=26 SourceTemp=24 RuntimeManaged=true
+    StoreLocal            Slot=9 Source=26   (passthrough_or_fresh_result.ash:27:1)
+    Jump                  Target=rc_representation_done_162   (passthrough_or_fresh_result.ash:27:1)
+  rc_representation_copy_161:
+    CopyOutArena          DestTemp=27 SrcTemp=24 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=9 Source=27   (passthrough_or_fresh_result.ash:27:1)
+  rc_representation_done_162:
+    LoadLocal             Target=28 Slot=9   (passthrough_or_fresh_result.ash:27:1)
+    SetAdtField           Ptr=23 FieldIndex=0 Source=28   (passthrough_or_fresh_result.ash:27:1)
+    StoreLocal            Slot=8 Source=23   (passthrough_or_fresh_result.ash:27:1)
+    Jump                  Target=rc_normalize_adt_end_160   (passthrough_or_fresh_result.ash:27:1)
+  rc_normalize_adt_end_160:
+    LoadLocal             Target=29 Slot=8   (passthrough_or_fresh_result.ash:27:1)
+    StoreLocal            Slot=7 Source=29   (passthrough_or_fresh_result.ash:27:1)
+  rc_representation_done_157:
+    LoadLocal             Target=30 Slot=7   (passthrough_or_fresh_result.ash:27:1)
+    Alloc                 Target=31 SizeBytes=16 RuntimeManaged=true   (passthrough_or_fresh_result.ash:27:1)
+    StoreMemOffset        BasePtr=31 OffsetBytes=0 Source=30   (passthrough_or_fresh_result.ash:27:1)
+    StoreMemOffset        BasePtr=31 OffsetBytes=8 Source=8   (passthrough_or_fresh_result.ash:27:1)
+    LoadLocal             Target=32 Slot=5   (passthrough_or_fresh_result.ash:27:1)
+    CmpIntNe              Target=33 Left=32 Right=8   (passthrough_or_fresh_result.ash:27:1)
+    JumpIfFalse           CondTemp=33 Target=rc_normalize_list_first_163   (passthrough_or_fresh_result.ash:27:1)
+    LoadLocal             Target=34 Slot=6   (passthrough_or_fresh_result.ash:27:1)
+    StoreMemOffset        BasePtr=34 OffsetBytes=8 Source=31   (passthrough_or_fresh_result.ash:27:1)
+    Jump                  Target=rc_normalize_list_linked_164   (passthrough_or_fresh_result.ash:27:1)
+  rc_normalize_list_first_163:
+    StoreLocal            Slot=5 Source=31   (passthrough_or_fresh_result.ash:27:1)
+  rc_normalize_list_linked_164:
+    StoreLocal            Slot=6 Source=31   (passthrough_or_fresh_result.ash:27:1)
+    StoreLocal            Slot=4 Source=17   (passthrough_or_fresh_result.ash:27:1)
+    Jump                  Target=rc_normalize_list_151   (passthrough_or_fresh_result.ash:27:1)
+  rc_normalize_list_end_152:
+    LoadLocal             Target=35 Slot=5   (passthrough_or_fresh_result.ash:27:1)
+    StoreLocal            Slot=3 Source=35   (passthrough_or_fresh_result.ash:27:1)
+  rc_representation_done_150:
+    LoadLocal             Target=36 Slot=3   (passthrough_or_fresh_result.ash:27:1)
+    StoreLocal            Slot=2 Source=36   (passthrough_or_fresh_result.ash:27:1)
+  rc_representation_done_148:
+    LoadLocal             Target=37 Slot=2   (passthrough_or_fresh_result.ash:27:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=37   (passthrough_or_fresh_result.ash:27:1)
+    LoadFuncAddr          Target=38 FuncLabel=__rc_cdrop_12   (passthrough_or_fresh_result.ash:27:1)
+    Return                Source=38   (passthrough_or_fresh_result.ash:27:1)
 
 function lambda_10  [SourceFunction from count]
   locals=2 temps=5
@@ -1318,29 +1446,29 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=38 ClosureTemp=19 ArgTemp=32 RuntimeManagedArgumentFlagTemp=37   (passthrough_or_fresh_result.ash:32:52)
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=18
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=18
-    JumpIfFalse           CondTemp=37 Target=rc_handed_over_not_adopted_144   (passthrough_or_fresh_result.ash:32:52)
-    Jump                  Target=rc_handed_over_done_145   (passthrough_or_fresh_result.ash:32:52)
-  rc_handed_over_not_adopted_144:
+    JumpIfFalse           CondTemp=37 Target=rc_handed_over_not_adopted_165   (passthrough_or_fresh_result.ash:32:52)
+    Jump                  Target=rc_handed_over_done_166   (passthrough_or_fresh_result.ash:32:52)
+  rc_handed_over_not_adopted_165:
     StoreLocal            Slot=19 Source=32   (passthrough_or_fresh_result.ash:32:52)
-  rcdrop_list_146:
+  rcdrop_list_167:
     LoadLocal             Target=39 Slot=19   (passthrough_or_fresh_result.ash:32:52)
     LoadConstInt          Target=40 Value=0   (passthrough_or_fresh_result.ash:32:52)
     CmpIntNe              Target=41 Left=39 Right=40   (passthrough_or_fresh_result.ash:32:52)
-    JumpIfFalse           CondTemp=41 Target=rcdrop_list_end_148   (passthrough_or_fresh_result.ash:32:52)
+    JumpIfFalse           CondTemp=41 Target=rcdrop_list_end_169   (passthrough_or_fresh_result.ash:32:52)
     RcIsUnique            Target=42 SourceTemp=39
-    JumpIfFalse           CondTemp=42 Target=rcdrop_list_shared_147   (passthrough_or_fresh_result.ash:32:52)
+    JumpIfFalse           CondTemp=42 Target=rcdrop_list_shared_168   (passthrough_or_fresh_result.ash:32:52)
     LoadMemOffset         Target=43 BasePtr=39 OffsetBytes=0   (passthrough_or_fresh_result.ash:32:52)
     LoadConstInt          Target=44 Value=0   (passthrough_or_fresh_result.ash:32:52)
     CallKnown             Target=45 FuncLabel=__rcdrop_1 EnvTemp=44 ArgTemp=43   (passthrough_or_fresh_result.ash:32:52)
     LoadMemOffset         Target=46 BasePtr=39 OffsetBytes=8   (passthrough_or_fresh_result.ash:32:52)
     RcDrop                SourceTemp=39 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=19 Source=46   (passthrough_or_fresh_result.ash:32:52)
-    Jump                  Target=rcdrop_list_146   (passthrough_or_fresh_result.ash:32:52)
-  rcdrop_list_shared_147:
+    Jump                  Target=rcdrop_list_167   (passthrough_or_fresh_result.ash:32:52)
+  rcdrop_list_shared_168:
     RcDrop                SourceTemp=39 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_148   (passthrough_or_fresh_result.ash:32:52)
-  rcdrop_list_end_148:
-  rc_handed_over_done_145:
+    Jump                  Target=rcdrop_list_end_169   (passthrough_or_fresh_result.ash:32:52)
+  rcdrop_list_end_169:
+  rc_handed_over_done_166:
     LoadMemOffset         Target=47 BasePtr=15 OffsetBytes=16   (passthrough_or_fresh_result.ash:32:41)
     LoadConstInt          Target=48 Value=62   (passthrough_or_fresh_result.ash:32:41)
     ShrInt                Target=49 Left=47 Right=48   (passthrough_or_fresh_result.ash:32:41)
@@ -1349,39 +1477,39 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=52 ClosureTemp=15 ArgTemp=38 RuntimeManagedArgumentFlagTemp=51   (passthrough_or_fresh_result.ash:32:41)
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=20
-    JumpIfFalse           CondTemp=51 Target=rc_handed_over_not_adopted_149   (passthrough_or_fresh_result.ash:32:41)
-    Jump                  Target=rc_handed_over_done_150   (passthrough_or_fresh_result.ash:32:41)
-  rc_handed_over_not_adopted_149:
+    JumpIfFalse           CondTemp=51 Target=rc_handed_over_not_adopted_170   (passthrough_or_fresh_result.ash:32:41)
+    Jump                  Target=rc_handed_over_done_171   (passthrough_or_fresh_result.ash:32:41)
+  rc_handed_over_not_adopted_170:
     StoreLocal            Slot=21 Source=38   (passthrough_or_fresh_result.ash:32:41)
-  rcdrop_list_151:
+  rcdrop_list_172:
     LoadLocal             Target=53 Slot=21   (passthrough_or_fresh_result.ash:32:41)
     LoadConstInt          Target=54 Value=0   (passthrough_or_fresh_result.ash:32:41)
     CmpIntNe              Target=55 Left=53 Right=54   (passthrough_or_fresh_result.ash:32:41)
-    JumpIfFalse           CondTemp=55 Target=rcdrop_list_end_153   (passthrough_or_fresh_result.ash:32:41)
+    JumpIfFalse           CondTemp=55 Target=rcdrop_list_end_174   (passthrough_or_fresh_result.ash:32:41)
     RcIsUnique            Target=56 SourceTemp=53
-    JumpIfFalse           CondTemp=56 Target=rcdrop_list_shared_152   (passthrough_or_fresh_result.ash:32:41)
+    JumpIfFalse           CondTemp=56 Target=rcdrop_list_shared_173   (passthrough_or_fresh_result.ash:32:41)
     LoadMemOffset         Target=57 BasePtr=53 OffsetBytes=0   (passthrough_or_fresh_result.ash:32:41)
     LoadConstInt          Target=58 Value=0   (passthrough_or_fresh_result.ash:32:41)
     CallKnown             Target=59 FuncLabel=__rcdrop_1 EnvTemp=58 ArgTemp=57   (passthrough_or_fresh_result.ash:32:41)
     LoadMemOffset         Target=60 BasePtr=53 OffsetBytes=8   (passthrough_or_fresh_result.ash:32:41)
     RcDrop                SourceTemp=53 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=21 Source=60   (passthrough_or_fresh_result.ash:32:41)
-    Jump                  Target=rcdrop_list_151   (passthrough_or_fresh_result.ash:32:41)
-  rcdrop_list_shared_152:
+    Jump                  Target=rcdrop_list_172   (passthrough_or_fresh_result.ash:32:41)
+  rcdrop_list_shared_173:
     RcDrop                SourceTemp=53 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_153   (passthrough_or_fresh_result.ash:32:41)
-  rcdrop_list_end_153:
-  rc_handed_over_done_150:
+    Jump                  Target=rcdrop_list_end_174   (passthrough_or_fresh_result.ash:32:41)
+  rcdrop_list_end_174:
+  rc_handed_over_done_171:
     LoadMemOffset         Target=61 BasePtr=13 OffsetBytes=16   (passthrough_or_fresh_result.ash:32:35)
     LoadConstInt          Target=62 Value=62   (passthrough_or_fresh_result.ash:32:35)
     ShrInt                Target=63 Left=61 Right=62   (passthrough_or_fresh_result.ash:32:35)
     LoadConstInt          Target=64 Value=1   (passthrough_or_fresh_result.ash:32:35)
     AndInt                Target=65 Left=63 Right=64   (passthrough_or_fresh_result.ash:32:35)
     StoreLocal            Slot=22 Source=52   (passthrough_or_fresh_result.ash:32:35)
-    JumpIfFalse           CondTemp=65 Target=rc_call_argument_not_retained_154   (passthrough_or_fresh_result.ash:32:35)
+    JumpIfFalse           CondTemp=65 Target=rc_call_argument_not_retained_175   (passthrough_or_fresh_result.ash:32:35)
     RcDup                 Target=66 SourceTemp=52 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=22 Source=66   (passthrough_or_fresh_result.ash:32:35)
-  rc_call_argument_not_retained_154:
+  rc_call_argument_not_retained_175:
     LoadLocal             Target=67 Slot=22   (passthrough_or_fresh_result.ash:32:35)
     CallClosure           Target=68 ClosureTemp=13 ArgTemp=67 RuntimeManagedArgumentFlagTemp=65   (passthrough_or_fresh_result.ash:32:35)
     LoadConstInt          Target=69 Value=0   (passthrough_or_fresh_result.ash:32:105)
@@ -1389,24 +1517,24 @@ function _start_main  [ProgramEntry]
     RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=23
     ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=23
     StoreLocal            Slot=24 Source=52   (passthrough_or_fresh_result.ash:32:35)
-  rcdrop_list_155:
+  rcdrop_list_176:
     LoadLocal             Target=71 Slot=24   (passthrough_or_fresh_result.ash:32:35)
     LoadConstInt          Target=72 Value=0   (passthrough_or_fresh_result.ash:32:35)
     CmpIntNe              Target=73 Left=71 Right=72   (passthrough_or_fresh_result.ash:32:35)
-    JumpIfFalse           CondTemp=73 Target=rcdrop_list_end_157   (passthrough_or_fresh_result.ash:32:35)
+    JumpIfFalse           CondTemp=73 Target=rcdrop_list_end_178   (passthrough_or_fresh_result.ash:32:35)
     RcIsUnique            Target=74 SourceTemp=71
-    JumpIfFalse           CondTemp=74 Target=rcdrop_list_shared_156   (passthrough_or_fresh_result.ash:32:35)
+    JumpIfFalse           CondTemp=74 Target=rcdrop_list_shared_177   (passthrough_or_fresh_result.ash:32:35)
     LoadMemOffset         Target=75 BasePtr=71 OffsetBytes=0   (passthrough_or_fresh_result.ash:32:35)
     LoadConstInt          Target=76 Value=0   (passthrough_or_fresh_result.ash:32:35)
     CallKnown             Target=77 FuncLabel=__rcdrop_1 EnvTemp=76 ArgTemp=75   (passthrough_or_fresh_result.ash:32:35)
     LoadMemOffset         Target=78 BasePtr=71 OffsetBytes=8   (passthrough_or_fresh_result.ash:32:35)
     RcDrop                SourceTemp=71 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=24 Source=78   (passthrough_or_fresh_result.ash:32:35)
-    Jump                  Target=rcdrop_list_155   (passthrough_or_fresh_result.ash:32:35)
-  rcdrop_list_shared_156:
+    Jump                  Target=rcdrop_list_176   (passthrough_or_fresh_result.ash:32:35)
+  rcdrop_list_shared_177:
     RcDrop                SourceTemp=71 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_157   (passthrough_or_fresh_result.ash:32:35)
-  rcdrop_list_end_157:
+    Jump                  Target=rcdrop_list_end_178   (passthrough_or_fresh_result.ash:32:35)
+  rcdrop_list_end_178:
     TextFromInt           Target=79 ValueTemp=70   (passthrough_or_fresh_result.ash:32:16)
     PrintStr              Source=79   (passthrough_or_fresh_result.ash:32:1)
     AllocAdt              Target=80 Tag=0 FieldCount=0   (passthrough_or_fresh_result.ash:32:1)

@@ -24,6 +24,10 @@ Function: count
     dup:                  7
     drop:                 6
     uniqueness checks:    3
+  perceus [lambda_13$env_normalize]
+    dup:                  8
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_12]
     dup:                  0
     drop:                 0
@@ -37,6 +41,7 @@ Function: count
     runtime rc:           29
     copy value:           6
   representation [lambda_12]
-    conservative unknown: 1
+    conservative unknown: 2
     region:               3
+    runtime rc:           28
 

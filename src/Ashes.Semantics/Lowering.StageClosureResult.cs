@@ -40,7 +40,7 @@ public sealed partial class Lowering
             label = next;
         }
 
-        if (_runtimeManagedClosureNormalizerLabels.ContainsKey(label) && DefinitionOf(resultTemp) is { } definition)
+        if (HasSoundClosureNormalizer(label) && DefinitionOf(resultTemp) is { } definition)
         {
             _normalizableStageClosureResults.Add(definition);
         }

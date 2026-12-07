@@ -1014,6 +1014,25 @@ public sealed partial class Lowering
     /// primary entry point for compiling a source unit.
     /// </summary>
     public IrProgram Lower(Program program)
+        => LowerWithClosureDataAdmissions(program, LowerProgramOnce(program), () =>
+        {
+            Lowering relowering = new(
+                new Diagnostics(),
+                _importedStdModules,
+                _moduleAliases,
+                _constructorModulesByName,
+                _configuration,
+                _enableInferredTraitElaboration,
+                _collectInferredTraitElaboration,
+                _enableTraitValidationPass,
+                _includeTraitValidationBindings,
+                _emitTraitDictionaries,
+                _isTraitValidationSubpass);
+            CopySourceContextTo(relowering);
+            return relowering;
+        });
+
+    private IrProgram LowerProgramOnce(Program program)
     {
         program = DesugarShortCircuitOperators(program, RewriteInferredTraitBindingItem);
         if (_enableInferredTraitElaboration)
@@ -1284,7 +1303,7 @@ public sealed partial class Lowering
             // Per-capability evidence slots plus the pending-post register and the live-posts counter.
             CapabilityHandlerGlobals = CapabilityGlobalCount == 0 ? 0 : CapabilityGlobalCount + 2,
             TraitEvidence = BuildTraitEvidenceAnnotations(),
-            EnvironmentOwnedWhenCopiedLabels = new HashSet<string>(_environmentOwnedWhenCopiedLabels, StringComparer.Ordinal),
+            EnvironmentOwnedWhenCopiedLabels = new HashSet<string>(_environmentOwnedWhenCopiedLabels.Where(IsEnvironmentOwnedWhenCopiedLabel), StringComparer.Ordinal),
         };
 
         // Inference discovery consumes only the collected trait elaborations; its IR is discarded.
@@ -8338,6 +8357,7 @@ public sealed partial class Lowering
         captures = LowerLambdaCorePruneDeadCaptures(
             selfName, captures, captureAllocIndex, captureFillRanges, loweredFunction);
         PatchAdoptionRecordReads(loweredFunction, label, captures.Count);
+        RecordClosureLabelType(label, funTy);
         int recordCount = EmitAdoptionRecordStores(label, envPtrTemp, captureAllocIndex, captures.Count);
         if (sharedTraitMethodKey is not null)
         {

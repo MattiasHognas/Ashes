@@ -11,8 +11,16 @@ Function: total
     dup:                  4
     drop:                 8
     uniqueness checks:    3
+  perceus [lambda_2$env_normalize]
+    dup:                  4
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_1]
     dup:                  0
+    drop:                 0
+    uniqueness checks:    0
+  perceus [lambda_1$env_normalize]
+    dup:                  4
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_0]
@@ -29,9 +37,12 @@ Function: total
     runtime rc:           24
     copy value:           10
   representation [lambda_1]
+    conservative unknown: 1
     region:               2
+    runtime rc:           10
     copy value:           1
   representation [lambda_0]
     conservative unknown: 1
     region:               3
+    runtime rc:           10
 
