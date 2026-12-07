@@ -26155,4 +26155,167 @@ public sealed class LinuxBackendCoverageTests
 
         AssertMemoryPlateaus("nested list accumulator", samples, maxRssKb: 16_000);
     }
+
+    [Test]
+    public async Task Linux_backend_map_rebuilt_key_and_enum_value_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // A second insert rebuilds the first node inside Map's generic worker, passing its key, a
+        // field of the borrowed map, to makeNode's generic parameter; an enum value is passed to
+        // setStr's. Each was copied into the persistent blob region, which nothing reclaims.
+        int[] roundCounts = [50000, 200000, 800000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgramWithStandardTraits(BuildMapRebuiltKeyAndEnumValueProgram(rounds));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe($"{5L * rounds}\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("map rebuilt key and enum value", samples, maxRssKb: 16_000);
+    }
+
+    private static string BuildMapRebuiltKeyAndEnumValueProgram(int rounds)
+        => $$"""
+            type Tag =
+                | Red
+                | Blue
+
+            let tagOf (n: Int) =
+                if n % 2 == 0
+                then Red
+                else Blue
+
+            let step (seed: Int) =
+                let keys = Ashes.Collection.Map.setStr("b")(1)(Ashes.Collection.Map.setStr(Ashes.Text.fromInt(seed))(1)(Ashes.Collection.Map.empty))
+                in
+                    let tags = Ashes.Collection.Map.setStr("b")(tagOf(seed))(Ashes.Collection.Map.setStr("a")(tagOf(seed + 1))(Ashes.Collection.Map.empty))
+                    in Ashes.Collection.Map.size(keys) + Ashes.Collection.Map.size(tags) + 1
+
+            let recursive loop (n: Int) (acc: Int) =
+                if n == 0
+                then acc
+                else loop(n - 1)(acc + step(n))
+            in Ashes.IO.print(Ashes.Text.fromInt(loop({{rounds}})(0)))
+
+            """;
+
+    [Test]
+    public async Task Linux_backend_array_append_fresh_string_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // Array.append's result is a tuple holding a tree: a fresh string passed to its generic
+        // value parameter was copied into the persistent blob region, which nothing reclaims,
+        // instead of handed over against the result's copy-out.
+        int[] roundCounts = [50000, 200000, 800000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgramWithStandardTraits(BuildArrayAppendFreshStringProgram(rounds));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe($"{3L * rounds}\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("array append fresh string", samples, maxRssKb: 16_000);
+    }
+
+    private static string BuildArrayAppendFreshStringProgram(int rounds)
+        => $$"""
+            let step (seed: Int) = Ashes.Collection.Array.length(Ashes.Collection.Array.append(Ashes.Text.fromInt(seed))(Ashes.Collection.Array.fromList(["a", "b"])))
+
+            let recursive loop (n: Int) (acc: Int) =
+                if n == 0
+                then acc
+                else loop(n - 1)(acc + step(n))
+            in Ashes.IO.print(Ashes.Text.fromInt(loop({{rounds}})(0)))
+
+            """;
+
+    [Test]
+    public async Task Linux_backend_regex_compile_and_match_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // Every compile left its pcre2_code block in the PCRE2 bump region, which nothing
+        // reclaimed; the compiled pattern is now a Bytes value and the region holds scratch only.
+        int[] roundCounts = [50000, 200000, 800000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgramWithStandardTraits(BuildRegexCompileAndMatchProgram(rounds));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe($"{2L * rounds}\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("regex compile and match", samples, maxRssKb: 20_000);
+    }
+
+    private static string BuildRegexCompileAndMatchProgram(int rounds)
+        => $$"""
+            let step (seed: Int) =
+                match Ashes.Text.Regex.compile("[0-9]+") with
+                    | Error(_) -> 0
+                    | Ok(r) ->
+                        let matched =
+                            if Ashes.Text.Regex.isMatch(r)(Ashes.Text.fromInt(seed))
+                            then 1
+                            else 0
+                        in matched + Ashes.Text.byteLength(Ashes.Text.Regex.replace(r)(Ashes.Text.fromInt(seed % 7) + "x")("n")) - 1
+
+            let recursive loop (n: Int) (acc: Int) =
+                if n == 0
+                then acc
+                else loop(n - 1)(acc + step(n))
+            in Ashes.IO.print(Ashes.Text.fromInt(loop({{rounds}})(0)))
+
+            """;
+
+    [Test]
+    public async Task Generic_call_arguments_emit_no_persistent_region_copies()
+    {
+        // Every generic-call argument of these programs has a reference-counted replacement for
+        // its persistent-region copy: Unit is the shared immortal cell; strings, Bytes and tuples of
+        // inline values are handed over; lists and variants are handed over as their contracts say.
+        string[] steps =
+        [
+            "match pairWith(seed)(Unit) with | (k, _) -> k",
+            "Ashes.Byte.length(keep(Ashes.Byte.fromText(Ashes.Text.fromInt(seed))))",
+            "Ashes.Collection.Map.size(Ashes.Collection.Map.setInt(seed)((seed, 1))(Ashes.Collection.Map.empty))",
+            "Ashes.Collection.Map.size(Ashes.Collection.Map.setStr(Ashes.Text.fromInt(seed))(1)(Ashes.Collection.Map.empty))",
+            "Ashes.Collection.Array.length(Ashes.Collection.Array.append(Ashes.Text.fromInt(seed))(Ashes.Collection.Array.fromList([\"a\"])))",
+            "Ashes.Collection.List.length(Ashes.Collection.List.map(given (x) -> x + \"!\")([Ashes.Text.fromInt(seed)]))",
+            "Ashes.Text.byteLength(keep(Ashes.Text.fromInt(seed)))",
+        ];
+        foreach (string step in steps)
+        {
+            IrProgram ir = LowerProgramWithStandardTraits($$"""
+                let keep x = x
+
+                let pairWith x y = (x, y)
+
+                let step (seed: Int) = {{step}}
+
+                Ashes.IO.print(Ashes.Text.fromInt(step(3)))
+
+                """);
+            IrProgram final = IrOptimizer.PruneUnreachableFunctions(IrOptimizer.Optimize(ir));
+            IrToSpaceCensus.Count(final).Total.ShouldBe(0, step);
+        }
+
+        await Task.CompletedTask.ConfigureAwait(false);
+    }
 }

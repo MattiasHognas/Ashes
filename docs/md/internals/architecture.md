@@ -419,9 +419,13 @@ region) and `memcpy`/`memset`/`memcmp`/`strlen` (backend builtins), plus `memchr
 Linux). The Windows payload is compiled with the `windows-gnu` triple — PCRE2's exposed functions
 pass more than four arguments, so it needs the Microsoft x64 calling convention — using vendored
 declaration-only stub headers plus a small `memchr`/`strchr`/ctype shim, so no MinGW sysroot is
-required. A compiled pattern (`pcre2_code*`) lives in the bump region, which the arena never
-relocates, so a `Regex` value is a stable handle; per-match scratch is reclaimed by a region cursor
-save/restore around each match. The payload is linked into a program only when it uses `Ashes.Text.Regex`
+required. The bump region is scratch only: every compile, match and substitute saves its cursor and
+restores it afterwards. A compiled pattern with the default character tables is relocatable
+(`pcre2_code_copy` is a `memcpy`), so `compileRaw` copies the pattern's one block (its size is the
+`blocksize` field of `pcre2_real_code`) into a `Bytes` value before the restore. A `Regex` holds that
+value, which the ordinary droppers, arena resets and copy-outs handle like any other bytes; an invalid
+pattern yields empty bytes (`GRC_NO_REGEXCODEVALUE` keeps the block in the region instead, never
+reclaimed). The payload is linked into a program only when it uses `Ashes.Text.Regex`
 (gated on the regex IR intrinsics), after the program's own optimization passes.
 
 To bump the LLVM version, pass the new version to the download script —
@@ -2756,6 +2760,34 @@ So does a list of strings, inline values or the contract's values, settled by a 
 contract's types as well (`GRC_NO_GENERICLISTARG`, both stages): a loop calling
 `expand(pattern)(["env"])`, whose `environment` parameter is generic, grew its resident memory by one
 to-space copy of the list per call while its reference-counted heap stayed flat.
+A variant with a fixed shallow copy (an enum of nullary constructors, a record of scalars) is
+retained or copied onto the reference-counted heap the same way, lent to the callee as the
+persistent copy was, and released once the result is copied out (`GRC_NO_GENERICSHALLOWADTARG`,
+stage 0): a loop inserting an enum value into a fresh map grew by one 8-byte copy per insert.
+A string goes the same way when the final result is of the contract's types without a fixed
+copy-out, a tuple holding a tree say, which the caller normalizes, retaining or copying the string
+(`GRC_NO_GENERICSTRCONTRACTRESULT`, stage 0): `Array.append(fromInt(n))(array)` grew by one blob
+copy of the string per call.
+
+Inside a generic body, a string read out of the function's own parameter, whose type has no
+layout there, is passed to a generic parameter of a call whose final result has no layout either
+as it is, not copied (`GRC_NO_PARAMETERPARTGENERICSTR`, stage 0). That call's result is an arena
+value that already aliases the parameter's other parts uncopied (a rebuilt tree node's subtrees
+and value), so it lives only while the parameter is borrowed, until the caller that resolves its
+type copies it out, retaining or copying the string as it does those parts. `Map`'s worker
+rebuilding an existing node passed the node's key to `makeNode` this way, and a loop of two
+inserts into a fresh map grew by one key copy per rebuilt node.
+
+Bytes and a tuple of inline values take the string's hand-over too (`GRC_NO_GENERICBYTESARG`,
+`GRC_NO_GENERICSCALARTUPLEARG`, stage 0), and a value of a sole nullary constructor (`Unit`) is
+passed as the program's shared immortal cell for its tag instead of a copy
+(`GRC_NO_GENERICNULLARYARG`, stage 0): a loop inserting `(n, 1)` into a fresh map, passing `Unit`
+to a generic helper and keeping a fresh `Bytes` grew by 55 bytes per round.
+With `ASHES_TOSPACE_REPORT` set, `ashes compile` prints `ashes-tospace N specialization-bodies M`
+to stderr: the persistent-region instructions in the program the backend receives, outside and
+inside the functions that build to-space cells (the specialization's bodies). `N` is 0 outside
+generic bodies whose call results have no layout and partial applications whose closure may keep
+the argument.
 
 ### Cycles
 
