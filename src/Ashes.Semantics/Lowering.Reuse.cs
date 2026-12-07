@@ -1086,6 +1086,8 @@ public sealed partial class Lowering
         {
             ReuseDecisionReason? reason = instruction switch
             {
+                IrInst.AllocAdt { RuntimeManaged: true } when CountedReuseSpecializationSwitchOn => null,
+                IrInst.CopyOutArena { RuntimeManaged: true } when CountedReuseSpecializationSwitchOn => null,
                 IrInst.AllocAdt => ReuseDecisionReason.FreshAdtAllocation,
                 IrInst.AllocAdtStack => ReuseDecisionReason.FreshStackAdtAllocation,
                 IrInst.AllocStack => ReuseDecisionReason.FreshStackAllocation,
@@ -1384,7 +1386,8 @@ public sealed partial class Lowering
         if (Environment.GetEnvironmentVariable("GRC_NO_REGIONREUSESPECIALIZATION") is not null
             || ResolveSpecializableCalleeName(rootExpr) is not { } targetFunction
             || !_specializableFunctions.TryGetValue(targetFunction, out var specialization)
-            || arguments.Count != specialization.ArgCount)
+            || arguments.Count != specialization.ArgCount
+            || DeclinesCountedReuseSpecialization(specialization.Lambda, specialization.LinearParam))
         {
             return null;
         }

@@ -126,7 +126,9 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, okBlock);
         // The mapping survives the fd being closed; keep the mapping for the program's lifetime.
         EmitLinuxSyscall(state, SyscallClose, fd, LlvmApi.ConstInt(state.I64, 0, 0), LlvmApi.ConstInt(state.I64, 0, 0), "fs_mmap_ok_close");
-        LlvmValueHandle view = EmitStringView(state, LlvmApi.BuildIntToPtr(builder, ptr, state.I8Ptr, "fs_mmap_ptr"), len, "fs_mmap_view");
+        // The view lives as long as the mapping, so it is an immortal counted cell: an owned
+        // reference to it is the view itself, never a copy of the mapped bytes.
+        LlvmValueHandle view = EmitImmortalStringView(state, ptr, len, "fs_mmap_view");
         LlvmApi.BuildStore(builder, EmitResultOk(state, view), resultSlot);
         LlvmApi.BuildBr(builder, contBlock);
 

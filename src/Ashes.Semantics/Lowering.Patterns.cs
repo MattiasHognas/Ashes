@@ -47,7 +47,7 @@ public sealed partial class Lowering
         // arms that don't reference the accumulator again (so its cell is dead).
         (string? reuseScrutineeName, TypeRef.TNamedType? runtimeReuseType) =
             GetMatchReuseScrutinee(match, valueType, savedTailPos);
-        List<MatchArmResultOwnership>? runtimeManagedResultArms = LowerMatchArms(
+        List<MatchArmResultOwnership>? runtimeManagedResultArms = WithCountedReuseScrutinee(valueType, () => LowerMatchArms(
             match, valueTemp, valueType, resultType, resultSlot,
             endLabel,
             noMatchLabel,
@@ -55,7 +55,7 @@ public sealed partial class Lowering
             reuseScrutineeName,
             runtimeReuseType,
             ShouldNormalizeStaticStringMatchJoin(match, request),
-            WithReconcilableFreshStringJoinRequest(match, request));
+            WithReconcilableFreshStringJoinRequest(match, request)));
 
         Emit(new IrInst.Label(noMatchLabel));
         EmitMatchExhaustivenessDiagnostics(match, diagnosticCases, valueType, hasAnyTuplePattern);
@@ -1191,6 +1191,11 @@ public sealed partial class Lowering
         for (int i = reuseTokensBefore; i < _reuseTokens.Count; i++)
         {
             ReuseToken token = _reuseTokens[i];
+            if (token.Counted)
+            {
+                ReleaseUnconsumedCountedToken(token);
+            }
+
             if (token.RuntimeCleanup is not { } cleanup)
             {
                 RecordReuseTokenDisposition(
@@ -2283,12 +2288,22 @@ public sealed partial class Lowering
                     runtimeReuseType,
                     ctor,
                     cases[i].Pattern);
-            int tokenTemp = NewTemp();
-            Emit(new IrInst.DropReuse(
-                tokenTemp,
-                valueTemp,
-                ctor.Arity,
-                runtimeCleanup is not null));
+            bool counted = runtimeCleanup is null && InCountedReuseSpecialization;
+            int tokenTemp;
+            if (counted)
+            {
+                tokenTemp = EmitCountedSpecializationToken(valueTemp, cases[i].Pattern, cases[i].Body, ctor.Arity);
+            }
+            else
+            {
+                tokenTemp = NewTemp();
+                Emit(new IrInst.DropReuse(
+                    tokenTemp,
+                    valueTemp,
+                    ctor.Arity,
+                    runtimeCleanup is not null));
+            }
+
             ReuseToken token = new(
                 tokenTemp,
                 valueTemp,
@@ -2296,7 +2311,8 @@ public sealed partial class Lowering
                 runtimeCleanup,
                 reuseScrutineeName,
                 ResolveSourceLocation(AstSpans.GetOrDefault(cases[i].Pattern)),
-                Tagless: IsTaglessConstructor(ctor));
+                Tagless: IsTaglessConstructor(ctor),
+                Counted: counted);
             _reuseTokens.Add(token);
             RecordReuseTokenProduction(token);
             RecordReuseTokenFieldBindings(tokenTemp, cases[i].Pattern, cases[i].Body);
@@ -2318,12 +2334,22 @@ public sealed partial class Lowering
         string reuseScrutineeName)
     {
         bool runtimeManaged = runtimeCleanup is not null;
-        int tokenTemp = NewTemp();
-        Emit(new IrInst.DropReuse(
-            tokenTemp,
-            valueTemp,
-            reuseArity,
-            runtimeManaged));
+        bool counted = !runtimeManaged && InCountedReuseSpecialization && matchCase.Pattern is not Pattern.Cons;
+        int tokenTemp;
+        if (counted)
+        {
+            tokenTemp = EmitCountedSpecializationToken(valueTemp, matchCase.Pattern, matchCase.Body, reuseArity);
+        }
+        else
+        {
+            tokenTemp = NewTemp();
+            Emit(new IrInst.DropReuse(
+                tokenTemp,
+                valueTemp,
+                reuseArity,
+                runtimeManaged));
+        }
+
         ReuseToken token = new(
             tokenTemp,
             valueTemp,
@@ -2333,7 +2359,8 @@ public sealed partial class Lowering
             ResolveSourceLocation(AstSpans.GetOrDefault(matchCase.Pattern)),
             ListCell: matchCase.Pattern is Pattern.Cons,
             Tagless: TryGetConstructorSymbol(matchCase.Pattern, out ConstructorSymbol tokenConstructor)
-                && IsTaglessConstructor(tokenConstructor));
+                && IsTaglessConstructor(tokenConstructor),
+            Counted: counted);
         _reuseTokens.Add(token);
         RecordReuseTokenProduction(token);
         RecordReuseTokenUniquenessDecision(
