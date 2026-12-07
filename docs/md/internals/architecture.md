@@ -2763,6 +2763,17 @@ type copies it out, retaining or copying the string as it does those parts. `Map
 rebuilding an existing node passed the node's key to `makeNode` this way, and a loop of two
 inserts into a fresh map grew by one key copy per rebuilt node.
 
+Bytes and a tuple of inline values take the string's hand-over too (`GRC_NO_GENERICBYTESARG`,
+`GRC_NO_GENERICSCALARTUPLEARG`, stage 0), and a value of a sole nullary constructor (`Unit`) is
+passed as the program's shared immortal cell for its tag instead of a copy
+(`GRC_NO_GENERICNULLARYARG`, stage 0): a loop inserting `(n, 1)` into a fresh map, passing `Unit`
+to a generic helper and keeping a fresh `Bytes` grew by 55 bytes per round.
+With `ASHES_TOSPACE_REPORT` set, `ashes compile` prints `ashes-tospace N specialization-bodies M`
+to stderr: the persistent-region instructions in the program the backend receives, outside and
+inside the functions that build to-space cells (the specialization's bodies). `N` is 0 outside
+generic bodies whose call results have no layout and partial applications whose closure may keep
+the argument.
+
 ### Cycles
 
 Reference counting does not collect cycles. RC admission is limited to acyclic

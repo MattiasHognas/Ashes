@@ -15882,13 +15882,15 @@ public sealed partial class Lowering
     // A string passed to a generic parameter of a call whose final result holds no closure goes as
     // an owned reference-counted reference instead of a copy in the persistent blob region, which
     // nothing reclaims. Only the final result can keep it: no curry stage's closure escapes the
-    // call, and the final result is a value the caller settles the reference against.
+    // call, and the final result is a value the caller settles the reference against. Bytes share
+    // the string's representation, and a tuple of inline values is one flat cell: both go the
+    // same way.
     private bool OwnsGenericStringArgument(TypeRef argumentType, TypeRef.TFun funType, int remainingArguments)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_GENERICSTRARG") is not null
             || !GeneralRcEnabled
             || !CanTestRepresentation
-            || argumentType is not TypeRef.TStr)
+            || !IsHandedOverFlatArgumentType(argumentType))
         {
             return false;
         }
@@ -15896,6 +15898,16 @@ public sealed partial class Lowering
         return FinalResultSettlesHandedOverArgument(funType, remainingArguments)
             || (GenericStringContractResultEnabled && FinalResultSettlesHandedOverListArgument(funType, remainingArguments));
     }
+
+    private bool IsHandedOverFlatArgumentType(TypeRef argumentType)
+        => argumentType switch
+        {
+            TypeRef.TStr => true,
+            TypeRef.TBytes => Environment.GetEnvironmentVariable("GRC_NO_GENERICBYTESARG") is null,
+            TypeRef.TTuple tuple => Environment.GetEnvironmentVariable("GRC_NO_GENERICSCALARTUPLEARG") is null
+                && tuple.Elements.All(element => CanArenaReset(Prune(element))),
+            _ => false,
+        };
 
     private static bool GenericAdtArgumentEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_GENERICADTARG") is null;

@@ -53,7 +53,9 @@ public sealed partial class Lowering
         }
 
         bool freshOwnedSource = IsFreshRuntimeArgument(argument, argumentTemp);
-        int copied = EmitDeepCopyToSpace(argumentTemp, resolved);
+        int copied = GenericNullaryArgumentEnabled && IsSoleNullaryConstructorType(resolved)
+            ? EmitSharedNullaryArgument()
+            : EmitDeepCopyToSpace(argumentTemp, resolved);
         bool converted = copied != argumentTemp;
         if (converted && freshOwnedSource
             && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_TOSPACEARGUMENTREPRESENTATION")))
@@ -65,6 +67,19 @@ public sealed partial class Lowering
         }
 
         return (copied, converted);
+    }
+
+    // A value of a sole nullary constructor (Unit) carries only its tag: the callee gets the
+    // program's shared immortal cell for it, which no reset or release reclaims, instead of a
+    // persistent copy per call.
+    private static bool GenericNullaryArgumentEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_GENERICNULLARYARG") is null;
+
+    private int EmitSharedNullaryArgument()
+    {
+        int shared = NewTemp();
+        Emit(new IrInst.AllocAdt(shared, Tag: 0, FieldCount: 0, RuntimeManaged: true));
+        return shared;
     }
 
     // A persistent-region copy has no RC header, even when the source expression is

@@ -26271,4 +26271,39 @@ public sealed class LinuxBackendCoverageTests
             in Ashes.IO.print(Ashes.Text.fromInt(loop({{rounds}})(0)))
 
             """;
+
+    [Test]
+    public async Task Generic_call_arguments_emit_no_persistent_region_copies()
+    {
+        // Every generic-call argument of these programs has a reference-counted replacement for
+        // its persistent-region copy: Unit is the shared immortal cell; strings, Bytes and tuples of
+        // inline values are handed over; lists and variants are handed over as their contracts say.
+        string[] steps =
+        [
+            "match pairWith(seed)(Unit) with | (k, _) -> k",
+            "Ashes.Byte.length(keep(Ashes.Byte.fromText(Ashes.Text.fromInt(seed))))",
+            "Ashes.Collection.Map.size(Ashes.Collection.Map.setInt(seed)((seed, 1))(Ashes.Collection.Map.empty))",
+            "Ashes.Collection.Map.size(Ashes.Collection.Map.setStr(Ashes.Text.fromInt(seed))(1)(Ashes.Collection.Map.empty))",
+            "Ashes.Collection.Array.length(Ashes.Collection.Array.append(Ashes.Text.fromInt(seed))(Ashes.Collection.Array.fromList([\"a\"])))",
+            "Ashes.Collection.List.length(Ashes.Collection.List.map(given (x) -> x + \"!\")([Ashes.Text.fromInt(seed)]))",
+            "Ashes.Text.byteLength(keep(Ashes.Text.fromInt(seed)))",
+        ];
+        foreach (string step in steps)
+        {
+            IrProgram ir = LowerProgramWithStandardTraits($$"""
+                let keep x = x
+
+                let pairWith x y = (x, y)
+
+                let step (seed: Int) = {{step}}
+
+                Ashes.IO.print(Ashes.Text.fromInt(step(3)))
+
+                """);
+            IrProgram final = IrOptimizer.PruneUnreachableFunctions(IrOptimizer.Optimize(ir));
+            IrToSpaceCensus.Count(final).Total.ShouldBe(0, step);
+        }
+
+        await Task.CompletedTask.ConfigureAwait(false);
+    }
 }

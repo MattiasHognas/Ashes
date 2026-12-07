@@ -201,17 +201,7 @@ Function: buildEnv
     reuse tokens:         0
     copies:               0
 
-Function: __tospacecopy_adt_20
-  Operations
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: churn [lambda_22]
+Function: churn [lambda_21]
   Operations
     dup:                  1
     drop:                 6
@@ -231,7 +221,7 @@ Function: churn
     reuse tokens:         0
     copies:               0
 
-Function: count [lambda_24]
+Function: count [lambda_23]
   Operations
     dup:                  2
     drop:                 9
@@ -271,7 +261,7 @@ Function: buildEnv
     reuse tokens:         0
     copies:               0
 
-Function: churn [lambda_22__scalarenv1]
+Function: churn [lambda_21__scalarenv1]
   Operations
     dup:                  1
     drop:                 6
@@ -281,7 +271,7 @@ Function: churn [lambda_22__scalarenv1]
     reuse tokens:         0
     copies:               3
 
-Function: count [lambda_24__scalarenv2]
+Function: count [lambda_23__scalarenv2]
   Operations
     dup:                  2
     drop:                 9
