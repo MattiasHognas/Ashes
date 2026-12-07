@@ -18,12 +18,12 @@ export (
 )
 
 type Regex =
-    | CompiledRegex(Int)
+    | CompiledRegex(Bytes)
 
 let compile pattern =
     (let code = Ashes.Internal.Regex.compileRaw(pattern)
     in
-        if code == 0
+        if Ashes.Byte.length(code) == 0
         then
             pattern
             |> Ashes.Internal.Regex.compileError

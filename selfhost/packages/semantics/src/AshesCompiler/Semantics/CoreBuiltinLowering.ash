@@ -1051,7 +1051,7 @@ let standardBuiltinLayouts =
         ),
         standardBuiltinLayout("Ashes.Internal.Regex")("compileRaw")(
             None
-            |> SemFunction(SemString)(SemInt)
+            |> SemFunction(SemString)(SemBytes)
             |> monomorphicScheme
         ),
         standardBuiltinLayout("Ashes.Internal.Regex")("compileError")(
@@ -1061,19 +1061,19 @@ let standardBuiltinLayouts =
         ),
         standardBuiltinLayout("Ashes.Internal.Regex")("findFrom")(
             monomorphicScheme(
-                SemFunction(SemInt)(SemFunction(SemString)(SemFunction(SemInt)(SemNamed(0)("Maybe")([SemTuple([SemInt, SemInt])]))(None))(None))(None)
+                SemFunction(SemBytes)(SemFunction(SemString)(SemFunction(SemInt)(SemNamed(0)("Maybe")([SemTuple([SemInt, SemInt])]))(None))(None))(None)
             )
         ),
         standardBuiltinLayout("Ashes.Internal.Regex")("capturesFrom")(
             monomorphicScheme(
-                SemFunction(SemInt)(SemFunction(SemString)(SemFunction(SemInt)(SemNamed(0)("Maybe")([[SemString]
+                SemFunction(SemBytes)(SemFunction(SemString)(SemFunction(SemInt)(SemNamed(0)("Maybe")([[SemString]
                 |> SemNamed(0)("Maybe")
                 |> SemList]))(None))(None))(None)
             )
         ),
         standardBuiltinLayout("Ashes.Internal.Regex")("substituteAll")(
             None
-            |> SemFunction(SemInt)(SemFunction(SemString)(SemFunction(SemString)(SemString)(None))(None))
+            |> SemFunction(SemBytes)(SemFunction(SemString)(SemFunction(SemString)(SemString)(None))(None))
             |> monomorphicScheme
         ),
         standardBuiltinLayout("Ashes.Number.Math")("toFloat")(

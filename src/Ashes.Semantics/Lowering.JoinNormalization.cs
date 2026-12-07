@@ -1105,8 +1105,8 @@ public sealed partial class Lowering
         }
     }
 
-    // An if's join: owned when both branches are, or once a mixed pair is normalized.
-    private void MarkIfJoinResult(
+    // An if's join: owned when both branches are, or once a mixed pair is normalized. Returns its arms.
+    private JoinArm[] MarkIfJoinResult(
         int resultTemp,
         Ashes.Frontend.Expr.If iff,
         (int Temp, TypeRef Type, IrInst.StoreLocal Store) then,
@@ -1126,20 +1126,20 @@ public sealed partial class Lowering
         if (ReachingArmsAllReferenceCounted(arms))
         {
             RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: true, allBranchesNewlyProduced: ReachingArmsAllNewlyProduced(arms));
-            return;
+            return arms;
         }
 
         if (DemoteArenaSuccessorJoinArms(IsArenaSuccessorJoin(iff), arms, resultType))
         {
             RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: false);
-            return;
+            return arms;
         }
 
         if (NormalizeMixedJoinArms(arms, resultType))
         {
             RecordNormalizedJoinTemp(resultTemp);
             RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: true, allBranchesNewlyProduced: NormalizedIfJoinFreshEnabled && NormalizedArmsAllOwnTheirReference(arms));
-            return;
+            return arms;
         }
 
         if (GeneralRcEnabled)
@@ -1148,6 +1148,7 @@ public sealed partial class Lowering
         }
 
         MarkUniformRuntimeManagedResult(resultTemp, iff.Then, then.Temp, iff.Else, otherwise.Temp, resultType);
+        return arms;
     }
 
     // Replaces the arm's store with a normalization of its value followed by the store of the

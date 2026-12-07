@@ -486,6 +486,7 @@ public sealed partial class Lowering
             .Where(owned => ReferenceEquals(owned.Loop, tco) && SharesIterationWith(owned.Branches))
             .ToList();
         _generalRcBackEdgeSlots[pendingId] = loopSlots;
+        NoteBackEdgeScope(pendingId);
         _generalRcBackEdgeParameterParts[pendingId] = arguments
             .Select(argument => IsLoopParameterPart(argument, tco))
             .ToArray();
@@ -1200,6 +1201,11 @@ public sealed partial class Lowering
     {
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(callResultType));
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(callResultType), owned.Binders, ownedSlot);
+        if (predecessorSlot >= 0)
+        {
+            TakeRefreshLet(ownedSlot);
+        }
+
         NoteTakenOverOwnedSlotSource(owned);
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, ownedSlot));
@@ -1215,6 +1221,22 @@ public sealed partial class Lowering
         int keptSlot = NewLocal();
         int valueTemp = NewTemp();
         Emit(new IrInst.LoadLocal(valueTemp, ownedSlot));
+        string skipLabel = NewLabel("general_rc_kept_done");
+        EmitKeepLatestNullaryScrutinee(valueTemp, Prune(callResultType), skipLabel);
+        if (Environment.GetEnvironmentVariable("GRC_NO_KEPTCOUNTEDONLY") is null)
+        {
+            // A value with no counted cell (an empty list, a constant) holds nothing a successor
+            // could borrow, and the list keeping it would only grow with the loop.
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            int presentTemp = NewTemp();
+            Emit(new IrInst.CmpIntNe(presentTemp, valueTemp, zeroTemp));
+            Emit(new IrInst.JumpIfFalse(presentTemp, skipLabel));
+            int countedTemp = NewTemp();
+            Emit(new IrInst.IsReferenceCounted(countedTemp, valueTemp));
+            Emit(new IrInst.JumpIfFalse(countedTemp, skipLabel));
+        }
+
         int previousTemp = NewTemp();
         Emit(new IrInst.LoadLocal(previousTemp, keptSlot));
         int cellTemp = NewTemp();
@@ -1222,10 +1244,60 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreMemOffset(cellTemp, 0, valueTemp));
         Emit(new IrInst.StoreMemOffset(cellTemp, 8, previousTemp));
         Emit(new IrInst.StoreLocal(keptSlot, cellTemp));
+        Emit(new IrInst.Label(skipLabel));
         _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(keptSlot, new TypeRef.TList(Prune(callResultType)), Loop: null, Branches: []));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, ownedSlot));
         return resultTemp;
+    }
+
+    // Whether the match on the call result being kept binds no arm's whole scrutinee (no variable
+    // or `as` pattern): a successor then reaches the result only through constructor fields.
+    private bool _keptScrutineeUnbound;
+
+    private static bool KeptNullaryRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_KEPTNULLARY") is null;
+
+    // A nullary constructor's cell holds no field a successor could borrow, and with no arm binding
+    // the scrutinee whole no successor holds the cell itself: only the latest such value is kept,
+    // in a slot of its own released at the function's exit, which releases the one it replaces.
+    // A loop meeting the constructor at every iteration then keeps one cell, not one per iteration.
+    private void EmitKeepLatestNullaryScrutinee(int valueTemp, TypeRef type, string doneLabel)
+    {
+        bool unbound = _keptScrutineeUnbound;
+        _keptScrutineeUnbound = false;
+        if (!KeptNullaryRuleEnabled
+            || !unbound
+            || type is not TypeRef.TNamedType named
+            || !named.Symbol.Constructors.Any(constructor => constructor.Arity == 0)
+            || !named.Symbol.Constructors.Any(constructor => constructor.Arity > 0))
+        {
+            return;
+        }
+
+        string fieldedLabel = NewLabel("general_rc_kept_fielded");
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int presentTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(presentTemp, valueTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, fieldedLabel));
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, valueTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, fieldedLabel));
+        int tagTemp = EmitAdtTag(valueTemp, named.Symbol);
+        string nullaryLabel = NewLabel("general_rc_kept_nullary");
+        List<(long Tag, string Label)> cases = named.Symbol.Constructors
+            .Where(constructor => constructor.Arity == 0)
+            .Select(constructor => ((long)GetConstructorTag(constructor), nullaryLabel))
+            .ToList();
+        Emit(new IrInst.SwitchTag(tagTemp, cases, fieldedLabel));
+        Emit(new IrInst.Label(nullaryLabel));
+        GeneralRcOwnedSlot latest = new(NewLocal(), type, Loop: null, Branches: []);
+        EmitGeneralRcOwnedSlotDrops([latest]);
+        Emit(new IrInst.StoreLocal(latest.Slot, valueTemp));
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(fieldedLabel));
+        _generalRcOwnedSlots.Add(latest);
     }
 
     /// <summary>
@@ -1936,6 +2008,10 @@ public sealed partial class Lowering
             if (unreachable)
             {
                 EmitGeneralRcOwnedSlotDrops([predecessor]);
+            }
+            else
+            {
+                TryEmitRefreshedPredecessorDrop(info, predecessor);
             }
         }
     }

@@ -7,7 +7,7 @@ function lambda_0  [ClosureHelper]
     Return                Source=0   (handle_match_arm_reset.ash:6:27)
 
 function _start_main  [ProgramEntry]
-  locals=23 temps=82
+  locals=21 temps=69
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1
     LoadConstInt          Target=0 Value=0   (handle_match_arm_reset.ash:6:27)
     MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (handle_match_arm_reset.ash:6:27)
@@ -146,31 +146,9 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=4 Source=65   (handle_match_arm_reset.ash:8:13)
   match_end_0:
     LoadLocal             Target=66 Slot=4   (handle_match_arm_reset.ash:8:13)
-    StoreLocal            Slot=19 Source=66   (handle_match_arm_reset.ash:5:5)
-    LoadMemOffset         Target=67 BasePtr=2 OffsetBytes=0   (handle_match_arm_reset.ash:5:5)
-    StoreLocal            Slot=20 Source=67   (handle_match_arm_reset.ash:5:5)
-  posts_fold_9:
-    LoadLocal             Target=68 Slot=20   (handle_match_arm_reset.ash:5:5)
-    LoadConstInt          Target=69 Value=0   (handle_match_arm_reset.ash:5:5)
-    CmpIntNe              Target=70 Left=68 Right=69   (handle_match_arm_reset.ash:5:5)
-    JumpIfFalse           CondTemp=70 Target=posts_fold_done_9   (handle_match_arm_reset.ash:5:5)
-    LoadMemOffset         Target=71 BasePtr=68 OffsetBytes=0   (handle_match_arm_reset.ash:5:5)
-    LoadLocal             Target=72 Slot=19   (handle_match_arm_reset.ash:5:5)
-    LoadConstInt          Target=74 Value=2   (handle_match_arm_reset.ash:5:5)
-    CallClosure           Target=73 ClosureTemp=71 ArgTemp=72 RuntimeManagedArgumentFlagTemp=74   (handle_match_arm_reset.ash:5:5)
-    StoreLocal            Slot=19 Source=73   (handle_match_arm_reset.ash:5:5)
-    LoadMemOffset         Target=75 BasePtr=68 OffsetBytes=8   (handle_match_arm_reset.ash:5:5)
-    StoreLocal            Slot=20 Source=75   (handle_match_arm_reset.ash:5:5)
-    LoadCapabilityHandler Target=76 CapabilityIndex=2   (handle_match_arm_reset.ash:5:5)
-    LoadConstInt          Target=77 Value=-1   (handle_match_arm_reset.ash:5:5)
-    AddInt                Target=78 Left=76 Right=77   (handle_match_arm_reset.ash:5:5)
-    StoreCapabilityHandlerCapabilityIndex=2 Source=78   (handle_match_arm_reset.ash:5:5)
-    Jump                  Target=posts_fold_9   (handle_match_arm_reset.ash:5:5)
-  posts_fold_done_9:
-    LoadLocal             Target=79 Slot=19   (handle_match_arm_reset.ash:5:5)
-    StoreLocal            Slot=21 Source=79   (handle_match_arm_reset.ash:4:1)
-    LoadLocal             Target=80 Slot=21   (handle_match_arm_reset.ash:12:16)
-    PrintInt              Source=80   (handle_match_arm_reset.ash:12:1)
-    AllocAdt              Target=81 Tag=0 FieldCount=0   (handle_match_arm_reset.ash:12:1)
-    Return                Source=81
+    StoreLocal            Slot=19 Source=66   (handle_match_arm_reset.ash:4:1)
+    LoadLocal             Target=67 Slot=19   (handle_match_arm_reset.ash:12:16)
+    PrintInt              Source=67   (handle_match_arm_reset.ash:12:1)
+    AllocAdt              Target=68 Tag=0 FieldCount=0   (handle_match_arm_reset.ash:12:1)
+    Return                Source=68
 

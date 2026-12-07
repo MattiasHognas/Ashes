@@ -93,15 +93,15 @@ public sealed partial class Lowering
         IReadOnlyList<MatchCase> cases)
     {
         TypeRef prunedResultType = Prune(resultType);
-        MarkRuntimeManagedMatchResult(
+        List<JoinArm>? joinArms = MarkRuntimeManagedMatchResult(
             resultTemp,
             prunedResultType,
             runtimeManagedResultArms,
             cases);
-        return (resultTemp, prunedResultType);
+        return (DemoteScalarTupleJoin(resultTemp, joinArms, prunedResultType), prunedResultType);
     }
 
-    private void MarkRuntimeManagedMatchResult(
+    private List<JoinArm>? MarkRuntimeManagedMatchResult(
         int resultTemp,
         TypeRef resultType,
         IReadOnlyList<MatchArmResultOwnership>? runtimeManagedResultArms,
@@ -135,7 +135,7 @@ public sealed partial class Lowering
         if (!uniform && joinArms is not null && DemoteArenaSuccessorJoinArms(IsArenaSuccessorMatch(cases), joinArms, resultType))
         {
             RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: false);
-            return;
+            return joinArms;
         }
 
         bool normalized = !uniform && joinArms is not null && NormalizeMixedJoinArms(joinArms, resultType);
@@ -159,6 +159,7 @@ public sealed partial class Lowering
             || (uniform && joinArms is not null && TryTakeOverNilBesideFreshCells(joinArms))
             || (uniform && runtimeManagedResultArms is not null && NilBesideNewlyProducedArms(cases, runtimeManagedResultArms));
         RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged, allNewlyProduced);
+        return joinArms;
     }
 
     // A match whose every arm is the empty list or a value the arm just produced (`| [] -> []` beside
@@ -2056,13 +2057,14 @@ public sealed partial class Lowering
                 continue;
             }
 
-            _patternBindingPlacementSites.Add(new PatternBindingPlacementSite(
+            PatternBindingPlacementSite site = new(
                 localSlot,
                 tco.ParamSlots[ownership.RootParameterOrdinal],
                 _inst.Count,
                 bindingType,
                 ownership,
-                heldByReferenceCountedTuple));
+                heldByReferenceCountedTuple);
+            _patternBindingPlacementSites.Add(site);
 
             if (!ownership.RequiresProtectiveDup)
             {
@@ -2079,6 +2081,7 @@ public sealed partial class Lowering
                 bindingType,
                 perceusPatternOwner: true,
                 perceusRootParameterSlot: tco.ParamSlots[ownership.RootParameterOrdinal]);
+            site.Owner = LookupOwnedValue(binderName);
         }
     }
 
@@ -2890,6 +2893,7 @@ public sealed partial class Lowering
 
         Emit(new IrInst.StoreLocal(slot, valueTemp));
         RecordLoopParameterPartSlot(slot, valueTemp);
+        RecordFunctionParameterPartSlot(slot, valueTemp);
         RecordLocalBytesProvenance(slot, valueTemp);
         RecordLocalDebugInfo(slot, name, bindingTypes[name]);
         SetCurrentScopeBinding(name, new Binding.Local(slot, Prune(bindingTypes[name])));

@@ -492,6 +492,8 @@ internal sealed class LoweringStatePipelineTemplate() : LeakCombinationTemplate(
 internal sealed class TableMergedOrHandedOnTemplate() : LeakCombinationTemplate(
     "leak.table-merged-or-handed-on", "tableMerged", GeneratedFeature.TailCall, GeneratedFeature.Match, GeneratedFeature.Let)
 {
+    protected override IReadOnlyList<string> RequiredImports => ["Ashes.Collection.Map"];
+
     protected override string Declarations(LeakNames names)
     {
         string reach = names.Of("LeakReach");

@@ -9,7 +9,9 @@ internal sealed class CopiedGenericEnumArgumentTemplate() : LeakCombinationTempl
     protected override IReadOnlyList<string> RequiredImports => ["Ashes.Collection.Map"];
 
     protected override string Declarations(LeakNames names)
-        => $$"""
+    {
+        string baseCount = names.Between(3, 6).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return $$"""
             type {{names.Of("BytesOwnershipProvenance")}} =
                 | {{names.Of("BytesProvenanceUnknown")}}
                 | {{names.Of("BytesProvenanceFreshOwnedBuffer")}}
@@ -67,7 +69,7 @@ internal sealed class CopiedGenericEnumArgumentTemplate() : LeakCombinationTempl
 
 
             let {{names.Entry}} (seed: Int) =
-                let count = 3 + seed % 2
+                let count = {{baseCount}} + seed % 2
                 in
                     (let values = {{names.Of("build")}}(count)([])
                     in
@@ -75,4 +77,5 @@ internal sealed class CopiedGenericEnumArgumentTemplate() : LeakCombinationTempl
                         in {{names.Of("verify")}}(count)(result) + {{names.Of("verify")}}(count)({{names.Of("freshArguments")}}(count)(Ashes.Collection.Map.empty)))
 
             """;
+    }
 }

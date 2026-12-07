@@ -737,7 +737,7 @@ let codegenInstructionKind cx builder kind state =
                                             let resultValue =
                                                 tempEnv
                                                 |> lookupTemp(cx)(pattern)
-                                                |> emitRegexCompile(builder)(i64)(types.i32)(ptrType)(externals.pcre2Functions)
+                                                |> emitRegexCompile(context)(function_)(builder)(i64)(i8)(types.i32)(ptrType)(arena)(memcpyFn)(memcpyType)(externals.pcre2Functions)
                                             in (bindTemp(target)(resultValue)(tempEnv), terminated)
                                         | RegexCompileError(target, pattern) ->
                                             let resultValue =
@@ -2739,7 +2739,7 @@ let codegenFunctionsIn (partition: CodegenPartition) name context entryFunction 
                                             in
                                                 let externals =
                                                     declaredExternals with libmFunctions = declareLibmFunctions(module_)(context)(libmCallsInFunctions(entryFunction :: functions)([])), pcre2Functions = (if functionsUseRegex(entryFunction :: functions)
-                                                    then declarePcre2Functions(module_)(types.i64)(types.i32)(types.ptrType)
+                                                    then declarePcre2Functions(module_)(types.i64)(types.i32)(types.ptrType)(declaredExternals.freeType)
                                                     else [])
                                                 in
                                                     let usesCopy = functionsUseCopyOut(entryFunction :: functions)
