@@ -1429,7 +1429,7 @@ public sealed partial class Lowering
             handle, returnArm, bodyTemp, bodyType, resultType, request);
 
         // 8. Fold the collected one-shot post-resume continuations over the result.
-        int finalResultTemp = LowerHandleFoldPosts(postsHeadPtrTemp, currentResultTemp, resultType, armsMakeReferenceCountedPosts);
+        int finalResultTemp = LowerHandleFoldPostsIfAny(handle, postsHeadPtrTemp, currentResultTemp, resultType, armsMakeReferenceCountedPosts);
         return (finalResultTemp, resultType);
     }
 
@@ -1675,6 +1675,24 @@ public sealed partial class Lowering
         return returnTemp;
     }
 
+    // Only this handle's own operation arms push onto its posts list, so a handle whose arms all
+    // resume in tail position has nothing to fold and its result keeps the ownership the body or
+    // the return arm gave it.
+    private int LowerHandleFoldPostsIfAny(
+        Expr.Handle handle,
+        int postsHeadPtrTemp,
+        int currentResultTemp,
+        TypeRef resultType,
+        bool releasesReferenceCountedPosts)
+    {
+        if (PostFreeHandleSkipsFoldEnabled && !HandleCanLeavePost(handle))
+        {
+            return currentResultTemp;
+        }
+
+        return LowerHandleFoldPosts(postsHeadPtrTemp, currentResultTemp, resultType, releasesReferenceCountedPosts);
+    }
+
     // Folds the collected one-shot post-resume continuations over the result, LIFO (the
     // most recent perform's continuation is innermost in the reduction), decrementing the
     // live-posts counter as each is consumed. Posts run here — outside the handle — under the
@@ -1754,6 +1772,9 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(skipLabel));
     }
 
+    private static bool PostFreeHandleSkipsFoldEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_POSTFREEHANDLEFOLD") is null;
+
     // The ownership word of a post call whose fold slot holds an arena value: bit 1 asks the post
     // for its result in the arena, so a post that produces a reference-counted value copies it out
     // and releases the original instead of handing the fold a reference it never releases.
@@ -1808,7 +1829,8 @@ public sealed partial class Lowering
     /// (bit 63) and normalized into a reference-counted copy otherwise, after which the original
     /// argument is released; a copy-type result cannot reach the argument, which is released after
     /// the call; any other result may still borrow the argument, which is then released only when
-    /// the closure adopted its own retained reference. The returned temp is reference-counted
+    /// the closure adopted its own retained reference or, asked for an arena result, reports the
+    /// result contract. The returned temp is reference-counted
     /// exactly when the result type has a complete copy-out layout.
     /// </summary>
     private int EmitOwnedContinuationCall(
@@ -1825,9 +1847,11 @@ public sealed partial class Lowering
             out int copySize,
             out IrInst.ListHeadCopyKind listHeadCopy);
         bool adoptsResult = copyOutKind is CopyOutKind.Shallow or CopyOutKind.List;
-        int returnsFlagTemp = adoptsResult ? EmitClosureReturnsRuntimeManagedFlag(closureTemp) : -1;
+        bool asksArenaResult = !adoptsResult && !CanArenaReset(resultType) && ContinuationArenaResultEnabled;
+        int returnsFlagTemp = adoptsResult || asksArenaResult ? EmitClosureReturnsRuntimeManagedFlag(closureTemp) : -1;
+        int ownershipWordTemp = asksArenaResult ? EmitArenaResultRequestWord(acceptsFlagTemp) : acceptsFlagTemp;
         int callTarget = NewTemp();
-        Emit(new IrInst.CallClosure(callTarget, closureTemp, passedArgumentTemp, acceptsFlagTemp));
+        Emit(new IrInst.CallClosure(callTarget, closureTemp, passedArgumentTemp, ownershipWordTemp));
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, callTarget));
         if (adoptsResult)
@@ -1848,10 +1872,7 @@ public sealed partial class Lowering
         }
         else
         {
-            string keptLabel = $"{labelPrefix}_argument_kept";
-            Emit(new IrInst.JumpIfFalse(acceptsFlagTemp, keptLabel));
-            EmitRuntimeManagedResultDrop(argumentTemp, argumentType);
-            Emit(new IrInst.Label(keptLabel));
+            EmitContinuationArgumentRelease(argumentTemp, argumentType, acceptsFlagTemp, returnsFlagTemp, labelPrefix);
         }
 
         int resultTemp = NewTemp();
@@ -1863,6 +1884,39 @@ public sealed partial class Lowering
 
         return resultTemp;
     }
+
+    // Releases the argument of a continuation whose result has no complete copy-out once that result
+    // cannot reach it: when the closure adopted its own retained reference, or when the result was
+    // asked for in the arena (returnsFlagTemp >= 0) from a closure under the result contract (bit 63),
+    // whose epilogue then copied a reference-counted result out and released the original. A
+    // closure outside the contract may return a value that still borrows the argument, which is
+    // then kept.
+    private void EmitContinuationArgumentRelease(
+        int argumentTemp,
+        TypeRef argumentType,
+        int acceptsFlagTemp,
+        int returnsFlagTemp,
+        string labelPrefix)
+    {
+        int releaseFlagTemp = acceptsFlagTemp;
+        if (returnsFlagTemp >= 0)
+        {
+            releaseFlagTemp = NewTemp();
+            Emit(new IrInst.OrInt(releaseFlagTemp, acceptsFlagTemp, returnsFlagTemp));
+        }
+
+        string keptLabel = $"{labelPrefix}_argument_kept";
+        Emit(new IrInst.JumpIfFalse(releaseFlagTemp, keptLabel));
+        EmitRuntimeManagedResultDrop(argumentTemp, argumentType);
+        Emit(new IrInst.Label(keptLabel));
+    }
+
+    // A continuation result the caller neither adopts nor resets with the arena (a tuple, record or
+    // other aggregate without a complete copy-out) is asked for in the arena (bit 1 of the ownership
+    // word), so a closure that produces a reference-counted result copies it out and releases the
+    // original instead of handing the caller a reference nothing releases.
+    private static bool ContinuationArenaResultEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_CONTINUATIONARENARESULT") is null;
 
     /// <summary>
     /// Builds the closure for an operation arm: parameters become lambda parameters (complex
@@ -1940,9 +1994,10 @@ public sealed partial class Lowering
     {
         rewritten = expr;
         error = "";
-        switch (expr)
+        switch (ClassifyResumeArmShape(expr))
         {
-            case Expr.Call { Func: Expr.Var { Name: "resume" } } call:
+            case ResumeArmShape.TailResume:
+                Expr.Call call = (Expr.Call)expr;
                 if (ExprReferencesName(call.Arg, "resume", shadowed: false))
                 {
                     error = UnsupportedResumePosition;
@@ -1952,23 +2007,25 @@ public sealed partial class Lowering
                 rewritten = call.Arg;
                 return true;
 
-            case Expr.Let { Value: Expr.Call { Func: Expr.Var { Name: "resume" } } resumeCall } oneShotLet:
-                return TryRewriteResumeOneShotLet(oneShotLet, resumeCall, handleResultType, out rewritten, out error);
+            case ResumeArmShape.OneShotLet:
+                Expr.Let oneShotLet = (Expr.Let)expr;
+                return TryRewriteResumeOneShotLet(oneShotLet, (Expr.Call)oneShotLet.Value, handleResultType, out rewritten, out error);
 
-            case Expr.Let let:
-                return TryRewriteResumeLet(let, handleResultType, out rewritten, out error);
+            case ResumeArmShape.Let:
+                return TryRewriteResumeLet((Expr.Let)expr, handleResultType, out rewritten, out error);
 
-            case Expr.LetRecursive letRecursive:
-                return TryRewriteResumeLetRecursive(letRecursive, handleResultType, out rewritten, out error);
+            case ResumeArmShape.LetRecursive:
+                return TryRewriteResumeLetRecursive((Expr.LetRecursive)expr, handleResultType, out rewritten, out error);
 
-            case Expr.If iff:
-                return TryRewriteResumeIf(iff, handleResultType, out rewritten, out error);
+            case ResumeArmShape.If:
+                return TryRewriteResumeIf((Expr.If)expr, handleResultType, out rewritten, out error);
 
-            case Expr.Match { Value: Expr.Call { Func: Expr.Var { Name: "resume" } } scrutineeResume } oneShotMatch:
-                return TryRewriteResumeOneShotMatch(oneShotMatch, scrutineeResume, handleResultType, out rewritten, out error);
+            case ResumeArmShape.OneShotMatch:
+                Expr.Match oneShotMatch = (Expr.Match)expr;
+                return TryRewriteResumeOneShotMatch(oneShotMatch, (Expr.Call)oneShotMatch.Value, handleResultType, out rewritten, out error);
 
-            case Expr.Match match:
-                return TryRewriteResumeMatchCases(match, handleResultType, out rewritten, out error);
+            case ResumeArmShape.MatchCases:
+                return TryRewriteResumeMatchCases((Expr.Match)expr, handleResultType, out rewritten, out error);
 
             default:
                 error = ExprReferencesName(expr, "resume", shadowed: false)
@@ -1977,6 +2034,52 @@ public sealed partial class Lowering
                 return false;
         }
     }
+
+    /// <summary>The arm-body node kinds <see cref="TryRewriteResume"/> distinguishes.</summary>
+    private enum ResumeArmShape
+    {
+        TailResume,
+        OneShotLet,
+        Let,
+        LetRecursive,
+        If,
+        OneShotMatch,
+        MatchCases,
+        Other,
+    }
+
+    private static ResumeArmShape ClassifyResumeArmShape(Expr expr) => expr switch
+    {
+        Expr.Call { Func: Expr.Var { Name: "resume" } } => ResumeArmShape.TailResume,
+        Expr.Let { Value: Expr.Call { Func: Expr.Var { Name: "resume" } } } => ResumeArmShape.OneShotLet,
+        Expr.Let => ResumeArmShape.Let,
+        Expr.LetRecursive => ResumeArmShape.LetRecursive,
+        Expr.If => ResumeArmShape.If,
+        Expr.Match { Value: Expr.Call { Func: Expr.Var { Name: "resume" } } } => ResumeArmShape.OneShotMatch,
+        Expr.Match => ResumeArmShape.MatchCases,
+        _ => ResumeArmShape.Other,
+    };
+
+    /// <summary>
+    /// True when <see cref="TryRewriteResume"/> splits a post-resume continuation off some path of
+    /// this operation-arm body: it follows the same tail positions and stops at the same one-shot
+    /// let and one-shot match nodes that become <see cref="BuildCapabilityPost"/> calls. An arm
+    /// whose every path resumes in tail position runs as a plain call and never leaves a post.
+    /// </summary>
+    private static bool ResumeArmBodyCanLeavePost(Expr expr) => ClassifyResumeArmShape(expr) switch
+    {
+        ResumeArmShape.OneShotLet or ResumeArmShape.OneShotMatch => true,
+        ResumeArmShape.Let => ResumeArmBodyCanLeavePost(((Expr.Let)expr).Body),
+        ResumeArmShape.LetRecursive => ResumeArmBodyCanLeavePost(((Expr.LetRecursive)expr).Body),
+        ResumeArmShape.If => ResumeArmBodyCanLeavePost(((Expr.If)expr).Then)
+            || ResumeArmBodyCanLeavePost(((Expr.If)expr).Else),
+        ResumeArmShape.MatchCases => ((Expr.Match)expr).Cases.Any(matchCase => ResumeArmBodyCanLeavePost(matchCase.Body)),
+        _ => false,
+    };
+
+    /// <summary>True when some operation arm of <paramref name="handle"/> can leave a post pending.</summary>
+    private static bool HandleCanLeavePost(Expr.Handle handle) =>
+        handle.Arms.Any(arm => arm.CapabilityName is not null && ResumeArmBodyCanLeavePost(arm.Body));
 
     // One-shot let: `let x = resume(v) in B` splits into `v` plus post `given x -> B`.
     private bool TryRewriteResumeOneShotLet(Expr.Let oneShotLet, Expr.Call resumeCall, TypeRef handleResultType, out Expr rewritten, out string error)

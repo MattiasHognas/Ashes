@@ -35,6 +35,11 @@ public sealed partial class Lowering
     private bool _maEntryMayExecuteUnderLiveHandlerPost;
     private OwnershipPlacementContext _ownershipPlacementContext;
 
+    // A handle seeds the live-post analysis only when one of its operation arms can leave a post
+    // pending; a handle whose arms all resume in tail position runs each arm as a plain call.
+    private static bool PostFreeHandlerGeneralRcEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_POSTFREEHANDLERGENERALRC") is null;
+
     private bool AllowsOrdinaryRcPlacement => _ownershipPlacementContext.AllowsOrdinaryRc;
 
     /// <summary>
@@ -215,7 +220,8 @@ public sealed partial class Lowering
             return false;
         }
 
-        if (node is Expr.Handle)
+        if (node is Expr.Handle handle
+            && (!PostFreeHandlerGeneralRcEnabled || HandleCanLeavePost(handle)))
         {
             return true;
         }
