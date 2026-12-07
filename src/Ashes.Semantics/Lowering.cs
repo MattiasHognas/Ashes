@@ -4061,6 +4061,7 @@ public sealed partial class Lowering
     {
         Ordinary,
         Recursive,
+        ParameterAlias,
     }
 
     private sealed record SequentialBindingFrame(
@@ -4096,7 +4097,7 @@ public sealed partial class Lowering
             _currentSourceExpr = current;
             if (current is Expr.Let binding)
             {
-                frames.Add(PushSequentialLet(binding, request) with { Binding = binding });
+                frames.Add((PushDispatchParameterAlias(binding) ?? PushSequentialLet(binding, request)) with { Binding = binding });
                 current = binding.Body;
             }
             else if (current is Expr.LetRecursive recursive)
@@ -4107,7 +4108,7 @@ public sealed partial class Lowering
         }
         _currentSourceExpr = enclosingSourceExpr;
 
-        (int Temp, TypeRef Type) result = frames[^1].Kind == SequentialBindingKind.Ordinary
+        (int Temp, TypeRef Type) result = frames[^1].Kind != SequentialBindingKind.Recursive
             ? LowerEscapingResult(current, request: request)
             : LowerExpr(current, request).AsPair();
         for (int index = frames.Count - 1; index >= 0; index--)
@@ -4217,6 +4218,29 @@ public sealed partial class Lowering
             SuppressArenaReclaim: affineArm is not null,
             TransfersOwnedResult: transfersOwnedResult);
     }
+
+    private SequentialBindingFrame? PushDispatchParameterAlias(Expr.Let let)
+    {
+        if (DispatchParameterAliasBinding(let) is not { } parameter)
+        {
+            return null;
+        }
+
+        _scopes.Push(_scopes.Peek().SetItem(let.Name, parameter));
+        return new SequentialBindingFrame(SequentialBindingKind.ParameterAlias, let.Name, PopInlinableShadow: false);
+    }
+
+    // A dispatch member's parameter that is its loop parameter (DispatchParameterRenamed) is bound
+    // to the loop parameter's own slot rather than to a copy, so every read of it is a read of the
+    // loop parameter, as in a self-recursive loop.
+    private Binding.Local? DispatchParameterAliasBinding(Expr.Let let)
+        => _tcoCtx is { } tco
+            && DispatchParameterRenamed(let, tco.SelfName) is { } source
+            && _scopes.Peek().TryGetValue(source, out Binding? binding)
+            && binding is Binding.Local local
+            && tco.ParamSlots.Contains(local.Slot)
+                ? local
+                : null;
 
     // Stores the bound value in the binding's slot, noting the name as a binder of the owned slot
     // the value reads, if any.
