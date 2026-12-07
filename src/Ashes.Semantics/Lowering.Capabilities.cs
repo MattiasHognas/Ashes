@@ -1829,7 +1829,8 @@ public sealed partial class Lowering
     /// (bit 63) and normalized into a reference-counted copy otherwise, after which the original
     /// argument is released; a copy-type result cannot reach the argument, which is released after
     /// the call; any other result may still borrow the argument, which is then released only when
-    /// the closure adopted its own retained reference. The returned temp is reference-counted
+    /// the closure adopted its own retained reference or, asked for an arena result, reports the
+    /// result contract. The returned temp is reference-counted
     /// exactly when the result type has a complete copy-out layout.
     /// </summary>
     private int EmitOwnedContinuationCall(
@@ -1846,9 +1847,11 @@ public sealed partial class Lowering
             out int copySize,
             out IrInst.ListHeadCopyKind listHeadCopy);
         bool adoptsResult = copyOutKind is CopyOutKind.Shallow or CopyOutKind.List;
-        int returnsFlagTemp = adoptsResult ? EmitClosureReturnsRuntimeManagedFlag(closureTemp) : -1;
+        bool asksArenaResult = !adoptsResult && !CanArenaReset(resultType) && ContinuationArenaResultEnabled;
+        int returnsFlagTemp = adoptsResult || asksArenaResult ? EmitClosureReturnsRuntimeManagedFlag(closureTemp) : -1;
+        int ownershipWordTemp = asksArenaResult ? EmitArenaResultRequestWord(acceptsFlagTemp) : acceptsFlagTemp;
         int callTarget = NewTemp();
-        Emit(new IrInst.CallClosure(callTarget, closureTemp, passedArgumentTemp, acceptsFlagTemp));
+        Emit(new IrInst.CallClosure(callTarget, closureTemp, passedArgumentTemp, ownershipWordTemp));
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, callTarget));
         if (adoptsResult)
@@ -1869,10 +1872,7 @@ public sealed partial class Lowering
         }
         else
         {
-            string keptLabel = $"{labelPrefix}_argument_kept";
-            Emit(new IrInst.JumpIfFalse(acceptsFlagTemp, keptLabel));
-            EmitRuntimeManagedResultDrop(argumentTemp, argumentType);
-            Emit(new IrInst.Label(keptLabel));
+            EmitContinuationArgumentRelease(argumentTemp, argumentType, acceptsFlagTemp, returnsFlagTemp, labelPrefix);
         }
 
         int resultTemp = NewTemp();
@@ -1884,6 +1884,39 @@ public sealed partial class Lowering
 
         return resultTemp;
     }
+
+    // Releases the argument of a continuation whose result has no complete copy-out once that result
+    // cannot reach it: when the closure adopted its own retained reference, or when the result was
+    // asked for in the arena (returnsFlagTemp >= 0) from a closure under the result contract (bit 63),
+    // whose epilogue then copied a reference-counted result out and released the original. A
+    // closure outside the contract may return a value that still borrows the argument, which is
+    // then kept.
+    private void EmitContinuationArgumentRelease(
+        int argumentTemp,
+        TypeRef argumentType,
+        int acceptsFlagTemp,
+        int returnsFlagTemp,
+        string labelPrefix)
+    {
+        int releaseFlagTemp = acceptsFlagTemp;
+        if (returnsFlagTemp >= 0)
+        {
+            releaseFlagTemp = NewTemp();
+            Emit(new IrInst.OrInt(releaseFlagTemp, acceptsFlagTemp, returnsFlagTemp));
+        }
+
+        string keptLabel = $"{labelPrefix}_argument_kept";
+        Emit(new IrInst.JumpIfFalse(releaseFlagTemp, keptLabel));
+        EmitRuntimeManagedResultDrop(argumentTemp, argumentType);
+        Emit(new IrInst.Label(keptLabel));
+    }
+
+    // A continuation result the caller neither adopts nor resets with the arena (a tuple, record or
+    // other aggregate without a complete copy-out) is asked for in the arena (bit 1 of the ownership
+    // word), so a closure that produces a reference-counted result copies it out and releases the
+    // original instead of handing the caller a reference nothing releases.
+    private static bool ContinuationArenaResultEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_CONTINUATIONARENARESULT") is null;
 
     /// <summary>
     /// Builds the closure for an operation arm: parameters become lambda parameters (complex
