@@ -6335,16 +6335,20 @@ public sealed class LinuxBackendCoverageTests
     {
         // The contract is one calling convention for the whole program. A capability that is only
         // provided leaves no handler post pending, so the program keeps it: its record results are
-        // normalized and released through the synthesized dropper. A `handle` anywhere switches it
-        // off for the whole program, since the functions it reaches keep their values in the arena.
+        // normalized and released through the synthesized dropper. A `handle` whose arms all resume
+        // in tail position leaves no post either and keeps it too. A `handle` with an arm that can
+        // leave a post pending switches it off for the whole program, since the functions it reaches
+        // keep their values in the arena.
         static int GeneralDropperCalls(IrProgram ir) => ir.Functions
             .Prepend(ir.EntryFunction)
             .SelectMany(function => function.Instructions)
             .Count(instruction => instruction is IrInst.CallKnown { FuncLabel: var label }
                 && label.StartsWith("__rcdrop_general_", StringComparison.Ordinal));
 
-        GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(handled: false))).ShouldBeGreaterThan(0);
-        GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(handled: true))).ShouldBe(0);
+        int unhandled = GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(UnhandledTick)));
+        unhandled.ShouldBeGreaterThan(0);
+        GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(TailResumptiveHandledTick))).ShouldBe(unhandled);
+        GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(PostLeavingHandledTick))).ShouldBe(0);
     }
 
     [Test]
@@ -14602,7 +14606,15 @@ public sealed class LinuxBackendCoverageTests
             Ashes.IO.print(rounds({{rounds}})(0))
             """;
 
-    private static string BuildProvidedCapabilityShapeLoopProgram(bool handled)
+    private const string UnhandledTick = "0";
+
+    private const string TailResumptiveHandledTick =
+        "handle perform Probe.get(Unit) with\n            | Probe.get(_) -> resume(2)\n            | return(x) -> x";
+
+    private const string PostLeavingHandledTick =
+        "handle perform Probe.get(Unit) with\n            | Probe.get(_) ->\n                let r = resume(2)\n                in r\n            | return(x) -> x";
+
+    private static string BuildProvidedCapabilityShapeLoopProgram(string tickBody)
         => $$"""
             capability Clock =
                 | now : Unit -> Int
@@ -14635,7 +14647,7 @@ public sealed class LinuxBackendCoverageTests
                 else rounds(item)(n - 1)(total + isFree(item) + perform Clock.now(Unit))
 
             let tick =
-                given (_) -> {{(handled ? "handle perform Probe.get(Unit) with\n            | Probe.get(_) -> resume(2)\n            | return(x) -> x" : "0")}}
+                given (_) -> {{tickBody}}
 
             Ashes.IO.print(rounds(Fn(Var(1), Named(0, "Maybe", [])))(10)(tick(Unit)))
             """;
