@@ -18727,6 +18727,7 @@ public sealed partial class Lowering
             {
                 Unify(head.Type, elemType);
             }
+            head = CopyFreshScalarListHeadIntoLiteralCell(list, head, request);
             int headTemp = tailIsFreshCell
                 ? CopyArenaHeadOverReferenceCountedTail(head.Temp, elemType, request)
                 : CopyCoroutineArenaCellFreshHead(head, request);
@@ -18751,6 +18752,15 @@ public sealed partial class Lowering
 
         return (tailTemp, Prune(tailType));
     }
+
+    // A literal's cell is a cons cell: a newly produced list of scalars in it (`[edgesAt(root)(children)]`
+    // handed to a worklist of lists) is copied into the arena and released, as for a cons onto an
+    // arena list (GRC_NO_LITERALCELLFRESHLISTHEAD turns it off).
+    private LoweredValue CopyFreshScalarListHeadIntoLiteralCell(Expr.ListLit list, LoweredValue head, LoweredValueRequest request)
+        => Environment.GetEnvironmentVariable("GRC_NO_LITERALCELLFRESHLISTHEAD") is null
+            && TryCopyFreshScalarListHeadIntoArenaCell(list, head, request, lateDuplicate: false) is { } copied
+                ? copied
+                : head;
 
     // A literal's arena cell holding a value produced right there (a constructor placed on the
     // reference-counted heap because it owns a fresh string) is that value's only holder, and an
@@ -19885,11 +19895,11 @@ public sealed partial class Lowering
     // never release it.
     // Only inside a loop: an owned slot there holds one iteration's value and loses the others to the
     // successors, while outside a loop the escaping cell's owned slot releases the head at the exit.
-    private LoweredValue? TryCopyFreshScalarListHeadIntoArenaCell(Expr.Cons cons, LoweredValue head, LoweredValueRequest request, bool lateDuplicate)
+    private LoweredValue? TryCopyFreshScalarListHeadIntoArenaCell(Expr cell, LoweredValue head, LoweredValueRequest request, bool lateDuplicate)
     {
         if (!CopiesFreshScalarListHeadIntoLoopCell(head)
             || lateDuplicate
-            || IsBackEdgeCopiedCell(cons)
+            || IsBackEdgeCopiedCell(cell)
             || (request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
                 && IsRuntimeManageableListElement(head.Type, head.Temp)))
         {
