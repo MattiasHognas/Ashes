@@ -7833,7 +7833,8 @@ public sealed partial class Lowering
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
         var resultType = thenType is TypeRef.TNever ? elseType : thenType;
-        MarkIfJoinResult(target, iff, (tTemp, thenType, thenStore), (eTemp, elseType, elseStore), Prune(resultType));
+        JoinArm[] joinArms = MarkIfJoinResult(target, iff, (tTemp, thenType, thenStore), (eTemp, elseType, elseStore), Prune(resultType));
+        target = DemoteScalarTupleJoin(target, joinArms, resultType);
         return (target, Prune(resultType));
     }
 
