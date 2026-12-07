@@ -324,7 +324,7 @@ function lambda_13  [ClosureHelper from lowerLoaded]
     JumpIfFalse           CondTemp=7 Target=adoption_record_not_handed_over_30   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
     LoadMemOffset         Target=8 BasePtr=3 OffsetBytes=8   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
     LoadMemOffset         Target=9 BasePtr=3 OffsetBytes=16   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
-    LoadConstInt          Target=10 Value=576460752303423487   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    LoadConstInt          Target=10 Value=288230376151711743   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
     AndInt                Target=11 Left=9 Right=10   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
     LoadConstInt          Target=13 Value=8   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
     SubInt                Target=14 Left=11 Right=13   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)

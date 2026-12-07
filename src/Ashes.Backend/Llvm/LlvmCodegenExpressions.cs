@@ -36,8 +36,9 @@ internal static partial class LlvmCodegen
     // adopt a transferred RC argument; the bit below records that the closure object and its
     // environment are reference-counted, and the one below that the function normalizes its result
     // at its return under the general contract (Lowering.GeneralRc), and the one below that the
-    // curried stage takes over an argument handed to it (Lowering.GenericAdoption). The low 59 bits
-    // retain the environment size.
+    // curried stage takes over an argument handed to it (Lowering.GenericAdoption), and the one below
+    // that the environment is owned when copied: the label's normalizer copies every capture into a
+    // value the copy owns (or the environment is empty). The low 58 bits retain the environment size.
     // The result flag lets an indirect caller reclaim call scratch without copying an independent
     // runtime-RC result. The dropper is a code pointer that releases what the closure's env owns:
     // resources moved into an arena closure (see SetClosureDropper), invoked when that closure is
@@ -49,7 +50,13 @@ internal static partial class LlvmCodegen
     private const ulong ClosureRuntimeManagedBit = 1UL << 61;
     private const ulong ClosureGeneralRcResultBit = 1UL << 60;
     private const ulong ClosureTakesOverHandedArgumentBit = 1UL << 59;
-    private const ulong ClosureEnvironmentSizeMask = ClosureTakesOverHandedArgumentBit - 1;
+    private const ulong ClosureEnvironmentOwnedWhenCopiedBit = 1UL << 58;
+    private const ulong ClosureEnvironmentSizeMask = ClosureEnvironmentOwnedWhenCopiedBit - 1;
+
+    private static ulong EnvironmentOwnedWhenCopiedFlag(LlvmCodegenState state, string funcLabel, int envSizeBytes)
+        => envSizeBytes == 0 || state.Target.EnvironmentOwnedWhenCopiedLabels.Contains(funcLabel)
+            ? ClosureEnvironmentOwnedWhenCopiedBit
+            : 0;
 
     private static LlvmValueHandle EmitMakeClosure(
         LlvmCodegenState state,
@@ -73,7 +80,8 @@ internal static partial class LlvmCodegen
             | (acceptsRuntimeManagedArgument ? ClosureArgumentOwnershipBit : 0)
             | (runtimeManaged ? ClosureRuntimeManagedBit : 0)
             | (returnsGeneralRcOwned ? ClosureGeneralRcResultBit : 0)
-            | (takesOverHandedArgument ? ClosureTakesOverHandedArgumentBit : 0);
+            | (takesOverHandedArgument ? ClosureTakesOverHandedArgumentBit : 0)
+            | EnvironmentOwnedWhenCopiedFlag(state, funcLabel, envSizeBytes);
         StoreMemory(state, closurePtr, 16, LlvmApi.ConstInt(state.I64, packedEnvironmentSize, 0), $"closure_env_size_store_{funcLabel}");
         StoreMemory(state, closurePtr, 24, LlvmApi.ConstInt(state.I64, 0, 0), $"closure_dropper_store_{funcLabel}");
         return closurePtr;
@@ -168,7 +176,8 @@ internal static partial class LlvmCodegen
             | (returnsRuntimeManaged ? ClosureResultOwnershipBit : 0)
             | (acceptsRuntimeManagedArgument ? ClosureArgumentOwnershipBit : 0)
             | (returnsGeneralRcOwned ? ClosureGeneralRcResultBit : 0)
-            | (takesOverHandedArgument ? ClosureTakesOverHandedArgumentBit : 0);
+            | (takesOverHandedArgument ? ClosureTakesOverHandedArgumentBit : 0)
+            | EnvironmentOwnedWhenCopiedFlag(state, funcLabel, envSizeBytes);
         StoreMemory(state, closurePtr, 16, LlvmApi.ConstInt(state.I64, packedEnvironmentSize, 0), $"closure_stack_env_size_store_{funcLabel}");
         StoreMemory(state, closurePtr, 24, LlvmApi.ConstInt(state.I64, 0, 0), $"closure_stack_dropper_store_{funcLabel}");
         return closurePtr;

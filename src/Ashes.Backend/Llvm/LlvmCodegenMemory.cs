@@ -2609,6 +2609,11 @@ internal static partial class LlvmCodegen
             LlvmApi.ConstInt(state.I64, ClosureRuntimeManagedBit, 0), "copy_closure_source_runtime_managed");
         LlvmValueHandle sourceIsArena = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, sourceRuntimeManaged,
             LlvmApi.ConstInt(state.I64, 0, 0), "copy_closure_source_is_arena");
+        if (runtimeManaged)
+        {
+            EmitVerifyClosureEnvironmentOwnedWhenCopied(state, packedEnvironmentSize, sourceIsArena);
+        }
+
         // An arena copy of a reference-counted closure shares the captures the original still owns,
         // so it carries no dropper; every other copy inherits the source's (or its normalizer's).
         LlvmValueHandle dropper = runtimeManaged

@@ -1014,6 +1014,25 @@ public sealed partial class Lowering
     /// primary entry point for compiling a source unit.
     /// </summary>
     public IrProgram Lower(Program program)
+        => LowerWithClosureDataAdmissions(program, LowerProgramOnce(program), () =>
+        {
+            Lowering relowering = new(
+                new Diagnostics(),
+                _importedStdModules,
+                _moduleAliases,
+                _constructorModulesByName,
+                _configuration,
+                _enableInferredTraitElaboration,
+                _collectInferredTraitElaboration,
+                _enableTraitValidationPass,
+                _includeTraitValidationBindings,
+                _emitTraitDictionaries,
+                _isTraitValidationSubpass);
+            CopySourceContextTo(relowering);
+            return relowering;
+        });
+
+    private IrProgram LowerProgramOnce(Program program)
     {
         program = DesugarShortCircuitOperators(program, RewriteInferredTraitBindingItem);
         if (_enableInferredTraitElaboration)
@@ -1284,6 +1303,7 @@ public sealed partial class Lowering
             // Per-capability evidence slots plus the pending-post register and the live-posts counter.
             CapabilityHandlerGlobals = CapabilityGlobalCount == 0 ? 0 : CapabilityGlobalCount + 2,
             TraitEvidence = BuildTraitEvidenceAnnotations(),
+            EnvironmentOwnedWhenCopiedLabels = new HashSet<string>(_environmentOwnedWhenCopiedLabels.Where(IsEnvironmentOwnedWhenCopiedLabel), StringComparer.Ordinal),
         };
 
         // Inference discovery consumes only the collected trait elaborations; its IR is discarded.
@@ -8362,6 +8382,7 @@ public sealed partial class Lowering
         captures = LowerLambdaCorePruneDeadCaptures(
             selfName, captures, captureAllocIndex, captureFillRanges, loweredFunction);
         PatchAdoptionRecordReads(loweredFunction, label, captures.Count);
+        RecordClosureLabelType(label, funTy);
         int recordCount = EmitAdoptionRecordStores(label, envPtrTemp, captureAllocIndex, captures.Count);
         if (sharedTraitMethodKey is not null)
         {
@@ -9081,9 +9102,10 @@ public sealed partial class Lowering
 
     private static bool OwnsKeptPiece(int piece) => OwnsKeptParameters && Environment.GetEnvironmentVariable("GRC_OWN_KEPT_NO" + piece) is null;
 
-    // A record or variant with a closure field stays outside the reference-counted contract: it is
-    // built in the arena and releases nothing, so a parameter the result reaches only through such
-    // a value is left the caller's, as a list cell's head is (`GRC_NO_CLOSURERECORDPARAM`).
+    // A record or variant with a closure field leaves a parameter the result reaches only through
+    // it the caller's, as a list cell's head is (`GRC_NO_CLOSURERECORDPARAM`): when its closure type
+    // is not admitted to reference-counted data it is built in the arena and releases nothing, and
+    // when it is admitted the record copies its fields into references of its own as it is built.
     private bool IsClosureFieldConstructor(string constructorName)
         => Environment.GetEnvironmentVariable("GRC_NO_CLOSURERECORDPARAM") is null
             && _constructorSymbols.TryGetValue(constructorName, out ConstructorSymbol? constructor)

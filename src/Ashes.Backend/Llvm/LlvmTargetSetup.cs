@@ -225,6 +225,13 @@ internal sealed record LlvmTargetContext(
     /// </summary>
     public bool ParallelWorkersUseLibcThreads { get; init; }
 
+    /// <summary>
+    /// The program's closure labels whose closures carry the environment-owned-when-copied bit
+    /// (<see cref="Ashes.Semantics.IrProgram.EnvironmentOwnedWhenCopiedLabels"/>), set when the
+    /// program's module is emitted.
+    /// </summary>
+    public IReadOnlySet<string> EnvironmentOwnedWhenCopiedLabels { get; set; } = new HashSet<string>(StringComparer.Ordinal);
+
     private readonly Dictionary<string, LlvmValueHandle> _stringLiteralGlobals = new(StringComparer.Ordinal);
 
     private readonly Dictionary<string, LlvmValueHandle> _namedGlobals = new(StringComparer.Ordinal);

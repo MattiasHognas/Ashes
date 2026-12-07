@@ -32,14 +32,14 @@ Function: countTexts
     xs: consumed, move-safe yes
     count: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_4]
+  perceus [lambda_5]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_5]
+  representation [lambda_6]
     conservative unknown: 3
     copy value:           6
-  representation [lambda_4]
+  representation [lambda_5]
     conservative unknown: 1
     region:               3
 
@@ -52,6 +52,10 @@ Function: sumTextLengths
     dup:                  2
     drop:                 9
     uniqueness checks:    3
+  perceus [lambda_3$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_2]
     dup:                  0
     drop:                 0
@@ -67,4 +71,5 @@ Function: sumTextLengths
   representation [lambda_2]
     conservative unknown: 1
     region:               3
+    runtime rc:           3
 

@@ -43,4 +43,32 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, okBlock);
         LlvmApi.PositionBuilderAtEnd(builder, okBlock);
     }
+
+    // A reference-counted copy of an arena closure owns its environment only when the closure
+    // carries the environment-owned-when-copied bit: without it the copy would hold the arena
+    // pointers the environment's bytes carry. The lowering admits a closure to reference-counted
+    // data only when every closure of its type carries the bit; ASHES_RC_VERIFY=1 checks it.
+    private static void EmitVerifyClosureEnvironmentOwnedWhenCopied(
+        LlvmCodegenState state, LlvmValueHandle packedEnvironmentSize, LlvmValueHandle sourceIsArena)
+    {
+        if (!VerifyReferenceCountedStores || state.Flavor != LlvmCodegenFlavor.LinuxX64)
+        {
+            return;
+        }
+
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmValueHandle bitClear = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq,
+            LlvmApi.BuildAnd(builder, packedEnvironmentSize, LlvmApi.ConstInt(state.I64, ClosureEnvironmentOwnedWhenCopiedBit, 0), "verify_closure_owned_bit"),
+            zero, "verify_closure_owned_bit_clear");
+        LlvmValueHandle violates = LlvmApi.BuildAnd(builder, bitClear, sourceIsArena, "verify_closure_copy_violates");
+        LlvmBasicBlockHandle abortBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "verify_closure_copy_abort");
+        LlvmBasicBlockHandle okBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "verify_closure_copy_ok");
+        LlvmApi.BuildCondBr(builder, violates, abortBlock, okBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, abortBlock);
+        LlvmValueHandle pid = EmitLinuxSyscall(state, 39, zero, zero, zero, "verify_closure_copy_getpid");
+        EmitLinuxSyscall(state, 62, pid, LlvmApi.ConstInt(state.I64, 6, 0), zero, "verify_closure_copy_kill");
+        LlvmApi.BuildBr(builder, okBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, okBlock);
+    }
 }

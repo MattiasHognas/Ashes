@@ -36,6 +36,10 @@ Function: findHeavy
     dup:                  7
     drop:                 10
     uniqueness checks:    4
+  perceus [lambda_7$env_normalize]
+    dup:                  4
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_6]
     dup:                  0
     drop:                 0
@@ -50,26 +54,27 @@ Function: findHeavy
     runtime rc:           28
     copy value:           4
   representation [lambda_6]
-    conservative unknown: 1
+    conservative unknown: 2
     region:               3
+    runtime rc:           10
 
 Function: run
   ownership
     round: consumed, move-safe yes
     best: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_10]
+  perceus [lambda_11]
     dup:                  0
     drop:                 8
     uniqueness checks:    4
-  perceus [lambda_9]
+  perceus [lambda_10]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_10]
+  representation [lambda_11]
     conservative unknown: 15
     copy value:           22
-  representation [lambda_9]
+  representation [lambda_10]
     region:               3
     copy value:           1
 

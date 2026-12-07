@@ -24,12 +24,13 @@ public sealed partial class Lowering
     /// True when a value of <paramref name="type"/> can be normalized whole into the
     /// reference-counted heap: a resolved graph of inline values, strings, byte buffers, big
     /// integers, lists, tuples and algebraic data types, including recursive and generic ones.
-    /// Closures, resources, tasks and unresolved types are excluded.
+    /// Closures are admitted as parts of such a graph when their type is admitted to
+    /// reference-counted data; other closures, resources, tasks and unresolved types are excluded.
     /// </summary>
     private bool IsGeneralRcAdmissible(TypeRef type)
     {
         TypeRef pruned = Prune(type);
-        if (ValueTypeRemainsAbstract(pruned))
+        if (ValueTypeRemainsAbstract(pruned) || pruned is TypeRef.TFun)
         {
             return false;
         }
@@ -58,9 +59,17 @@ public sealed partial class Lowering
             TypeRef.TList list => IsGeneralRcAdmissible(list.Element, path),
             TypeRef.TTuple tuple => tuple.Elements.All(element => IsGeneralRcAdmissible(element, path)),
             TypeRef.TNamedType named => IsGeneralRcAdmissibleNamed(named, path),
+            TypeRef.TFun => ClosureFieldRuleEnabled && IsClosureDataAdmissible(pruned),
             _ => false,
         };
     }
+
+    // A closure is a reference-counted child of a tuple, record, variant or list when its type is
+    // admitted to reference-counted data: every closure of the type carries the
+    // environment-owned-when-copied bit, so the aggregate's copy holds the closure's own references
+    // and its release drops it. A closure on its own keeps its own representation rules.
+    private static bool ClosureFieldRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREFIELD") is null;
 
     private bool IsGeneralRcAdmissibleNamed(TypeRef.TNamedType named, HashSet<string> path)
     {

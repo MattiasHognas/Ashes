@@ -1,0 +1,249 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+// Which function types may be held by reference-counted data (a list cell head, a record,
+// constructor or tuple field, an accumulator a loop promotes). A reference-counted value holds only
+// reference-counted or immortal parts, never an arena pointer, so a closure entering such data is
+// copied onto the reference-counted heap through its environment normalizer; that copy owns every
+// capture only for a closure carrying the environment-owned-when-copied bit. The decision is static
+// and per function type: a type is admitted when no closure label of the whole program whose type
+// can be that type lacks the bit, so every closure value of an admitted type carries it, and a type
+// that is not admitted keeps its data in the arena.
+//
+// The labels are only known once the program is lowered, and whether a label covers its captures
+// depends on the decisions (a captured list of closures is copied only when their type is
+// admitted). So the program is lowered with every function type kept out; when that lowering asked
+// about a function type, its labels decide the admissions (a greatest fixpoint over the captured
+// closures' types), and the program is lowered again with them. The second lowering checks its own
+// labels against the admissions it used, and the first lowering's program is kept when they differ.
+public sealed partial class Lowering
+{
+    private sealed record ClosureLabelFact(string Label, TypeRef? Type, IReadOnlyList<TypeRef>? CoveredIf);
+
+    // Admissions decided from a previous lowering's labels; null in a first lowering, which admits nothing.
+    private IReadOnlyList<ClosureLabelFact>? _closureLabelFacts;
+    private readonly Dictionary<string, TypeRef> _closureLabelTypes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<TypeRef>?> _closureLabelCoverage = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<TypeRef>> _closureLabelCapturedFunctionTypes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, bool> _closureDataAdmissibleByType = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _closureDataAdmissionInProgress = new(StringComparer.Ordinal);
+    private readonly List<TypeRef> _closureDataAdmittedTypes = [];
+    private bool _closureDataQueried;
+    private Lowering? _closureDataRelowering;
+
+    private static bool ClosureDataGateEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREDATA") is null;
+
+    private void RecordClosureLabelType(string label, TypeRef type)
+    {
+        _closureLabelTypes[label] = type;
+    }
+
+    // Whether the label's normalizer would copy every capture once the function types listed are
+    // admitted: null when some capture can never be copied (a type variable, a resource, a capture
+    // the closure shares with its own recursive self).
+    private List<TypeRef>? ClosureCoverageDependencies(IReadOnlyList<string> captures)
+    {
+        List<TypeRef> dependencies = [];
+        foreach (string name in captures)
+        {
+            if (Lookup(name) is not { } binding
+                || binding is Binding.Self
+                || LookupOwnedValue(name) is { IsResource: true } or { IsResourceBearing: true }
+                || _traitDictionaryParameterMetadata.ContainsKey(name) && Prune(binding.Type) is TypeRef.TTuple)
+            {
+                return null;
+            }
+
+            TypeRef type = Prune(binding.Type);
+            if (type is TypeRef.TFun)
+            {
+                dependencies.Add(type);
+            }
+            else if (type is TypeRef.TList { Element: var element } && Prune(element) is TypeRef.TFun elementFunction && ListCaptureNormalizeEnabled)
+            {
+                dependencies.Add(elementFunction);
+            }
+            else if (!CanRuntimeNormalizeClosureCapture(type))
+            {
+                return null;
+            }
+        }
+
+        return dependencies;
+    }
+
+    // Every closure label of the program with a non-empty environment, except the compiler's own
+    // copy and drop helpers, which are never values of a source function type.
+    private List<ClosureLabelFact> CollectClosureLabelFacts(IrProgram program, Func<string, bool>? covered = null)
+    {
+        List<ClosureLabelFact> facts = [];
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        foreach (IrFunction function in program.Functions.Prepend(program.EntryFunction))
+        {
+            foreach (IrInst instruction in function.Instructions)
+            {
+                (string? label, int size) = instruction switch
+                {
+                    IrInst.MakeClosure make => (make.FuncLabel, make.EnvSizeBytes),
+                    IrInst.MakeClosureStack stack => (stack.FuncLabel, stack.EnvSizeBytes),
+                    _ => (null, 0),
+                };
+                if (label is null || size == 0 || label.StartsWith("__", StringComparison.Ordinal) || !seen.Add(label))
+                {
+                    continue;
+                }
+
+                TypeRef? type = _closureLabelTypes.TryGetValue(label, out TypeRef? recorded) ? ResolveTypeDeep(recorded) : null;
+                IReadOnlyList<TypeRef>? coveredIf = covered is not null
+                    ? covered(label) ? [] : null
+                    : _closureLabelCoverage.TryGetValue(label, out List<TypeRef>? dependencies) && dependencies is not null
+                        ? [.. dependencies.Select(ResolveTypeDeep)]
+                        : null;
+                facts.Add(new ClosureLabelFact(label, type, coveredIf));
+            }
+        }
+
+        return facts;
+    }
+
+    /// <summary>
+    /// True when reference-counted data may hold closures of this function type: every closure of
+    /// the type the program can make carries the environment-owned-when-copied bit.
+    /// </summary>
+    private bool IsClosureDataAdmissible(TypeRef type)
+    {
+        bool function = Prune(type) is TypeRef.TFun;
+        _closureDataQueried |= function && ClosureDataGateEnabled;
+        return function && IsClosureTypeAdmitted(type);
+    }
+
+    // The admission itself, for a captured closure's type: asking it does not call for a second lowering.
+    private bool IsClosureTypeAdmitted(TypeRef type)
+        => ClosureDataGateEnabled
+            && _closureLabelFacts is { } facts
+            && ResolveTypeDeep(type) is TypeRef.TFun resolved
+            && !ValueTypeRemainsAbstract(resolved)
+            && IsAdmittedByFacts(resolved, facts);
+
+    private bool IsAdmittedByFacts(TypeRef.TFun resolved, IReadOnlyList<ClosureLabelFact> facts)
+    {
+        string key = Pretty(resolved);
+        if (_closureDataAdmissibleByType.TryGetValue(key, out bool cached))
+        {
+            return cached;
+        }
+
+        if (!_closureDataAdmissionInProgress.Add(key))
+        {
+            return true;
+        }
+
+        bool admissible = facts.All(fact => fact.Type is { } labelType && !ClosureTypeMayBe(labelType, resolved)
+            || fact.CoveredIf is { } dependencies
+                && dependencies.All(dependency => dependency is TypeRef.TFun function && !ValueTypeRemainsAbstract(function) && IsAdmittedByFacts(function, facts)));
+        _closureDataAdmissionInProgress.Remove(key);
+        if (_closureDataAdmissionInProgress.Count == 0)
+        {
+            _closureDataAdmissibleByType[key] = admissible;
+            if (admissible)
+            {
+                _closureDataAdmittedTypes.Add(resolved);
+            }
+        }
+
+        return admissible;
+    }
+
+    // The first lowering's program, or the second lowering's when the first asked about a function
+    // type and the second's labels agree with the admissions it used.
+    private IrProgram LowerWithClosureDataAdmissions(Program program, IrProgram first, Func<Lowering> createRelowering)
+    {
+        if (!_closureDataQueried
+            || _closureLabelFacts is not null
+            || _diag.StructuredErrors.Count > 0
+            || _collectInferredTraitElaboration
+            || _isTraitValidationSubpass)
+        {
+            return first;
+        }
+
+        Lowering relowering = createRelowering();
+        relowering._closureLabelFacts = CollectClosureLabelFacts(first);
+        IrProgram second = relowering.Lower(program);
+        if (Environment.GetEnvironmentVariable("ASHES_CLOSURE_DATA_TRACE") is not null)
+        {
+            Console.Error.WriteLine($"closure-data admitted: {string.Join("; ", relowering._closureDataAdmittedTypes.Select(Pretty))}");
+        }
+        if (relowering._diag.StructuredErrors.Count > 0
+            || relowering._closureDataAdmittedTypes.Count == 0
+            || !relowering.AgreesWithClosureDataAdmissions(second))
+        {
+            return first;
+        }
+
+        _closureDataRelowering = relowering;
+        return second;
+    }
+
+    // A label this lowering made without the bit, of a type it admitted, would put an arena pointer
+    // into reference-counted data.
+    private bool AgreesWithClosureDataAdmissions(IrProgram program)
+    {
+        foreach (ClosureLabelFact fact in CollectClosureLabelFacts(program, program.EnvironmentOwnedWhenCopiedLabels.Contains))
+        {
+            if (fact.CoveredIf is not null)
+            {
+                continue;
+            }
+
+            foreach (TypeRef type in _closureDataAdmittedTypes)
+            {
+                if (fact.Type is null || ClosureTypeMayBe(fact.Type, type))
+                {
+                    if (Environment.GetEnvironmentVariable("ASHES_CLOSURE_DATA_TRACE") is not null)
+                    {
+                        Console.Error.WriteLine($"closure-data disagreement: {fact.Label} {(fact.Type is null ? "?" : Pretty(fact.Type))} vs admitted {Pretty(type)}");
+                    }
+
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    // Whether a closure label's type, its unresolved variables standing for any type, can be the
+    // resolved type.
+    private static bool ClosureTypeMayBe(TypeRef labelType, TypeRef type)
+    {
+        return (labelType, type) switch
+        {
+            (TypeRef.TVar or TypeRef.TTypeParam, _) or (_, TypeRef.TVar or TypeRef.TTypeParam) => true,
+            (TypeRef.TFun left, TypeRef.TFun right) => ClosureTypeMayBe(left.Arg, right.Arg) && ClosureTypeMayBe(left.Ret, right.Ret),
+            (TypeRef.TList left, TypeRef.TList right) => ClosureTypeMayBe(left.Element, right.Element),
+            (TypeRef.TTuple left, TypeRef.TTuple right) => left.Elements.Count == right.Elements.Count
+                && left.Elements.Zip(right.Elements).All(pair => ClosureTypeMayBe(pair.First, pair.Second)),
+            (TypeRef.TNamedType left, TypeRef.TNamedType right) => string.Equals(left.Symbol.Name, right.Symbol.Name, StringComparison.Ordinal)
+                && left.TypeArgs.Count == right.TypeArgs.Count
+                && left.TypeArgs.Zip(right.TypeArgs).All(pair => ClosureTypeMayBe(pair.First, pair.Second)),
+            (TypeRef.TUInt left, TypeRef.TUInt right) => left.Bits == right.Bits,
+            _ => labelType.GetType() == type.GetType(),
+        };
+    }
+
+    private TypeRef ResolveTypeDeep(TypeRef type)
+    {
+        TypeRef pruned = Prune(type);
+        return pruned switch
+        {
+            TypeRef.TFun fun => fun with { Arg = ResolveTypeDeep(fun.Arg), Ret = ResolveTypeDeep(fun.Ret) },
+            TypeRef.TList list => new TypeRef.TList(ResolveTypeDeep(list.Element)),
+            TypeRef.TTuple tuple => new TypeRef.TTuple([.. tuple.Elements.Select(ResolveTypeDeep)]),
+            TypeRef.TNamedType named => new TypeRef.TNamedType(named.Symbol, [.. named.TypeArgs.Select(ResolveTypeDeep)]),
+            _ => pruned,
+        };
+    }
+}

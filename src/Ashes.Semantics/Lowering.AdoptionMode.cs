@@ -195,7 +195,7 @@ public sealed partial class Lowering
         int returnedPackedTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(returnedPackedTemp, returnedTemp, 16));
         int maskTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(maskTemp, (1L << 59) - 1));
+        Emit(new IrInst.LoadConstInt(maskTemp, ClosureEnvironmentSizeMask));
         int sizeTemp = NewTemp();
         Emit(new IrInst.AndInt(sizeTemp, returnedPackedTemp, maskTemp));
         int addressTemp = NewTemp();

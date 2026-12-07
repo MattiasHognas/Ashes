@@ -3150,8 +3150,11 @@ public sealed partial class Lowering
         return false;
     }
 
+    // Asking about a list of closures is what calls for the second lowering that admits their type.
     private bool CanRuntimeManageTcoListElement(TypeRef elementType) =>
-        GetOrdinaryHeapLayoutCapability(elementType).RuntimeTcoListElementSupported;
+        Prune(elementType) is TypeRef.TFun
+            ? ClosureListHeadRuleEnabled && IsClosureDataAdmissible(elementType)
+            : GetOrdinaryHeapLayoutCapability(elementType).RuntimeTcoListElementSupported;
 
     private bool CanRuntimeManagePositionalAdt(TypeRef.TNamedType named) =>
         GetOrdinaryHeapLayoutCapability(named).RuntimePositionalAdtSupported;
@@ -4026,8 +4029,19 @@ public sealed partial class Lowering
     private readonly Dictionary<string, string> _runtimeManagedClosureDropperLabels = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _runtimeManagedClosureNormalizerLabels = new(StringComparer.Ordinal);
 
+    private enum ClosureNormalizerCapture
+    {
+        Normalized,
+        NormalizedClosure,
+        NewlyNormalizedClosure,
+        NormalizedUncovered,
+        Shared,
+        Rejected,
+    }
+
     private void AttachRuntimeManagedClosureNormalizer(string closureLabel, IReadOnlyList<string> captures, IReadOnlyList<int>? recordOffsets = null)
     {
+        _closureLabelCoverage[closureLabel] = ClosureCoverageDependencies(captures);
         List<Binding> bindings = [];
         foreach (string capture in captures)
         {
@@ -4045,44 +4059,139 @@ public sealed partial class Lowering
             || _selectedTraitMethodBindings.Contains(name));
         List<(int EnvOffset, TypeRef Type)> normalizableCaptures = [];
         List<int> sharedCaptureOffsets = [.. recordOffsets ?? []];
+        bool coversEveryCapture = true;
+        List<TypeRef> capturedFunctionTypes = [];
+        List<TypeRef> newlyNormalizedFunctionTypes = [];
         for (int index = 0; index < bindings.Count; index++)
         {
-            string name = captures[index];
             TypeRef type = Prune(bindings[index].Type);
-            if ((capturesSelf || capturesEvidence)
-                && LookupOwnedValue(name) is { IsResource: true } or { IsResourceBearing: true })
+            switch (ClassifyClosureNormalizerCapture(captures[index], bindings[index], type, capturesSelf, capturesEvidence))
             {
-                return;
+                case ClosureNormalizerCapture.Rejected:
+                    return;
+                case ClosureNormalizerCapture.Shared:
+                    sharedCaptureOffsets.Add(index * 8);
+                    coversEveryCapture = false;
+                    continue;
+                case ClosureNormalizerCapture.NormalizedUncovered:
+                    coversEveryCapture = false;
+                    break;
+                case ClosureNormalizerCapture.NewlyNormalizedClosure:
+                    newlyNormalizedFunctionTypes.Add(type);
+                    capturedFunctionTypes.Add(type);
+                    break;
+                case ClosureNormalizerCapture.NormalizedClosure:
+                    capturedFunctionTypes.Add(type);
+                    break;
             }
 
-            // The packed dictionary and its projected methods occupy separate capture slots.
-            // Normalize each so its lifetime follows the copied closure.
-            bool dictionaryTuple = type is TypeRef.TTuple && _traitDictionaryParameterMetadata.ContainsKey(name);
-            if (dictionaryTuple || capturesEvidence && type is TypeRef.TFun
-                || capturesSelf && bindings[index] is Binding.Self
-                || !capturesSelf && CanRuntimeNormalizeClosureCapture(type)
-                || !capturesSelf && IsHandedOverClosureCapture(name, type))
-            {
-                normalizableCaptures.Add((index * 8, type));
-            }
-            else if (capturesSelf || capturesEvidence && type is TypeRef.TVar)
-            {
-                sharedCaptureOffsets.Add(index * 8);
-            }
-            else
-            {
-                return;
-            }
+            normalizableCaptures.Add((index * 8, type));
         }
 
         if (normalizableCaptures.Count > 0)
         {
             SynthesizeRuntimeManagedClosureNormalizer(closureLabel, normalizableCaptures, sharedCaptureOffsets);
+            RecordClosureNormalizerCoverage(closureLabel, coversEveryCapture, capturedFunctionTypes, newlyNormalizedFunctionTypes);
         }
     }
 
+    private ClosureNormalizerCapture ClassifyClosureNormalizerCapture(string name, Binding binding, TypeRef type, bool capturesSelf, bool capturesEvidence)
+    {
+        if ((capturesSelf || capturesEvidence)
+            && LookupOwnedValue(name) is { IsResource: true } or { IsResourceBearing: true })
+        {
+            return ClosureNormalizerCapture.Rejected;
+        }
+
+        // The packed dictionary and its projected methods occupy separate capture slots.
+        // Normalize each so its lifetime follows the copied closure.
+        if (type is TypeRef.TTuple && _traitDictionaryParameterMetadata.ContainsKey(name))
+        {
+            return ClosureNormalizerCapture.NormalizedUncovered;
+        }
+
+        if (capturesSelf && binding is Binding.Self)
+        {
+            return ClosureNormalizerCapture.Normalized;
+        }
+
+        if (capturesEvidence && type is TypeRef.TFun || !capturesSelf && IsHandedOverClosureCapture(name, type))
+        {
+            return ClosureNormalizerCapture.NormalizedClosure;
+        }
+
+        if (!capturesSelf && CanRuntimeNormalizeClosureCapture(type))
+        {
+            return ClosureNormalizerCapture.Normalized;
+        }
+
+        // A captured closure of a type admitted to reference-counted data is copied as the closure
+        // capturing it is: retained when it is reference-counted, otherwise copied through its own
+        // normalizer, and released by the dropper.
+        if (!capturesSelf && type is TypeRef.TFun && CapturedClosureNormalizeEnabled && IsClosureTypeAdmitted(type))
+        {
+            return ClosureNormalizerCapture.NewlyNormalizedClosure;
+        }
+
+        return capturesSelf || capturesEvidence && type is TypeRef.TVar
+            ? ClosureNormalizerCapture.Shared
+            : ClosureNormalizerCapture.Rejected;
+    }
+
+    // A label covers every capture when each is normalized into a value the copy owns; a captured
+    // closure only when its function type is admitted to reference-counted data, decided once the
+    // whole program's labels are known.
+    private void RecordClosureNormalizerCoverage(
+        string closureLabel,
+        bool coversEveryCapture,
+        List<TypeRef> capturedFunctionTypes,
+        List<TypeRef> newlyNormalizedFunctionTypes)
+    {
+        if (coversEveryCapture && EnvironmentOwnedWhenCopiedBitEnabled)
+        {
+            _environmentOwnedWhenCopiedLabels.Add(closureLabel);
+            _closureLabelCapturedFunctionTypes[closureLabel] = capturedFunctionTypes;
+        }
+
+        if (newlyNormalizedFunctionTypes.Count > 0)
+        {
+            _closureLabelNewlyNormalizedFunctionTypes[closureLabel] = newlyNormalizedFunctionTypes;
+        }
+    }
+
+    private readonly Dictionary<string, List<TypeRef>> _closureLabelNewlyNormalizedFunctionTypes = new(StringComparer.Ordinal);
+
+    private static bool CapturedClosureNormalizeEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDCLOSURENORMALIZE") is null;
+
+    // A label whose closures' reference-counted copies hold no arena pointer: its normalizer
+    // copies every capture, a captured closure's type being admitted to reference-counted data.
+    private bool IsEnvironmentOwnedWhenCopiedLabel(string label)
+        => _environmentOwnedWhenCopiedLabels.Contains(label)
+            && (!_closureLabelCapturedFunctionTypes.TryGetValue(label, out List<TypeRef>? functions)
+                || functions.All(IsClosureTypeAdmitted));
+
+    // A label whose normalizer an existing reference-counted copy rule may run: one that copies no
+    // captured closure the captured-closure rule added, or whose captured closures are admitted.
+    private bool HasSoundClosureNormalizer(string label)
+        => _runtimeManagedClosureNormalizerLabels.ContainsKey(label)
+            && (!_closureLabelNewlyNormalizedFunctionTypes.TryGetValue(label, out List<TypeRef>? functions)
+                || functions.All(IsClosureTypeAdmitted));
+
+    // Labels whose normalizer copies every capture into a value the copy owns and whose dropper
+    // releases them; one capturing other closures carries the environment-owned-when-copied bit only
+    // when those closures' types are admitted (IsEnvironmentOwnedWhenCopiedLabel).
+    private readonly HashSet<string> _environmentOwnedWhenCopiedLabels = new(StringComparer.Ordinal);
+
+    private static bool EnvironmentOwnedWhenCopiedBitEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ENVOWNEDBIT") is null;
+
     private static bool CopiesCapturedSelfClosure
         => Environment.GetEnvironmentVariable("GRC_NO_CLOSURECAPTURECOPY") is null;
+
+    // A captured list of heap values is copied cell by cell with its heads, as a loop's list is.
+    private static bool ListCaptureNormalizeEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_LISTCAPTURENORMALIZE") is null;
 
     private bool CanRuntimeNormalizeClosureCapture(TypeRef type)
     {
@@ -4091,7 +4200,8 @@ public sealed partial class Lowering
         {
             TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TRune or TypeRef.TBool => true,
             TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt => true,
-            TypeRef.TList list => CanArenaReset(Prune(list.Element)),
+            TypeRef.TList list => CanArenaReset(Prune(list.Element))
+                || ListCaptureNormalizeEnabled && IsRuntimeTcoListElementLayout(list.Element, new HashSet<TypeSymbol>()),
             TypeRef.TTuple tuple => CanRuntimeManageOwnedTupleType(tuple),
             TypeRef.TNamedType named => !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
                 && (CanRuntimeManageAdt(named) || CanRuntimeManageOwnedChildAdt(named)),
