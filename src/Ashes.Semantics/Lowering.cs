@@ -51,7 +51,9 @@ public sealed partial class Lowering
 
     private List<IrInst> _inst = new();
     private readonly List<IrFunction> _funcs = new();
-    private readonly HashSet<IrInst.CallClosure> _borrowedArgumentCalls = new(ReferenceEqualityComparer.Instance);
+    // Calls whose argument the callee borrows, and copies that retain an arena cell's children
+    // without releasing them: hints for lifetime placement.
+    private readonly HashSet<IrInst> _borrowedArgumentCalls = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<IrInst.CallClosure> _arenaResultRequestingCalls = new(ReferenceEqualityComparer.Instance);
 
     private bool _hasDeferredTupleMaterializations;
@@ -8068,7 +8070,9 @@ public sealed partial class Lowering
             return branchTemp;
         }
 
+        int copyStart = _inst.Count;
         int ownedTemp = EmitRuntimeManagedTcoParamCopy(branchTemp, resultType);
+        NoteChildRetainingCopies(copyStart);
         MarkRuntimeManagedTemp(ownedTemp);
         return ownedTemp;
     }

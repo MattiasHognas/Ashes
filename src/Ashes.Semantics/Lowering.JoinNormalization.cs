@@ -1160,7 +1160,7 @@ public sealed partial class Lowering
         ReplaceJoinArmStore(store, source =>
         {
             int normalized = freshValue
-                ? EmitOwnedResultOrCopy(source, type)
+                ? EmitFreshArmResultCopy(body, source, type)
                 : EmitRuntimeManagedTcoDeepCopy(source, type);
             WriteArmCellHeadSlot(headSlot, store.Source, body);
             return normalized;

@@ -17,12 +17,15 @@ internal static partial class PerceusLifetimePlacement
     // reach a back edge whose copy releases its children. A copy of the owner's own value carries
     // no cell, so on its own it leaves the cells borrowing, provided no alias outlives the owner's
     // region; one alias that a single copy-out past the region reads gets a retain and a release.
+    // A copy among the hints (an arm or result normalization copy) retains the cell's children and
+    // releases none of them, so it does not count (GRC_NO_CHILDRETAININGCOPY).
     private static ArenaCellRetain ClassifyArenaCells(
         List<IrInst> instructions,
         List<Block> blocks,
         HashSet<int> region,
         int ownerSlot,
         HashSet<int> ownerAliases,
+        IReadOnlySet<IrInst>? childRetainingCopies,
         out int escapeLoad)
     {
         escapeLoad = -1;
@@ -30,7 +33,8 @@ internal static partial class PerceusLifetimePlacement
         foreach (IrInst instruction in instructions)
         {
             if (instruction is IrInst.CopyOutArena { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization } copy
-                && ownerAliases.Contains(copy.SrcTemp))
+                && ownerAliases.Contains(copy.SrcTemp)
+                && childRetainingCopies?.Contains(copy) != true)
             {
                 if (!IsOwnOwnerValue(instructions, copy.SrcTemp, ownerSlot))
                 {
@@ -59,6 +63,44 @@ internal static partial class PerceusLifetimePlacement
 
         escapeLoad = escapes.Count == 1 ? escapes[0] : -1;
         return escapeLoad >= 0 ? ArenaCellRetain.RetainUntilCopiedOut : ArenaCellRetain.Retain;
+    }
+
+    // A borrowing arena cell holds the owner's own reference, so a field read back out of it is
+    // the owner (or a part of it) as surely as the stored alias: a copy that reads the cell and
+    // retains the field it read keeps the owner live until that retain
+    // (`GRC_NO_BORROWINGCELLFIELDREAD` turns this off).
+    private static HashSet<int> WithBorrowingCellFieldReads(
+        List<IrInst> instructions,
+        List<Block> blocks,
+        HashSet<int> region,
+        HashSet<int> ownerAliases,
+        HashSet<int> arenaAdtCells)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_BORROWINGCELLFIELDREAD") is not null)
+        {
+            return ownerAliases;
+        }
+
+        var aliases = new HashSet<int>(ownerAliases);
+        bool changed = true;
+        while (changed)
+        {
+            changed = false;
+            foreach (int blockIndex in region)
+            {
+                for (int i = blocks[blockIndex].Start; i < blocks[blockIndex].End; i++)
+                {
+                    changed |= instructions[i] switch
+                    {
+                        IrInst.GetAdtField field when arenaAdtCells.Contains(field.Ptr) && aliases.Contains(field.Ptr) => aliases.Add(field.Target),
+                        IrInst.Borrow borrow when aliases.Contains(borrow.SourceTemp) => aliases.Add(borrow.Target),
+                        _ => false,
+                    };
+                }
+            }
+        }
+
+        return aliases;
     }
 
     // A copy of the owner's own value: its slot read, or a borrow of that read
