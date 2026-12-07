@@ -2527,7 +2527,7 @@ public sealed partial class Lowering
             }
 
             List<string> tupleTails = AddTupleScrutineeTailOwners(match.Value, matchCase.Pattern, parameterScope, armTailOwners);
-            List<string> changedParts = MarkArmCallResultParts(state, binders, match.Value is Expr.Call);
+            List<string> changedParts = MarkArmCallResultParts(state, binders, IsCallResultScrutinee(match.Value));
             List<(string Name, bool Added)> changedTupleTails = MarkArmTupleScrutineeTails(state.TupleScrutineeTails, binders, tupleTails);
             List<(string Name, bool Added)> changedInnerTails = MarkArmTupleScrutineeTails(
                 state.InnerListTails,
@@ -2544,7 +2544,7 @@ public sealed partial class Lowering
                 expressionFreshness,
                 RemoveLetValueNames(letValues, binders),
                 state);
-            RestoreArmCallResultParts(state, changedParts, match.Value is Expr.Call);
+            RestoreArmCallResultParts(state, changedParts, IsCallResultScrutinee(match.Value));
             RestoreArmTupleScrutineeTails(state.TupleScrutineeTails, changedTupleTails);
             RestoreArmTupleScrutineeTails(state.InnerListTails, changedInnerTails);
             RestoreArmOwnTupleBinders(state, changedOwnBinders);
@@ -2700,6 +2700,15 @@ public sealed partial class Lowering
     // consed-tail edge.
     private static bool ConsedTailsOfAnyMatchCount
         => Environment.GetEnvironmentVariable("GRC_NO_CONSEDTAILANYMATCH") is null;
+
+    // A scrutinee whose every part is a call's fresh result: the call itself, or a tuple literal of
+    // calls (`match (take(a), take(b)) with ((x, xs), (y, ys)) -> ...`). The tuple holds the results
+    // it was built from, so an arm's binders are parts of call results like those of one call.
+    private static bool IsCallResultScrutinee(Expr scrutinee)
+        => scrutinee is Expr.Call
+            || (scrutinee is Expr.TupleLit { Elements.Count: > 0 } tuple
+                && Environment.GetEnvironmentVariable("GRC_NO_TUPLECALLSCRUTINEEPARTS") is null
+                && tuple.Elements.All(static element => element is Expr.Call));
 
     // An arm over a call's result binds parts of it; any other arm's binders shadow such a part.
     // Returns the names whose membership changed, for the restore after the arm.
