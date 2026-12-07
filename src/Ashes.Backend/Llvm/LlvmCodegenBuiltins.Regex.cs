@@ -12,11 +12,11 @@ internal static partial class LlvmCodegen
     private const ulong Pcre2SubstituteOverflowLength = 0x00001000; // report required length instead of failing
     private const int Pcre2ErrorNomemory = -48;
 
-    // The compiled-pattern + per-match scratch region. Compiled patterns (pcre2_code*) persist for
-    // the program's lifetime; per-match allocations (match data, heap frames) are reclaimed by a
-    // cursor save/restore bracketed around each match/substitute. 64 MiB is lazily backed by the OS
-    // (Linux only faults in touched pages); exhaustion makes malloc return NULL, which PCRE2 reports
-    // as PCRE2_ERROR_NOMEMORY and the emitters surface as "no match" / an empty result.
+    // The PCRE2 scratch region. Every compile, match and substitute saves the cursor and restores it
+    // afterwards; a compiled pattern leaves the region as a Bytes copy (see EmitRegexCompile). 64 MiB
+    // is lazily backed by the OS (Linux only faults in touched pages); exhaustion makes malloc return
+    // NULL, which PCRE2 reports as PCRE2_ERROR_NOMEMORY and the emitters surface as "no match" / an
+    // empty result.
     private const ulong Pcre2RegionBytes = 64UL * 1024 * 1024;
 
     private static (LlvmValueHandle Cursor, LlvmValueHandle End) GetPcre2RegionGlobals(LlvmTargetContext target)
@@ -147,20 +147,53 @@ internal static partial class LlvmCodegen
             "rx_code");
     }
 
+    // Offset of PCRE2's blocksize field in pcre2_real_code (memctl 24, tables 8, executable_jit 8,
+    // start_bitmap 32): the size of the one allocation holding the whole compiled pattern.
+    private const ulong Pcre2CodeBlockSizeOffset = 72;
+
+    private static bool RegexCodeValueEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_REGEXCODEVALUE") is null;
+
+    // Compiles the pattern into a Bytes value holding the compiled code. A compiled pattern with
+    // the default character tables is relocatable (pcre2_code_copy is a memcpy), so its block is
+    // copied into an ordinary value its owner releases, and every PCRE2 allocation of the compile
+    // is scratch reclaimed by restoring the region cursor. An invalid pattern gives empty bytes.
     private static LlvmValueHandle EmitRegexCompile(LlvmCodegenState state, LlvmValueHandle patternRef)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         EmitEnsurePcre2Region(state);
+        var (cursorGlobal, _) = GetPcre2RegionGlobals(state.Target);
+        LlvmValueHandle saved = LlvmApi.BuildLoad2(builder, state.I64, cursorGlobal, "rx_compile_saved");
         LlvmValueHandle errcodeSlot = LlvmApi.BuildAlloca(builder, state.I32, "rx_errcode");
         LlvmValueHandle erroffsetSlot = LlvmApi.BuildAlloca(builder, state.I64, "rx_erroffset");
         LlvmValueHandle code = EmitPcre2Compile(state, patternRef, errcodeSlot, erroffsetSlot);
-        return LlvmApi.BuildPtrToInt(builder, code, state.I64, "rx_code_i64");
+        LlvmValueHandle codeI64 = LlvmApi.BuildPtrToInt(builder, code, state.I64, "rx_code_i64");
+        LlvmValueHandle failed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, codeI64, LlvmApi.ConstInt(state.I64, 0, 0), "rx_code_failed");
+
+        // The block size is read only from a compiled pattern; a failed compile copies zero bytes.
+        LlvmValueHandle sizeAddress = LlvmApi.BuildSelect(builder, failed,
+            cursorGlobal,
+            LlvmApi.BuildIntToPtr(builder, LlvmApi.BuildAdd(builder, codeI64, LlvmApi.ConstInt(state.I64, Pcre2CodeBlockSizeOffset, 0), "rx_code_size_addr"), state.I8Ptr, "rx_code_size_ptr"),
+            "rx_code_size_src");
+        LlvmValueHandle blockSize = LlvmApi.BuildLoad2(builder, state.I64, sizeAddress, "rx_code_block_size");
+        LlvmValueHandle size = LlvmApi.BuildSelect(builder, failed, LlvmApi.ConstInt(state.I64, 0, 0), blockSize, "rx_code_size");
+        if (!RegexCodeValueEnabled)
+        {
+            // The compiled block stays in the region for the program's lifetime, viewed in place.
+            return EmitStringView(state, code, size, "rx_code_view");
+        }
+
+        LlvmValueHandle result = EmitHeapStringSliceFromBytesPointer(state, code, size, "rx_code_bytes");
+        LlvmApi.BuildStore(builder, saved, cursorGlobal); // reclaim the compile's allocations
+        return result;
     }
 
     private static LlvmValueHandle EmitRegexCompileError(LlvmCodegenState state, LlvmValueHandle patternRef)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         EmitEnsurePcre2Region(state);
+        var (cursorGlobal, _) = GetPcre2RegionGlobals(state.Target);
+        LlvmValueHandle saved = LlvmApi.BuildLoad2(builder, state.I64, cursorGlobal, "rx_err_saved");
         LlvmValueHandle errcodeSlot = LlvmApi.BuildAlloca(builder, state.I32, "rx_err_errcode");
         LlvmValueHandle erroffsetSlot = LlvmApi.BuildAlloca(builder, state.I64, "rx_err_erroffset");
         LlvmValueHandle code = EmitPcre2Compile(state, patternRef, errcodeSlot, erroffsetSlot);
@@ -197,6 +230,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, contBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, contBlock);
+        LlvmApi.BuildStore(builder, saved, cursorGlobal); // reclaim the validation compile
         return LlvmApi.BuildLoad2(builder, state.I64, resultSlot, "rx_err_result_val");
     }
 
@@ -222,7 +256,7 @@ internal static partial class LlvmCodegen
     }
 
     // find(code, subject, start) -> Option((Int, Int)) : the next match's (start, end) byte offsets.
-    private static LlvmValueHandle EmitRegexFind(LlvmCodegenState state, LlvmValueHandle codeI64, LlvmValueHandle subjectRef, LlvmValueHandle startI64)
+    private static LlvmValueHandle EmitRegexFind(LlvmCodegenState state, LlvmValueHandle codeRef, LlvmValueHandle subjectRef, LlvmValueHandle startI64)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         EmitEnsurePcre2Region(state);
@@ -232,7 +266,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle resultSlot = LlvmApi.BuildAlloca(builder, state.I64, "rx_find_result");
         LlvmApi.BuildStore(builder, EmitAllocAdt(state, 0, 0), resultSlot); // None
 
-        LlvmValueHandle code = LlvmApi.BuildIntToPtr(builder, codeI64, state.I8Ptr, "rx_find_code");
+        LlvmValueHandle code = GetStringBytesPointer(state, codeRef, "rx_find_code");
         LlvmValueHandle subjBytes = GetStringBytesPointer(state, subjectRef, "rx_find_subj");
         LlvmValueHandle subjLen = LoadStringLength(state, subjectRef, "rx_find_len");
         var (rc, ovector) = EmitPcre2Match(state, code, subjBytes, subjLen, startI64);
@@ -259,7 +293,7 @@ internal static partial class LlvmCodegen
     }
 
     // captures(code, subject, start) -> Option(List(Option(Str))) : all group substrings (None = unset).
-    private static LlvmValueHandle EmitRegexCaptures(LlvmCodegenState state, LlvmValueHandle codeI64, LlvmValueHandle subjectRef, LlvmValueHandle startI64)
+    private static LlvmValueHandle EmitRegexCaptures(LlvmCodegenState state, LlvmValueHandle codeRef, LlvmValueHandle subjectRef, LlvmValueHandle startI64)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         EmitEnsurePcre2Region(state);
@@ -269,7 +303,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle resultSlot = LlvmApi.BuildAlloca(builder, state.I64, "rx_cap_result");
         LlvmApi.BuildStore(builder, EmitAllocAdt(state, 0, 0), resultSlot); // None
 
-        LlvmValueHandle code = LlvmApi.BuildIntToPtr(builder, codeI64, state.I8Ptr, "rx_cap_code");
+        LlvmValueHandle code = GetStringBytesPointer(state, codeRef, "rx_cap_code");
         LlvmValueHandle subjBytes = GetStringBytesPointer(state, subjectRef, "rx_cap_subj");
         LlvmValueHandle subjLen = LoadStringLength(state, subjectRef, "rx_cap_len");
         var (rc, ovector) = EmitPcre2Match(state, code, subjBytes, subjLen, startI64);
@@ -360,14 +394,14 @@ internal static partial class LlvmCodegen
     }
 
     // substitute(code, subject, replacement) -> Str : global replace, $1 group refs.
-    private static LlvmValueHandle EmitRegexSubstitute(LlvmCodegenState state, LlvmValueHandle codeI64, LlvmValueHandle subjectRef, LlvmValueHandle replacementRef)
+    private static LlvmValueHandle EmitRegexSubstitute(LlvmCodegenState state, LlvmValueHandle codeRef, LlvmValueHandle subjectRef, LlvmValueHandle replacementRef)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         EmitEnsurePcre2Region(state);
         var (cursorGlobal, _) = GetPcre2RegionGlobals(state.Target);
         LlvmValueHandle saved = LlvmApi.BuildLoad2(builder, state.I64, cursorGlobal, "rx_sub_saved");
 
-        LlvmValueHandle code = LlvmApi.BuildIntToPtr(builder, codeI64, state.I8Ptr, "rx_sub_code");
+        LlvmValueHandle code = GetStringBytesPointer(state, codeRef, "rx_sub_code");
         LlvmValueHandle subjBytes = GetStringBytesPointer(state, subjectRef, "rx_sub_subj");
         LlvmValueHandle subjLen = LoadStringLength(state, subjectRef, "rx_sub_len");
         LlvmValueHandle replBytes = GetStringBytesPointer(state, replacementRef, "rx_sub_repl");

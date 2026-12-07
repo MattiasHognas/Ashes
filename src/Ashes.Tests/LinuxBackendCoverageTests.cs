@@ -26228,4 +26228,47 @@ public sealed class LinuxBackendCoverageTests
             in Ashes.IO.print(Ashes.Text.fromInt(loop({{rounds}})(0)))
 
             """;
+
+    [Test]
+    public async Task Linux_backend_regex_compile_and_match_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // Every compile left its pcre2_code block in the PCRE2 bump region, which nothing
+        // reclaimed; the compiled pattern is now a Bytes value and the region holds scratch only.
+        int[] roundCounts = [50000, 200000, 800000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgramWithStandardTraits(BuildRegexCompileAndMatchProgram(rounds));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe($"{2L * rounds}\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("regex compile and match", samples, maxRssKb: 20_000);
+    }
+
+    private static string BuildRegexCompileAndMatchProgram(int rounds)
+        => $$"""
+            let step (seed: Int) =
+                match Ashes.Text.Regex.compile("[0-9]+") with
+                    | Error(_) -> 0
+                    | Ok(r) ->
+                        let matched =
+                            if Ashes.Text.Regex.isMatch(r)(Ashes.Text.fromInt(seed))
+                            then 1
+                            else 0
+                        in matched + Ashes.Text.byteLength(Ashes.Text.Regex.replace(r)(Ashes.Text.fromInt(seed % 7) + "x")("n")) - 1
+
+            let recursive loop (n: Int) (acc: Int) =
+                if n == 0
+                then acc
+                else loop(n - 1)(acc + step(n))
+            in Ashes.IO.print(Ashes.Text.fromInt(loop({{rounds}})(0)))
+
+            """;
 }

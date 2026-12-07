@@ -419,9 +419,13 @@ region) and `memcpy`/`memset`/`memcmp`/`strlen` (backend builtins), plus `memchr
 Linux). The Windows payload is compiled with the `windows-gnu` triple — PCRE2's exposed functions
 pass more than four arguments, so it needs the Microsoft x64 calling convention — using vendored
 declaration-only stub headers plus a small `memchr`/`strchr`/ctype shim, so no MinGW sysroot is
-required. A compiled pattern (`pcre2_code*`) lives in the bump region, which the arena never
-relocates, so a `Regex` value is a stable handle; per-match scratch is reclaimed by a region cursor
-save/restore around each match. The payload is linked into a program only when it uses `Ashes.Text.Regex`
+required. The bump region is scratch only: every compile, match and substitute saves its cursor and
+restores it afterwards. A compiled pattern with the default character tables is relocatable
+(`pcre2_code_copy` is a `memcpy`), so `compileRaw` copies the pattern's one block (its size is the
+`blocksize` field of `pcre2_real_code`) into a `Bytes` value before the restore. A `Regex` holds that
+value, which the ordinary droppers, arena resets and copy-outs handle like any other bytes; an invalid
+pattern yields empty bytes (`GRC_NO_REGEXCODEVALUE` keeps the block in the region instead, never
+reclaimed). The payload is linked into a program only when it uses `Ashes.Text.Regex`
 (gated on the regex IR intrinsics), after the program's own optimization passes.
 
 To bump the LLVM version, pass the new version to the download script —
