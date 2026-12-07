@@ -1913,9 +1913,17 @@ helper wrapping its string in a tuple leaked the entry copy of the string at eve
 (`GRC_NO_STRPARAMBEHINDRESULT` turns the string case off).
 
 The contract is one calling convention for the whole program. A function that may run while a
-one-shot handler's post is pending keeps its values in the arena the post captures, so a program
-in which any `handle` can leave a post pending keeps the contract off everywhere; declared or
-provided capabilities alone leave nothing pending and do not.
+one-shot handler's post is pending keeps its values in the arena the post captures unless every
+post owns its captures, so a program in which any `handle` can leave a post pending is first
+lowered with the contract off everywhere and then lowered a second time with it on and with owned
+posts (see owned posts under algebraic effects below). The second program is kept when every post
+it built owns what it captures: each post label carries the environment-owned-when-copied bit
+(bit 58) in the final program, and every fold of a handle could release its posts
+(`GRC_NO_OWNEDPOSTGATE` keeps the first; `ASHES_OWNED_POSTS_TRACE=1` prints the decision and the
+reasons a program is declined). What still declines is a post capturing a value of a type
+variable's type or a closure of a function type not admitted to reference-counted data, and a fold
+whose value contains a closure. Declared or provided capabilities alone leave nothing pending and
+do not affect the contract.
 
 A call emitted while its result type is still unresolved (a sibling of a recursive group, say)
 requests an arena result, for a caller that could not own one. Once the result turns out to be of a
@@ -3505,6 +3513,24 @@ prefix is an RC closure that owns it (see the closure representation above), and
 such a post once it has run. The fold emits that release only for a handle whose arms lowered such
 a post. Programs that declare no capabilities compile byte-for-byte as before — the guards are only
 emitted when capabilities exist.
+
+**Owned posts.** In a program lowered with owned posts (the second lowering described under the
+result contract), every post of a handle is a reference-counted closure that owns its captures:
+right after the arm builds it, while the performing function still holds the operation's
+arguments, an arena post whose label copies every capture (bit 58) is copied onto the
+reference-counted heap by its environment normalizer, which copies arena captures and retains
+reference-counted ones; a post that captures a closure asks for that closure's function type to be
+admitted to reference-counted data. The perform site pushes a reference-counted post onto a
+reference-counted cell and leaves the live-posts counter alone, so the counter (and with it the
+suppressed arena resets) covers arena posts only and a loop performing under a post-leaving handler
+does not grow the arena per operation (`GRC_NO_POSTOWNSCAPTURES` turns owned posts off, and with them
+the second lowering). No operation arm can abort, so every post reaches its handle's fold: "released"
+means the fold drops each post and its cell after calling it. A post's result may still point into
+the environment it owns, unless the handle's value is a copy value or the fold adopts each result as
+an owned reference-counted copy; such a fold keeps its posts until all have run, deep-copies its
+value into the arena (a part of a type variable's type stays shared: a post's code cannot put a
+capture of a concrete type there), releases the owned value it started from, and only then drops
+the posts and their cells.
 
 The IR surface is two instructions, `LoadEffectHandler` and `StoreEffectHandler` (see
 [IR Reference](ir.md)); frames, posts cells, and the fold loop use the ordinary
