@@ -221,7 +221,7 @@ public sealed partial class Lowering
         }
 
         if (node is Expr.Handle handle
-            && (!PostFreeHandlerGeneralRcEnabled || HandleCanLeavePost(handle)))
+            && (!PostFreeHandlerGeneralRcEnabled || HandleLeavesUnownedPosts(handle)))
         {
             return true;
         }

@@ -42,6 +42,65 @@ public sealed partial class Lowering
         public static FoldPostRelease OwnedPosts(bool dropsAfterCall) => new(true, true, dropsAfterCall);
     }
 
+    private static bool OwnedPostsGateEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDPOSTGATE") is null;
+
+    // Whether some handle of the program can leave a post: such a handle keeps general reference
+    // counting off unless the program is lowered with owned posts.
+    private bool _programHasPostLeavingHandle;
+
+    // A handle that can leave a post seeds the live-handler-post analysis, which keeps general
+    // reference counting off, unless this lowering makes every post own its captures.
+    private bool HandleLeavesUnownedPosts(Expr.Handle handle)
+    {
+        if (!HandleCanLeavePost(handle))
+        {
+            return false;
+        }
+
+        _programHasPostLeavingHandle = true;
+        return !_ownedPostsLowering;
+    }
+
+    // The first program, or a second one lowered with general reference counting on under pending
+    // posts when the first kept it off only because some handle can leave a post. The second is
+    // kept only when every post it built owns its captures: each post label carries the
+    // environment-owned-when-copied bit in the final program and every fold could release its posts.
+    private IrProgram LowerWithOwnedPosts(Program program, IrProgram first, Func<Lowering> createRelowering)
+    {
+        if (!OwnedPostsGateEnabled
+            || !PostOwnsCapturesEnabled
+            || _ownedPostsLowering
+            || !_programHasPostLeavingHandle
+            || _diag.StructuredErrors.Count > 0
+            || _collectInferredTraitElaboration
+            || _isTraitValidationSubpass)
+        {
+            return first;
+        }
+
+        Lowering relowering = createRelowering();
+        relowering._ownedPostsLowering = true;
+        IrProgram second = relowering.Lower(program);
+        Lowering effective = relowering._closureDataRelowering ?? relowering;
+        List<string> reasons = [.. effective._unownedPostReasons];
+        reasons.AddRange(effective._ownedPostLabels
+            .Where(label => !second.EnvironmentOwnedWhenCopiedLabels.Contains(label))
+            .Select(label => $"post label {label} without the environment-owned bit"));
+        if (Environment.GetEnvironmentVariable("ASHES_OWNED_POSTS_TRACE") is not null)
+        {
+            Console.Error.WriteLine(reasons.Count == 0 ? "owned-posts: accepted" : $"owned-posts: declined: {string.Join("; ", reasons)}");
+        }
+
+        if (relowering._diag.StructuredErrors.Count > 0 || reasons.Count > 0)
+        {
+            return first;
+        }
+
+        _closureDataRelowering = relowering;
+        return second;
+    }
+
     private List<(CapabilitySymbol Capability, int OpIndex, int ClosureTemp)>? LowerHandleArmClosuresOwningPosts(
         Expr.Handle handle,
         List<(CapabilitySymbol Capability, string OpName, HandlerArm Arm)> opArms,
