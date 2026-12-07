@@ -447,21 +447,25 @@ public sealed partial class Lowering
     // accumulator all the same. Its successor is normalized at the back edge like any other list of
     // these values, and only a parameter placed on the reference-counted heap releases its
     // predecessor and lets the iteration release the owned value the successor was built from. The
-    // shape analysis must have classified every self-call at this position: a tail-modulo-cons
-    // function's self-call sits inside a cons and is never classified, so it is excluded. A list of
-    // any other heap element is one when a self-call passes a choice between the parameter and a
-    // cons onto it: its cells are built for a successor that is copied at the back edge, and left
-    // in the arena it would keep the consed heads past the owners the back edge releases.
+    // shape analysis must have classified every self-call at this position, so a tail-modulo-cons
+    // function is excluded. A list of any other heap element is one when a self-call passes a
+    // choice between the parameter and a cons onto it: its cells are built for a successor that is
+    // copied at the back edge, and left in the arena it would keep the consed heads past the owners
+    // the back edge releases. The facts walk classifies a self-call in the tail of a cons as a back
+    // edge too, so a tail-modulo-cons function's choice accumulator (`seen` handed on in one arm and
+    // `head :: seen` in the arm that conses onto the result) is one as well
+    // (GRC_NO_TMCCHOICEACCUMULATOR turns it off).
     private bool IsGeneralRcAccumulatorList(TcoContext tco, TcoParamStaticFacts facts, TypeRef.TList list)
         => GeneralRcEnabled
             && Environment.GetEnvironmentVariable("GRC_NO_MIXEDLIST") is null
-            && !tco.TmcShapePresent
             && !facts.ConsumedListTail
             && !facts.LoopInvariant
-            && ((IsCallResultAccumulatorElement(list.Element)
+            && ((!tco.TmcShapePresent
+                    && IsCallResultAccumulatorElement(list.Element)
                     && GetTcoParameterOrdinals(tco.OwnershipFunction, static structural => structural.AccumulatorRebuild)
                         .Contains(facts.ParameterOrdinal))
-                || (IsChoiceAccumulatorElement(list.Element)
+                || ((!tco.TmcShapePresent || Environment.GetEnvironmentVariable("GRC_NO_TMCCHOICEACCUMULATOR") is null)
+                    && IsChoiceAccumulatorElement(list.Element)
                     && GetTcoParameterOrdinals(tco.OwnershipFunction, static structural => structural.ChoiceAccumulatorRebuild)
                         .Contains(facts.ParameterOrdinal)));
 
