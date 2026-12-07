@@ -6,13 +6,14 @@ namespace Ashes.Semantics;
 /// </summary>
 /// <param name="Instructions">The instruction list with placed lifetime markers.</param>
 /// <param name="TempCount">The temp count including temps the placement introduced.</param>
-internal sealed record LifetimePlacementResult(List<IrInst> Instructions, int TempCount);
+/// <param name="LocalCount">The local count including slots the placement introduced; -1 when the caller gave none.</param>
+internal sealed record LifetimePlacementResult(List<IrInst> Instructions, int TempCount, int LocalCount = -1);
 
 /// <summary>
 /// Moves erased ordinary-value lifetime markers from lexical scope exits to control-flow precise
 /// last-use points. Resource cleanup is deliberately outside this pass.
 /// </summary>
-internal static class PerceusLifetimePlacement
+internal static partial class PerceusLifetimePlacement
 {
     public static IrProgram Place(IrProgram program, IReadOnlySet<IrInst.CallClosure>? borrowedArgumentCalls = null)
     {
@@ -39,11 +40,12 @@ internal static class PerceusLifetimePlacement
             return function;
         }
 
-        LifetimePlacementResult placed = Place([.. function.Instructions], function.TempCount, function.Label, borrowedArgumentCalls);
+        LifetimePlacementResult placed = Place([.. function.Instructions], function.TempCount, function.Label, borrowedArgumentCalls, function.LocalCount);
         return function with
         {
             Instructions = placed.Instructions,
             TempCount = placed.TempCount,
+            LocalCount = placed.LocalCount,
             LifetimesPlaced = true,
         };
     }
@@ -57,7 +59,8 @@ internal static class PerceusLifetimePlacement
         List<IrInst> body,
         int bodyTempCount,
         string functionLabel,
-        IReadOnlySet<IrInst.CallClosure>? borrowedArgumentCalls = null)
+        IReadOnlySet<IrInst.CallClosure>? borrowedArgumentCalls = null,
+        int localCount = -1)
     {
         List<IrInst> instructions = [.. body];
         int tempCount = bodyTempCount;
@@ -81,11 +84,11 @@ internal static class PerceusLifetimePlacement
 
             PlaceOwner(
                 instructions, ownerSlot, anchor, anchorIndex,
-                ref tempCount, ref dominators, usedTempsByInstruction,
+                ref tempCount, ref localCount, ref dominators, usedTempsByInstruction,
                 functionLabel, borrowedArgumentCalls, arenaAdtCells);
         }
 
-        return new LifetimePlacementResult(instructions, tempCount);
+        return new LifetimePlacementResult(instructions, tempCount, localCount);
     }
 
     // The owner's single lexical release anchor and its index; an owner with no anchor or more
@@ -145,6 +148,7 @@ internal static class PerceusLifetimePlacement
         IrInst.RcDrop anchor,
         int anchorIndex,
         ref int tempCount,
+        ref int localCount,
         ref int[]? dominators,
         Dictionary<IrInst, int[]> usedTempsByInstruction,
         string functionLabel,
@@ -190,16 +194,24 @@ internal static class PerceusLifetimePlacement
         // carries the cell to a tail-call back edge: the back edge's copy of a by-name arena
         // successor releases the dying successor's children as owned references, so such a store
         // retains one for it exactly as a runtime-managed cell's store does.
-        bool arenaCellsReleaseChildren = instructions.Any(instruction =>
-            instruction is IrInst.CopyOutArena { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization } copy
-            && ownerAliases.Contains(copy.SrcTemp));
-        HashSet<int> borrowingArenaCells = arenaCellsReleaseChildren ? [] : arenaAdtCells;
+        ArenaCellRetain retain = ClassifyArenaCells(instructions, blocks, region, ownerSlot, ownerAliases, out int escapeLoad);
+        HashSet<int> borrowingArenaCells = retain == ArenaCellRetain.Borrow ? arenaAdtCells : [];
 
         ComputeLiveness(blocks, region, definitionBlock);
         var retargets = new Dictionary<int, IrInst>();
         Dictionary<int, List<IrInst>> insertions = CollectInsertions(
             instructions, blocks, region, definitionBlock, owner, ownerSlot, anchor, functionLabel, borrowedArgumentCalls, borrowingArenaCells, retargets, ref tempCount);
+        if (retain == ArenaCellRetain.RetainUntilCopiedOut)
+        {
+            AddEscapedCellRelease(
+                instructions, blocks, ownerAliases, arenaAdtCells, anchor, escapeLoad, insertions, ref tempCount, ref localCount);
+        }
 
+        ApplyEdits(instructions, retargets, insertions);
+    }
+
+    private static void ApplyEdits(List<IrInst> instructions, Dictionary<int, IrInst> retargets, Dictionary<int, List<IrInst>> insertions)
+    {
         foreach ((int index, IrInst replacement) in retargets)
         {
             instructions[index] = replacement;
