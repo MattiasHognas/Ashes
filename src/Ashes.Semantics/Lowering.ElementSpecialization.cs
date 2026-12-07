@@ -344,6 +344,11 @@ public sealed partial class Lowering
             _quantifiedListResultSpecializationRoots.Add(rootName);
         }
 
+        if (candidate.TypeCopy)
+        {
+            _typeCopyRootOrigins[rootName] = rootExpression;
+        }
+
         int slot = NewLocal();
         Emit(new IrInst.StoreLocal(slot, closureTemp));
         _knownFunctionLabelsBySlot[slot] = label;
