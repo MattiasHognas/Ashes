@@ -2506,8 +2506,9 @@ public sealed partial class Lowering
         TypeRef elementType = Prune(type);
         return CanArenaReset(elementType)
             || IsRuntimeManagedResultTemp(temp)
-                && elementType is TypeRef.TTuple or TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt
-                    or TypeRef.TList or TypeRef.TNamedType;
+                && (elementType is TypeRef.TTuple or TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt
+                    or TypeRef.TList or TypeRef.TNamedType
+                    || elementType is TypeRef.TFun && ClosureListHeadRuleEnabled && IsClosureDataAdmissible(elementType));
     }
 
     private TypeRef InferPatternType(Pattern pattern, Dictionary<string, TypeRef> bindings)

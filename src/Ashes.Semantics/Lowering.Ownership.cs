@@ -3150,8 +3150,11 @@ public sealed partial class Lowering
         return false;
     }
 
+    // Asking about a list of closures is what calls for the second lowering that admits their type.
     private bool CanRuntimeManageTcoListElement(TypeRef elementType) =>
-        GetOrdinaryHeapLayoutCapability(elementType).RuntimeTcoListElementSupported;
+        Prune(elementType) is TypeRef.TFun
+            ? ClosureListHeadRuleEnabled && IsClosureDataAdmissible(elementType)
+            : GetOrdinaryHeapLayoutCapability(elementType).RuntimeTcoListElementSupported;
 
     private bool CanRuntimeManagePositionalAdt(TypeRef.TNamedType named) =>
         GetOrdinaryHeapLayoutCapability(named).RuntimePositionalAdtSupported;
