@@ -1014,23 +1014,26 @@ public sealed partial class Lowering
     /// primary entry point for compiling a source unit.
     /// </summary>
     public IrProgram Lower(Program program)
-        => LowerWithClosureDataAdmissions(program, LowerProgramOnce(program), () =>
-        {
-            Lowering relowering = new(
-                new Diagnostics(),
-                _importedStdModules,
-                _moduleAliases,
-                _constructorModulesByName,
-                _configuration,
-                _enableInferredTraitElaboration,
-                _collectInferredTraitElaboration,
-                _enableTraitValidationPass,
-                _includeTraitValidationBindings,
-                _emitTraitDictionaries,
-                _isTraitValidationSubpass);
-            CopySourceContextTo(relowering);
-            return relowering;
-        });
+        => LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, LowerProgramOnce(program), CreateRelowering), CreateRelowering);
+
+    private Lowering CreateRelowering()
+    {
+        Lowering relowering = new(
+            new Diagnostics(),
+            _importedStdModules,
+            _moduleAliases,
+            _constructorModulesByName,
+            _configuration,
+            _enableInferredTraitElaboration,
+            _collectInferredTraitElaboration,
+            _enableTraitValidationPass,
+            _includeTraitValidationBindings,
+            _emitTraitDictionaries,
+            _isTraitValidationSubpass);
+        CopySourceContextTo(relowering);
+        relowering._ownedPostsLowering = _ownedPostsLowering;
+        return relowering;
+    }
 
     private IrProgram LowerProgramOnce(Program program)
     {
