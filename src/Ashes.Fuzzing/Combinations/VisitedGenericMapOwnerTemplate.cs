@@ -9,7 +9,10 @@ internal sealed class VisitedGenericMapOwnerTemplate() : LeakCombinationTemplate
     protected override IReadOnlyList<string> RequiredImports => ["Ashes.Collection.Map"];
 
     protected override string Declarations(LeakNames names)
-        => $$"""
+    {
+        string label = names.Pick("A", "Root", "Node", "Leafy");
+        string visits = string.Join(", ", Enumerable.Repeat(names.Of("Visit") + "(shape)(path)", names.Between(1, 4)));
+        return $$"""
             type {{names.Of("Shape")}} =
                 | {{names.Of("Named")}}(Int, Str, List({{names.Of("Shape")}}))
                 | {{names.Of("Leaf")}}(Int)
@@ -40,11 +43,12 @@ internal sealed class VisitedGenericMapOwnerTemplate() : LeakCombinationTemplate
                                 | {{names.Of("Leaf")}}(_) -> {{names.Of("consume")}}(rest)(visited)
 
             let {{names.Entry}} (seed: Int) =
-                let shape = {{names.Of("Named")}}(seed)("A")([])
+                let shape = {{names.Of("Named")}}(seed)("{{label}}")([])
                 in
-                    let byName = Ashes.Collection.Map.setStr("A")(seed)(Ashes.Collection.Map.empty)
+                    let byName = Ashes.Collection.Map.setStr("{{label}}")(seed)(Ashes.Collection.Map.empty)
                     in
                         let path = {{names.Of("Path")}}(byId = Ashes.Collection.Map.setInt(seed)(byName)(Ashes.Collection.Map.empty), names = [shape])
-                        in {{names.Of("consume")}}([{{names.Of("Visit")}}(shape)(path), {{names.Of("Visit")}}(shape)(path)])(Ashes.Collection.Map.empty)
+                        in {{names.Of("consume")}}([{{visits}}])(Ashes.Collection.Map.empty)
             """;
+    }
 }

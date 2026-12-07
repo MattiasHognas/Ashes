@@ -1239,6 +1239,12 @@ public sealed partial class Lowering
     {
         int loadTemp = NewTemp();
         Emit(new IrInst.LoadLocal(loadTemp, info.Slot));
+        if (info.PlacedPatternOwnerRelease is { } placedRelease)
+        {
+            Emit(placedRelease with { SourceTemp = loadTemp });
+            return;
+        }
+
         if (info.PerceusPatternOwner)
         {
             string typeName = info.Type is null
@@ -3967,10 +3973,24 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreMemOffset(listEnvPtr, 0, listCopier));
             int listResult = NewTemp();
             Emit(new IrInst.CallClosure(listResult, listCopier, temp));
+            MarkDeepCopierArgumentBorrowed(list);
             return listResult;
         }
 
         return temp; // unsupported element type: shallow (step 1b)
+    }
+
+    // A synthesized deep copier reads its argument and returns a copy sharing nothing with it, so the
+    // call only borrows the argument: lifetime placement gives it no compensating duplicate of an
+    // owner that stays live past the call, which nothing would release.
+    private void MarkDeepCopierArgumentBorrowed(TypeRef type)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_DEEPCOPYBORROW") is null
+            && IsDeepCopyOutSafeType(type)
+            && _inst[^1] is IrInst.CallClosure emitted)
+        {
+            _borrowedArgumentCalls.Add(emitted);
+        }
     }
 
     /// <summary>
@@ -3996,6 +4016,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreMemOffset(envPtr, 0, copier));
         int result = NewTemp();
         Emit(new IrInst.CallClosure(result, copier, temp));
+        MarkDeepCopierArgumentBorrowed(named);
         return result;
     }
 

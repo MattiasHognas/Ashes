@@ -99,16 +99,47 @@ public sealed partial class Lowering
             && (CanRuntimeManageTcoAdt(named) || NeedsRuntimeManagedAdtNormalizer(named));
 
     private bool CapturedSelfListResultOwnedAtRunTime(Expr rootExpr, int argumentCount, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDSELFRESULT") is null
+            && Prune(resultType) is TypeRef.TList list
+            && !CanArenaReset(Prune(list.Element))
+            && CanEmitRuntimeManagedListElementDeepCopy(list.Element)
+            && CallReachesBodyBeingLowered(rootExpr, argumentCount, resultType);
+
+    // The tuple counterpart: a call through a captured self or a group sibling still being lowered
+    // whose result is a tuple only the recursive deep copy expresses (`(Bool, List(Str))`). The
+    // callee's returns bit says whether it built the tuple on the reference-counted heap and hands it
+    // over owned; taken unread, a join of the result beside a fresh tuple retained it a second time.
+    private bool CapturedSelfTupleResultOwnedAtRunTime(Expr rootExpr, int argumentCount, TypeRef resultType)
+        => IsRunTimeOwnedTupleResult(resultType)
+            && CallReachesBodyBeingLowered(rootExpr, argumentCount, resultType);
+
+    private static bool CapturedSelfTupleResultRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDSELFTUPLERESULT") is null;
+
+    // A tuple result the conditional normalization takes over when reference-counted and deep-copies
+    // when in the arena. A tuple of scalars only holds no heap part and is placed in the arena like
+    // any scalar value: its readers take it as an arena value and release nothing, so a heap copy of
+    // it would never be released.
+    private bool IsRunTimeOwnedTupleResult(TypeRef resultType)
+        => CapturedSelfTupleResultRuleEnabled
+            && Prune(resultType) is TypeRef.TTuple tuple
+            && !CanArenaReset(tuple)
+            && (!ScalarTupleResultSkipEnabled || tuple.Elements.Any(element => !CanArenaReset(Prune(element))))
+            && CanEmitRuntimeManagedListElementDeepCopy(tuple);
+
+    private static bool ScalarTupleResultSkipEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_SCALARTUPLERESULTSKIP") is null;
+
+    // Whether the function the call's last argument reaches, through a captured self, its own name or
+    // a group sibling, is still being lowered or not compiled yet, so its result's placement is read
+    // from the returns bit at run time.
+    private bool CallReachesBodyBeingLowered(Expr rootExpr, int argumentCount, TypeRef resultType)
     {
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDSELFRESULT") is not null
             || rootExpr is not Expr.Var callee
             || Lookup(callee.Name) is not (Binding.Env or Binding.EnvScheme or Binding.Self)
             || Lookup(callee.Name) is Binding.Self && !DirectSelfListResultOwnedAtRunTime(rootExpr)
-            || Prune(resultType) is not TypeRef.TList list
-            || CanArenaReset(Prune(list.Element))
             || ContainsUnresolvedLayoutType(resultType, [])
-            || !CanEmitRuntimeManagedListElementDeepCopy(list.Element)
             || !TryResolveKnownFunctionLabel(rootExpr, out string label))
         {
             return false;

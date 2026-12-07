@@ -6335,16 +6335,20 @@ public sealed class LinuxBackendCoverageTests
     {
         // The contract is one calling convention for the whole program. A capability that is only
         // provided leaves no handler post pending, so the program keeps it: its record results are
-        // normalized and released through the synthesized dropper. A `handle` anywhere switches it
-        // off for the whole program, since the functions it reaches keep their values in the arena.
+        // normalized and released through the synthesized dropper. A `handle` whose arms all resume
+        // in tail position leaves no post either and keeps it too. A `handle` with an arm that can
+        // leave a post pending switches it off for the whole program, since the functions it reaches
+        // keep their values in the arena.
         static int GeneralDropperCalls(IrProgram ir) => ir.Functions
             .Prepend(ir.EntryFunction)
             .SelectMany(function => function.Instructions)
             .Count(instruction => instruction is IrInst.CallKnown { FuncLabel: var label }
                 && label.StartsWith("__rcdrop_general_", StringComparison.Ordinal));
 
-        GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(handled: false))).ShouldBeGreaterThan(0);
-        GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(handled: true))).ShouldBe(0);
+        int unhandled = GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(UnhandledTick)));
+        unhandled.ShouldBeGreaterThan(0);
+        GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(TailResumptiveHandledTick))).ShouldBe(unhandled);
+        GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(PostLeavingHandledTick))).ShouldBe(0);
     }
 
     [Test]
@@ -14602,7 +14606,15 @@ public sealed class LinuxBackendCoverageTests
             Ashes.IO.print(rounds({{rounds}})(0))
             """;
 
-    private static string BuildProvidedCapabilityShapeLoopProgram(bool handled)
+    private const string UnhandledTick = "0";
+
+    private const string TailResumptiveHandledTick =
+        "handle perform Probe.get(Unit) with\n            | Probe.get(_) -> resume(2)\n            | return(x) -> x";
+
+    private const string PostLeavingHandledTick =
+        "handle perform Probe.get(Unit) with\n            | Probe.get(_) ->\n                let r = resume(2)\n                in r\n            | return(x) -> x";
+
+    private static string BuildProvidedCapabilityShapeLoopProgram(string tickBody)
         => $$"""
             capability Clock =
                 | now : Unit -> Int
@@ -14635,7 +14647,7 @@ public sealed class LinuxBackendCoverageTests
                 else rounds(item)(n - 1)(total + isFree(item) + perform Clock.now(Unit))
 
             let tick =
-                given (_) -> {{(handled ? "handle perform Probe.get(Unit) with\n            | Probe.get(_) -> resume(2)\n            | return(x) -> x" : "0")}}
+                given (_) -> {{tickBody}}
 
             Ashes.IO.print(rounds(Fn(Var(1), Named(0, "Maybe", [])))(10)(tick(Unit)))
             """;
@@ -25590,6 +25602,61 @@ public sealed class LinuxBackendCoverageTests
         }
 
         AssertMemoryPlateaus("owned result successor parts", samples, maxRssKb: 16_000);
+    }
+
+    private static string BuildSpecializedBackEdgeCallTailProgram(int rounds)
+        => $$"""
+            let recursive setAssociation key value entries =
+                match entries with
+                    | [] -> [(key, value)]
+                    | (k, v) :: tail ->
+                        if k == key
+                        then (key, value) :: tail
+                        else (k, v) :: setAssociation(key)(value)(tail)
+
+            let recursive recordAll keys facts saved =
+                match keys with
+                    | [] -> saved
+                    | key :: tail -> recordAll(tail)(facts)(setAssociation(key)(facts)(saved))
+
+            let recursive total (saved: List((Str, Int))) (acc: Int) =
+                match saved with
+                    | [] -> acc
+                    | (_, value) :: rest -> total(rest)(acc + value)
+
+            let probe (n: Int) = total(recordAll(["a" + Ashes.Text.fromInt(n - n), "b" + "", "a" + Ashes.Text.fromInt(n - n)])(7)([]))(0)
+
+            let recursive loop (n: Int) (acc: Int) =
+                if n == 0
+                then acc
+                else loop(n - 1)(acc + probe(n))
+
+            Ashes.IO.print(loop({{rounds}})(0))
+            """;
+
+    [Test]
+    public async Task Linux_backend_specialized_back_edge_call_tail_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // The generic loop's back-edge argument calls the Eq-constrained helper, whose specialization
+        // is lowered from inside that argument. Its result cell over the matched tail hands the tail's
+        // duplicate to an owned slot released behind the result's copy, not to the caller's argument
+        // retain frame, so every replaced association's tail is released.
+        int[] roundCounts = [20000, 80000, 320000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgramWithStandardTraits(BuildSpecializedBackEdgeCallTailProgram(rounds));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe($"{14L * rounds}\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("specialized back-edge call tail", samples, maxRssKb: 16_000);
     }
 
     private static string BuildLoopResultRecordUpdateFieldProgram(int rounds)

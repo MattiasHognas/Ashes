@@ -98,6 +98,7 @@ public sealed partial class Lowering
         return parts.Length > 0
             || (_wholeResultHandOverLabels.Contains(label) && IsGeneralRcValueType(resultType))
             || (_wholeResultHandOverLabels.Contains(label) && RequestsWholeClosureResult(resultType))
+            || RequestsOwnedPartResult(label, resultType)
             || (listHeads && _listHeadHandOverLabels.Contains(label))
             ? parts
             : null;

@@ -113,11 +113,15 @@ public sealed partial class Lowering
     // A branch targeting an un-emitted label can still bypass it, so reject such open paths.
     // This replaces the old label scan; it does not infer ownership from a branch condition.
     private static bool CallArgumentRetainDominatesCompletion(IReadOnlyList<IrInst> instructions, int start)
+        => BranchesClosedBetween(instructions, start, instructions.Count);
+
+    // Whether every branch emitted in [start, end) targets a label defined in the same range.
+    private static bool BranchesClosedBetween(IReadOnlyList<IrInst> instructions, int start, int end)
     {
         HashSet<string> defined = new(StringComparer.Ordinal);
         HashSet<string> open = new(StringComparer.Ordinal);
         bool completedRegions = Environment.GetEnvironmentVariable("GRC_NO_ARGRETCLOSEDREGION") is null;
-        for (int index = start; index < instructions.Count; index++)
+        for (int index = start; index < end; index++)
         {
             switch (instructions[index])
             {
@@ -231,7 +235,9 @@ public sealed partial class Lowering
             }
 
             int defined = _inst.FindLastIndex(instruction => StateMachineTransform.GetDefinedTemps(instruction).Contains(temp));
-            if (defined < frame.ArgumentStart || _inst.Skip(defined + 1).Any(instruction => instruction is IrInst.Label))
+            if (defined < frame.ArgumentStart
+                || _inst.Skip(defined + 1).Any(instruction => instruction is IrInst.Label)
+                    && !OwnerDuplicateBeforeClosedRegion(frame, defined))
             {
                 return false;
             }
@@ -239,6 +245,14 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // A duplicate defined where every branch opened since the argument began has rejoined is outside
+    // any branch; the regions after it rejoin before the call (checked by the caller), so it is
+    // taken on every path to the call. A tuple argument takes its first element's duplicate before a
+    // later element's nested call emits its retain test.
+    private bool OwnerDuplicateBeforeClosedRegion(CallArgumentRetainFrame frame, int defined)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNERDUPBEFORECLOSEDREGION") is null
+            && BranchesClosedBetween(_inst, frame.ArgumentStart, defined + 1);
 
     // Like an arena tuple argument, an arena cons does not release the pattern-owner
     // references stored in it. Keep them until the completed call owns its result.

@@ -61,10 +61,8 @@ internal static partial class LlvmCodegen
         bool appendNewline)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle stringBase = LlvmApi.BuildIntToPtr(builder, stringRef, state.I64Ptr, "stdout_str_len_ptr");
-        LlvmValueHandle stringLength = LlvmApi.BuildLoad2(builder, state.I64, stringBase, "stdout_str_len");
-        LlvmValueHandle stringAddress = LlvmApi.BuildAdd(builder, stringRef, LlvmApi.ConstInt(state.I64, 8, 0), "stdout_str_bytes_addr");
-        LlvmValueHandle stringBytes = LlvmApi.BuildIntToPtr(builder, stringAddress, state.I8Ptr, "stdout_str_bytes");
+        LlvmValueHandle stringLength = LoadStringLength(state, stringRef, "stdout_str_len");
+        LlvmValueHandle stringBytes = GetStringBytesPointer(state, stringRef, "stdout_str_bytes");
         LlvmValueHandle totalLength = LlvmApi.BuildAdd(builder, stringLength,
             LlvmApi.ConstInt(state.I64, appendNewline ? 1UL : 0UL, 0), "stdout_total_len");
 
