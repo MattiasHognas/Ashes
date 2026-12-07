@@ -480,7 +480,9 @@ public sealed partial class Lowering
             && !tco.TmcShapePresent
             && !facts.ConsumedListTail
             && !facts.LoopInvariant
-            && (IsWalkedOrRefilledElement(Prune(list.Element)) || IsWalkedOrRefilledRecordElement(Prune(list.Element)))
+            && (IsWalkedOrRefilledElement(Prune(list.Element))
+                || IsWalkedOrRefilledRecordElement(Prune(list.Element))
+                || IsWalkedOrRefilledStringVariantElement(Prune(list.Element)))
             && !HeadCapturedByClosure(tco, facts.ParameterOrdinal)
             && GetTcoParameterOrdinals(tco.OwnershipFunction, static structural => structural.WalkedOrRefilled)
                 .Contains(facts.ParameterOrdinal);
@@ -592,6 +594,42 @@ public sealed partial class Lowering
         }
 
         return true;
+    }
+
+    // A variant whose every constructor field is a string or a scalar (a worklist of tagged
+    // paths, `SourceRoot(Str) | SourceEntry(Str)`): its graph ends at strings, and a popped head
+    // or a string matched out of it that escapes gets the protective owner a pattern binding of a
+    // reference-counted root takes, as for a string or record head (GRC_NO_WALKREFILLSTRINGVARIANTS
+    // turns it off).
+    private bool IsWalkedOrRefilledStringVariantElement(TypeRef element)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLSTRINGVARIANTS") is not null
+            || element is not TypeRef.TNamedType named
+            || named.Symbol.Constructors.Count == 0
+            || BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+            || IsResourceBearing(named))
+        {
+            return false;
+        }
+
+        bool holdsString = false;
+        foreach (ConstructorSymbol constructor in named.Symbol.Constructors)
+        {
+            for (int index = 0; index < constructor.Arity; index++)
+            {
+                TypeRef fieldType = Prune(InstantiateConstructorParameterType(constructor, index, named));
+                if (fieldType is TypeRef.TStr)
+                {
+                    holdsString = true;
+                }
+                else if (!CanArenaReset(fieldType))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return holdsString;
     }
 
     // A head matched out of the list that a closure captures: the closure's environment borrows the
