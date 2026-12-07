@@ -1,7 +1,7 @@
 // `Ashes.Text.Regex` over the vendored PCRE2 8-bit payload (stage 0's
 // `LlvmCodegenBuiltins.Regex.cs`). The program's module declares the PCRE2 entry points it calls;
 // the payload's bitcode, linked into the module after optimization, defines them. A compiled
-// pattern is the `pcre2_code*` as one word. Results are arena values, as stage 0 builds them.
+// pattern is a Bytes copy of its `pcre2_code` block. Results are arena values, as stage 0 builds them.
 //
 // Unlike stage 0, which gives PCRE2 a bump allocator over a region of its own, the payload's
 // `malloc`/`free` are libc's here, the allocator the rest of this codegen already imports.
@@ -29,7 +29,7 @@ let pcre2SubstituteOptions = 4352u64
 let pcre2ErrorNoMemory = 4294967248u64
 
 // The PCRE2 entry points, each with its LLVM function type.
-let declarePcre2Functions module_ i64 i32 ptrType =
+let declarePcre2Functions module_ i64 i32 ptrType freeType =
     (let declare =
         given (name: Str) ->
             given (functionType_: LLVMTypeRef) -> (name, addFunction(module_)(name)(functionType_), functionType_)
@@ -52,7 +52,8 @@ let declarePcre2Functions module_ i64 i32 ptrType =
             |> declare("pcre2_get_ovector_pointer_8"),
             false
             |> functionType(i32)([ptrType, ptrType, i64, i64, i32, ptrType, ptrType, ptrType, i64, ptrType, ptrType])(11u32)
-            |> declare("pcre2_substitute_8")
+            |> declare("pcre2_substitute_8"),
+            ("free", getNamedFunction(module_)("free"), freeType)
         ])
 
 let recursive pcre2Function (name: Str) (functions: List((Str, LLVMValueRef, LLVMTypeRef))) =
@@ -73,14 +74,60 @@ let emitPcre2Compile builder i64 i32 ptrType pcre2 patternRef errorCodeSlot erro
     match emitStringParts(builder)(i64)(ptrType)(patternRef)("rx_pattern") with
         | (patternLength, patternAddr) -> callPcre2(builder)(pcre2)("pcre2_compile_8")([buildIntToPtr(builder)(patternAddr)(ptrType)("rx_pattern_ptr"), patternLength, constInt(i32)(pcre2CompileOptions)(false), errorCodeSlot, errorOffsetSlot, constNull(ptrType)])(6u32)("rx_code")
 
-// `Regex.compile`'s handle: the compiled pattern, or 0 when it does not compile.
-let emitRegexCompile builder i64 i32 ptrType pcre2 patternRef =
+// `Regex.compile`'s compiled pattern as bytes, as stage 0's `EmitRegexCompile`: a pattern compiled
+// with the default tables is relocatable, so its one block (the `blocksize` word at offset 72 of
+// `pcre2_real_code`) is copied into an arena value and freed. Empty bytes when it does not compile.
+let emitRegexCompile context function_ builder i64 i8 i32 ptrType (arena: ArenaRuntime) memcpyFn memcpyType pcre2 patternRef =
     (let errorCodeSlot = buildEntryAlloca(builder)(i32)("rx_errcode")
     in
         let errorOffsetSlot = buildEntryAlloca(builder)(i64)("rx_erroffset")
         in
-            let code = emitPcre2Compile(builder)(i64)(i32)(ptrType)(pcre2)(patternRef)(errorCodeSlot)(errorOffsetSlot)
-            in buildPtrToInt(builder)(code)(i64)("rx_code_word"))
+            let resultSlot = buildEntryAlloca(builder)(i64)("rx_code_result")
+            in
+                let code = emitPcre2Compile(builder)(i64)(i32)(ptrType)(pcre2)(patternRef)(errorCodeSlot)(errorOffsetSlot)
+                in
+                    let codeWord = buildPtrToInt(builder)(code)(i64)("rx_code_word")
+                    in
+                        let failed =
+                            buildICmp(builder)(intPredicateEq)(codeWord)(constInt(i64)(0u64)(false))("rx_code_failed")
+                        in
+                            let failBlock = appendBasicBlock(context)(function_)("rx_code_fail")
+                            in
+                                let okBlock = appendBasicBlock(context)(function_)("rx_code_ok")
+                                in
+                                    let doneBlock = appendBasicBlock(context)(function_)("rx_code_done")
+                                    in
+                                        let _ = buildCondBr(builder)(failed)(failBlock)(okBlock)
+                                        in
+                                            let _ = positionBuilderAtEnd(builder)(failBlock)
+                                            in
+                                                let empty =
+                                                    emitArenaStringFromBytesAddr(context)(function_)(builder)(i64)(i8)(ptrType)(arena)(memcpyFn)(memcpyType)(codeWord)(constInt(i64)(0u64)(false))("rx_code_empty")
+                                                in
+                                                    let _ = buildStore(builder)(empty)(resultSlot)
+                                                    in
+                                                        let _ = buildBr(builder)(doneBlock)
+                                                        in
+                                                            let _ = positionBuilderAtEnd(builder)(okBlock)
+                                                            in
+                                                                let size =
+                                                                    buildLoad(builder)(i64)(buildIntToPtr(builder)(buildAdd(builder)(codeWord)(constInt(i64)(72u64)(false))("rx_code_size_addr"))(ptrType)("rx_code_size_ptr"))("rx_code_size")
+                                                                in
+                                                                    let bytes = emitArenaStringFromBytesAddr(context)(function_)(builder)(i64)(i8)(ptrType)(arena)(memcpyFn)(memcpyType)(codeWord)(size)("rx_code_bytes")
+                                                                    in
+                                                                        let _ = buildStore(builder)(bytes)(resultSlot)
+                                                                        in
+                                                                            let _ = callPcre2(builder)(pcre2)("free")([code])(1u32)("")
+                                                                            in
+                                                                                let _ = buildBr(builder)(doneBlock)
+                                                                                in
+                                                                                    let _ = positionBuilderAtEnd(builder)(doneBlock)
+                                                                                    in buildLoad(builder)(i64)(resultSlot)("rx_code_result_value"))
+
+// The compiled pattern's address: the bytes of the value `emitRegexCompile` built.
+let regexCodePointer builder i64 ptrType codeRef name =
+    match emitStringParts(builder)(i64)(ptrType)(codeRef)(name) with
+        | (_length, address) -> buildIntToPtr(builder)(address)(ptrType)(name + "_ptr")
 
 // The compile error message of a pattern: empty when it compiles, else PCRE2's text for the code.
 let emitRegexCompileError context function_ builder i64 i8 i32 ptrType (arena: ArenaRuntime) memcpyFn memcpyType pcre2 patternRef =
@@ -148,7 +195,7 @@ let emitPcre2Match builder i64 i32 ptrType pcre2 code subjectAddr subjectLength 
             in (returnCode, buildPtrToInt(builder)(ovector)(i64)("rx_ovector_word")))
 
 // `find(code, subject, start)`: `Some((start, end))` of the next match's byte offsets, else `None`.
-let emitRegexFind context function_ builder i64 i8 i32 ptrType (arena: ArenaRuntime) pcre2 codeWord subjectRef start =
+let emitRegexFind context function_ builder i64 i8 i32 ptrType (arena: ArenaRuntime) pcre2 codeRef subjectRef start =
     (let resultSlot = buildEntryAlloca(builder)(i64)("rx_find_result")
     in
         let _ =
@@ -156,7 +203,7 @@ let emitRegexFind context function_ builder i64 i8 i32 ptrType (arena: ArenaRunt
         in
             match emitStringParts(builder)(i64)(ptrType)(subjectRef)("rx_find_subject") with
                 | (subjectLength, subjectAddr) ->
-                    match emitPcre2Match(builder)(i64)(i32)(ptrType)(pcre2)(buildIntToPtr(builder)(codeWord)(ptrType)("rx_find_code"))(subjectAddr)(subjectLength)(start) with
+                    match emitPcre2Match(builder)(i64)(i32)(ptrType)(pcre2)(regexCodePointer(builder)(i64)(ptrType)(codeRef)("rx_find_code"))(subjectAddr)(subjectLength)(start) with
                         | (returnCode, ovector) ->
                             let matched =
                                 buildICmp(builder)(intPredicateSge)(returnCode)(constInt(i32)(1u64)(false))("rx_find_matched")
@@ -187,7 +234,7 @@ let emitRegexFind context function_ builder i64 i8 i32 ptrType (arena: ArenaRunt
 
 // `captures(code, subject, start)`: `Some` of every group's substring (`None` for an unset group),
 // group 0 first, else `None`. The list is built from the last group back, one cons per group.
-let emitRegexCaptures context function_ builder i64 i8 i32 ptrType (arena: ArenaRuntime) pcre2 codeWord subjectRef start =
+let emitRegexCaptures context function_ builder i64 i8 i32 ptrType (arena: ArenaRuntime) pcre2 codeRef subjectRef start =
     (let resultSlot = buildEntryAlloca(builder)(i64)("rx_cap_result")
     in
         let listSlot = buildEntryAlloca(builder)(i64)("rx_cap_list")
@@ -201,7 +248,7 @@ let emitRegexCaptures context function_ builder i64 i8 i32 ptrType (arena: Arena
                     in
                         match emitStringParts(builder)(i64)(ptrType)(subjectRef)("rx_cap_subject") with
                             | (subjectLength, subjectAddr) ->
-                                match emitPcre2Match(builder)(i64)(i32)(ptrType)(pcre2)(buildIntToPtr(builder)(codeWord)(ptrType)("rx_cap_code"))(subjectAddr)(subjectLength)(start) with
+                                match emitPcre2Match(builder)(i64)(i32)(ptrType)(pcre2)(regexCodePointer(builder)(i64)(ptrType)(codeRef)("rx_cap_code"))(subjectAddr)(subjectLength)(start) with
                                     | (returnCode, ovector) ->
                                         let hitBlock = appendBasicBlock(context)(function_)("rx_cap_hit")
                                         in
@@ -304,12 +351,12 @@ let emitPcre2Substitute builder i64 i32 ptrType pcre2 code subjectAddr subjectLe
 // `substitute(code, subject, replacement)`: every match replaced (`$1` names a group), as stage 0's
 // `EmitRegexSubstitute`: a first attempt into 2 * subject + 256 bytes, and on overflow one retry
 // with exactly the length PCRE2 reported.
-let emitRegexSubstitute context function_ builder i64 i8 i32 ptrType (arena: ArenaRuntime) memcpyFn memcpyType pcre2 codeWord subjectRef replacementRef =
+let emitRegexSubstitute context function_ builder i64 i8 i32 ptrType (arena: ArenaRuntime) memcpyFn memcpyType pcre2 codeRef subjectRef replacementRef =
     match emitStringParts(builder)(i64)(ptrType)(subjectRef)("rx_sub_subject") with
         | (subjectLength, subjectAddr) ->
             match emitStringParts(builder)(i64)(ptrType)(replacementRef)("rx_sub_replacement") with
                 | (replacementLength, replacementAddr) ->
-                    let code = buildIntToPtr(builder)(codeWord)(ptrType)("rx_sub_code")
+                    let code = regexCodePointer(builder)(i64)(ptrType)(codeRef)("rx_sub_code")
                     in
                         let lengthSlot = buildEntryAlloca(builder)(i64)("rx_sub_length")
                         in

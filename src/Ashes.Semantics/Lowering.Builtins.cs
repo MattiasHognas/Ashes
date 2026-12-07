@@ -966,6 +966,7 @@ public sealed partial class Lowering
             {
                 (TypeRef.TStr, TypeRef.TStr) => true,
                 (TypeRef.TInt, TypeRef.TInt) => true,
+                (TypeRef.TBytes, TypeRef.TBytes) => true,
                 _ => false,
             };
             if (!ok)
@@ -983,7 +984,7 @@ public sealed partial class Lowering
         int patternTemp = LowerRegexScalarArg(patternArg, new TypeRef.TStr(), "Ashes.Text.Regex.Native.compile()");
         var target = NewTemp();
         Emit(new IrInst.RegexCompile(target, patternTemp));
-        return (target, new TypeRef.TInt());
+        return (target, new TypeRef.TBytes());
     }
 
     private (int, TypeRef) LowerRegexCompileError(Expr patternArg)
@@ -997,7 +998,7 @@ public sealed partial class Lowering
 
     private (int, TypeRef) LowerRegexFind(Expr codeArg, Expr subjectArg, Expr startArg)
     {
-        int codeTemp = LowerRegexScalarArg(codeArg, new TypeRef.TInt(), "Ashes.Text.Regex.Native.find()");
+        int codeTemp = LowerRegexScalarArg(codeArg, new TypeRef.TBytes(), "Ashes.Text.Regex.Native.find()");
         int subjectTemp = LowerRegexScalarArg(subjectArg, new TypeRef.TStr(), "Ashes.Text.Regex.Native.find()");
         int startTemp = LowerRegexScalarArg(startArg, new TypeRef.TInt(), "Ashes.Text.Regex.Native.find()");
         var target = NewTemp();
@@ -1007,7 +1008,7 @@ public sealed partial class Lowering
 
     private (int, TypeRef) LowerRegexCaptures(Expr codeArg, Expr subjectArg, Expr startArg)
     {
-        int codeTemp = LowerRegexScalarArg(codeArg, new TypeRef.TInt(), "Ashes.Text.Regex.Native.captures()");
+        int codeTemp = LowerRegexScalarArg(codeArg, new TypeRef.TBytes(), "Ashes.Text.Regex.Native.captures()");
         int subjectTemp = LowerRegexScalarArg(subjectArg, new TypeRef.TStr(), "Ashes.Text.Regex.Native.captures()");
         int startTemp = LowerRegexScalarArg(startArg, new TypeRef.TInt(), "Ashes.Text.Regex.Native.captures()");
         var target = NewTemp();
@@ -1017,7 +1018,7 @@ public sealed partial class Lowering
 
     private (int, TypeRef) LowerRegexSubstitute(Expr codeArg, Expr subjectArg, Expr replacementArg)
     {
-        int codeTemp = LowerRegexScalarArg(codeArg, new TypeRef.TInt(), "Ashes.Text.Regex.Native.substitute()");
+        int codeTemp = LowerRegexScalarArg(codeArg, new TypeRef.TBytes(), "Ashes.Text.Regex.Native.substitute()");
         int subjectTemp = LowerRegexScalarArg(subjectArg, new TypeRef.TStr(), "Ashes.Text.Regex.Native.substitute()");
         int replacementTemp = LowerRegexScalarArg(replacementArg, new TypeRef.TStr(), "Ashes.Text.Regex.Native.substitute()");
         var target = NewTemp();
@@ -3267,7 +3268,7 @@ public sealed partial class Lowering
     {
         return new Binding.Intrinsic(
             IntrinsicKind.RegexCompile,
-            new TypeScheme([], new TypeRef.TFun(new TypeRef.TStr(), new TypeRef.TInt()))
+            new TypeScheme([], new TypeRef.TFun(new TypeRef.TStr(), new TypeRef.TBytes()))
         );
     }
 
@@ -3283,7 +3284,7 @@ public sealed partial class Lowering
     {
         return new Binding.Intrinsic(
             IntrinsicKind.RegexFind,
-            new TypeScheme([], new TypeRef.TFun(new TypeRef.TInt(), new TypeRef.TFun(new TypeRef.TStr(), new TypeRef.TFun(new TypeRef.TInt(), CreateMaybeType(new TypeRef.TTuple([new TypeRef.TInt(), new TypeRef.TInt()]))))))
+            new TypeScheme([], new TypeRef.TFun(new TypeRef.TBytes(), new TypeRef.TFun(new TypeRef.TStr(), new TypeRef.TFun(new TypeRef.TInt(), CreateMaybeType(new TypeRef.TTuple([new TypeRef.TInt(), new TypeRef.TInt()]))))))
         );
     }
 
@@ -3291,7 +3292,7 @@ public sealed partial class Lowering
     {
         return new Binding.Intrinsic(
             IntrinsicKind.RegexCaptures,
-            new TypeScheme([], new TypeRef.TFun(new TypeRef.TInt(), new TypeRef.TFun(new TypeRef.TStr(), new TypeRef.TFun(new TypeRef.TInt(), CreateMaybeType(new TypeRef.TList(CreateMaybeType(new TypeRef.TStr())))))))
+            new TypeScheme([], new TypeRef.TFun(new TypeRef.TBytes(), new TypeRef.TFun(new TypeRef.TStr(), new TypeRef.TFun(new TypeRef.TInt(), CreateMaybeType(new TypeRef.TList(CreateMaybeType(new TypeRef.TStr())))))))
         );
     }
 
@@ -3299,7 +3300,7 @@ public sealed partial class Lowering
     {
         return new Binding.Intrinsic(
             IntrinsicKind.RegexSubstitute,
-            new TypeScheme([], new TypeRef.TFun(new TypeRef.TInt(), new TypeRef.TFun(new TypeRef.TStr(), new TypeRef.TFun(new TypeRef.TStr(), new TypeRef.TStr()))))
+            new TypeScheme([], new TypeRef.TFun(new TypeRef.TBytes(), new TypeRef.TFun(new TypeRef.TStr(), new TypeRef.TFun(new TypeRef.TStr(), new TypeRef.TStr()))))
         );
     }
 

@@ -246,12 +246,12 @@ let expectEveryBuiltinKindHasALayout unit =
     unit
     |> (given (_) ->
         match builtinScheme("Ashes.Internal.Regex")("compileRaw") with
-            | Some(TypeScheme { body = SemFunction(SemString, SemInt, None) }) -> Unit
-            | _ -> test.fail("Regex.compileRaw is not typed as Str -> Int"))
+            | Some(TypeScheme { body = SemFunction(SemString, SemBytes, None) }) -> Unit
+            | _ -> test.fail("Regex.compileRaw is not typed as Str -> Bytes"))
     |> (given (_) ->
         match builtinScheme("Ashes.Internal.Regex")("capturesFrom") with
-            | Some(TypeScheme { body = SemFunction(SemInt, SemFunction(SemString, SemFunction(SemInt, SemNamed(_, "Maybe", SemList(SemNamed(_, "Maybe", SemString :: [])) :: []), _), _), _) }) -> Unit
-            | _ -> test.fail("Regex.capturesFrom is not typed as Int -> Str -> Int -> Maybe(List(Maybe(Str)))"))
+            | Some(TypeScheme { body = SemFunction(SemBytes, SemFunction(SemString, SemFunction(SemInt, SemNamed(_, "Maybe", SemList(SemNamed(_, "Maybe", SemString :: [])) :: []), _), _), _) }) -> Unit
+            | _ -> test.fail("Regex.capturesFrom is not typed as Bytes -> Str -> Int -> Maybe(List(Maybe(Str)))"))
     |> (given (_) ->
         match builtinScheme("Ashes.Number.Math")("sqrt") with
             | Some(TypeScheme { body = SemFunction(SemFloat, SemFloat, None) }) -> Unit
