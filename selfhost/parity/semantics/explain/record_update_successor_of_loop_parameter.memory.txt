@@ -41,6 +41,10 @@ Function: joinAll
     dup:                  3
     drop:                 11
     uniqueness checks:    3
+  perceus [lambda_9$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_8]
     dup:                  0
     drop:                 0
@@ -56,6 +60,7 @@ Function: joinAll
   representation [lambda_8]
     conservative unknown: 1
     region:               3
+    runtime rc:           3
 
 Function: scan
   ownership

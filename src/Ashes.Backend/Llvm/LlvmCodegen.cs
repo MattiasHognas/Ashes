@@ -1294,6 +1294,7 @@ internal static partial class LlvmCodegen
         LlvmTypeHandle i32, LlvmTypeHandle i32Ptr, IReadOnlyDictionary<string, string> stringLiterals,
         IReadOnlyDictionary<string, LlvmValueHandle> liftedFunctions, DebugInfoContext? dbg)
     {
+        target.EnvironmentOwnedWhenCopiedLabels = program.EnvironmentOwnedWhenCopiedLabels;
         EmitFunctionBody(
             target, entryFunction, program.EntryFunction,
             stringLiterals, liftedFunctions, flavor,
@@ -1322,6 +1323,7 @@ internal static partial class LlvmCodegen
         EmitProgramModuleArena arena, EmitProgramModuleImports imports, LlvmTypeHandle i32, LlvmTypeHandle i32Ptr,
         IReadOnlyDictionary<string, string> stringLiterals, IReadOnlyDictionary<string, LlvmValueHandle> liftedFunctions, DebugInfoContext? dbg)
     {
+        target.EnvironmentOwnedWhenCopiedLabels = program.EnvironmentOwnedWhenCopiedLabels;
         foreach (IrFunction function in program.Functions)
         {
             if (target.Partition is not null && !target.Partition.EmitsBody(function.Label))

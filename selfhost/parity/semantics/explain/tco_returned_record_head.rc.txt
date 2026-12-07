@@ -71,6 +71,26 @@ Function: findHeavy [lambda_7]
     reuse tokens:         0
     copies:               0
 
+Function: __rc_cdrop_9
+  Operations
+    dup:                  0
+    drop:                 2
+    uniqueness checks:    1
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: findHeavy [lambda_7$env_normalize]
+  Operations
+    dup:                  4
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          1
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: findHeavy
   Operations
     dup:                  0
@@ -81,7 +101,7 @@ Function: findHeavy
     reuse tokens:         0
     copies:               0
 
-Function: run [lambda_10]
+Function: run [lambda_11]
   Operations
     dup:                  0
     drop:                 8

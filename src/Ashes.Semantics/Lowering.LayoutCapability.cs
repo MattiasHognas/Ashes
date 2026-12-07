@@ -774,9 +774,16 @@ public sealed partial class Lowering
                 || IsRuntimeRecordAdtLayout(named, new HashSet<TypeSymbol>())
                 || IsRuntimeOwnedChildAdtLayout(named, path)
                 || IsRuntimePositionalAdtLayout(named, path),
+            TypeRef.TFun => ClosureListHeadRuleEnabled && IsClosureTypeAdmitted(valueType),
             _ => false,
         };
     }
+
+    // A reference-counted list cell may own a closure as its head when every closure of the type
+    // carries the environment-owned-when-copied bit: the cell's release drops the closure, whose last
+    // reference runs its dropper.
+    private static bool ClosureListHeadRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTHEAD") is null;
 
     private bool IsShallowCopyAdtLayout(TypeRef.TNamedType named)
     {

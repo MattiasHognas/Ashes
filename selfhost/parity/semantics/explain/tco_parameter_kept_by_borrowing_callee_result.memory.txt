@@ -68,6 +68,10 @@ Function: joinAll
     dup:                  5
     drop:                 12
     uniqueness checks:    6
+  perceus [lambda_17$env_normalize]
+    dup:                  5
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_16]
     dup:                  0
     drop:                 0
@@ -82,8 +86,9 @@ Function: joinAll
     runtime rc:           27
     copy value:           2
   representation [lambda_16]
-    conservative unknown: 2
+    conservative unknown: 3
     region:               3
+    runtime rc:           13
 
 Function: placed
   ownership

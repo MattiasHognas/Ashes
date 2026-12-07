@@ -45,6 +45,10 @@ Function: labelBytes
     dup:                  3
     drop:                 6
     uniqueness checks:    3
+  perceus [lambda_9$env_normalize]
+    dup:                  4
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_8]
     dup:                  0
     drop:                 0
@@ -58,6 +62,7 @@ Function: labelBytes
     runtime rc:           11
     copy value:           6
   representation [lambda_8]
-    conservative unknown: 1
+    conservative unknown: 2
     region:               3
+    runtime rc:           10
 

@@ -1819,6 +1819,29 @@ its environment takes the owner over and an arena-owned capture beside it is cop
 by its dropper. An arena environment would borrow an owner whose release runs first
 (`GRC_NO_ESCAPINGCLOSUREOWNS`). The self-hosted compiler makes no RC closures yet, so it still borrows
 the owner in both escapes.
+Closures enter reference-counted data (a list cell's head, a tuple, record or variant field, a loop
+accumulator) only by function type, decided once for the whole program: a function type is
+*admitted* when every closure label of the program whose type may be that type carries bit 58 of
+its packed word (its environment normalizer copies every capture into a value the copy owns; a
+captured closure counts only when its own type is admitted, a greatest fixpoint). Every closure of
+an admitted type can then be copied onto the reference-counted heap with references of its own,
+so a reference-counted value never holds an arena pointer; data of a type that is not admitted
+stays in the arena as before. A label capturing a value of a type variable (a generic function's
+closure over its argument) has no such normalizer and keeps its type out, which is the static
+decline: no loop accumulator is ever promoted to the reference-counted heap and then met by a
+closure it cannot own. The labels are known only after lowering, so a program whose lowering asked
+about a function type for data is lowered a second time with the admissions its labels allow; the
+second lowering checks its own labels against what it admitted and the first lowering's program is
+kept when they differ (`GRC_NO_CLOSUREDATA` admits nothing; `ASHES_CLOSURE_DATA_TRACE=1` prints the
+admissions). `ASHES_RC_VERIFY=1` also checks bit 58 at every reference-counted closure copy. List
+cells take closure heads under this rule (`GRC_NO_CLOSURELISTHEAD`), and a curry stage's closure a
+`match` or `if` joins from its arms is copied out like a single stage's when its type is admitted
+(`GRC_NO_STAGECLOSUREJOIN`).
+Tuples, records and variants take closure fields of an admitted type as reference-counted children
+(`GRC_NO_CLOSUREFIELD`); a closure value on its own keeps the rules above. The rules that leave a
+parameter the caller's when only a closure-field record or variant reaches it (`GRC_NO_CLOSURERECORDPARAM`,
+`GRC_NO_CLOSURERECORDSTRINGPARAM`) hold in both cases: an arena record releases nothing, and a
+reference-counted one copies its fields into references of its own as it is built.
 A curry stage's arena closure that a function or `let` returns over an owned value it reads
 (`sumList(makeList(n))`, the stage's closure borrowing the list) is copied onto the
 reference-counted heap through its environment normalizer when it has one, so the copy holds a
@@ -2854,8 +2877,15 @@ loads a tag or field.
 The closure packed word reserves bit 63 for runtime-managed result ownership,
 bit 62 for RC-argument adoption, bit 61 for a reference-counted closure, bit 60
 for a result owned under the general contract, bit 59 for a curried stage whose
-call returns a fresh closure holding a take-over record (below), and the low 59
-bits for environment size.
+call returns a fresh closure holding a take-over record (below), bit 58 for a
+closure whose environment is owned when copied, and the low 58 bits for
+environment size. Bit 58 is set when the environment is empty or when the
+closure's label has an environment normalizer that copies every capture into a
+value the copy owns and a dropper that releases them: no capture of a type
+variable's type, of a kind the normalizer cannot copy, or of another closure
+other than the closure itself (`GRC_NO_ENVOWNEDBIT` leaves it clear on every
+non-empty environment). A reference-counted copy of a closure with the bit holds
+no arena pointer; one without it would copy some capture's bytes unchanged.
 Closure code uses the internal `(env, arg, owns_arg) -> value` ABI. When
 `owns_arg` is set, a normalizing direct-parameter entry adopts the transferred
 RC root. A caller retains the root when it must keep its own reference, while a

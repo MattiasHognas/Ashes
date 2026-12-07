@@ -19,24 +19,29 @@ Function: countLists
     lists: consumed, move-safe yes
     n: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_8]
+  perceus [lambda_9]
     dup:                  2
     drop:                 12
     uniqueness checks:    6
-  perceus [lambda_7]
+  perceus [lambda_9$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
+  perceus [lambda_8]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_8__scalarenv1]
+  perceus [lambda_9__scalarenv1]
     dup:                  2
     drop:                 12
     uniqueness checks:    6
-  representation [lambda_8]
+  representation [lambda_9]
     runtime rc:           7
     copy value:           6
-  representation [lambda_7]
+  representation [lambda_8]
     conservative unknown: 1
     region:               3
+    runtime rc:           3
 
 Function: countNames
   ownership
@@ -47,6 +52,10 @@ Function: countNames
     dup:                  2
     drop:                 9
     uniqueness checks:    3
+  perceus [lambda_6$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_5]
     dup:                  0
     drop:                 0
@@ -61,6 +70,7 @@ Function: countNames
   representation [lambda_5]
     conservative unknown: 1
     region:               3
+    runtime rc:           3
 
 Function: getNodeNames
   ownership

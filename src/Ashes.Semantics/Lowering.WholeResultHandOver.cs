@@ -126,7 +126,7 @@ public sealed partial class Lowering
     private static bool SharedCaptureCopyDeclineEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_SHAREDCAPTURECOPYDECLINE") is null;
 
-    private const long ClosureEnvironmentSizeMask = (1L << 59) - 1;
+    private const long ClosureEnvironmentSizeMask = (1L << 58) - 1;
 
     // A copy whose environment no normalizer copied (no dropper, a non-empty environment) shares
     // the captures with the original, so the owned closures it may capture cannot be released

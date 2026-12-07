@@ -171,6 +171,26 @@ Function: joinAll [lambda_17]
     reuse tokens:         0
     copies:               2
 
+Function: __rc_cdrop_18
+  Operations
+    dup:                  0
+    drop:                 3
+    uniqueness checks:    2
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: joinAll [lambda_17$env_normalize]
+  Operations
+    dup:                  5
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          2
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: joinAll
   Operations
     dup:                  0
