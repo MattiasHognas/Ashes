@@ -110,8 +110,15 @@ public sealed partial class Lowering
             && CanTestRepresentation
             && argumentType is TypeRef.TNamedType named
             && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
-            && CanCopyOutAdt(named, out _)
+            && (CanCopyOutAdt(named, out _) || IsHandedOverDeepAdtArgument(named))
             && FinalResultSettlesHandedOverArgument(funType, remainingArguments);
+
+    // A recursive variant the caller deep-copies out of a call (a tree of scalars) goes the same
+    // way: a reference-counted copy, or the reference itself, lent for the call and released after
+    // the final result's deep copy, which shares nothing with it.
+    private bool IsHandedOverDeepAdtArgument(TypeRef.TNamedType named)
+        => Environment.GetEnvironmentVariable("GRC_NO_GENERICDEEPADTARG") is null
+            && CanRuntimeManageRecursiveCopyAdt(named);
 
     // A final result of the contract's types (a tuple holding a tree, say) settles a handed-over
     // string as it does a list: the caller normalizes it, retaining or copying the string.
