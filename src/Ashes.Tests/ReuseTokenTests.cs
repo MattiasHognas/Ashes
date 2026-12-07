@@ -250,7 +250,7 @@ public sealed class ReuseTokenTests
     [Test]
     public void Recursive_list_rewriter_specialization_reuses_untagged_cells()
     {
-        IrProgram program = LowerProgram("""
+        IrProgram program = LowerRegionSpecializationProgram("""
             let recursive bumpAll values =
                 match values with
                     | [] -> []
@@ -900,6 +900,17 @@ public sealed class ReuseTokenTests
         body.Instructions.Any(instruction =>
             instruction is IrInst.RcDrop { RuntimeManaged: true, TypeName: "List" })
             .ShouldBeTrue("the ordinary body releases the list cells it consumes");
+    }
+
+    // The persistent-region specialization the counted one replaces, kept behind its switch.
+    private static IrProgram LowerRegionSpecializationProgram(string source)
+    {
+        Diagnostics diagnostics = new();
+        Program program = new Parser(source, diagnostics).ParseProgram();
+        diagnostics.ThrowIfAny();
+        IrProgram ir = new Lowering(diagnostics, configuration: new LoweringConfiguration(EnableCountedReuseSpecialization: false)).Lower(program);
+        diagnostics.ThrowIfAny();
+        return ir;
     }
 
     private static IrProgram LowerProgram(string source)

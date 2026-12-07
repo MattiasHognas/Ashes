@@ -1007,7 +1007,8 @@ public sealed partial class Lowering
         string? SourceName,
         SourceLocation? Location,
         bool ListCell = false,
-        bool Tagless = false)
+        bool Tagless = false,
+        bool Counted = false)
     {
         public bool RuntimeManaged => RuntimeCleanup is not null;
     }

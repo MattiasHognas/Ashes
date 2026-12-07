@@ -19,7 +19,6 @@ Function: fill
     drop:                 0
     uniqueness checks:    0
   reuse: entry copy omitted
-  reuse: specialization candidate qualification rejected
   representation [lambda_2]
     conservative unknown: 5
     runtime rc:           3

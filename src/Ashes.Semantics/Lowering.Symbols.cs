@@ -1436,7 +1436,7 @@ public sealed partial class Lowering
             tag,
             0,
             reuseToken.Temp,
-            reuseToken.RuntimeManaged));
+            CountedTokenConsumed(reuseToken)));
         RecordReuseTokenDisposition(
             reuseToken,
             ReuseDecisionOutcome.Consumed,
@@ -1469,6 +1469,13 @@ public sealed partial class Lowering
         if (stackAllocate)
         {
             Emit(new IrInst.AllocAdtStack(ptrTemp, tag, 0));
+            return;
+        }
+
+        if (InCountedReuseSpecialization)
+        {
+            Emit(new IrInst.AllocAdt(ptrTemp, tag, ctor.Arity, RuntimeManaged: true, Tagless: IsTaglessConstructor(ctor)));
+            _reuseResultTemps.Add(ptrTemp);
             return;
         }
 
@@ -2525,7 +2532,7 @@ public sealed partial class Lowering
             tag,
             ctor.Arity,
             reuseToken.Temp,
-            reuseToken.RuntimeManaged,
+            CountedTokenConsumed(reuseToken),
             Tagless: IsTaglessConstructor(ctor)));
         _reuseResultTemps.Add(ptrTemp);
         RecordReuseTokenDisposition(
@@ -2560,6 +2567,13 @@ public sealed partial class Lowering
         if (stackAllocate)
         {
             Emit(new IrInst.AllocAdtStack(ptrTemp, tag, ctor.Arity, IsTaglessConstructor(ctor)));
+            return;
+        }
+
+        if (InCountedReuseSpecialization)
+        {
+            Emit(new IrInst.AllocAdt(ptrTemp, tag, ctor.Arity, RuntimeManaged: true, Tagless: IsTaglessConstructor(ctor)));
+            _reuseResultTemps.Add(ptrTemp);
             return;
         }
 
@@ -2693,6 +2707,13 @@ public sealed partial class Lowering
         }
 
         var pruned = Prune(argType);
+        if (InCountedReuseSpecialization)
+        {
+            return CanArenaReset(pruned) || IsCountedSpecializationSelfType(pruned, resultType)
+                ? fieldTemp
+                : EmitCountedSpecializationFieldCopy(fieldTemp, pruned);
+        }
+
         if (pruned is TypeRef.TStr or TypeRef.TBytes)
         {
             return MaterializeSpecializationStringField(fieldTemp, ptrTemp, fieldIndex, reuseNode, consumedTokenTemp, tagless);

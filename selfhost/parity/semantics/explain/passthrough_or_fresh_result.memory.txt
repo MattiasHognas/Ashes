@@ -32,7 +32,6 @@ Function: bumpIf
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  reuse: specialization candidate qualification rejected
   representation [lambda_5]
     conservative unknown: 5
     region:               2
@@ -59,7 +58,6 @@ Function: bumpTimes
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  reuse: specialization candidate qualification rejected
   representation [lambda_8]
     conservative unknown: 7
     region:               2
@@ -108,7 +106,6 @@ Function: keepOrBump
     dup:                  6
     drop:                 2
     uniqueness checks:    1
-  reuse: specialization candidate qualification rejected
   representation [lambda_6]
     conservative unknown: 7
     region:               2

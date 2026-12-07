@@ -2779,14 +2779,36 @@ or thread-share transition.
 
 ### Persistent collection region
 
-The in-place `Map`/`HashMap` specialization retains a separate persistent
-to-space/blob region. New nodes and copied keys/values survive loop watermarks;
-same-key updates overwrite compatible storage in place after region and
-capacity checks. This is an Ashes-specific specialized region, not the lifetime
-model for ordinary collections. Dedicated 2K/10K/50K RSS slopes and the 1BRC
-profile guard both fresh-insert and overwrite paths against retained growth.
+The in-place reuse specialization (a `Map`/`HashMap` update, a user trie's upsert) builds on
+reference-counted cells, not in a region of its own (`GRC_NO_COUNTEDREUSESPECIALIZATION` restores
+the persistent to-space/blob region below; stage 0). A call takes it only where the caller runs
+without general reference counting: a function a `Task.Parallel` worker may run, say, whose
+accumulator would otherwise be rebuilt in the worker's arena on every call. Under general
+reference counting the ordinary call already reuses unique counted cells at run time, so the
+specialization is not generated there. In the body, a fresh node is a counted cell and a fresh
+nullary node the shared immortal cell; a value kept from outside the accumulator (a key, an
+upsert's value) is retained when counted and copied onto the counted heap otherwise. A matched
+node becomes a token through a run-time test: a unique counted cell is rewritten in place, its
+children moving into the arm's binders, and a child the arm never uses is released; a shared cell
+is released and the children the arm uses retained, so the arm builds a counted copy; an arena
+node (an accumulator the caller built in its arena, unique by the call's qualification) is
+rewritten in place. An arm that could keep a child twice, or on some paths only, declines the
+specialization. On 1BRC (4 workers) the counted body runs 30M rows of 3 stations in 0.16 s and
+304 MB (300 MB of it the mapped input; the region body took 0.18 s and 623 MB) and 10M rows of
+10,000 stations in 0.51 s and 2.5 GB (0.50 s and 2.7 GB), and its peak no longer grows with rows.
+The 10,000-station peak is the merge path, which worker code without general reference counting
+rebuilds in the worker arena.
 
-A node keeps a copy of each value it stores, never the value itself, so a call
+A shared immortal cell (a nullary constructor, an `Ashes.IO.File.mmap` view) takes a page of the
+counted region of its own, outside every thread's chunks: a worker that creates it first must not
+free it with its chunks when it exits. An mmap view being counted and immortal, an owned reference
+to it is the view itself: a copy onto the counted heap used to duplicate the whole mapped file.
+
+Under the switch, the region specialization keeps new nodes and copied keys/values in the
+to-space/blob region; they survive loop watermarks; same-key updates overwrite compatible storage
+in place after region and capacity checks.
+
+There a node keeps a copy of each value it stores, never the value itself, so a call
 into the specialization borrows every argument but the map, and an owned value
 a field was copied from (the result of an upsert's closure, say) is released
 once copied. Nothing reclaims the region: a map the specialization built stays
