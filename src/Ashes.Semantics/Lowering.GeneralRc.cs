@@ -486,6 +486,7 @@ public sealed partial class Lowering
             .Where(owned => ReferenceEquals(owned.Loop, tco) && SharesIterationWith(owned.Branches))
             .ToList();
         _generalRcBackEdgeSlots[pendingId] = loopSlots;
+        NoteBackEdgeScope(pendingId);
         _generalRcBackEdgeParameterParts[pendingId] = arguments
             .Select(argument => IsLoopParameterPart(argument, tco))
             .ToArray();
@@ -1200,6 +1201,11 @@ public sealed partial class Lowering
     {
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(callResultType));
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(callResultType), owned.Binders, ownedSlot);
+        if (predecessorSlot >= 0)
+        {
+            TakeRefreshLet(ownedSlot);
+        }
+
         NoteTakenOverOwnedSlotSource(owned);
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, ownedSlot));
@@ -2002,6 +2008,10 @@ public sealed partial class Lowering
             if (unreachable)
             {
                 EmitGeneralRcOwnedSlotDrops([predecessor]);
+            }
+            else
+            {
+                TryEmitRefreshedPredecessorDrop(info, predecessor);
             }
         }
     }
