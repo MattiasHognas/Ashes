@@ -10072,12 +10072,32 @@ public sealed partial class Lowering
         LowerLambdaCoreSpliceRuntimeManagedTcoParams(tco, insertIndex);
     }
 
+    // A function returning its local recursive worker (`let recursive go xs = ... in go`) returns
+    // the slot the worker's closure was stored into: the closure the slot's only store made is the
+    // one returned, so a saturated call through it reads the worker's compiled result
+    // (GRC_NO_RETURNEDWORKERLABEL).
+    private int ReturnedLocalClosureTemp(int bodyTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_RETURNEDWORKERLABEL") is not null
+            || _inst.LastOrDefault(instruction => instruction is IrInst.LoadLocal load && load.Target == bodyTemp) is not IrInst.LoadLocal reload)
+        {
+            return bodyTemp;
+        }
+
+        List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == reload.Slot)];
+        return stores is [var single]
+            && _inst.Any(instruction => instruction is IrInst.MakeClosure { Target: var target } && target == single.Source)
+                ? single.Source
+                : bodyTemp;
+    }
+
     // Curried functions return the next lambda as a closure. This records THAT chain only (consumed
     // solely by IsKnownRuntimeNormalizedFunctionArgument's TCO-argument-normalization question) —
     // result-ownership resolution now goes through GetOwnershipSummary(name).ResultProvenance instead
     // (see LowerLambdaCore's caller of this method for the per-body freshness fact used there).
     private void RecordReturnedClosureLabel(string label, int bodyTemp)
     {
+        bodyTemp = ReturnedLocalClosureTemp(bodyTemp);
         string? returnedLabel = _inst.LastOrDefault(instruction => instruction switch
         {
             IrInst.MakeClosure { Target: var target } => target == bodyTemp,
