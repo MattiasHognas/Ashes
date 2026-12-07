@@ -1802,6 +1802,11 @@ admissions). `ASHES_RC_VERIFY=1` also checks bit 58 at every reference-counted c
 cells take closure heads under this rule (`GRC_NO_CLOSURELISTHEAD`), and a curry stage's closure a
 `match` or `if` joins from its arms is copied out like a single stage's when its type is admitted
 (`GRC_NO_STAGECLOSUREJOIN`).
+Tuples, records and variants take closure fields of an admitted type as reference-counted children
+(`GRC_NO_CLOSUREFIELD`); a closure value on its own keeps the rules above. The rules that leave a
+parameter the caller's when only a closure-field record or variant reaches it (`GRC_NO_CLOSURERECORDPARAM`,
+`GRC_NO_CLOSURERECORDSTRINGPARAM`) hold in both cases: an arena record releases nothing, and a
+reference-counted one copies its fields into references of its own as it is built.
 A curry stage's arena closure that a function or `let` returns over an owned value it reads
 (`sumList(makeList(n))`, the stage's closure borrowing the list) is copied onto the
 reference-counted heap through its environment normalizer when it has one, so the copy holds a

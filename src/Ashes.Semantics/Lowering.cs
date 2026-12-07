@@ -9077,9 +9077,10 @@ public sealed partial class Lowering
 
     private static bool OwnsKeptPiece(int piece) => OwnsKeptParameters && Environment.GetEnvironmentVariable("GRC_OWN_KEPT_NO" + piece) is null;
 
-    // A record or variant with a closure field stays outside the reference-counted contract: it is
-    // built in the arena and releases nothing, so a parameter the result reaches only through such
-    // a value is left the caller's, as a list cell's head is (`GRC_NO_CLOSURERECORDPARAM`).
+    // A record or variant with a closure field leaves a parameter the result reaches only through
+    // it the caller's, as a list cell's head is (`GRC_NO_CLOSURERECORDPARAM`): when its closure type
+    // is not admitted to reference-counted data it is built in the arena and releases nothing, and
+    // when it is admitted the record copies its fields into references of its own as it is built.
     private bool IsClosureFieldConstructor(string constructorName)
         => Environment.GetEnvironmentVariable("GRC_NO_CLOSURERECORDPARAM") is null
             && _constructorSymbols.TryGetValue(constructorName, out ConstructorSymbol? constructor)
