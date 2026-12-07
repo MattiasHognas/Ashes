@@ -26289,7 +26289,8 @@ public sealed class LinuxBackendCoverageTests
     {
         // Every generic-call argument of these programs has a reference-counted replacement for
         // its persistent-region copy: Unit is the shared immortal cell; strings, Bytes and tuples of
-        // inline values are handed over; lists and variants are handed over as their contracts say.
+        // inline values are handed over; lists and variants are handed over as their contracts say; a
+        // recursive tree of scalars is lent and released after the deep copy of the result.
         string[] steps =
         [
             "match pairWith(seed)(Unit) with | (k, _) -> k",
@@ -26299,6 +26300,7 @@ public sealed class LinuxBackendCoverageTests
             "Ashes.Collection.Array.length(Ashes.Collection.Array.append(Ashes.Text.fromInt(seed))(Ashes.Collection.Array.fromList([\"a\"])))",
             "Ashes.Collection.List.length(Ashes.Collection.List.map(given (x) -> x + \"!\")([Ashes.Text.fromInt(seed)]))",
             "Ashes.Text.byteLength(keep(Ashes.Text.fromInt(seed)))",
+            "rootOf(keep(grow(seed)))",
         ];
         foreach (string step in steps)
         {
@@ -26306,6 +26308,20 @@ public sealed class LinuxBackendCoverageTests
                 let keep x = x
 
                 let pairWith x y = (x, y)
+
+                type Tree =
+                    | Leaf
+                    | Node(Tree, Int, Tree)
+
+                let recursive grow n =
+                    if n <= 0
+                    then Leaf
+                    else Node(grow(n - 1))(n)(Leaf)
+
+                let rootOf t =
+                    match t with
+                        | Leaf -> 0
+                        | Node(l, v, r) -> v
 
                 let step (seed: Int) = {{step}}
 
