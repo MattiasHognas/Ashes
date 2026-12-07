@@ -957,6 +957,13 @@ public sealed partial class Lowering
         public ResourceReleaseKind ReleaseKind { get; set; }
 
         /// <summary>
+        /// The release a pattern owner's placed protective duplicate is balanced by, set once the
+        /// duplicate is placed. A drop emitted after that (a TCO back edge expanded late) takes this
+        /// form rather than the unplaced marker.
+        /// </summary>
+        public IrInst.RcDrop? PlacedPatternOwnerRelease { get; set; }
+
+        /// <summary>
         /// True when the scope's result can carry a view of this value's bytes: something a callee
         /// read out of it and handed back without copying. The scope exit then copies its result
         /// before releasing this value, and the release stays where lowering put it — after that

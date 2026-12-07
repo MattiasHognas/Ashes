@@ -2056,13 +2056,14 @@ public sealed partial class Lowering
                 continue;
             }
 
-            _patternBindingPlacementSites.Add(new PatternBindingPlacementSite(
+            PatternBindingPlacementSite site = new(
                 localSlot,
                 tco.ParamSlots[ownership.RootParameterOrdinal],
                 _inst.Count,
                 bindingType,
                 ownership,
-                heldByReferenceCountedTuple));
+                heldByReferenceCountedTuple);
+            _patternBindingPlacementSites.Add(site);
 
             if (!ownership.RequiresProtectiveDup)
             {
@@ -2079,6 +2080,7 @@ public sealed partial class Lowering
                 bindingType,
                 perceusPatternOwner: true,
                 perceusRootParameterSlot: tco.ParamSlots[ownership.RootParameterOrdinal]);
+            site.Owner = LookupOwnedValue(binderName);
         }
     }
 
