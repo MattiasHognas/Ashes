@@ -13,7 +13,7 @@ internal static class ObservableValueRenderer
         Expr rendered = Render(testCase.Program.Body, testCase.Type, names);
         Expr print = new Expr.Call(new Expr.QualifiedVar("Ashes.IO", "print"), rendered);
         Ashes.Frontend.Program observable = testCase.Program with { Body = print };
-        return AshesFormatter.Format(observable);
+        return WithImports(testCase, AshesFormatter.Format(observable));
     }
 
     /// <summary>

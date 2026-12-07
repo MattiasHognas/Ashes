@@ -8713,8 +8713,16 @@ public sealed partial class Lowering
                 return true;
         }
 
-        return EnumerateChildren(expression).Any(child => StringParameterMovedIntoAggregate(child, name, depth + 1));
+        IEnumerable<Expr> children = StringParameterMoveScanAllChildren ? BinderScanChildren(expression) : EnumerateChildren(expression);
+        return children.Any(child => StringParameterMovedIntoAggregate(child, name, depth + 1));
     }
+
+    // The scan for a constructor or record field taking the parameter over descends through let
+    // bindings, calls, conditionals and match arms, so an aggregate built behind them (`let shown =
+    // "tag " + label in Tagged(name = label)`) counts as a move. Shadowing is ignored, which only
+    // errs towards keeping the parameter (`GRC_NO_STRINGPARAMMOVENESTED`).
+    private static bool StringParameterMoveScanAllChildren
+        => Environment.GetEnvironmentVariable("GRC_NO_STRINGPARAMMOVENESTED") is null;
 
     private void EmitNormalizedParameterRelease(int argumentSlot, TypeRef parameterType)
     {
