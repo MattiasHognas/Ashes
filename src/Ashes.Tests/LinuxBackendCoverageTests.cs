@@ -9148,7 +9148,10 @@ public sealed class LinuxBackendCoverageTests
         string source = File.ReadAllText(Path.Combine(GetRepositoryRoot(), "challenges", "1brc", "brc.ash"));
         IrProgram ir = LowerProgramWithImports(source);
         AllInstructions(ir).Any(instruction => instruction is IrInst.ParallelQueueStart).ShouldBeTrue();
-        AllInstructions(ir).Any(instruction => instruction is IrInst.AllocAdtToSpace).ShouldBeTrue();
+        // The per-worker trie is rebuilt by the in-place specialization on counted cells, never in
+        // the persistent region.
+        ir.Functions.Any(function => function.Origin?.Kind == IrFunctionOriginKind.ReuseSpecialization).ShouldBeTrue();
+        AllInstructions(ir).Any(instruction => instruction is IrInst.AllocAdtToSpace or IrInst.CopyOutArenaToSpace).ShouldBeFalse();
 
         byte[] elfBytes = new LinuxX64LlvmBackend().Compile(
             ir,
