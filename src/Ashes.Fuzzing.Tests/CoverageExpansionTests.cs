@@ -373,6 +373,7 @@ public sealed class CoverageExpansionTests
     public void IrVerifierAcceptsLoopThreadingAPersistentMap()
     {
         const string source = """
+            import Ashes.Collection.Map
             let recursive fill (n: Int) (m: MapTree(Str, Bool)) = if n == 0 then m else fill(n - 1)(Ashes.Collection.Map.setStr(Ashes.Text.fromInt(n))(true)(m))
             Ashes.IO.print(Ashes.Text.fromInt(Ashes.Collection.Map.size(fill(3)(Ashes.Collection.Map.empty))))
             """;

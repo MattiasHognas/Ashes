@@ -9,7 +9,10 @@ internal sealed class TmcConstructorHeadRetainsTemplate() : LeakCombinationTempl
     protected override IReadOnlyList<string> RequiredImports => ["Ashes.Collection.Map"];
 
     protected override string Declarations(LeakNames names)
-        => $$"""
+    {
+        string label = names.Pick("A", "Root", "Node", "Leafy");
+        string shapes = "[" + string.Join(", ", Enumerable.Repeat("shape", names.Between(1, 4))) + "]";
+        return $$"""
             type {{names.Of("Shape")}} =
                 | {{names.Of("Named")}}(Int, Str, List({{names.Of("Shape")}}))
                 | {{names.Of("Leaf")}}(Int)
@@ -30,11 +33,12 @@ internal sealed class TmcConstructorHeadRetainsTemplate() : LeakCombinationTempl
                     | {{names.Of("Visit")}}(_, path) :: rest -> Ashes.Collection.List.length(path.names) + {{names.Of("consume")}}(rest)
 
             let {{names.Entry}} (seed: Int) =
-                let shape = {{names.Of("Named")}}(seed)("A")([])
+                let shape = {{names.Of("Named")}}(seed)("{{label}}")([])
                 in
-                    let byName = Ashes.Collection.Map.setStr("A")(seed)(Ashes.Collection.Map.empty)
+                    let byName = Ashes.Collection.Map.setStr("{{label}}")(seed)(Ashes.Collection.Map.empty)
                     in
                         let path = {{names.Of("Path")}}(byId = Ashes.Collection.Map.setInt(seed)(byName)(Ashes.Collection.Map.empty), names = [shape])
-                        in {{names.Of("consume")}}({{names.Of("prepend")}}([shape, shape])(path)([])) + Ashes.Collection.List.length(path.names)
+                        in {{names.Of("consume")}}({{names.Of("prepend")}}({{shapes}})(path)([])) + Ashes.Collection.List.length(path.names)
             """;
+    }
 }
