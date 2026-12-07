@@ -2741,6 +2741,19 @@ So does a list of strings, inline values or the contract's values, settled by a 
 contract's types as well (`GRC_NO_GENERICLISTARG`, both stages): a loop calling
 `expand(pattern)(["env"])`, whose `environment` parameter is generic, grew its resident memory by one
 to-space copy of the list per call while its reference-counted heap stayed flat.
+A variant with a fixed shallow copy (an enum of nullary constructors, a record of scalars) is
+retained or copied onto the reference-counted heap the same way, lent to the callee as the
+persistent copy was, and released once the result is copied out (`GRC_NO_GENERICSHALLOWADTARG`,
+stage 0): a loop inserting an enum value into a fresh map grew by one 8-byte copy per insert.
+
+Inside a generic body, a string read out of the function's own parameter, whose type has no
+layout there, is passed to a generic parameter of a call whose final result has no layout either
+as it is, not copied (`GRC_NO_PARAMETERPARTGENERICSTR`, stage 0). That call's result is an arena
+value that already aliases the parameter's other parts uncopied (a rebuilt tree node's subtrees
+and value), so it lives only while the parameter is borrowed, until the caller that resolves its
+type copies it out, retaining or copying the string as it does those parts. `Map`'s worker
+rebuilding an existing node passed the node's key to `makeNode` this way, and a loop of two
+inserts into a fresh map grew by one key copy per rebuilt node.
 
 ### Cycles
 

@@ -32,6 +32,26 @@ public sealed partial class Lowering
             return (EmitHandedOverGenericStringArgument(argumentTemp, resolved, consumedRuntimeArguments), false);
         }
 
+        // Lent to the callee as the persistent copy was: the call borrows it, and the caller's
+        // handed-over reference is released once the final result was copied out.
+        if (OwnsGenericShallowAdtArgument(resolved, functionType, remainingArguments))
+        {
+            bool freshSource = IsFreshRuntimeArgument(argument, argumentTemp);
+            int lent = EmitHandedOverGenericStringArgument(argumentTemp, resolved, consumedRuntimeArguments);
+            if (freshSource)
+            {
+                consumedRuntimeArguments.Add(new ConsumedRuntimeArgument(
+                    argumentTemp, resolved, PreserveEscapedChildren: false));
+            }
+
+            return (lent, true);
+        }
+
+        if (PassesGenericParameterPartString(argument, resolved, functionType, remainingArguments))
+        {
+            return (argumentTemp, false);
+        }
+
         bool freshOwnedSource = IsFreshRuntimeArgument(argument, argumentTemp);
         int copied = EmitDeepCopyToSpace(argumentTemp, resolved);
         bool converted = copied != argumentTemp;

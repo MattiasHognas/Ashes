@@ -2890,6 +2890,7 @@ public sealed partial class Lowering
 
         Emit(new IrInst.StoreLocal(slot, valueTemp));
         RecordLoopParameterPartSlot(slot, valueTemp);
+        RecordFunctionParameterPartSlot(slot, valueTemp);
         RecordLocalBytesProvenance(slot, valueTemp);
         RecordLocalDebugInfo(slot, name, bindingTypes[name]);
         SetCurrentScopeBinding(name, new Binding.Local(slot, Prune(bindingTypes[name])));

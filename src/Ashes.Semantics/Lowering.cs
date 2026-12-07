@@ -10517,6 +10517,7 @@ public sealed partial class Lowering
     private int LowerLambdaCoreResetFrame()
     {
         // new function state
+        ForgetFunctionParameterPartSlots();
         _inst.Clear();
         _nextTempSlot = 0;
         _nextLocalSlot = 0;
