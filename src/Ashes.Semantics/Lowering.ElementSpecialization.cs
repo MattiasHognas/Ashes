@@ -424,7 +424,8 @@ public sealed partial class Lowering
         SpecializationOwnershipSnapshot? Ownership,
         (TcoContext Loop, int Slot)? TcoArgumentDestination,
         Expr.Cons? CallArgumentCell,
-        Expr? ArenaSuccessorJoin);
+        Expr? ArenaSuccessorJoin,
+        CallArgumentRetainFrame? CallArgumentRetainFrame);
 
     /// <summary>
     /// Lowers the candidate's own source again with its curried parameters pinned to the call's concrete
@@ -544,6 +545,12 @@ public sealed partial class Lowering
         }
     }
 
+    private static bool SpecializationRetainFrameScopeRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_SPECIALIZATIONRETAINFRAMESCOPE") is null;
+
+    // A specialization lowered on demand from a call's argument (a constrained call that is a loop's
+    // back-edge argument) is its own function: the caller's call-argument retain frame is not its
+    // frame, and rules that leave a cell's duplicates to that frame would leave them to nothing.
     private ElementSpecializationSavedContext EnterElementSpecializationContext(IReadOnlyList<TypeRef> parameterTypes)
     {
         var saved = new ElementSpecializationSavedContext(
@@ -572,7 +579,8 @@ public sealed partial class Lowering
             EnterSpecializationOwnershipScope(),
             _tcoArgumentDestination,
             _callArgumentCell,
-            _arenaSuccessorJoin);
+            _arenaSuccessorJoin,
+            _callArgumentRetainFrame);
 
         _scopes.Clear();
         _scopes.Push(ImmutableSortedDictionary.Create<string, Binding>(StringComparer.Ordinal));
@@ -592,6 +600,7 @@ public sealed partial class Lowering
         _tcoArgumentDestination = null;
         _callArgumentCell = null;
         _arenaSuccessorJoin = null;
+        _callArgumentRetainFrame = SpecializationRetainFrameScopeRuleEnabled ? null : _callArgumentRetainFrame;
         _loweringTcoBackEdgeArguments = false;
         _suppressHoverRecording = true;
         _currentSourceExpr = null;
@@ -638,6 +647,7 @@ public sealed partial class Lowering
         _tcoArgumentDestination = saved.TcoArgumentDestination;
         _callArgumentCell = saved.CallArgumentCell;
         _arenaSuccessorJoin = saved.ArenaSuccessorJoin;
+        _callArgumentRetainFrame = saved.CallArgumentRetainFrame;
         _suppressHoverRecording = saved.SuppressHover;
         _currentSourceExpr = saved.SourceExpression;
         _elementSpecializationTmcDeclines = saved.TmcDeclines;
