@@ -8131,9 +8131,10 @@ public sealed partial class Lowering
         int rightTemp,
         TypeRef resultType)
     {
-        bool runtimeManaged =
-            (IsRuntimeManagedResultTemp(leftTemp) || BranchJoinsRuntimeManagedResult(leftBranch, resultType))
-            && (IsRuntimeManagedResultTemp(rightTemp) || BranchJoinsRuntimeManagedResult(rightBranch, resultType));
+        bool leftManaged = IsRuntimeManagedResultTemp(leftTemp) || BranchJoinsRuntimeManagedResult(leftBranch, resultType);
+        bool rightManaged = IsRuntimeManagedResultTemp(rightTemp) || BranchJoinsRuntimeManagedResult(rightBranch, resultType);
+        bool runtimeManaged = leftManaged && rightManaged
+            || PromoteNullaryArmsBesideRuntimeManaged([(leftManaged, leftBranch, leftTemp), (rightManaged, rightBranch, rightTemp)]);
         RecordControlFlowJoinTemp(
             resultTemp,
             resultType,

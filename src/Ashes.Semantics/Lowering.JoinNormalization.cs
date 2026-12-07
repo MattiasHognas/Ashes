@@ -1241,4 +1241,79 @@ public sealed partial class Lowering
             frame.ArgumentStart += delta;
         }
     }
+
+    private static bool NullaryJoinArmRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_NULLARYJOINARM") is null;
+
+    // A join whose arms are reference-counted results beside arms building a nullary constructor
+    // (`if c then None else lookup(..)`) is reference-counted as a whole once each such arm builds the
+    // immortal cell of its tag instead of an arena cell: the cell carries nothing but its tag, and
+    // every retain and release of it is a no-op. Left an arena cell, the join was not
+    // reference-counted, and the owned result of the other arm reached the caller as a value nothing
+    // released. Returns true when the arms were promoted.
+    private bool PromoteNullaryArmsBesideRuntimeManaged(IReadOnlyList<(bool Managed, Ashes.Frontend.Expr Body, int Temp)> arms)
+    {
+        if (!NullaryJoinArmRuleEnabled || !GeneralRcEnabled || !arms.Any(arm => arm.Managed))
+        {
+            return false;
+        }
+
+        List<int> allocations = [];
+        foreach ((bool managed, Ashes.Frontend.Expr body, int temp) in arms)
+        {
+            if (managed)
+            {
+                continue;
+            }
+
+            int allocation = NullaryConstructorArmAllocation(body, temp);
+            if (allocation < 0)
+            {
+                return false;
+            }
+
+            allocations.Add(allocation);
+        }
+
+        if (allocations.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (int allocation in allocations)
+        {
+            _inst[allocation] = (IrInst.AllocAdt)_inst[allocation] with { RuntimeManaged = true };
+        }
+
+        return true;
+    }
+
+    // The index of the arena allocation of the nullary constructor a branch returns as its value, or -1.
+    private int NullaryConstructorArmAllocation(Ashes.Frontend.Expr body, int temp)
+    {
+        while (body is Ashes.Frontend.Expr.Let let)
+        {
+            body = let.Body;
+        }
+
+        if (temp < 0 || !IsConstructorExpression(body))
+        {
+            return -1;
+        }
+
+        int index = _inst.FindLastIndex(instruction => instruction is IrInst.AllocAdt allocation && allocation.Target == temp);
+        return index >= 0 && _inst[index] is IrInst.AllocAdt { FieldCount: 0, Tagless: false } ? index : -1;
+    }
+
+    // PromoteNullaryArmsBesideRuntimeManaged over a match's arms.
+    private bool PromoteNullaryMatchArms(
+        IReadOnlyList<MatchArmResultOwnership>? arms,
+        IReadOnlyList<Ashes.Frontend.MatchCase> cases,
+        TypeRef resultType)
+        => arms is not null
+            && arms.Count == cases.Count
+            && PromoteNullaryArmsBesideRuntimeManaged(arms.Select((arm, index) => (
+                arm.RuntimeManaged || BranchJoinsRuntimeManagedResult(cases[index].Body, resultType),
+                cases[index].Body,
+                arm.Store?.Source ?? -1)).ToList());
 }

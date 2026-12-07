@@ -111,7 +111,8 @@ public sealed partial class Lowering
             && runtimeManagedResultArms.Count == cases.Count
             && runtimeManagedResultArms.Select((arm, index) =>
                 arm.RuntimeManaged || BranchJoinsRuntimeManagedResult(cases[index].Body, resultType))
-                .All(value => value);
+                .All(value => value)
+            || PromoteNullaryMatchArms(runtimeManagedResultArms, cases, resultType);
         List<JoinArm>? joinArms = runtimeManagedResultArms is not null && runtimeManagedResultArms.Count == cases.Count
             ? runtimeManagedResultArms.Select((arm, index) => new JoinArm(
                 arm.Store,
