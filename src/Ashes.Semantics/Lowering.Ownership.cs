@@ -1239,6 +1239,12 @@ public sealed partial class Lowering
     {
         int loadTemp = NewTemp();
         Emit(new IrInst.LoadLocal(loadTemp, info.Slot));
+        if (info.PlacedPatternOwnerRelease is { } placedRelease)
+        {
+            Emit(placedRelease with { SourceTemp = loadTemp });
+            return;
+        }
+
         if (info.PerceusPatternOwner)
         {
             string typeName = info.Type is null

@@ -170,7 +170,10 @@ public sealed partial class Lowering
         int InsertIndex,
         TypeRef Type,
         PatternBindingOwnershipFact Ownership,
-        bool HeldByReferenceCountedTuple);
+        bool HeldByReferenceCountedTuple)
+    {
+        public OwnershipInfo? Owner { get; set; }
+    }
 
     // Stable ownership facts are joined to emitted binder slots as soon as a pattern is lowered.
     // The semantic owner is therefore available to ordinary scope cleanup and move handling even
@@ -9460,6 +9463,20 @@ public sealed partial class Lowering
             : PatternBindingPlacementOutcome.RootNotRuntimeManaged;
     }
 
+    // A TCO back edge is expanded after the pattern owners are placed, so the release it emits for
+    // an owner whose protective duplicate was placed is that duplicate's runtime-managed release,
+    // not the unplaced marker, which releases nothing.
+    private static bool PlacedPatternOwnerLateReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_LATEPATTERNOWNERRELEASE") is null;
+
+    private static void RecordPlacedPatternOwnerRelease(PatternBindingPlacementSite site, IrInst.RcDrop release)
+    {
+        if (site.Owner is { } owner && PlacedPatternOwnerLateReleaseEnabled)
+        {
+            owner.PlacedPatternOwnerRelease = release;
+        }
+    }
+
     private void PromotePatternBindingOwnerMarkers(PatternBindingPlacementSite site)
     {
         string typeName = GetOwnedTypeName(Prune(site.Type)) ?? "PatternBinding";
@@ -9468,6 +9485,7 @@ public sealed partial class Lowering
         // allocation names a helper here rather than expanding the walk inline. Synthesized before the
         // rewrite below, which is scanning the instruction list this would otherwise mutate.
         string? structuralDropperLabel = SynthesizeStructuralOwnerDropper(site.Type);
+        RecordPlacedPatternOwnerRelease(site, new IrInst.RcDrop(-1, typeName, site.LocalSlot, RuntimeManaged: true, mayBeEmpty, structuralDropperLabel));
         HashSet<int> aliases = [];
         bool changed;
         do
