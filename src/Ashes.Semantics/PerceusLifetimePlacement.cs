@@ -192,7 +192,8 @@ internal static class PerceusLifetimePlacement
         // retains one for it exactly as a runtime-managed cell's store does.
         bool arenaCellsReleaseChildren = instructions.Any(instruction =>
             instruction is IrInst.CopyOutArena { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization } copy
-            && ownerAliases.Contains(copy.SrcTemp));
+            && ownerAliases.Contains(copy.SrcTemp)
+            && !IsPlainOwnerRead(instructions, copy.SrcTemp, ownerSlot));
         HashSet<int> borrowingArenaCells = arenaCellsReleaseChildren ? [] : arenaAdtCells;
 
         ComputeLiveness(blocks, region, definitionBlock);
@@ -209,6 +210,37 @@ internal static class PerceusLifetimePlacement
         {
             instructions.InsertRange(index, added);
         }
+    }
+
+    // A copy of the owner's own value (its slot read, or a borrow of that read) carries no arena
+    // cell to a back edge: a cell the owner is stored into still only borrows it, and keeping the
+    // store's compensating dup there would leave the dup to an arena record that never releases it
+    // (`GRC_NO_PLAINOWNERCOPY`).
+    private static bool IsPlainOwnerRead(List<IrInst> instructions, int temp, int ownerSlot)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_PLAINOWNERCOPY") is not null)
+        {
+            return false;
+        }
+
+        int current = temp;
+        for (int depth = 0; depth < 16; depth++)
+        {
+            IrInst? definition = instructions.Find(instruction => instruction is IrInst.LoadLocal load && load.Target == current
+                || instruction is IrInst.Borrow borrow && borrow.Target == current);
+            switch (definition)
+            {
+                case IrInst.LoadLocal load:
+                    return load.Slot == ownerSlot;
+                case IrInst.Borrow borrow:
+                    current = borrow.SourceTemp;
+                    break;
+                default:
+                    return false;
+            }
+        }
+
+        return false;
     }
 
     // The immediate dominators, computed once per function and again only after an earlier owner's
