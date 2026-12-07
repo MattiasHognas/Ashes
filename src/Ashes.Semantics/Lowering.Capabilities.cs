@@ -1429,7 +1429,7 @@ public sealed partial class Lowering
             handle, returnArm, bodyTemp, bodyType, resultType, request);
 
         // 8. Fold the collected one-shot post-resume continuations over the result.
-        int finalResultTemp = LowerHandleFoldPosts(postsHeadPtrTemp, currentResultTemp, resultType, armsMakeReferenceCountedPosts);
+        int finalResultTemp = LowerHandleFoldPostsIfAny(handle, postsHeadPtrTemp, currentResultTemp, resultType, armsMakeReferenceCountedPosts);
         return (finalResultTemp, resultType);
     }
 
@@ -1675,6 +1675,24 @@ public sealed partial class Lowering
         return returnTemp;
     }
 
+    // Only this handle's own operation arms push onto its posts list, so a handle whose arms all
+    // resume in tail position has nothing to fold and its result keeps the ownership the body or
+    // the return arm gave it.
+    private int LowerHandleFoldPostsIfAny(
+        Expr.Handle handle,
+        int postsHeadPtrTemp,
+        int currentResultTemp,
+        TypeRef resultType,
+        bool releasesReferenceCountedPosts)
+    {
+        if (PostFreeHandleSkipsFoldEnabled && !HandleCanLeavePost(handle))
+        {
+            return currentResultTemp;
+        }
+
+        return LowerHandleFoldPosts(postsHeadPtrTemp, currentResultTemp, resultType, releasesReferenceCountedPosts);
+    }
+
     // Folds the collected one-shot post-resume continuations over the result, LIFO (the
     // most recent perform's continuation is innermost in the reduction), decrementing the
     // live-posts counter as each is consumed. Posts run here — outside the handle — under the
@@ -1753,6 +1771,9 @@ public sealed partial class Lowering
         Emit(new IrInst.RcDrop(postClosureTemp, "Function", RuntimeManaged: true));
         Emit(new IrInst.Label(skipLabel));
     }
+
+    private static bool PostFreeHandleSkipsFoldEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_POSTFREEHANDLEFOLD") is null;
 
     // The ownership word of a post call whose fold slot holds an arena value: bit 1 asks the post
     // for its result in the arena, so a post that produces a reference-counted value copies it out
