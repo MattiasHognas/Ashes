@@ -2310,6 +2310,14 @@ public sealed record IrProgram(
     /// <summary>Stable hidden-ABI and resolution facts used by IR dumps and explain reports.</summary>
     public TraitEvidenceAnnotations TraitEvidence { get; init; } = TraitEvidenceAnnotations.Empty;
 
+    /// <summary>
+    /// Closure labels whose environment normalizer copies every capture into a value the copy owns
+    /// and whose dropper releases them. A closure made from one of these labels, or with an empty
+    /// environment, carries bit 58 of its packed word: a reference-counted copy of it holds no
+    /// arena pointer.
+    /// </summary>
+    public IReadOnlySet<string> EnvironmentOwnedWhenCopiedLabels { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
     /// <summary>Convenience constructor for a program with no external functions or opaque types, defaulting
     /// those to empty collections.</summary>
     public IrProgram(

@@ -2776,8 +2776,15 @@ loads a tag or field.
 The closure packed word reserves bit 63 for runtime-managed result ownership,
 bit 62 for RC-argument adoption, bit 61 for a reference-counted closure, bit 60
 for a result owned under the general contract, bit 59 for a curried stage whose
-call returns a fresh closure holding a take-over record (below), and the low 59
-bits for environment size.
+call returns a fresh closure holding a take-over record (below), bit 58 for a
+closure whose environment is owned when copied, and the low 58 bits for
+environment size. Bit 58 is set when the environment is empty or when the
+closure's label has an environment normalizer that copies every capture into a
+value the copy owns and a dropper that releases them: no capture of a type
+variable's type, of a kind the normalizer cannot copy, or of another closure
+other than the closure itself (`GRC_NO_ENVOWNEDBIT` leaves it clear on every
+non-empty environment). A reference-counted copy of a closure with the bit holds
+no arena pointer; one without it would copy some capture's bytes unchanged.
 Closure code uses the internal `(env, arg, owns_arg) -> value` ABI. When
 `owns_arg` is set, a normalizing direct-parameter entry adopts the transferred
 RC root. A caller retains the root when it must keep its own reference, while a

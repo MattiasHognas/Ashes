@@ -4045,6 +4045,7 @@ public sealed partial class Lowering
             || _selectedTraitMethodBindings.Contains(name));
         List<(int EnvOffset, TypeRef Type)> normalizableCaptures = [];
         List<int> sharedCaptureOffsets = [.. recordOffsets ?? []];
+        bool coversEveryCapture = true;
         for (int index = 0; index < bindings.Count; index++)
         {
             string name = captures[index];
@@ -4064,10 +4065,12 @@ public sealed partial class Lowering
                 || !capturesSelf && IsHandedOverClosureCapture(name, type))
             {
                 normalizableCaptures.Add((index * 8, type));
+                coversEveryCapture &= !dictionaryTuple && (type is not TypeRef.TFun || bindings[index] is Binding.Self);
             }
             else if (capturesSelf || capturesEvidence && type is TypeRef.TVar)
             {
                 sharedCaptureOffsets.Add(index * 8);
+                coversEveryCapture = false;
             }
             else
             {
@@ -4078,8 +4081,20 @@ public sealed partial class Lowering
         if (normalizableCaptures.Count > 0)
         {
             SynthesizeRuntimeManagedClosureNormalizer(closureLabel, normalizableCaptures, sharedCaptureOffsets);
+            if (coversEveryCapture && EnvironmentOwnedWhenCopiedBitEnabled)
+            {
+                _environmentOwnedWhenCopiedLabels.Add(closureLabel);
+            }
         }
     }
+
+    // Labels whose normalizer copies every capture into a value the copy owns (a captured closure
+    // only when it is the closure itself) and whose dropper releases them: their closures carry
+    // the environment-owned-when-copied bit of the packed word.
+    private readonly HashSet<string> _environmentOwnedWhenCopiedLabels = new(StringComparer.Ordinal);
+
+    private static bool EnvironmentOwnedWhenCopiedBitEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ENVOWNEDBIT") is null;
 
     private static bool CopiesCapturedSelfClosure
         => Environment.GetEnvironmentVariable("GRC_NO_CLOSURECAPTURECOPY") is null;

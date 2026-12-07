@@ -1284,6 +1284,7 @@ public sealed partial class Lowering
             // Per-capability evidence slots plus the pending-post register and the live-posts counter.
             CapabilityHandlerGlobals = CapabilityGlobalCount == 0 ? 0 : CapabilityGlobalCount + 2,
             TraitEvidence = BuildTraitEvidenceAnnotations(),
+            EnvironmentOwnedWhenCopiedLabels = new HashSet<string>(_environmentOwnedWhenCopiedLabels, StringComparer.Ordinal),
         };
 
         // Inference discovery consumes only the collected trait elaborations; its IR is discarded.
