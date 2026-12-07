@@ -1,0 +1,66 @@
+diff --git a/src/Ashes.Semantics/Lowering.GeneralRc.cs b/src/Ashes.Semantics/Lowering.GeneralRc.cs
+index d3fd83e3..ee0b2c71 100644
+--- a/src/Ashes.Semantics/Lowering.GeneralRc.cs
++++ b/src/Ashes.Semantics/Lowering.GeneralRc.cs
+@@ -103,10 +103,10 @@ public sealed partial class Lowering
+     private bool GeneralRcEnabled =>
+         !string.Equals(Environment.GetEnvironmentVariable("ASHES_NO_GENERAL_RC"), "1", StringComparison.Ordinal)
+         && CanTestRepresentation
+-        && AllowsOrdinaryRcPlacement
+-        && AllowsAsyncIndependentRcPlacement
+-        && !ProgramMayRunUnderLiveHandlerPost
+-        && !_inCoroutineBody
++        && (AllowsOrdinaryRcPlacement || string.Equals(Environment.GetEnvironmentVariable("XP_GRC_FN"), "1", StringComparison.Ordinal))
++        && (AllowsAsyncIndependentRcPlacement || Environment.GetEnvironmentVariable("XP_GRC_ASYNCFN") is "1")
++        && (!ProgramMayRunUnderLiveHandlerPost || Environment.GetEnvironmentVariable("XP_GRC_PROG") is "1")
++        && (!_inCoroutineBody || Environment.GetEnvironmentVariable("XP_GRC_CORO") is "1")
+         && !InReuseSpecializationBody;
+ 
+     // The contract is one calling convention for the whole program, and a function that may run
+diff --git a/src/Ashes.Semantics/Lowering.HandlerEffects.cs b/src/Ashes.Semantics/Lowering.HandlerEffects.cs
+index e3a351fc..aeecc98a 100644
+--- a/src/Ashes.Semantics/Lowering.HandlerEffects.cs
++++ b/src/Ashes.Semantics/Lowering.HandlerEffects.cs
+@@ -215,9 +215,17 @@ public sealed partial class Lowering
+             return false;
+         }
+ 
+-        if (node is Expr.Handle)
++        if (node is Expr.Handle handle)
+         {
+-            return true;
++            if (Environment.GetEnvironmentVariable("XP_POSTONLY") is not "1")
++            {
++                return true;
++            }
++
++            if (handle.Arms.Any(arm => XpArmLeavesPost(arm.Body)))
++            {
++                return true;
++            }
+         }
+ 
+         if (node is Expr.Lambda lambda
+@@ -231,6 +239,22 @@ public sealed partial class Lowering
+             ExpressionContainsHandleForOwner(child, owner));
+     }
+ 
++    private bool XpArmLeavesPost(object? node)
++    {
++        if (node is null or string)
++        {
++            return false;
++        }
++
++        if (node is Expr.Let { Value: Expr.Call { Func: Expr.Var { Name: "resume" } } }
++            or Expr.Match { Value: Expr.Call { Func: Expr.Var { Name: "resume" } } })
++        {
++            return true;
++        }
++
++        return HandlerEffectChildren(node).Any(XpArmLeavesPost);
++    }
++
+     private bool ExpressionHasPotentialDynamicCall(
+         Expr expression,
+         IReadOnlyList<string> parameters,
