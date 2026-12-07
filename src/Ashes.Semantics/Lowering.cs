@@ -15893,7 +15893,8 @@ public sealed partial class Lowering
             return false;
         }
 
-        return FinalResultSettlesHandedOverArgument(funType, remainingArguments);
+        return FinalResultSettlesHandedOverArgument(funType, remainingArguments)
+            || (GenericStringContractResultEnabled && FinalResultSettlesHandedOverListArgument(funType, remainingArguments));
     }
 
     private static bool GenericAdtArgumentEnabled =>

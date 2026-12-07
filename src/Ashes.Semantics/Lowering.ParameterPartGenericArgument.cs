@@ -112,4 +112,9 @@ public sealed partial class Lowering
             && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
             && CanCopyOutAdt(named, out _)
             && FinalResultSettlesHandedOverArgument(funType, remainingArguments);
+
+    // A final result of the contract's types (a tuple holding a tree, say) settles a handed-over
+    // string as it does a list: the caller normalizes it, retaining or copying the string.
+    private static bool GenericStringContractResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_GENERICSTRCONTRACTRESULT") is null;
 }

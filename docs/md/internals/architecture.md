@@ -2745,6 +2745,10 @@ A variant with a fixed shallow copy (an enum of nullary constructors, a record o
 retained or copied onto the reference-counted heap the same way, lent to the callee as the
 persistent copy was, and released once the result is copied out (`GRC_NO_GENERICSHALLOWADTARG`,
 stage 0): a loop inserting an enum value into a fresh map grew by one 8-byte copy per insert.
+A string goes the same way when the final result is of the contract's types without a fixed
+copy-out, a tuple holding a tree say, which the caller normalizes, retaining or copying the string
+(`GRC_NO_GENERICSTRCONTRACTRESULT`, stage 0): `Array.append(fromInt(n))(array)` grew by one blob
+copy of the string per call.
 
 Inside a generic body, a string read out of the function's own parameter, whose type has no
 layout there, is passed to a generic parameter of a call whose final result has no layout either

@@ -26192,4 +26192,40 @@ public sealed class LinuxBackendCoverageTests
             in Ashes.IO.print(Ashes.Text.fromInt(loop({{rounds}})(0)))
 
             """;
+
+    [Test]
+    public async Task Linux_backend_array_append_fresh_string_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // Array.append's result is a tuple holding a tree: a fresh string passed to its generic
+        // value parameter was copied into the persistent blob region, which nothing reclaims,
+        // instead of handed over against the result's copy-out.
+        int[] roundCounts = [50000, 200000, 800000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgramWithStandardTraits(BuildArrayAppendFreshStringProgram(rounds));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe($"{3L * rounds}\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("array append fresh string", samples, maxRssKb: 16_000);
+    }
+
+    private static string BuildArrayAppendFreshStringProgram(int rounds)
+        => $$"""
+            let step (seed: Int) = Ashes.Collection.Array.length(Ashes.Collection.Array.append(Ashes.Text.fromInt(seed))(Ashes.Collection.Array.fromList(["a", "b"])))
+
+            let recursive loop (n: Int) (acc: Int) =
+                if n == 0
+                then acc
+                else loop(n - 1)(acc + step(n))
+            in Ashes.IO.print(Ashes.Text.fromInt(loop({{rounds}})(0)))
+
+            """;
 }
