@@ -12351,7 +12351,8 @@ public sealed partial class Lowering
     // is lowered as the `let` it stands for (`let f = make(n) in f("a")`): the binding owns the
     // closure and releases it once its use is settled, whatever the use returns. Only a call
     // whose result is a value the closure hands over qualifies: a task or a closure it returns can
-    // still read the environment the release frees.
+    // still read the environment the release frees. A function compiled without general reference
+    // counting (an async body) keeps the call as it is: nothing there pairs with that release.
     private (int, TypeRef)? TryLowerAppliedClosureAsLet(
         Expr.Call call,
         Expr rootExpr,
@@ -12360,6 +12361,7 @@ public sealed partial class Lowering
     {
         if (!EscapingClosureOwnsCapturesEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_APPLIEDCLOSURELET") is not null
+            || (!GeneralRcEnabled && Environment.GetEnvironmentVariable("GRC_NO_APPLIEDCLOSURELETGATE") is null)
             || rootExpr is not Expr.Var)
         {
             return null;
@@ -13414,10 +13416,12 @@ public sealed partial class Lowering
     // A loop that may run while a handler's one-shot post is pending gets no reference-counted
     // placement for its list parameter, so its successor cells stay in the arena too: a counted cell
     // consed onto that parameter would make the parameter a counted list nothing releases, returned
-    // under an arena result and copied by the caller.
+    // under an arena result and copied by the caller. A loop that may run inside a coroutine gets no
+    // such placement either.
     private bool BuildsRuntimeCellsOutsideHandlerContext
-        => AllowsOrdinaryRcPlacement
-            || Environment.GetEnvironmentVariable("GRC_NO_HANDLERCONTEXTARENACELL") is not null;
+        => (AllowsAsyncIndependentRcPlacement || Environment.GetEnvironmentVariable("GRC_NO_COROUTINEARENACELL") is not null)
+            && (AllowsOrdinaryRcPlacement
+            || Environment.GetEnvironmentVariable("GRC_NO_HANDLERCONTEXTARENACELL") is not null);
 
     private (int Temp, TypeRef Type) LowerCallTcoEvalArg(
         TcoContext tco,
