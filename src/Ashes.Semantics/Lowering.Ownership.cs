@@ -4120,7 +4120,7 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.NormalizedClosure;
         }
 
-        if (!capturesSelf && CanRuntimeNormalizeClosureCapture(type))
+        if (!capturesSelf && (CanRuntimeNormalizeClosureCapture(type) || IsStaticGenericFunctionCapture(name, binding, type)))
         {
             return ClosureNormalizerCapture.Normalized;
         }

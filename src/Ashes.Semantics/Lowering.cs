@@ -3676,6 +3676,7 @@ public sealed partial class Lowering
         }
 
         RecordElementSpecializationRecursion(v.Name);
+        NotePartialCopyGenericRead(v.Name);
         var result = LowerVarBound(v, b, request);
         RecordCallbackReference(v, result.Type);
 
