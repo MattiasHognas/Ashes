@@ -506,6 +506,9 @@ internal static partial class PerceusLifetimePlacement
     private static bool CallDupMayBeEmpty(bool mayBeEmpty)
         => mayBeEmpty && Environment.GetEnvironmentVariable("GRC_NO_CALLDUPEMPTY") is null;
 
+    private static bool TaskAliasEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_TASKALIAS") is null;
+
     private static HashSet<int> CollectOwnerAliases(
         List<IrInst> instructions,
         List<Block> blocks,
@@ -630,7 +633,6 @@ internal static partial class PerceusLifetimePlacement
                 return aliases.Add(call.Target);
             case IrInst.CallKnown known when aliases.Contains(known.ArgTemp) || aliases.Contains(known.EnvTemp):
                 return aliases.Add(known.Target);
-            // A view names its backing value's bytes instead of copying them, so the result holds
             // the owner as surely as a Borrow does — one level deeper, since the pieces are read
             // back out of the tuple the instruction allocates. Only what a view reaches follows
             // that extra level (the two reads below are tracked against `viewAliases`, not every
@@ -652,8 +654,30 @@ internal static partial class PerceusLifetimePlacement
                 viewAliases.Add(read.Target);
                 return aliases.Add(read.Target);
             default:
-                return false;
+                return PropagateTaskAlias(instruction, aliases);
         }
+    }
+
+    // A task made over a coroutine closure whose environment embeds an alias holds it until the task
+    // runs, and its body reads it there: the task and what running, awaiting or forking it gives back
+    // keep the owner live, as a transient closure's application does.
+    private static bool PropagateTaskAlias(IrInst inst, HashSet<int> aliases)
+    {
+        if (!TaskAliasEnabled)
+        {
+            return false;
+        }
+
+        return inst switch
+        {
+            IrInst.CreateTask task when aliases.Contains(task.ClosureTemp) => aliases.Add(task.Target),
+            IrInst.RunTask run when aliases.Contains(run.TaskTemp) => aliases.Add(run.Target),
+            IrInst.AwaitTask awaited when aliases.Contains(awaited.TaskTemp) => aliases.Add(awaited.Target),
+            IrInst.SpawnTask spawned when aliases.Contains(spawned.TaskTemp) => aliases.Add(spawned.Target),
+            IrInst.ForkScopedTask forked when aliases.Contains(forked.TaskTemp) => aliases.Add(forked.Target),
+            IrInst.JoinScopedTask joined when aliases.Contains(joined.HandleTemp) => aliases.Add(joined.Target),
+            _ => false,
+        };
     }
 
     // A load reads an alias out of its slot only past a store of one: a store later in the load's
