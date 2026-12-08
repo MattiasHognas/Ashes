@@ -10083,10 +10083,13 @@ public sealed partial class Lowering
     // A function returning its local recursive worker (`let recursive go xs = ... in go`) returns
     // the slot the worker's closure was stored into: the closure the slot's only store made is the
     // one returned, so a saturated call through it reads the worker's compiled result
-    // (GRC_NO_RETURNEDWORKERLABEL).
+    // (GRC_NO_RETURNEDWORKERLABEL). A reuse specialization is left out: its callers route by its
+    // compiled result (SpecializationHandsResultOverCounted), and a worker the counted body hands
+    // over counted would send every update to the ordinary call and its per-call stage closures.
     private int ReturnedLocalClosureTemp(int bodyTemp)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_RETURNEDWORKERLABEL") is not null
+            || InReuseSpecializationBody
             || _inst.LastOrDefault(instruction => instruction is IrInst.LoadLocal load && load.Target == bodyTemp) is not IrInst.LoadLocal reload)
         {
             return bodyTemp;
@@ -15159,8 +15162,10 @@ public sealed partial class Lowering
         }
 
         // A scalar result needs no normalization, so the call is among the last few instructions
-        // (the arena window's restore follows it).
-        for (int i = _inst.Count - 1; i >= 0 && i >= _inst.Count - 8; i--)
+        // (the arena window's restore follows it). With a capability in the program the restore and
+        // the reclaim each sit behind a live-posts guard, whose instructions are not counted.
+        int remaining = 8;
+        for (int i = _inst.Count - 1; i >= 0 && remaining > 0; i--)
         {
             if (_inst[i] is IrInst.CallClosure call && call.Target == resultTemp)
             {
@@ -15171,8 +15176,19 @@ public sealed partial class Lowering
 
                 return;
             }
+
+            if (!IsLivePostsGuardInstruction(_inst[i]))
+            {
+                remaining--;
+            }
         }
     }
+
+    private bool IsLivePostsGuardInstruction(IrInst instruction)
+        => CapabilityGlobalCount > 0
+            && Environment.GetEnvironmentVariable("GRC_NO_GUARDEDSCALARCALLBORROW") is null
+            && instruction is IrInst.LoadCapabilityHandler or IrInst.OrInt or IrInst.LoadConstInt
+                or IrInst.CmpIntEq or IrInst.JumpIfFalse or IrInst.Label;
 
     private (int Temp, bool Normalized, bool DeepCopied) LowerCallRestoreArenaFor(
         Expr rootExpr,
@@ -18028,16 +18044,26 @@ public sealed partial class Lowering
             MarkRuntimeManagedTemp(copyDest);
         }
         Emit(new IrInst.ReclaimArenaChunks(callWmEndSlot, callPreRestoreEndSlot));
-        if (callGuardResultSlot >= 0)
+        return callGuardResultSlot >= 0
+            ? EndGuardedCallResultCopyOut(callGuardResultSlot, copyDest, callCopySkipLabel, normalizeToRuntimeOwnership)
+            : copyDest;
+    }
+
+    // The guard's two paths yield the copy on one and the original arena pointer on the other, and
+    // the temp the caller receives is the one that must carry the copy's ownership fact. Dropping the
+    // arena value on the skipped path is a no-op against its immortal header.
+    private int EndGuardedCallResultCopyOut(int guardResultSlot, int copyDest, string? skipLabel, bool normalizedToRuntimeOwnership)
+    {
+        Emit(new IrInst.StoreLocal(guardResultSlot, copyDest));
+        EndLivePostsGuard(skipLabel);
+        int guardedResultTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(guardedResultTemp, guardResultSlot));
+        if (normalizedToRuntimeOwnership && Environment.GetEnvironmentVariable("GRC_NO_GUARDEDCALLCOPYOWNED") is null)
         {
-            Emit(new IrInst.StoreLocal(callGuardResultSlot, copyDest));
-            EndLivePostsGuard(callCopySkipLabel);
-            int guardedResultTemp = NewTemp();
-            Emit(new IrInst.LoadLocal(guardedResultTemp, callGuardResultSlot));
-            return guardedResultTemp;
+            MarkRuntimeManagedTemp(guardedResultTemp);
         }
 
-        return copyDest;
+        return guardedResultTemp;
     }
 
     // Routes a call result whose copy-out kind is still undecidable through a local slot and leaves a

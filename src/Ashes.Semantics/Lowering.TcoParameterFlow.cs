@@ -120,7 +120,7 @@ public sealed partial class Lowering
 
                 break;
             default:
-                CollectPatternBinders(pattern, into);
+                CollectFlowPatternBinders(pattern, into);
                 break;
         }
     }
@@ -233,9 +233,58 @@ public sealed partial class Lowering
                     => FlowMentionsName(conditional.Then, name, parameters, policy, depth + 1)
                         || FlowMentionsName(conditional.Else, name, parameters, policy, depth + 1),
                 Expr.Call call => CallFlowMentionsName(call, name, parameters, policy, depth),
+                Expr.Match match when MatchArmFlowEnabled => MatchFlowMentionsName(match, name, parameters, policy, depth),
                 Expr.Cons or Expr.TupleLit or Expr.ListLit => EnumerateChildren(expression).Any(child => FlowMentionsName(child, name, parameters, policy, depth + 1)),
                 _ => ExprMentionsName(expression, name, depth),
             };
+
+    // The names a pattern binds. A bare upper-case name in a pattern is a nullary constructor
+    // (`None`), which binds nothing; an arm returning the constructor does not name a part of the
+    // scrutinee (GRC_NO_MATCHARMFLOW keeps it as a binder).
+    private static void CollectFlowPatternBinders(Pattern pattern, HashSet<string> into)
+    {
+        HashSet<string> binders = new(StringComparer.Ordinal);
+        CollectPatternBinders(pattern, binders);
+        foreach (string binder in binders)
+        {
+            if (!MatchArmFlowEnabled || binder.Length == 0 || !char.IsUpper(binder[0]))
+            {
+                into.Add(binder);
+            }
+        }
+    }
+
+    private static bool MatchArmFlowEnabled => Environment.GetEnvironmentVariable("GRC_NO_MATCHARMFLOW") is null;
+
+    // A match's value is one of its arms' values: an arm holds a part of the name's value only by
+    // naming it, or, when the scrutinee holds a part of it, by naming a binder of its pattern. A
+    // guard is a truth value and holds nothing. An arm building a fresh value of scalars
+    // (`| Some(frame) -> Some(7)`) holds nothing of the scrutinee.
+    private static bool MatchFlowMentionsName(Expr.Match match, string name, List<string> parameters, FlowCallPolicy policy, int depth)
+    {
+        bool scrutineeHolds = FlowMentionsName(match.Value, name, parameters, policy, depth + 1);
+        foreach (MatchCase matchCase in match.Cases)
+        {
+            if (FlowMentionsName(matchCase.Body, name, parameters, policy, depth + 1))
+            {
+                return true;
+            }
+
+            if (!scrutineeHolds)
+            {
+                continue;
+            }
+
+            HashSet<string> binders = new(StringComparer.Ordinal);
+            CollectFlowPatternBinders(matchCase.Pattern, binders);
+            if (binders.Any(binder => FlowMentionsName(matchCase.Body, binder, parameters, policy, depth + 1)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     // A call's result holds what its callee and the arguments the policy admits hold; a call the
     // policy knows nothing about holds whatever any part of the application holds.
