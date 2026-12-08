@@ -2139,20 +2139,33 @@ public sealed partial class Lowering
                 instantiatedConstraints,
                 span));
         }
+        return ApplyExplicitTraitDictionaryChain(rootExpression, function.functionTemp, dictionaries, loweredArguments.Value);
+    }
+
+    private (int Temp, TypeRef Type) ApplyExplicitTraitDictionaryChain(
+        Expr rootExpression,
+        int functionTemp,
+        List<int> dictionaries,
+        (List<int> Temps, TypeRef Result, List<HandedOverDictionaryArgument> HandedOver) loweredArguments)
+    {
+        if (loweredArguments.Temps.Count == 0 && IsElementEvidenceRead(rootExpression))
+        {
+            return (ApplyStaticEvidenceArguments(functionTemp, dictionaries), Prune(loweredArguments.Result));
+        }
         if (ThreadedEvidenceHandOverEnabled)
         {
-            return ApplyTraitDictionaryCallChain(rootExpression, function.functionTemp, dictionaries, loweredArguments.Value, releasesIntermediateStages: false);
+            return ApplyTraitDictionaryCallChain(rootExpression, functionTemp, dictionaries, loweredArguments, releasesIntermediateStages: false);
         }
 
-        int applied = ApplyStaticEvidenceArgumentsInWindow(Prune(loweredArguments.Value.Result), function.functionTemp, dictionaries, requestLastHandOver: false, out _, out DictionaryCallWindow window);
-        foreach (int argumentTemp in loweredArguments.Value.Temps)
+        int applied = ApplyStaticEvidenceArgumentsInWindow(Prune(loweredArguments.Result), functionTemp, dictionaries, requestLastHandOver: false, out _, out DictionaryCallWindow window);
+        foreach (int argumentTemp in loweredArguments.Temps)
         {
             int next = NewTemp();
             Emit(new IrInst.CallClosure(next, applied, argumentTemp));
             applied = next;
         }
-        TypeRef resultType = Prune(loweredArguments.Value.Result);
-        HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.Value.HandedOver, resultType);
+        TypeRef resultType = Prune(loweredArguments.Result);
+        HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
         return (FinishDictionaryCallResult(window, applied, resultType), resultType);
     }
 
@@ -2254,7 +2267,7 @@ public sealed partial class Lowering
             dictionaries.Add(LowerExpr(new Expr.Var(active.ParameterName)).Temp);
         }
         RequireTraitConstraints(instantiated.Constraints);
-        return (ApplyStaticEvidenceValue(functionTemp, dictionaries, instantiated.Body), instantiated.Body);
+        return (ApplyStaticEvidenceValue(functionTemp, dictionaries, instantiated.Body, reference), instantiated.Body);
     }
 
     private (int Temp, TypeRef Type)? TryLowerTraitDictionaryFunctionValue(
@@ -2281,7 +2294,7 @@ public sealed partial class Lowering
             constraints,
             GetSpan(expression));
         TypeRef resultType = Prune(function.functionType);
-        return (ApplyStaticEvidenceValue(function.functionTemp, dictionaries, resultType), resultType);
+        return (ApplyStaticEvidenceValue(function.functionTemp, dictionaries, resultType, expression), resultType);
     }
 
     private void PreconstrainKnownCallArgumentTypes(

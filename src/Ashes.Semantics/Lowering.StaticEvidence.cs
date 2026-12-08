@@ -35,11 +35,62 @@ public sealed partial class Lowering
 
     // A function value applied to its static evidence: the last application asks for the closure
     // whole, which is then taken as it is when its callee hands it over.
-    private int ApplyStaticEvidenceValue(int functionTemp, List<int> evidenceTemps, TypeRef resultType)
+    private int ApplyStaticEvidenceValue(int functionTemp, List<int> evidenceTemps, TypeRef resultType, Expr? source = null)
     {
+        if (source is not null && IsElementEvidenceRead(source))
+        {
+            return ApplyStaticEvidenceArguments(functionTemp, evidenceTemps);
+        }
+
         bool requests = evidenceTemps.Count > 0 && ThreadedEvidenceHandOverEnabled && RequestsStaticEvidenceResultHandOver(resultType);
         int applied = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps, requests, out int handOverMaskCellTemp);
         return NormalizeStaticEvidenceResult(applied, resultType, handOverMaskCellTemp);
+    }
+
+    // A function generalized over a trait, read at its evidence as an element of an aggregate (a
+    // tuple's `(double, 1)`, a list literal's `[double]`, an arena constructor's field), is the
+    // closure its evidence application built, as any closure such an aggregate stores is. Copied
+    // onto the reference-counted heap into an owned slot, it was held by an aggregate of no
+    // contract type, which stays in the arena: the slot was never released, as the result reached
+    // it, and the aggregate released nothing (GRC_NO_ARENAELEMENTEVIDENCEVALUE).
+    private Expr? _elementEvidenceRead;
+
+    private bool IsElementEvidenceRead(Expr root)
+        => ReferenceEquals(root, _elementEvidenceRead)
+            && Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTEVIDENCEVALUE") is null;
+
+    // The function an element reads: itself, or the root of its explicit evidence application
+    // (`double(__trait_evidence_0)` in a body threading its dictionary).
+    private static Expr? EvidenceValueReadRoot(Expr element)
+    {
+        Expr current = element;
+        while (current is Expr.Call { Arg: Expr.Var evidence } call
+            && evidence.Name.StartsWith("__trait_evidence_", StringComparison.Ordinal))
+        {
+            current = call.Func;
+        }
+
+        return current is Expr.Var or Expr.QualifiedVar ? current : null;
+    }
+
+    // Lowers an aggregate's element (a tuple's, a list literal's, a constructor's field).
+    private T LowerElementReadingEvidence<T>(Expr element, Func<T> lower)
+    {
+        if (EvidenceValueReadRoot(element) is not { } root)
+        {
+            return lower();
+        }
+
+        Expr? saved = _elementEvidenceRead;
+        _elementEvidenceRead = root;
+        try
+        {
+            return lower();
+        }
+        finally
+        {
+            _elementEvidenceRead = saved;
+        }
     }
 
     // The closure the last evidence application returned, released once the call's function result

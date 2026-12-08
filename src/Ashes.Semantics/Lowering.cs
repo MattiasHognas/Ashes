@@ -18859,10 +18859,7 @@ public sealed partial class Lowering
         bool tailIsFreshCell = false;
         for (int i = list.Elements.Count - 1; i >= 0; i--)
         {
-            LoweredValue head = LowerRuntimeManagedListElement(
-                list.Elements[i],
-                elementRequest,
-                elemType);
+            LoweredValue head = LowerElementReadingEvidence(list.Elements[i], () => LowerRuntimeManagedListElement(list.Elements[i], elementRequest, elemType));
             if (IsBackEdgeCopiedCell(list))
             {
                 KeepCopiedCellFreshHeadOwned(list.Elements[i], head);
@@ -19281,7 +19278,7 @@ public sealed partial class Lowering
         for (int i = 0; i < tuple.Elements.Count; i++)
         {
             Expr element = tuple.Elements[i];
-            LoweredValue loweredElement = LowerTupleElement(element, elementRequest);
+            LoweredValue loweredElement = LowerElementReadingEvidence(element, () => LowerTupleElement(element, elementRequest));
             UnifyTupleElementWithExpected(loweredElement.Type, expectedRequest, tuple.Elements.Count, i);
             if (request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple))
             {
