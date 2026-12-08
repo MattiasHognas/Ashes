@@ -16549,7 +16549,6 @@ public sealed partial class Lowering
     {
         CheckClosureCapturesLiveAtApplication(rootExpr, closureTemp);
         NoteTakenOverArgument(rootExpr, argument, argumentIndex, argumentType);
-
         // Opaque calls consume resources unless borrow analysis proves a read-only parameter.
         int originalArgumentTemp = argumentTemp;
         // A value of the general contract is always passed borrowed (see Lowering.GeneralRc).
@@ -16588,6 +16587,7 @@ public sealed partial class Lowering
                 retainedForCalleeResult, retainedAdoptionFlagTemp, runtimeManagedArgumentFlagTemp, consumedRuntimeArguments,
                 keptWholeUnderOwnedResult);
         }
+        ReleaseFreshBorrowedLiteralArgument(argument, originalArgumentTemp, argumentType, borrowsOnly && freshRuntimeArgument && !calleeResultMayReachThisParameter, consumedRuntimeArguments);
 
         (AccessorArgumentRcStatus rcStatus, int pendingSlot) =
             IsTrivialAccessorCall(rootExpr, argumentIndex, needsResultOwnership)
