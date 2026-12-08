@@ -12785,6 +12785,7 @@ public sealed partial class Lowering
             string capGenName = capGenVar.Name;
             if (_capabilityGenericInline.Contains(capGenName)
                 && !_shadowedInlinables.ContainsKey(capGenVar.Name)
+                && InlinableNameResolvesToDefinition(capGenName)
                 && !_inliningInProgress.Contains(capGenName)
                 && Lookup(capGenVar.Name) is not (Binding.Local or Binding.Env or Binding.EnvScheme)
                 && _inlinableFunctions.TryGetValue(capGenName, out var capGenInlinable)
@@ -12893,6 +12894,7 @@ public sealed partial class Lowering
         if (InlinesHelperCallHere(rootExpr)
             && ResolveSpecializableCalleeName(rootExpr) is { } inlineName
             && (rootExpr is not Expr.Var vRoot || !_shadowedInlinables.ContainsKey(vRoot.Name))
+            && InlinableNameResolvesToDefinition(inlineName)
             && !_inliningInProgress.Contains(inlineName)
             && _inlinableFunctions.TryGetValue(inlineName, out var inlinable)
             && inlinable.Params.Count == collectedArgs.Count
@@ -14091,6 +14093,11 @@ public sealed partial class Lowering
             // Stitched stdlib helpers have an alias-wrapped value (a `let`-chain, not a bare lambda),
             // so match the defining let by the value object identity recorded at registration.
             || (_inlinableDefiningValues.TryGetValue(let.Name, out var defValue) && ReferenceEquals(defValue, let.Value));
+        if (isOwnDefinition)
+        {
+            RecordInlinableDefinition(let.Name);
+        }
+
         return !isOwnDefinition && PushInlinableShadow(let.Name);
     }
 
