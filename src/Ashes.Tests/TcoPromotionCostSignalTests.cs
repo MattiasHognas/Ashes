@@ -37,8 +37,12 @@ public sealed class TcoPromotionCostSignalTests
             string.Equals(trace.Current.ParameterName, parameterName, StringComparison.Ordinal));
     }
 
+    // The generic body cannot resolve the element layout of `(bytes, n)` and keeps the list in the
+    // arena. The saturated call routes to the type copy at Bytes, whose resolved layout puts the
+    // list on counted cells and normalizes the unknown-ownership Bytes into them (a retain, or a
+    // counted copy of an arena value) before they are stored.
     [Test]
-    public void Unknown_bytes_nested_in_a_rebuilt_list_element_stays_arena_based()
+    public void Unknown_bytes_nested_in_a_rebuilt_list_element_stays_arena_based_in_the_generic_body()
     {
         const string source =
             """
@@ -53,21 +57,48 @@ public sealed class TcoPromotionCostSignalTests
             """;
 
         (Lowering lowering, IrProgram ir) = LowerProgramAndIr(source);
-        TcoParamPlacementTrace placement = GetPlacement(lowering, "build", "acc");
+        List<TcoFunctionPlacementSnapshot> snapshots = lowering.GetTcoPlacementSnapshots()
+            .Where(snapshot => string.Equals(snapshot.FunctionName, "build", StringComparison.Ordinal))
+            .ToList();
+        snapshots.Count.ShouldBe(2);
+        TcoParamPlacementTrace generic = AccumulatorPlacement(snapshots[0]);
+        TcoParamPlacementTrace copy = AccumulatorPlacement(snapshots[1]);
 
-        placement.Current.Representation.ShouldBe(TcoPlacementRepresentation.Arena);
-        placement.Current.Eligibility.ResolvedLayoutEligible.ShouldBeFalse();
-        ir.Functions.Where(function => string.Equals(
-                function.Origin?.Source?.SourceName,
-                "build",
-                StringComparison.Ordinal))
-            .SelectMany(function => function.Instructions)
-            .Any(instruction => instruction is IrInst.CopyOutArena
-            {
-                StaticSizeBytes: -1,
-                RuntimeManaged: true,
-            }).ShouldBeFalse();
+        generic.Current.Representation.ShouldBe(TcoPlacementRepresentation.Arena);
+        generic.Current.Eligibility.ResolvedLayoutEligible.ShouldBeFalse();
+        copy.Current.Representation.ShouldBe(TcoPlacementRepresentation.RuntimeRc);
+        copy.Current.Eligibility.ResolvedLayoutEligible.ShouldBeTrue();
+
+        // One loop per body: the generic one stays in the arena with no dynamic counted copy; the
+        // copy's loop allocates counted cells and copies only to normalize the Bytes into them.
+        List<IrFunction> loops = ir.Functions.Where(function =>
+            string.Equals(function.Origin?.Source?.SourceName, "build", StringComparison.Ordinal)
+            && function.Instructions.Any(instruction => instruction is IrInst.Label { Name: var name }
+                && string.Equals(name, function.Label + "_body", StringComparison.Ordinal))).ToList();
+        loops.Count.ShouldBe(2);
+        List<IrFunction> counted = loops.Where(function => function.Instructions.Any(instruction =>
+            instruction is IrInst.Alloc { RuntimeManaged: true })).ToList();
+        counted.Count.ShouldBe(1);
+        IrFunction arenaLoop = loops.Single(function => !counted.Contains(function));
+        arenaLoop.Instructions.Any(instruction => instruction is IrInst.CopyOutArena
+        {
+            StaticSizeBytes: -1,
+            RuntimeManaged: true,
+        }).ShouldBeFalse();
+        List<IrInst> copyInstructions = counted[0].Instructions;
+        copyInstructions.Where(instruction => instruction is IrInst.CopyOutArena { RuntimeManaged: true })
+            .ShouldAllBe(instruction =>
+                ((IrInst.CopyOutArena)instruction).Purpose == IrInst.CopyOutPurpose.RcNormalization);
+        copyInstructions.Any(instruction => instruction is IrInst.CopyOutArena
+        {
+            RuntimeManaged: true,
+            Purpose: IrInst.CopyOutPurpose.RcNormalization,
+        }).ShouldBeTrue();
     }
+
+    private static TcoParamPlacementTrace AccumulatorPlacement(TcoFunctionPlacementSnapshot snapshot)
+        => snapshot.Parameters.Single(trace =>
+            string.Equals(trace.Current.ParameterName, "acc", StringComparison.Ordinal));
 
     [Test]
     public void Explicit_owned_bytes_nested_in_a_rebuilt_list_element_are_tco_eligible()
