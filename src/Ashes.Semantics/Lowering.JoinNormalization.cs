@@ -296,7 +296,7 @@ public sealed partial class Lowering
         => arm.Owned || IsRetainedPatternOwnerArm(arm) || (arm.Store is { } store && IsNormalizedJoinTemp(store.Source));
 
     // A join every reaching arm of which hands over a reference of its own (a normalized join, a value
-    // it just produced, nil) owns its value as the normalized joins do.
+    // it just produced, nil, a nullary constructor) owns its value as the normalized joins do.
     private void RecordOwnedUniformJoin(int resultTemp, IReadOnlyList<JoinArm> arms)
     {
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
@@ -304,6 +304,7 @@ public sealed partial class Lowering
             && reaching.Any(arm => arm.Store is { } owned && IsNormalizedJoinTemp(owned.Source))
             && reaching.All(arm =>
                 (arm.Body is { } nil && IsEmptyListLiteral(nil))
+                || IsImmortalNullaryArm(arm)
                 || (!BorrowsLoopParameter(arm) && arm.Store is { } store
                     && (IsNormalizedJoinTemp(store.Source) || HandsOverNewlyProducedValue(arm, store)))))
         {
@@ -377,12 +378,21 @@ public sealed partial class Lowering
     // releases its own reference, or a join that owns its value itself.
     private bool IsOwnedScopeResultArm(JoinArm arm)
         => (arm.Body is { } nil && IsEmptyListLiteral(nil))
+            || IsImmortalNullaryArm(arm)
             || (!BorrowsLoopParameter(arm)
                 && arm.Store is { } store
                 && (IsNormalizedJoinTemp(store.Source)
                     || IsOwnedScopeJoinTemp(store.Source)
                     || IsNewlyProducedRcTemp(store.Source)
                     || IsRuntimeRetainTemp(store.Source)));
+
+    // A nullary constructor built on the reference-counted heap is the immortal cell of its tag
+    // (`| [] -> Unknown` beside an arm returning a normalized join): like nil it holds no reference,
+    // so it leaves the join owned (GRC_NO_NULLARYBESIDENORMALIZED).
+    private bool IsImmortalNullaryArm(JoinArm arm)
+        => Environment.GetEnvironmentVariable("GRC_NO_NULLARYBESIDENORMALIZED") is null
+            && arm.Store is { } store
+            && IsFreshNullaryConstructor(store.Source);
 
     private bool IsRuntimeRetainTemp(int temp)
         => _tempOwnershipFacts.TryGetValue(temp, out LoweredTempOwnershipFact? fact)
