@@ -20509,6 +20509,7 @@ public sealed partial class Lowering
     {
         bool bodyRuntimeManaged = IsRuntimeManagedResultTemp(bodyTemp);
         bool bodyNewlyProduced = IsNewlyProducedRcTemp(bodyTemp);
+        WithdrawTmcBaseConstructionRetains(tco, bodyTemp, bodyRuntimeManaged);
         WriteArmCellHeadSlotsCopiedByTmcClose(tco, bodyRuntimeManaged);
         int resultSlot = NewLocal();
         int destTemp = NewTemp();
