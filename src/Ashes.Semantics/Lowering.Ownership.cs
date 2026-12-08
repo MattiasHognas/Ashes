@@ -1098,7 +1098,8 @@ public sealed partial class Lowering
         var resolved = ResolveOwnershipAlias(name);
         if (_ownedValuesByName.TryGetValue(resolved, out List<OwnershipInfo>? resolvedValues)
             && resolvedValues.Count > 0
-            && !OwnerOfShadowingFrame(name, resolvedValues[^1]))
+            && !OwnerOfShadowingFrame(name, resolvedValues[^1])
+            && !IsArenaCopiedCaptureView(resolvedValues[^1]))
         {
             return resolvedValues[^1];
         }

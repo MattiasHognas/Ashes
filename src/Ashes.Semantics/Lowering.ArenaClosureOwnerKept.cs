@@ -47,13 +47,31 @@ public sealed partial class Lowering
             || LookupOwnedValue(name) is not { BorrowedByArenaClosure: true, ReleaseKind: ResourceReleaseKind.None } owner
             || (IsRuntimeManagedResultTemp(result.Temp)
                 && (Prune(result.Type) is TypeRef.TFun || CountedResultOwnsItsClosures(result.Type, new HashSet<string>(StringComparer.Ordinal))))
-            || ResultCopyHoldsNoClosure(result.Type, new HashSet<string>(StringComparer.Ordinal)))
+            || ResultCopyHoldsNoClosure(result.Type, new HashSet<string>(StringComparer.Ordinal))
+            || ProgramEntryPlacesOwnerRelease(owner))
         {
             return;
         }
 
         owner.ReleaseKind = ResourceReleaseKind.Moved;
     }
+
+    // In the program entry no closure outlives the function, and an owner released by one RcDrop
+    // marker has that marker moved by lifetime placement behind the last read of every value
+    // aliasing it, the closure included. A list, tuple or constructor release is an expanded walk
+    // placement keeps at the scope's end, and a marker already placed (-1) is not moved.
+    private bool ProgramEntryPlacesOwnerRelease(OwnershipInfo owner)
+        => _lambdaDepth == 0
+            && _activeFunctionOrigin is { Kind: IrFunctionOriginKind.ProgramEntry }
+            && owner is
+            {
+                RuntimeManaged: true,
+                PerceusPatternOwner: false,
+                PlacedPatternOwnerRelease: null,
+                ResultMayViewValue: false,
+                Type: { } type,
+            }
+            && Prune(type) is TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt;
 }
 
 public sealed partial class Lowering
@@ -92,4 +110,64 @@ public sealed partial class Lowering
                         CountedResultOwnsItsClosures(InstantiateConstructorParameterType(constructor, index, named), visiting)))),
             _ => false,
         };
+}
+
+public sealed partial class Lowering
+{
+    // A closure an arena aggregate stores holds an arena copy of each reference-counted owner it
+    // captured: its body reads the copy, which has no reference count, so the owner of the enclosing
+    // function is not the owner of what the body sees. A retain or hand-over of the read would write
+    // a count into arena memory (GRC_NO_ARENACOPIEDCAPTUREVIEW).
+    private readonly Dictionary<OwnershipInfo, int> _arenaCopiedCaptureOwners = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<Expr.Lambda, List<OwnershipInfo>> _arenaCopiedCapturesByLambda = new(ReferenceEqualityComparer.Instance);
+
+    private void HideArenaCopiedCapture(Expr.Lambda lambda, OwnershipInfo owner)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACOPIEDCAPTUREVIEW") is not null)
+        {
+            return;
+        }
+
+        if (!_arenaCopiedCapturesByLambda.TryGetValue(lambda, out List<OwnershipInfo>? owners))
+        {
+            owners = [];
+            _arenaCopiedCapturesByLambda.Add(lambda, owners);
+        }
+
+        owners.Add(owner);
+        _arenaCopiedCaptureOwners[owner] = _arenaCopiedCaptureOwners.GetValueOrDefault(owner) + 1;
+    }
+
+    private int RevealArenaCopiedCaptures(Expr.Lambda lambda, int closureTemp)
+    {
+        RevealArenaCopiedCaptures(lambda);
+        return closureTemp;
+    }
+
+    private void RevealArenaCopiedCaptures(Expr.Lambda lambda)
+    {
+        if (!_arenaCopiedCapturesByLambda.Remove(lambda, out List<OwnershipInfo>? owners))
+        {
+            return;
+        }
+
+        foreach (OwnershipInfo owner in owners)
+        {
+            int remaining = _arenaCopiedCaptureOwners[owner] - 1;
+            if (remaining == 0)
+            {
+                _arenaCopiedCaptureOwners.Remove(owner);
+            }
+            else
+            {
+                _arenaCopiedCaptureOwners[owner] = remaining;
+            }
+        }
+    }
+
+    // Inside the body of such a closure (or a closure nested in it) the captured name reads the copy.
+    private bool IsArenaCopiedCaptureView(OwnershipInfo owner)
+        => _arenaCopiedCaptureOwners.Count > 0
+            && owner.FrameDepth < _lambdaDepth
+            && _arenaCopiedCaptureOwners.ContainsKey(owner);
 }

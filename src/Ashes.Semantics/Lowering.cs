@@ -5666,7 +5666,11 @@ public sealed partial class Lowering
         bool copiesIntoArena = _arenaElementClosures.Contains(lambda)
             && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             && LookupOwnedValue(capture) is { RuntimeManaged: true };
-        if (!copiesIntoArena && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure))
+        if (copiesIntoArena)
+        {
+            HideArenaCopiedCapture(lambda, LookupOwnedValue(capture)!);
+        }
+        else if (!request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure))
         {
             NoteArenaClosureBorrow(LookupOwnedValue(capture));
         }
@@ -8225,7 +8229,7 @@ public sealed partial class Lowering
             LowerLambdaCoreBuildEnv(lam, selfName, recursiveGroup, stackAllocateClosure, request);
 
         string? sharedTraitMethodKey = LowerLambdaCoreClaimSharedTraitMethodKey(selfName, selfAliases);
-        if (LowerLambdaCoreReuseSharedTraitMethod(sharedTraitMethodKey, captures, envPtrTemp, stackAllocateClosure, request) is { } sharedClosureTemp) return (sharedClosureTemp, funTy);
+        if (LowerLambdaCoreReuseSharedTraitMethod(sharedTraitMethodKey, captures, envPtrTemp, stackAllocateClosure, request) is { } sharedClosureTemp) return (RevealArenaCopiedCaptures(lam, sharedClosureTemp), funTy);
 
         string label = MarkGeneralRcInProgress(forcedLabel ?? $"lambda_{_nextLambdaId++}", retTy);
         LinkLambdaLabel(label, lam);
@@ -8265,7 +8269,7 @@ public sealed partial class Lowering
 
         IrFunction loweredFunction = LowerLambdaCoreFinishFunction(label, placementFrame.Origin);
         LowerLambdaCoreRestoreFrame(savedFrame);
-        LowerLambdaCoreLeaveFunctionPlacement(placementFrame);
+        LowerLambdaCoreLeaveFunctionPlacement(placementFrame, lam);
 
         return LowerLambdaCoreFinalize(
             selfName, captures, captureAllocIndex, captureFillRanges, loweredFunction,
@@ -9358,8 +9362,10 @@ public sealed partial class Lowering
     }
 
     private void LowerLambdaCoreLeaveFunctionPlacement(
-        LambdaFunctionPlacementFrame frame)
+        LambdaFunctionPlacementFrame frame,
+        Expr.Lambda lambda)
     {
+        RevealArenaCopiedCaptures(lambda);
         _activeFunctionOrigin = frame.SavedOrigin;
         _ownershipPlacementContext = frame.SavedPlacement;
     }
