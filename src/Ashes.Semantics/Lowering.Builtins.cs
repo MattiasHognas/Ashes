@@ -524,6 +524,20 @@ public sealed partial class Lowering
             ? EmitArenaResultRequestWord(-1)
             : -1;
 
+    // `both` calls each thunk with Unit. Pinning the parameter keeps a thunk label's type from
+    // standing for every function type (`a -> b`), which would keep every closure type of the
+    // program out of reference-counted data.
+    private void PinParallelThunkArgument(TypeRef thunkType, TypeRef resultType)
+    {
+        if (ParallelThunkArgumentPinEnabled)
+        {
+            Unify(thunkType, new TypeRef.TFun(_resolvedTypes["Unit"], resultType));
+        }
+    }
+
+    private static bool ParallelThunkArgumentPinEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELTHUNKPIN") is null;
+
     private (int, TypeRef) LowerParallelBoth(Expr leftThunk, Expr rightThunk)
     {
         var savedTailPos = _tcoCtx?.InTailPosition ?? false;
@@ -533,6 +547,8 @@ public sealed partial class Lowering
         var (rightTemp, rightType) = LowerExpr(rightThunk);
         var aType = Prune(leftType) is TypeRef.TFun leftFn ? Prune(leftFn.Ret) : NewTypeVar();
         var bType = Prune(rightType) is TypeRef.TFun rightFn ? Prune(rightFn.Ret) : NewTypeVar();
+        PinParallelThunkArgument(leftType, aType);
+        PinParallelThunkArgument(rightType, bType);
 
         int aTemp = NewTemp();
         int bTemp;
