@@ -2201,7 +2201,7 @@ public sealed partial class Lowering
     // type) settles the part's duplicate by those rules, so the slot is withdrawn there; only a result
     // nothing else copies keeps it, which makes the return copy the result and release it behind.
     // Returns whether the result is of the contract's types, as passed in.
-    private bool DropPartDuplicateSlotsWhenTheResultCopiesAnyway(int bodyTemp, bool contractResult)
+    private bool DropPartDuplicateSlotsWhenTheResultCopiesAnyway(int bodyTemp, TypeRef resultType, bool contractResult)
     {
         if (!_generalRcOwnedSlots.Any(owned => owned.PartDuplicate))
         {
@@ -2210,7 +2210,7 @@ public sealed partial class Lowering
 
         bool copiesAnyway = contractResult
             || IsRuntimeManagedResultTemp(bodyTemp)
-            || _generalRcOwnedSlots.Any(owned => !owned.PartDuplicate);
+            || _generalRcOwnedSlots.Any(owned => !owned.PartDuplicate) && !KeepsResultInPlaceWithoutPartDuplicates(bodyTemp, resultType);
         if (copiesAnyway)
         {
             foreach (GeneralRcOwnedSlot owned in _generalRcOwnedSlots)

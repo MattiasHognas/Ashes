@@ -1334,7 +1334,7 @@ public sealed partial class Lowering
             return bodyTemp;
         }
 
-        bool contractResult = DropPartDuplicateSlotsWhenTheResultCopiesAnyway(bodyTemp, IsGeneralRcValueType(pruned));
+        bool contractResult = DropPartDuplicateSlotsWhenTheResultCopiesAnyway(bodyTemp, pruned, IsGeneralRcValueType(pruned));
         bool normalizesOwnedResult = !contractResult
             && _generalRcOwnedSlots.Count > 0
             && !CanArenaReset(pruned)
