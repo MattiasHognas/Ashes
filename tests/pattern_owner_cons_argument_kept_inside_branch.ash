@@ -1,7 +1,8 @@
 // expect: q7s1,q4s1,q5s2, q4s1,q5s2, q4s1,q5s2, q4s1,
 // The cons holding the pattern owner's reference is built in one arm of a conditional argument:
-// its duplicate does not dominate the call, so it is not released after it, and every group is
-// read correctly.
+// its duplicate does not dominate the call, so it is kept in a local of its own that holds zero on
+// the other arm, and released after the call when present. Every group is read correctly and the
+// program ends with no live cell.
 type Def =
     | id: Int
     | sourceName: Str

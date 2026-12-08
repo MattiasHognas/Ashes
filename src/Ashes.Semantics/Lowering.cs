@@ -9535,6 +9535,20 @@ public sealed partial class Lowering
         }
     }
 
+    // A load of the owner, or of a local holding one of its duplicates, a field read or a borrow of
+    // an alias is an alias; a duplicate stored to a branch duplicate's local makes that local a holder.
+    private bool FollowPatternOwnerAlias(IrInst instruction, int ownerSlot, HashSet<int> aliases, HashSet<int> holders)
+    {
+        return instruction switch
+        {
+            IrInst.LoadLocal load when load.Slot == ownerSlot || holders.Contains(load.Slot) => aliases.Add(load.Target),
+            IrInst.GetAdtField field when aliases.Contains(field.Ptr) => aliases.Add(field.Target),
+            IrInst.Borrow borrow when aliases.Contains(borrow.SourceTemp) => aliases.Add(borrow.Target),
+            IrInst.StoreLocal store when aliases.Contains(store.Source) && PatternOwnerDuplicateHolderSlots.Contains(store.Slot) => holders.Add(store.Slot),
+            _ => false,
+        };
+    }
+
     private void PromotePatternBindingOwnerMarkers(PatternBindingPlacementSite site)
     {
         string typeName = GetOwnedTypeName(Prune(site.Type)) ?? "PatternBinding";
@@ -9545,6 +9559,7 @@ public sealed partial class Lowering
         string? structuralDropperLabel = SynthesizeStructuralOwnerDropper(site.Type);
         RecordPlacedPatternOwnerRelease(site, new IrInst.RcDrop(-1, typeName, site.LocalSlot, RuntimeManaged: true, mayBeEmpty, structuralDropperLabel));
         HashSet<int> aliases = [];
+        HashSet<int> holders = [];
         bool changed;
         do
         {
@@ -9553,15 +9568,6 @@ public sealed partial class Lowering
             {
                 switch (_inst[i])
                 {
-                    case IrInst.LoadLocal load when load.Slot == site.LocalSlot:
-                        changed |= aliases.Add(load.Target);
-                        break;
-                    case IrInst.GetAdtField field when aliases.Contains(field.Ptr):
-                        changed |= aliases.Add(field.Target);
-                        break;
-                    case IrInst.Borrow borrow when aliases.Contains(borrow.SourceTemp):
-                        changed |= aliases.Add(borrow.Target);
-                        break;
                     case IrInst.RcDup duplicate when aliases.Contains(duplicate.SourceTemp):
                         if (!duplicate.RuntimeManaged)
                         {
@@ -9580,6 +9586,9 @@ public sealed partial class Lowering
                             MayBeEmpty = mayBeEmpty,
                             StructuralDropperLabel = structuralDropperLabel,
                         };
+                        break;
+                    default:
+                        changed |= FollowPatternOwnerAlias(_inst[i], site.LocalSlot, aliases, holders);
                         break;
                 }
             }

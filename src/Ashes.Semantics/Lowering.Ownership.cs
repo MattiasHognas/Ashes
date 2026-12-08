@@ -236,6 +236,12 @@ public sealed partial class Lowering
     private HashSet<int> ReleasedPatternOwnerDuplicates
         => PatternOwnerDuplicatesPerFunction ? PatternOwnerDuplicateSet(_releasedPatternOwnerDuplicatesByFunction) : _sharedReleasedPatternOwnerDuplicates;
 
+    // The locals holding a pattern-owner duplicate taken behind a branch of a call argument, per function.
+    private readonly Dictionary<object, HashSet<int>> _patternOwnerDuplicateHolderSlotsByFunction =
+        new(ReferenceEqualityComparer.Instance);
+
+    private HashSet<int> PatternOwnerDuplicateHolderSlots => PatternOwnerDuplicateSet(_patternOwnerDuplicateHolderSlotsByFunction);
+
     private HashSet<int> PatternOwnerDuplicateSet(Dictionary<object, HashSet<int>> byFunction)
     {
         if (!byFunction.TryGetValue(_tempOwnershipFacts, out HashSet<int>? temps))
