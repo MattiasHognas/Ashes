@@ -1,3 +1,5 @@
+using Ashes.Frontend;
+
 namespace Ashes.Semantics;
 
 public sealed partial class Lowering
@@ -10,6 +12,44 @@ public sealed partial class Lowering
     /// </summary>
     internal IReadOnlyList<CoroutineRepresentationRecord> CoroutineRepresentationDecisions =>
         _coroutineRepresentationRecords;
+
+    /// <summary>
+    /// The scheme of a captured binding that stays generalized inside the coroutine body: a let-bound
+    /// polymorphic value is instantiated at each use there, with its own trait evidence, exactly as it
+    /// is outside. Null for a monomorphic binding, which the frame carries as an ordinary local.
+    /// </summary>
+    private static TypeScheme? GeneralizedCaptureScheme(Binding binding) => binding switch
+    {
+        Binding.Scheme { S.Quantified.Count: > 0 } scheme => scheme.S,
+        Binding.EnvScheme { S.Quantified.Count: > 0 } scheme => scheme.S,
+        _ => null,
+    };
+
+    /// <summary>
+    /// The value a coroutine frame captures for a free name. A generalized binding is captured as the
+    /// stored value itself, uninstantiated: instantiating it here would fix one type for every use in
+    /// the body and demand its trait evidence at the capture, where nothing determines the type.
+    /// </summary>
+    private (int Temp, TypeRef Type) LowerCoroutineCaptureValue(string name, Binding binding)
+    {
+        if (GeneralizedCaptureScheme(binding) is not { } scheme)
+        {
+            return LowerVar(new Expr.Var(name));
+        }
+
+        int temp = NewTemp();
+        Emit(binding is Binding.Scheme local
+            ? new IrInst.LoadLocal(temp, local.Slot)
+            : new IrInst.LoadEnv(temp, ((Binding.EnvScheme)binding).Index));
+        return (temp, scheme.Body);
+    }
+
+    // The binding a captured name has inside the coroutine body: its frame slot, generalized when the
+    // captured binding was.
+    private static Binding CoroutineCaptureBinding(int slot, TypeRef type, int helperArity, TypeScheme? scheme)
+        => scheme is null
+            ? new Binding.Local(slot, type) { CoroutineHelperArity = helperArity }
+            : new Binding.Scheme(slot, scheme) { CoroutineHelperArity = helperArity };
 
     /// <summary>
     /// Takes the task frame's own reference to a captured runtime-managed value. The frame outlives

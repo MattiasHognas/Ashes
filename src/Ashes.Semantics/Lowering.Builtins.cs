@@ -1383,7 +1383,10 @@ public sealed partial class Lowering
         Dictionary<int, LoweredTempOwnershipFact> TempOwnershipFacts,
         Dictionary<int, Dictionary<int, (int Slot, int TotalRefs)>> ReuseTokenFieldBindings,
         Dictionary<int, int> ReuseBindingSeenBySlot,
-        Dictionary<int, string> ReuseTrackedSlotNames);
+        Dictionary<int, string> ReuseTrackedSlotNames)
+    {
+        public required LowerLambdaCoreFrame EnclosingCollections { get; init; }
+    }
 
     private CapturedStringTaskSavedState LowerCapturedStringTaskSaveAndResetState()
     {
@@ -1426,7 +1429,14 @@ public sealed partial class Lowering
             savedTempOwnershipFacts,
             savedReuseTokenFieldBindings,
             savedReuseBindingSeen,
-            savedReuseTrackedSlotNames);
+            savedReuseTrackedSlotNames)
+        {
+            // The coroutine is a function of its own, numbering its slots and temps from zero: the
+            // enclosing function's slot- and temp-keyed facts (a slot's known function label, a
+            // temp's pending argument flag) would otherwise describe whatever the coroutine puts there.
+            EnclosingCollections = LowerLambdaCoreTakeFrameCollections(
+                savedInst, savedTemp, savedLocal, savedScopes, _inCoroutineBody),
+        };
     }
 
     /// <summary>A generated coroutine: its frame size and the label of its frame dropper, if any.</summary>
@@ -1451,6 +1461,7 @@ public sealed partial class Lowering
         }
 
         int bodyTemp = emitBody(coroutineCaptureTemps);
+        ResolvePendingRuntimeArgumentFlags(tco: null); // no coroutine parameter is reference-counted
         Emit(new IrInst.Return(bodyTemp));
         HashSet<int> capturesSharedWithResult = CoroutineCapturesReachingResult();
 
@@ -1469,11 +1480,7 @@ public sealed partial class Lowering
             LocalCount: _nextLocalSlot,
             TempCount: Math.Max(_nextTempSlot, transformResult.MaxTemp + 1),
             HasEnvAndArgParams: true,
-            Coroutine: new CoroutineInfo(
-                StateCount: transformResult.StateCount,
-                StateStructSize: transformResult.StateStructSize,
-                CaptureCount: captureTemps.Count
-            ),
+            Coroutine: new CoroutineInfo(transformResult.StateCount, transformResult.StateStructSize, captureTemps.Count),
             LocalNames: new Dictionary<int, string>(_localNames),
             LocalTypes: SnapshotLocalTypes()
         )
@@ -1506,6 +1513,7 @@ public sealed partial class Lowering
 
     private void LowerCapturedStringTaskRestoreState(CapturedStringTaskSavedState saved)
     {
+        RestoreFunctionFrameCollections(saved.EnclosingCollections);
         _inst.Clear();
         _inst.AddRange(saved.Instructions);
         RestoreTempOwnershipFacts(saved.TempOwnershipFacts);
@@ -2464,7 +2472,7 @@ public sealed partial class Lowering
         var freeNames = FreeVars(valueArg, new HashSet<string>(StringComparer.Ordinal));
         freeNames.UnionWith(CollectActiveTraitMethodCaptures(valueArg));
         freeNames.UnionWith(CollectActiveTraitDictionaryOperatorCaptures(valueArg, includeDictionary: true));
-        List<(string Name, int HelperArity)> captureNames = [];
+        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames = [];
         var captureTemps = new List<int>();
         var captureTypes = new List<TypeRef>();
         foreach (var name in freeNames)
@@ -2472,8 +2480,8 @@ public sealed partial class Lowering
             Binding? binding = Lookup(name);
             if (binding is Binding.Local or Binding.Env or Binding.EnvScheme or Binding.Scheme)
             {
-                var (capTemp, capType) = LowerVar(new Expr.Var(name));
-                captureNames.Add((name, binding.CoroutineHelperArity));
+                var (capTemp, capType) = LowerCoroutineCaptureValue(name, binding);
+                captureNames.Add((name, binding.CoroutineHelperArity, GeneralizedCaptureScheme(binding)));
                 captureTemps.Add(RetainCoroutineCapture(name, capTemp, capType));
                 captureTypes.Add(Prune(capType));
             }
@@ -2563,7 +2571,7 @@ public sealed partial class Lowering
         TypeRef successType,
         ConstructorSymbol okConstructor,
         Dictionary<string, Binding> globalBindings,
-        List<(string Name, int HelperArity)> captureNames,
+        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames,
         List<TypeRef> captureTypes)
     {
         bool savedInCoroutine = _inCoroutineBody;
@@ -2586,7 +2594,7 @@ public sealed partial class Lowering
             int slot = NewLocal();
             Emit(new IrInst.StoreLocal(slot, coroutineCaptureTemps[i]));
             RecordLocalDebugInfo(slot, captureNames[i].Name, captureTypes[i]);
-            scope = scope.SetItem(captureNames[i].Name, new Binding.Local(slot, captureTypes[i]) { CoroutineHelperArity = captureNames[i].HelperArity });
+            scope = scope.SetItem(captureNames[i].Name, CoroutineCaptureBinding(slot, captureTypes[i], captureNames[i].HelperArity, captureNames[i].Scheme));
         }
         _scopes.Pop();
         _scopes.Push(scope);
@@ -2711,7 +2719,7 @@ public sealed partial class Lowering
         var freeNames = FreeVars(body, new HashSet<string>(StringComparer.Ordinal));
         freeNames.UnionWith(CollectActiveTraitMethodCaptures(body));
         freeNames.UnionWith(CollectActiveTraitDictionaryOperatorCaptures(body, includeDictionary: true));
-        List<(string Name, int HelperArity)> captureNames = [];
+        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames = [];
         var captureTemps = new List<int>();
         var captureTypes = new List<TypeRef>();
         foreach (var name in freeNames)
@@ -2719,8 +2727,8 @@ public sealed partial class Lowering
             Binding? binding = Lookup(name);
             if (binding is Binding.Local or Binding.Env or Binding.EnvScheme or Binding.Scheme)
             {
-                var (capTemp, capType) = LowerVar(new Expr.Var(name));
-                captureNames.Add((name, binding.CoroutineHelperArity));
+                var (capTemp, capType) = LowerCoroutineCaptureValue(name, binding);
+                captureNames.Add((name, binding.CoroutineHelperArity, GeneralizedCaptureScheme(binding)));
                 captureTemps.Add(RetainCoroutineCapture(name, capTemp, capType));
                 captureTypes.Add(Prune(capType));
             }
@@ -2757,7 +2765,7 @@ public sealed partial class Lowering
         IReadOnlyList<int> coroutineCaptureTemps,
         HelperCoroutineInfo info,
         Dictionary<string, Binding> globalBindings,
-        List<(string Name, int HelperArity)> captureNames,
+        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames,
         List<TypeRef> captureTypes,
         TypeRef successType,
         bool loopResetEligible)
@@ -2795,7 +2803,7 @@ public sealed partial class Lowering
         IReadOnlyList<int> coroutineCaptureTemps,
         HelperCoroutineInfo info,
         Dictionary<string, Binding> globalBindings,
-        List<(string Name, int HelperArity)> captureNames,
+        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames,
         List<TypeRef> captureTypes)
     {
         var scope = _scopes.Peek();
@@ -2810,7 +2818,7 @@ public sealed partial class Lowering
             int slot = NewLocal();
             Emit(new IrInst.StoreLocal(slot, coroutineCaptureTemps[i]));
             RecordLocalDebugInfo(slot, captureNames[i].Name, captureTypes[i]);
-            scope = scope.SetItem(captureNames[i].Name, new Binding.Local(slot, captureTypes[i]) { CoroutineHelperArity = captureNames[i].HelperArity });
+            scope = scope.SetItem(captureNames[i].Name, CoroutineCaptureBinding(slot, captureTypes[i], captureNames[i].HelperArity, captureNames[i].Scheme));
             if (info.ParamNames.Contains(captureNames[i].Name))
             {
                 paramSlotByName[captureNames[i].Name] = slot;

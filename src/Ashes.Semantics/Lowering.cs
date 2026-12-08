@@ -1395,6 +1395,9 @@ public sealed partial class Lowering
         // a reference-counted one took the predecessor over as its last cell's tail.
         public bool[] ConsChainOverParameter { get; init; } = [];
 
+        // Successors that are let-bound loop exit cells, whose tail took a reference of its own.
+        public bool[] TailOwnedByExitCell { get; init; } = [];
+
         // The roots of pattern bindings handed on as their own parameter's successor, released once
         // the other successors hold their own references.
         public (int Slot, int Temp)[] TransferredRootDrops { get; init; } = [];
@@ -1665,10 +1668,12 @@ public sealed partial class Lowering
             }
             bool movedListTail = argType is TypeRef.TList
                 && info.MovesPredecessorIntoTail(i)
-                && info.RuntimeManagedArgResults[i];
+                && info.RuntimeManagedArgResults[i]
+                && !(i < info.TailOwnedByExitCell.Length && info.TailOwnedByExitCell[i]);
             bool consumedStringPredecessor = info.RuntimeManagedArgResults[i]
                 && IsRuntimeManagedConcatStrTipResult(info.ArgTemps[i]);
-            dropPredecessor[i] = !movedListTail && !consumedStringPredecessor;
+            bool consumedBySpecialization = IsOwnedAccumulatorSpecializationResult(info.Tco, info.ArgTemps[i]);
+            dropPredecessor[i] = !movedListTail && !consumedStringPredecessor && !consumedBySpecialization;
         }
 
         // A tail call is a parallel assignment. Successor arguments may alias more than one
@@ -4213,7 +4218,7 @@ public sealed partial class Lowering
         (int valueTemp, TypeRef valueType) value = LowerSequentialLetValueWithAffineArming(
             let,
             LetValueRequest(request),
-            affineArm,
+            affineArm, savedTailPos,
             out IReadOnlyList<TraitConstraint> writtenRequirements);
         IReadOnlyList<TraitConstraint> inferredRequirements = PopTraitConstraintScope(
             out bool needsLateTraitTypeHint);
@@ -9464,7 +9469,7 @@ public sealed partial class Lowering
                 outcome));
             if (outcome == PatternBindingPlacementOutcome.ProtectiveOwnerPlaced)
             {
-                PromotePatternBindingOwnerMarkers(site);
+                PromotePatternBindingOwnerMarkers(site, tco);
                 placed.Add(site);
             }
         }
@@ -9541,7 +9546,21 @@ public sealed partial class Lowering
         }
     }
 
-    private void PromotePatternBindingOwnerMarkers(PatternBindingPlacementSite site)
+    // A load of the owner, or of a local holding one of its duplicates, a field read or a borrow of
+    // an alias is an alias; a duplicate stored to a branch duplicate's local makes that local a holder.
+    private bool FollowPatternOwnerAlias(IrInst instruction, int ownerSlot, HashSet<int> aliases, HashSet<int> holders)
+    {
+        return instruction switch
+        {
+            IrInst.LoadLocal load when load.Slot == ownerSlot || holders.Contains(load.Slot) => aliases.Add(load.Target),
+            IrInst.GetAdtField field when aliases.Contains(field.Ptr) => aliases.Add(field.Target),
+            IrInst.Borrow borrow when aliases.Contains(borrow.SourceTemp) => aliases.Add(borrow.Target),
+            IrInst.StoreLocal store when aliases.Contains(store.Source) && PatternOwnerDuplicateHolderSlots.Contains(store.Slot) => holders.Add(store.Slot),
+            _ => false,
+        };
+    }
+
+    private void PromotePatternBindingOwnerMarkers(PatternBindingPlacementSite site, TcoContext tco)
     {
         string typeName = GetOwnedTypeName(Prune(site.Type)) ?? "PatternBinding";
         bool mayBeEmpty = MayUseEmptyListRepresentation(site.Type);
@@ -9551,6 +9570,7 @@ public sealed partial class Lowering
         string? structuralDropperLabel = SynthesizeStructuralOwnerDropper(site.Type);
         RecordPlacedPatternOwnerRelease(site, new IrInst.RcDrop(-1, typeName, site.LocalSlot, RuntimeManaged: true, mayBeEmpty, structuralDropperLabel));
         HashSet<int> aliases = [];
+        HashSet<int> holders = [];
         bool changed;
         do
         {
@@ -9559,16 +9579,8 @@ public sealed partial class Lowering
             {
                 switch (_inst[i])
                 {
-                    case IrInst.LoadLocal load when load.Slot == site.LocalSlot:
-                        changed |= aliases.Add(load.Target);
-                        break;
-                    case IrInst.GetAdtField field when aliases.Contains(field.Ptr):
-                        changed |= aliases.Add(field.Target);
-                        break;
-                    case IrInst.Borrow borrow when aliases.Contains(borrow.SourceTemp):
-                        changed |= aliases.Add(borrow.Target);
-                        break;
-                    case IrInst.RcDup duplicate when aliases.Contains(duplicate.SourceTemp):
+                    case IrInst.RcDup duplicate when aliases.Contains(duplicate.SourceTemp)
+                        && (duplicate.RuntimeManaged || !ArenaSuccessorCellBorrowsDuplicate(tco, site, duplicate.Target)):
                         if (!duplicate.RuntimeManaged)
                         {
                             _inst[i] = duplicate with { RuntimeManaged = true, MayBeEmpty = mayBeEmpty || duplicate.MayBeEmpty };
@@ -9586,6 +9598,9 @@ public sealed partial class Lowering
                             MayBeEmpty = mayBeEmpty,
                             StructuralDropperLabel = structuralDropperLabel,
                         };
+                        break;
+                    default:
+                        changed |= FollowPatternOwnerAlias(_inst[i], site.LocalSlot, aliases, holders);
                         break;
                 }
             }
@@ -11165,6 +11180,11 @@ public sealed partial class Lowering
                 continue;
             }
 
+            if (TryAdmitOwnedSpecializationAccumulator(lam, tco, accName, funcName))
+            {
+                continue;
+            }
+
             if (_scopes.Peek().TryGetValue(accName, out var accB)
                 && accB is Binding.Local accL
                 && !tco.IsRuntimeManagedSlot(accL.Slot)
@@ -12037,6 +12057,14 @@ public sealed partial class Lowering
         _lambdaDepth--;
         _inCoroutineBody = frame.InCoroutineBody;
 
+        RestoreFunctionFrameCollections(frame);
+    }
+
+    // The per-function collections a nested function body set aside (see
+    // LowerLambdaCoreTakeFrameCollections): slot-, temp- and environment-keyed facts of the enclosing
+    // function, which mean nothing in the nested body and must not leak into it.
+    private void RestoreFunctionFrameCollections(LowerLambdaCoreFrame frame)
+    {
         _linearReuseNames = frame.LinearReuseNames;
         _linearSpecializationAccumulators = frame.SpecAccumulators;
         // A call routed inside a nested lambda rewrites the enclosing function's accumulator too,
@@ -13876,6 +13904,8 @@ public sealed partial class Lowering
         HashSet<Expr> savedCallLiterals = _tcoArgumentCallLiterals;
         _tcoArgumentDestination = index < tco.ParamSlots.Count ? (tco, tco.ParamSlots[index]) : null;
         _tcoArgumentCallLiterals = TcoArgumentCallLiterals(argument);
+        Expr? savedArgumentExpression = _tcoArgumentExpression;
+        _tcoArgumentExpression = argument;
         Expr? outerSuccessorJoin = _arenaSuccessorJoin;
         _arenaSuccessorJoin = index < tco.ParamSlots.Count && !tco.IsRuntimeManagedSlot(tco.ParamSlots[index]) ? SuccessorJoinOf(argument) : null;
         try
@@ -13889,6 +13919,7 @@ public sealed partial class Lowering
         {
             _tcoArgumentDestination = savedDestination;
             _tcoArgumentCallLiterals = savedCallLiterals;
+            _tcoArgumentExpression = savedArgumentExpression;
             _arenaSuccessorJoin = outerSuccessorJoin;
         }
     }
@@ -14070,6 +14101,7 @@ public sealed partial class Lowering
         Expr.Let let,
         LoweredValueRequest request,
         (string Name, int Slot, int ResvStart, int ResvEnd)? affineArm,
+        bool inTailPosition,
         out IReadOnlyList<TraitConstraint> writtenRequirements)
     {
         (string Name, int Slot, int ResvStart, int ResvEnd)? savedAffineCtx = _affineAppendCtx;
@@ -14078,10 +14110,13 @@ public sealed partial class Lowering
             _affineAppendCtx = armCtx;
         }
 
+        Expr.Cons? outerLetBoundExitCell = _letBoundExitCell;
+        _letBoundExitCell = LetBoundExitCellOf(let, inTailPosition);
         (int Temp, TypeRef Type) value = LowerTraitValidationAwareLetValue(
             let,
             request,
             out writtenRequirements);
+        _letBoundExitCell = outerLetBoundExitCell;
         _affineAppendCtx = savedAffineCtx;
         return value;
     }
@@ -14260,6 +14295,7 @@ public sealed partial class Lowering
                     && tco.ParamFacts[tco.ParamSlots[index]].AffineConsList
                     && IsConsChainOverParameter(tco, argument, index))
                 .ToArray(),
+            TailOwnedByExitCell = LetBoundExitCellArguments(collectedArgs),
             TransferredRootDrops = [.. _transferredRootDrops],
             LateCopiedHeadTupleDuplicates = TakeLateCopiedHeadTupleDuplicates(tco),
         };
@@ -19596,7 +19632,11 @@ public sealed partial class Lowering
             LoweredValueRuntimeRepresentation.List);
         int parameterSlot = -1;
         bool escapesThroughCall = ReferenceEquals(cons, _callArgumentCell) && Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTCELL") is null;
-        bool exitCell = !tmcCandidate && IsLoopExitCellOverParameter(cons, savedTailPos || escapesThroughCall, out parameterSlot);
+        bool exitCell = !tmcCandidate && IsLoopExitCellOverParameter(
+            cons,
+            savedTailPos || escapesThroughCall || ReferenceEquals(cons, _letBoundExitCell),
+            out parameterSlot);
+        NoteLetBoundExitCell(cons, exitCell);
         if (exitCell)
         {
             request = request.WithRuntimeListContext(tailBinding: null, tailShared: false, tcoTailSlot: parameterSlot);
@@ -19788,6 +19828,7 @@ public sealed partial class Lowering
             ResolveSourceLocation(AstSpans.GetOrDefault(cons)),
             request);
         RecordLateCopiedCellDuplicates(cons, cellTemp, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
+        RecordArenaSuccessorCellHeadDuplicate(cons, cellTemp, lateHeadDuplicate);
         RecordCallArgumentCellOwnerDuplicates(cons, cellTemp, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
         KeepResultCellDuplicatesOwned(cons, cellTemp, head, lateHeadDuplicate, (lateTailDuplicate, tailType));
         NoteListHeadCell(cons, head, tailTemp, cellTemp);
@@ -20019,7 +20060,7 @@ public sealed partial class Lowering
         }
 
         int copiedTemp = NewTemp();
-        Emit(new IrInst.CopyOutList(copiedTemp, head.Temp, IrInst.ListHeadCopyKind.Inline, RuntimeManaged: false, IrInst.CopyOutPurpose.IndependentClone));
+        Emit(new IrInst.CopyOutList(copiedTemp, head.Temp, FreshListHeadCopyKind(head.Type), RuntimeManaged: false, IrInst.CopyOutPurpose.IndependentClone));
         string skipLabel = NewLabel("arena_cell_list_head_released");
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
@@ -20093,8 +20134,20 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_ARENACELLFRESHLISTHEAD") is null
             && _tcoCtx is not null
             && Prune(head.Type) is TypeRef.TList list
-            && CanArenaReset(Prune(list.Element))
+            && (CanArenaReset(Prune(list.Element)) || IsFreshStringListHead(list))
             && IsNewlyProducedRcTemp(head.Temp);
+
+    // A list of strings (a call's owned `targetsOf(adj)(name)` result pushed onto an arena worklist of
+    // name lists) is copied the same way, each string with it, so the arena copy holds no reference
+    // of the original's (GRC_NO_ARENACELLFRESHSTRINGLISTHEAD turns it off).
+    private bool IsFreshStringListHead(TypeRef.TList list)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENACELLFRESHSTRINGLISTHEAD") is null
+            && Prune(list.Element) is TypeRef.TStr;
+
+    private IrInst.ListHeadCopyKind FreshListHeadCopyKind(TypeRef headType)
+        => Prune(headType) is TypeRef.TList { Element: var element } && Prune(element) is TypeRef.TStr
+            ? IrInst.ListHeadCopyKind.String
+            : IrInst.ListHeadCopyKind.Inline;
 
     private bool IsInnermostLoopChainCell(Expr.Cons cons)
         => _loopChainTailCells.Contains(cons)

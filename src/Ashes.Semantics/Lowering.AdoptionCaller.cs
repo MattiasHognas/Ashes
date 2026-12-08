@@ -97,12 +97,22 @@ public sealed partial class Lowering
 
         var applied = new List<Expr>();
         Expr root = CollectCallArgs(arguments[applicationIndex], applied);
-        if (!TryResolveKnownFunctionLabel(root, out string label) && !TryResolveLocalClosureLabel(root, out label))
+        List<string> labels = [];
+        if (TryResolveKnownFunctionLabel(root, out string known))
+        {
+            labels.Add(known);
+        }
+        else if (!TryResolveLocalClosureLabels(root, labels))
         {
             return false;
         }
 
-        foreach (Expr _ in applied)
+        return labels.All(label => AppliedStageTakesOver(label, applied.Count));
+    }
+
+    private bool AppliedStageTakesOver(string label, int appliedCount)
+    {
+        for (int i = 0; i < appliedCount; i++)
         {
             if (!_functionReturnedClosureLabels.TryGetValue(label, out string? next))
             {
@@ -118,11 +128,17 @@ public sealed partial class Lowering
     private static bool LocalClosureRouteEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_LOCALCLOSUREROUTE") is null;
 
-    // The code label of a closure a `let` in the function being lowered binds: a local whose one
-    // store in the function is a closure construction, so every read of it is that closure.
-    private bool TryResolveLocalClosureLabel(Expr root, out string label)
+    // A local bound to another local closure (`let step = keep`) or to a conditional choice between
+    // them (`let step = if flip then keep else drop`) is followed through its stores to every closure
+    // it can hold; off, only a local whose one store is a closure construction resolves.
+    private static bool LocalClosureAliasRouteEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_LOCALCLOSUREALIASROUTE") is null;
+
+    // The code labels of the closures a `let` in the function being lowered can hold: every store of
+    // its slot, followed through locals and borrows, must end at a closure construction, so every read
+    // of it is one of those closures.
+    private bool TryResolveLocalClosureLabels(Expr root, List<string> labels)
     {
-        label = "";
         int? slot = !LocalClosureRouteEnabled || root is not Expr.Var variable
             ? null
             : Lookup(variable.Name) switch
@@ -131,30 +147,46 @@ public sealed partial class Lowering
                 Binding.Scheme scheme => scheme.Slot,
                 _ => null,
             };
-        if (slot is null)
+        return slot is not null
+            && CollectSlotClosureLabels(slot.Value, labels, LocalClosureAliasRouteEnabled ? 8 : 0, allowManyStores: false);
+    }
+
+    private bool CollectSlotClosureLabels(int slot, List<string> labels, int depth, bool allowManyStores)
+    {
+        List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
+        if (stores.Count == 0 || (stores.Count != 1 && !allowManyStores))
         {
             return false;
         }
 
-        List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot.Value)];
-        if (stores.Count != 1)
+        foreach (IrInst.StoreLocal store in stores)
         {
-            return false;
+            if (!CollectTempClosureLabels(store.Source, labels, depth))
+            {
+                return false;
+            }
         }
 
-        string? made = _inst.LastOrDefault(instruction => DefinesTemp(instruction, stores[0].Source)) switch
-        {
-            IrInst.MakeClosure closure => closure.FuncLabel,
-            IrInst.MakeClosureStack closure => closure.FuncLabel,
-            _ => null,
-        };
-        if (made is null)
-        {
-            return false;
-        }
-
-        label = made;
         return true;
+    }
+
+    private bool CollectTempClosureLabels(int temp, List<string> labels, int depth)
+    {
+        switch (_inst.LastOrDefault(instruction => DefinesTemp(instruction, temp)))
+        {
+            case IrInst.MakeClosure closure:
+                labels.Add(closure.FuncLabel);
+                return true;
+            case IrInst.MakeClosureStack closure:
+                labels.Add(closure.FuncLabel);
+                return true;
+            case IrInst.Borrow borrow when depth > 0:
+                return CollectTempClosureLabels(borrow.SourceTemp, labels, depth - 1);
+            case IrInst.LoadLocal load when depth > 0:
+                return CollectSlotClosureLabels(load.Slot, labels, depth - 1, allowManyStores: true);
+            default:
+                return false;
+        }
     }
 
     // The mode word gating the final application's arena request, or -1.

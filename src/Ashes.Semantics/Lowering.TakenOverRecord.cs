@@ -155,6 +155,10 @@ public sealed partial class Lowering
 
         public bool LetScoped { get; init; }
 
+        // A second anchor of a let-scoped settlement, behind the function's result copy: it runs only
+        // where the let's own anchor declines because the result reaches the let's value.
+        public bool BehindResultCopy { get; init; }
+
         // The own-field record's result type, when the settlement releases an arena result cell's own fields
         // rather than the list record's tuple fields.
         public TypeRef.TNamedType? OwnField { get; init; }
@@ -293,7 +297,9 @@ public sealed partial class Lowering
                 EnclosingLabels = [.. _loweringFunctionLabels],
                 LetScoped = true,
             };
-            AnchorTakenOverSettle(_inst.Count > 0 ? _inst[^1] : null, id, settled);
+            IrInst? anchor = _inst.Count > 0 ? _inst[^1] : null;
+            AnchorTakenOverSettle(anchor, id, settled);
+            NoteLetSettleAwaitingResultCopy(id, settled, anchor, enclosingLabel);
         }
     }
 
@@ -433,7 +439,7 @@ public sealed partial class Lowering
 
         if (settle.OwnField is { } named)
         {
-            if (OwnFieldRecordProven(settle) && LetScopedSettleOutOfReach(settle))
+            if (OwnFieldRecordProven(settle) && LetSettleRunsAtAnchor(settle))
             {
                 EmitOwnFieldWalk(arenaTemp, named);
             }
@@ -444,7 +450,7 @@ public sealed partial class Lowering
         if (settle.Tuple is not { } tuple
             || !ReachesTakenOverRecordLabel(settle.Label)
             || !TakenOverRecordProven(settle)
-            || !LetScopedSettleOutOfReach(settle))
+            || !LetSettleRunsAtAnchor(settle))
         {
             return;
         }

@@ -1,7 +1,8 @@
 // expect: q7s1,zs1,zs1,q5s2,zs2, zs1,zs1,q5s2,zs2, zs1,zs1,q5s2,zs2, zs1,zs1,zs2,
 // The arena tuple holding the pattern owner's duplicate is built in one arm of a conditional
-// argument: the duplicate does not dominate the call, so it is not released after it, and every
-// group is read correctly.
+// argument: the duplicate does not dominate the call, so it is kept in a local of its own that
+// holds zero on the other arm, and released after the call when present. Every group is read
+// correctly and the program ends with no live cell.
 type Def =
     | id: Int
     | sourceName: Str

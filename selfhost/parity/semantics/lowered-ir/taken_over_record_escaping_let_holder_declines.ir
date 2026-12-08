@@ -1143,7 +1143,7 @@ function __rcnorm_22  [RuntimeManagedAdtNormalizer]
     Return                Source=14   (taken_over_record_escaping_let_holder_declines.ash:41:1)
 
 function lambda_21  [ClosureHelper from firstPattern]
-  locals=22 temps=45
+  locals=23 temps=58
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadEnv               Target=0 Index=0   (taken_over_record_escaping_let_holder_declines.ash:42:21)
@@ -1210,6 +1210,35 @@ function lambda_21  [ClosureHelper from firstPattern]
     StoreLocal            Slot=21 Source=34   (taken_over_record_escaping_let_holder_declines.ash:41:1)
   rc_representation_done_106:
     LoadLocal             Target=35 Slot=21   (taken_over_record_escaping_let_holder_declines.ash:41:1)
+    StoreLocal            Slot=22 Source=27
+  taken_over_cell_160:
+    LoadLocal             Target=45 Slot=22
+    LoadConstInt          Target=46 Value=0
+    CmpIntNe              Target=47 Left=45 Right=46
+    JumpIfFalse           CondTemp=47 Target=taken_over_done_159
+    IsReferenceCounted    Target=48 SourceTemp=45
+    JumpIfFalse           CondTemp=48 Target=taken_over_arena_cell_161
+    Jump                  Target=taken_over_done_159
+  taken_over_arena_cell_161:
+    LoadMemOffset         Target=49 BasePtr=45 OffsetBytes=0
+    IsReferenceCounted    Target=50 SourceTemp=49
+    JumpIfFalse           CondTemp=50 Target=taken_over_arena_head_163
+    Jump                  Target=taken_over_next_162
+  taken_over_arena_head_163:
+    LoadMemOffset         Target=51 BasePtr=49 OffsetBytes=0
+    LoadConstInt          Target=52 Value=0
+    CmpIntNe              Target=53 Left=51 Right=52
+    JumpIfFalse           CondTemp=53 Target=taken_over_next_162
+    IsReferenceCounted    Target=54 SourceTemp=51
+    JumpIfFalse           CondTemp=54 Target=taken_over_next_162
+    LoadConstInt          Target=55 Value=0
+    CallKnown             Target=56 FuncLabel=__rcdrop_general_8 EnvTemp=55 ArgTemp=51
+  rcdrop_general_child_done_164:
+  taken_over_next_162:
+    LoadMemOffset         Target=57 BasePtr=45 OffsetBytes=8
+    StoreLocal            Slot=22 Source=57
+    Jump                  Target=taken_over_cell_160
+  taken_over_done_159:
     LoadArgumentOwnership Target=36   (taken_over_record_escaping_let_holder_declines.ash:41:1)
     LoadConstInt          Target=37 Value=2   (taken_over_record_escaping_let_holder_declines.ash:41:1)
     ShrInt                Target=38 Left=36 Right=37   (taken_over_record_escaping_let_holder_declines.ash:41:1)
