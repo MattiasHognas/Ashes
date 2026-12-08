@@ -19166,6 +19166,10 @@ public sealed partial class Lowering
             {
                 ReleaseNormalizedHeadTupleDuplicates(lowered.Temp);
             }
+            else if (elementType is TypeRef.TNamedType && normalizedTemp != lowered.Temp)
+            {
+                ReleaseNormalizedHeadConstructorDuplicates(lowered.Temp);
+            }
         }
         else
         {

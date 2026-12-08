@@ -1,0 +1,75 @@
+namespace Ashes.Semantics;
+
+// A constructor built in the arena as the head of a reference-counted cell (`Known(label) :: acc`
+// over a reference-counted accumulator, a constructor of a type with several constructors) holds
+// the retains it took for its fields (a pattern owner's duplicate, or the duplicate taken for a
+// field that escapes with the transferred head), and the cell does not store it: the cell
+// normalizes it into a reference-counted copy that takes references of its own to the fields. The
+// arena constructor is garbage from then on, so the retains it holds are released once the copy is
+// made, as for a tuple head.
+public sealed partial class Lowering
+{
+    private static bool NormalizedHeadConstructorDuplicateReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDHEADCONSTRUCTORDUP") is null;
+
+    // Per function: the retains an arena constructor took for a field escaping with a transferred value.
+    private readonly Dictionary<object, Dictionary<int, TypeRef>> _constructorTransferDuplicatesByFunction =
+        new(ReferenceEqualityComparer.Instance);
+
+    private Dictionary<int, TypeRef> ConstructorTransferDuplicates
+    {
+        get
+        {
+            if (!_constructorTransferDuplicatesByFunction.TryGetValue(_tempOwnershipFacts, out Dictionary<int, TypeRef>? temps))
+            {
+                temps = [];
+                _constructorTransferDuplicatesByFunction[_tempOwnershipFacts] = temps;
+            }
+
+            return temps;
+        }
+    }
+
+    private void NoteConstructorTransferDuplicate(int borrowedTemp, int retainedTemp, TypeRef type)
+    {
+        if (retainedTemp != borrowedTemp && DefinitionOf(retainedTemp) is IrInst.RcDup { RuntimeManaged: true })
+        {
+            ConstructorTransferDuplicates[retainedTemp] = Prune(type);
+        }
+    }
+
+    private void ReleaseNormalizedHeadConstructorDuplicates(int constructorTemp)
+    {
+        if (!NormalizedHeadConstructorDuplicateReleaseEnabled
+            || DefinitionOf(constructorTemp) is not IrInst.AllocAdt { RuntimeManaged: false }
+            || !IsArenaCellConstruction(constructorTemp))
+        {
+            return;
+        }
+
+        foreach (IrInst instruction in _inst.ToList())
+        {
+            if (instruction is not IrInst.SetAdtField { Ptr: var ptr, Source: var source } || ptr != constructorTemp)
+            {
+                continue;
+            }
+
+            if (PatternOwnerAggregateDuplicates.Contains(source)
+                && _tempOwnershipFacts.TryGetValue(source, out LoweredTempOwnershipFact? fact)
+                && fact.Type is { } ownerType)
+            {
+                ReleaseNormalizedPatternOwnerDuplicate(source, ownerType);
+            }
+            else if (ConstructorTransferDuplicates.Remove(source, out TypeRef? type))
+            {
+                EmitRuntimeManagedChildDrop(source, type);
+            }
+            else
+            {
+                continue;
+            }
+
+            _lateCopiedCellHeadPartRetainsInProgress?.RemoveAll(retain => retain.Temp == source);
+        }
+    }
+}
