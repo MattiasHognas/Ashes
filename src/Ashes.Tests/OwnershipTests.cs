@@ -2105,12 +2105,19 @@ public sealed class OwnershipTests
                 | head :: _ -> Ashes.Text.byteLength(head)
             """);
 
-        IrFunction passThroughHead = ir.Functions.Single(function =>
-            function.Instructions.Any(inst => inst is IrInst.StoreMemOffset));
-        passThroughHead.Instructions.Any(inst => inst is IrInst.Alloc { RuntimeManaged: true }).ShouldBeFalse(
-            "a cons cell rebuilt onto an existing (potentially non-RC) tail var must stay arena-managed " +
-            "regardless of which arm it sits behind -- promoting it to RC would give a fresh-looking RC " +
-            "cell a tail pointer that is not necessarily an RC cell at all.");
+        // The generic function and the type copy the saturated call at List(Str) routes to.
+        List<IrFunction> passThroughHeads = ir.Functions.Where(function =>
+            function.Instructions.Any(inst => inst is IrInst.StoreMemOffset)).ToList();
+        passThroughHeads.Count.ShouldBe(2);
+        passThroughHeads.ShouldAllBe(function => string.Equals(
+            function.Origin!.Source!.SourceName, "passThroughHead", StringComparison.Ordinal));
+        foreach (IrFunction passThroughHead in passThroughHeads)
+        {
+            passThroughHead.Instructions.Any(inst => inst is IrInst.Alloc { RuntimeManaged: true }).ShouldBeFalse(
+                "a cons cell rebuilt onto an existing (potentially non-RC) tail var must stay arena-managed " +
+                "regardless of which arm it sits behind -- promoting it to RC would give a fresh-looking RC " +
+                "cell a tail pointer that is not necessarily an RC cell at all.");
+        }
     }
 
     [Test]

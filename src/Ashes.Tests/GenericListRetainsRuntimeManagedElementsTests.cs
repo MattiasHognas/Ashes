@@ -46,18 +46,9 @@ public sealed class GenericListRetainsRuntimeManagedElementsTests
         Ashes.IO.print("ok")
         """;
 
-    // Before the fix, GetCallCopyOutKind returned CopyOutKind.None for reverseList's List(Item)
-    // result (Item is a named record, not Str and not a list of arena-resettable values), so the
-    // call site emitted no normalization at all: the returned list's element pointers stayed live
-    // only as long as the caller's own copy of `items` was never released. The fix routes this
-    // element shape through EmitRuntimeManagedTcoListDeepCopy — the same recursive per-element deep
-    // copy already used to normalize a runtime-managed TCO parameter on entry — so the call result
-    // is retained exactly like a monomorphic accumulator's. That routine emits a "rc_normalize_list"
-    // walk (count/cache/build over fresh RuntimeManaged cons cells); other functions (build's own
-    // accumulator, reverseGo's own TCO loop entry) already emit this same walk for unrelated,
-    // pre-existing reasons, so this test isolates the program's entry function specifically — the
-    // walk this fix adds appears there, at the "let ignored = reverseList(items)" call site, in
-    // place of the silent no-op the None branch previously fell through to.
+    // The saturated reverseList(items) call routes to reverseList's type copy at List(Item), whose
+    // reverseGo call site knows the element layout: the walk this fix adds appears there, and the
+    // program entry calls the copy.
     [Test]
     public void Generic_reverse_of_records_call_result_is_deep_copy_normalized()
     {
@@ -66,22 +57,19 @@ public sealed class GenericListRetainsRuntimeManagedElementsTests
         diagnostics.ThrowIfAny();
         Lowering lowering = new(diagnostics);
         lowering.SetSourceContext("genericReverse.ash", MinimalGenericReverseOfRecordsSource);
-        IrProgram ir = lowering.Lower(program);
+        IrProgram ir = IrOptimizer.Optimize(lowering.Lower(program));
         diagnostics.ThrowIfAny();
 
-        IReadOnlyList<string> entryIr = IrTextFormatter.Format(
-            IrOptimizer.Optimize(ir), IrDumpStage.Final, filter: null);
-        string dump = string.Join('\n', entryIr);
-
-        int entryFunctionStart = dump.IndexOf("function _start_main", StringComparison.Ordinal);
-        entryFunctionStart.ShouldBeGreaterThanOrEqualTo(
-            0, $"expected a ProgramEntry function named _start_main; dump:\n{dump}");
-        string entryFunctionIr = dump[entryFunctionStart..];
-
-        entryFunctionIr.ShouldContain(
-            "rc_normalize_list",
-            Case.Insensitive,
-            $"reverseList's call result should deep-copy normalize inside the program entry; dump:\n{dump}");
+        string dump = string.Join('\n', IrTextFormatter.Format(ir, IrDumpStage.Final, filter: null));
+        IrFunction reverseListCopy = ir.Functions.Single(function =>
+            function.Origin?.Kind == IrFunctionOriginKind.ElementSpecialization
+            && string.Equals(function.Origin.Source?.SourceName, "reverseList", StringComparison.Ordinal));
+        ir.EntryFunction.Instructions.Any(instruction => instruction is IrInst.CallKnown { FuncLabel: var label }
+            && string.Equals(label, reverseListCopy.Label, StringComparison.Ordinal))
+            .ShouldBeTrue($"the program entry should call reverseList's type copy; dump:\n{dump}");
+        reverseListCopy.Instructions.Any(instruction => instruction is IrInst.Label { Name: var name }
+            && name.StartsWith("rc_normalize_list", StringComparison.Ordinal))
+            .ShouldBeTrue($"reverseGo's call result should deep-copy normalize inside reverseList's type copy; dump:\n{dump}");
     }
 
     // A non-inlined generic reverseGo/reverseList moving Item records (a Str field plus an Int

@@ -243,35 +243,89 @@ public sealed class GenericParameterHeapValueUafTests
     // of the borrowed arena value that used to dangle, and releases that reference once the call's
     // result is settled if the callee did not adopt it. It no longer copies the string into the
     // persistent to-space/blob region, which nothing reclaims. The churn tests above run the shape.
+    // A local setTree is never type-copied, so the caller reaches the generic body.
     [Test]
     public void Call_site_hands_a_str_argument_to_setTrees_generic_parameter_as_an_owned_reference()
     {
-        Diagnostics diagnostics = new();
-        var program = new Parser(MinimalSetTreeStrSource, diagnostics).ParseProgram();
-        diagnostics.ThrowIfAny();
-        Lowering lowering = new(diagnostics);
-        lowering.SetSourceContext("setTreeStr.ash", MinimalSetTreeStrSource);
-        IrProgram ir = lowering.Lower(program);
-        diagnostics.ThrowIfAny();
-
-        IReadOnlyList<string> entryIr = IrTextFormatter.Format(
-            IrOptimizer.Optimize(ir), IrDumpStage.Final, filter: null);
-        string dump = string.Join('\n', entryIr);
+        IrProgram ir = LowerOptimized(LocalSetTreeStrSource, "localSetTreeStr.ash");
+        string dump = string.Join('\n', IrTextFormatter.Format(ir, IrDumpStage.Final, filter: null));
 
         dump.ShouldNotContain("CopyOutArenaToSpace", Case.Insensitive);
-        int entryStart = dump.IndexOf("[ProgramEntry]", StringComparison.Ordinal);
-        entryStart.ShouldBeGreaterThanOrEqualTo(0);
-        string entry = dump[entryStart..];
+        int callerStart = dump.IndexOf("[SourceFunction from run]", StringComparison.Ordinal);
+        callerStart.ShouldBeGreaterThanOrEqualTo(0);
+        int callerEnd = dump.IndexOf("\nfunction ", callerStart, StringComparison.Ordinal);
+        string caller = callerEnd < 0 ? dump[callerStart..] : dump[callerStart..callerEnd];
         Match handedOver = Regex.Match(
-            entry,
+            caller,
             @"RcDup +Target=\d+ SourceTemp=(?<literal>\d+) RuntimeManaged=true[\s\S]*?CopyOutArena +DestTemp=\d+ SrcTemp=\k<literal> RuntimeManaged=true Purpose=RcNormalization[\s\S]*?LoadLocal +Target=(?<owned>\d+) Slot=\d+[\s\S]*?CallKnown +Target=\d+ FuncLabel=\w+ EnvTemp=\d+ ArgTemp=\k<owned> ",
             RegexOptions.None,
             TimeSpan.FromSeconds(5));
         handedOver.Success.ShouldBeTrue("the Str argument should be passed as an owned reference-counted reference");
         string owned = handedOver.Groups["owned"].Value;
-        entry.ShouldContain("rc_handed_over_not_adopted");
-        entry.ShouldContain($"RcDrop                SourceTemp={owned} TypeName=String RuntimeManaged=true");
+        caller.ShouldContain("rc_handed_over_not_adopted");
+        caller.ShouldContain($"RcDrop                SourceTemp={owned} TypeName=String RuntimeManaged=true");
     }
+
+    // A top-level setTree saturated at Str is lowered as a type copy at Tree(Str): the copy knows the
+    // value's layout, so the program entry calls it with no hand-over and no persistent copy.
+    [Test]
+    public void Call_site_routes_a_str_argument_to_setTrees_type_copy()
+    {
+        IrProgram ir = LowerOptimized(MinimalSetTreeStrSource, "setTreeStr.ash");
+
+        AllInstructions(ir).Any(instruction => instruction is IrInst.CopyOutArenaToSpace).ShouldBeFalse();
+        List<string> copies = ir.Functions
+            .Where(function => function.Origin?.Kind == IrFunctionOriginKind.ElementSpecialization
+                && string.Equals(function.Origin.Source?.SourceName, "setTree", StringComparison.Ordinal))
+            .Select(function => function.Label)
+            .ToList();
+        copies.Count.ShouldBe(1);
+        List<string> entryCallees = ir.EntryFunction.Instructions.OfType<IrInst.CallKnown>()
+            .Select(call => call.FuncLabel)
+            .ToList();
+        entryCallees.ShouldContain(copies[0]);
+        ir.Functions.Where(function => function.Origin?.Kind == IrFunctionOriginKind.SourceFunction
+                && string.Equals(function.Origin.Source?.SourceName, "setTree", StringComparison.Ordinal))
+            .ShouldAllBe(function => !entryCallees.Contains(function.Label));
+    }
+
+    private static IrProgram LowerOptimized(string source, string sourceName)
+    {
+        Diagnostics diagnostics = new();
+        var program = new Parser(source, diagnostics).ParseProgram();
+        diagnostics.ThrowIfAny();
+        Lowering lowering = new(diagnostics);
+        lowering.SetSourceContext(sourceName, source);
+        IrProgram ir = IrOptimizer.Optimize(lowering.Lower(program));
+        diagnostics.ThrowIfAny();
+        return ir;
+    }
+
+    private static IEnumerable<IrInst> AllInstructions(IrProgram ir)
+        => ir.Functions.Prepend(ir.EntryFunction).SelectMany(function => function.Instructions);
+
+    private const string LocalSetTreeStrSource = """
+        type Tree(v) =
+            | Leaf
+            | Node(Tree(v), Int, v, Tree(v))
+
+        let run key =
+            let recursive setTree key value tree =
+                match tree with
+                    | Leaf -> Node(Leaf)(key)(value)(Leaf)
+                    | Node(left, nodeKey, nodeValue, right) ->
+                        if key == nodeKey
+                        then Node(left)(nodeKey)(value)(right)
+                        else
+                            if key <= nodeKey
+                            then Node(setTree(key)(value)(left))(nodeKey)(nodeValue)(right)
+                            else Node(left)(nodeKey)(nodeValue)(setTree(key)(value)(right))
+            in setTree(key)("x")(Leaf)
+
+        let ignored = run(1)
+
+        Ashes.IO.print("ok")
+        """;
 
     private const string MinimalSetTreeStrSource = """
         type Tree(v) =

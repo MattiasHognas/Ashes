@@ -2724,7 +2724,11 @@ public sealed partial class Lowering
             else if (hadAliveOwned && resultTemp >= 0
                 && TryEmitScopeCopyOut(resultType, resultTemp, cursorSlot, endSlot, preRestoreEndSlot, out int copiedResultTemp))
             {
-                ReleaseCopiedRetainedPatternOwnerResult(resultTemp, resultType);
+                if (CapabilityGlobalCount == 0)
+                {
+                    ReleaseCopiedRetainedPatternOwnerResult(resultTemp, resultType);
+                }
+
                 return copiedResultTemp;
             }
             // else: heap type that cannot be copy-outed, or no owned values to reclaim.
@@ -2737,12 +2741,12 @@ public sealed partial class Lowering
 
     // An arm returning a pattern binding retains it for the join, so a scope copy-out that replaces the
     // value with its copy releases that retain: a reference-counted original would otherwise keep it.
-    // With a capability in the program the copy-out may be skipped while a post is pending, leaving the
-    // original as the result, so the retain is kept there.
-    private void ReleaseCopiedRetainedPatternOwnerResult(int resultTemp, TypeRef resultType)
+    // With a capability in the program the copy-out is skipped while a post is pending, leaving the
+    // original as the result with its retain, so the release runs on the copy path inside the guard.
+    private void ReleaseCopiedRetainedPatternOwnerResult(int resultTemp, TypeRef resultType, bool guardedCopyPath = false)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_COPIEDOWNERRESULT") is not null
-            || CapabilityGlobalCount > 0
+            || guardedCopyPath && Environment.GetEnvironmentVariable("GRC_NO_GUARDEDOWNERRESULT") is not null
             || !_retainedPatternOwnerArmTempsByBody.TryGetValue(_inst, out HashSet<int>? temps)
             || !temps.Contains(resultTemp))
         {
@@ -2810,6 +2814,7 @@ public sealed partial class Lowering
         PopTrackedOwnershipScope();
         if (guardResultSlot >= 0)
         {
+            ReleaseCopiedRetainedPatternOwnerResult(resultTemp, resultType, guardedCopyPath: true);
             Emit(new IrInst.StoreLocal(guardResultSlot, copyDest));
             EndLivePostsGuard(copySkipLabel);
             int guardedResultTemp = NewTemp();
