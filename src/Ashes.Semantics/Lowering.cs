@@ -19805,7 +19805,7 @@ public sealed partial class Lowering
         }
         else
         {
-            tailTemp = KeepArenaCellPartsOwned(cons, head, tailTemp, tailType, transfersChildren, CopiesFreshConstructorHeadIntoLoopCell(cons, head, request, lateHeadDuplicate >= 0));
+            tailTemp = KeepArenaCellPartsOwned(cons, head, CopyFreshConstructorListTailIntoArenaCell(cons, tailTemp, tailType), tailType, transfersChildren, CopiesFreshConstructorHeadIntoLoopCell(cons, head, request, lateHeadDuplicate >= 0));
         }
         MarkResourceArgMoved(cons.Head);
         MarkResourceArgMoved(cons.Tail);
