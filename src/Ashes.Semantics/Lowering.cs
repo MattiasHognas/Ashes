@@ -19227,8 +19227,7 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreMemOffset(tupleTemp, i * 8, elements[i].Temp));
         }
         RecordAggregateBytesProvenance(tupleTemp, elements);
-        RecordArenaTupleOwnerDuplicates(tupleTemp, duplicates, runtimeManaged);
-        DeferArenaCopiesOfLoopResultTuplePatternParts(duplicates, runtimeManaged, savedTailPos, copiedSuccessor);
+        SettleArenaTupleOwnerDuplicates(tupleTemp, duplicates, elementTemps, runtimeManaged, (savedTailPos, copiedSuccessor));
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
@@ -19806,6 +19805,7 @@ public sealed partial class Lowering
         RecordCallArgumentCellOwnerDuplicates(cons, cellTemp, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
         KeepResultCellDuplicatesOwned(cons, cellTemp, head, lateHeadDuplicate, (lateTailDuplicate, tailType));
         DeferArenaCopiesOfLoopResultCellPatternParts(cons, cellTemp, savedTailPos, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
+        RecordNestedCellOwnerDuplicates(cons, cellTemp, savedTailPos, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
         NoteListHeadCell(cons, head, tailTemp, cellTemp);
         return (cellTemp, cellType);
     }
