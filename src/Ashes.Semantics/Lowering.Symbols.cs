@@ -2139,6 +2139,7 @@ public sealed partial class Lowering
             argumentTemp = DuplicateRuntimeManagedOwnedValueForTransfer(argument, argumentTemp, argumentType);
             RecordTransferDuplicatedChild(fieldIndex, borrowedTemp, argumentTemp, argumentType);
             NoteLateCopiedCellHeadPartRetain(argument, borrowedTemp, argumentTemp, argumentType, runtimeManagedCandidate);
+            NoteConstructorTransferDuplicate(borrowedTemp, argumentTemp, argumentType);
         }
 
         return argumentTemp;
