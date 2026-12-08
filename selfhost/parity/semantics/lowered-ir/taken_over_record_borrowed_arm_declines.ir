@@ -294,24 +294,24 @@ function __rcnorm_9  [RuntimeManagedAdtNormalizer]
     Return                Source=20   (taken_over_record_borrowed_arm_declines.ash:16:1)
 
 function lambda_6  [ClosureHelper from expand]
-  locals=32 temps=93
+  locals=32 temps=94
     LoadEnv               Target=0 Index=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
     StoreLocal            Slot=2 Source=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadLocal             Target=29 Slot=2   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    IsReferenceCounted    Target=30 SourceTemp=29
-    JumpIfFalse           CondTemp=30 Target=rc_representation_copy_27   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    RcDup                 Target=31 SourceTemp=29 RuntimeManaged=true
-    StoreLocal            Slot=24 Source=31   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadLocal             Target=30 Slot=2   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    IsReferenceCounted    Target=31 SourceTemp=30
+    JumpIfFalse           CondTemp=31 Target=rc_representation_copy_27   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    RcDup                 Target=32 SourceTemp=30 RuntimeManaged=true
+    StoreLocal            Slot=24 Source=32   (taken_over_record_borrowed_arm_declines.ash:16:1)
     Jump                  Target=rc_representation_done_28   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_representation_copy_27:
-    LoadConstInt          Target=34 Value=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    CallKnown             Target=35 FuncLabel=__rcnorm_9 EnvTemp=34 ArgTemp=29   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreLocal            Slot=24 Source=35   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadConstInt          Target=35 Value=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    CallKnown             Target=36 FuncLabel=__rcnorm_9 EnvTemp=35 ArgTemp=30   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreLocal            Slot=24 Source=36   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_representation_done_28:
-    LoadLocal             Target=36 Slot=24   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreLocal            Slot=2 Source=36   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadConstInt          Target=37 Value=1   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreLocal            Slot=16 Source=37   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadLocal             Target=37 Slot=24   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreLocal            Slot=2 Source=37   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadConstInt          Target=38 Value=1   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreLocal            Slot=16 Source=38   (taken_over_record_borrowed_arm_declines.ash:16:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
     StoreLocal            Slot=5 Source=1   (taken_over_record_borrowed_arm_declines.ash:16:1)
@@ -345,22 +345,22 @@ function lambda_6  [ClosureHelper from expand]
     LoadLocal             Target=17 Slot=1   (taken_over_record_borrowed_arm_declines.ash:18:32)
     StoreLocal            Slot=2 Source=13   (taken_over_record_borrowed_arm_declines.ash:18:32)
     StoreLocal            Slot=1 Source=12   (taken_over_record_borrowed_arm_declines.ash:18:32)
-    LoadLocal             Target=86 Slot=16
-    JumpIfFalse           CondTemp=86 Target=rc_tco_drop_inactive_335
-    LoadConstInt          Target=87 Value=0
-    CallKnown             Target=88 FuncLabel=__rcdrop_general_8 EnvTemp=87 ArgTemp=16
+    LoadLocal             Target=87 Slot=16
+    JumpIfFalse           CondTemp=87 Target=rc_tco_drop_inactive_335
+    LoadConstInt          Target=88 Value=0
+    CallKnown             Target=89 FuncLabel=__rcdrop_general_8 EnvTemp=88 ArgTemp=16
   rcdrop_general_child_done_336:
   rc_tco_drop_inactive_335:
-    LoadConstInt          Target=89 Value=0
-    CallKnown             Target=90 FuncLabel=__rcdrop_general_8 EnvTemp=89 ArgTemp=14
+    LoadConstInt          Target=90 Value=0
+    CallKnown             Target=91 FuncLabel=__rcdrop_general_8 EnvTemp=90 ArgTemp=14
   rcdrop_general_child_done_337:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=31
-    LoadConstInt          Target=91 Value=0
-    StoreLocal            Slot=6 Source=91
-    StoreLocal            Slot=7 Source=91
+    LoadConstInt          Target=92 Value=0
+    StoreLocal            Slot=6 Source=92
+    StoreLocal            Slot=7 Source=92
     StoreLocal            Slot=2 Source=13
-    LoadConstInt          Target=92 Value=1
-    StoreLocal            Slot=16 Source=92
+    LoadConstInt          Target=93 Value=1
+    StoreLocal            Slot=16 Source=93
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=31
     RestoreStackPointer   Slot=10   (taken_over_record_borrowed_arm_declines.ash:18:32)
     Jump                  Target=lambda_6_body   (taken_over_record_borrowed_arm_declines.ash:18:32)
@@ -376,130 +376,131 @@ function lambda_6  [ClosureHelper from expand]
   match_next_16:
     SaveArenaState        CursorLocalSlot=19 EndLocalSlot=20
     StoreLocal            Slot=21 Source=2   (taken_over_record_borrowed_arm_declines.ash:17:5)
-    LoadLocal             Target=27 Slot=21   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    RcDup                 Target=28 SourceTemp=27 RuntimeManaged=true
-    StoreLocal            Slot=21 Source=28   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadLocal             Target=28 Slot=21   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    RcDup                 Target=29 SourceTemp=28 RuntimeManaged=true
+    StoreLocal            Slot=21 Source=29   (taken_over_record_borrowed_arm_declines.ash:16:1)
     LoadConstInt          Target=20 Value=0   (taken_over_record_borrowed_arm_declines.ash:19:20)
     LoadLocal             Target=21 Slot=21   (taken_over_record_borrowed_arm_declines.ash:19:21)
     Borrow                Target=22 SourceTemp=21
-    Alloc                 Target=23 SizeBytes=16   (taken_over_record_borrowed_arm_declines.ash:19:20)
-    StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=22   (taken_over_record_borrowed_arm_declines.ash:19:20)
-    StoreMemOffset        BasePtr=23 OffsetBytes=8 Source=20   (taken_over_record_borrowed_arm_declines.ash:19:20)
-    StoreLocal            Slot=11 Source=23   (taken_over_record_borrowed_arm_declines.ash:17:5)
+    RcDup                 Target=23 SourceTemp=22
     RcDrop                SourceTemp=2 TypeName=Pat OwnerSlot=21 RuntimeManaged=true StructuralDropperLabel=__rcdrop_structural_7
+    Alloc                 Target=24 SizeBytes=16   (taken_over_record_borrowed_arm_declines.ash:19:20)
+    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=23   (taken_over_record_borrowed_arm_declines.ash:19:20)
+    StoreMemOffset        BasePtr=24 OffsetBytes=8 Source=20   (taken_over_record_borrowed_arm_declines.ash:19:20)
+    StoreLocal            Slot=11 Source=24   (taken_over_record_borrowed_arm_declines.ash:17:5)
     Jump                  Target=match_end_14   (taken_over_record_borrowed_arm_declines.ash:17:5)
   match_arm_cleanup_18:
     RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=23
     ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=23
     Jump                  Target=match_none_15   (taken_over_record_borrowed_arm_declines.ash:17:5)
   match_none_15:
-    LoadConstInt          Target=25 Value=0   (taken_over_record_borrowed_arm_declines.ash:17:5)
-    StoreLocal            Slot=11 Source=25   (taken_over_record_borrowed_arm_declines.ash:17:5)
+    LoadConstInt          Target=26 Value=0   (taken_over_record_borrowed_arm_declines.ash:17:5)
+    StoreLocal            Slot=11 Source=26   (taken_over_record_borrowed_arm_declines.ash:17:5)
   match_end_14:
-    LoadLocal             Target=26 Slot=11   (taken_over_record_borrowed_arm_declines.ash:17:5)
-    IsReferenceCounted    Target=38 SourceTemp=26
-    JumpIfFalse           CondTemp=38 Target=rc_representation_copy_39   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    RcDup                 Target=39 SourceTemp=26 RuntimeManaged=true
-    StoreLocal            Slot=25 Source=39   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadLocal             Target=27 Slot=11   (taken_over_record_borrowed_arm_declines.ash:17:5)
+    IsReferenceCounted    Target=39 SourceTemp=27
+    JumpIfFalse           CondTemp=39 Target=rc_representation_copy_39   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    RcDup                 Target=40 SourceTemp=27 RuntimeManaged=true
+    StoreLocal            Slot=25 Source=40   (taken_over_record_borrowed_arm_declines.ash:16:1)
     Jump                  Target=rc_representation_done_40   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_representation_copy_39:
-    IsReferenceCounted    Target=41 SourceTemp=26
-    JumpIfFalse           CondTemp=41 Target=rc_representation_copy_41   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    RcDup                 Target=42 SourceTemp=26 RuntimeManaged=true
-    StoreLocal            Slot=26 Source=42   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    IsReferenceCounted    Target=42 SourceTemp=27
+    JumpIfFalse           CondTemp=42 Target=rc_representation_copy_41   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    RcDup                 Target=43 SourceTemp=27 RuntimeManaged=true
+    StoreLocal            Slot=26 Source=43   (taken_over_record_borrowed_arm_declines.ash:16:1)
     Jump                  Target=rc_representation_done_42   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_representation_copy_41:
-    LoadConstInt          Target=43 Value=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreLocal            Slot=27 Source=26   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreLocal            Slot=28 Source=43   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreLocal            Slot=29 Source=43   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadConstInt          Target=44 Value=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreLocal            Slot=27 Source=27   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreLocal            Slot=28 Source=44   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreLocal            Slot=29 Source=44   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_normalize_list_43:
-    LoadLocal             Target=44 Slot=27   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    CmpIntNe              Target=45 Left=44 Right=43   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    JumpIfFalse           CondTemp=45 Target=rc_normalize_list_end_44   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    IsReferenceCounted    Target=46 SourceTemp=44
-    JumpIfFalse           CondTemp=46 Target=rc_normalize_list_cell_45   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    RcDup                 Target=47 SourceTemp=44 RuntimeManaged=true
-    LoadLocal             Target=48 Slot=28   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    CmpIntNe              Target=49 Left=48 Right=43   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    JumpIfFalse           CondTemp=49 Target=rc_normalize_list_first_46   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadLocal             Target=50 Slot=29   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreMemOffset        BasePtr=50 OffsetBytes=8 Source=47   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadLocal             Target=45 Slot=27   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    CmpIntNe              Target=46 Left=45 Right=44   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    JumpIfFalse           CondTemp=46 Target=rc_normalize_list_end_44   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    IsReferenceCounted    Target=47 SourceTemp=45
+    JumpIfFalse           CondTemp=47 Target=rc_normalize_list_cell_45   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    RcDup                 Target=48 SourceTemp=45 RuntimeManaged=true
+    LoadLocal             Target=49 Slot=28   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    CmpIntNe              Target=50 Left=49 Right=44   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    JumpIfFalse           CondTemp=50 Target=rc_normalize_list_first_46   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadLocal             Target=51 Slot=29   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreMemOffset        BasePtr=51 OffsetBytes=8 Source=48   (taken_over_record_borrowed_arm_declines.ash:16:1)
     Jump                  Target=rc_normalize_list_linked_47   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_normalize_list_first_46:
-    StoreLocal            Slot=28 Source=47   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreLocal            Slot=28 Source=48   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_normalize_list_linked_47:
-    StoreLocal            Slot=29 Source=47   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreLocal            Slot=29 Source=48   (taken_over_record_borrowed_arm_declines.ash:16:1)
     Jump                  Target=rc_normalize_list_end_44   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_normalize_list_cell_45:
-    LoadMemOffset         Target=51 BasePtr=44 OffsetBytes=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadMemOffset         Target=52 BasePtr=44 OffsetBytes=8   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    IsReferenceCounted    Target=53 SourceTemp=51
-    JumpIfFalse           CondTemp=53 Target=rc_representation_copy_48   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    RcDup                 Target=54 SourceTemp=51 RuntimeManaged=true
-    StoreLocal            Slot=30 Source=54   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadMemOffset         Target=52 BasePtr=45 OffsetBytes=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadMemOffset         Target=53 BasePtr=45 OffsetBytes=8   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    IsReferenceCounted    Target=54 SourceTemp=52
+    JumpIfFalse           CondTemp=54 Target=rc_representation_copy_48   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    RcDup                 Target=55 SourceTemp=52 RuntimeManaged=true
+    StoreLocal            Slot=30 Source=55   (taken_over_record_borrowed_arm_declines.ash:16:1)
     Jump                  Target=rc_representation_done_49   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_representation_copy_48:
-    LoadConstInt          Target=56 Value=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    CallKnown             Target=57 FuncLabel=__rcnorm_9 EnvTemp=56 ArgTemp=51   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreLocal            Slot=30 Source=57   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadConstInt          Target=57 Value=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    CallKnown             Target=58 FuncLabel=__rcnorm_9 EnvTemp=57 ArgTemp=52   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreLocal            Slot=30 Source=58   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_representation_done_49:
-    LoadLocal             Target=58 Slot=30   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    Alloc                 Target=59 SizeBytes=16 RuntimeManaged=true   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreMemOffset        BasePtr=59 OffsetBytes=0 Source=58   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreMemOffset        BasePtr=59 OffsetBytes=8 Source=43   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadLocal             Target=60 Slot=28   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    CmpIntNe              Target=61 Left=60 Right=43   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    JumpIfFalse           CondTemp=61 Target=rc_normalize_list_first_50   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadLocal             Target=62 Slot=29   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreMemOffset        BasePtr=62 OffsetBytes=8 Source=59   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadLocal             Target=59 Slot=30   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    Alloc                 Target=60 SizeBytes=16 RuntimeManaged=true   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreMemOffset        BasePtr=60 OffsetBytes=0 Source=59   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreMemOffset        BasePtr=60 OffsetBytes=8 Source=44   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadLocal             Target=61 Slot=28   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    CmpIntNe              Target=62 Left=61 Right=44   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    JumpIfFalse           CondTemp=62 Target=rc_normalize_list_first_50   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadLocal             Target=63 Slot=29   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreMemOffset        BasePtr=63 OffsetBytes=8 Source=60   (taken_over_record_borrowed_arm_declines.ash:16:1)
     Jump                  Target=rc_normalize_list_linked_51   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_normalize_list_first_50:
-    StoreLocal            Slot=28 Source=59   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreLocal            Slot=28 Source=60   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_normalize_list_linked_51:
-    StoreLocal            Slot=29 Source=59   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreLocal            Slot=27 Source=52   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreLocal            Slot=29 Source=60   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreLocal            Slot=27 Source=53   (taken_over_record_borrowed_arm_declines.ash:16:1)
     Jump                  Target=rc_normalize_list_43   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_normalize_list_end_44:
-    LoadLocal             Target=63 Slot=28   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreLocal            Slot=26 Source=63   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadLocal             Target=64 Slot=28   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreLocal            Slot=26 Source=64   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_representation_done_42:
-    LoadLocal             Target=64 Slot=26   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreLocal            Slot=25 Source=64   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadLocal             Target=65 Slot=26   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreLocal            Slot=25 Source=65   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rc_representation_done_40:
-    LoadLocal             Target=65 Slot=25   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadArgumentOwnership Target=66   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadConstInt          Target=67 Value=2   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    ShrInt                Target=68 Left=66 Right=67   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadConstInt          Target=69 Value=1   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    AndInt                Target=70 Left=68 Right=69   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    JumpIfFalse           CondTemp=70 Target=independent_result_not_requested_52   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadArgumentOwnership Target=71   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadConstInt          Target=72 Value=-8   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    AndInt                Target=73 Left=71 Right=72   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadConstInt          Target=74 Value=2305843009213693952   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    StoreMemOffset        BasePtr=73 OffsetBytes=0 Source=74   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadLocal             Target=66 Slot=25   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadArgumentOwnership Target=67   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadConstInt          Target=68 Value=2   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    ShrInt                Target=69 Left=67 Right=68   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadConstInt          Target=70 Value=1   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    AndInt                Target=71 Left=69 Right=70   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    JumpIfFalse           CondTemp=71 Target=independent_result_not_requested_52   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadArgumentOwnership Target=72   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadConstInt          Target=73 Value=-8   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    AndInt                Target=74 Left=72 Right=73   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadConstInt          Target=75 Value=2305843009213693952   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    StoreMemOffset        BasePtr=74 OffsetBytes=0 Source=75   (taken_over_record_borrowed_arm_declines.ash:16:1)
   independent_result_not_requested_52:
-    LoadLocal             Target=75 Slot=2   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadLocal             Target=76 Slot=16   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    JumpIfFalse           CondTemp=76 Target=rc_tco_exit_drop_inactive_53   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadConstInt          Target=77 Value=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    CallKnown             Target=78 FuncLabel=__rcdrop_general_8 EnvTemp=77 ArgTemp=75   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadLocal             Target=76 Slot=2   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadLocal             Target=77 Slot=16   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    JumpIfFalse           CondTemp=77 Target=rc_tco_exit_drop_inactive_53   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadConstInt          Target=78 Value=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    CallKnown             Target=79 FuncLabel=__rcdrop_general_8 EnvTemp=78 ArgTemp=76   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rcdrop_general_child_done_54:
   rc_tco_exit_drop_inactive_53:
-    LoadEnv               Target=79 Index=1   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    JumpIfFalse           CondTemp=79 Target=adoption_record_not_taken_over_55   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadEnv               Target=80 Index=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadConstInt          Target=81 Value=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    CmpIntNe              Target=82 Left=80 Right=81   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    JumpIfFalse           CondTemp=82 Target=adoption_record_not_taken_over_55   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    IsReferenceCounted    Target=83 SourceTemp=80
+    LoadEnv               Target=80 Index=1   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    JumpIfFalse           CondTemp=80 Target=adoption_record_not_taken_over_55   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadEnv               Target=81 Index=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadConstInt          Target=82 Value=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    CmpIntNe              Target=83 Left=81 Right=82   (taken_over_record_borrowed_arm_declines.ash:16:1)
     JumpIfFalse           CondTemp=83 Target=adoption_record_not_taken_over_55   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    LoadConstInt          Target=84 Value=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
-    CallKnown             Target=85 FuncLabel=__rcdrop_general_8 EnvTemp=84 ArgTemp=80   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    IsReferenceCounted    Target=84 SourceTemp=81
+    JumpIfFalse           CondTemp=84 Target=adoption_record_not_taken_over_55   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    LoadConstInt          Target=85 Value=0   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    CallKnown             Target=86 FuncLabel=__rcdrop_general_8 EnvTemp=85 ArgTemp=81   (taken_over_record_borrowed_arm_declines.ash:16:1)
   rcdrop_general_child_done_56:
   adoption_record_not_taken_over_55:
-    Return                Source=65   (taken_over_record_borrowed_arm_declines.ash:16:1)
+    Return                Source=66   (taken_over_record_borrowed_arm_declines.ash:16:1)
 
 function lambda_5  [SourceFunction from expand]
   locals=2 temps=6
