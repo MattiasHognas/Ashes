@@ -2732,7 +2732,7 @@ public sealed partial class Lowering
             {
                 if (CapabilityGlobalCount == 0)
                 {
-                    ReleaseCopiedRetainedPatternOwnerResult(resultTemp, resultType);
+                    ReleaseCopiedOwnerResults(resultTemp, resultType);
                 }
 
                 return copiedResultTemp;
@@ -2820,7 +2820,7 @@ public sealed partial class Lowering
         PopTrackedOwnershipScope();
         if (guardResultSlot >= 0)
         {
-            ReleaseCopiedRetainedPatternOwnerResult(resultTemp, resultType, guardedCopyPath: true);
+            ReleaseCopiedOwnerResults(resultTemp, resultType, guardedCopyPath: true);
             Emit(new IrInst.StoreLocal(guardResultSlot, copyDest));
             EndLivePostsGuard(copySkipLabel);
             int guardedResultTemp = NewTemp();
