@@ -1532,7 +1532,7 @@ public sealed partial class Lowering
         TypeRef pruned = Prune(resultType);
         if (!PhantomResultRuleEnabled
             || pruned is TypeRef.TFun
-            || !_letBoundFunctionLabels.Contains(label)
+            || !ResultPhantomsAreUnreachable(label)
             || !ContainsUnresolvedLayoutType(pruned, []))
         {
             return pruned;
@@ -1554,7 +1554,7 @@ public sealed partial class Lowering
     {
         if (!PhantomNormalizedResultRuleEnabled
             || layout is TypeRef.TFun
-            || !_letBoundFunctionLabels.Contains(label)
+            || !ResultPhantomsAreUnreachable(label)
             || !ContainsUnresolvedLayoutType(layout, [])
             || SubstitutePhantomResultVariables(label, layout) is not TypeRef substituted
             || ContainsUnresolvedLayoutType(substituted, []))
@@ -1765,6 +1765,8 @@ public sealed partial class Lowering
             Binding.Scheme scheme => SubstituteSchemePhantoms(scheme.S, argumentCount, callResultType),
             Binding.EnvScheme environmentScheme => SubstituteSchemePhantoms(environmentScheme.S, argumentCount, callResultType),
             Binding.Self self => ResolvePhantomResultLayout(self.FuncLabel, callResultType),
+            null when AppliedInPlaceLambdaLabel(rootExpr) is string appliedLabel
+                => ResolvePhantomNormalizedResultLayout(appliedLabel, ResolvePhantomResultLayout(appliedLabel, callResultType)),
             Binding.Env captured when RecursivePhantomRuleEnabled && _selfCaptureLabels.TryGetValue(captured, out string? capturedLabel)
                 => ResolvePhantomResultLayout(capturedLabel, callResultType),
             _ => callResultType,

@@ -245,5 +245,6 @@ public sealed partial class Lowering
     {
         LinkCurryStage(label, lambda);
         _appliedLambdaLabels[lambda] = label;
+        NoteAppliedInPlaceLambda(label, lambda);
     }
 }
