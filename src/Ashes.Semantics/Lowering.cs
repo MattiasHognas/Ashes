@@ -16568,7 +16568,7 @@ public sealed partial class Lowering
                 retainedForCalleeResult, retainedAdoptionFlagTemp, runtimeManagedArgumentFlagTemp, consumedRuntimeArguments,
                 keptWholeUnderOwnedResult);
         }
-        ReleaseFreshBorrowedLiteralArgument(argument, originalArgumentTemp, argumentType, borrowsOnly && freshRuntimeArgument && !calleeResultMayReachThisParameter, consumedRuntimeArguments);
+        ReleaseFreshBorrowedLiteralArgument(argument, originalArgumentTemp, argumentType, (borrowsOnly && freshRuntimeArgument, calleeResultMayReachThisParameter), consumedRuntimeArguments);
 
         (AccessorArgumentRcStatus rcStatus, int pendingSlot) =
             IsTrivialAccessorCall(rootExpr, argumentIndex, needsResultOwnership)
