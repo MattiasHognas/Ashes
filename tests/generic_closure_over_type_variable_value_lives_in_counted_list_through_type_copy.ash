@@ -1,5 +1,6 @@
 // expect: 47142 18893
-// A generic function's closure captures a value of a type variable and is stored in a list
+// A closure a generic function returns over a type-variable value is stored in a list; the partial
+// application routes to a type copy, so the list is reference-counted
 type Box =
     | label: Str
     | weight: Int

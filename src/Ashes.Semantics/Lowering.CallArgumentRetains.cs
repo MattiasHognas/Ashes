@@ -26,6 +26,10 @@ public sealed partial class Lowering
         // The pattern-owner duplicates an arena aggregate of an argument stored, each with whether the
         // callee's result may reach the argument it was taken for.
         public List<(int Temp, TypeRef Type, bool ResultMayReach)> PatternOwnerDuplicates { get; } = [];
+
+        // The pattern-owner duplicates taken behind a branch of the argument, each kept in a local
+        // that holds zero on every path that did not take it.
+        public List<(int Slot, TypeRef Type, bool ResultMayReach)> BranchPatternOwnerDuplicates { get; } = [];
     }
 
     private CallArgumentRetainFrame? _callArgumentRetainFrame;
@@ -196,6 +200,11 @@ public sealed partial class Lowering
 
         if (!OwnerDuplicatesDominateCall(frame, duplicates.ConvertAll(duplicate => duplicate.Temp)))
         {
+            foreach ((int temp, TypeRef type) in duplicates)
+            {
+                HoldBranchPatternOwnerDuplicate(frame, temp, type);
+            }
+
             return;
         }
 
@@ -205,11 +214,63 @@ public sealed partial class Lowering
         }
     }
 
+    private static bool BranchOwnerDuplicateSlotRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_BRANCHOWNERDUPSLOT") is null;
+
+    // A duplicate taken behind a branch of the argument does not dominate the call. The aggregate
+    // storing it is built here, after the duplicate, so the duplicate goes to a local of its own
+    // here; the local holds zero on every path that did not take it (locals start zeroed, and the
+    // release after the call zeroes it again for a loop's next iteration). The release reads the
+    // local, and the placement promoting the duplicate follows it through that local.
+    private void HoldBranchPatternOwnerDuplicate(CallArgumentRetainFrame frame, int temp, TypeRef type)
+    {
+        if (temp < 0 || !BranchOwnerDuplicateSlotRuleEnabled || !PatternOwnerAggregateDuplicates.Contains(temp))
+        {
+            return;
+        }
+
+        int slot = NewLocal();
+        Emit(new IrInst.StoreLocal(slot, temp));
+        PatternOwnerDuplicateHolderSlots.Add(slot);
+        frame.BranchPatternOwnerDuplicates.Add((slot, Prune(type), frame.Collecting));
+    }
+
+    // After the call: each branch duplicate's local is released when the path took it.
+    private void ReleaseBranchPatternOwnerDuplicates(CallArgumentRetainFrame frame, bool resultOwnsItself)
+    {
+        foreach ((int slot, TypeRef type, bool resultMayReach) in frame.BranchPatternOwnerDuplicates)
+        {
+            if (resultMayReach && !resultOwnsItself)
+            {
+                continue;
+            }
+
+            int held = NewTemp();
+            Emit(new IrInst.LoadLocal(held, slot));
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            int presentTemp = NewTemp();
+            Emit(new IrInst.CmpIntNe(presentTemp, held, zeroTemp));
+            string skipLabel = NewLabel("branch_owner_duplicate_absent");
+            Emit(new IrInst.JumpIfFalse(presentTemp, skipLabel));
+            ReleasedPatternOwnerDuplicates.Add(held);
+            Emit(new IrInst.RcDrop(held, GetOwnedTypeName(type) ?? "PatternBinding"));
+            Emit(new IrInst.StoreLocal(slot, zeroTemp));
+            Emit(new IrInst.Label(skipLabel));
+        }
+    }
+
     private static bool RecordsPendingParameterRetain(int pendingSlot)
         => pendingSlot >= 0 && Environment.GetEnvironmentVariable("GRC_NO_ARGRETMARKER") is null;
 
     private static bool OwnerDuplicateAfterClosedRegionRuleEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_OWNERDUPAFTERCLOSEDREGION") is null;
+
+    // An aggregate built inside a branch the argument has not rejoined yet (a jump to a label not
+    // emitted so far, as in the first arm of a conditional) is not on every path to the call, even
+    // when no label has been emitted since the argument began.
+    private static bool OwnerDuplicateInsideOpenBranchRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_OWNERDUPOPENBRANCH") is null;
 
     // Whether every pattern-owner duplicate (a temp of -1 is none) is taken on every path that
     // reaches the call: the argument so far has no label, or each duplicate is followed by no label
@@ -217,7 +278,8 @@ public sealed partial class Lowering
     // before the duplicate is such a closed region).
     private bool OwnerDuplicatesDominateCall(CallArgumentRetainFrame frame, List<int> duplicateTemps)
     {
-        if (!_inst.Skip(frame.ArgumentStart).Any(instruction => instruction is IrInst.Label))
+        if (!_inst.Skip(frame.ArgumentStart).Any(instruction => instruction is IrInst.Label)
+            && (!OwnerDuplicateInsideOpenBranchRuleEnabled || BranchesClosedBetween(_inst, frame.ArgumentStart, _inst.Count)))
         {
             return true;
         }
@@ -273,6 +335,8 @@ public sealed partial class Lowering
 
         if (!OwnerDuplicatesDominateCall(frame, [head.Temp, tail.Temp]))
         {
+            HoldBranchPatternOwnerDuplicate(frame, head.Temp, head.Type);
+            HoldBranchPatternOwnerDuplicate(frame, tail.Temp, tail.Type);
             return;
         }
 
@@ -477,7 +541,7 @@ public sealed partial class Lowering
         _callArgumentRetainFrame = outer;
         if (result is not { } finished
             || frame is null
-            || frame.Retains.Count == 0 && frame.PatternOwnerDuplicates.Count == 0
+            || frame.Retains.Count == 0 && frame.PatternOwnerDuplicates.Count == 0 && frame.BranchPatternOwnerDuplicates.Count == 0
             || !ReferenceEquals(frame.Body, _inst))
         {
             return;
@@ -495,6 +559,7 @@ public sealed partial class Lowering
             }
         }
 
+        ReleaseBranchPatternOwnerDuplicates(frame, resultOwnsItself);
         if (!resultOwnsItself || frame.Retains.Count == 0)
         {
             return;

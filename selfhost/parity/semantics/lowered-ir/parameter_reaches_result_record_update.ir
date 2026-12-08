@@ -383,7 +383,7 @@ function lambda_10  [SourceFunction from mk]
     Return                Source=31   (parameter_reaches_result_record_update.ash:11:1)
 
 function lambda_11  [SourceFunction from build]
-  locals=28 temps=94
+  locals=29 temps=100
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadEnv               Target=0 Index=0   (parameter_reaches_result_record_update.ash:13:25)
     Borrow                Target=1 SourceTemp=0
@@ -443,107 +443,123 @@ function lambda_11  [SourceFunction from build]
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=24
     ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=24
     LoadLocal             Target=32 Slot=25   (parameter_reaches_result_record_update.ash:13:25)
-    IsReferenceCounted    Target=33 SourceTemp=32
-    JumpIfFalse           CondTemp=33 Target=rc_representation_copy_39   (parameter_reaches_result_record_update.ash:13:1)
-    RcDup                 Target=34 SourceTemp=32 RuntimeManaged=true
-    StoreLocal            Slot=26 Source=34   (parameter_reaches_result_record_update.ash:13:1)
-    Jump                  Target=rc_representation_done_40   (parameter_reaches_result_record_update.ash:13:1)
-  rc_representation_copy_39:
-    LoadConstInt          Target=36 Value=0   (parameter_reaches_result_record_update.ash:13:1)
-    CallKnown             Target=37 FuncLabel=__rcnorm_2 EnvTemp=36 ArgTemp=32   (parameter_reaches_result_record_update.ash:13:1)
-    StoreLocal            Slot=26 Source=37   (parameter_reaches_result_record_update.ash:13:1)
-  rc_representation_done_40:
-    LoadLocal             Target=38 Slot=26   (parameter_reaches_result_record_update.ash:13:1)
-    LoadArgumentOwnership Target=39   (parameter_reaches_result_record_update.ash:13:1)
-    LoadConstInt          Target=40 Value=2   (parameter_reaches_result_record_update.ash:13:1)
-    ShrInt                Target=41 Left=39 Right=40   (parameter_reaches_result_record_update.ash:13:1)
-    LoadConstInt          Target=42 Value=1   (parameter_reaches_result_record_update.ash:13:1)
-    AndInt                Target=43 Left=41 Right=42   (parameter_reaches_result_record_update.ash:13:1)
-    JumpIfFalse           CondTemp=43 Target=independent_result_not_requested_41   (parameter_reaches_result_record_update.ash:13:1)
-    LoadArgumentOwnership Target=44   (parameter_reaches_result_record_update.ash:13:1)
-    LoadConstInt          Target=45 Value=-8   (parameter_reaches_result_record_update.ash:13:1)
-    AndInt                Target=46 Left=44 Right=45   (parameter_reaches_result_record_update.ash:13:1)
-    LoadConstInt          Target=47 Value=2305843009213693952   (parameter_reaches_result_record_update.ash:13:1)
-    StoreMemOffset        BasePtr=46 OffsetBytes=0 Source=47   (parameter_reaches_result_record_update.ash:13:1)
-  independent_result_not_requested_41:
-    LoadLocal             Target=48 Slot=11   (parameter_reaches_result_record_update.ash:13:1)
-    LoadConstInt          Target=49 Value=0   (parameter_reaches_result_record_update.ash:13:1)
-    CmpIntNe              Target=50 Left=48 Right=49   (parameter_reaches_result_record_update.ash:13:1)
-    JumpIfFalse           CondTemp=50 Target=general_rc_owned_absent_42   (parameter_reaches_result_record_update.ash:13:1)
-    IsReferenceCounted    Target=51 SourceTemp=48
-    JumpIfFalse           CondTemp=51 Target=general_rc_owned_absent_42   (parameter_reaches_result_record_update.ash:13:1)
-    LoadConstInt          Target=52 Value=0   (parameter_reaches_result_record_update.ash:13:1)
-    CallKnown             Target=53 FuncLabel=__rcdrop_record_8 EnvTemp=52 ArgTemp=48   (parameter_reaches_result_record_update.ash:13:1)
-    StoreLocal            Slot=11 Source=49   (parameter_reaches_result_record_update.ash:13:1)
-  general_rc_owned_absent_42:
-    LoadLocal             Target=54 Slot=13   (parameter_reaches_result_record_update.ash:13:1)
+    LoadConstInt          Target=33 Value=0   (parameter_reaches_result_record_update.ash:13:1)
+    CmpIntNe              Target=34 Left=32 Right=33   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=34 Target=returned_owned_slot_copy_39   (parameter_reaches_result_record_update.ash:13:1)
+    IsReferenceCounted    Target=35 SourceTemp=32
+    JumpIfFalse           CondTemp=35 Target=returned_owned_slot_copy_39   (parameter_reaches_result_record_update.ash:13:1)
+    LoadLocal             Target=36 Slot=25   (parameter_reaches_result_record_update.ash:13:1)
+    CmpIntEq              Target=37 Left=36 Right=32   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=37 Target=returned_owned_slot_other_41   (parameter_reaches_result_record_update.ash:13:1)
+    StoreLocal            Slot=25 Source=33   (parameter_reaches_result_record_update.ash:13:1)
+    StoreLocal            Slot=26 Source=32   (parameter_reaches_result_record_update.ash:13:1)
+    Jump                  Target=returned_owned_slot_moved_40   (parameter_reaches_result_record_update.ash:13:1)
+  returned_owned_slot_other_41:
+  returned_owned_slot_copy_39:
+    IsReferenceCounted    Target=38 SourceTemp=32
+    JumpIfFalse           CondTemp=38 Target=rc_representation_copy_42   (parameter_reaches_result_record_update.ash:13:1)
+    RcDup                 Target=39 SourceTemp=32 RuntimeManaged=true
+    StoreLocal            Slot=27 Source=39   (parameter_reaches_result_record_update.ash:13:1)
+    Jump                  Target=rc_representation_done_43   (parameter_reaches_result_record_update.ash:13:1)
+  rc_representation_copy_42:
+    LoadConstInt          Target=41 Value=0   (parameter_reaches_result_record_update.ash:13:1)
+    CallKnown             Target=42 FuncLabel=__rcnorm_2 EnvTemp=41 ArgTemp=32   (parameter_reaches_result_record_update.ash:13:1)
+    StoreLocal            Slot=27 Source=42   (parameter_reaches_result_record_update.ash:13:1)
+  rc_representation_done_43:
+    LoadLocal             Target=43 Slot=27   (parameter_reaches_result_record_update.ash:13:1)
+    StoreLocal            Slot=26 Source=43   (parameter_reaches_result_record_update.ash:13:1)
+  returned_owned_slot_moved_40:
+    LoadLocal             Target=44 Slot=26   (parameter_reaches_result_record_update.ash:13:1)
+    LoadArgumentOwnership Target=45   (parameter_reaches_result_record_update.ash:13:1)
+    LoadConstInt          Target=46 Value=2   (parameter_reaches_result_record_update.ash:13:1)
+    ShrInt                Target=47 Left=45 Right=46   (parameter_reaches_result_record_update.ash:13:1)
+    LoadConstInt          Target=48 Value=1   (parameter_reaches_result_record_update.ash:13:1)
+    AndInt                Target=49 Left=47 Right=48   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=49 Target=independent_result_not_requested_44   (parameter_reaches_result_record_update.ash:13:1)
+    LoadArgumentOwnership Target=50   (parameter_reaches_result_record_update.ash:13:1)
+    LoadConstInt          Target=51 Value=-8   (parameter_reaches_result_record_update.ash:13:1)
+    AndInt                Target=52 Left=50 Right=51   (parameter_reaches_result_record_update.ash:13:1)
+    LoadConstInt          Target=53 Value=2305843009213693952   (parameter_reaches_result_record_update.ash:13:1)
+    StoreMemOffset        BasePtr=52 OffsetBytes=0 Source=53   (parameter_reaches_result_record_update.ash:13:1)
+  independent_result_not_requested_44:
+    LoadLocal             Target=54 Slot=11   (parameter_reaches_result_record_update.ash:13:1)
     LoadConstInt          Target=55 Value=0   (parameter_reaches_result_record_update.ash:13:1)
     CmpIntNe              Target=56 Left=54 Right=55   (parameter_reaches_result_record_update.ash:13:1)
-    JumpIfFalse           CondTemp=56 Target=general_rc_owned_absent_43   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=56 Target=general_rc_owned_absent_45   (parameter_reaches_result_record_update.ash:13:1)
     IsReferenceCounted    Target=57 SourceTemp=54
-    JumpIfFalse           CondTemp=57 Target=general_rc_owned_absent_43   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=57 Target=general_rc_owned_absent_45   (parameter_reaches_result_record_update.ash:13:1)
     LoadConstInt          Target=58 Value=0   (parameter_reaches_result_record_update.ash:13:1)
-    CallKnown             Target=59 FuncLabel=__rcdrop_record_7 EnvTemp=58 ArgTemp=54   (parameter_reaches_result_record_update.ash:13:1)
-    StoreLocal            Slot=13 Source=55   (parameter_reaches_result_record_update.ash:13:1)
-  general_rc_owned_absent_43:
-    LoadLocal             Target=60 Slot=17   (parameter_reaches_result_record_update.ash:13:1)
+    CallKnown             Target=59 FuncLabel=__rcdrop_record_8 EnvTemp=58 ArgTemp=54   (parameter_reaches_result_record_update.ash:13:1)
+    StoreLocal            Slot=11 Source=55   (parameter_reaches_result_record_update.ash:13:1)
+  general_rc_owned_absent_45:
+    LoadLocal             Target=60 Slot=13   (parameter_reaches_result_record_update.ash:13:1)
     LoadConstInt          Target=61 Value=0   (parameter_reaches_result_record_update.ash:13:1)
     CmpIntNe              Target=62 Left=60 Right=61   (parameter_reaches_result_record_update.ash:13:1)
-    JumpIfFalse           CondTemp=62 Target=general_rc_owned_absent_44   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=62 Target=general_rc_owned_absent_46   (parameter_reaches_result_record_update.ash:13:1)
     IsReferenceCounted    Target=63 SourceTemp=60
-    JumpIfFalse           CondTemp=63 Target=general_rc_owned_absent_44   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=63 Target=general_rc_owned_absent_46   (parameter_reaches_result_record_update.ash:13:1)
     LoadConstInt          Target=64 Value=0   (parameter_reaches_result_record_update.ash:13:1)
-    CallKnown             Target=65 FuncLabel=__rcdrop_record_8 EnvTemp=64 ArgTemp=60   (parameter_reaches_result_record_update.ash:13:1)
-    StoreLocal            Slot=17 Source=61   (parameter_reaches_result_record_update.ash:13:1)
-  general_rc_owned_absent_44:
-    LoadLocal             Target=66 Slot=19   (parameter_reaches_result_record_update.ash:13:1)
+    CallKnown             Target=65 FuncLabel=__rcdrop_record_7 EnvTemp=64 ArgTemp=60   (parameter_reaches_result_record_update.ash:13:1)
+    StoreLocal            Slot=13 Source=61   (parameter_reaches_result_record_update.ash:13:1)
+  general_rc_owned_absent_46:
+    LoadLocal             Target=66 Slot=17   (parameter_reaches_result_record_update.ash:13:1)
     LoadConstInt          Target=67 Value=0   (parameter_reaches_result_record_update.ash:13:1)
     CmpIntNe              Target=68 Left=66 Right=67   (parameter_reaches_result_record_update.ash:13:1)
-    JumpIfFalse           CondTemp=68 Target=general_rc_owned_absent_45   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=68 Target=general_rc_owned_absent_47   (parameter_reaches_result_record_update.ash:13:1)
     IsReferenceCounted    Target=69 SourceTemp=66
-    JumpIfFalse           CondTemp=69 Target=general_rc_owned_absent_45   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=69 Target=general_rc_owned_absent_47   (parameter_reaches_result_record_update.ash:13:1)
     LoadConstInt          Target=70 Value=0   (parameter_reaches_result_record_update.ash:13:1)
-    CallKnown             Target=71 FuncLabel=__rcdrop_record_7 EnvTemp=70 ArgTemp=66   (parameter_reaches_result_record_update.ash:13:1)
-    StoreLocal            Slot=19 Source=67   (parameter_reaches_result_record_update.ash:13:1)
-  general_rc_owned_absent_45:
-    LoadLocal             Target=72 Slot=23   (parameter_reaches_result_record_update.ash:13:1)
+    CallKnown             Target=71 FuncLabel=__rcdrop_record_8 EnvTemp=70 ArgTemp=66   (parameter_reaches_result_record_update.ash:13:1)
+    StoreLocal            Slot=17 Source=67   (parameter_reaches_result_record_update.ash:13:1)
+  general_rc_owned_absent_47:
+    LoadLocal             Target=72 Slot=19   (parameter_reaches_result_record_update.ash:13:1)
     LoadConstInt          Target=73 Value=0   (parameter_reaches_result_record_update.ash:13:1)
     CmpIntNe              Target=74 Left=72 Right=73   (parameter_reaches_result_record_update.ash:13:1)
-    JumpIfFalse           CondTemp=74 Target=general_rc_owned_absent_46   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=74 Target=general_rc_owned_absent_48   (parameter_reaches_result_record_update.ash:13:1)
     IsReferenceCounted    Target=75 SourceTemp=72
-    JumpIfFalse           CondTemp=75 Target=general_rc_owned_absent_46   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=75 Target=general_rc_owned_absent_48   (parameter_reaches_result_record_update.ash:13:1)
     LoadConstInt          Target=76 Value=0   (parameter_reaches_result_record_update.ash:13:1)
-    CallKnown             Target=77 FuncLabel=__rcdrop_record_8 EnvTemp=76 ArgTemp=72   (parameter_reaches_result_record_update.ash:13:1)
-    StoreLocal            Slot=23 Source=73   (parameter_reaches_result_record_update.ash:13:1)
-  general_rc_owned_absent_46:
-    LoadLocal             Target=78 Slot=25   (parameter_reaches_result_record_update.ash:13:1)
+    CallKnown             Target=77 FuncLabel=__rcdrop_record_7 EnvTemp=76 ArgTemp=72   (parameter_reaches_result_record_update.ash:13:1)
+    StoreLocal            Slot=19 Source=73   (parameter_reaches_result_record_update.ash:13:1)
+  general_rc_owned_absent_48:
+    LoadLocal             Target=78 Slot=23   (parameter_reaches_result_record_update.ash:13:1)
     LoadConstInt          Target=79 Value=0   (parameter_reaches_result_record_update.ash:13:1)
     CmpIntNe              Target=80 Left=78 Right=79   (parameter_reaches_result_record_update.ash:13:1)
-    JumpIfFalse           CondTemp=80 Target=general_rc_owned_absent_47   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=80 Target=general_rc_owned_absent_49   (parameter_reaches_result_record_update.ash:13:1)
     IsReferenceCounted    Target=81 SourceTemp=78
-    JumpIfFalse           CondTemp=81 Target=general_rc_owned_absent_47   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=81 Target=general_rc_owned_absent_49   (parameter_reaches_result_record_update.ash:13:1)
     LoadConstInt          Target=82 Value=0   (parameter_reaches_result_record_update.ash:13:1)
-    CallKnown             Target=83 FuncLabel=__rcdrop_record_7 EnvTemp=82 ArgTemp=78   (parameter_reaches_result_record_update.ash:13:1)
-    StoreLocal            Slot=25 Source=79   (parameter_reaches_result_record_update.ash:13:1)
-  general_rc_owned_absent_47:
-    LoadArgumentOwnership Target=84   (parameter_reaches_result_record_update.ash:13:1)
-    LoadConstInt          Target=85 Value=1   (parameter_reaches_result_record_update.ash:13:1)
-    ShrInt                Target=86 Left=84 Right=85   (parameter_reaches_result_record_update.ash:13:1)
-    AndInt                Target=87 Left=86 Right=85   (parameter_reaches_result_record_update.ash:13:1)
-    JumpIfFalse           CondTemp=87 Target=rc_result_owned_48   (parameter_reaches_result_record_update.ash:13:1)
-    Alloc                 Target=88 SizeBytes=8   (parameter_reaches_result_record_update.ash:13:1)
-    MakeClosure           Target=89 FuncLabel=__deepcopy_4 EnvPtrTemp=88 EnvSizeBytes=8   (parameter_reaches_result_record_update.ash:13:1)
-    StoreMemOffset        BasePtr=88 OffsetBytes=0 Source=89   (parameter_reaches_result_record_update.ash:13:1)
-    CallClosure           Target=90 ClosureTemp=89 ArgTemp=38   (parameter_reaches_result_record_update.ash:13:1)
-    LoadConstInt          Target=91 Value=0   (parameter_reaches_result_record_update.ash:13:1)
-    CallKnown             Target=92 FuncLabel=__rcdrop_record_7 EnvTemp=91 ArgTemp=38   (parameter_reaches_result_record_update.ash:13:1)
-    StoreLocal            Slot=27 Source=90   (parameter_reaches_result_record_update.ash:13:1)
-    Jump                  Target=rc_result_done_49   (parameter_reaches_result_record_update.ash:13:1)
-  rc_result_owned_48:
-    StoreLocal            Slot=27 Source=38   (parameter_reaches_result_record_update.ash:13:1)
-  rc_result_done_49:
-    LoadLocal             Target=93 Slot=27   (parameter_reaches_result_record_update.ash:13:1)
-    Return                Source=93   (parameter_reaches_result_record_update.ash:13:1)
+    CallKnown             Target=83 FuncLabel=__rcdrop_record_8 EnvTemp=82 ArgTemp=78   (parameter_reaches_result_record_update.ash:13:1)
+    StoreLocal            Slot=23 Source=79   (parameter_reaches_result_record_update.ash:13:1)
+  general_rc_owned_absent_49:
+    LoadLocal             Target=84 Slot=25   (parameter_reaches_result_record_update.ash:13:1)
+    LoadConstInt          Target=85 Value=0   (parameter_reaches_result_record_update.ash:13:1)
+    CmpIntNe              Target=86 Left=84 Right=85   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=86 Target=general_rc_owned_absent_50   (parameter_reaches_result_record_update.ash:13:1)
+    IsReferenceCounted    Target=87 SourceTemp=84
+    JumpIfFalse           CondTemp=87 Target=general_rc_owned_absent_50   (parameter_reaches_result_record_update.ash:13:1)
+    LoadConstInt          Target=88 Value=0   (parameter_reaches_result_record_update.ash:13:1)
+    CallKnown             Target=89 FuncLabel=__rcdrop_record_7 EnvTemp=88 ArgTemp=84   (parameter_reaches_result_record_update.ash:13:1)
+    StoreLocal            Slot=25 Source=85   (parameter_reaches_result_record_update.ash:13:1)
+  general_rc_owned_absent_50:
+    LoadArgumentOwnership Target=90   (parameter_reaches_result_record_update.ash:13:1)
+    LoadConstInt          Target=91 Value=1   (parameter_reaches_result_record_update.ash:13:1)
+    ShrInt                Target=92 Left=90 Right=91   (parameter_reaches_result_record_update.ash:13:1)
+    AndInt                Target=93 Left=92 Right=91   (parameter_reaches_result_record_update.ash:13:1)
+    JumpIfFalse           CondTemp=93 Target=rc_result_owned_51   (parameter_reaches_result_record_update.ash:13:1)
+    Alloc                 Target=94 SizeBytes=8   (parameter_reaches_result_record_update.ash:13:1)
+    MakeClosure           Target=95 FuncLabel=__deepcopy_4 EnvPtrTemp=94 EnvSizeBytes=8   (parameter_reaches_result_record_update.ash:13:1)
+    StoreMemOffset        BasePtr=94 OffsetBytes=0 Source=95   (parameter_reaches_result_record_update.ash:13:1)
+    CallClosure           Target=96 ClosureTemp=95 ArgTemp=44   (parameter_reaches_result_record_update.ash:13:1)
+    LoadConstInt          Target=97 Value=0   (parameter_reaches_result_record_update.ash:13:1)
+    CallKnown             Target=98 FuncLabel=__rcdrop_record_7 EnvTemp=97 ArgTemp=44   (parameter_reaches_result_record_update.ash:13:1)
+    StoreLocal            Slot=28 Source=96   (parameter_reaches_result_record_update.ash:13:1)
+    Jump                  Target=rc_result_done_52   (parameter_reaches_result_record_update.ash:13:1)
+  rc_result_owned_51:
+    StoreLocal            Slot=28 Source=44   (parameter_reaches_result_record_update.ash:13:1)
+  rc_result_done_52:
+    LoadLocal             Target=99 Slot=28   (parameter_reaches_result_record_update.ash:13:1)
+    Return                Source=99   (parameter_reaches_result_record_update.ash:13:1)
 
 function lambda_12  [SourceFunction from texts]
   locals=17 temps=34
@@ -551,27 +567,27 @@ function lambda_12  [SourceFunction from texts]
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (parameter_reaches_result_record_update.ash:16:5)
     CmpIntEq              Target=2 Left=0 Right=1   (parameter_reaches_result_record_update.ash:16:5)
-    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_53   (parameter_reaches_result_record_update.ash:16:5)
+    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_56   (parameter_reaches_result_record_update.ash:16:5)
     LoadConstStr          Target=3 StrLabel=str_0   (parameter_reaches_result_record_update.ash:16:5)
     CopyOutArena          DestTemp=4 SrcTemp=3 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=2 Source=4   (parameter_reaches_result_record_update.ash:16:5)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
-    Jump                  Target=match_end_50   (parameter_reaches_result_record_update.ash:16:5)
-  match_arm_cleanup_53:
+    Jump                  Target=match_end_53   (parameter_reaches_result_record_update.ash:16:5)
+  match_arm_cleanup_56:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=6
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=6
-    Jump                  Target=match_next_52   (parameter_reaches_result_record_update.ash:16:5)
-  match_next_52:
+    Jump                  Target=match_next_55   (parameter_reaches_result_record_update.ash:16:5)
+  match_next_55:
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadConstInt          Target=5 Value=0   (parameter_reaches_result_record_update.ash:16:5)
     CmpIntNe              Target=6 Left=0 Right=5   (parameter_reaches_result_record_update.ash:16:5)
-    JumpIfFalse           CondTemp=6 Target=match_arm_cleanup_54   (parameter_reaches_result_record_update.ash:16:5)
+    JumpIfFalse           CondTemp=6 Target=match_arm_cleanup_57   (parameter_reaches_result_record_update.ash:16:5)
     LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=0   (parameter_reaches_result_record_update.ash:16:5)
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (parameter_reaches_result_record_update.ash:16:5)
     LoadConstInt          Target=9 Value=0   (parameter_reaches_result_record_update.ash:16:5)
     CmpIntNe              Target=10 Left=7 Right=9   (parameter_reaches_result_record_update.ash:16:5)
-    JumpIfFalse           CondTemp=10 Target=match_arm_cleanup_54   (parameter_reaches_result_record_update.ash:16:5)
+    JumpIfFalse           CondTemp=10 Target=match_arm_cleanup_57   (parameter_reaches_result_record_update.ash:16:5)
     GetAdtField           Target=11 Ptr=7 FieldIndex=0 Tagless=true   (parameter_reaches_result_record_update.ash:16:5)
     StoreLocal            Slot=9 Source=11   (parameter_reaches_result_record_update.ash:16:5)
     StoreLocal            Slot=10 Source=8   (parameter_reaches_result_record_update.ash:16:5)
@@ -596,28 +612,28 @@ function lambda_12  [SourceFunction from texts]
     StoreLocal            Slot=2 Source=23   (parameter_reaches_result_record_update.ash:16:5)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=14
-    Jump                  Target=match_end_50   (parameter_reaches_result_record_update.ash:16:5)
-  match_arm_cleanup_54:
+    Jump                  Target=match_end_53   (parameter_reaches_result_record_update.ash:16:5)
+  match_arm_cleanup_57:
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=15
-    Jump                  Target=match_none_51   (parameter_reaches_result_record_update.ash:16:5)
-  match_none_51:
+    Jump                  Target=match_none_54   (parameter_reaches_result_record_update.ash:16:5)
+  match_none_54:
     LoadConstInt          Target=26 Value=0   (parameter_reaches_result_record_update.ash:16:5)
     StoreLocal            Slot=2 Source=26   (parameter_reaches_result_record_update.ash:16:5)
-  match_end_50:
+  match_end_53:
     LoadLocal             Target=27 Slot=2   (parameter_reaches_result_record_update.ash:16:5)
     LoadArgumentOwnership Target=28   (parameter_reaches_result_record_update.ash:15:1)
     LoadConstInt          Target=29 Value=1   (parameter_reaches_result_record_update.ash:15:1)
     ShrInt                Target=30 Left=28 Right=29   (parameter_reaches_result_record_update.ash:15:1)
     AndInt                Target=31 Left=30 Right=29   (parameter_reaches_result_record_update.ash:15:1)
-    JumpIfFalse           CondTemp=31 Target=rc_result_owned_55   (parameter_reaches_result_record_update.ash:15:1)
+    JumpIfFalse           CondTemp=31 Target=rc_result_owned_58   (parameter_reaches_result_record_update.ash:15:1)
     CopyOutArena          DestTemp=32 SrcTemp=27 Purpose=ArenaResultBoundary
     RcDrop                SourceTemp=27 TypeName=String RuntimeManaged=true
     StoreLocal            Slot=16 Source=32   (parameter_reaches_result_record_update.ash:15:1)
-    Jump                  Target=rc_result_done_56   (parameter_reaches_result_record_update.ash:15:1)
-  rc_result_owned_55:
+    Jump                  Target=rc_result_done_59   (parameter_reaches_result_record_update.ash:15:1)
+  rc_result_owned_58:
     StoreLocal            Slot=16 Source=27   (parameter_reaches_result_record_update.ash:15:1)
-  rc_result_done_56:
+  rc_result_done_59:
     LoadLocal             Target=33 Slot=16   (parameter_reaches_result_record_update.ash:15:1)
     Return                Source=33   (parameter_reaches_result_record_update.ash:15:1)
 
@@ -627,7 +643,7 @@ function lambda_13  [SourceFunction from describe]
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (parameter_reaches_result_record_update.ash:21:5)
     CmpIntNe              Target=2 Left=0 Right=1   (parameter_reaches_result_record_update.ash:21:5)
-    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_59   (parameter_reaches_result_record_update.ash:21:5)
+    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_62   (parameter_reaches_result_record_update.ash:21:5)
     GetAdtField           Target=3 Ptr=0 FieldIndex=0 Tagless=true   (parameter_reaches_result_record_update.ash:21:5)
     StoreLocal            Slot=5 Source=3   (parameter_reaches_result_record_update.ash:21:5)
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
@@ -659,28 +675,28 @@ function lambda_13  [SourceFunction from describe]
     StoreLocal            Slot=2 Source=20   (parameter_reaches_result_record_update.ash:21:5)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=12
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=12
-    Jump                  Target=match_end_57   (parameter_reaches_result_record_update.ash:21:5)
-  match_arm_cleanup_59:
+    Jump                  Target=match_end_60   (parameter_reaches_result_record_update.ash:21:5)
+  match_arm_cleanup_62:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=13
-    Jump                  Target=match_none_58   (parameter_reaches_result_record_update.ash:21:5)
-  match_none_58:
+    Jump                  Target=match_none_61   (parameter_reaches_result_record_update.ash:21:5)
+  match_none_61:
     LoadConstInt          Target=22 Value=0   (parameter_reaches_result_record_update.ash:21:5)
     StoreLocal            Slot=2 Source=22   (parameter_reaches_result_record_update.ash:21:5)
-  match_end_57:
+  match_end_60:
     LoadLocal             Target=23 Slot=2   (parameter_reaches_result_record_update.ash:21:5)
     LoadArgumentOwnership Target=24   (parameter_reaches_result_record_update.ash:20:1)
     LoadConstInt          Target=25 Value=1   (parameter_reaches_result_record_update.ash:20:1)
     ShrInt                Target=26 Left=24 Right=25   (parameter_reaches_result_record_update.ash:20:1)
     AndInt                Target=27 Left=26 Right=25   (parameter_reaches_result_record_update.ash:20:1)
-    JumpIfFalse           CondTemp=27 Target=rc_result_owned_60   (parameter_reaches_result_record_update.ash:20:1)
+    JumpIfFalse           CondTemp=27 Target=rc_result_owned_63   (parameter_reaches_result_record_update.ash:20:1)
     CopyOutArena          DestTemp=28 SrcTemp=23 Purpose=ArenaResultBoundary
     RcDrop                SourceTemp=23 TypeName=String RuntimeManaged=true
     StoreLocal            Slot=14 Source=28   (parameter_reaches_result_record_update.ash:20:1)
-    Jump                  Target=rc_result_done_61   (parameter_reaches_result_record_update.ash:20:1)
-  rc_result_owned_60:
+    Jump                  Target=rc_result_done_64   (parameter_reaches_result_record_update.ash:20:1)
+  rc_result_owned_63:
     StoreLocal            Slot=14 Source=23   (parameter_reaches_result_record_update.ash:20:1)
-  rc_result_done_61:
+  rc_result_done_64:
     LoadLocal             Target=29 Slot=14   (parameter_reaches_result_record_update.ash:20:1)
     Return                Source=29   (parameter_reaches_result_record_update.ash:20:1)
 
@@ -758,12 +774,12 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=32 Slot=18
     LoadConstInt          Target=33 Value=0
     CmpIntNe              Target=34 Left=32 Right=33
-    JumpIfFalse           CondTemp=34 Target=general_rc_owned_absent_62
+    JumpIfFalse           CondTemp=34 Target=general_rc_owned_absent_65
     IsReferenceCounted    Target=35 SourceTemp=32
-    JumpIfFalse           CondTemp=35 Target=general_rc_owned_absent_62
+    JumpIfFalse           CondTemp=35 Target=general_rc_owned_absent_65
     LoadConstInt          Target=36 Value=0
     CallKnown             Target=37 FuncLabel=__rcdrop_record_7 EnvTemp=36 ArgTemp=32
     StoreLocal            Slot=18 Source=33
-  general_rc_owned_absent_62:
+  general_rc_owned_absent_65:
     Return                Source=31
 

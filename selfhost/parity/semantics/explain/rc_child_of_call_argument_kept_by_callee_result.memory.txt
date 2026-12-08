@@ -22,7 +22,7 @@ Function: addImpl
   representation [lambda_19]
     conservative unknown: 20
     region:               10
-    runtime rc:           10
+    runtime rc:           11
     copy value:           5
   representation [lambda_18]
     conservative unknown: 2
@@ -86,7 +86,7 @@ Function: buildEnv
   representation [lambda_20]
     conservative unknown: 24
     region:               3
-    runtime rc:           3
+    runtime rc:           4
     copy value:           3
 
 Function: churn
