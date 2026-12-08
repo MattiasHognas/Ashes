@@ -9462,7 +9462,7 @@ public sealed partial class Lowering
                 outcome));
             if (outcome == PatternBindingPlacementOutcome.ProtectiveOwnerPlaced)
             {
-                PromotePatternBindingOwnerMarkers(site);
+                PromotePatternBindingOwnerMarkers(site, tco);
                 placed.Add(site);
             }
         }
@@ -9539,7 +9539,7 @@ public sealed partial class Lowering
         }
     }
 
-    private void PromotePatternBindingOwnerMarkers(PatternBindingPlacementSite site)
+    private void PromotePatternBindingOwnerMarkers(PatternBindingPlacementSite site, TcoContext tco)
     {
         string typeName = GetOwnedTypeName(Prune(site.Type)) ?? "PatternBinding";
         bool mayBeEmpty = MayUseEmptyListRepresentation(site.Type);
@@ -9566,7 +9566,8 @@ public sealed partial class Lowering
                     case IrInst.Borrow borrow when aliases.Contains(borrow.SourceTemp):
                         changed |= aliases.Add(borrow.Target);
                         break;
-                    case IrInst.RcDup duplicate when aliases.Contains(duplicate.SourceTemp):
+                    case IrInst.RcDup duplicate when aliases.Contains(duplicate.SourceTemp)
+                        && (duplicate.RuntimeManaged || !ArenaSuccessorCellBorrowsDuplicate(tco, site, duplicate.Target)):
                         if (!duplicate.RuntimeManaged)
                         {
                             _inst[i] = duplicate with { RuntimeManaged = true, MayBeEmpty = mayBeEmpty || duplicate.MayBeEmpty };
@@ -13874,6 +13875,8 @@ public sealed partial class Lowering
         HashSet<Expr> savedCallLiterals = _tcoArgumentCallLiterals;
         _tcoArgumentDestination = index < tco.ParamSlots.Count ? (tco, tco.ParamSlots[index]) : null;
         _tcoArgumentCallLiterals = TcoArgumentCallLiterals(argument);
+        Expr? savedArgumentExpression = _tcoArgumentExpression;
+        _tcoArgumentExpression = argument;
         Expr? outerSuccessorJoin = _arenaSuccessorJoin;
         _arenaSuccessorJoin = index < tco.ParamSlots.Count && !tco.IsRuntimeManagedSlot(tco.ParamSlots[index]) ? SuccessorJoinOf(argument) : null;
         try
@@ -13887,6 +13890,7 @@ public sealed partial class Lowering
         {
             _tcoArgumentDestination = savedDestination;
             _tcoArgumentCallLiterals = savedCallLiterals;
+            _tcoArgumentExpression = savedArgumentExpression;
             _arenaSuccessorJoin = outerSuccessorJoin;
         }
     }
@@ -19795,6 +19799,7 @@ public sealed partial class Lowering
             ResolveSourceLocation(AstSpans.GetOrDefault(cons)),
             request);
         RecordLateCopiedCellDuplicates(cons, cellTemp, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
+        RecordArenaSuccessorCellHeadDuplicate(cons, cellTemp, lateHeadDuplicate);
         RecordCallArgumentCellOwnerDuplicates(cons, cellTemp, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
         KeepResultCellDuplicatesOwned(cons, cellTemp, head, lateHeadDuplicate, (lateTailDuplicate, tailType));
         NoteListHeadCell(cons, head, tailTemp, cellTemp);
