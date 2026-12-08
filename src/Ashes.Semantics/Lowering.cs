@@ -18833,11 +18833,10 @@ public sealed partial class Lowering
         };
     }
 
-
-
-
-
-
+    private TypeRef ExpectedListLiteralElementType(LoweredValueRequest request)
+        => request.ExpectedType is not null && Prune(request.ExpectedType) is TypeRef.TList expectedList
+            ? expectedList.Element
+            : NewTypeVar();
 
     private (int, TypeRef) LowerListLit(
         Expr.ListLit list,
@@ -18848,10 +18847,7 @@ public sealed partial class Lowering
         var savedTailPos = _tcoCtx?.InTailPosition ?? false;
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
-        TypeRef elemType = request.ExpectedType is not null
-            && Prune(request.ExpectedType) is TypeRef.TList expectedList
-                ? expectedList.Element
-                : NewTypeVar();
+        TypeRef elemType = ExpectedListLiteralElementType(request);
         var (tailTemp, tailType) = LowerEmptyList();
         Unify(tailType, new TypeRef.TList(elemType));
         LoweredValueRequest elementRequest = savedTailPos && _tcoCtx is not null
