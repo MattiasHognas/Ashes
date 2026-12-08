@@ -7758,6 +7758,7 @@ public sealed partial class Lowering
         // function's own type vars — otherwise the self-binding keeps them in the environment and two
         // specializations at different element types would share (and conflict on) one monotype.
         RecordSpecializableReferences(letRecursive.Name);
+        RecordDictionaryFunctionDefinition(letRecursive.Name);
         if (_lambdaDepth == 0 && _lastLoweredLambdaEmptyEnv && letRecursive.Value is Expr.Lambda)
         {
             var helperScheme = FreshenScheme(recursiveScheme);
@@ -12633,6 +12634,7 @@ public sealed partial class Lowering
             && collectedArgs.Count > 0
             && ResolveSpecializableCalleeName(rootExpr) is { } dictFnName
             && (rootExpr is not Expr.Var dfv || !_shadowedDictFns.Contains(dfv.Name))
+            && DictionaryFunctionNameResolvesToDefinition(dictFnName)
             && _dictFunctions.TryGetValue(dictFnName, out var dictInfo))
         {
             return LowerDictionaryFunctionCall(dictInfo, rootExpr, dictFnName, collectedArgs, GetSpan(call));
@@ -14092,6 +14094,7 @@ public sealed partial class Lowering
     // top-level definition itself (same lambda we registered) must stay inlinable in its own body.
     private bool PushSequentialLetInlinableShadow(Expr.Let let)
     {
+        RecordDictionaryFunctionDefinition(let.Name);
         bool isOwnDefinition = (let.Value is Expr.Lambda defLam
                 && _inlinableFunctions.TryGetValue(let.Name, out var reg)
                 && ReferenceEquals(reg.Body, GetInnermostBody(defLam)))
