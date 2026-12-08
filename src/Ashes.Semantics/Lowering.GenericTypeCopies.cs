@@ -16,10 +16,10 @@ namespace Ashes.Semantics;
 /// </summary>
 public sealed partial class Lowering
 {
-    // Copies of functions that return a closure (a curried worker such as Map.setStr's) are opt-in:
-    // a saturated call through the returned worker leaks at concrete types today, generic or not.
+    // Copies of functions that return a closure (a curried worker such as Map.setStr's), judged by
+    // the closure's final result (GRC_NO_RETURNEDCLOSURETYPECOPIES).
     private static bool ReturnedClosureTypeCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_RETURNEDCLOSURETYPECOPIES") is not null;
+        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSURETYPECOPIES") is null;
 
     private static bool GenericTypeCopiesEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_GENERICTYPECOPIES") is null;
