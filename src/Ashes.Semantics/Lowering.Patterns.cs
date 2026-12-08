@@ -2143,12 +2143,15 @@ public sealed partial class Lowering
     private bool BranchMovesOwner(OwnershipInfo owner, bool matchArm, bool tailPosition)
         => tailPosition || (matchArm && OwnedByInnermostScope(owner));
 
+    private static bool TailBranchKeepsOwnerEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_TAILBRANCHKEEPSOWNER") is null;
+
     // A branch returning the owner binding itself. The owner's one reference moves into the join
     // when nothing can read the binding after it: an arm returning an owner its own pattern bound,
-    // whose scope ends with the arm, and any branch in tail position, whose join is the function's
-    // result (a loop's exit hands that reference on as the result). Otherwise the owner was bound
-    // before the match or `if`, is released by its own scope after the join and may still be read
-    // there, so the branch takes a reference of its own and the owner stays live.
+    // whose scope ends with the arm. Otherwise the owner was bound before the match or `if` and is
+    // released by its own scope after the join, so the branch takes a reference of its own and the
+    // owner stays live. That holds in a loop's tail position too: moving it there released it only
+    // on the returning branch, and its sibling exits, which never read it, left it unreleased.
     private int TransferOwnerBindingResult(int bodyTemp, OwnershipInfo owner, bool matchArm, bool tailPosition)
     {
         if (!owner.RuntimeManaged)
@@ -2157,7 +2160,7 @@ public sealed partial class Lowering
         }
 
         int duplicatedTemp = DuplicateRuntimeManagedMatchResult(bodyTemp, owner);
-        if (!BranchMovesOwner(owner, matchArm, tailPosition))
+        if (!BranchMovesOwner(owner, matchArm, tailPosition && !TailBranchKeepsOwnerEnabled))
         {
             return duplicatedTemp;
         }

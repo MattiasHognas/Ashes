@@ -515,6 +515,12 @@ public sealed partial class Lowering
         {
             RecordNormalizedJoinTemp(target);
         }
+
+        // So does the reload of a join whose every arm handed over a reference of its own.
+        if (TailBranchKeepsOwnerEnabled && IsOwnedScopeJoinTemp(source))
+        {
+            RecordOwnedScopeJoinTemp(target);
+        }
     }
 
     private void MarkFrameOwnedResourceTemp(int temp, TypeRef type)

@@ -1320,6 +1320,7 @@ public sealed partial class Lowering
     {
         LeaveGeneralRcFunction(label);
         _generalRcIndependentResultTemp = -1;
+        _resultCopyOwnsClosureCaptures = false;
         int ownedParameterTemp = TakeOwnedParameterResultTemp();
         if (_generalRcCommittedResultTypes.Remove(label, out TypeRef? committed))
         {
@@ -1363,7 +1364,7 @@ public sealed partial class Lowering
             resultTemp = ownedCopyTemp;
             _generalRcIndependentResultTemp = resultTemp;
         }
-
+        AnchorLetSettlesBehindResultCopy(label, _generalRcIndependentResultTemp, pruned, loopTco is not null);
         if (contractResult)
         {
             NoteOwnedContractResult(label, pruned);
@@ -1843,7 +1844,9 @@ public sealed partial class Lowering
         bool keeps = contractResult && Environment.GetEnvironmentVariable("GRC_NO_KEEP") is null && (closesProducerChain || IsNewlyProducedRcTemp(bodyTemp) || IsNormalizedJoinTemp(bodyTemp));
         int resultTemp = keeps
             ? EmitOwnedResultOrCopy(bodyTemp, pruned)
-            : EmitRuntimeManagedTcoDeepCopy(bodyTemp, pruned);
+            : contractResult
+                ? EmitContractResultMovedFromOwnedSlot(bodyTemp, pruned, loopTco)
+                : EmitRuntimeManagedTcoDeepCopy(bodyTemp, pruned);
         if (!keeps)
         {
             ReleaseFreshChildrenOfCopiedArenaTuple(bodyTemp, pruned);
@@ -2496,7 +2499,8 @@ public sealed partial class Lowering
 
     // The loop parameters each loop hands to a specializable rewriter (`Map.set`, say): the reuse
     // specialization keeps those in its persistent region, which a reference-counted placement
-    // would take away.
+    // would take away. One whose specialization call can consume an owned reference is placed on
+    // the counted heap like any other parameter (Lowering.OwnedSpecializationAccumulator.cs).
     private readonly Dictionary<TcoContext, HashSet<string>> _generalRcSpecializationAccumulators =
         new(ReferenceEqualityComparer.Instance);
 
@@ -2505,7 +2509,10 @@ public sealed partial class Lowering
         var paramNames = new HashSet<string>(tco.ParamNames, StringComparer.Ordinal) { lam.ParamName };
         var accumulators = new Dictionary<string, string>(StringComparer.Ordinal);
         CollectSpecializableCallArgs(lam.Body, paramNames, accumulators);
-        _generalRcSpecializationAccumulators[tco] = new HashSet<string>(accumulators.Keys, StringComparer.Ordinal);
+        _generalRcSpecializationAccumulators[tco] = new HashSet<string>(
+            accumulators.Where(pair => !OwnedSpecializationAccumulatorsActive
+                || !HasOwnedSpecializationAccumulatorShape(lam, tco, pair.Key, pair.Value)).Select(pair => pair.Key),
+            StringComparer.Ordinal);
     }
 
     private bool IsGeneralRcSpecializationAccumulator(TcoContext tco, TcoParamStaticFacts facts, TypeRef parameterType) =>
@@ -2530,7 +2537,7 @@ public sealed partial class Lowering
             // Registered before the body, so a field of the same type calls this dropper.
             _generalRcDropperLabels[key] = label;
             SynthesizedBodyState saved = BeginSynthesizedBody();
-            EmitGeneralRuntimeManagedAdtDropperBody(named);
+            EmitGeneralDropperBodyMarked(named);
             AddFunction(
                 new IrFunction(
                     Label: label,
@@ -2546,9 +2553,7 @@ public sealed partial class Lowering
             RestoreEnclosingBodyState(saved);
         }
 
-        int envTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(envTemp, 0));
-        Emit(new IrInst.CallKnown(NewTemp(), label, envTemp, valueTemp));
+        EmitGeneralDropperCall(valueTemp, named, label);
     }
 
     private void EmitGeneralRuntimeManagedAdtDropperBody(TypeRef.TNamedType named)

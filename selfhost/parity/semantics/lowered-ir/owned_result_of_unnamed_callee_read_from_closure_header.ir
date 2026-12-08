@@ -114,7 +114,7 @@ function lambda_0  [SourceFunction from build]
     Return                Source=19   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
 
 function __rcdrop_general_4  [RuntimeManagedAdtDropper]
-  locals=2 temps=11
+  locals=2 temps=13
     LoadLocal             Target=0 Slot=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     RcIsUnique            Target=1 SourceTemp=0
     JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_25   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
@@ -126,16 +126,32 @@ function __rcdrop_general_4  [RuntimeManagedAdtDropper]
     Jump                  Target=rcdrop_general_shared_25   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
   rcdrop_general_ctor_27:
     GetAdtField           Target=4 Ptr=0 FieldIndex=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    LoadConstInt          Target=5 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    CallKnown             Target=6 FuncLabel=__rcdrop_general_4 EnvTemp=5 ArgTemp=4   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    GetAdtField           Target=7 Ptr=0 FieldIndex=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    LoadConstInt          Target=8 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    CallKnown             Target=9 FuncLabel=__rcdrop_general_4 EnvTemp=8 ArgTemp=7   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    RcIsUnique            Target=5 SourceTemp=4
+    JumpIfFalse           CondTemp=5 Target=rcdrop_general_child_shared_30   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Jump                  Target=rcdrop_general_child_unique_29   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_child_shared_30:
+    RcDrop                SourceTemp=4 TypeName=Tree RuntimeManaged=true
+    Jump                  Target=rcdrop_general_child_done_28   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_child_unique_29:
+    LoadConstInt          Target=6 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    CallKnown             Target=7 FuncLabel=__rcdrop_general_4 EnvTemp=6 ArgTemp=4   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_child_done_28:
+    GetAdtField           Target=8 Ptr=0 FieldIndex=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    RcIsUnique            Target=9 SourceTemp=8
+    JumpIfFalse           CondTemp=9 Target=rcdrop_general_child_shared_33   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Jump                  Target=rcdrop_general_child_unique_32   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_child_shared_33:
+    RcDrop                SourceTemp=8 TypeName=Tree RuntimeManaged=true
+    Jump                  Target=rcdrop_general_child_done_31   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_child_unique_32:
+    LoadConstInt          Target=10 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    CallKnown             Target=11 FuncLabel=__rcdrop_general_4 EnvTemp=10 ArgTemp=8   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_child_done_31:
     Jump                  Target=rcdrop_general_shared_25   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
   rcdrop_general_shared_25:
     RcDrop                SourceTemp=0 TypeName=Tree RuntimeManaged=true
-    LoadConstInt          Target=10 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    Return                Source=10   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    LoadConstInt          Target=12 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Return                Source=12   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
 
 function lambda_3  [ClosureHelper from measure]
   locals=17 temps=42
@@ -226,6 +242,7 @@ function lambda_3  [ClosureHelper from measure]
     JumpIfFalse           CondTemp=39 Target=general_rc_owned_absent_24   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     LoadConstInt          Target=40 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     CallKnown             Target=41 FuncLabel=__rcdrop_general_4 EnvTemp=40 ArgTemp=36   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_child_done_34:
     StoreLocal            Slot=5 Source=37   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
   general_rc_owned_absent_24:
     Return                Source=35   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)

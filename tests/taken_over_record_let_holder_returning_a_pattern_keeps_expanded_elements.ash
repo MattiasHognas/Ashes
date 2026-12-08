@@ -1,4 +1,7 @@
 // expect: 3
+// The let holding the expanded record returns one of its elements, so the record cannot be settled
+// at the let's end; the function copies its result into one holding its own references before it
+// returns, and the record is settled behind that copy. The program ends with no live cell.
 type Pat =
     | PAt(Int, Pat)
     | PEmpty
