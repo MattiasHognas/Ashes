@@ -57,6 +57,11 @@ public sealed partial class Lowering
             }
 
             TypeRef type = Prune(binding.Type);
+            if (IsStaticGenericFunctionCapture(name, binding, type))
+            {
+                continue;
+            }
+
             if (type is TypeRef.TFun)
             {
                 dependencies.Add(type);
@@ -79,7 +84,7 @@ public sealed partial class Lowering
     private List<ClosureLabelFact> CollectClosureLabelFacts(IrProgram program, Func<string, bool>? covered = null)
     {
         List<ClosureLabelFact> facts = [];
-        HashSet<string> seen = new(StringComparer.Ordinal);
+        HashSet<string> seen = CollectNeverAppliedGenericLabels(program);
         foreach (IrFunction function in program.Functions.Prepend(program.EntryFunction))
         {
             foreach (IrInst instruction in function.Instructions)

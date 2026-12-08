@@ -1672,7 +1672,8 @@ public sealed partial class Lowering
                 && !(i < info.TailOwnedByExitCell.Length && info.TailOwnedByExitCell[i]);
             bool consumedStringPredecessor = info.RuntimeManagedArgResults[i]
                 && IsRuntimeManagedConcatStrTipResult(info.ArgTemps[i]);
-            dropPredecessor[i] = !movedListTail && !consumedStringPredecessor;
+            bool consumedBySpecialization = IsOwnedAccumulatorSpecializationResult(info.Tco, info.ArgTemps[i]);
+            dropPredecessor[i] = !movedListTail && !consumedStringPredecessor && !consumedBySpecialization;
         }
 
         // A tail call is a parallel assignment. Successor arguments may alias more than one
@@ -2368,6 +2369,11 @@ public sealed partial class Lowering
 
     private int EmitRuntimeManagedTcoDeepCopy(int sourceTemp, TypeRef type, bool releaseAdtSourceChildren = false, Expr? sourceExpression = null)
     {
+        if (!releaseAdtSourceChildren && TryBuildFreshArenaCellCounted(sourceTemp, type) is int counted && counted >= 0)
+        {
+            return counted;
+        }
+
         // A copy that also releases the source's children is a move, which a reference cannot stand in for.
         if (releaseAdtSourceChildren || !CanTestRepresentation || CanArenaReset(Prune(type)))
         {
@@ -3680,6 +3686,7 @@ public sealed partial class Lowering
         }
 
         RecordElementSpecializationRecursion(v.Name);
+        NotePartialCopyGenericRead(v.Name);
         var result = LowerVarBound(v, b, request);
         RecordCallbackReference(v, result.Type);
 
@@ -9539,6 +9546,20 @@ public sealed partial class Lowering
         }
     }
 
+    // A load of the owner, or of a local holding one of its duplicates, a field read or a borrow of
+    // an alias is an alias; a duplicate stored to a branch duplicate's local makes that local a holder.
+    private bool FollowPatternOwnerAlias(IrInst instruction, int ownerSlot, HashSet<int> aliases, HashSet<int> holders)
+    {
+        return instruction switch
+        {
+            IrInst.LoadLocal load when load.Slot == ownerSlot || holders.Contains(load.Slot) => aliases.Add(load.Target),
+            IrInst.GetAdtField field when aliases.Contains(field.Ptr) => aliases.Add(field.Target),
+            IrInst.Borrow borrow when aliases.Contains(borrow.SourceTemp) => aliases.Add(borrow.Target),
+            IrInst.StoreLocal store when aliases.Contains(store.Source) && PatternOwnerDuplicateHolderSlots.Contains(store.Slot) => holders.Add(store.Slot),
+            _ => false,
+        };
+    }
+
     private void PromotePatternBindingOwnerMarkers(PatternBindingPlacementSite site, TcoContext tco)
     {
         string typeName = GetOwnedTypeName(Prune(site.Type)) ?? "PatternBinding";
@@ -9549,6 +9570,7 @@ public sealed partial class Lowering
         string? structuralDropperLabel = SynthesizeStructuralOwnerDropper(site.Type);
         RecordPlacedPatternOwnerRelease(site, new IrInst.RcDrop(-1, typeName, site.LocalSlot, RuntimeManaged: true, mayBeEmpty, structuralDropperLabel));
         HashSet<int> aliases = [];
+        HashSet<int> holders = [];
         bool changed;
         do
         {
@@ -9557,15 +9579,6 @@ public sealed partial class Lowering
             {
                 switch (_inst[i])
                 {
-                    case IrInst.LoadLocal load when load.Slot == site.LocalSlot:
-                        changed |= aliases.Add(load.Target);
-                        break;
-                    case IrInst.GetAdtField field when aliases.Contains(field.Ptr):
-                        changed |= aliases.Add(field.Target);
-                        break;
-                    case IrInst.Borrow borrow when aliases.Contains(borrow.SourceTemp):
-                        changed |= aliases.Add(borrow.Target);
-                        break;
                     case IrInst.RcDup duplicate when aliases.Contains(duplicate.SourceTemp)
                         && (duplicate.RuntimeManaged || !ArenaSuccessorCellBorrowsDuplicate(tco, site, duplicate.Target)):
                         if (!duplicate.RuntimeManaged)
@@ -9585,6 +9598,9 @@ public sealed partial class Lowering
                             MayBeEmpty = mayBeEmpty,
                             StructuralDropperLabel = structuralDropperLabel,
                         };
+                        break;
+                    default:
+                        changed |= FollowPatternOwnerAlias(_inst[i], site.LocalSlot, aliases, holders);
                         break;
                 }
             }
@@ -11164,6 +11180,11 @@ public sealed partial class Lowering
                 continue;
             }
 
+            if (TryAdmitOwnedSpecializationAccumulator(lam, tco, accName, funcName))
+            {
+                continue;
+            }
+
             if (_scopes.Peek().TryGetValue(accName, out var accB)
                 && accB is Binding.Local accL
                 && !tco.IsRuntimeManagedSlot(accL.Slot)
@@ -12036,6 +12057,14 @@ public sealed partial class Lowering
         _lambdaDepth--;
         _inCoroutineBody = frame.InCoroutineBody;
 
+        RestoreFunctionFrameCollections(frame);
+    }
+
+    // The per-function collections a nested function body set aside (see
+    // LowerLambdaCoreTakeFrameCollections): slot-, temp- and environment-keyed facts of the enclosing
+    // function, which mean nothing in the nested body and must not leak into it.
+    private void RestoreFunctionFrameCollections(LowerLambdaCoreFrame frame)
+    {
         _linearReuseNames = frame.LinearReuseNames;
         _linearSpecializationAccumulators = frame.SpecAccumulators;
         // A call routed inside a nested lambda rewrites the enclosing function's accumulator too,

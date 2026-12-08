@@ -9,8 +9,8 @@ namespace Ashes.Semantics;
 // place, its children moving into the arm's binders; a shared one is released and its children
 // retained, so the arm builds a counted copy; an arena node (an accumulator the caller built in
 // its arena, unique by the call's qualification) is rewritten in place as before. A child the arm
-// never uses is released with the node. Callers that keep general reference counting take the
-// ordinary call, which reuses unique counted cells at run time already.
+// never uses is released with the node. A caller under general reference counting takes it only
+// when it can hand the accumulator over owned (Lowering.OwnedSpecializationAccumulator.cs).
 public sealed partial class Lowering
 {
     private static bool CountedReuseSpecializationSwitchOn =>
@@ -39,13 +39,15 @@ public sealed partial class Lowering
     }
 
     /// <summary>
-    /// Whether a call takes the ordinary path instead of the counted specialization: always under
-    /// general reference counting, and when an arm could keep a child twice or only on some paths,
-    /// which a moved child cannot express.
+    /// Whether a call takes the ordinary path instead of the counted specialization: under general
+    /// reference counting unless the accumulator is an owned loop parameter the call can consume (see
+    /// Lowering.OwnedSpecializationAccumulator.cs), and when an arm could keep a child twice or only
+    /// on some paths, which a moved child cannot express.
     /// </summary>
-    private bool DeclinesCountedReuseSpecialization(Expr.Lambda lambda, string linearParam)
+    private bool DeclinesCountedReuseSpecialization(Expr.Lambda lambda, string linearParam, Expr accumulator)
         => CountedReuseSpecializationEnabled
-            && (GeneralRcEnabled || !CountedReuseChildrenUsedLinearly(GetInnermostBody(lambda), linearParam));
+            && ((GeneralRcEnabled && !CanHandOwnedAccumulatorToSpecialization(accumulator))
+                || !CountedReuseChildrenUsedLinearly(GetInnermostBody(lambda), linearParam));
 
     private bool CountedReuseChildrenUsedLinearly(Expr body, string linearParam)
     {

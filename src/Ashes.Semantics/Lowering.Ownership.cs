@@ -236,6 +236,12 @@ public sealed partial class Lowering
     private HashSet<int> ReleasedPatternOwnerDuplicates
         => PatternOwnerDuplicatesPerFunction ? PatternOwnerDuplicateSet(_releasedPatternOwnerDuplicatesByFunction) : _sharedReleasedPatternOwnerDuplicates;
 
+    // The locals holding a pattern-owner duplicate taken behind a branch of a call argument, per function.
+    private readonly Dictionary<object, HashSet<int>> _patternOwnerDuplicateHolderSlotsByFunction =
+        new(ReferenceEqualityComparer.Instance);
+
+    private HashSet<int> PatternOwnerDuplicateHolderSlots => PatternOwnerDuplicateSet(_patternOwnerDuplicateHolderSlotsByFunction);
+
     private HashSet<int> PatternOwnerDuplicateSet(Dictionary<object, HashSet<int>> byFunction)
     {
         if (!byFunction.TryGetValue(_tempOwnershipFacts, out HashSet<int>? temps))
@@ -4041,22 +4047,33 @@ public sealed partial class Lowering
         NormalizedClosure,
         NewlyNormalizedClosure,
         NormalizedUncovered,
+        NormalizedForResultCopy,
         Shared,
         Rejected,
+    }
+
+    private bool TryLookupCaptureBindings(IReadOnlyList<string> captures, out List<Binding> bindings)
+    {
+        bindings = [];
+        foreach (string capture in captures)
+        {
+            if (Lookup(capture) is not { } binding)
+            {
+                return false;
+            }
+
+            bindings.Add(binding);
+        }
+
+        return true;
     }
 
     private void AttachRuntimeManagedClosureNormalizer(string closureLabel, IReadOnlyList<string> captures, IReadOnlyList<int>? recordOffsets = null)
     {
         _closureLabelCoverage[closureLabel] = ClosureCoverageDependencies(captures);
-        List<Binding> bindings = [];
-        foreach (string capture in captures)
+        if (!TryLookupCaptureBindings(captures, out List<Binding> bindings))
         {
-            if (Lookup(capture) is not { } binding)
-            {
-                return;
-            }
-
-            bindings.Add(binding);
+            return;
         }
 
         bool capturesSelf = CopiesCapturedSelfClosure && bindings.Any(binding => binding is Binding.Self);
@@ -4068,6 +4085,7 @@ public sealed partial class Lowering
         bool coversEveryCapture = true;
         List<TypeRef> capturedFunctionTypes = [];
         List<TypeRef> newlyNormalizedFunctionTypes = [];
+        bool resultCopyOnly = false;
         for (int index = 0; index < bindings.Count; index++)
         {
             TypeRef type = Prune(bindings[index].Type);
@@ -4079,6 +4097,9 @@ public sealed partial class Lowering
                     sharedCaptureOffsets.Add(index * 8);
                     coversEveryCapture = false;
                     continue;
+                case ClosureNormalizerCapture.NormalizedForResultCopy:
+                    resultCopyOnly = true;
+                    break;
                 case ClosureNormalizerCapture.NormalizedUncovered:
                     coversEveryCapture = false;
                     break;
@@ -4092,6 +4113,12 @@ public sealed partial class Lowering
             }
 
             normalizableCaptures.Add((index * 8, type));
+        }
+
+        if (resultCopyOnly)
+        {
+            NoteResultCopyNormalizerPlan(closureLabel, normalizableCaptures, sharedCaptureOffsets, capturedFunctionTypes, coversEveryCapture && newlyNormalizedFunctionTypes.Count == 0);
+            return;
         }
 
         if (normalizableCaptures.Count > 0)
@@ -4126,7 +4153,7 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.NormalizedClosure;
         }
 
-        if (!capturesSelf && CanRuntimeNormalizeClosureCapture(type))
+        if (!capturesSelf && (CanRuntimeNormalizeClosureCapture(type) || IsStaticGenericFunctionCapture(name, binding, type)))
         {
             return ClosureNormalizerCapture.Normalized;
         }
@@ -4137,6 +4164,11 @@ public sealed partial class Lowering
         if (!capturesSelf && type is TypeRef.TFun && CapturedClosureNormalizeEnabled && IsClosureTypeAdmitted(type))
         {
             return ClosureNormalizerCapture.NewlyNormalizedClosure;
+        }
+
+        if (!capturesSelf && IsResultCopyOnlyCapture(name, binding, type))
+        {
+            return ClosureNormalizerCapture.NormalizedForResultCopy;
         }
 
         return capturesSelf || capturesEvidence && type is TypeRef.TVar
