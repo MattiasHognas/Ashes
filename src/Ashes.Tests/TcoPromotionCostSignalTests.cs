@@ -172,6 +172,7 @@ public sealed class TcoPromotionCostSignalTests
         TcoParamPlacementTrace placement = GetPlacement(lowering, "rev", "acc");
         IrFunction function = ir.Functions.Single(candidate =>
             string.Equals(candidate.Origin?.Source?.SourceName, "rev", StringComparison.Ordinal)
+            && candidate.Origin?.Kind != IrFunctionOriginKind.ClosureEnvironmentNormalizer
             && candidate.Instructions.Any(instruction => instruction is IrInst.TcoResetPending or IrInst.Jump));
 
         placement.Current.Representation.ShouldBe(TcoPlacementRepresentation.RuntimeRc);
@@ -219,6 +220,7 @@ public sealed class TcoPromotionCostSignalTests
         TcoParamPlacementTrace placement = GetPlacement(lowering, "rev", "acc");
         IrFunction function = ir.Functions.Single(candidate =>
             string.Equals(candidate.Origin?.Source?.SourceName, "rev", StringComparison.Ordinal)
+            && candidate.Origin?.Kind != IrFunctionOriginKind.ClosureEnvironmentNormalizer
             && candidate.Instructions.Any(instruction => instruction is IrInst.TcoResetPending or IrInst.Jump));
 
         placement.Current.Representation.ShouldBe(TcoPlacementRepresentation.RuntimeRc);
