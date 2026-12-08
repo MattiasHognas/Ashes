@@ -10083,10 +10083,13 @@ public sealed partial class Lowering
     // A function returning its local recursive worker (`let recursive go xs = ... in go`) returns
     // the slot the worker's closure was stored into: the closure the slot's only store made is the
     // one returned, so a saturated call through it reads the worker's compiled result
-    // (GRC_NO_RETURNEDWORKERLABEL).
+    // (GRC_NO_RETURNEDWORKERLABEL). A reuse specialization is left out: its callers route by its
+    // compiled result (SpecializationHandsResultOverCounted), and a worker the counted body hands
+    // over counted would send every update to the ordinary call and its per-call stage closures.
     private int ReturnedLocalClosureTemp(int bodyTemp)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_RETURNEDWORKERLABEL") is not null
+            || InReuseSpecializationBody
             || _inst.LastOrDefault(instruction => instruction is IrInst.LoadLocal load && load.Target == bodyTemp) is not IrInst.LoadLocal reload)
         {
             return bodyTemp;
