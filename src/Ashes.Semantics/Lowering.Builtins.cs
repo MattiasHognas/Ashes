@@ -1383,7 +1383,10 @@ public sealed partial class Lowering
         Dictionary<int, LoweredTempOwnershipFact> TempOwnershipFacts,
         Dictionary<int, Dictionary<int, (int Slot, int TotalRefs)>> ReuseTokenFieldBindings,
         Dictionary<int, int> ReuseBindingSeenBySlot,
-        Dictionary<int, string> ReuseTrackedSlotNames);
+        Dictionary<int, string> ReuseTrackedSlotNames)
+    {
+        public required LowerLambdaCoreFrame EnclosingCollections { get; init; }
+    }
 
     private CapturedStringTaskSavedState LowerCapturedStringTaskSaveAndResetState()
     {
@@ -1426,7 +1429,14 @@ public sealed partial class Lowering
             savedTempOwnershipFacts,
             savedReuseTokenFieldBindings,
             savedReuseBindingSeen,
-            savedReuseTrackedSlotNames);
+            savedReuseTrackedSlotNames)
+        {
+            // The coroutine is a function of its own, numbering its slots and temps from zero: the
+            // enclosing function's slot- and temp-keyed facts (a slot's known function label, a
+            // temp's pending argument flag) would otherwise describe whatever the coroutine puts there.
+            EnclosingCollections = LowerLambdaCoreTakeFrameCollections(
+                savedInst, savedTemp, savedLocal, savedScopes, _inCoroutineBody),
+        };
     }
 
     /// <summary>A generated coroutine: its frame size and the label of its frame dropper, if any.</summary>
@@ -1451,6 +1461,7 @@ public sealed partial class Lowering
         }
 
         int bodyTemp = emitBody(coroutineCaptureTemps);
+        ResolvePendingRuntimeArgumentFlags(tco: null); // no coroutine parameter is reference-counted
         Emit(new IrInst.Return(bodyTemp));
         HashSet<int> capturesSharedWithResult = CoroutineCapturesReachingResult();
 
@@ -1469,11 +1480,7 @@ public sealed partial class Lowering
             LocalCount: _nextLocalSlot,
             TempCount: Math.Max(_nextTempSlot, transformResult.MaxTemp + 1),
             HasEnvAndArgParams: true,
-            Coroutine: new CoroutineInfo(
-                StateCount: transformResult.StateCount,
-                StateStructSize: transformResult.StateStructSize,
-                CaptureCount: captureTemps.Count
-            ),
+            Coroutine: new CoroutineInfo(transformResult.StateCount, transformResult.StateStructSize, captureTemps.Count),
             LocalNames: new Dictionary<int, string>(_localNames),
             LocalTypes: SnapshotLocalTypes()
         )
@@ -1506,6 +1513,7 @@ public sealed partial class Lowering
 
     private void LowerCapturedStringTaskRestoreState(CapturedStringTaskSavedState saved)
     {
+        RestoreFunctionFrameCollections(saved.EnclosingCollections);
         _inst.Clear();
         _inst.AddRange(saved.Instructions);
         RestoreTempOwnershipFacts(saved.TempOwnershipFacts);

@@ -12028,6 +12028,14 @@ public sealed partial class Lowering
         _lambdaDepth--;
         _inCoroutineBody = frame.InCoroutineBody;
 
+        RestoreFunctionFrameCollections(frame);
+    }
+
+    // The per-function collections a nested function body set aside (see
+    // LowerLambdaCoreTakeFrameCollections): slot-, temp- and environment-keyed facts of the enclosing
+    // function, which mean nothing in the nested body and must not leak into it.
+    private void RestoreFunctionFrameCollections(LowerLambdaCoreFrame frame)
+    {
         _linearReuseNames = frame.LinearReuseNames;
         _linearSpecializationAccumulators = frame.SpecAccumulators;
         // A call routed inside a nested lambda rewrites the enclosing function's accumulator too,
