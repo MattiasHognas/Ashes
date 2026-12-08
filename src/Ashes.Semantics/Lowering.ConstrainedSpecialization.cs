@@ -183,11 +183,27 @@ public sealed partial class Lowering
         }
     }
 
+    // The call is lowered through the copy's fresh root, which has no source span: the callee read
+    // records its hover as the generic read would, at the type the call instantiated.
+    private void RecordConstrainedCopyCalleeHover(Expr rootExpression, string name, TypeRef calleeType)
+    {
+        if (rootExpression is Expr.Var variable)
+        {
+            Binding? binding = Lookup(name);
+            RecordHoverType(GetSpan(variable), variable.Name, calleeType, GetHoverParameterNames(binding), GetHoverIsParameter(binding));
+        }
+        else if (rootExpression is Expr.QualifiedVar qualified)
+        {
+            RecordHoverType(GetSpan(qualified), $"{qualified.Module}.{qualified.Name}", calleeType, GetHoverParameterNames(Lookup(name)));
+        }
+    }
+
     // The copy's closure, bound under a fresh name in a scope of its own, so every call-site fact that
     // resolves the root describes the copy actually called.
     private (string RootName, int ScopeDepth) BindConstrainedSpecializationRoot(ElementSpecializationCandidate candidate, string label, Expr rootExpression, TypeRef calleeType)
     {
         (int environmentTemp, int environmentSize) = ConstrainedCopyEnvironment(candidate, rootExpression);
+        RecordConstrainedCopyCalleeHover(rootExpression, candidate.Name, calleeType);
         int closureTemp = NewTemp();
         Emit(new IrInst.MakeClosure(
             closureTemp,

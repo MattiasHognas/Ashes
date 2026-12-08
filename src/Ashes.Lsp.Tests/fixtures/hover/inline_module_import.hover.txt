@@ -18,9 +18,9 @@
 8:4 let -> -
 8:8 square -> `square` Geometry.square : a -> a requires {Ashes.Trait.Multiply(a)} | *function* | **Parameters** | - `x` : `a` | **Returns:** `a`
 8:17 given -> `given (x) -> x * x` a -> a | *function*
-8:24 x -> `x` x : Int | *parameter*
-8:30 x -> `x` x : Int | *parameter*
-8:34 x -> `x` x : Int | *parameter*
+8:24 x -> `x` x : a | *parameter*
+8:30 x -> `x` x : a | *parameter*
+8:34 x -> `x` x : a | *parameter*
 9:4 let -> -
 9:8 cube -> `cube` Geometry.cube : a -> a requires {Ashes.Trait.Multiply(a)} | *function* | **Parameters** | - `x` : `a` | **Returns:** `a`
 9:15 given -> `given (x) -> x * square(x)` a -> a | *function*

@@ -2753,6 +2753,7 @@ public sealed partial class Lowering
         IReadOnlyList<TypeRef>? sourceConcreteParamTypes = _specializationConcreteParamTypes;
         int sourceParamCursor = _specializationParamCursor;
         HashSet<string>? sourceFreshInputNames = _specFreshInputNames;
+        bool sourceSuppressHover = _suppressHoverRecording;
         int instructionStart = _inst.Count;
         _reuseTokens.Clear();
         _inSpecialization = false;
@@ -2761,6 +2762,9 @@ public sealed partial class Lowering
         _specializationConcreteParamTypes = null;
         _specializationParamCursor = 0;
         _specFreshInputNames = null;
+        // An implementation's methods are source code at the implemented type: a dictionary built inside a
+        // type copy (whose own hovers are suppressed) may be the only lowering of them.
+        _suppressHoverRecording = false;
         try
         {
             (int Temp, TypeRef Type) dictionary =
@@ -2784,6 +2788,7 @@ public sealed partial class Lowering
             _specializationConcreteParamTypes = sourceConcreteParamTypes;
             _specializationParamCursor = sourceParamCursor;
             _specFreshInputNames = sourceFreshInputNames;
+            _suppressHoverRecording = sourceSuppressHover;
         }
     }
 

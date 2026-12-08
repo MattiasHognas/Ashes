@@ -86,10 +86,14 @@ public sealed class TraitEvidenceLoweringTests
             """;
 
         IrProgram program = Lower(source, out Diagnostics diagnostics);
+        IrProgram dictionaryOnly = Lower(source, out Diagnostics dictionaryDiagnostics, new LoweringConfiguration(EnableElementSpecialization: false));
 
         diagnostics.StructuredErrors.ShouldBeEmpty();
-        program.Functions.Count.ShouldBeGreaterThanOrEqualTo(3);
-        program.EntryFunction.Instructions.Count(instruction => instruction is IrInst.CallClosure)
+        dictionaryDiagnostics.StructuredErrors.ShouldBeEmpty();
+        // The concrete call is routed to a copy of the function at Int, which takes no dictionary.
+        program.Functions.ShouldContain(function => IsConstrainedCopyOf(function, "same"));
+        dictionaryOnly.Functions.Count.ShouldBeGreaterThanOrEqualTo(3);
+        dictionaryOnly.EntryFunction.Instructions.Count(instruction => instruction is IrInst.CallClosure)
             .ShouldBeGreaterThanOrEqualTo(3);
     }
 
@@ -108,9 +112,12 @@ public sealed class TraitEvidenceLoweringTests
             """;
 
         IrProgram program = Lower(source, out Diagnostics diagnostics);
+        IrProgram dictionaryOnly = Lower(source, out Diagnostics dictionaryDiagnostics, new LoweringConfiguration(EnableElementSpecialization: false));
 
         diagnostics.StructuredErrors.ShouldBeEmpty();
-        program.EntryFunction.Instructions.Count(instruction => instruction is IrInst.CallClosure)
+        dictionaryDiagnostics.StructuredErrors.ShouldBeEmpty();
+        program.Functions.ShouldContain(function => IsConstrainedCopyOf(function, "same"));
+        dictionaryOnly.EntryFunction.Instructions.Count(instruction => instruction is IrInst.CallClosure)
             .ShouldBeGreaterThanOrEqualTo(2);
     }
 
@@ -460,9 +467,12 @@ public sealed class TraitEvidenceLoweringTests
             """;
 
         IrProgram program = Lower(source, out Diagnostics diagnostics);
+        IrProgram dictionaryOnly = Lower(source, out Diagnostics dictionaryDiagnostics, new LoweringConfiguration(EnableElementSpecialization: false));
 
         diagnostics.StructuredErrors.ShouldBeEmpty();
-        program.EntryFunction.Instructions.Any(instruction => instruction is IrInst.Alloc)
+        dictionaryDiagnostics.StructuredErrors.ShouldBeEmpty();
+        program.Functions.ShouldContain(function => IsConstrainedCopyOf(function, "orderedEqual"));
+        dictionaryOnly.EntryFunction.Instructions.Any(instruction => instruction is IrInst.Alloc)
             .ShouldBeTrue();
     }
 
@@ -951,6 +961,11 @@ public sealed class TraitEvidenceLoweringTests
         perUseLabels.ShouldBeLessThanOrEqualTo(perUse);
         (ClosureLabels(three) - ClosureLabels(two)).ShouldBe(perUseLabels);
     }
+
+    // A copy of a constrained function at the settled types of a concrete call.
+    private static bool IsConstrainedCopyOf(IrFunction function, string sourceName)
+        => function.Origin?.Kind == IrFunctionOriginKind.ElementSpecialization
+            && string.Equals(function.Origin.Source?.SourceName, sourceName, StringComparison.Ordinal);
 
     private static IrProgram Lower(
         string source,

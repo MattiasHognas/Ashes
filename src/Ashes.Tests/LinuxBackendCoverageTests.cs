@@ -9100,8 +9100,9 @@ public sealed class LinuxBackendCoverageTests
         IrProgram hashMapProbe = LowerProgramWithImportsAndLowering(
             BuildPersistentHashMapUpdateMemoryProgram(1), PersistentMapConfiguration).Ir;
         AllInstructions(hashMapProbe).Any(instruction => instruction is IrInst.AllocAdtToSpace).ShouldBeTrue();
+        // hMax runs at its concrete key type: a trait-operator copy, or the constrained type copy that replaces it.
         hashMapProbe.Functions.Any(function =>
-            function.Origin?.Kind == IrFunctionOriginKind.TraitOperatorSpecialization
+            function.Origin?.Kind is IrFunctionOriginKind.TraitOperatorSpecialization or IrFunctionOriginKind.ElementSpecialization
             && string.Equals(
                 function.Origin.Source?.SourceName,
                 "Ashes_Collection_HashMap_hMax",

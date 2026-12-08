@@ -56,12 +56,12 @@
 27:4 label -> `label` label : Str | *value*
 27:12 Name -> `Name` type alias Name = Str | *type alias*
 27:20 hi -> `"hi"` Str | *expression*
-29:0 let -> `let add a b = a + b` Int -> Int | *function*
+29:0 let -> `let add a b = a + b` a -> a -> a | *function*
 29:4 add -> `add` add : a -> a -> a requires {Ashes.Trait.Add(a)} | *function* | **Parameters** | - `a` : `a` - `b` : `a` | **Returns:** `a`
-29:8 a -> `a` a : Int | *parameter*
-29:10 b -> `b` b : Int | *parameter*
-29:14 a -> `a` a : Int | *parameter*
-29:18 b -> `b` b : Int | *parameter*
+29:8 a -> `a` a : a | *parameter*
+29:10 b -> `b` b : a | *parameter*
+29:14 a -> `a` a : a | *parameter*
+29:18 b -> `b` b : a | *parameter*
 31:0 let -> `let scale (p: Point) k = Point(x = p.x *...` Int -> Point | *function*
 31:4 scale -> `scale` scale : Point -> Int -> Point | *function* | **Parameters** | - `p` : `Point` - `k` : `Int` | **Returns:** `Point`
 31:11 p -> `p` p : Point | *parameter*
