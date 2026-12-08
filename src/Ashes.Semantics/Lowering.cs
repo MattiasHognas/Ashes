@@ -3468,6 +3468,7 @@ public sealed partial class Lowering
             return;
         }
 
+        ResolveDeferredOwnerScopeReleases();
         ResolveDeferredTupleMaterializationsIn(_inst);
         foreach (var func in _funcs)
         {
