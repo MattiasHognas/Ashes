@@ -20031,7 +20031,7 @@ public sealed partial class Lowering
         }
 
         int copiedTemp = NewTemp();
-        Emit(new IrInst.CopyOutList(copiedTemp, head.Temp, IrInst.ListHeadCopyKind.Inline, RuntimeManaged: false, IrInst.CopyOutPurpose.IndependentClone));
+        Emit(new IrInst.CopyOutList(copiedTemp, head.Temp, FreshListHeadCopyKind(head.Type), RuntimeManaged: false, IrInst.CopyOutPurpose.IndependentClone));
         string skipLabel = NewLabel("arena_cell_list_head_released");
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
@@ -20105,8 +20105,20 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_ARENACELLFRESHLISTHEAD") is null
             && _tcoCtx is not null
             && Prune(head.Type) is TypeRef.TList list
-            && CanArenaReset(Prune(list.Element))
+            && (CanArenaReset(Prune(list.Element)) || IsFreshStringListHead(list))
             && IsNewlyProducedRcTemp(head.Temp);
+
+    // A list of strings (a call's owned `targetsOf(adj)(name)` result pushed onto an arena worklist of
+    // name lists) is copied the same way, each string with it, so the arena copy holds no reference
+    // of the original's (GRC_NO_ARENACELLFRESHSTRINGLISTHEAD turns it off).
+    private bool IsFreshStringListHead(TypeRef.TList list)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENACELLFRESHSTRINGLISTHEAD") is null
+            && Prune(list.Element) is TypeRef.TStr;
+
+    private IrInst.ListHeadCopyKind FreshListHeadCopyKind(TypeRef headType)
+        => Prune(headType) is TypeRef.TList { Element: var element } && Prune(element) is TypeRef.TStr
+            ? IrInst.ListHeadCopyKind.String
+            : IrInst.ListHeadCopyKind.Inline;
 
     private bool IsInnermostLoopChainCell(Expr.Cons cons)
         => _loopChainTailCells.Contains(cons)
