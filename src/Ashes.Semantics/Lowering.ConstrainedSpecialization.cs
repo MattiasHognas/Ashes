@@ -61,23 +61,25 @@ public sealed partial class Lowering
             scheme);
     }
 
-    // The root names the registered top-level function, not a local binding of the same name.
+    // The root names the registered top-level function: its name resolves to the binding that
+    // function's own declaration introduced, never to a parameter or a local of the same name and
+    // type. Inside a copy lowered in an isolated scope an unbound name is the top-level function.
     private bool NamesConstrainedCandidate(string name, ConstrainedSpecializationCandidate constrained)
         => Lookup(name) switch
         {
-            Binding.Scheme scheme => SameConstrainedScheme(scheme.S, constrained.Scheme) && SameConstrainedDefinition(scheme, constrained),
-            Binding.EnvScheme captured => SameConstrainedScheme(captured.S, constrained.Scheme) && SameConstrainedDefinition(captured, constrained),
+            Binding.Scheme or Binding.EnvScheme => BindingIsDefinition(Lookup(name), ConstrainedCandidateDefinition(constrained)),
             null when _elementSpecializationDepth > 0 => true,
             _ => TryResolveKnownFunctionLabel(name, out string label)
                 && string.Equals(label, constrained.Copy.GenericLabel, StringComparison.Ordinal),
         };
 
-    // A closure capturing the function carries its scheme over again: the same quantified shape.
-    private bool SameConstrainedScheme(TypeScheme bound, TypeScheme registered)
-        => ReferenceEquals(bound, registered)
-            || (bound.Quantified.Count == registered.Quantified.Count
-                && bound.Constraints.Count == registered.Constraints.Count
-                && string.Equals(Pretty(Prune(bound.Body)), Pretty(Prune(registered.Body)), StringComparison.Ordinal));
+    private static TextSpan ConstrainedCandidateDefinition(ConstrainedSpecializationCandidate constrained)
+        => constrained.Copy.Binder switch
+        {
+            Expr.Let let => AstSpans.GetLetNameOrDefault(let),
+            Expr.LetRecursive letRecursive => AstSpans.GetLetRecursiveNameOrDefault(letRecursive),
+            _ => default,
+        };
 
     // A generic function that captures a constrained candidate has no label of its own and is no
     // element specialization candidate; it is lowered again at its caller's types like the candidate.
@@ -128,7 +130,7 @@ public sealed partial class Lowering
         }
 
         ElementSpecializationCandidate candidate = constrained.Copy;
-        if (arguments.Count != candidate.ChainArity)
+        if (arguments.Count != candidate.ChainArity && !RoutesConstrainedPartialApplication(candidate, arguments.Count))
         {
             // A generic body threads its own evidence into the call: a call at its abstract types.
             if (arguments.Count > candidate.ChainArity
@@ -149,8 +151,8 @@ public sealed partial class Lowering
         }
 
         TypeRef calleeType = InstantiateScheme(constrained.Scheme).Body;
-        List<TypeRef> parameterTypes = CollectAppliedParameterTypes(calleeType, arguments.Count);
-        if (parameterTypes.Count != arguments.Count
+        List<TypeRef> parameterTypes = CollectAppliedParameterTypes(calleeType, candidate.ChainArity);
+        if (parameterTypes.Count != candidate.ChainArity
             || !SettleConstrainedCallTypes(rootExpression, arguments, parameterTypes))
         {
             // The caller is generic over the same types: a call it cannot settle is evidence, like a cons
@@ -210,7 +212,8 @@ public sealed partial class Lowering
     {
         if (CallResultTypeKey(rootExpression, arguments.Count) is { } key
             && _provenConstrainedCallTypes.TryGetValue(key, out List<TypeRef>? proven)
-            && proven.Count == parameterTypes.Count)
+            && proven.Count == arguments.Count
+            && proven.Count <= parameterTypes.Count)
         {
             for (int index = 0; index < proven.Count; index++)
             {
@@ -275,7 +278,7 @@ public sealed partial class Lowering
             || !ConstrainedSpecializationEnabled
             || _elementSpecializationDepth != 0
             || ResolveSpecializableCalleeName(rootExpression) is not { } name
-            || !(NamesLabelledGenericFunction(rootExpression, name) || NamesBoundGenericFunction(name))
+            || !(NamesLabelledGenericFunction(rootExpression, name) || NamesBoundGenericFunction(name) || NamesRegisteredConstrainedCandidate(name))
             || CallResultTypeKey(rootExpression, argumentCount) is not { } key)
         {
             return;

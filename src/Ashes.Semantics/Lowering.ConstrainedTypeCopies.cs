@@ -172,23 +172,27 @@ public sealed partial class Lowering
 
 public sealed partial class Lowering
 {
-    // A binding with a definition site names the candidate only when that site is the candidate's own:
-    // a local function of the same shape that shadows it is another function
-    // (GRC_NO_CONSTRAINEDDEFINITIONMATCH).
-    private static bool SameConstrainedDefinition(Binding binding, ConstrainedSpecializationCandidate constrained)
-    {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDDEFINITIONMATCH") is not null
-            || binding.DefinitionSpan is not { } span)
-        {
-            return true;
-        }
+    // GRC_NO_CONSTRAINEDPARTIALCOPIES: a partial application of a constrained candidate routes to its
+    // copy when the applied parameters settle every constrained type variable. The stage it returns
+    // is the copy's closure, whose captures have the call's types: a value it captures is retained
+    // like any captured value of a settled type, where the dictionary body's stage holds it raw.
+    private static bool ConstrainedPartialCopiesEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDPARTIALCOPIES") is null;
 
-        TextSpan? own = constrained.Copy.Binder switch
-        {
-            Expr.Let let => AstSpans.GetLetNameOrDefault(let),
-            Expr.LetRecursive letRecursive => AstSpans.GetLetRecursiveNameOrDefault(letRecursive),
-            _ => null,
-        };
-        return own is not { } definition || definition.Equals(span);
-    }
+    private bool RoutesConstrainedPartialApplication(ElementSpecializationCandidate candidate, int argumentCount)
+        => ConstrainedPartialCopiesEnabled
+            && argumentCount > 0
+            && argumentCount < candidate.ChainArity;
+}
+
+public sealed partial class Lowering
+{
+    // A call whose root resolves to a registered constrained candidate records its parameter types like
+    // a labelled generic function's, also where the candidate is in scope under its own name: a
+    // literal or a call result then settles a partial application as a variable would
+    // (GRC_NO_CONSTRAINEDCALLTYPES).
+    private bool NamesRegisteredConstrainedCandidate(string name)
+        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDCALLTYPES") is null
+            && _constrainedSpecializationCandidates.TryGetValue(name, out ConstrainedSpecializationCandidate? constrained)
+            && NamesConstrainedCandidate(name, constrained);
 }

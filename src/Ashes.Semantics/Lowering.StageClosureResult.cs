@@ -69,14 +69,39 @@ public sealed partial class Lowering
         if (!GeneralRcEnabled
             || !StageClosureResultOwnsRuleEnabled
             || Prune(result.Type) is not TypeRef.TFun
-            || LookupOwnedValue(name) is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, ReleaseKind: ResourceReleaseKind.None }
-            || IsRuntimeManagedResultTemp(result.Temp)
-            || !IsNormalizableStageClosureValue(result.Temp, result.Type))
+            || LookupOwnedValue(name) is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, ReleaseKind: ResourceReleaseKind.None } owner
+            || IsRuntimeManagedResultTemp(result.Temp))
         {
             return result;
         }
 
+        if (!IsNormalizableStageClosureValue(result.Temp, result.Type))
+        {
+            KeepOwnerOfDeclinedClosureAlive(owner, result.Type);
+            return result;
+        }
+
         return (EmitStageClosureResultCopy(result.Temp, Prune(result.Type)), result.Type);
+    }
+
+    private static bool DeclinedClosureOwnerKeptEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREOWNERKEPT") is null;
+
+    // A closure whose type the closure data gate declines stays an arena closure with the arena
+    // lifetime: it is never copied onto the counted heap, so it cannot take references of its own to
+    // what it borrows from the let's owner. The owner is retained once and never released, as an
+    // arena owner was, so the closure never reads a released value (GRC_NO_DECLINEDCLOSUREOWNERKEPT).
+    private void KeepOwnerOfDeclinedClosureAlive(OwnershipInfo owner, TypeRef closureType)
+    {
+        if (!DeclinedClosureOwnerKeptEnabled || IsClosureDataAdmissible(closureType))
+        {
+            return;
+        }
+
+        int ownerTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(ownerTemp, owner.Slot));
+        int keptTemp = NewTemp();
+        Emit(new IrInst.RcDup(keptTemp, ownerTemp, RuntimeManaged: true));
     }
 
     // A function returning a curry stage's arena closure that reads an owned value of the function
