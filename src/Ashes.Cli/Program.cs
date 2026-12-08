@@ -205,6 +205,7 @@ static byte[] CompileToImage(
     ir = CompilePhaseTiming.Measure("prune", () => IrOptimizer.PruneUnreachableFunctions(ir));
 
     WriteIrDump(emitIr, IrDumpStage.Final, ir);
+    WriteToSpaceReport(ir);
 
     // The report observes here: the decisions lowering recorded, paired with the IR the backend is
     // about to receive. Reporting reads both and writes neither, so the image below is the same
@@ -214,6 +215,19 @@ static byte[] CompileToImage(
     var effectiveOptions = backendOptions ?? BackendCompileOptions.Default;
     var backend = BackendFactory.Create(targetId);
     return CompilePhaseTiming.Measure("backend", () => backend.Compile(ir, effectiveOptions));
+}
+
+// Prints how many persistent-region instructions the program the backend receives still holds,
+// when ASHES_TOSPACE_REPORT is set; outside the functions that build to-space cells it should be 0.
+static void WriteToSpaceReport(IrProgram ir)
+{
+    if (Environment.GetEnvironmentVariable("ASHES_TOSPACE_REPORT") is null)
+    {
+        return;
+    }
+
+    IrToSpaceCensus.Counts counts = IrToSpaceCensus.Count(ir);
+    Console.Error.WriteLine($"ashes-tospace {counts.OutsideSpecializationBodies} specialization-bodies {counts.InSpecializationBodies}");
 }
 
 // Prints one stage of the semantic IR to stderr when it was asked for. Emitting the lowered and the

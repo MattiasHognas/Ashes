@@ -4,6 +4,60 @@ namespace Ashes.Semantics;
 
 public sealed partial class Lowering
 {
+    private static bool HandedOverFreshSourceReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDOVERFRESHSOURCE") is null;
+
+    // The handed-over reference is a retain or a copy of its own, so a fresh source's reference
+    // (a call result passed straight on, `makeNode(left)(key)(onHit(value))`) is still the caller's
+    // to release once the result was copied out (GRC_NO_HANDEDOVERFRESHSOURCE).
+    private int EmitHandedOverFreshOrBorrowedArgument(
+        Expr argument,
+        int argumentTemp,
+        TypeRef argumentType,
+        List<ConsumedRuntimeArgument> consumedRuntimeArguments)
+    {
+        bool freshSource = HandedOverFreshSourceReleaseEnabled && IsFreshRuntimeArgument(argument, argumentTemp);
+        int handedOver = EmitHandedOverGenericStringArgument(argumentTemp, argumentType, consumedRuntimeArguments);
+        if (freshSource)
+        {
+            consumedRuntimeArguments.Add(new ConsumedRuntimeArgument(
+                argumentTemp, argumentType, PreserveEscapedChildren: false));
+        }
+
+        return handedOver;
+    }
+
+    private static bool TypeCopyHandedArgumentEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_TYPECOPYHANDEDARGUMENT") is null;
+
+    // The generic roots of calls routed to a type copy, by the name the routed root is bound under.
+    private readonly Dictionary<string, Expr> _typeCopyRootOrigins = new(StringComparer.Ordinal);
+
+    // An aggregate or list passed to a type copy at a position its generic function leaves
+    // quantified goes as it went to the generic function: an owned reference-counted reference, a
+    // retain or a copy, released after the call. A raw arena aggregate would keep the pattern-owner
+    // duplicates its construction took, which only such a copy withdraws (GRC_NO_TYPECOPYHANDEDARGUMENT).
+    private bool TypeCopyHandsOverAggregateArgument(
+        Expr rootExpr,
+        int argumentIndex,
+        TypeRef argumentType,
+        TypeRef.TFun functionType,
+        int remainingArguments)
+    {
+        if (!TypeCopyHandedArgumentEnabled
+            || rootExpr is not Expr.Var routed
+            || !_typeCopyRootOrigins.TryGetValue(routed.Name, out Expr? origin)
+            || !IsCalleeParameterQuantifiedInScheme(origin, argumentIndex))
+        {
+            return false;
+        }
+
+        TypeRef resolved = Prune(argumentType);
+        return IsToSpaceCopySafeType(resolved)
+            && (OwnsGenericAdtArgument(resolved, functionType, remainingArguments)
+                || OwnsGenericListArgument(resolved, functionType, remainingArguments));
+    }
+
     private (int Temp, bool CopiedToSpace) PrepareGenericCallArgument(
         Expr rootExpr,
         Expr argument,
@@ -14,6 +68,11 @@ public sealed partial class Lowering
         TypeRef argumentType,
         List<ConsumedRuntimeArgument> consumedRuntimeArguments)
     {
+        if (TypeCopyHandsOverAggregateArgument(rootExpr, argumentIndex, argumentType, functionType, remainingArguments))
+        {
+            return (EmitHandedOverFreshOrBorrowedArgument(argument, argumentTemp, Prune(argumentType), consumedRuntimeArguments), false);
+        }
+
         if (!IsCalleeParameterQuantifiedInScheme(rootExpr, argumentIndex))
         {
             return (argumentTemp, false);
@@ -29,11 +88,33 @@ public sealed partial class Lowering
             || OwnsGenericAdtArgument(resolved, functionType, remainingArguments)
             || OwnsGenericListArgument(resolved, functionType, remainingArguments))
         {
-            return (EmitHandedOverGenericStringArgument(argumentTemp, resolved, consumedRuntimeArguments), false);
+            return (EmitHandedOverFreshOrBorrowedArgument(argument, argumentTemp, resolved, consumedRuntimeArguments), false);
+        }
+
+        // Lent to the callee as the persistent copy was: the call borrows it, and the caller's
+        // handed-over reference is released once the final result was copied out.
+        if (OwnsGenericShallowAdtArgument(resolved, functionType, remainingArguments))
+        {
+            bool freshSource = IsFreshRuntimeArgument(argument, argumentTemp);
+            int lent = EmitHandedOverGenericStringArgument(argumentTemp, resolved, consumedRuntimeArguments);
+            if (freshSource)
+            {
+                consumedRuntimeArguments.Add(new ConsumedRuntimeArgument(
+                    argumentTemp, resolved, PreserveEscapedChildren: false));
+            }
+
+            return (lent, true);
+        }
+
+        if (PassesGenericParameterPartString(argument, resolved, functionType, remainingArguments))
+        {
+            return (argumentTemp, false);
         }
 
         bool freshOwnedSource = IsFreshRuntimeArgument(argument, argumentTemp);
-        int copied = EmitDeepCopyToSpace(argumentTemp, resolved);
+        int copied = GenericNullaryArgumentEnabled && IsSoleNullaryConstructorType(resolved)
+            ? EmitSharedNullaryArgument()
+            : EmitDeepCopyToSpace(argumentTemp, resolved);
         bool converted = copied != argumentTemp;
         if (converted && freshOwnedSource
             && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_TOSPACEARGUMENTREPRESENTATION")))
@@ -45,6 +126,19 @@ public sealed partial class Lowering
         }
 
         return (copied, converted);
+    }
+
+    // A value of a sole nullary constructor (Unit) carries only its tag: the callee gets the
+    // program's shared immortal cell for it, which no reset or release reclaims, instead of a
+    // persistent copy per call.
+    private static bool GenericNullaryArgumentEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_GENERICNULLARYARG") is null;
+
+    private int EmitSharedNullaryArgument()
+    {
+        int shared = NewTemp();
+        Emit(new IrInst.AllocAdt(shared, Tag: 0, FieldCount: 0, RuntimeManaged: true));
+        return shared;
     }
 
     // A persistent-region copy has no RC header, even when the source expression is

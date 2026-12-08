@@ -556,46 +556,46 @@ function lambda_6  [SourceFunction from bump]
     LoadLocal             Target=33 Slot=1   (aggregate_borrowing_owner_kept_by_callee.ash:21:51)
     StoreLocal            Slot=1 Source=30   (aggregate_borrowing_owner_kept_by_callee.ash:21:51)
     LoadLocal             Target=137 Slot=5
-    JumpIfFalse           CondTemp=137 Target=rc_tco_drop_inactive_244
+    JumpIfFalse           CondTemp=137 Target=rc_tco_drop_inactive_249
     StoreLocal            Slot=42 Source=33
-  rcdrop_list_245:
+  rcdrop_list_250:
     LoadLocal             Target=138 Slot=42
     LoadConstInt          Target=139 Value=0
     CmpIntNe              Target=140 Left=138 Right=139
-    JumpIfFalse           CondTemp=140 Target=rcdrop_list_end_247
+    JumpIfFalse           CondTemp=140 Target=rcdrop_list_end_252
     RcIsUnique            Target=141 SourceTemp=138
-    JumpIfFalse           CondTemp=141 Target=rcdrop_list_shared_246
+    JumpIfFalse           CondTemp=141 Target=rcdrop_list_shared_251
     LoadMemOffset         Target=142 BasePtr=138 OffsetBytes=0
     LoadConstInt          Target=143 Value=0
     CallKnown             Target=144 FuncLabel=__rcdrop_record_3 EnvTemp=143 ArgTemp=142
     LoadMemOffset         Target=145 BasePtr=138 OffsetBytes=8
     RcDrop                SourceTemp=138 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=42 Source=145
-    Jump                  Target=rcdrop_list_245
-  rcdrop_list_shared_246:
+    Jump                  Target=rcdrop_list_250
+  rcdrop_list_shared_251:
     RcDrop                SourceTemp=138 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_247
-  rcdrop_list_end_247:
-  rc_tco_drop_inactive_244:
+    Jump                  Target=rcdrop_list_end_252
+  rcdrop_list_end_252:
+  rc_tco_drop_inactive_249:
     StoreLocal            Slot=43 Source=31
-  rcdrop_list_248:
+  rcdrop_list_253:
     LoadLocal             Target=146 Slot=43
     LoadConstInt          Target=147 Value=0
     CmpIntNe              Target=148 Left=146 Right=147
-    JumpIfFalse           CondTemp=148 Target=rcdrop_list_end_250
+    JumpIfFalse           CondTemp=148 Target=rcdrop_list_end_255
     RcIsUnique            Target=149 SourceTemp=146
-    JumpIfFalse           CondTemp=149 Target=rcdrop_list_shared_249
+    JumpIfFalse           CondTemp=149 Target=rcdrop_list_shared_254
     LoadMemOffset         Target=150 BasePtr=146 OffsetBytes=0
     LoadConstInt          Target=151 Value=0
     CallKnown             Target=152 FuncLabel=__rcdrop_record_3 EnvTemp=151 ArgTemp=150
     LoadMemOffset         Target=153 BasePtr=146 OffsetBytes=8
     RcDrop                SourceTemp=146 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=43 Source=153
-    Jump                  Target=rcdrop_list_248
-  rcdrop_list_shared_249:
+    Jump                  Target=rcdrop_list_253
+  rcdrop_list_shared_254:
     RcDrop                SourceTemp=146 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_250
-  rcdrop_list_end_250:
+    Jump                  Target=rcdrop_list_end_255
+  rcdrop_list_end_255:
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=41
     StoreLocal            Slot=1 Source=30
     LoadConstInt          Target=154 Value=1
@@ -1832,44 +1832,44 @@ function lambda_18  [ClosureHelper from count]
     StoreLocal            Slot=2 Source=15   (aggregate_borrowing_owner_kept_by_callee.ash:43:24)
     StoreLocal            Slot=1 Source=14   (aggregate_borrowing_owner_kept_by_callee.ash:43:24)
     LoadLocal             Target=38 Slot=8
-    JumpIfFalse           CondTemp=38 Target=rc_tco_drop_inactive_251
+    JumpIfFalse           CondTemp=38 Target=rc_tco_drop_inactive_256
     StoreLocal            Slot=25 Source=18
-  rcdrop_list_252:
+  rcdrop_list_257:
     LoadLocal             Target=39 Slot=25
     LoadConstInt          Target=40 Value=0
     CmpIntNe              Target=41 Left=39 Right=40
-    JumpIfFalse           CondTemp=41 Target=rcdrop_list_end_254
+    JumpIfFalse           CondTemp=41 Target=rcdrop_list_end_259
     RcIsUnique            Target=42 SourceTemp=39
-    JumpIfFalse           CondTemp=42 Target=rcdrop_list_shared_253
+    JumpIfFalse           CondTemp=42 Target=rcdrop_list_shared_258
     LoadMemOffset         Target=43 BasePtr=39 OffsetBytes=0
     RcDrop                SourceTemp=43 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=44 BasePtr=39 OffsetBytes=8
     RcDrop                SourceTemp=39 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=25 Source=44
-    Jump                  Target=rcdrop_list_252
-  rcdrop_list_shared_253:
+    Jump                  Target=rcdrop_list_257
+  rcdrop_list_shared_258:
     RcDrop                SourceTemp=39 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_254
-  rcdrop_list_end_254:
-  rc_tco_drop_inactive_251:
+    Jump                  Target=rcdrop_list_end_259
+  rcdrop_list_end_259:
+  rc_tco_drop_inactive_256:
     StoreLocal            Slot=26 Source=16
-  rcdrop_list_255:
+  rcdrop_list_260:
     LoadLocal             Target=45 Slot=26
     LoadConstInt          Target=46 Value=0
     CmpIntNe              Target=47 Left=45 Right=46
-    JumpIfFalse           CondTemp=47 Target=rcdrop_list_end_257
+    JumpIfFalse           CondTemp=47 Target=rcdrop_list_end_262
     RcIsUnique            Target=48 SourceTemp=45
-    JumpIfFalse           CondTemp=48 Target=rcdrop_list_shared_256
+    JumpIfFalse           CondTemp=48 Target=rcdrop_list_shared_261
     LoadMemOffset         Target=49 BasePtr=45 OffsetBytes=0
     RcDrop                SourceTemp=49 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=50 BasePtr=45 OffsetBytes=8
     RcDrop                SourceTemp=45 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=26 Source=50
-    Jump                  Target=rcdrop_list_255
-  rcdrop_list_shared_256:
+    Jump                  Target=rcdrop_list_260
+  rcdrop_list_shared_261:
     RcDrop                SourceTemp=45 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_257
-  rcdrop_list_end_257:
+    Jump                  Target=rcdrop_list_end_262
+  rcdrop_list_end_262:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=24
     LoadConstInt          Target=51 Value=0
     StoreLocal            Slot=6 Source=51
@@ -1917,6 +1917,50 @@ function lambda_18  [ClosureHelper from count]
   rcdrop_list_end_242:
   rc_tco_exit_drop_inactive_239:
     Return                Source=23   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+
+function __rc_cdrop_19  [RuntimeManagedClosureDropper]
+  locals=3 temps=9
+    LoadLocal             Target=0 Slot=1   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    StoreLocal            Slot=2 Source=1   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+  rcdrop_list_243:
+    LoadLocal             Target=2 Slot=2   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    LoadConstInt          Target=3 Value=0   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    CmpIntNe              Target=4 Left=2 Right=3   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_245   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    RcIsUnique            Target=5 SourceTemp=2
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_244   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    RcDrop                SourceTemp=6 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=7 BasePtr=2 OffsetBytes=8   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=7   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    Jump                  Target=rcdrop_list_243   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+  rcdrop_list_shared_244:
+    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_245   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+  rcdrop_list_end_245:
+    LoadConstInt          Target=8 Value=0   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    Return                Source=8   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+
+function lambda_18$env_normalize  [ClosureEnvironmentNormalizer from count]
+  locals=3 temps=8
+    LoadLocal             Target=0 Slot=0   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    LoadLocal             Target=1 Slot=1   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_246   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    Jump                  Target=rc_representation_done_247   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+  rc_representation_copy_246:
+    CopyOutList           DestTemp=5 SrcTemp=2 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    StoreLocal            Slot=2 Source=5   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+  rc_representation_done_247:
+    LoadLocal             Target=6 Slot=2   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_19   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
+    Return                Source=7   (aggregate_borrowing_owner_kept_by_callee.ash:40:1)
 
 function lambda_17  [SourceFunction from count]
   locals=2 temps=5
@@ -2020,12 +2064,12 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=44 Slot=20
     LoadConstInt          Target=45 Value=0
     CmpIntNe              Target=46 Left=44 Right=45
-    JumpIfFalse           CondTemp=46 Target=general_rc_owned_absent_243
+    JumpIfFalse           CondTemp=46 Target=general_rc_owned_absent_248
     IsReferenceCounted    Target=47 SourceTemp=44
-    JumpIfFalse           CondTemp=47 Target=general_rc_owned_absent_243
+    JumpIfFalse           CondTemp=47 Target=general_rc_owned_absent_248
     LoadConstInt          Target=48 Value=0
     CallKnown             Target=49 FuncLabel=__rcdrop_record_16 EnvTemp=48 ArgTemp=44
     StoreLocal            Slot=20 Source=45
-  general_rc_owned_absent_243:
+  general_rc_owned_absent_248:
     Return                Source=43
 

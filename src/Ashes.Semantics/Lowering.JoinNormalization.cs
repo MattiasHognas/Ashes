@@ -34,7 +34,7 @@ public sealed partial class Lowering
             || reaching.Any(arm => arm.Store is null)
             || CanArenaReset(pruned)
             || ContainsUnresolvedLayoutType(pruned, [])
-            || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned)))
+            || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned) || IsNormalizableBytesJoin(pruned)))
         {
             return false;
         }
@@ -62,6 +62,13 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // A byte buffer has the string's representation and its copy into a counted buffer: a join of
+    // an owned counted buffer (a callee's normalized result) beside a borrowed one is normalized
+    // like a string join, so the owned arm's reference is released through the join's owner.
+    private static bool IsNormalizableBytesJoin(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_BYTESJOIN") is null
+            && type is TypeRef.TBytes;
 
     // A tuple of scalars only is placed in the arena like any scalar value, so its joins are left
     // alone, except in a function returning its passthrough parameter: that arm is copied into an
@@ -1105,8 +1112,8 @@ public sealed partial class Lowering
         }
     }
 
-    // An if's join: owned when both branches are, or once a mixed pair is normalized.
-    private void MarkIfJoinResult(
+    // An if's join: owned when both branches are, or once a mixed pair is normalized. Returns its arms.
+    private JoinArm[] MarkIfJoinResult(
         int resultTemp,
         Ashes.Frontend.Expr.If iff,
         (int Temp, TypeRef Type, IrInst.StoreLocal Store) then,
@@ -1126,20 +1133,20 @@ public sealed partial class Lowering
         if (ReachingArmsAllReferenceCounted(arms))
         {
             RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: true, allBranchesNewlyProduced: ReachingArmsAllNewlyProduced(arms));
-            return;
+            return arms;
         }
 
         if (DemoteArenaSuccessorJoinArms(IsArenaSuccessorJoin(iff), arms, resultType))
         {
             RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: false);
-            return;
+            return arms;
         }
 
         if (NormalizeMixedJoinArms(arms, resultType))
         {
             RecordNormalizedJoinTemp(resultTemp);
             RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: true, allBranchesNewlyProduced: NormalizedIfJoinFreshEnabled && NormalizedArmsAllOwnTheirReference(arms));
-            return;
+            return arms;
         }
 
         if (GeneralRcEnabled)
@@ -1148,6 +1155,7 @@ public sealed partial class Lowering
         }
 
         MarkUniformRuntimeManagedResult(resultTemp, iff.Then, then.Temp, iff.Else, otherwise.Temp, resultType);
+        return arms;
     }
 
     // Replaces the arm's store with a normalization of its value followed by the store of the
@@ -1159,7 +1167,7 @@ public sealed partial class Lowering
         ReplaceJoinArmStore(store, source =>
         {
             int normalized = freshValue
-                ? EmitOwnedResultOrCopy(source, type)
+                ? EmitFreshArmResultCopy(body, source, type)
                 : EmitRuntimeManagedTcoDeepCopy(source, type);
             WriteArmCellHeadSlot(headSlot, store.Source, body);
             return normalized;
@@ -1240,4 +1248,152 @@ public sealed partial class Lowering
             frame.ArgumentStart += delta;
         }
     }
+
+    private static bool NullaryJoinArmRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_NULLARYJOINARM") is null;
+
+    private static bool ScalarConstructorJoinArmRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_SCALARCTORJOINARM") is null;
+
+    /// <summary>
+    /// One arm of an if or match join as PromoteConstructorArmsBesideRuntimeManaged sees it: whether
+    /// it joins runtime-managed, whether it hands the join an owned reference (a reference-counted
+    /// result it does not borrow from a loop parameter), its body and the temp it stores.
+    /// </summary>
+    private readonly record struct PromotableJoinArm(bool Managed, bool Owned, Ashes.Frontend.Expr Body, int Temp);
+
+    // A join whose arms are reference-counted results beside arms building a constructor
+    // (`if c then None else lookup(..)`) is reference-counted as a whole once each such arm builds its
+    // cell on the reference-counted heap instead of the arena. A nullary constructor becomes the
+    // immortal cell of its tag: it carries nothing but its tag, and every retain and release of it
+    // is a no-op. A constructor of inline scalar fields only (`Some(7)`) becomes a fresh counted cell
+    // when every other arm hands over an owned reference, so the join owns whichever arm reaches it.
+    // Left an arena cell, the join was not reference-counted, and the owned result of the other arm
+    // reached the caller as a value nothing released. Returns true when the arms were promoted.
+    private bool PromoteConstructorArmsBesideRuntimeManaged(IReadOnlyList<PromotableJoinArm> arms, TypeRef resultType)
+    {
+        if (!GeneralRcEnabled || !arms.Any(arm => arm.Managed))
+        {
+            return false;
+        }
+
+        bool othersOwned = arms.Any(arm => arm.Owned)
+            && arms.All(arm => !arm.Managed || arm.Owned || IsOwnershipNeutralTemp(arm.Temp));
+        List<int> allocations = [];
+        foreach (PromotableJoinArm arm in arms.Where(arm => !arm.Managed))
+        {
+            int allocation = NullaryConstructorArmAllocation(arm.Body, arm.Temp);
+            if (allocation < 0 && othersOwned)
+            {
+                allocation = ScalarConstructorArmAllocation(arm.Body, arm.Temp, resultType);
+            }
+
+            if (allocation < 0)
+            {
+                return false;
+            }
+
+            allocations.Add(allocation);
+        }
+
+        if (allocations.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (int allocation in allocations)
+        {
+            _inst[allocation] = (IrInst.AllocAdt)_inst[allocation] with { RuntimeManaged = true };
+        }
+
+        return true;
+    }
+
+    private static Ashes.Frontend.Expr JoinArmValue(Ashes.Frontend.Expr body)
+    {
+        while (body is Ashes.Frontend.Expr.Let let)
+        {
+            body = let.Body;
+        }
+
+        return body;
+    }
+
+    // The index of the arena allocation of the nullary constructor a branch returns as its value, or -1.
+    private int NullaryConstructorArmAllocation(Ashes.Frontend.Expr body, int temp)
+    {
+        if (!NullaryJoinArmRuleEnabled || temp < 0 || !IsConstructorExpression(JoinArmValue(body)))
+        {
+            return -1;
+        }
+
+        int index = _inst.FindLastIndex(instruction => instruction is IrInst.AllocAdt allocation && allocation.Target == temp);
+        return index >= 0 && _inst[index] is IrInst.AllocAdt { FieldCount: 0, Tagless: false, RuntimeManaged: false } ? index : -1;
+    }
+
+    // The index of the arena allocation of a constructor application a branch returns as its value,
+    // every field of which is an inline scalar, or -1: its cell holds no reference to anything.
+    private int ScalarConstructorArmAllocation(Ashes.Frontend.Expr body, int temp, TypeRef resultType)
+    {
+        List<Ashes.Frontend.Expr> arguments = [];
+        if (!ScalarConstructorJoinArmRuleEnabled
+            || temp < 0
+            || Prune(resultType) is not TypeRef.TNamedType named
+            || CollectCallArgs(JoinArmValue(body), arguments) is not Ashes.Frontend.Expr.Var root
+            || !_constructorSymbols.TryGetValue(root.Name, out ConstructorSymbol? constructor)
+            || constructor.Arity == 0
+            || arguments.Count != constructor.Arity
+            || !named.Symbol.Constructors.Contains(constructor)
+            || !Enumerable.Range(0, constructor.Arity).All(index =>
+                Prune(InstantiateConstructorParameterType(constructor, index, named))
+                    is TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune))
+        {
+            return -1;
+        }
+
+        int index = _inst.FindLastIndex(instruction => instruction is IrInst.AllocAdt allocation && allocation.Target == temp);
+        return index >= 0 && _inst[index] is IrInst.AllocAdt { Tagless: false, RuntimeManaged: false } allocation
+            && allocation.FieldCount == constructor.Arity
+                ? index
+                : -1;
+    }
+
+    // An arm handing the join an owned reference-counted value: a runtime-managed result that is
+    // neither a loop parameter's own value nor borrowed from one, and that reaches the join (a join of
+    // tail calls only never does, so `if k == key then Some(v) else find(..)` stays in the arena).
+    private bool IsOwnedRuntimeManagedArm(int temp, bool joinsThroughParameter)
+        => !joinsThroughParameter
+            && temp >= 0
+            && !IsOwnershipNeutralTemp(temp)
+            && IsRuntimeManagedResultTemp(temp)
+            && !(_parameterBorrowingJoinTempsByBody.TryGetValue(_inst, out HashSet<int>? temps) && temps.Contains(temp));
+
+    // PromoteConstructorArmsBesideRuntimeManaged over an if's two branches.
+    private bool PromoteConstructorIfArms(Ashes.Frontend.Expr left, int leftTemp, Ashes.Frontend.Expr right, int rightTemp, TypeRef resultType)
+    {
+        bool leftJoins = BranchJoinsRuntimeManagedResult(left, resultType);
+        bool rightJoins = BranchJoinsRuntimeManagedResult(right, resultType);
+        return PromoteConstructorArmsBesideRuntimeManaged(
+            [
+                new PromotableJoinArm(IsRuntimeManagedResultTemp(leftTemp) || leftJoins, IsOwnedRuntimeManagedArm(leftTemp, leftJoins), left, leftTemp),
+                new PromotableJoinArm(IsRuntimeManagedResultTemp(rightTemp) || rightJoins, IsOwnedRuntimeManagedArm(rightTemp, rightJoins), right, rightTemp),
+            ],
+            resultType);
+    }
+
+    // PromoteConstructorArmsBesideRuntimeManaged over a match's arms.
+    private bool PromoteConstructorMatchArms(
+        IReadOnlyList<MatchArmResultOwnership>? arms,
+        IReadOnlyList<Ashes.Frontend.MatchCase> cases,
+        TypeRef resultType)
+        => arms is not null
+            && arms.Count == cases.Count
+            && PromoteConstructorArmsBesideRuntimeManaged(
+                arms.Select((arm, index) =>
+                {
+                    bool joins = BranchJoinsRuntimeManagedResult(cases[index].Body, resultType);
+                    int temp = arm.Store?.Source ?? -1;
+                    return new PromotableJoinArm(arm.RuntimeManaged || joins, arm.RuntimeManaged && IsOwnedRuntimeManagedArm(temp, joins), cases[index].Body, temp);
+                }).ToList(),
+                resultType);
 }

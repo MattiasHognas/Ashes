@@ -5952,6 +5952,9 @@ public sealed class LinuxBackendCoverageTests
             result.Stdout.ShouldBe("44\n");
             ExecutionResult productionResult = await CompileRunWithLinuxLlvmAsync(production).ConfigureAwait(false);
             productionResult.Stdout.ShouldBe(result.Stdout);
+            IrProgram counted = LowerProgramWithImportsAndLowering(source, CountedReuseMapConfiguration).Ir;
+            ExecutionResult countedResult = await CompileRunWithLinuxLlvmAsync(counted).ConfigureAwait(false);
+            countedResult.Stdout.ShouldBe(result.Stdout);
         }
     }
 
@@ -6331,14 +6334,14 @@ public sealed class LinuxBackendCoverageTests
     }
 
     [Test]
-    public void Declared_capability_keeps_the_ownership_contract_until_a_handler_can_leave_a_post_pending()
+    public void Declared_capability_keeps_the_ownership_contract_when_a_handler_post_owns_its_captures()
     {
         // The contract is one calling convention for the whole program. A capability that is only
         // provided leaves no handler post pending, so the program keeps it: its record results are
         // normalized and released through the synthesized dropper. A `handle` whose arms all resume
         // in tail position leaves no post either and keeps it too. A `handle` with an arm that can
-        // leave a post pending switches it off for the whole program, since the functions it reaches
-        // keep their values in the arena.
+        // leave a post pending keeps it as well when every post owns its captures (here an Int), so
+        // the same records are normalized and released through the same dropper.
         static int GeneralDropperCalls(IrProgram ir) => ir.Functions
             .Prepend(ir.EntryFunction)
             .SelectMany(function => function.Instructions)
@@ -6348,7 +6351,7 @@ public sealed class LinuxBackendCoverageTests
         int unhandled = GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(UnhandledTick)));
         unhandled.ShouldBeGreaterThan(0);
         GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(TailResumptiveHandledTick))).ShouldBe(unhandled);
-        GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(PostLeavingHandledTick))).ShouldBe(0);
+        GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(PostLeavingHandledTick))).ShouldBe(unhandled);
     }
 
     [Test]
@@ -7449,14 +7452,21 @@ public sealed class LinuxBackendCoverageTests
         // `map(kindOf)(nums)` over an enum of nullary constructors specializes `map` for that element,
         // whose cells are reference-counted, while the caller has no copy-out for such a list and
         // used to hand the result back untouched: never released, one list per call. The caller now
-        // reads the result's ownership at run time and takes the list over.
+        // takes the list over and releases it.
         IrProgram ir = LowerProgramWithImports(BuildMappedNullaryEnumListProgram(3));
         ir.Functions.Any(function => function.Label.EndsWith("__element", StringComparison.Ordinal))
             .ShouldBeTrue("map should specialize at the call fixing its element type.");
-        AllInstructions(ir).Any(instruction =>
+        // `map` returns its local worker through a slot, whose label the caller now knows: the
+        // worker's compiled result fact says the list is owned, so the loop takes it over without a
+        // run-time returns-bit branch and releases it, cell by cell, after counting it.
+        IrFunction roundsLoop = GetTailLoop(ir, "rounds");
+        roundsLoop.Instructions.Any(instruction =>
             instruction is IrInst.Label label
             && label.Name.StartsWith("call_deep_copy_arena_result", StringComparison.Ordinal))
-            .ShouldBeTrue("The caller must take the specialized map's list over or copy it, by its returns bit.");
+            .ShouldBeFalse("The caller must take the specialized map's list over by its compiled result fact.");
+        roundsLoop.Instructions.Any(instruction =>
+            instruction is IrInst.RcDrop { TypeName: "Kind", RuntimeManaged: true })
+            .ShouldBeTrue("The loop must release the mapped list's cells.");
 
         if (!OperatingSystem.IsLinux())
         {
@@ -9101,6 +9111,29 @@ public sealed class LinuxBackendCoverageTests
     }
 
     [Test]
+    public async Task Linux_backend_llvm_counted_map_reuse_memory_should_plateau_as_updates_scale()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        foreach (string source in new[]
+        {
+            BuildPersistentMapStringUpdateMemoryProgram(1),
+            BuildPersistentHashMapUpdateMemoryProgram(1),
+        })
+        {
+            IrProgram probe = LowerProgramWithImportsAndLowering(source, CountedReuseMapConfiguration).Ir;
+            AllInstructions(probe).Any(instruction =>
+                instruction is IrInst.AllocAdtToSpace or IrInst.CopyOutArenaToSpace or IrInst.CopyStringIntoOrFresh)
+                .ShouldBeFalse();
+        }
+
+        await AssertMapUpdateMemoryPlateausAsync(CountedReuseMapConfiguration).ConfigureAwait(false);
+    }
+
+    [Test]
     public async Task Linux_backend_llvm_runtime_rc_map_memory_should_plateau_as_updates_scale()
     {
         if (!OperatingSystem.IsLinux())
@@ -9115,8 +9148,14 @@ public sealed class LinuxBackendCoverageTests
 
     // Production reserves these concrete changing variants for runtime RC before persistent
     // specialization. Exercise the independent region path on the same inputs without changing
-    // process-global compiler controls in concurrently executing tests.
-    private static LoweringConfiguration PersistentMapConfiguration { get; } = new(EnableGenericVariantLoopRc: false);
+    // process-global compiler controls in concurrently executing tests. The in-place
+    // specialization builds on counted cells by default; this configuration pins the region body.
+    private static LoweringConfiguration PersistentMapConfiguration { get; } =
+        new(EnableGenericVariantLoopRc: false, EnableCountedReuseSpecialization: false);
+
+    // The same inputs with the in-place specialization on counted cells allowed: no update reaches
+    // the persistent region (the specialization, or the ordinary call reusing unique counted cells).
+    private static LoweringConfiguration CountedReuseMapConfiguration { get; } = new(EnableGenericVariantLoopRc: false);
 
     private static IrProgram LowerWithRuntimeRcMapLoop(string source, string loopName, string parameterName)
     {
@@ -9152,7 +9191,10 @@ public sealed class LinuxBackendCoverageTests
         string source = File.ReadAllText(Path.Combine(GetRepositoryRoot(), "challenges", "1brc", "brc.ash"));
         IrProgram ir = LowerProgramWithImports(source);
         AllInstructions(ir).Any(instruction => instruction is IrInst.ParallelQueueStart).ShouldBeTrue();
-        AllInstructions(ir).Any(instruction => instruction is IrInst.AllocAdtToSpace).ShouldBeTrue();
+        // The per-worker trie is rebuilt by the in-place specialization on counted cells, never in
+        // the persistent region.
+        ir.Functions.Any(function => function.Origin?.Kind == IrFunctionOriginKind.ReuseSpecialization).ShouldBeTrue();
+        AllInstructions(ir).Any(instruction => instruction is IrInst.AllocAdtToSpace or IrInst.CopyOutArenaToSpace).ShouldBeFalse();
 
         byte[] elfBytes = new LinuxX64LlvmBackend().Compile(
             ir,
@@ -26154,5 +26196,184 @@ public sealed class LinuxBackendCoverageTests
         }
 
         AssertMemoryPlateaus("nested list accumulator", samples, maxRssKb: 16_000);
+    }
+
+    [Test]
+    public async Task Linux_backend_map_rebuilt_key_and_enum_value_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // A second insert rebuilds the first node inside Map's generic worker, passing its key, a
+        // field of the borrowed map, to makeNode's generic parameter; an enum value is passed to
+        // setStr's. Each was copied into the persistent blob region, which nothing reclaims.
+        int[] roundCounts = [50000, 200000, 800000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgramWithStandardTraits(BuildMapRebuiltKeyAndEnumValueProgram(rounds));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe($"{5L * rounds}\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("map rebuilt key and enum value", samples, maxRssKb: 16_000);
+    }
+
+    private static string BuildMapRebuiltKeyAndEnumValueProgram(int rounds)
+        => $$"""
+            type Tag =
+                | Red
+                | Blue
+
+            let tagOf (n: Int) =
+                if n % 2 == 0
+                then Red
+                else Blue
+
+            let step (seed: Int) =
+                let keys = Ashes.Collection.Map.setStr("b")(1)(Ashes.Collection.Map.setStr(Ashes.Text.fromInt(seed))(1)(Ashes.Collection.Map.empty))
+                in
+                    let tags = Ashes.Collection.Map.setStr("b")(tagOf(seed))(Ashes.Collection.Map.setStr("a")(tagOf(seed + 1))(Ashes.Collection.Map.empty))
+                    in Ashes.Collection.Map.size(keys) + Ashes.Collection.Map.size(tags) + 1
+
+            let recursive loop (n: Int) (acc: Int) =
+                if n == 0
+                then acc
+                else loop(n - 1)(acc + step(n))
+            in Ashes.IO.print(Ashes.Text.fromInt(loop({{rounds}})(0)))
+
+            """;
+
+    [Test]
+    public async Task Linux_backend_array_append_fresh_string_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // Array.append's result is a tuple holding a tree: a fresh string passed to its generic
+        // value parameter was copied into the persistent blob region, which nothing reclaims,
+        // instead of handed over against the result's copy-out.
+        int[] roundCounts = [50000, 200000, 800000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgramWithStandardTraits(BuildArrayAppendFreshStringProgram(rounds));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe($"{3L * rounds}\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("array append fresh string", samples, maxRssKb: 16_000);
+    }
+
+    private static string BuildArrayAppendFreshStringProgram(int rounds)
+        => $$"""
+            let step (seed: Int) = Ashes.Collection.Array.length(Ashes.Collection.Array.append(Ashes.Text.fromInt(seed))(Ashes.Collection.Array.fromList(["a", "b"])))
+
+            let recursive loop (n: Int) (acc: Int) =
+                if n == 0
+                then acc
+                else loop(n - 1)(acc + step(n))
+            in Ashes.IO.print(Ashes.Text.fromInt(loop({{rounds}})(0)))
+
+            """;
+
+    [Test]
+    public async Task Linux_backend_regex_compile_and_match_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // Every compile left its pcre2_code block in the PCRE2 bump region, which nothing
+        // reclaimed; the compiled pattern is now a Bytes value and the region holds scratch only.
+        int[] roundCounts = [50000, 200000, 800000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgramWithStandardTraits(BuildRegexCompileAndMatchProgram(rounds));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe($"{2L * rounds}\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("regex compile and match", samples, maxRssKb: 20_000);
+    }
+
+    private static string BuildRegexCompileAndMatchProgram(int rounds)
+        => $$"""
+            let step (seed: Int) =
+                match Ashes.Text.Regex.compile("[0-9]+") with
+                    | Error(_) -> 0
+                    | Ok(r) ->
+                        let matched =
+                            if Ashes.Text.Regex.isMatch(r)(Ashes.Text.fromInt(seed))
+                            then 1
+                            else 0
+                        in matched + Ashes.Text.byteLength(Ashes.Text.Regex.replace(r)(Ashes.Text.fromInt(seed % 7) + "x")("n")) - 1
+
+            let recursive loop (n: Int) (acc: Int) =
+                if n == 0
+                then acc
+                else loop(n - 1)(acc + step(n))
+            in Ashes.IO.print(Ashes.Text.fromInt(loop({{rounds}})(0)))
+
+            """;
+
+    [Test]
+    public async Task Generic_call_arguments_emit_no_persistent_region_copies()
+    {
+        // Every generic-call argument of these programs has a reference-counted replacement for
+        // its persistent-region copy: Unit is the shared immortal cell; strings, Bytes and tuples of
+        // inline values are handed over; lists and variants are handed over as their contracts say; a
+        // recursive tree of scalars is lent and released after the deep copy of the result.
+        string[] steps =
+        [
+            "match pairWith(seed)(Unit) with | (k, _) -> k",
+            "Ashes.Byte.length(keep(Ashes.Byte.fromText(Ashes.Text.fromInt(seed))))",
+            "Ashes.Collection.Map.size(Ashes.Collection.Map.setInt(seed)((seed, 1))(Ashes.Collection.Map.empty))",
+            "Ashes.Collection.Map.size(Ashes.Collection.Map.setStr(Ashes.Text.fromInt(seed))(1)(Ashes.Collection.Map.empty))",
+            "Ashes.Collection.Array.length(Ashes.Collection.Array.append(Ashes.Text.fromInt(seed))(Ashes.Collection.Array.fromList([\"a\"])))",
+            "Ashes.Collection.List.length(Ashes.Collection.List.map(given (x) -> x + \"!\")([Ashes.Text.fromInt(seed)]))",
+            "Ashes.Text.byteLength(keep(Ashes.Text.fromInt(seed)))",
+            "rootOf(keep(grow(seed)))",
+        ];
+        foreach (string step in steps)
+        {
+            IrProgram ir = LowerProgramWithStandardTraits($$"""
+                let keep x = x
+
+                let pairWith x y = (x, y)
+
+                type Tree =
+                    | Leaf
+                    | Node(Tree, Int, Tree)
+
+                let recursive grow n =
+                    if n <= 0
+                    then Leaf
+                    else Node(grow(n - 1))(n)(Leaf)
+
+                let rootOf t =
+                    match t with
+                        | Leaf -> 0
+                        | Node(l, v, r) -> v
+
+                let step (seed: Int) = {{step}}
+
+                Ashes.IO.print(Ashes.Text.fromInt(step(3)))
+
+                """);
+            IrProgram final = IrOptimizer.PruneUnreachableFunctions(IrOptimizer.Optimize(ir));
+            IrToSpaceCensus.Count(final).Total.ShouldBe(0, step);
+        }
+
+        await Task.CompletedTask.ConfigureAwait(false);
     }
 }

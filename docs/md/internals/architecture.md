@@ -125,7 +125,7 @@ already-compiled binaries and their debug information.
 
 Ashes has **no separate compilation and no binary artifacts**: `ProjectSupport.BuildCompilationPlan`
 resolves imports across directories and stitches every module into one source string that is
-type-inferred, monomorphized, and lowered as a unit. Three consequences shape the whole package model:
+type-inferred and lowered as a unit (a generic function's body is lowered once and shared by every use; the copies at concrete types described under [Memory Model](#memory-model) are the exception). Three consequences shape the whole package model:
 
 Before stitching, each source module's optional explicit export interface is validated and converted
 to one shared value/type/constructor/submodule surface. The stitcher uses that surface for whole-module
@@ -419,9 +419,13 @@ region) and `memcpy`/`memset`/`memcmp`/`strlen` (backend builtins), plus `memchr
 Linux). The Windows payload is compiled with the `windows-gnu` triple — PCRE2's exposed functions
 pass more than four arguments, so it needs the Microsoft x64 calling convention — using vendored
 declaration-only stub headers plus a small `memchr`/`strchr`/ctype shim, so no MinGW sysroot is
-required. A compiled pattern (`pcre2_code*`) lives in the bump region, which the arena never
-relocates, so a `Regex` value is a stable handle; per-match scratch is reclaimed by a region cursor
-save/restore around each match. The payload is linked into a program only when it uses `Ashes.Text.Regex`
+required. The bump region is scratch only: every compile, match and substitute saves its cursor and
+restores it afterwards. A compiled pattern with the default character tables is relocatable
+(`pcre2_code_copy` is a `memcpy`), so `compileRaw` copies the pattern's one block (its size is the
+`blocksize` field of `pcre2_real_code`) into a `Bytes` value before the restore. A `Regex` holds that
+value, which the ordinary droppers, arena resets and copy-outs handle like any other bytes; an invalid
+pattern yields empty bytes (`GRC_NO_REGEXCODEVALUE` keeps the block in the region instead, never
+reclaimed). The payload is linked into a program only when it uses `Ashes.Text.Regex`
 (gated on the regex IR intrinsics), after the program's own optimization passes.
 
 To bump the LLVM version, pass the new version to the download script —
@@ -1331,6 +1335,39 @@ a candidate's name resolves to the top-level function (the copy's scope holds on
 parameters), and the copy's call to itself is a plain self call. A copy that reports a diagnostic is
 abandoned with its reports, and the call stays a dictionary call.
 
+**Type copies** (`GRC_NO_GENERICTYPECOPIES`) cover generic functions whose shared body cannot manage
+its own result. A generic body is lowered once, and inside it a value whose type is a type variable is
+an untagged word: a result whose layout still holds a type variable below its root (a
+`List((Constraint, a))`, a `Maybe(a)`, a `MapTree(Str, v)`) cannot be normalized at the return, so
+the owned slots that reach it stay unreleased, and an arena result borrowing a counted value keeps
+that value from ever being released. A top-level, unconstrained, capability-free function is a
+candidate when its result after its curried parameters holds a type variable below the root and every
+variable of that result occurs in one of its own parameters. A function returning a closure (`Map.setStr`
+returns its worker) is a candidate too, judged by the closure's final result
+(`GRC_NO_RETURNEDCLOSURETYPECOPIES` turns that off). An aggregate or list argument at a position the
+generic function quantifies is handed to the copy as it was to the generic function (an owned
+reference released after the call), and call-result types the discovery pass settles inside a
+copy are pinned per copy, so a worker's self call there is owned like a hand-written one's.
+A call that settles every parameter routes to a copy
+lowered from the function's source at those types, with resolved layouts and the ordinary ownership
+contract; the copy is kept whenever it lowers without a diagnostic, recursion included, because the
+generic call it replaces leaks. A recursive copy's self binding takes the function's type at the
+copy's parameter types before the body is lowered, so its self calls see the concrete result a
+hand-written function of those types sees. Copies share the element specialization's cache: one copy
+per function and instantiation for the whole program, whatever the number of call sites or modules.
+Unlike those copies a type copy does not need an empty environment: a top-level function that
+references other top-level bindings captures them, so the copy is lowered in the scope the function
+was defined in, with the generic closure's own capture list (never pruned) and the code labels the
+top-level frame knows for those bindings, and the call site builds the copy's closure over the
+generic closure's environment, which only ever holds top-level values. A call pins its parameter types
+from the discovery pass only when that settles every one of them: a partial pin inside a generic body
+would bind the shared body's own variables. Nothing a copy settles is recorded as a binding's inferred
+type hint, since the binding's generic lowering reads those hints. A function already registered as an
+element specialization candidate keeps that role. Not copied (the shared body stays): constrained
+functions (constrained specialization covers them), capability-row arrows, local functions,
+mutual-recursion groups, a stage whose closure carries adoption records, first-class references and
+partial applications, and calls whose parameter types stay abstract.
+
 `TcoParamReuseAffinity.SelfAppendOnly` independently records the affine ownership discipline used
 by string reservation reuse. Along every loop-continuing path, the parameter may occur only as the
 leftmost leaf of the addition chain producing its own exact self-call argument, or pass through
@@ -1784,6 +1821,29 @@ its environment takes the owner over and an arena-owned capture beside it is cop
 by its dropper. An arena environment would borrow an owner whose release runs first
 (`GRC_NO_ESCAPINGCLOSUREOWNS`). The self-hosted compiler makes no RC closures yet, so it still borrows
 the owner in both escapes.
+Closures enter reference-counted data (a list cell's head, a tuple, record or variant field, a loop
+accumulator) only by function type, decided once for the whole program: a function type is
+*admitted* when every closure label of the program whose type may be that type carries bit 58 of
+its packed word (its environment normalizer copies every capture into a value the copy owns; a
+captured closure counts only when its own type is admitted, a greatest fixpoint). Every closure of
+an admitted type can then be copied onto the reference-counted heap with references of its own,
+so a reference-counted value never holds an arena pointer; data of a type that is not admitted
+stays in the arena as before. A label capturing a value of a type variable (a generic function's
+closure over its argument) has no such normalizer and keeps its type out, which is the static
+decline: no loop accumulator is ever promoted to the reference-counted heap and then met by a
+closure it cannot own. The labels are known only after lowering, so a program whose lowering asked
+about a function type for data is lowered a second time with the admissions its labels allow; the
+second lowering checks its own labels against what it admitted and the first lowering's program is
+kept when they differ (`GRC_NO_CLOSUREDATA` admits nothing; `ASHES_CLOSURE_DATA_TRACE=1` prints the
+admissions). `ASHES_RC_VERIFY=1` also checks bit 58 at every reference-counted closure copy. List
+cells take closure heads under this rule (`GRC_NO_CLOSURELISTHEAD`), and a curry stage's closure a
+`match` or `if` joins from its arms is copied out like a single stage's when its type is admitted
+(`GRC_NO_STAGECLOSUREJOIN`).
+Tuples, records and variants take closure fields of an admitted type as reference-counted children
+(`GRC_NO_CLOSUREFIELD`); a closure value on its own keeps the rules above. The rules that leave a
+parameter the caller's when only a closure-field record or variant reaches it (`GRC_NO_CLOSURERECORDPARAM`,
+`GRC_NO_CLOSURERECORDSTRINGPARAM`) hold in both cases: an arena record releases nothing, and a
+reference-counted one copies its fields into references of its own as it is built.
 A curry stage's arena closure that a function or `let` returns over an owned value it reads
 (`sumList(makeList(n))`, the stage's closure borrowing the list) is copied onto the
 reference-counted heap through its environment normalizer when it has one, so the copy holds a
@@ -1886,9 +1946,17 @@ helper wrapping its string in a tuple leaked the entry copy of the string at eve
 (`GRC_NO_STRPARAMBEHINDRESULT` turns the string case off).
 
 The contract is one calling convention for the whole program. A function that may run while a
-one-shot handler's post is pending keeps its values in the arena the post captures, so a program
-in which any `handle` can leave a post pending keeps the contract off everywhere; declared or
-provided capabilities alone leave nothing pending and do not.
+one-shot handler's post is pending keeps its values in the arena the post captures unless every
+post owns its captures, so a program in which any `handle` can leave a post pending is first
+lowered with the contract off everywhere and then lowered a second time with it on and with owned
+posts (see owned posts under algebraic effects below). The second program is kept when every post
+it built owns what it captures: each post label carries the environment-owned-when-copied bit
+(bit 58) in the final program, and every fold of a handle could release its posts
+(`GRC_NO_OWNEDPOSTGATE` keeps the first; `ASHES_OWNED_POSTS_TRACE=1` prints the decision and the
+reasons a program is declined). What still declines is a post capturing a value of a type
+variable's type or a closure of a function type not admitted to reference-counted data, and a fold
+whose value contains a closure. Declared or provided capabilities alone leave nothing pending and
+do not affect the contract.
 
 A call emitted while its result type is still unresolved (a sibling of a recursive group, say)
 requests an arena result, for a caller that could not own one. Once the result turns out to be of a
@@ -2721,14 +2789,36 @@ or thread-share transition.
 
 ### Persistent collection region
 
-The in-place `Map`/`HashMap` specialization retains a separate persistent
-to-space/blob region. New nodes and copied keys/values survive loop watermarks;
-same-key updates overwrite compatible storage in place after region and
-capacity checks. This is an Ashes-specific specialized region, not the lifetime
-model for ordinary collections. Dedicated 2K/10K/50K RSS slopes and the 1BRC
-profile guard both fresh-insert and overwrite paths against retained growth.
+The in-place reuse specialization (a `Map`/`HashMap` update, a user trie's upsert) builds on
+reference-counted cells, not in a region of its own (`GRC_NO_COUNTEDREUSESPECIALIZATION` restores
+the persistent to-space/blob region below; stage 0). A call takes it only where the caller runs
+without general reference counting: a function a `Task.Parallel` worker may run, say, whose
+accumulator would otherwise be rebuilt in the worker's arena on every call. Under general
+reference counting the ordinary call already reuses unique counted cells at run time, so the
+specialization is not generated there. In the body, a fresh node is a counted cell and a fresh
+nullary node the shared immortal cell; a value kept from outside the accumulator (a key, an
+upsert's value) is retained when counted and copied onto the counted heap otherwise. A matched
+node becomes a token through a run-time test: a unique counted cell is rewritten in place, its
+children moving into the arm's binders, and a child the arm never uses is released; a shared cell
+is released and the children the arm uses retained, so the arm builds a counted copy; an arena
+node (an accumulator the caller built in its arena, unique by the call's qualification) is
+rewritten in place. An arm that could keep a child twice, or on some paths only, declines the
+specialization. On 1BRC (4 workers) the counted body runs 30M rows of 3 stations in 0.16 s and
+304 MB (300 MB of it the mapped input; the region body took 0.18 s and 623 MB) and 10M rows of
+10,000 stations in 0.51 s and 2.5 GB (0.50 s and 2.7 GB), and its peak no longer grows with rows.
+The 10,000-station peak is the merge path, which worker code without general reference counting
+rebuilds in the worker arena.
 
-A node keeps a copy of each value it stores, never the value itself, so a call
+A shared immortal cell (a nullary constructor, an `Ashes.IO.File.mmap` view) takes a page of the
+counted region of its own, outside every thread's chunks: a worker that creates it first must not
+free it with its chunks when it exits. An mmap view being counted and immortal, an owned reference
+to it is the view itself: a copy onto the counted heap used to duplicate the whole mapped file.
+
+Under the switch, the region specialization keeps new nodes and copied keys/values in the
+to-space/blob region; they survive loop watermarks; same-key updates overwrite compatible storage
+in place after region and capacity checks.
+
+There a node keeps a copy of each value it stores, never the value itself, so a call
 into the specialization borrows every argument but the map, and an owned value
 a field was copied from (the result of an upsert's closure, say) is released
 once copied. Nothing reclaims the region: a map the specialization built stays
@@ -2756,6 +2846,34 @@ So does a list of strings, inline values or the contract's values, settled by a 
 contract's types as well (`GRC_NO_GENERICLISTARG`, both stages): a loop calling
 `expand(pattern)(["env"])`, whose `environment` parameter is generic, grew its resident memory by one
 to-space copy of the list per call while its reference-counted heap stayed flat.
+A variant with a fixed shallow copy (an enum of nullary constructors, a record of scalars) is
+retained or copied onto the reference-counted heap the same way, lent to the callee as the
+persistent copy was, and released once the result is copied out (`GRC_NO_GENERICSHALLOWADTARG`,
+stage 0): a loop inserting an enum value into a fresh map grew by one 8-byte copy per insert.
+A string goes the same way when the final result is of the contract's types without a fixed
+copy-out, a tuple holding a tree say, which the caller normalizes, retaining or copying the string
+(`GRC_NO_GENERICSTRCONTRACTRESULT`, stage 0): `Array.append(fromInt(n))(array)` grew by one blob
+copy of the string per call.
+
+Inside a generic body, a string read out of the function's own parameter, whose type has no
+layout there, is passed to a generic parameter of a call whose final result has no layout either
+as it is, not copied (`GRC_NO_PARAMETERPARTGENERICSTR`, stage 0). That call's result is an arena
+value that already aliases the parameter's other parts uncopied (a rebuilt tree node's subtrees
+and value), so it lives only while the parameter is borrowed, until the caller that resolves its
+type copies it out, retaining or copying the string as it does those parts. `Map`'s worker
+rebuilding an existing node passed the node's key to `makeNode` this way, and a loop of two
+inserts into a fresh map grew by one key copy per rebuilt node.
+
+Bytes and a tuple of inline values take the string's hand-over too (`GRC_NO_GENERICBYTESARG`,
+`GRC_NO_GENERICSCALARTUPLEARG`, stage 0), and a value of a sole nullary constructor (`Unit`) is
+passed as the program's shared immortal cell for its tag instead of a copy
+(`GRC_NO_GENERICNULLARYARG`, stage 0): a loop inserting `(n, 1)` into a fresh map, passing `Unit`
+to a generic helper and keeping a fresh `Bytes` grew by 55 bytes per round.
+With `ASHES_TOSPACE_REPORT` set, `ashes compile` prints `ashes-tospace N specialization-bodies M`
+to stderr: the persistent-region instructions in the program the backend receives, outside and
+inside the functions that build to-space cells (the specialization's bodies). `N` is 0 outside
+generic bodies whose call results have no layout and partial applications whose closure may keep
+the argument.
 
 ### Cycles
 
@@ -2791,8 +2909,15 @@ loads a tag or field.
 The closure packed word reserves bit 63 for runtime-managed result ownership,
 bit 62 for RC-argument adoption, bit 61 for a reference-counted closure, bit 60
 for a result owned under the general contract, bit 59 for a curried stage whose
-call returns a fresh closure holding a take-over record (below), and the low 59
-bits for environment size.
+call returns a fresh closure holding a take-over record (below), bit 58 for a
+closure whose environment is owned when copied, and the low 58 bits for
+environment size. Bit 58 is set when the environment is empty or when the
+closure's label has an environment normalizer that copies every capture into a
+value the copy owns and a dropper that releases them: no capture of a type
+variable's type, of a kind the normalizer cannot copy, or of another closure
+other than the closure itself (`GRC_NO_ENVOWNEDBIT` leaves it clear on every
+non-empty environment). A reference-counted copy of a closure with the bit holds
+no arena pointer; one without it would copy some capture's bytes unchanged.
 Closure code uses the internal `(env, arg, owns_arg) -> value` ABI. When
 `owns_arg` is set, a normalizing direct-parameter entry adopts the transferred
 RC root. A caller retains the root when it must keep its own reference, while a
@@ -3421,6 +3546,24 @@ prefix is an RC closure that owns it (see the closure representation above), and
 such a post once it has run. The fold emits that release only for a handle whose arms lowered such
 a post. Programs that declare no capabilities compile byte-for-byte as before — the guards are only
 emitted when capabilities exist.
+
+**Owned posts.** In a program lowered with owned posts (the second lowering described under the
+result contract), every post of a handle is a reference-counted closure that owns its captures:
+right after the arm builds it, while the performing function still holds the operation's
+arguments, an arena post whose label copies every capture (bit 58) is copied onto the
+reference-counted heap by its environment normalizer, which copies arena captures and retains
+reference-counted ones; a post that captures a closure asks for that closure's function type to be
+admitted to reference-counted data. The perform site pushes a reference-counted post onto a
+reference-counted cell and leaves the live-posts counter alone, so the counter (and with it the
+suppressed arena resets) covers arena posts only and a loop performing under a post-leaving handler
+does not grow the arena per operation (`GRC_NO_POSTOWNSCAPTURES` turns owned posts off, and with them
+the second lowering). No operation arm can abort, so every post reaches its handle's fold: "released"
+means the fold drops each post and its cell after calling it. A post's result may still point into
+the environment it owns, unless the handle's value is a copy value or the fold adopts each result as
+an owned reference-counted copy; such a fold keeps its posts until all have run, deep-copies its
+value into the arena (a part of a type variable's type stays shared: a post's code cannot put a
+capture of a concrete type there), releases the owned value it started from, and only then drops
+the posts and their cells.
 
 The IR surface is two instructions, `LoadEffectHandler` and `StoreEffectHandler` (see
 [IR Reference](ir.md)); frames, posts cells, and the fold loop use the ordinary

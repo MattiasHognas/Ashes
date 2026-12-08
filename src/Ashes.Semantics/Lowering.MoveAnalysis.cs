@@ -2383,12 +2383,9 @@ public sealed partial class Lowering
                     letValues, state);
                 return;
             case Expr.Let let:
-                NoteStoredParameterAlias(let, state);
-                TcoParamFactsWalkBinding(
-                    let.Body, let.Name,
-                    ExtendTcoFuncScope(scope, let, let.Name, let.Value),
-                    SetLetValue(letValues, let.Name, let.Value),
-                    tailOwners, function, parameterScope, paramNames, expressionFreshness, state);
+                TcoParamFactsWalkLet(
+                    let, tailOwners, function, scope, parameterScope, paramNames, expressionFreshness,
+                    letValues, state);
                 return;
             case Expr.LetResult letResult:
                 TcoParamFactsWalkBinding(
@@ -2428,6 +2425,35 @@ public sealed partial class Lowering
         }
     }
 
+    private void TcoParamFactsWalkLet(
+        Expr.Let let,
+        IReadOnlyDictionary<string, int> tailOwners,
+        FuncKey function,
+        IReadOnlyDictionary<string, FuncKey> scope,
+        IReadOnlyDictionary<string, int> parameterScope,
+        IReadOnlyList<string> paramNames,
+        IReadOnlyDictionary<Expr, bool> expressionFreshness,
+        IReadOnlyDictionary<string, Expr> letValues,
+        TcoParamFactsState state)
+    {
+        if (DispatchParameterRenameOrdinal(let, parameterScope, state.SelfName) is int renamedOrdinal)
+        {
+            TcoParamFactsWalkBinding(
+                let.Body, let.Name,
+                ExtendTcoFuncScope(scope, let, let.Name, let.Value),
+                RemoveLetValueNames(letValues, [let.Name]),
+                tailOwners, function, parameterScope, paramNames, expressionFreshness, state, renamedOrdinal);
+            return;
+        }
+
+        NoteStoredParameterAlias(let, state);
+        TcoParamFactsWalkBinding(
+            let.Body, let.Name,
+            ExtendTcoFuncScope(scope, let, let.Name, let.Value),
+            SetLetValue(letValues, let.Name, let.Value),
+            tailOwners, function, parameterScope, paramNames, expressionFreshness, state);
+    }
+
     // Every binding form shadows its name in its own body, whatever else it changes.
     private void TcoParamFactsWalkBinding(
         Expr body,
@@ -2439,7 +2465,8 @@ public sealed partial class Lowering
         IReadOnlyDictionary<string, int> parameterScope,
         IReadOnlyList<string> paramNames,
         IReadOnlyDictionary<Expr, bool> expressionFreshness,
-        TcoParamFactsState state)
+        TcoParamFactsState state,
+        int? renamedParameterOrdinal = null)
     {
         bool shadowsCallResultPart = state.CallResultParts.Remove(name);
         bool shadowsInnerTail = state.InnerListTails.Remove(name);
@@ -2449,7 +2476,9 @@ public sealed partial class Lowering
             RemoveTailOwnerNames(tailOwners, [name]),
             function,
             scope,
-            RemoveTcoParameterNames(parameterScope, [name]),
+            renamedParameterOrdinal is int renamed
+                ? AddTcoParameterName(parameterScope, name, renamed)
+                : RemoveTcoParameterNames(parameterScope, [name]),
             paramNames,
             expressionFreshness,
             letValues,
@@ -2527,7 +2556,7 @@ public sealed partial class Lowering
             }
 
             List<string> tupleTails = AddTupleScrutineeTailOwners(match.Value, matchCase.Pattern, parameterScope, armTailOwners);
-            List<string> changedParts = MarkArmCallResultParts(state, binders, match.Value is Expr.Call);
+            List<string> changedParts = MarkArmCallResultParts(state, binders, IsCallResultScrutinee(match.Value));
             List<(string Name, bool Added)> changedTupleTails = MarkArmTupleScrutineeTails(state.TupleScrutineeTails, binders, tupleTails);
             List<(string Name, bool Added)> changedInnerTails = MarkArmTupleScrutineeTails(
                 state.InnerListTails,
@@ -2544,7 +2573,7 @@ public sealed partial class Lowering
                 expressionFreshness,
                 RemoveLetValueNames(letValues, binders),
                 state);
-            RestoreArmCallResultParts(state, changedParts, match.Value is Expr.Call);
+            RestoreArmCallResultParts(state, changedParts, IsCallResultScrutinee(match.Value));
             RestoreArmTupleScrutineeTails(state.TupleScrutineeTails, changedTupleTails);
             RestoreArmTupleScrutineeTails(state.InnerListTails, changedInnerTails);
             RestoreArmOwnTupleBinders(state, changedOwnBinders);
@@ -2701,6 +2730,15 @@ public sealed partial class Lowering
     private static bool ConsedTailsOfAnyMatchCount
         => Environment.GetEnvironmentVariable("GRC_NO_CONSEDTAILANYMATCH") is null;
 
+    // A scrutinee whose every part is a call's fresh result: the call itself, or a tuple literal of
+    // calls (`match (take(a), take(b)) with ((x, xs), (y, ys)) -> ...`). The tuple holds the results
+    // it was built from, so an arm's binders are parts of call results like those of one call.
+    private static bool IsCallResultScrutinee(Expr scrutinee)
+        => scrutinee is Expr.Call
+            || (scrutinee is Expr.TupleLit { Elements.Count: > 0 } tuple
+                && Environment.GetEnvironmentVariable("GRC_NO_TUPLECALLSCRUTINEEPARTS") is null
+                && tuple.Elements.All(static element => element is Expr.Call));
+
     // An arm over a call's result binds parts of it; any other arm's binders shadow such a part.
     // Returns the names whose membership changed, for the restore after the arm.
     private static List<string> MarkArmCallResultParts(TcoParamFactsState state, HashSet<string> binders, bool callScrutinee)
@@ -2779,6 +2817,38 @@ public sealed partial class Lowering
         }
 
         return scope;
+    }
+
+    // A recursion group's dispatch loop binds each member's parameter to its dispatch slot
+    // (`let temps = __recgroup_arg0 in ...`). The member's name is that loop parameter when, and
+    // only when, its arm reads it as a whole self-call argument or as a list the arm takes apart,
+    // the reads under which a stored let alias of a parameter is resolved to it too: a member that
+    // stores or returns the whole value keeps its own binding (GRC_NO_DISPATCHPARAMRENAME turns
+    // it off).
+    private static string? DispatchParameterRenamed(Expr.Let let, string dispatchName)
+        => Environment.GetEnvironmentVariable("GRC_NO_DISPATCHPARAMRENAME") is null
+            && let.Value is Expr.Var source
+            && source.Name.StartsWith("__recgroup_arg", StringComparison.Ordinal)
+            && ReadOnlyAsSelfCallArgument(let.Body, let.Name, dispatchName, 0, scrutineeReads: true)
+                ? source.Name
+                : null;
+
+    private static int? DispatchParameterRenameOrdinal(Expr.Let let, IReadOnlyDictionary<string, int> parameterScope, string dispatchName)
+        => DispatchParameterRenamed(let, dispatchName) is { } source
+            && parameterScope.TryGetValue(source, out int ordinal)
+                ? ordinal
+                : null;
+
+    private static IReadOnlyDictionary<string, int> AddTcoParameterName(
+        IReadOnlyDictionary<string, int> parameterScope,
+        string name,
+        int ordinal)
+    {
+        var next = new Dictionary<string, int>(parameterScope, StringComparer.Ordinal)
+        {
+            [name] = ordinal,
+        };
+        return next;
     }
 
     private static IReadOnlyDictionary<string, int> RemoveTcoParameterNames(
@@ -2987,39 +3057,46 @@ public sealed partial class Lowering
     }
 
     // Whether every read of the name in the expression is a whole argument of a call to the
-    // function itself; an expression this walk does not read through counts as another read.
-    private static bool ReadOnlyAsSelfCallArgument(Expr expression, string name, string selfName, int depth)
+    // function itself; an expression this walk does not read through counts as another read. With
+    // scrutineeReads, the scrutinee of a match whose every case takes the list apart (`[]`, `_`,
+    // `head :: tail`) is a read too: only parts of the value leave the match, as in a loop walking
+    // its own list parameter.
+    private static bool ReadOnlyAsSelfCallArgument(Expr expression, string name, string selfName, int depth, bool scrutineeReads = false)
     {
         if (depth > 256)
         {
             return false;
         }
 
+        bool Reads(Expr inner) => ReadOnlyAsSelfCallArgument(inner, name, selfName, depth + 1, scrutineeReads);
         if (expression is Expr.Call)
         {
             List<Expr> arguments = [];
             Expr root = CollectCallArgs(expression, arguments);
             bool selfCall = root is Expr.Var callee && string.Equals(callee.Name, selfName, StringComparison.Ordinal);
-            return (selfCall || ReadOnlyAsSelfCallArgument(root, name, selfName, depth + 1))
+            return (selfCall || Reads(root))
                 && arguments.TrueForAll(argument =>
                     (selfCall && argument is Expr.Var read && string.Equals(read.Name, name, StringComparison.Ordinal))
-                    || ReadOnlyAsSelfCallArgument(argument, name, selfName, depth + 1));
+                    || Reads(argument));
         }
 
         return expression switch
         {
             Expr.Var variable => !string.Equals(variable.Name, name, StringComparison.Ordinal),
-            Expr.Let let => ReadOnlyAsSelfCallArgument(let.Value, name, selfName, depth + 1)
-                && (string.Equals(let.Name, name, StringComparison.Ordinal) || ReadOnlyAsSelfCallArgument(let.Body, name, selfName, depth + 1)),
-            Expr.If conditional => ReadOnlyAsSelfCallArgument(conditional.Cond, name, selfName, depth + 1)
-                && ReadOnlyAsSelfCallArgument(conditional.Then, name, selfName, depth + 1)
-                && ReadOnlyAsSelfCallArgument(conditional.Else, name, selfName, depth + 1),
-            Expr.Match match => ReadOnlyAsSelfCallArgument(match.Value, name, selfName, depth + 1)
-                && match.Cases.All(matchCase => ReadOnlyAsSelfCallArgument(matchCase.Body, name, selfName, depth + 1)
-                    && (matchCase.Guard is null || ReadOnlyAsSelfCallArgument(matchCase.Guard, name, selfName, depth + 1))),
+            Expr.Let let => Reads(let.Value)
+                && (string.Equals(let.Name, name, StringComparison.Ordinal) || Reads(let.Body)),
+            Expr.If conditional => Reads(conditional.Cond) && Reads(conditional.Then) && Reads(conditional.Else),
+            Expr.Match match => (Reads(match.Value) || (scrutineeReads && IsDestructuredScrutinee(match, name)))
+                && match.Cases.All(matchCase => Reads(matchCase.Body)
+                    && (matchCase.Guard is null || Reads(matchCase.Guard))),
             _ => !ExprMentionsName(expression, name, 0),
         };
     }
+
+    private static bool IsDestructuredScrutinee(Expr.Match match, string name)
+        => match.Value is Expr.Var scrutinee
+            && string.Equals(scrutinee.Name, name, StringComparison.Ordinal)
+            && match.Cases.All(matchCase => matchCase.Pattern is Pattern.EmptyList or Pattern.Wildcard or Pattern.Cons);
 
     // A let bound to another local let (`let fallback = setInt(...) in let next = fallback in
     // loop(next)`) names that binding's value: the edge is classified by the value at the end of

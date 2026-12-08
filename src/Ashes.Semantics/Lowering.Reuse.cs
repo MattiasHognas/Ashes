@@ -1086,6 +1086,8 @@ public sealed partial class Lowering
         {
             ReuseDecisionReason? reason = instruction switch
             {
+                IrInst.AllocAdt { RuntimeManaged: true } when CountedReuseSpecializationSwitchOn => null,
+                IrInst.CopyOutArena { RuntimeManaged: true } when CountedReuseSpecializationSwitchOn => null,
                 IrInst.AllocAdt => ReuseDecisionReason.FreshAdtAllocation,
                 IrInst.AllocAdtStack => ReuseDecisionReason.FreshStackAdtAllocation,
                 IrInst.AllocStack => ReuseDecisionReason.FreshStackAllocation,
@@ -1374,12 +1376,17 @@ public sealed partial class Lowering
     /// Returning null means the call does not have one of those candidate shapes; an accepted result
     /// carries the already-resolved function type used by lowering, while a rejected result carries
     /// the first concrete failed gate for the reporting path to retain when appropriate.
+    /// `GRC_NO_REGIONREUSESPECIALIZATION` generates no specialization at all, so no body builds
+    /// cells in the persistent region: every candidate stays the ordinary call. A candidate the
+    /// counted specialization declines (see DeclinesCountedReuseSpecialization) is rejected like any
+    /// other, so the analyses that read a rejection see the same answer as without it.
     /// </summary>
     private ReuseSpecializationQualification? QualifyReuseSpecializationCall(
         Expr rootExpr,
         IReadOnlyList<Expr> arguments)
     {
-        if (ResolveSpecializableCalleeName(rootExpr) is not { } targetFunction
+        if (Environment.GetEnvironmentVariable("GRC_NO_REGIONREUSESPECIALIZATION") is not null
+            || ResolveSpecializableCalleeName(rootExpr) is not { } targetFunction
             || !_specializableFunctions.TryGetValue(targetFunction, out var specialization)
             || arguments.Count != specialization.ArgCount)
         {
@@ -1402,7 +1409,7 @@ public sealed partial class Lowering
         }
 
         Binding? binding = Lookup(targetFunction);
-        return accumulator switch
+        ReuseSpecializationQualification qualification = accumulator switch
         {
             Expr.Var variable => QualifyVariableReuseSpecialization(
                 targetFunction,
@@ -1420,6 +1427,9 @@ public sealed partial class Lowering
             _ => throw new InvalidOperationException(
                 "A reuse specialization candidate must be a variable or call result."),
         };
+        return qualification.Accepted && DeclinesCountedReuseSpecialization(specialization.Lambda, specialization.LinearParam)
+            ? CreateReuseSpecializationQualification(targetFunction, candidate, ReuseDecisionReason.CountedSpecializationDeclined)
+            : qualification;
     }
 
     /// <summary>

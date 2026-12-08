@@ -6,9 +6,11 @@ public sealed partial class Lowering
 {
     // A loop-invariant string parameter whose only escaping uses are fields of records or variants
     // with a closure field stays the caller's arena value. Such a record is built in the arena and
-    // releases nothing, so a reference-counted copy made at loop entry would keep the reference the
-    // record takes after the loop releases its own (`GRC_NO_CLOSURERECORDSTRINGPARAM`). Comparisons
-    // and the parameter's own position at a self-call do not escape.
+    // releases nothing, or, when its closure type is admitted to reference-counted data, copies the
+    // string into a reference of its own as it is built; either way a copy made at loop entry is not
+    // needed, and in the arena case it would keep the reference the record takes after the loop
+    // releases its own (`GRC_NO_CLOSURERECORDSTRINGPARAM`). Comparisons and the parameter's own
+    // position at a self-call do not escape.
     private bool IsStringKeptOnlyByClosureRecords(TcoContext tco, TcoParamStaticFacts facts)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_CLOSURERECORDSTRINGPARAM") is not null

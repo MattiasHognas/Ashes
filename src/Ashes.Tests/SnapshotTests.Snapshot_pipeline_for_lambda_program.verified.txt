@@ -464,7 +464,10 @@
     UsesConcatStr: false,
     UsesClosures: true,
     UsesAsync: false,
-    TraitEvidence: {}
+    TraitEvidence: {},
+    EnvironmentOwnedWhenCopiedLabels: [
+      lambda_1
+    ]
   },
-  ElfSha256: 3FFD230EDC7F030AD672630FE339534BA4CDFA9990F41A9F294770BB97F835CA
+  ElfSha256: 5E93A41F4F611C6425D215C7E2DADB142C398D585E1C7A10E2ECF7D534890879
 }

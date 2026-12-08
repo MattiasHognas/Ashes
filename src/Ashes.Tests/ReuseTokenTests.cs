@@ -250,7 +250,7 @@ public sealed class ReuseTokenTests
     [Test]
     public void Recursive_list_rewriter_specialization_reuses_untagged_cells()
     {
-        IrProgram program = LowerProgram("""
+        IrProgram program = LowerRegionSpecializationProgram("""
             let recursive bumpAll values =
                 match values with
                     | [] -> []
@@ -680,7 +680,7 @@ public sealed class ReuseTokenTests
             Ashes.IO.print(sumField([Body(x = 1, y = 2, mass = 3)])(0))
             """);
 
-        foreach (IrFunction function in program.Functions.Prepend(program.EntryFunction))
+        foreach (IrFunction function in TraversalFunctions(program))
         {
             function.Instructions.Any(instruction =>
                 instruction is IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.RcNormalization })
@@ -716,7 +716,7 @@ public sealed class ReuseTokenTests
             Ashes.IO.print(sum([Body(value = 1)])([Body(value = 2)])(0))
             """);
 
-        foreach (IrFunction function in program.Functions.Prepend(program.EntryFunction))
+        foreach (IrFunction function in TraversalFunctions(program))
         {
             function.Instructions.Any(instruction =>
                 instruction is IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.RcNormalization })
@@ -901,6 +901,23 @@ public sealed class ReuseTokenTests
             instruction is IrInst.RcDrop { RuntimeManaged: true, TypeName: "List" })
             .ShouldBeTrue("the ordinary body releases the list cells it consumes");
     }
+
+    // The persistent-region specialization the counted one replaces, kept behind its switch.
+    private static IrProgram LowerRegionSpecializationProgram(string source)
+    {
+        Diagnostics diagnostics = new();
+        Program program = new Parser(source, diagnostics).ParseProgram();
+        diagnostics.ThrowIfAny();
+        IrProgram ir = new Lowering(diagnostics, configuration: new LoweringConfiguration(EnableCountedReuseSpecialization: false)).Lower(program);
+        diagnostics.ThrowIfAny();
+        return ir;
+    }
+
+    // The program's functions without the environment normalizers of partial-application closures:
+    // a closure that captures the list owns it when copied, which a saturated traversal never does.
+    private static IEnumerable<IrFunction> TraversalFunctions(IrProgram program) =>
+        program.Functions.Prepend(program.EntryFunction)
+            .Where(function => !function.Label.EndsWith("$env_normalize", StringComparison.Ordinal));
 
     private static IrProgram LowerProgram(string source)
     {

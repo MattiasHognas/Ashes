@@ -19,8 +19,26 @@ function lambda_0  [SourceFunction from wrap]
     RcDrop                SourceTemp=1 TypeName=Maybe OwnerSlot=4
     Return                Source=7   (heap_result_list.ash:1:1)
 
+function lambda_0__element  [ElementSpecialization from wrap]
+  locals=7 temps=8
+    SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
+    LoadLocal             Target=0 Slot=1   (heap_result_list.ash:2:22)
+    AllocAdt              Target=1 Tag=1 FieldCount=1   (heap_result_list.ash:2:17)
+    SetAdtField           Ptr=1 FieldIndex=0 Source=0   (heap_result_list.ash:2:17)
+    StoreLocal            Slot=4 Source=1   (heap_result_list.ash:2:5)
+    LoadConstInt          Target=2 Value=0   (heap_result_list.ash:3:8)
+    LoadLocal             Target=3 Slot=4   (heap_result_list.ash:3:9)
+    Borrow                Target=4 SourceTemp=3
+    Alloc                 Target=5 SizeBytes=16   (heap_result_list.ash:3:8)
+    StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=4   (heap_result_list.ash:3:8)
+    StoreMemOffset        BasePtr=5 OffsetBytes=8 Source=2   (heap_result_list.ash:3:8)
+    StoreLocal            Slot=5 Source=5   (heap_result_list.ash:2:5)
+    LoadLocal             Target=7 Slot=5   (heap_result_list.ash:2:5)
+    RcDrop                SourceTemp=1 TypeName=Maybe OwnerSlot=4
+    Return                Source=7
+
 function _start_main  [ProgramEntry]
-  locals=18 temps=26
+  locals=19 temps=28
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1
     LoadConstInt          Target=0 Value=0   (heap_result_list.ash:1:1)
     MakeClosureStack      Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (heap_result_list.ash:1:1)
@@ -29,55 +47,58 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=2 Slot=2   (heap_result_list.ash:5:7)
     Borrow                Target=3 SourceTemp=2
     LoadConstInt          Target=4 Value=1   (heap_result_list.ash:5:12)
-    CallClosure           Target=5 ClosureTemp=3 ArgTemp=4   (heap_result_list.ash:5:7)
-    SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
-    LoadConstInt          Target=6 Value=0   (heap_result_list.ash:5:1)
-    CmpIntNe              Target=7 Left=5 Right=6   (heap_result_list.ash:5:1)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_3   (heap_result_list.ash:5:1)
-    LoadMemOffset         Target=8 BasePtr=5 OffsetBytes=0   (heap_result_list.ash:5:1)
-    LoadMemOffset         Target=9 BasePtr=5 OffsetBytes=8   (heap_result_list.ash:5:1)
-    LoadConstInt          Target=10 Value=0   (heap_result_list.ash:5:1)
-    CmpIntNe              Target=11 Left=8 Right=10   (heap_result_list.ash:5:1)
-    JumpIfFalse           CondTemp=11 Target=match_arm_cleanup_3   (heap_result_list.ash:5:1)
-    GetAdtTag             Target=12 Ptr=8   (heap_result_list.ash:5:1)
-    LoadConstInt          Target=14 Value=1   (heap_result_list.ash:5:1)
-    CmpIntEq              Target=13 Left=12 Right=14   (heap_result_list.ash:5:1)
+    LoadConstInt          Target=5 Value=0   (heap_result_list.ash:5:7)
+    MakeClosure           Target=6 FuncLabel=lambda_0__element EnvPtrTemp=5 EnvSizeBytes=0   (heap_result_list.ash:5:7)
+    StoreLocal            Slot=5 Source=6   (heap_result_list.ash:5:7)
+    CallClosure           Target=7 ClosureTemp=6 ArgTemp=4   (heap_result_list.ash:5:7)
+    SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
+    LoadConstInt          Target=8 Value=0   (heap_result_list.ash:5:1)
+    CmpIntNe              Target=9 Left=7 Right=8   (heap_result_list.ash:5:1)
+    JumpIfFalse           CondTemp=9 Target=match_arm_cleanup_3   (heap_result_list.ash:5:1)
+    LoadMemOffset         Target=10 BasePtr=7 OffsetBytes=0   (heap_result_list.ash:5:1)
+    LoadMemOffset         Target=11 BasePtr=7 OffsetBytes=8   (heap_result_list.ash:5:1)
+    LoadConstInt          Target=12 Value=0   (heap_result_list.ash:5:1)
+    CmpIntNe              Target=13 Left=10 Right=12   (heap_result_list.ash:5:1)
     JumpIfFalse           CondTemp=13 Target=match_arm_cleanup_3   (heap_result_list.ash:5:1)
-    GetAdtField           Target=15 Ptr=8 FieldIndex=0   (heap_result_list.ash:5:1)
-    StoreLocal            Slot=9 Source=15   (heap_result_list.ash:5:1)
-    LoadConstInt          Target=16 Value=0   (heap_result_list.ash:5:1)
-    CmpIntEq              Target=17 Left=9 Right=16   (heap_result_list.ash:5:1)
-    JumpIfFalse           CondTemp=17 Target=match_arm_cleanup_3   (heap_result_list.ash:5:1)
-    LoadConstStr          Target=18 StrLabel=str_0   (heap_result_list.ash:6:39)
-    PrintStr              Source=18   (heap_result_list.ash:6:24)
-    AllocAdt              Target=19 Tag=0 FieldCount=0   (heap_result_list.ash:6:24)
-    StoreLocal            Slot=6 Source=19   (heap_result_list.ash:5:1)
+    GetAdtTag             Target=14 Ptr=10   (heap_result_list.ash:5:1)
+    LoadConstInt          Target=16 Value=1   (heap_result_list.ash:5:1)
+    CmpIntEq              Target=15 Left=14 Right=16   (heap_result_list.ash:5:1)
+    JumpIfFalse           CondTemp=15 Target=match_arm_cleanup_3   (heap_result_list.ash:5:1)
+    GetAdtField           Target=17 Ptr=10 FieldIndex=0   (heap_result_list.ash:5:1)
+    StoreLocal            Slot=10 Source=17   (heap_result_list.ash:5:1)
+    LoadConstInt          Target=18 Value=0   (heap_result_list.ash:5:1)
+    CmpIntEq              Target=19 Left=11 Right=18   (heap_result_list.ash:5:1)
+    JumpIfFalse           CondTemp=19 Target=match_arm_cleanup_3   (heap_result_list.ash:5:1)
+    LoadConstStr          Target=20 StrLabel=str_0   (heap_result_list.ash:6:39)
+    PrintStr              Source=20   (heap_result_list.ash:6:24)
+    AllocAdt              Target=21 Tag=0 FieldCount=0   (heap_result_list.ash:6:24)
+    StoreLocal            Slot=7 Source=21   (heap_result_list.ash:5:1)
     Jump                  Target=match_end_0   (heap_result_list.ash:5:1)
   match_arm_cleanup_3:
-    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=11
-    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=11
+    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=12
+    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=12
     Jump                  Target=match_next_2   (heap_result_list.ash:5:1)
   match_next_2:
-    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
-    LoadConstStr          Target=20 StrLabel=str_1   (heap_result_list.ash:7:27)
-    PrintStr              Source=20   (heap_result_list.ash:7:12)
-    AllocAdt              Target=21 Tag=0 FieldCount=0   (heap_result_list.ash:7:12)
-    StoreLocal            Slot=6 Source=21   (heap_result_list.ash:5:1)
+    SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
+    LoadConstStr          Target=22 StrLabel=str_1   (heap_result_list.ash:7:27)
+    PrintStr              Source=22   (heap_result_list.ash:7:12)
+    AllocAdt              Target=23 Tag=0 FieldCount=0   (heap_result_list.ash:7:12)
+    StoreLocal            Slot=7 Source=23   (heap_result_list.ash:5:1)
     Jump                  Target=match_end_0   (heap_result_list.ash:5:1)
   match_arm_cleanup_4:
-    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=15
-    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=15
+    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=16
+    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=16
     Jump                  Target=match_none_1   (heap_result_list.ash:5:1)
   match_none_1:
-    LoadConstInt          Target=22 Value=0   (heap_result_list.ash:5:1)
-    StoreLocal            Slot=6 Source=22   (heap_result_list.ash:5:1)
+    LoadConstInt          Target=24 Value=0   (heap_result_list.ash:5:1)
+    StoreLocal            Slot=7 Source=24   (heap_result_list.ash:5:1)
   match_end_0:
-    LoadLocal             Target=23 Slot=6   (heap_result_list.ash:5:1)
-    StoreLocal            Slot=16 Source=23   (heap_result_list.ash:1:1)
-    LoadLocal             Target=24 Slot=2   (heap_result_list.ash:1:1)
-    CleanupResource       SourceTemp=24 TypeName=Function
-    RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=17
-    AllocAdt              Target=25 Tag=0 FieldCount=0 RuntimeManaged=true   (heap_result_list.ash:1:1)
-    ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=17
-    Return                Source=25
+    LoadLocal             Target=25 Slot=7   (heap_result_list.ash:5:1)
+    StoreLocal            Slot=17 Source=25   (heap_result_list.ash:1:1)
+    LoadLocal             Target=26 Slot=2   (heap_result_list.ash:1:1)
+    CleanupResource       SourceTemp=26 TypeName=Function
+    RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=18
+    AllocAdt              Target=27 Tag=0 FieldCount=0 RuntimeManaged=true   (heap_result_list.ash:1:1)
+    ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=18
+    Return                Source=27
 

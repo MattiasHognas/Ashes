@@ -47,7 +47,7 @@ public sealed partial class Lowering
         // arms that don't reference the accumulator again (so its cell is dead).
         (string? reuseScrutineeName, TypeRef.TNamedType? runtimeReuseType) =
             GetMatchReuseScrutinee(match, valueType, savedTailPos);
-        List<MatchArmResultOwnership>? runtimeManagedResultArms = LowerMatchArms(
+        List<MatchArmResultOwnership>? runtimeManagedResultArms = WithCountedReuseScrutinee(valueType, () => LowerMatchArms(
             match, valueTemp, valueType, resultType, resultSlot,
             endLabel,
             noMatchLabel,
@@ -55,7 +55,7 @@ public sealed partial class Lowering
             reuseScrutineeName,
             runtimeReuseType,
             ShouldNormalizeStaticStringMatchJoin(match, request),
-            WithReconcilableFreshStringJoinRequest(match, request));
+            WithReconcilableFreshStringJoinRequest(match, request)));
 
         Emit(new IrInst.Label(noMatchLabel));
         EmitMatchExhaustivenessDiagnostics(match, diagnosticCases, valueType, hasAnyTuplePattern);
@@ -93,15 +93,15 @@ public sealed partial class Lowering
         IReadOnlyList<MatchCase> cases)
     {
         TypeRef prunedResultType = Prune(resultType);
-        MarkRuntimeManagedMatchResult(
+        List<JoinArm>? joinArms = MarkRuntimeManagedMatchResult(
             resultTemp,
             prunedResultType,
             runtimeManagedResultArms,
             cases);
-        return (resultTemp, prunedResultType);
+        return (DemoteScalarTupleJoin(resultTemp, joinArms, prunedResultType), prunedResultType);
     }
 
-    private void MarkRuntimeManagedMatchResult(
+    private List<JoinArm>? MarkRuntimeManagedMatchResult(
         int resultTemp,
         TypeRef resultType,
         IReadOnlyList<MatchArmResultOwnership>? runtimeManagedResultArms,
@@ -111,7 +111,8 @@ public sealed partial class Lowering
             && runtimeManagedResultArms.Count == cases.Count
             && runtimeManagedResultArms.Select((arm, index) =>
                 arm.RuntimeManaged || BranchJoinsRuntimeManagedResult(cases[index].Body, resultType))
-                .All(value => value);
+                .All(value => value)
+            || PromoteConstructorMatchArms(runtimeManagedResultArms, cases, resultType);
         List<JoinArm>? joinArms = runtimeManagedResultArms is not null && runtimeManagedResultArms.Count == cases.Count
             ? runtimeManagedResultArms.Select((arm, index) => new JoinArm(
                 arm.Store,
@@ -135,7 +136,7 @@ public sealed partial class Lowering
         if (!uniform && joinArms is not null && DemoteArenaSuccessorJoinArms(IsArenaSuccessorMatch(cases), joinArms, resultType))
         {
             RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: false);
-            return;
+            return joinArms;
         }
 
         bool normalized = !uniform && joinArms is not null && NormalizeMixedJoinArms(joinArms, resultType);
@@ -159,6 +160,7 @@ public sealed partial class Lowering
             || (uniform && joinArms is not null && TryTakeOverNilBesideFreshCells(joinArms))
             || (uniform && runtimeManagedResultArms is not null && NilBesideNewlyProducedArms(cases, runtimeManagedResultArms));
         RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged, allNewlyProduced);
+        return joinArms;
     }
 
     // A match whose every arm is the empty list or a value the arm just produced (`| [] -> []` beside
@@ -1190,6 +1192,11 @@ public sealed partial class Lowering
         for (int i = reuseTokensBefore; i < _reuseTokens.Count; i++)
         {
             ReuseToken token = _reuseTokens[i];
+            if (token.Counted)
+            {
+                ReleaseUnconsumedCountedToken(token);
+            }
+
             if (token.RuntimeCleanup is not { } cleanup)
             {
                 RecordReuseTokenDisposition(
@@ -2282,12 +2289,22 @@ public sealed partial class Lowering
                     runtimeReuseType,
                     ctor,
                     cases[i].Pattern);
-            int tokenTemp = NewTemp();
-            Emit(new IrInst.DropReuse(
-                tokenTemp,
-                valueTemp,
-                ctor.Arity,
-                runtimeCleanup is not null));
+            bool counted = runtimeCleanup is null && InCountedReuseSpecialization;
+            int tokenTemp;
+            if (counted)
+            {
+                tokenTemp = EmitCountedSpecializationToken(valueTemp, cases[i].Pattern, cases[i].Body, ctor.Arity);
+            }
+            else
+            {
+                tokenTemp = NewTemp();
+                Emit(new IrInst.DropReuse(
+                    tokenTemp,
+                    valueTemp,
+                    ctor.Arity,
+                    runtimeCleanup is not null));
+            }
+
             ReuseToken token = new(
                 tokenTemp,
                 valueTemp,
@@ -2295,7 +2312,8 @@ public sealed partial class Lowering
                 runtimeCleanup,
                 reuseScrutineeName,
                 ResolveSourceLocation(AstSpans.GetOrDefault(cases[i].Pattern)),
-                Tagless: IsTaglessConstructor(ctor));
+                Tagless: IsTaglessConstructor(ctor),
+                Counted: counted);
             _reuseTokens.Add(token);
             RecordReuseTokenProduction(token);
             RecordReuseTokenFieldBindings(tokenTemp, cases[i].Pattern, cases[i].Body);
@@ -2317,12 +2335,22 @@ public sealed partial class Lowering
         string reuseScrutineeName)
     {
         bool runtimeManaged = runtimeCleanup is not null;
-        int tokenTemp = NewTemp();
-        Emit(new IrInst.DropReuse(
-            tokenTemp,
-            valueTemp,
-            reuseArity,
-            runtimeManaged));
+        bool counted = !runtimeManaged && InCountedReuseSpecialization && matchCase.Pattern is not Pattern.Cons;
+        int tokenTemp;
+        if (counted)
+        {
+            tokenTemp = EmitCountedSpecializationToken(valueTemp, matchCase.Pattern, matchCase.Body, reuseArity);
+        }
+        else
+        {
+            tokenTemp = NewTemp();
+            Emit(new IrInst.DropReuse(
+                tokenTemp,
+                valueTemp,
+                reuseArity,
+                runtimeManaged));
+        }
+
         ReuseToken token = new(
             tokenTemp,
             valueTemp,
@@ -2332,7 +2360,8 @@ public sealed partial class Lowering
             ResolveSourceLocation(AstSpans.GetOrDefault(matchCase.Pattern)),
             ListCell: matchCase.Pattern is Pattern.Cons,
             Tagless: TryGetConstructorSymbol(matchCase.Pattern, out ConstructorSymbol tokenConstructor)
-                && IsTaglessConstructor(tokenConstructor));
+                && IsTaglessConstructor(tokenConstructor),
+            Counted: counted);
         _reuseTokens.Add(token);
         RecordReuseTokenProduction(token);
         RecordReuseTokenUniquenessDecision(
@@ -2506,8 +2535,9 @@ public sealed partial class Lowering
         TypeRef elementType = Prune(type);
         return CanArenaReset(elementType)
             || IsRuntimeManagedResultTemp(temp)
-                && elementType is TypeRef.TTuple or TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt
-                    or TypeRef.TList or TypeRef.TNamedType;
+                && (elementType is TypeRef.TTuple or TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt
+                    or TypeRef.TList or TypeRef.TNamedType
+                    || elementType is TypeRef.TFun && ClosureListHeadRuleEnabled && IsClosureDataAdmissible(elementType));
     }
 
     private TypeRef InferPatternType(Pattern pattern, Dictionary<string, TypeRef> bindings)
@@ -2892,6 +2922,7 @@ public sealed partial class Lowering
 
         Emit(new IrInst.StoreLocal(slot, valueTemp));
         RecordLoopParameterPartSlot(slot, valueTemp);
+        RecordFunctionParameterPartSlot(slot, valueTemp);
         RecordLocalBytesProvenance(slot, valueTemp);
         RecordLocalDebugInfo(slot, name, bindingTypes[name]);
         SetCurrentScopeBinding(name, new Binding.Local(slot, Prune(bindingTypes[name])));

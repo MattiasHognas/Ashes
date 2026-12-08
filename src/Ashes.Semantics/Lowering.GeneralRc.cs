@@ -24,12 +24,13 @@ public sealed partial class Lowering
     /// True when a value of <paramref name="type"/> can be normalized whole into the
     /// reference-counted heap: a resolved graph of inline values, strings, byte buffers, big
     /// integers, lists, tuples and algebraic data types, including recursive and generic ones.
-    /// Closures, resources, tasks and unresolved types are excluded.
+    /// Closures are admitted as parts of such a graph when their type is admitted to
+    /// reference-counted data; other closures, resources, tasks and unresolved types are excluded.
     /// </summary>
     private bool IsGeneralRcAdmissible(TypeRef type)
     {
         TypeRef pruned = Prune(type);
-        if (ValueTypeRemainsAbstract(pruned))
+        if (ValueTypeRemainsAbstract(pruned) || pruned is TypeRef.TFun)
         {
             return false;
         }
@@ -58,9 +59,17 @@ public sealed partial class Lowering
             TypeRef.TList list => IsGeneralRcAdmissible(list.Element, path),
             TypeRef.TTuple tuple => tuple.Elements.All(element => IsGeneralRcAdmissible(element, path)),
             TypeRef.TNamedType named => IsGeneralRcAdmissibleNamed(named, path),
+            TypeRef.TFun => ClosureFieldRuleEnabled && IsClosureDataAdmissible(pruned),
             _ => false,
         };
     }
+
+    // A closure is a reference-counted child of a tuple, record, variant or list when its type is
+    // admitted to reference-counted data: every closure of the type carries the
+    // environment-owned-when-copied bit, so the aggregate's copy holds the closure's own references
+    // and its release drops it. A closure on its own keeps its own representation rules.
+    private static bool ClosureFieldRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREFIELD") is null;
 
     private bool IsGeneralRcAdmissibleNamed(TypeRef.TNamedType named, HashSet<string> path)
     {
@@ -1845,6 +1854,25 @@ public sealed partial class Lowering
         return resultTemp;
     }
 
+    // A fresh arm value that is a constructor cell this function allocated in the arena is never
+    // reference-counted, so it is copied outright: storing the cell itself into the result slot
+    // for the dead already-owned path would carry the cell past the arm for lifetime placement,
+    // which then makes the cell retain the owner it holds, a retain no copy releases
+    // (`GRC_NO_ARENACELLARMCOPY`).
+    private int EmitFreshArmResultCopy(List<IrInst> body, int sourceTemp, TypeRef type)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACELLARMCOPY") is not null
+            || !body.Exists(instruction => instruction is IrInst.AllocAdt { RuntimeManaged: false } cell && cell.Target == sourceTemp))
+        {
+            return EmitOwnedResultOrCopy(sourceTemp, type);
+        }
+
+        int copyStart = _inst.Count;
+        int copiedTemp = EmitRuntimeManagedTcoDeepCopy(sourceTemp, type);
+        NoteChildRetainingCopies(copyStart);
+        return copiedTemp;
+    }
+
     private int EmitOwnedResultOrCopy(int sourceTemp, TypeRef type)
     {
         int resultSlot = NewLocal();
@@ -1856,11 +1884,34 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, copyLabel));
         Emit(new IrInst.Jump(ownedLabel));
         Emit(new IrInst.Label(copyLabel));
+        int copyStart = _inst.Count;
         Emit(new IrInst.StoreLocal(resultSlot, EmitRuntimeManagedTcoDeepCopy(sourceTemp, type)));
+        NoteChildRetainingCopies(copyStart);
         Emit(new IrInst.Label(ownedLabel));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         return resultTemp;
+    }
+
+    // The copies of an arena value this normalization made retain every reference-counted child
+    // and release none of the arena cell's: lifetime placement lets an arena cell such a copy
+    // reads borrow an owner stored into it (`Some(label) -> Known(label)` built in the arena and
+    // copied out), rather than retaining one the arena cell never releases
+    // (GRC_NO_CHILDRETAININGCOPY).
+    private void NoteChildRetainingCopies(int start)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CHILDRETAININGCOPY") is not null)
+        {
+            return;
+        }
+
+        for (int index = start; index < _inst.Count; index++)
+        {
+            if (_inst[index] is IrInst.CopyOutArena { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization } copy)
+            {
+                _borrowedArgumentCalls.Add(copy);
+            }
+        }
     }
 
     /// <summary>
@@ -2004,7 +2055,7 @@ public sealed partial class Lowering
                 || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc)
                 || (index < unnamed.Length && unnamed[index])
                 || parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))))
-                || (predecessor.Origin >= 0 && SuccessorsHoldNoParameterPartBare(info));
+                || (predecessor.Origin >= 0 && SuccessorsHoldNoParameterPartBare(info, successorsNormalized));
             if (unreachable)
             {
                 EmitGeneralRcOwnedSlotDrops([predecessor]);
@@ -2027,7 +2078,7 @@ public sealed partial class Lowering
     // own, and a name bound out of an owned call result is that result's part. When no successor names a
     // parameter part bare, whatever of the earlier value is still reachable is held by references of its own,
     // and the slot keeping it releases its reference.
-    private bool SuccessorsHoldNoParameterPartBare(PendingTcoReset info)
+    private bool SuccessorsHoldNoParameterPartBare(PendingTcoReset info, bool successorsNormalized)
     {
         if (!OwnedResultSuccessorPartsEnabled
             || info.Tco.Body is not { } body
@@ -2048,7 +2099,9 @@ public sealed partial class Lowering
 
         for (int index = 0; index < info.ArgExpressions.Length; index++)
         {
-            if (!CanArenaReset(Prune(info.ArgTypes[index])) && NamesPartBare(info.ArgExpressions[index], parameterParts, 0))
+            if (!CanArenaReset(Prune(info.ArgTypes[index]))
+                && !SuccessorNormalizedOntoCountedHeap(info, index, successorsNormalized)
+                && NamesPartBare(info.ArgExpressions[index], parameterParts, 0))
             {
                 return false;
             }
@@ -2056,6 +2109,14 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // A successor the back edge normalized onto the reference-counted heap (its parameter is placed
+    // there and this path copied or retained it) holds a reference of its own to every part it names.
+    private static bool SuccessorNormalizedOntoCountedHeap(PendingTcoReset info, int index, bool successorsNormalized)
+        => successorsNormalized
+            && Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDSUCCESSORPARTS") is null
+            && index < info.ParamPlacements.Length
+            && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc;
 
     private bool NamesPartBare(Expr expression, HashSet<string> parts, int depth)
     {

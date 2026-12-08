@@ -517,6 +517,11 @@ public sealed partial class Lowering
         LoweredValueRequest request)
     {
         var (valueTemp, valueType) = LowerExpr(post.Value, request);
+        if (_handleOwnsPosts)
+        {
+            RequestPostClosureCaptureAdmissions(post.PostLambda);
+        }
+
         LoweredValueRequest postRequest = PostLambdaRequest(post.PostLambda);
         if (postRequest.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure))
         {
@@ -532,6 +537,11 @@ public sealed partial class Lowering
             Unify(postFun.Arg, post.HandleResultType);
             Unify(postFun.Ret, post.HandleResultType);
             SubsumeCalleeRow(postFun.Row, GetSpan(post.PostLambda));
+        }
+
+        if (_handleOwnsPosts)
+        {
+            postTemp = EmitOwnedPost(postTemp, postRequest.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure));
         }
 
         Emit(new IrInst.StoreCapabilityHandler(PostRegisterIndex, postTemp));
@@ -1312,13 +1322,20 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(hasPostTemp, noPostLabel));
         int postsHeadPtrTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(postsHeadPtrTemp, frameTemp, globalCount * 8));
-        int cellTemp = NewTemp();
-        Emit(new IrInst.Alloc(cellTemp, 16));
-        Emit(new IrInst.StoreMemOffset(cellTemp, 0, postTemp));
-        int previousHeadTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(previousHeadTemp, postsHeadPtrTemp, 0));
-        Emit(new IrInst.StoreMemOffset(cellTemp, 8, previousHeadTemp));
-        Emit(new IrInst.StoreMemOffset(postsHeadPtrTemp, 0, cellTemp));
+        if (_ownedPostsLowering)
+        {
+            // A reference-counted post sits in a reference-counted cell: nothing in the arena
+            // holds it, so it leaves the live-posts counter, which only protects arena posts.
+            string arenaPostLabel = $"capability_arena_post_{siteId}";
+            int countedTemp = NewTemp();
+            Emit(new IrInst.IsReferenceCounted(countedTemp, postTemp));
+            Emit(new IrInst.JumpIfFalse(countedTemp, arenaPostLabel));
+            EmitPushPostCell(postsHeadPtrTemp, postTemp, runtimeManaged: true);
+            Emit(new IrInst.Jump(noPostLabel));
+            Emit(new IrInst.Label(arenaPostLabel));
+        }
+
+        EmitPushPostCell(postsHeadPtrTemp, postTemp, runtimeManaged: false);
         EmitLivePostsAdjust(1);
         Emit(new IrInst.Label(noPostLabel));
     }
@@ -1407,7 +1424,8 @@ public sealed partial class Lowering
         // 3. Lower the operation arms to closures (in the enclosing context: an arm belongs
         // lexically outside the handle and its capabilities flow to the enclosing row).
         int referenceCountedPostsBefore = _referenceCountedPostCount;
-        var armClosures = LowerHandleLowerArmClosures(handle, opArms, capabilityInstances, resultType);
+        bool ownsPosts = HandleOwnsPosts(handle);
+        var armClosures = LowerHandleArmClosuresOwningPosts(handle, opArms, capabilityInstances, resultType, ownsPosts);
         bool armsMakeReferenceCountedPosts = _referenceCountedPostCount != referenceCountedPostsBefore;
         if (armClosures is null)
         {
@@ -1429,7 +1447,7 @@ public sealed partial class Lowering
             handle, returnArm, bodyTemp, bodyType, resultType, request);
 
         // 8. Fold the collected one-shot post-resume continuations over the result.
-        int finalResultTemp = LowerHandleFoldPostsIfAny(handle, postsHeadPtrTemp, currentResultTemp, resultType, armsMakeReferenceCountedPosts);
+        int finalResultTemp = LowerHandleFoldPostsIfAny(handle, postsHeadPtrTemp, currentResultTemp, resultType, armsMakeReferenceCountedPosts, ownsPosts);
         return (finalResultTemp, resultType);
     }
 
@@ -1683,24 +1701,30 @@ public sealed partial class Lowering
         int postsHeadPtrTemp,
         int currentResultTemp,
         TypeRef resultType,
-        bool releasesReferenceCountedPosts)
+        bool releasesReferenceCountedPosts,
+        bool ownsPosts)
     {
         if (PostFreeHandleSkipsFoldEnabled && !HandleCanLeavePost(handle))
         {
             return currentResultTemp;
         }
 
-        return LowerHandleFoldPosts(postsHeadPtrTemp, currentResultTemp, resultType, releasesReferenceCountedPosts);
+        if (!ownsPosts)
+        {
+            return LowerHandleFoldPosts(postsHeadPtrTemp, currentResultTemp, resultType, FoldPostRelease.Legacy(releasesReferenceCountedPosts));
+        }
+
+        return LowerHandleFoldOwnedPosts(postsHeadPtrTemp, currentResultTemp, resultType);
     }
 
     // Folds the collected one-shot post-resume continuations over the result, LIFO (the
     // most recent perform's continuation is innermost in the reduction), decrementing the
-    // live-posts counter as each is consumed. Posts run here — outside the handle — under the
-    // enclosing evidence, matching the deep-handler reduction C[handle E[v] with h]. A result the
+    // live-posts counter as each arena post is consumed. Posts run here — outside the handle — under
+    // the enclosing evidence, matching the deep-handler reduction C[handle E[v] with h]. A result the
     // handle owns as a reference-counted value is handed to each post under the owned-argument
     // contract, so the fold's slot holds an owned reference-counted value before and after every
     // post and the final value is reference-counted.
-    private int LowerHandleFoldPosts(int postsHeadPtrTemp, int currentResultTemp, TypeRef resultType, bool releasesReferenceCountedPosts)
+    private int LowerHandleFoldPosts(int postsHeadPtrTemp, int currentResultTemp, TypeRef resultType, FoldPostRelease release)
     {
         int foldId = _nextCapabilitySiteId++;
         string foldLoopLabel = $"posts_fold_{foldId}";
@@ -1738,11 +1762,10 @@ public sealed partial class Lowering
         }
 
         Emit(new IrInst.StoreLocal(foldResultSlot, foldOutTemp));
-        EmitReleaseReferenceCountedPost(postClosureTemp, foldId, releasesReferenceCountedPosts);
         int nextCellTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(nextCellTemp, headTemp, 8));
         Emit(new IrInst.StoreLocal(foldHeadSlot, nextCellTemp));
-        EmitLivePostsAdjust(-1);
+        EmitReleaseFoldedPost(postClosureTemp, headTemp, foldId, release);
         Emit(new IrInst.Jump(foldLoopLabel));
         Emit(new IrInst.Label(foldDoneLabel));
         int finalResultTemp = NewTemp();

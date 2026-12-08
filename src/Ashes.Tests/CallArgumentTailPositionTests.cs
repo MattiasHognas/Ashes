@@ -30,20 +30,25 @@ public sealed class CallArgumentTailPositionTests
         IrProgram ir = new Lowering(diagnostics).Lower(program);
         diagnostics.ThrowIfAny();
 
-        IrFunction rebuild = ir.Functions.Single(function =>
+        // The generic body and the type copy the saturated call at List(Str) routes to both loop.
+        List<IrFunction> rebuildLoops = ir.Functions.Where(function =>
             string.Equals(function.Origin?.Source?.SourceName, "rebuild", StringComparison.Ordinal)
             && function.Instructions.Any(instruction =>
                 instruction is IrInst.Label { Name: var name }
-                && name.EndsWith("_body", StringComparison.Ordinal)));
-        string bodyLabel = rebuild.Instructions
-            .OfType<IrInst.Label>()
-            .Single(label => label.Name.EndsWith("_body", StringComparison.Ordinal))
-            .Name;
+                && name.EndsWith("_body", StringComparison.Ordinal))).ToList();
+        rebuildLoops.Count.ShouldBe(2);
+        foreach (IrFunction rebuild in rebuildLoops)
+        {
+            string bodyLabel = rebuild.Instructions
+                .OfType<IrInst.Label>()
+                .Single(label => label.Name.EndsWith("_body", StringComparison.Ordinal))
+                .Name;
 
-        rebuild.Instructions.Any(instruction => instruction is IrInst.CallClosure).ShouldBeTrue();
-        rebuild.Instructions.Count(instruction =>
-            instruction is IrInst.Jump jump
-            && string.Equals(jump.Target, bodyLabel, StringComparison.Ordinal)).ShouldBe(1);
+            rebuild.Instructions.Any(instruction => instruction is IrInst.CallClosure).ShouldBeTrue();
+            rebuild.Instructions.Count(instruction =>
+                instruction is IrInst.Jump jump
+                && string.Equals(jump.Target, bodyLabel, StringComparison.Ordinal)).ShouldBe(1);
+        }
     }
 
     [Test]

@@ -447,21 +447,25 @@ public sealed partial class Lowering
     // accumulator all the same. Its successor is normalized at the back edge like any other list of
     // these values, and only a parameter placed on the reference-counted heap releases its
     // predecessor and lets the iteration release the owned value the successor was built from. The
-    // shape analysis must have classified every self-call at this position: a tail-modulo-cons
-    // function's self-call sits inside a cons and is never classified, so it is excluded. A list of
-    // any other heap element is one when a self-call passes a choice between the parameter and a
-    // cons onto it: its cells are built for a successor that is copied at the back edge, and left
-    // in the arena it would keep the consed heads past the owners the back edge releases.
+    // shape analysis must have classified every self-call at this position, so a tail-modulo-cons
+    // function is excluded. A list of any other heap element is one when a self-call passes a
+    // choice between the parameter and a cons onto it: its cells are built for a successor that is
+    // copied at the back edge, and left in the arena it would keep the consed heads past the owners
+    // the back edge releases. The facts walk classifies a self-call in the tail of a cons as a back
+    // edge too, so a tail-modulo-cons function's choice accumulator (`seen` handed on in one arm and
+    // `head :: seen` in the arm that conses onto the result) is one as well
+    // (GRC_NO_TMCCHOICEACCUMULATOR turns it off).
     private bool IsGeneralRcAccumulatorList(TcoContext tco, TcoParamStaticFacts facts, TypeRef.TList list)
         => GeneralRcEnabled
             && Environment.GetEnvironmentVariable("GRC_NO_MIXEDLIST") is null
-            && !tco.TmcShapePresent
             && !facts.ConsumedListTail
             && !facts.LoopInvariant
-            && ((IsCallResultAccumulatorElement(list.Element)
+            && ((!tco.TmcShapePresent
+                    && IsCallResultAccumulatorElement(list.Element)
                     && GetTcoParameterOrdinals(tco.OwnershipFunction, static structural => structural.AccumulatorRebuild)
                         .Contains(facts.ParameterOrdinal))
-                || (IsChoiceAccumulatorElement(list.Element)
+                || ((!tco.TmcShapePresent || Environment.GetEnvironmentVariable("GRC_NO_TMCCHOICEACCUMULATOR") is null)
+                    && IsChoiceAccumulatorElement(list.Element)
                     && GetTcoParameterOrdinals(tco.OwnershipFunction, static structural => structural.ChoiceAccumulatorRebuild)
                         .Contains(facts.ParameterOrdinal)));
 
@@ -480,7 +484,9 @@ public sealed partial class Lowering
             && !tco.TmcShapePresent
             && !facts.ConsumedListTail
             && !facts.LoopInvariant
-            && (IsWalkedOrRefilledElement(Prune(list.Element)) || IsWalkedOrRefilledRecordElement(Prune(list.Element)))
+            && (IsWalkedOrRefilledElement(Prune(list.Element))
+                || IsWalkedOrRefilledRecordElement(Prune(list.Element))
+                || IsWalkedOrRefilledStringVariantElement(Prune(list.Element)))
             && !HeadCapturedByClosure(tco, facts.ParameterOrdinal)
             && GetTcoParameterOrdinals(tco.OwnershipFunction, static structural => structural.WalkedOrRefilled)
                 .Contains(facts.ParameterOrdinal);
@@ -592,6 +598,42 @@ public sealed partial class Lowering
         }
 
         return true;
+    }
+
+    // A variant whose every constructor field is a string or a scalar (a worklist of tagged
+    // paths, `SourceRoot(Str) | SourceEntry(Str)`): its graph ends at strings, and a popped head
+    // or a string matched out of it that escapes gets the protective owner a pattern binding of a
+    // reference-counted root takes, as for a string or record head (GRC_NO_WALKREFILLSTRINGVARIANTS
+    // turns it off).
+    private bool IsWalkedOrRefilledStringVariantElement(TypeRef element)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLSTRINGVARIANTS") is not null
+            || element is not TypeRef.TNamedType named
+            || named.Symbol.Constructors.Count == 0
+            || BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+            || IsResourceBearing(named))
+        {
+            return false;
+        }
+
+        bool holdsString = false;
+        foreach (ConstructorSymbol constructor in named.Symbol.Constructors)
+        {
+            for (int index = 0; index < constructor.Arity; index++)
+            {
+                TypeRef fieldType = Prune(InstantiateConstructorParameterType(constructor, index, named));
+                if (fieldType is TypeRef.TStr)
+                {
+                    holdsString = true;
+                }
+                else if (!CanArenaReset(fieldType))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return holdsString;
     }
 
     // A head matched out of the list that a closure captures: the closure's environment borrows the

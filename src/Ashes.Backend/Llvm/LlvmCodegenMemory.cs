@@ -219,20 +219,31 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, missing, createBlock, readyBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, createBlock);
-        int valueSizeBytes = HeapLayouts.AdtLayout(tagless: false).AllocationSizeBytes(0);
-        LlvmValueHandle created = NormalizeToI64(state, EmitRuntimeRcAlloc(state, valueSizeBytes, "rc_nullary"));
+        LlvmValueHandle created = EmitImmortalRegionCell(state, HeapLayouts.AdtLayout(tagless: false).AllocationSizeBytes(0), "rc_nullary");
         StoreAdtTag(state, created, tag, tagless: false, "rc_nullary_tag");
-        LlvmValueHandle createdBase = LlvmApi.BuildSub(builder, created,
-            LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0), "rc_nullary_base");
-        StoreMemory(state, createdBase, HeapLayouts.RcHeader.ReferenceCountOffsetBytes,
-            LlvmApi.ConstInt(state.I64, RuntimeRcImmortalSentinel, 0), "rc_nullary_immortal");
-        // The shared cell is never released, like a static literal, so the leak count leaves it out.
-        EmitLeakCheckCount(state, -1, "rc_nullary_immortal");
         LlvmApi.BuildStore(builder, created, slot);
         LlvmApi.BuildBr(builder, readyBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, readyBlock);
         return LlvmApi.BuildLoad2(builder, state.I64, slot, "rc_nullary");
+    }
+
+    /// <summary>
+    /// A cell that lives as long as the program, on a page of the reference-counted region of its
+    /// own, outside every thread's chunks: a worker that allocates it must not free it with its
+    /// chunks when it exits. Its count is the immortal sentinel, so retains and releases skip it,
+    /// a uniqueness test never reuses it, and the leak count leaves it out.
+    /// </summary>
+    private static LlvmValueHandle EmitImmortalRegionCell(LlvmCodegenState state, int valueSizeBytes, string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle cellBase = EmitAllocateReferenceCountedOsMemory(state, LlvmApi.ConstInt(state.I64, 4096, 0), prefix + "_page");
+        StoreMemory(state, cellBase, HeapLayouts.RcHeader.AllocationSizeOffsetBytes,
+            LlvmApi.ConstInt(state.I64, (ulong)AlignRuntimeSize(valueSizeBytes + HeapLayouts.RcHeader.SizeBytes), 0), prefix + "_size");
+        StoreMemory(state, cellBase, HeapLayouts.RcHeader.ReferenceCountOffsetBytes,
+            LlvmApi.ConstInt(state.I64, RuntimeRcImmortalSentinel, 0), prefix + "_immortal");
+        return LlvmApi.BuildAdd(builder, cellBase,
+            LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0), prefix + "_value");
     }
 
     /// <summary>
@@ -1041,6 +1052,16 @@ internal static partial class LlvmCodegen
         StoreMemory(state, viewRef, 0, tagged, prefix + "_len");
         LlvmValueHandle bytesAsInt = LlvmApi.BuildPtrToInt(builder, bytesPtr, state.I64, prefix + "_bytes_int");
         StoreMemory(state, viewRef, 8, bytesAsInt, prefix + "_ptr");
+        return viewRef;
+    }
+
+    private static LlvmValueHandle EmitImmortalStringView(LlvmCodegenState state, LlvmValueHandle bytesAddress, LlvmValueHandle len, string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle viewRef = EmitImmortalRegionCell(state, 16, prefix);
+        LlvmValueHandle tagged = LlvmApi.BuildOr(builder, NormalizeToI64(state, len), LlvmApi.ConstInt(state.I64, StringViewFlag, 0), prefix + "_tagged_len");
+        StoreMemory(state, viewRef, 0, tagged, prefix + "_len");
+        StoreMemory(state, viewRef, 8, bytesAddress, prefix + "_ptr");
         return viewRef;
     }
 
@@ -2609,6 +2630,11 @@ internal static partial class LlvmCodegen
             LlvmApi.ConstInt(state.I64, ClosureRuntimeManagedBit, 0), "copy_closure_source_runtime_managed");
         LlvmValueHandle sourceIsArena = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, sourceRuntimeManaged,
             LlvmApi.ConstInt(state.I64, 0, 0), "copy_closure_source_is_arena");
+        if (runtimeManaged)
+        {
+            EmitVerifyClosureEnvironmentOwnedWhenCopied(state, packedEnvironmentSize, sourceIsArena);
+        }
+
         // An arena copy of a reference-counted closure shares the captures the original still owns,
         // so it carries no dropper; every other copy inherits the source's (or its normalizer's).
         LlvmValueHandle dropper = runtimeManaged

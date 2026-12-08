@@ -618,10 +618,11 @@ public abstract record IrInst
     // bracketed by a region save/restore inside the match/substitute emitters, keeping streaming
     // matches memory-bounded. PCRE2's malloc/free route to that region; memcpy/memset are the
     // module's own builtins.
-    /// <summary>Compiles a PCRE2 pattern, yielding a stable <c>pcre2_code*</c> handle (0 on error).</summary>
-    /// <param name="Target">Temp receiving the compiled-pattern handle.</param>
+    /// <summary>Compiles a PCRE2 pattern into a <c>Bytes</c> value holding the relocatable compiled code
+    /// (empty on error), an ordinary value its owner releases.</summary>
+    /// <param name="Target">Temp receiving the compiled-pattern bytes.</param>
     /// <param name="Pattern">Temp holding the pattern string.</param>
-    public sealed record RegexCompile(int Target, int Pattern) : IrInst;          // Str -> Int (pcre2_code*, 0 on error)
+    public sealed record RegexCompile(int Target, int Pattern) : IrInst;          // Str -> Bytes (compiled code, empty on error)
     /// <summary>Compiles a PCRE2 pattern for validation only, yielding the empty string when valid or the
     /// diagnostic message otherwise.</summary>
     /// <param name="Target">Temp receiving the error message (empty if valid).</param>
@@ -630,19 +631,19 @@ public abstract record IrInst
     /// <summary>Finds the first match of a compiled pattern at or after <paramref name="Start"/>, yielding
     /// <c>Option((Int, Int))</c> (match start/end offsets).</summary>
     /// <param name="Target">Temp receiving the optional match span.</param>
-    /// <param name="Code">Temp holding the compiled-pattern handle from <see cref="RegexCompile"/>.</param>
+    /// <param name="Code">Temp holding the compiled-pattern bytes from <see cref="RegexCompile"/>.</param>
     /// <param name="Subject">Temp holding the subject string.</param>
     /// <param name="Start">Temp holding the byte offset to start searching from.</param>
     public sealed record RegexFind(int Target, int Code, int Subject, int Start) : IrInst;      // -> Option((Int, Int))
     /// <summary>Finds the first match and returns its capture groups as <c>Option(List(Option(Str)))</c>.</summary>
     /// <param name="Target">Temp receiving the optional capture list.</param>
-    /// <param name="Code">Temp holding the compiled-pattern handle from <see cref="RegexCompile"/>.</param>
+    /// <param name="Code">Temp holding the compiled-pattern bytes from <see cref="RegexCompile"/>.</param>
     /// <param name="Subject">Temp holding the subject string.</param>
     /// <param name="Start">Temp holding the byte offset to start searching from.</param>
     public sealed record RegexCaptures(int Target, int Code, int Subject, int Start) : IrInst;  // -> Option(List(Option(Str)))
     /// <summary>Substitutes all matches of a compiled pattern in the subject, yielding the resulting <c>Str</c>.</summary>
     /// <param name="Target">Temp receiving the substituted string.</param>
-    /// <param name="Code">Temp holding the compiled-pattern handle from <see cref="RegexCompile"/>.</param>
+    /// <param name="Code">Temp holding the compiled-pattern bytes from <see cref="RegexCompile"/>.</param>
     /// <param name="Subject">Temp holding the subject string.</param>
     /// <param name="Replacement">Temp holding the replacement template.</param>
     public sealed record RegexSubstitute(int Target, int Code, int Subject, int Replacement) : IrInst; // -> Str
@@ -2309,6 +2310,14 @@ public sealed record IrProgram(
 
     /// <summary>Stable hidden-ABI and resolution facts used by IR dumps and explain reports.</summary>
     public TraitEvidenceAnnotations TraitEvidence { get; init; } = TraitEvidenceAnnotations.Empty;
+
+    /// <summary>
+    /// Closure labels whose environment normalizer copies every capture into a value the copy owns
+    /// and whose dropper releases them. A closure made from one of these labels, or with an empty
+    /// environment, carries bit 58 of its packed word: a reference-counted copy of it holds no
+    /// arena pointer.
+    /// </summary>
+    public IReadOnlySet<string> EnvironmentOwnedWhenCopiedLabels { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>Convenience constructor for a program with no external functions or opaque types, defaulting
     /// those to empty collections.</summary>

@@ -118,7 +118,7 @@ public sealed class ReuseDecisionTests
             in (first, second)
             """;
 
-        Lowering lowering = LowerProgram(source, "reuse-decisions.ash");
+        Lowering lowering = LowerRegionSpecializationProgram(source, "reuse-decisions.ash");
         IReadOnlyList<ReuseDecision> decisions = lowering.ReuseDecisions
             .Where(decision =>
                 decision.Decision is ReuseDecisionKind.SpecializationGeneration
@@ -173,7 +173,7 @@ public sealed class ReuseDecisionTests
             settle(2)([Item(value = "item"), Item(value = "item")])
             """;
 
-        Lowering lowering = LowerProgram(source, "reuse-rejection.ash");
+        Lowering lowering = LowerRegionSpecializationProgram(source, "reuse-rejection.ash");
         ReuseDecision rejection = lowering.ReuseDecisions.Single(
             decision => decision.Decision == ReuseDecisionKind.ResetSafetyQualification);
 
@@ -192,7 +192,7 @@ public sealed class ReuseDecisionTests
     public void EntryCopies_RetainFinalDirectAndSpecializationOutcomes()
     {
         IReadOnlyList<ReuseDecision> decisions =
-            LowerProgram(EntryCopySource, "entry-copy.ash").ReuseDecisions
+            LowerRegionSpecializationProgram(EntryCopySource, "entry-copy.ash").ReuseDecisions
                 .Where(decision => decision.Decision == ReuseDecisionKind.EntryCopy)
                 .ToList();
 
@@ -346,7 +346,7 @@ public sealed class ReuseDecisionTests
     public void SpecializationCandidate_OmitsEntryCopyWhenTheCloneRebuildsOnlyAPath()
     {
         IReadOnlyList<ReuseDecision> decisions =
-            LowerProgram(PathRebuildSource, "path-rebuild.ash").ReuseDecisions
+            LowerRegionSpecializationProgram(PathRebuildSource, "path-rebuild.ash").ReuseDecisions
                 .Where(decision => decision.Decision == ReuseDecisionKind.EntryCopy)
                 .ToList();
 
@@ -377,7 +377,7 @@ public sealed class ReuseDecisionTests
                 | Right(value) -> Left(value - 1)
             """;
         IReadOnlyList<ReuseDecision> runtimeDecisions =
-            LowerProgram(runtimeSource, "runtime-token.ash").ReuseDecisions
+            LowerRegionSpecializationProgram(runtimeSource, "runtime-token.ash").ReuseDecisions
                 .Where(decision =>
                     decision.Decision == ReuseDecisionKind.RuntimeUniquenessCheck)
                 .ToList();
@@ -410,7 +410,7 @@ public sealed class ReuseDecisionTests
 
             repeat(3)([1, 2, 3])
             """;
-        ReuseDecision staticDecision = LowerProgram(
+        ReuseDecision staticDecision = LowerRegionSpecializationProgram(
             staticSource,
             "static-token.ash").ReuseDecisions.Single(
                 decision =>
@@ -444,7 +444,7 @@ public sealed class ReuseDecisionTests
             """;
 
         IReadOnlyList<ReuseDecision> decisions =
-            LowerProgram(source, "token-lifecycle.ash").ReuseDecisions;
+            LowerRegionSpecializationProgram(source, "token-lifecycle.ash").ReuseDecisions;
         IReadOnlyList<ReuseDecision> productions = decisions
             .Where(decision =>
                 decision.Decision == ReuseDecisionKind.TokenProduction)
@@ -550,7 +550,7 @@ public sealed class ReuseDecisionTests
             settle(2)([Item(value = 1), Item(value = 2)])
             """;
 
-        ReuseDecision fallback = LowerProgram(
+        ReuseDecision fallback = LowerRegionSpecializationProgram(
             source,
             "to-space-fallback.ash").ReuseDecisions.Single(decision =>
                 decision.Decision == ReuseDecisionKind.FallbackAllocation
@@ -683,7 +683,7 @@ public sealed class ReuseDecisionTests
     public void RejectedSpecializationCandidates_RetainConcreteCallSiteReasons()
     {
         IReadOnlyList<ReuseDecision> rejections =
-            LowerProgram(
+            LowerRegionSpecializationProgram(
                 CandidateRejectionSource,
                 "specialization-candidates.ash").ReuseDecisions
                 .Where(decision =>
@@ -813,7 +813,7 @@ public sealed class ReuseDecisionTests
             settle(2)([Item(value = 1), Item(value = 2)])
             """;
         IReadOnlyList<ReuseDecision> cellKindDecisions =
-            LowerProgram(cellKindSource, "cell-kind-layout.ash").ReuseDecisions;
+            LowerRegionSpecializationProgram(cellKindSource, "cell-kind-layout.ash").ReuseDecisions;
         ReuseDecision cellKind = LayoutDecision(
             cellKindDecisions,
             ReuseDecisionReason.ConstructorCellKindMismatch);
@@ -933,7 +933,7 @@ public sealed class ReuseDecisionTests
             in (records, ints)
             """;
 
-        Lowering lowering = LowerStitchedProgram(source, "reuse-persistence.ash");
+        Lowering lowering = LowerStitchedProgram(source, "reuse-persistence.ash", new LoweringConfiguration(EnableCountedReuseSpecialization: false));
 
         // The map is a changing generic variant loop parameter: its slot is runtime managed, and an
         // insert rebuilds only a path of the map, which an unproven accumulator's entry copy does not
@@ -990,7 +990,7 @@ public sealed class ReuseDecisionTests
             "a record built only from Str/Int fields is to-space-copy-safe and must qualify for specialization");
     }
 
-    private static Lowering LowerStitchedProgram(string source, string fileName)
+    private static Lowering LowerStitchedProgram(string source, string fileName, LoweringConfiguration? configuration = null)
     {
         string tempDir = Directory.CreateTempSubdirectory("ashes-reuse-decision-tests-").FullName;
         string filePath = Path.Combine(tempDir, fileName);
@@ -1016,19 +1016,24 @@ public sealed class ReuseDecisionTests
             diagnostics,
             plan.ImportedStdModules,
             plan.MergedAliases.Count == 0 ? null : plan.MergedAliases,
-            layout.ConstructorModules);
+            layout.ConstructorModules,
+            configuration);
         lowering.SetSourceContext(layout);
         _ = lowering.Lower(program);
         diagnostics.ThrowIfAny();
         return lowering;
     }
 
-    private static Lowering LowerProgram(string source, string filePath)
+    // The persistent-region specialization the counted one replaces, kept behind its switch.
+    private static Lowering LowerRegionSpecializationProgram(string source, string filePath)
+        => LowerProgram(source, filePath, new LoweringConfiguration(EnableCountedReuseSpecialization: false));
+
+    private static Lowering LowerProgram(string source, string filePath, LoweringConfiguration? configuration = null)
     {
         Diagnostics diagnostics = new();
         Program program = new Parser(source, diagnostics).ParseProgram();
         diagnostics.ThrowIfAny();
-        Lowering lowering = new(diagnostics);
+        Lowering lowering = new(diagnostics, configuration: configuration);
         lowering.SetSourceContext(filePath, source);
         _ = lowering.Lower(program);
         diagnostics.ThrowIfAny();

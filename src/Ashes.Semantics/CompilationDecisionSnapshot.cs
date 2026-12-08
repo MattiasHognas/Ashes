@@ -216,6 +216,9 @@ public sealed partial class Lowering
     /// nothing else, so asking for it cannot change what was compiled.
     /// </summary>
     internal CompilationDecisionSnapshot GetDecisionSnapshot()
+        => _closureDataRelowering?.GetDecisionSnapshot() ?? GetOwnDecisionSnapshot();
+
+    private CompilationDecisionSnapshot GetOwnDecisionSnapshot()
     {
         var functionOwnership = new List<FunctionOwnershipRecord>();
         foreach (FunctionOwnershipSummary summary in OwnershipSummaries)
