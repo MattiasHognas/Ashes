@@ -2557,6 +2557,12 @@ public sealed partial class Lowering
     /// Recursive self-calls resolve to this label (Binding.Self); stitched list helpers resolve by-label
     /// from the captured top-level scope (the <c>_inSpecialization</c> path). Not a linear-reuse spec.
     /// </summary>
+    // The caller's owned values are out of the specialization's scope just as its bindings are: a
+    // capture of the combinator's own parameter otherwise resolved its owner through a caller value
+    // of the same name, and a retain of an arena list bumped a word of a neighbouring cell.
+    private static bool ParallelSpecializationOwnershipScopeRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELSPECOWNERSHIPSCOPE") is null;
+
     private string GetOrCreateParallelSpecialization(string name, Expr.Lambda lambda, TypeRef funcType, IReadOnlyList<TypeRef> concreteParamTypes)
     {
         string cacheKey = name + "|" + string.Join(",", concreteParamTypes.Select(t => Pretty(Prune(t))));
@@ -2592,11 +2598,14 @@ public sealed partial class Lowering
         int instBefore = _inst.Count;
         Dictionary<int, LoweredTempOwnershipFact> savedTempOwnershipFacts =
             SnapshotTempOwnershipFacts();
+        SpecializationOwnershipSnapshot? savedOwnership =
+            ParallelSpecializationOwnershipScopeRuleEnabled ? EnterSpecializationOwnershipScope() : null;
         LowerParallelSpecializationLambda(lambda, name, funcType, label, cacheKey);
         if (_inst.Count > instBefore)
         {
             _inst.RemoveRange(instBefore, _inst.Count - instBefore);
         }
+        LeaveSpecializationOwnershipScope(savedOwnership);
         RestoreTempOwnershipFacts(savedTempOwnershipFacts);
 
         _inParallelSpecialization = savedInParSpec;
