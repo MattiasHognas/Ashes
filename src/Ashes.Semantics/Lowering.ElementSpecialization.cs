@@ -467,7 +467,7 @@ public sealed partial class Lowering
     {
         int diagnosticsBefore = _diag.StructuredErrors.Count;
         ElementSpecializationSavedContext saved = EnterElementSpecializationContext(parameterTypes);
-        EnterTypeCopyScope(candidate, label);
+        EnterTypeCopyScope(candidate, label, cacheKey);
         try
         {
             IrFunctionOriginSeed originSeed = CreateSpecializationOriginSeed(
@@ -514,6 +514,7 @@ public sealed partial class Lowering
         finally
         {
             _forcedCopyCaptures = null;
+            LeaveTypeCopyPinScope(cacheKey);
             _definitionScopeKnownLabels = null;
             LeaveElementSpecializationContext(saved);
         }

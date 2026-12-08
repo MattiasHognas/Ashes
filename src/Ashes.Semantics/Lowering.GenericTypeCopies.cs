@@ -151,8 +151,13 @@ public sealed partial class Lowering
 
     // Lowers a type copy in the scope its function was defined in, so its captures resolve to the
     // same bindings and its environment layout is the generic closure's.
-    private void EnterTypeCopyScope(ElementSpecializationCandidate candidate, string label)
+    private void EnterTypeCopyScope(ElementSpecializationCandidate candidate, string label, string cacheKey)
     {
+        if (candidate.TypeCopy && TypeCopyPinScopeEnabled)
+        {
+            _typeCopyPinScope += "|" + cacheKey;
+        }
+
         if (candidate.DefinitionScopes is not { } scopes)
         {
             return;
@@ -167,6 +172,15 @@ public sealed partial class Lowering
         _forcedCopyCaptures = candidate.Captures;
         _definitionScopeKnownLabels = candidate.DefinitionKnownLabels;
         _forcedCaptureLabels.Add(label);
+    }
+
+    private void LeaveTypeCopyPinScope(string cacheKey)
+    {
+        string suffix = "|" + cacheKey;
+        if (_typeCopyPinScope.EndsWith(suffix, StringComparison.Ordinal))
+        {
+            _typeCopyPinScope = _typeCopyPinScope[..^suffix.Length];
+        }
     }
 
     // Whether what the discovery pass settled at this call fixes every parameter still abstract here.
