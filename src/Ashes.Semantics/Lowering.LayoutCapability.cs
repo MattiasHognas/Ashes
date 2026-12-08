@@ -637,9 +637,13 @@ public sealed partial class Lowering
 
     // A field a runtime-managed record or variant owns: a scalar, a string, bytes, or a big
     // integer, a list or tuple of such fields, a record, variant, or positional type of them, or
-    // a reference-counted closure. The walk rejects a type that reaches itself, since the inline
-    // runtime-managed copy of such a graph would not terminate; a recursive type keeps its own
-    // gates.
+    // a closure of a type admitted to reference-counted data (the copy of any other closure keeps
+    // its arena captures, having no normalizer to copy them). The walk rejects a type that reaches
+    // itself, since the inline runtime-managed copy of such a graph would not terminate; a
+    // recursive type keeps its own gates.
+    private static bool ClosureFieldAdmissionEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREFIELDADMISSION") is null;
+
     private bool IsRuntimeOwnedFieldLayout(TypeRef fieldType, HashSet<TypeSymbol> path)
     {
         TypeRef pruned = Prune(fieldType);
@@ -655,7 +659,7 @@ public sealed partial class Lowering
                 || IsRuntimeOwnedChildAdtLayout(child, path)
                 || IsRuntimeTcoOwnedChildAdtLayout(child, path)
                 || IsRuntimePositionalAdtLayout(child, path),
-            TypeRef.TFun => true,
+            TypeRef.TFun => !ClosureFieldAdmissionEnabled || IsClosureDataAdmissible(pruned),
             _ => false,
         };
     }
