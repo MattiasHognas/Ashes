@@ -15148,6 +15148,7 @@ public sealed partial class Lowering
         (resultCopySeversArgumentReferences, resultCopyFlagTemp) = DeepCopiedResultSevers(
             resultDeepCopied, generalRcResult ? -1 : runtimeManagedResultFlagTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);
         (resultCopySeversArgumentReferences, resultCopyFlagTemp, int normalizedOwnedResultTemp) = NormalizedOwnedResultSevers(currentTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);
+        ReleaseConsumedArgumentsTheResultCannotHold(callResultType, consumedRuntimeArguments);
         (currentTemp, runtimeManagedResult) = OwnResultBeforeArgumentRelease(currentTemp, callResultType, consumedRuntimeArguments, runtimeManagedResult, runtimeManagedResult || stableReuseResult || resultNormalized || resultDeepCopied || resultCopyCopiesElements || calleeCompiledResultVerifiedRuntimeManaged);
         // The consumed runtime arguments are released only once the result is normalized: an
         // arena-placed result (a generic callee's own cons cells, say) can still reference the
@@ -19242,8 +19243,7 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreMemOffset(tupleTemp, i * 8, elements[i].Temp));
         }
         RecordAggregateBytesProvenance(tupleTemp, elements);
-        RecordArenaTupleOwnerDuplicates(tupleTemp, duplicates, runtimeManaged);
-        DeferArenaCopiesOfLoopResultTupleParts(tuple, elements, duplicates, (runtimeManaged, savedTailPos, copiedSuccessor));
+        SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (savedTailPos, copiedSuccessor));
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
@@ -19821,6 +19821,7 @@ public sealed partial class Lowering
         RecordCallArgumentCellOwnerDuplicates(cons, cellTemp, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
         KeepResultCellDuplicatesOwned(cons, cellTemp, head, lateHeadDuplicate, (lateTailDuplicate, tailType));
         DeferArenaCopiesOfLoopResultCellPatternParts(cons, cellTemp, savedTailPos, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
+        RecordNestedCellOwnerDuplicates(cons, cellTemp, savedTailPos, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
         NoteListHeadCell(cons, head, tailTemp, cellTemp);
         return (cellTemp, cellType);
     }
