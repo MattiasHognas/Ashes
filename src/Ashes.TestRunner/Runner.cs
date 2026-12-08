@@ -1072,7 +1072,8 @@ public static class Runner
             importedStdModules,
             moduleAliases,
             constructorModulesByName,
-            new LoweringConfiguration(CollectHoverTypes: false, AllowFlattenedQualifiedValues: false));
+            new LoweringConfiguration(CollectHoverTypes: false, AllowFlattenedQualifiedValues: false,
+                EnableWorkerGeneralRc: !TargetIds.IsWindows(targetId)));
         if (sourceLayout is { } layout)
         {
             lowering.SetSourceContext(layout);

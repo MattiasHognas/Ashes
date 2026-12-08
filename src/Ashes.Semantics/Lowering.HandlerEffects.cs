@@ -50,10 +50,21 @@ public sealed partial class Lowering
     private bool AllowsAsyncIndependentRcPlacement => _ownershipPlacementContext.AllowsAsyncIndependentRc;
 
     /// <summary>
-    /// True when the function being lowered cannot execute as a structured-parallelism worker
-    /// callback. See Lowering.ParallelWorkerEffects.cs.
+    /// True when the function being lowered may use ordinary placement as far as structured
+    /// parallelism goes: it cannot execute as a worker callback, or worker code runs general
+    /// reference counting. The runtime then gives each thread its own counted cells: a count
+    /// operation on a cell another thread allocated is a no-op and the representation test answers
+    /// "copy" for it, so a worker borrows the parent's values and the join copies the worker's.
+    /// See Lowering.ParallelWorkerEffects.cs.
     /// </summary>
-    private bool AllowsParallelWorkerIndependentRcPlacement => _ownershipPlacementContext.AllowsParallelWorkerIndependentRc;
+    private bool AllowsParallelWorkerIndependentRcPlacement =>
+        _ownershipPlacementContext.AllowsParallelWorkerIndependentRc || WorkerGeneralRcEnabled;
+
+    // Off with GRC_NO_WORKERGENERALRC, and off for targets without a counted region (Windows),
+    // where the runtime cannot tell which thread a counted cell belongs to.
+    private bool WorkerGeneralRcEnabled =>
+        _configuration.EnableWorkerGeneralRc
+        && Environment.GetEnvironmentVariable("GRC_NO_WORKERGENERALRC") is null;
 
     private void ClearHandlerEffectAnalysis()
     {

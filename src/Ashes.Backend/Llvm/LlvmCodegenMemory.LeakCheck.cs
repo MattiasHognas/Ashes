@@ -8,10 +8,10 @@ namespace Ashes.Backend.Llvm;
 /// cells it allocates and releases, and reports how many are still live when it ends normally or
 /// through <c>Ashes.IO.exit</c>, as the line <c>ashes-rc-live N</c> on standard error. A value a
 /// program keeps to its end (a top-level binding) counts as live, so a leak is told by running the
-/// same work twice: every cell one more round leaves behind is leaked. The count is one
-/// process-wide word updated without synchronization, so only single-threaded programs report an
-/// exact figure; a worker's own region, reclaimed whole when the worker ends, is never counted
-/// down.
+/// same work twice: every cell one more round leaves behind is leaked. The count is one atomic
+/// process-wide word. A worker that counts its own cells (linux, general reference counting in
+/// worker code) leaves the cells still live in its chunks counted when it ends; otherwise its
+/// chunks, reclaimed whole, are walked and their cells counted down.
 /// </summary>
 internal static partial class LlvmCodegen
 {
@@ -76,7 +76,9 @@ internal static partial class LlvmCodegen
     /// </summary>
     private static void EmitLeakCheckForgetWorkerChunks(LlvmCodegenState state, LlvmValueHandle chunkEnd, string prefix)
     {
-        if (!LeakCheckWalksWorkerChunks)
+        // Workers that count their own cells release them like the main thread, so a cell still live
+        // in a finished worker's chunks is a leak and stays counted.
+        if (!LeakCheckWalksWorkerChunks || ThreadOwnershipActive(state))
         {
             return;
         }

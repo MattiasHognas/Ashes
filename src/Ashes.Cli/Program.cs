@@ -184,7 +184,8 @@ static byte[] CompileToImage(
         new LoweringConfiguration(
             EnableReuse: !disableReuse,
             EnableTraitOperatorSpecialization: !disableTraitOperatorSpecialization,
-            CollectHoverTypes: false, AllowFlattenedQualifiedValues: false));
+            CollectHoverTypes: false, AllowFlattenedQualifiedValues: false,
+            EnableWorkerGeneralRc: !TargetIds.IsWindows(targetId)));
     if (sourceLayout is { } layout)
     {
         lowering.SetSourceContext(layout);

@@ -8,7 +8,8 @@ public sealed record LoweringConfiguration(
     bool EnableElementSpecialization = true,
     bool EnableGenericVariantLoopRc = true,
     bool AllowFlattenedQualifiedValues = true,
-    bool EnableCountedReuseSpecialization = true)
+    bool EnableCountedReuseSpecialization = true,
+    bool EnableWorkerGeneralRc = true)
 {
     /// <summary>The normal production lowering configuration.</summary>
     public static LoweringConfiguration Default { get; } = new();

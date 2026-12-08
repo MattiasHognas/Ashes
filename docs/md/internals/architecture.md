@@ -2772,11 +2772,28 @@ minor-fault gate covers the lazy initial task footer.
 ### Threads and structured parallelism
 
 RC counts are deliberately thread-local and non-atomic. Ashes does not yet
-implement Perceus `tshare` marking. `Ashes.Task.Parallel` therefore never
-publishes an RC cell directly to another thread: captures and results cross the
-boundary through independent deep copies, and each worker owns its arena, RC
-region, and free list. The parent waits for true worker exit before reclaiming
-the worker stack, TCB, regions, and copied result source.
+implement Perceus `tshare` marking. A worker reads its inputs in place: the
+fork hands it the right thunk's closure, and a queued `reduce` the element
+pointers and the mapper and combine closures, so captures, elements and the
+items another worker published are the other thread's own values, never
+copies. Results cross back by deep copy: the parent copies a worker's result
+at the join (or the merge root at the queue's await), and only then reclaims
+the worker stack, TCB, arena, and reference-counted chunks.
+
+On linux a program that starts workers records which thread claimed every
+64 KiB granule of the counted region (an owner table beside the region,
+written at each claim and cleared when a stretch is decommitted). A counted
+cell of another thread counts as immortal to the count operations: a retain
+or release does nothing and it is never unique, and the representation test
+answers "copy" for it. So worker code runs general reference counting like
+any other code (`GRC_NO_WORKERGENERALRC` turns this off; stage 0): it borrows
+the parent's values without touching their counts, copies what it must own,
+and releases its own cells, and the join copies the worker's cells instead of
+sharing them. The parent keeps every value a worker can reach alive and
+shared until the join, because a thunk's captures are borrowed from bindings
+of the enclosing scope, which outlive the `both` expression. Windows has no
+counted region, so worker code there keeps general reference counting off.
+A leak-check build counts a worker's cells still live at its exit.
 
 Per-thread allocator state is reached through `%gs` on linux-x64, the TEB
 `ArbitraryUserPointer` on Windows, and ELF local-exec TLS via `TPIDR_EL0` on
@@ -2804,8 +2821,8 @@ rewritten in place. An arm that could keep a child twice, or on some paths only,
 specialization. On 1BRC (4 workers) the counted body runs 30M rows of 3 stations in 0.16 s and
 304 MB (300 MB of it the mapped input; the region body took 0.18 s and 623 MB) and 10M rows of
 10,000 stations in 0.51 s and 2.5 GB (0.50 s and 2.7 GB), and its peak no longer grows with rows.
-The 10,000-station peak is the merge path, which worker code without general reference counting
-rebuilds in the worker arena.
+With worker code under general reference counting the merge path reuses its counted cells as well:
+at 4 workers 10M rows of 10,000 stations peak at 1.07 GB and 30M rows of 3 stations at 533 MB.
 
 A shared immortal cell (a nullary constructor, an `Ashes.IO.File.mmap` view) takes a page of the
 counted region of its own, outside every thread's chunks: a worker that creates it first must not

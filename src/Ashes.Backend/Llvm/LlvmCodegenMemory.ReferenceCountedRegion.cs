@@ -141,9 +141,9 @@ internal static partial class LlvmCodegen
             return EmitAllocateOsMemory(state, sizeBytes, prefix);
         }
 
-        LlvmTypeHandle helperType = LlvmApi.FunctionType(state.I64, [state.I64]);
+        LlvmTypeHandle helperType = LlvmApi.FunctionType(state.I64, [state.I64, state.I64]);
         return LlvmApi.BuildCall2(state.Target.Builder, helperType,
-            GetOrEmitReferenceCountedRegionAllocateHelper(state, helperType), [sizeBytes], prefix + "_region");
+            GetOrEmitReferenceCountedRegionAllocateHelper(state, helperType), [sizeBytes, EmitOwnerIdentityOrZero(state)], prefix + "_region");
     }
 
     private static LlvmValueHandle GetOrEmitReferenceCountedRegionAllocateHelper(LlvmCodegenState state, LlvmTypeHandle helperType)
@@ -172,12 +172,12 @@ internal static partial class LlvmCodegen
             IsEntry = false,
         };
         LlvmApi.PositionBuilderAtEnd(builder, LlvmApi.AppendBasicBlockInContext(state.Target.Context, fn, "entry"));
-        EmitReferenceCountedRegionAllocateBody(helperState, LlvmApi.GetParam(fn, 0));
+        EmitReferenceCountedRegionAllocateBody(helperState, LlvmApi.GetParam(fn, 0), LlvmApi.GetParam(fn, 1));
         LlvmApi.PositionBuilderAtEnd(builder, savedBlock);
         return fn;
     }
 
-    private static void EmitReferenceCountedRegionAllocateBody(LlvmCodegenState state, LlvmValueHandle sizeBytes)
+    private static void EmitReferenceCountedRegionAllocateBody(LlvmCodegenState state, LlvmValueHandle sizeBytes, LlvmValueHandle owner)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle granule = LlvmApi.ConstInt(state.I64, ReferenceCountedRegionGranule - 1, 0);
@@ -197,14 +197,16 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, fits, insideBlock, outsideBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, insideBlock);
-        LlvmApi.BuildRet(builder, EmitLinuxSyscall6(state, SyscallMmap,
+        LlvmValueHandle committed = EmitLinuxSyscall6(state, SyscallMmap,
             claimed,
             rounded,
             LlvmApi.ConstInt(state.I64, (ulong)MmapProtReadWrite, 0),
             LlvmApi.ConstInt(state.I64, (ulong)(MmapPrivateAnonymous | MmapFixed), 0),
             LlvmApi.ConstInt(state.I64, unchecked((ulong)(-1L)), 1),
             LlvmApi.ConstInt(state.I64, 0, 0),
-            "rc_region_commit"));
+            "rc_region_commit");
+        EmitWriteReferenceCountedOwners(state, claimed, rounded, owner, "rc_region_claim");
+        LlvmApi.BuildRet(builder, committed);
 
         LlvmApi.PositionBuilderAtEnd(builder, outsideBlock);
         LlvmApi.BuildRet(builder, EmitAllocateOsMemory(state, sizeBytes, "rc_region_fallback"));
@@ -255,6 +257,7 @@ internal static partial class LlvmCodegen
             LlvmApi.ConstInt(state.I64, unchecked((ulong)(-1L)), 1),
             LlvmApi.ConstInt(state.I64, 0, 0),
             prefix + "_decommit_mmap");
+        EmitWriteReferenceCountedOwners(state, basePtr, rounded, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_decommit");
         LlvmApi.BuildBr(builder, doneBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, unmapBlock);

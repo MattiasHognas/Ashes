@@ -1229,7 +1229,7 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, bodyBlock);
         LlvmValueHandle idxBytes = LlvmApi.BuildMul(builder, idx, eight, "parq_drain_idx_bytes");
         LlvmValueHandle elem = LoadMemory(state, LlvmApi.BuildAdd(builder, ctx.ElemsBase, idxBytes, "parq_drain_elem_addr"), 0, "parq_drain_elem");
-        LlvmValueHandle result = EmitCallClosure(state, ctx.Mapper, elem);
+        LlvmValueHandle result = EmitCallClosure(state, ctx.Mapper, elem, ParallelRightThunkOwnershipWord(state));
         EmitQueueItemPublish(state,
             LlvmApi.BuildAdd(builder, ctx.ItemsBase, idxBytes, "parq_drain_result_addr"),
             LlvmApi.BuildAdd(builder, ctx.FlagsBase, idxBytes, "parq_drain_flag_addr"),
@@ -1334,7 +1334,7 @@ internal static partial class LlvmCodegen
         EmitQueueFlagWait(state, LlvmApi.BuildAdd(builder, ctx.FlagsBase, rightItemBytes, "parq_merge_right_flag"), "parq_merge_right");
         LlvmValueHandle right = LoadMemory(state, LlvmApi.BuildAdd(builder, ctx.ItemsBase, rightItemBytes, "parq_merge_right_addr"), 0, "parq_merge_right_val");
         LlvmValueHandle partial = EmitCallClosure(state, ctx.Combiner, left);
-        LlvmValueHandle merged = EmitCallClosure(state, partial, right);
+        LlvmValueHandle merged = EmitCallClosure(state, partial, right, ParallelRightThunkOwnershipWord(state));
         LlvmApi.BuildStore(builder, merged, ctx.ResSlot);
         LlvmApi.BuildBr(builder, publishBlock);
 
