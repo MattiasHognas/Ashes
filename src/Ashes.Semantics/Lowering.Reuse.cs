@@ -1427,7 +1427,7 @@ public sealed partial class Lowering
             _ => throw new InvalidOperationException(
                 "A reuse specialization candidate must be a variable or call result."),
         };
-        return qualification.Accepted && DeclinesCountedReuseSpecialization(specialization.Lambda, specialization.LinearParam)
+        return qualification.Accepted && DeclinesCountedReuseSpecialization(specialization.Lambda, specialization.LinearParam, accumulator)
             ? CreateReuseSpecializationQualification(targetFunction, candidate, ReuseDecisionReason.CountedSpecializationDeclined)
             : qualification;
     }
@@ -1893,6 +1893,7 @@ public sealed partial class Lowering
         int resultTemp = ApplyReuseSpecializationClosure(closureTemp, prepared.AppliedTemps);
         ReleaseFreshUnreusedAccumulator(name, args, prepared, resultTemp);
         RecordReuseSpecializationResultOwnership(label, prepared.AppliedTemps.Length, resultTemp, prepared.ResultType);
+        RecordOwnedAccumulatorSpecializationResult(args[^1], resultTemp, prepared.ResultType);
         return (resultTemp, prepared.ResultType);
     }
 

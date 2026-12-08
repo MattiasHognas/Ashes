@@ -2793,9 +2793,16 @@ The in-place reuse specialization (a `Map`/`HashMap` update, a user trie's upser
 reference-counted cells, not in a region of its own (`GRC_NO_COUNTEDREUSESPECIALIZATION` restores
 the persistent to-space/blob region below; stage 0). A call takes it only where the caller runs
 without general reference counting: a function a `Task.Parallel` worker may run, say, whose
-accumulator would otherwise be rebuilt in the worker's arena on every call. Under general
-reference counting the ordinary call already reuses unique counted cells at run time, so the
-specialization is not generated there. In the body, a fresh node is a counted cell and a fresh
+accumulator would otherwise be rebuilt in the worker's arena on every call; and under general
+reference counting where the accumulator is a loop parameter placed on the counted heap that the
+loop hands to the specialization as its tail self-call's argument (every tail self-call passes the
+parameter there, or that call on it). The loop's entry owns a reference to the parameter (adopting
+a transferred one, retaining or copying a borrowed one), the call consumes it, its result is the
+owned successor, and the back edge releases no predecessor (`GRC_NO_OWNEDSPECACCUMULATOR` keeps the
+ordinary call, which takes the accumulator borrowed and copies the path it rebuilds: on a
+sequential 1BRC of 30M rows of 3 stations 52.6G instructions against 15.3G, 10M rows of 10,000
+stations 59.8G against 18.3G). Any other general reference counting call takes the ordinary call.
+In the body, a fresh node is a counted cell and a fresh
 nullary node the shared immortal cell; a value kept from outside the accumulator (a key, an
 upsert's value) is retained when counted and copied onto the counted heap otherwise. A matched
 node becomes a token through a run-time test: a unique counted cell is rewritten in place, its

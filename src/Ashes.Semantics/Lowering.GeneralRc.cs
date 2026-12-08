@@ -2496,7 +2496,8 @@ public sealed partial class Lowering
 
     // The loop parameters each loop hands to a specializable rewriter (`Map.set`, say): the reuse
     // specialization keeps those in its persistent region, which a reference-counted placement
-    // would take away.
+    // would take away. One whose specialization call can consume an owned reference is placed on
+    // the counted heap like any other parameter (Lowering.OwnedSpecializationAccumulator.cs).
     private readonly Dictionary<TcoContext, HashSet<string>> _generalRcSpecializationAccumulators =
         new(ReferenceEqualityComparer.Instance);
 
@@ -2505,7 +2506,10 @@ public sealed partial class Lowering
         var paramNames = new HashSet<string>(tco.ParamNames, StringComparer.Ordinal) { lam.ParamName };
         var accumulators = new Dictionary<string, string>(StringComparer.Ordinal);
         CollectSpecializableCallArgs(lam.Body, paramNames, accumulators);
-        _generalRcSpecializationAccumulators[tco] = new HashSet<string>(accumulators.Keys, StringComparer.Ordinal);
+        _generalRcSpecializationAccumulators[tco] = new HashSet<string>(
+            accumulators.Where(pair => !OwnedSpecializationAccumulatorsActive
+                || !HasOwnedSpecializationAccumulatorShape(lam, tco, pair.Key, pair.Value)).Select(pair => pair.Key),
+            StringComparer.Ordinal);
     }
 
     private bool IsGeneralRcSpecializationAccumulator(TcoContext tco, TcoParamStaticFacts facts, TypeRef parameterType) =>
