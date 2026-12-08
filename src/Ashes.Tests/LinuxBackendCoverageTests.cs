@@ -5952,6 +5952,9 @@ public sealed class LinuxBackendCoverageTests
             result.Stdout.ShouldBe("44\n");
             ExecutionResult productionResult = await CompileRunWithLinuxLlvmAsync(production).ConfigureAwait(false);
             productionResult.Stdout.ShouldBe(result.Stdout);
+            IrProgram counted = LowerProgramWithImportsAndLowering(source, CountedReuseMapConfiguration).Ir;
+            ExecutionResult countedResult = await CompileRunWithLinuxLlvmAsync(counted).ConfigureAwait(false);
+            countedResult.Stdout.ShouldBe(result.Stdout);
         }
     }
 
@@ -9101,6 +9104,29 @@ public sealed class LinuxBackendCoverageTests
     }
 
     [Test]
+    public async Task Linux_backend_llvm_counted_map_reuse_memory_should_plateau_as_updates_scale()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        foreach (string source in new[]
+        {
+            BuildPersistentMapStringUpdateMemoryProgram(1),
+            BuildPersistentHashMapUpdateMemoryProgram(1),
+        })
+        {
+            IrProgram probe = LowerProgramWithImportsAndLowering(source, CountedReuseMapConfiguration).Ir;
+            AllInstructions(probe).Any(instruction =>
+                instruction is IrInst.AllocAdtToSpace or IrInst.CopyOutArenaToSpace or IrInst.CopyStringIntoOrFresh)
+                .ShouldBeFalse();
+        }
+
+        await AssertMapUpdateMemoryPlateausAsync(CountedReuseMapConfiguration).ConfigureAwait(false);
+    }
+
+    [Test]
     public async Task Linux_backend_llvm_runtime_rc_map_memory_should_plateau_as_updates_scale()
     {
         if (!OperatingSystem.IsLinux())
@@ -9115,8 +9141,14 @@ public sealed class LinuxBackendCoverageTests
 
     // Production reserves these concrete changing variants for runtime RC before persistent
     // specialization. Exercise the independent region path on the same inputs without changing
-    // process-global compiler controls in concurrently executing tests.
-    private static LoweringConfiguration PersistentMapConfiguration { get; } = new(EnableGenericVariantLoopRc: false);
+    // process-global compiler controls in concurrently executing tests. The in-place
+    // specialization builds on counted cells by default; this configuration pins the region body.
+    private static LoweringConfiguration PersistentMapConfiguration { get; } =
+        new(EnableGenericVariantLoopRc: false, EnableCountedReuseSpecialization: false);
+
+    // The same inputs with the in-place specialization on counted cells allowed: no update reaches
+    // the persistent region (the specialization, or the ordinary call reusing unique counted cells).
+    private static LoweringConfiguration CountedReuseMapConfiguration { get; } = new(EnableGenericVariantLoopRc: false);
 
     private static IrProgram LowerWithRuntimeRcMapLoop(string source, string loopName, string parameterName)
     {
