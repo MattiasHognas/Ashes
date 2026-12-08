@@ -2055,7 +2055,7 @@ public sealed partial class Lowering
                 || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc)
                 || (index < unnamed.Length && unnamed[index])
                 || parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))))
-                || (predecessor.Origin >= 0 && SuccessorsHoldNoParameterPartBare(info));
+                || (predecessor.Origin >= 0 && SuccessorsHoldNoParameterPartBare(info, successorsNormalized));
             if (unreachable)
             {
                 EmitGeneralRcOwnedSlotDrops([predecessor]);
@@ -2078,7 +2078,7 @@ public sealed partial class Lowering
     // own, and a name bound out of an owned call result is that result's part. When no successor names a
     // parameter part bare, whatever of the earlier value is still reachable is held by references of its own,
     // and the slot keeping it releases its reference.
-    private bool SuccessorsHoldNoParameterPartBare(PendingTcoReset info)
+    private bool SuccessorsHoldNoParameterPartBare(PendingTcoReset info, bool successorsNormalized)
     {
         if (!OwnedResultSuccessorPartsEnabled
             || info.Tco.Body is not { } body
@@ -2099,7 +2099,9 @@ public sealed partial class Lowering
 
         for (int index = 0; index < info.ArgExpressions.Length; index++)
         {
-            if (!CanArenaReset(Prune(info.ArgTypes[index])) && NamesPartBare(info.ArgExpressions[index], parameterParts, 0))
+            if (!CanArenaReset(Prune(info.ArgTypes[index]))
+                && !SuccessorNormalizedOntoCountedHeap(info, index, successorsNormalized)
+                && NamesPartBare(info.ArgExpressions[index], parameterParts, 0))
             {
                 return false;
             }
@@ -2107,6 +2109,14 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // A successor the back edge normalized onto the reference-counted heap (its parameter is placed
+    // there and this path copied or retained it) holds a reference of its own to every part it names.
+    private static bool SuccessorNormalizedOntoCountedHeap(PendingTcoReset info, int index, bool successorsNormalized)
+        => successorsNormalized
+            && Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDSUCCESSORPARTS") is null
+            && index < info.ParamPlacements.Length
+            && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc;
 
     private bool NamesPartBare(Expr expression, HashSet<string> parts, int depth)
     {
