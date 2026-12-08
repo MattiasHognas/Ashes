@@ -86,6 +86,7 @@ public sealed partial class Lowering
     // The tuple's duplicates, its cells' among them, recorded for the rules that settle them.
     private void SettleArenaTupleOwnerDuplicates(
         int tupleTemp,
+        (Expr.TupleLit Tuple, List<LoweredValue> Elements) literal,
         List<(int Temp, TypeRef Type)> duplicates,
         int[] elementTemps,
         bool runtimeManaged,
@@ -93,6 +94,10 @@ public sealed partial class Lowering
     {
         List<(int Temp, TypeRef Type)> ownerDuplicates = WithNestedCellOwnerDuplicates(duplicates, elementTemps, runtimeManaged);
         RecordArenaTupleOwnerDuplicates(tupleTemp, ownerDuplicates, runtimeManaged);
-        DeferArenaCopiesOfLoopResultTuplePatternParts(ownerDuplicates, runtimeManaged, placement.TailPosition, placement.CopiedSuccessor);
+        DeferArenaCopiesOfLoopResultTupleParts(
+            literal.Tuple,
+            literal.Elements,
+            ownerDuplicates,
+            (runtimeManaged, placement.TailPosition, placement.CopiedSuccessor));
     }
 }

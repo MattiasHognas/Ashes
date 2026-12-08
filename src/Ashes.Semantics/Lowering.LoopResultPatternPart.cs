@@ -56,6 +56,51 @@ public sealed partial class Lowering
     private bool IsLoopResultConstructorFieldCell(Expr.Cons cons)
         => _loopResultConstructorField is { } field && ReferenceEquals(StripOrSelf(field), cons);
 
+    private void DeferArenaCopiesOfLoopResultTupleParts(
+        Expr.TupleLit tuple,
+        List<LoweredValue> elements,
+        List<(int Temp, TypeRef Type)> duplicates,
+        (bool RuntimeManaged, bool TailPosition, bool CopiedSuccessor) placement)
+    {
+        DeferArenaCopiesOfLoopResultTuplePatternParts(duplicates, placement.RuntimeManaged, placement.TailPosition, placement.CopiedSuccessor);
+        DeferArenaCopiesOfLoopResultTupleParameters(tuple, elements, placement.RuntimeManaged, placement.TailPosition, placement.CopiedSuccessor);
+    }
+
+    private static bool LoopResultTupleParameterCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTTUPLEPARAMETER") is null;
+
+    // A loop parameter stored whole in an arena tuple the loop returns (`then (t, temps)`) took a
+    // retain the tuple never releases, while the exit releases the parameter once it is placed on
+    // the reference-counted heap. The retain becomes an arena copy at finalization, as for a cell.
+    private void DeferArenaCopiesOfLoopResultTupleParameters(
+        Expr.TupleLit tuple,
+        List<LoweredValue> elements,
+        bool runtimeManaged,
+        bool tailPosition,
+        bool copiedSuccessor)
+    {
+        if (runtimeManaged
+            || copiedSuccessor
+            || !LoopResultTupleParameterCopyEnabled
+            || !BuildsLoopResultAggregate(tailPosition)
+            || _tcoCtx is not { } tco)
+        {
+            return;
+        }
+
+        for (int i = 0; i < elements.Count; i++)
+        {
+            int temp = elements[i].Temp;
+            if (DefinitionOf(temp) is IrInst.RcDup duplicate
+                && TryResolveTcoParameterRead(tuple.Elements[i], elements[i].Type, out bool isFieldRead) is not null
+                && !isFieldRead
+                && !_pendingArenaParameterCopies.Exists(pending => pending.DupTemp == temp))
+            {
+                _pendingArenaParameterCopies.Add(new PendingArenaParameterCopy(tco, temp, duplicate.SourceTemp, elements[i].Type));
+            }
+        }
+    }
+
     // The duplicates an arena tuple in the loop's tail position took of pattern owners wait for the
     // owners' placement; each becomes an arena copy if it turns into a retain.
     private void DeferArenaCopiesOfLoopResultTuplePatternParts(
