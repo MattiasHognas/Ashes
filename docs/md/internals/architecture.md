@@ -1343,9 +1343,11 @@ the owned slots that reach it stay unreleased, and an arena result borrowing a c
 that value from ever being released. A top-level, unconstrained, capability-free function is a
 candidate when its result after its curried parameters holds a type variable below the root and every
 variable of that result occurs in one of its own parameters. A function returning a closure (`Map.setStr`
-returns its worker) is a candidate too, judged by the closure's final result, only with
-`GRC_RETURNEDCLOSURETYPECOPIES=1`: a saturated call through a returned worker leaks at concrete types
-today whether the function is generic or not, so copying those trades one leak for another.
+returns its worker) is a candidate too, judged by the closure's final result
+(`GRC_NO_RETURNEDCLOSURETYPECOPIES` turns that off). An aggregate or list argument at a position the
+generic function quantifies is handed to the copy as it was to the generic function (an owned
+reference released after the call), and call-result types the discovery pass settles inside a
+copy are pinned per copy, so a worker's self call there is owned like a hand-written one's.
 A call that settles every parameter routes to a copy
 lowered from the function's source at those types, with resolved layouts and the ordinary ownership
 contract; the copy is kept whenever it lowers without a diagnostic, recursion included, because the
@@ -2821,8 +2823,8 @@ rewritten in place. An arm that could keep a child twice, or on some paths only,
 specialization. On 1BRC (4 workers) the counted body runs 30M rows of 3 stations in 0.16 s and
 304 MB (300 MB of it the mapped input; the region body took 0.18 s and 623 MB) and 10M rows of
 10,000 stations in 0.51 s and 2.5 GB (0.50 s and 2.7 GB), and its peak no longer grows with rows.
-With worker code under general reference counting the merge path reuses its counted cells as well:
-at 4 workers 10M rows of 10,000 stations peak at 1.07 GB and 30M rows of 3 stations at 533 MB.
+The 10,000-station peak is the merge path, which worker code without general reference counting
+rebuilds in the worker arena.
 
 A shared immortal cell (a nullary constructor, an `Ashes.IO.File.mmap` view) takes a page of the
 counted region of its own, outside every thread's chunks: a worker that creates it first must not

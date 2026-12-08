@@ -14,12 +14,20 @@ public sealed partial class Lowering
     private readonly Dictionary<string, TypeRef> _provenCallResultTypes = new(StringComparer.Ordinal);
 
     // A call site, stable across the discovery and emitting passes: the callee expression's span and
-    // how many arguments the call applied.
-    private static string? CallResultTypeKey(Expr rootExpr, int argumentCount)
+    // how many arguments the call applied. A site inside a type copy is keyed by the copy as well:
+    // the copy settles its own types, which the generic body's site leaves open
+    // (GRC_NO_TYPECOPYPINSCOPE).
+    private string? CallResultTypeKey(Expr rootExpr, int argumentCount)
     {
         TextSpan span = AstSpans.GetOrDefault(rootExpr);
-        return span.Length == 0 ? null : $"{span.Start}:{span.End}:{argumentCount}";
+        return span.Length == 0 ? null : $"{span.Start}:{span.End}{_typeCopyPinScope}:{argumentCount}";
     }
+
+    private static bool TypeCopyPinScopeEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_TYPECOPYPINSCOPE") is null;
+
+    // The type copies being lowered, innermost last, as a key suffix; empty outside any.
+    private string _typeCopyPinScope = "";
 
     private static bool IsDeepCopySiteKey(string key)
         => key.EndsWith($":{DeepCopySiteArgumentCount}", StringComparison.Ordinal);
