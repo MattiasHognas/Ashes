@@ -1320,6 +1320,7 @@ public sealed partial class Lowering
     {
         LeaveGeneralRcFunction(label);
         _generalRcIndependentResultTemp = -1;
+        _resultCopyOwnsClosureCaptures = false;
         int ownedParameterTemp = TakeOwnedParameterResultTemp();
         if (_generalRcCommittedResultTypes.Remove(label, out TypeRef? committed))
         {
@@ -1363,7 +1364,6 @@ public sealed partial class Lowering
             resultTemp = ownedCopyTemp;
             _generalRcIndependentResultTemp = resultTemp;
         }
-
         AnchorLetSettlesBehindResultCopy(label, _generalRcIndependentResultTemp, pruned, loopTco is not null);
         if (contractResult)
         {

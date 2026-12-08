@@ -31,7 +31,7 @@ public sealed partial class Lowering
     {
         List<LetSettleAwaitingResultCopy> awaiting = _letSettlesAwaitingResultCopy.FindAll(entry => string.Equals(entry.Label, label, StringComparison.Ordinal));
         _ = _letSettlesAwaitingResultCopy.RemoveAll(entry => string.Equals(entry.Label, label, StringComparison.Ordinal));
-        if (copyTemp < 0 || loop || _inst.Count == 0 || !ResultCopyHoldsNoClosure(resultType, []))
+        if (copyTemp < 0 || loop || _inst.Count == 0 || !(ResultCopyHoldsNoClosure(resultType, []) || _resultCopyOwnsClosureCaptures))
         {
             return;
         }
