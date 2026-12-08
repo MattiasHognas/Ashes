@@ -79,7 +79,7 @@ public static partial class IrOptimizer
     }
 
     // The instructions that name a lifted function: the closure-construction forms, the
-    // devirtualized call, and the two releases that delegate to a generated helper the backend calls
+    // devirtualized call, and the releases that delegate to a generated helper the backend calls
     // directly rather than through a closure.
     private static IEnumerable<string> ReferencedFunctionLabels(IrFunction function)
     {
@@ -104,6 +104,9 @@ public static partial class IrOptimizer
                     break;
                 case IrInst.CreateTask { FrameDropperLabel: { } frameDropper }:
                     yield return frameDropper;
+                    break;
+                case IrInst.ParallelQueueStart { ItemDropperLabel: { } itemDropper }:
+                    yield return itemDropper;
                     break;
                 default:
                     break;

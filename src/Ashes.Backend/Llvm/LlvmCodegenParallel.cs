@@ -68,8 +68,11 @@ internal static partial class LlvmCodegen
     // deterministic under reduce's associative-combine contract no matter which worker computes
     // what. The caller awaits only the root.
     //
-    // Region layout: [header 64B][elems 8n][items 8S][flags 8S][worker records 72*W]
+    // Region layout: [header 80B][elems 8n][items 8S][flags 8S][holders 8S][worker records 72*W]
     // where S = n + ceil(n/2) + ceil(n/4) + ... + 1 (total merge-tree nodes; 0 when n = 0).
+    // A holder word names the thread that owns the item's reference (an item of a contract result
+    // type its producer keeps counted), or is 0; once the caller has copied the root out, each
+    // thread releases the items it holds (see EmitParallelQueueReleaseHeldItemsFn).
     private const int ParallelQueueNextIndex = 0;     // atomic: next element index to claim
     private const int ParallelQueueCount = 8;         // n = element count (read by lowering's empty check)
     private const int ParallelQueueClosure = 16;      // the mapper closure f
@@ -78,7 +81,10 @@ internal static partial class LlvmCodegen
     private const int ParallelQueueCombine = 40;      // the combine closure
     private const int ParallelQueueNextMergeTask = 48; // atomic: next merge-tree task to claim
     private const int ParallelQueueTotalItems = 56;   // S = total merge-tree item count
-    private const int ParallelQueueHeaderBytes = 64;
+    private const int ParallelQueueItemDropper = 64;  // the item dropper's code address, 0 when items are not dropped
+    private const int ParallelQueueRootCopied = 72;   // futex word: 1 once the caller copied the merge root out
+    private const int ParallelQueueHeaderBytes = 80;
+    private const int ParallelQueueTreeNodeBytes = 24; // item, publish flag and holder word per merge-tree node
     // A worker record reuses the both-descriptor offsets 32..56 (worker stack / win HANDLE at
     // ParallelDescWorkerStack, TCB at ParallelDescWorkerTcb, arena end at
     // ParallelDescWorkerArenaEnd, exited/ctid word at ParallelDescExited) so EmitCloneWorker's
@@ -1063,6 +1069,11 @@ internal static partial class LlvmCodegen
     private static void EmitParallelQueueRuntime(LlvmTargetContext target, LlvmCodegenFlavor flavor, LlvmAttributeHandle nounwindAttr)
     {
         EmitParallelQueueDrainFn(target, flavor, nounwindAttr);
+        if (QueueItemsHeldByProducer(target))
+        {
+            EmitParallelQueueReleaseHeldItemsFn(target, flavor, nounwindAttr);
+        }
+
         EmitParallelQueueWorkerTrampoline(target, flavor, nounwindAttr);
         if (UsesLibcWorkerThreads(target, flavor))
         {
@@ -1185,7 +1196,8 @@ internal static partial class LlvmCodegen
         LlvmValueHandle PrevBaseSlot,
         LlvmValueHandle CurBaseSlot,
         LlvmValueHandle RemSlot,
-        LlvmValueHandle ResSlot);
+        LlvmValueHandle ResSlot,
+        QueueItemHolding Holding);
 
     /// <summary>Entry-block prologue: loads the descriptor fields, derives the elems/items/flags
     /// base pointers, and allocates the merge locate/result slots.</summary>
@@ -1211,7 +1223,8 @@ internal static partial class LlvmCodegen
         LlvmValueHandle remSlot = LlvmApi.BuildAlloca(builder, i64, "parq_merge_rem");
         LlvmValueHandle resSlot = LlvmApi.BuildAlloca(builder, i64, "parq_merge_res");
         return new QueueDrainCtx(desc, count, mapper, combiner, totalItems, elemsBase, itemsBase, flagsBase,
-            roundCountSlot, prevBaseSlot, curBaseSlot, remSlot, resSlot);
+            roundCountSlot, prevBaseSlot, curBaseSlot, remSlot, resSlot,
+            EmitQueueItemHoldingPrologue(state, desc, mapper, flagsBase, itemBytes));
     }
 
     /// <summary>Phase one: each iteration claims an element index from the shared counter and
@@ -1236,7 +1249,8 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, bodyBlock);
         LlvmValueHandle idxBytes = LlvmApi.BuildMul(builder, idx, eight, "parq_drain_idx_bytes");
         LlvmValueHandle elem = LoadMemory(state, LlvmApi.BuildAdd(builder, ctx.ElemsBase, idxBytes, "parq_drain_elem_addr"), 0, "parq_drain_elem");
-        LlvmValueHandle result = EmitCallClosure(state, ctx.Mapper, elem, ParallelRightThunkOwnershipWord(state));
+        LlvmValueHandle result = EmitCallClosure(state, ctx.Mapper, elem, ctx.Holding.MapperWord);
+        EmitStoreQueueItemHolder(state, ctx.Holding, idxBytes, EmitQueueResultHolder(state, ctx.Holding, ctx.Holding.MapperOwned, "parq_drain"), "parq_drain");
         EmitQueueItemPublish(state,
             LlvmApi.BuildAdd(builder, ctx.ItemsBase, idxBytes, "parq_drain_result_addr"),
             LlvmApi.BuildAdd(builder, ctx.FlagsBase, idxBytes, "parq_drain_flag_addr"),
@@ -1341,15 +1355,19 @@ internal static partial class LlvmCodegen
         EmitQueueFlagWait(state, LlvmApi.BuildAdd(builder, ctx.FlagsBase, rightItemBytes, "parq_merge_right_flag"), "parq_merge_right");
         LlvmValueHandle right = LoadMemory(state, LlvmApi.BuildAdd(builder, ctx.ItemsBase, rightItemBytes, "parq_merge_right_addr"), 0, "parq_merge_right_val");
         LlvmValueHandle partial = EmitCallClosure(state, ctx.Combiner, left);
-        LlvmValueHandle merged = EmitCallClosure(state, partial, right, ParallelRightThunkOwnershipWord(state));
+        (LlvmValueHandle mergeWord, LlvmValueHandle mergeOwned) = EmitQueueCallOwnership(state, ctx.Holding, partial, "parq_merge");
+        LlvmValueHandle merged = EmitCallClosure(state, partial, right, mergeWord);
         LlvmApi.BuildStore(builder, merged, ctx.ResSlot);
+        EmitSetQueueMergeHolder(state, ctx.Holding, EmitQueueResultHolder(state, ctx.Holding, mergeOwned, "parq_merge"));
         LlvmApi.BuildBr(builder, publishBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, promoteBlock);
         LlvmApi.BuildStore(builder, left, ctx.ResSlot);
+        EmitMoveQueueItemHolder(state, ctx.Holding, leftItemBytes);
         LlvmApi.BuildBr(builder, publishBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, publishBlock);
+        EmitStoreQueueItemHolder(state, ctx.Holding, outItemBytes, EmitLoadQueueMergeHolder(state, ctx.Holding), "parq_merge");
         EmitQueueItemPublish(state,
             LlvmApi.BuildAdd(builder, ctx.ItemsBase, outItemBytes, "parq_merge_out_addr"),
             LlvmApi.BuildAdd(builder, ctx.FlagsBase, outItemBytes, "parq_merge_out_flag"),
@@ -1406,6 +1424,8 @@ internal static partial class LlvmCodegen
         LlvmValueHandle desc = LoadMemory(state, rec, ParallelQueueRecDesc, "parq_worker_desc");
         LlvmApi.BuildCall2(builder, LlvmApi.FunctionType(LlvmApi.VoidTypeInContext(target.Context), [i64]),
             LlvmApi.GetNamedFunction(target.Module, ParallelQueueDrainFnName), [desc], "");
+        // Holds on to its items until the caller has copied the merge root out, then releases them.
+        EmitReleaseHeldQueueItems(state, desc);
 
         if (flavor == LlvmCodegenFlavor.LinuxArm64)
         {
@@ -1424,7 +1444,7 @@ internal static partial class LlvmCodegen
     }
 
     /// <summary>
-    /// <c>__ashes_parallel_queue_start(f, combine, list) -> desc</c>: counts the list, allocates
+    /// <c>__ashes_parallel_queue_start(f, combine, list, dropper) -> desc</c>: counts the list, allocates
     /// the zero-initialized queue region (sized for the full merge tree), snapshots the elements
     /// into it, and spawns up to <c>min(cap, n)</c> workers (each claiming a slot in the shared
     /// active counter exactly like a <c>both</c> fork, with its own TCB, arena chunk, and stack).
@@ -1436,7 +1456,7 @@ internal static partial class LlvmCodegen
     {
         LlvmTypeHandle i64 = LlvmApi.Int64TypeInContext(target.Context);
         LlvmBuilderHandle builder = target.Builder;
-        LlvmValueHandle fn = AddQueueRuntimeFn(target, nounwindAttr, ParallelQueueStartFnName, 3, returnsValue: true);
+        LlvmValueHandle fn = AddQueueRuntimeFn(target, nounwindAttr, ParallelQueueStartFnName, 4, returnsValue: true);
         LlvmCodegenState state = WithWindowsRuntimeImports(CreateBareRuntimeState(target, fn, flavor));
         LlvmValueHandle mapper = LlvmApi.GetParam(fn, 0);
         LlvmValueHandle combiner = LlvmApi.GetParam(fn, 1);
@@ -1455,6 +1475,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle count = EmitParallelQueueStartCount(state, fn, curSlot, countSlot);
         LlvmValueHandle totalItems = EmitParallelQueueStartSizeTree(state, fn, count, roundSlot, totalSlot);
         QueueStartRegion region = EmitParallelQueueStartAllocRegion(state, count, totalItems, mapper, combiner);
+        StoreMemory(state, region.Desc, ParallelQueueItemDropper, LlvmApi.GetParam(fn, 3), "parq_desc_dropper");
         EmitParallelQueueStartSnapshot(state, fn, list, curSlot, idxSlot, region.ElemsBase);
         LlvmValueHandle spawnedTotal = EmitParallelQueueStartSpawn(state, fn, flavor, region, spawnedSlot);
         StoreMemory(state, region.Desc, ParallelQueueWorkerCount, spawnedTotal, "parq_desc_workers");
@@ -1541,10 +1562,10 @@ internal static partial class LlvmCodegen
         LlvmValueHandle capValue = EmitEffectiveWorkerCap(state, "parq_cap");
         LlvmValueHandle capBelowN = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, capValue, count, "parq_cap_below_n");
         LlvmValueHandle maxWorkers = LlvmApi.BuildSelect(builder, capBelowN, capValue, count, "parq_max_workers");
-        // size = header + n element words + S item words + S flag words + one record per worker slot.
+        // size = header + n element words + S item, flag and holder words + one record per worker slot.
         LlvmValueHandle payloadBytes = LlvmApi.BuildAdd(builder,
             LlvmApi.BuildMul(builder, count, eight, "parq_elem_bytes"),
-            LlvmApi.BuildMul(builder, totalItems, LlvmApi.ConstInt(i64, 16, 0), "parq_tree_bytes"),
+            LlvmApi.BuildMul(builder, totalItems, LlvmApi.ConstInt(i64, ParallelQueueTreeNodeBytes, 0), "parq_tree_bytes"),
             "parq_payload_bytes");
         LlvmValueHandle recordBytes = LlvmApi.BuildMul(builder, maxWorkers, LlvmApi.ConstInt(i64, ParallelQueueRecordBytes, 0), "parq_rec_bytes");
         LlvmValueHandle regionBytes = LlvmApi.BuildAdd(builder,
@@ -1726,7 +1747,8 @@ internal static partial class LlvmCodegen
     /// <summary>
     /// <c>__ashes_parallel_queue_cleanup(desc)</c>: waits for every spawned worker thread to fully
     /// exit (kernel ctid clear on linux, thread handle on win-x64), frees each worker's stack,
-    /// arena chunks, and TCB — mirroring <c>both</c>'s cleanup — then frees the queue region.
+    /// arena chunks, and TCB — mirroring <c>both</c>'s cleanup — then frees the queue region. First
+    /// it lets every thread release the items it holds (the merge root is copied by now).
     /// </summary>
     private static void EmitParallelQueueCleanupFn(LlvmTargetContext target, LlvmCodegenFlavor flavor, LlvmAttributeHandle nounwindAttr)
     {
@@ -1736,6 +1758,7 @@ internal static partial class LlvmCodegen
         LlvmCodegenState state = WithWindowsRuntimeImports(CreateBareRuntimeState(target, fn, flavor));
         LlvmValueHandle desc = LlvmApi.GetParam(fn, 0);
         LlvmValueHandle zero = LlvmApi.ConstInt(i64, 0, 0);
+        EmitQueueRootCopied(state, desc);
 
         LlvmValueHandle count = LoadMemory(state, desc, ParallelQueueCount, "parq_cleanup_n");
         LlvmValueHandle totalItems = LoadMemory(state, desc, ParallelQueueTotalItems, "parq_cleanup_s");
@@ -1743,7 +1766,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle regionBytes = LoadMemory(state, desc, ParallelQueueRegionBytes, "parq_cleanup_size");
         LlvmValueHandle payloadBytes = LlvmApi.BuildAdd(builder,
             LlvmApi.BuildMul(builder, count, LlvmApi.ConstInt(i64, 8, 0), "parq_cleanup_elem_bytes"),
-            LlvmApi.BuildMul(builder, totalItems, LlvmApi.ConstInt(i64, 16, 0), "parq_cleanup_tree_bytes"), "parq_cleanup_payload_bytes");
+            LlvmApi.BuildMul(builder, totalItems, LlvmApi.ConstInt(i64, ParallelQueueTreeNodeBytes, 0), "parq_cleanup_tree_bytes"), "parq_cleanup_payload_bytes");
         LlvmValueHandle recordsBase = LlvmApi.BuildAdd(builder,
             LlvmApi.BuildAdd(builder, desc, LlvmApi.ConstInt(i64, ParallelQueueHeaderBytes, 0), "parq_cleanup_payload"),
             payloadBytes, "parq_cleanup_recs");
@@ -1836,12 +1859,13 @@ internal static partial class LlvmCodegen
         return fn;
     }
 
-    private static LlvmValueHandle EmitParallelQueueStart(LlvmCodegenState state, LlvmValueHandle mapperClosure, LlvmValueHandle combineClosure, LlvmValueHandle list)
+    private static LlvmValueHandle EmitParallelQueueStart(LlvmCodegenState state, LlvmValueHandle mapperClosure, LlvmValueHandle combineClosure, LlvmValueHandle list, string? itemDropperLabel)
     {
         EmitAdjustOwnerCheck(state, 1, "parq_start");
         LlvmTypeHandle i64 = state.I64;
-        return LlvmApi.BuildCall2(state.Target.Builder, LlvmApi.FunctionType(i64, [i64, i64, i64]),
-            GetQueueRuntimeFn(state, ParallelQueueStartFnName), [mapperClosure, combineClosure, list], "parq_start");
+        return LlvmApi.BuildCall2(state.Target.Builder, LlvmApi.FunctionType(i64, [i64, i64, i64, i64]),
+            GetQueueRuntimeFn(state, ParallelQueueStartFnName),
+            [mapperClosure, combineClosure, list, QueueItemDropperAddress(state, itemDropperLabel)], "parq_start");
     }
 
     private static LlvmValueHandle EmitParallelQueueAwait(LlvmCodegenState state, LlvmValueHandle desc)
@@ -1853,10 +1877,11 @@ internal static partial class LlvmCodegen
 
     private static bool EmitParallelQueueCleanup(LlvmCodegenState state, LlvmValueHandle desc)
     {
-        EmitAdjustOwnerCheck(state, -1, "parq_cleanup");
         LlvmApi.BuildCall2(state.Target.Builder,
             LlvmApi.FunctionType(LlvmApi.VoidTypeInContext(state.Target.Context), [state.I64]),
             GetQueueRuntimeFn(state, ParallelQueueCleanupFnName), [desc], "");
+        // The cleanup released the items this thread held, which may reach another thread's cells.
+        EmitAdjustOwnerCheck(state, -1, "parq_cleanup");
         return false;
     }
 

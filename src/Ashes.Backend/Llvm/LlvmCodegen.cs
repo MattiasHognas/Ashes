@@ -2349,7 +2349,7 @@ internal static partial class LlvmCodegen
             // Work-conserving parallel reduce (queued Ashes.Task.Parallel.reduce).
             IrInst.ParallelQueueStart parallelQueueStart => StoreTemp(state, parallelQueueStart.DescTarget,
                 EmitParallelQueueStart(state, LoadTemp(state, parallelQueueStart.FClosureTemp),
-                    LoadTemp(state, parallelQueueStart.CombineClosureTemp), LoadTemp(state, parallelQueueStart.ListTemp))),
+                    LoadTemp(state, parallelQueueStart.CombineClosureTemp), LoadTemp(state, parallelQueueStart.ListTemp), parallelQueueStart.ItemDropperLabel)),
             IrInst.ParallelQueueAwait parallelQueueAwait => StoreTemp(state, parallelQueueAwait.ResultTarget,
                 EmitParallelQueueAwait(state, LoadTemp(state, parallelQueueAwait.DescTemp))),
             IrInst.ParallelQueueCleanup parallelQueueCleanup =>

@@ -1783,9 +1783,11 @@ public abstract record IrInst
     /// element count is readable at descriptor offset 8. When no worker slot can be claimed, the
     /// caller drains the whole queue — folds and merges — inline (a correct sequential fallback).
     /// Only emitted at concrete result types the caller can deep-copy out of a worker arena (see
-    /// LowerParallelReduceQueued).
+    /// LowerParallelReduceQueued). <c>ItemDropperLabel</c> names the helper that releases one item
+    /// of a contract result type in its producer's identity, or is null when every item is
+    /// copied into its producer's arena instead.
     /// </summary>
-    public sealed record ParallelQueueStart(int DescTarget, int FClosureTemp, int CombineClosureTemp, int ListTemp) : IrInst;
+    public sealed record ParallelQueueStart(int DescTarget, int FClosureTemp, int CombineClosureTemp, int ListTemp, string? ItemDropperLabel = null) : IrInst;
 
     /// <summary>
     /// Waits until the merge tree's root result has been published and yields its raw pointer

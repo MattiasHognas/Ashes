@@ -2518,7 +2518,7 @@ public sealed partial class Lowering
         int listTemp = argTemps[3];
 
         int descTemp = NewTemp();
-        Emit(new IrInst.ParallelQueueStart(descTemp, fTemp, combineTemp, listTemp));
+        Emit(new IrInst.ParallelQueueStart(descTemp, fTemp, combineTemp, listTemp, QueueItemDropperLabel(resultType)));
         // Element count, published by the queue-start runtime at descriptor offset 8.
         int countTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(countTemp, descTemp, 8));
