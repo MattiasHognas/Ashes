@@ -34,7 +34,7 @@ public sealed partial class Lowering
             || reaching.Any(arm => arm.Store is null)
             || CanArenaReset(pruned)
             || ContainsUnresolvedLayoutType(pruned, [])
-            || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned)))
+            || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned) || IsNormalizableBytesJoin(pruned)))
         {
             return false;
         }
@@ -62,6 +62,13 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // A byte buffer has the string's representation and its copy into a counted buffer: a join of
+    // an owned counted buffer (a callee's normalized result) beside a borrowed one is normalized
+    // like a string join, so the owned arm's reference is released through the join's owner.
+    private static bool IsNormalizableBytesJoin(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_BYTESJOIN") is null
+            && type is TypeRef.TBytes;
 
     // A tuple of scalars only is placed in the arena like any scalar value, so its joins are left
     // alone, except in a function returning its passthrough parameter: that arm is copied into an

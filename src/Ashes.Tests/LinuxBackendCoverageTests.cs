@@ -5952,6 +5952,9 @@ public sealed class LinuxBackendCoverageTests
             result.Stdout.ShouldBe("44\n");
             ExecutionResult productionResult = await CompileRunWithLinuxLlvmAsync(production).ConfigureAwait(false);
             productionResult.Stdout.ShouldBe(result.Stdout);
+            IrProgram counted = LowerProgramWithImportsAndLowering(source, CountedReuseMapConfiguration).Ir;
+            ExecutionResult countedResult = await CompileRunWithLinuxLlvmAsync(counted).ConfigureAwait(false);
+            countedResult.Stdout.ShouldBe(result.Stdout);
         }
     }
 
@@ -6331,14 +6334,14 @@ public sealed class LinuxBackendCoverageTests
     }
 
     [Test]
-    public void Declared_capability_keeps_the_ownership_contract_until_a_handler_can_leave_a_post_pending()
+    public void Declared_capability_keeps_the_ownership_contract_when_a_handler_post_owns_its_captures()
     {
         // The contract is one calling convention for the whole program. A capability that is only
         // provided leaves no handler post pending, so the program keeps it: its record results are
         // normalized and released through the synthesized dropper. A `handle` whose arms all resume
         // in tail position leaves no post either and keeps it too. A `handle` with an arm that can
-        // leave a post pending switches it off for the whole program, since the functions it reaches
-        // keep their values in the arena.
+        // leave a post pending keeps it as well when every post owns its captures (here an Int), so
+        // the same records are normalized and released through the same dropper.
         static int GeneralDropperCalls(IrProgram ir) => ir.Functions
             .Prepend(ir.EntryFunction)
             .SelectMany(function => function.Instructions)
@@ -6348,7 +6351,7 @@ public sealed class LinuxBackendCoverageTests
         int unhandled = GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(UnhandledTick)));
         unhandled.ShouldBeGreaterThan(0);
         GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(TailResumptiveHandledTick))).ShouldBe(unhandled);
-        GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(PostLeavingHandledTick))).ShouldBe(0);
+        GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(PostLeavingHandledTick))).ShouldBe(unhandled);
     }
 
     [Test]
@@ -7449,14 +7452,21 @@ public sealed class LinuxBackendCoverageTests
         // `map(kindOf)(nums)` over an enum of nullary constructors specializes `map` for that element,
         // whose cells are reference-counted, while the caller has no copy-out for such a list and
         // used to hand the result back untouched: never released, one list per call. The caller now
-        // reads the result's ownership at run time and takes the list over.
+        // takes the list over and releases it.
         IrProgram ir = LowerProgramWithImports(BuildMappedNullaryEnumListProgram(3));
         ir.Functions.Any(function => function.Label.EndsWith("__element", StringComparison.Ordinal))
             .ShouldBeTrue("map should specialize at the call fixing its element type.");
-        AllInstructions(ir).Any(instruction =>
+        // `map` returns its local worker through a slot, whose label the caller now knows: the
+        // worker's compiled result fact says the list is owned, so the loop takes it over without a
+        // run-time returns-bit branch and releases it, cell by cell, after counting it.
+        IrFunction roundsLoop = GetTailLoop(ir, "rounds");
+        roundsLoop.Instructions.Any(instruction =>
             instruction is IrInst.Label label
             && label.Name.StartsWith("call_deep_copy_arena_result", StringComparison.Ordinal))
-            .ShouldBeTrue("The caller must take the specialized map's list over or copy it, by its returns bit.");
+            .ShouldBeFalse("The caller must take the specialized map's list over by its compiled result fact.");
+        roundsLoop.Instructions.Any(instruction =>
+            instruction is IrInst.RcDrop { TypeName: "Kind", RuntimeManaged: true })
+            .ShouldBeTrue("The loop must release the mapped list's cells.");
 
         if (!OperatingSystem.IsLinux())
         {
@@ -9101,6 +9111,29 @@ public sealed class LinuxBackendCoverageTests
     }
 
     [Test]
+    public async Task Linux_backend_llvm_counted_map_reuse_memory_should_plateau_as_updates_scale()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        foreach (string source in new[]
+        {
+            BuildPersistentMapStringUpdateMemoryProgram(1),
+            BuildPersistentHashMapUpdateMemoryProgram(1),
+        })
+        {
+            IrProgram probe = LowerProgramWithImportsAndLowering(source, CountedReuseMapConfiguration).Ir;
+            AllInstructions(probe).Any(instruction =>
+                instruction is IrInst.AllocAdtToSpace or IrInst.CopyOutArenaToSpace or IrInst.CopyStringIntoOrFresh)
+                .ShouldBeFalse();
+        }
+
+        await AssertMapUpdateMemoryPlateausAsync(CountedReuseMapConfiguration).ConfigureAwait(false);
+    }
+
+    [Test]
     public async Task Linux_backend_llvm_runtime_rc_map_memory_should_plateau_as_updates_scale()
     {
         if (!OperatingSystem.IsLinux())
@@ -9115,8 +9148,14 @@ public sealed class LinuxBackendCoverageTests
 
     // Production reserves these concrete changing variants for runtime RC before persistent
     // specialization. Exercise the independent region path on the same inputs without changing
-    // process-global compiler controls in concurrently executing tests.
-    private static LoweringConfiguration PersistentMapConfiguration { get; } = new(EnableGenericVariantLoopRc: false);
+    // process-global compiler controls in concurrently executing tests. The in-place
+    // specialization builds on counted cells by default; this configuration pins the region body.
+    private static LoweringConfiguration PersistentMapConfiguration { get; } =
+        new(EnableGenericVariantLoopRc: false, EnableCountedReuseSpecialization: false);
+
+    // The same inputs with the in-place specialization on counted cells allowed: no update reaches
+    // the persistent region (the specialization, or the ordinary call reusing unique counted cells).
+    private static LoweringConfiguration CountedReuseMapConfiguration { get; } = new(EnableGenericVariantLoopRc: false);
 
     private static IrProgram LowerWithRuntimeRcMapLoop(string source, string loopName, string parameterName)
     {

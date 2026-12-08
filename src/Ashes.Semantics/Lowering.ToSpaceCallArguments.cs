@@ -27,6 +27,37 @@ public sealed partial class Lowering
         return handedOver;
     }
 
+    private static bool TypeCopyHandedArgumentEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_TYPECOPYHANDEDARGUMENT") is null;
+
+    // The generic roots of calls routed to a type copy, by the name the routed root is bound under.
+    private readonly Dictionary<string, Expr> _typeCopyRootOrigins = new(StringComparer.Ordinal);
+
+    // An aggregate or list passed to a type copy at a position its generic function leaves
+    // quantified goes as it went to the generic function: an owned reference-counted reference, a
+    // retain or a copy, released after the call. A raw arena aggregate would keep the pattern-owner
+    // duplicates its construction took, which only such a copy withdraws (GRC_NO_TYPECOPYHANDEDARGUMENT).
+    private bool TypeCopyHandsOverAggregateArgument(
+        Expr rootExpr,
+        int argumentIndex,
+        TypeRef argumentType,
+        TypeRef.TFun functionType,
+        int remainingArguments)
+    {
+        if (!TypeCopyHandedArgumentEnabled
+            || rootExpr is not Expr.Var routed
+            || !_typeCopyRootOrigins.TryGetValue(routed.Name, out Expr? origin)
+            || !IsCalleeParameterQuantifiedInScheme(origin, argumentIndex))
+        {
+            return false;
+        }
+
+        TypeRef resolved = Prune(argumentType);
+        return IsToSpaceCopySafeType(resolved)
+            && (OwnsGenericAdtArgument(resolved, functionType, remainingArguments)
+                || OwnsGenericListArgument(resolved, functionType, remainingArguments));
+    }
+
     private (int Temp, bool CopiedToSpace) PrepareGenericCallArgument(
         Expr rootExpr,
         Expr argument,
@@ -37,6 +68,11 @@ public sealed partial class Lowering
         TypeRef argumentType,
         List<ConsumedRuntimeArgument> consumedRuntimeArguments)
     {
+        if (TypeCopyHandsOverAggregateArgument(rootExpr, argumentIndex, argumentType, functionType, remainingArguments))
+        {
+            return (EmitHandedOverFreshOrBorrowedArgument(argument, argumentTemp, Prune(argumentType), consumedRuntimeArguments), false);
+        }
+
         if (!IsCalleeParameterQuantifiedInScheme(rootExpr, argumentIndex))
         {
             return (argumentTemp, false);
