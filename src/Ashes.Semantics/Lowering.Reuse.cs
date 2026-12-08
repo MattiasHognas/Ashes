@@ -1927,7 +1927,9 @@ public sealed partial class Lowering
             current = Prune(function.Ret);
         }
 
-        if (ValueTypeRemainsAbstract(current) || !AccumulatorLayoutIsPersistable(parameterTypes[^1]))
+        if (ValueTypeRemainsAbstract(current)
+            || !AccumulatorLayoutIsPersistable(parameterTypes[^1])
+            || !SpecializableReferencesResolveToDefinitionScope(name))
         {
             return false;
         }

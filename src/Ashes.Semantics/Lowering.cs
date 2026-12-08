@@ -4335,6 +4335,7 @@ public sealed partial class Lowering
     // function's own outer lambda — not a stale label from a sibling or a non-lambda value.
     private void LowerLetRegisterKnownFunctionIdentity(Expr.Let let, int slot, TypeScheme scheme, int depth0Before)
     {
+        RecordSpecializableReferences(let.Name);
         if (_lambdaDepth == 0 && _depth0LambdaCount == depth0Before + 1 && _lastLoweredLambdaEmptyEnv)
         {
             _topLevelFunctionRefs[let.Name] = (_lastLoweredLambdaLabel, scheme);
@@ -7756,6 +7757,7 @@ public sealed partial class Lowering
         // Generalize against the parent scope (pop the self-binding first) so the scheme quantifies the
         // function's own type vars — otherwise the self-binding keeps them in the environment and two
         // specializations at different element types would share (and conflict on) one monotype.
+        RecordSpecializableReferences(letRecursive.Name);
         if (_lambdaDepth == 0 && _lastLoweredLambdaEmptyEnv && letRecursive.Value is Expr.Lambda)
         {
             var helperScheme = FreshenScheme(recursiveScheme);
@@ -12745,6 +12747,7 @@ public sealed partial class Lowering
         }
 
         if (qualification.Accepted && !CannotAttemptHigherOrderReuse(collectedArgs, qualification.FunctionType)
+            && SpecializableReferencesResolveToDefinitionScope(qualification.TargetFunction)
             && !HandsReuseSpecializationOwnedAccumulator(collectedArgs)
             && !SpecializationHandsResultOverCounted(qualification.TargetFunction, qualification.FunctionType!, collectedArgs.Count, call))
         {

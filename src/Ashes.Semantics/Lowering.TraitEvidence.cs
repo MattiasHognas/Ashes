@@ -1991,7 +1991,9 @@ public sealed partial class Lowering
         {
             return null;
         }
-        if (qualification.Accepted && !CannotAttemptHigherOrderReuse(arguments, qualification.FunctionType))
+        if (qualification.Accepted
+            && !CannotAttemptHigherOrderReuse(arguments, qualification.FunctionType)
+            && SpecializableReferencesResolveToDefinitionScope(qualification.TargetFunction))
         {
             ((int functionTemp, TypeRef functionType) function, IReadOnlyList<TraitConstraint> constraints) =
                 LowerTraitDictionaryCallRoot(rootExpression);
