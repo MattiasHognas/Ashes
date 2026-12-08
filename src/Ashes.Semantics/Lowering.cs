@@ -4158,6 +4158,7 @@ public sealed partial class Lowering
             {
                 SettleLetScopedTakenOver(settledLet);
                 result = OwnStageClosureLetResult(settledLet.Name, result);
+                KeepOwnerBorrowedByEscapingArenaClosure(settledLet.Name, result);
             }
 
             _currentSourceExpr = frame.Binding ?? enclosingSourceExpr;
@@ -5600,7 +5601,7 @@ public sealed partial class Lowering
         foreach (string name in free)
         {
             OwnershipInfo? owned = LookupOwnedValue(name);
-            if (owned is null)
+            if (owned is null || IsEmptyEnvironmentFunctionCapture(name, owned))
             {
                 continue;
             }
@@ -5660,6 +5661,14 @@ public sealed partial class Lowering
         if (NormalizedArenaCaptureType(capture, request) is { } arenaCaptureType)
         {
             return EmitRuntimeManagedTcoDeepCopy(captureTemp, arenaCaptureType);
+        }
+
+        bool copiesIntoArena = _arenaElementClosures.Contains(lambda)
+            && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
+            && LookupOwnedValue(capture) is { RuntimeManaged: true };
+        if (!copiesIntoArena && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure))
+        {
+            NoteArenaClosureBorrow(LookupOwnedValue(capture));
         }
 
         return _arenaElementClosures.Contains(lambda)
@@ -15186,6 +15195,7 @@ public sealed partial class Lowering
         RecordCallResultTempOwnership(currentTemp, callResultType, runtimeManagedResult,
             normalizesRuntimeManagedResult, GetKnownFunctionBytesProvenance(rootExpr, collectedArgs.Count));
         RecordScalarResultCallBorrowsArgument(currentTemp, callResultType);
+        NoteCallResultClosureBorrows(collectedArgs, currentTemp, callResultType);
 
         return (currentTemp, currentType);
     }

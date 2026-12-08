@@ -946,6 +946,12 @@ public sealed partial class Lowering
         public bool CapturedByClosure { get; set; }
 
         /// <summary>
+        /// True once an arena closure may read this reference-counted value: a closure literal captured
+        /// it without taking it over, or a call returned a closure-bearing value it was an argument of.
+        /// </summary>
+        public bool BorrowedByArenaClosure { get; set; }
+
+        /// <summary>
         /// Why this owned value stopped being usable by this binding, and the single source of truth
         /// for whether it has been released. Distinguishes an explicit <c>close</c>
         /// (<see cref="ResourceReleaseKind.Closed"/>) from an ownership transfer
