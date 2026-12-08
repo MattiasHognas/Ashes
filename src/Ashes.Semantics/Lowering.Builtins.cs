@@ -2464,7 +2464,7 @@ public sealed partial class Lowering
         var freeNames = FreeVars(valueArg, new HashSet<string>(StringComparer.Ordinal));
         freeNames.UnionWith(CollectActiveTraitMethodCaptures(valueArg));
         freeNames.UnionWith(CollectActiveTraitDictionaryOperatorCaptures(valueArg, includeDictionary: true));
-        List<(string Name, int HelperArity)> captureNames = [];
+        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames = [];
         var captureTemps = new List<int>();
         var captureTypes = new List<TypeRef>();
         foreach (var name in freeNames)
@@ -2472,8 +2472,8 @@ public sealed partial class Lowering
             Binding? binding = Lookup(name);
             if (binding is Binding.Local or Binding.Env or Binding.EnvScheme or Binding.Scheme)
             {
-                var (capTemp, capType) = LowerVar(new Expr.Var(name));
-                captureNames.Add((name, binding.CoroutineHelperArity));
+                var (capTemp, capType) = LowerCoroutineCaptureValue(name, binding);
+                captureNames.Add((name, binding.CoroutineHelperArity, GeneralizedCaptureScheme(binding)));
                 captureTemps.Add(RetainCoroutineCapture(name, capTemp, capType));
                 captureTypes.Add(Prune(capType));
             }
@@ -2563,7 +2563,7 @@ public sealed partial class Lowering
         TypeRef successType,
         ConstructorSymbol okConstructor,
         Dictionary<string, Binding> globalBindings,
-        List<(string Name, int HelperArity)> captureNames,
+        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames,
         List<TypeRef> captureTypes)
     {
         bool savedInCoroutine = _inCoroutineBody;
@@ -2586,7 +2586,7 @@ public sealed partial class Lowering
             int slot = NewLocal();
             Emit(new IrInst.StoreLocal(slot, coroutineCaptureTemps[i]));
             RecordLocalDebugInfo(slot, captureNames[i].Name, captureTypes[i]);
-            scope = scope.SetItem(captureNames[i].Name, new Binding.Local(slot, captureTypes[i]) { CoroutineHelperArity = captureNames[i].HelperArity });
+            scope = scope.SetItem(captureNames[i].Name, CoroutineCaptureBinding(slot, captureTypes[i], captureNames[i].HelperArity, captureNames[i].Scheme));
         }
         _scopes.Pop();
         _scopes.Push(scope);
@@ -2711,7 +2711,7 @@ public sealed partial class Lowering
         var freeNames = FreeVars(body, new HashSet<string>(StringComparer.Ordinal));
         freeNames.UnionWith(CollectActiveTraitMethodCaptures(body));
         freeNames.UnionWith(CollectActiveTraitDictionaryOperatorCaptures(body, includeDictionary: true));
-        List<(string Name, int HelperArity)> captureNames = [];
+        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames = [];
         var captureTemps = new List<int>();
         var captureTypes = new List<TypeRef>();
         foreach (var name in freeNames)
@@ -2719,8 +2719,8 @@ public sealed partial class Lowering
             Binding? binding = Lookup(name);
             if (binding is Binding.Local or Binding.Env or Binding.EnvScheme or Binding.Scheme)
             {
-                var (capTemp, capType) = LowerVar(new Expr.Var(name));
-                captureNames.Add((name, binding.CoroutineHelperArity));
+                var (capTemp, capType) = LowerCoroutineCaptureValue(name, binding);
+                captureNames.Add((name, binding.CoroutineHelperArity, GeneralizedCaptureScheme(binding)));
                 captureTemps.Add(RetainCoroutineCapture(name, capTemp, capType));
                 captureTypes.Add(Prune(capType));
             }
@@ -2757,7 +2757,7 @@ public sealed partial class Lowering
         IReadOnlyList<int> coroutineCaptureTemps,
         HelperCoroutineInfo info,
         Dictionary<string, Binding> globalBindings,
-        List<(string Name, int HelperArity)> captureNames,
+        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames,
         List<TypeRef> captureTypes,
         TypeRef successType,
         bool loopResetEligible)
@@ -2795,7 +2795,7 @@ public sealed partial class Lowering
         IReadOnlyList<int> coroutineCaptureTemps,
         HelperCoroutineInfo info,
         Dictionary<string, Binding> globalBindings,
-        List<(string Name, int HelperArity)> captureNames,
+        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames,
         List<TypeRef> captureTypes)
     {
         var scope = _scopes.Peek();
@@ -2810,7 +2810,7 @@ public sealed partial class Lowering
             int slot = NewLocal();
             Emit(new IrInst.StoreLocal(slot, coroutineCaptureTemps[i]));
             RecordLocalDebugInfo(slot, captureNames[i].Name, captureTypes[i]);
-            scope = scope.SetItem(captureNames[i].Name, new Binding.Local(slot, captureTypes[i]) { CoroutineHelperArity = captureNames[i].HelperArity });
+            scope = scope.SetItem(captureNames[i].Name, CoroutineCaptureBinding(slot, captureTypes[i], captureNames[i].HelperArity, captureNames[i].Scheme));
             if (info.ParamNames.Contains(captureNames[i].Name))
             {
                 paramSlotByName[captureNames[i].Name] = slot;
