@@ -18028,16 +18028,26 @@ public sealed partial class Lowering
             MarkRuntimeManagedTemp(copyDest);
         }
         Emit(new IrInst.ReclaimArenaChunks(callWmEndSlot, callPreRestoreEndSlot));
-        if (callGuardResultSlot >= 0)
+        return callGuardResultSlot >= 0
+            ? EndGuardedCallResultCopyOut(callGuardResultSlot, copyDest, callCopySkipLabel, normalizeToRuntimeOwnership)
+            : copyDest;
+    }
+
+    // The guard's two paths yield the copy on one and the original arena pointer on the other, and
+    // the temp the caller receives is the one that must carry the copy's ownership fact. Dropping the
+    // arena value on the skipped path is a no-op against its immortal header.
+    private int EndGuardedCallResultCopyOut(int guardResultSlot, int copyDest, string? skipLabel, bool normalizedToRuntimeOwnership)
+    {
+        Emit(new IrInst.StoreLocal(guardResultSlot, copyDest));
+        EndLivePostsGuard(skipLabel);
+        int guardedResultTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(guardedResultTemp, guardResultSlot));
+        if (normalizedToRuntimeOwnership && Environment.GetEnvironmentVariable("GRC_NO_GUARDEDCALLCOPYOWNED") is null)
         {
-            Emit(new IrInst.StoreLocal(callGuardResultSlot, copyDest));
-            EndLivePostsGuard(callCopySkipLabel);
-            int guardedResultTemp = NewTemp();
-            Emit(new IrInst.LoadLocal(guardedResultTemp, callGuardResultSlot));
-            return guardedResultTemp;
+            MarkRuntimeManagedTemp(guardedResultTemp);
         }
 
-        return copyDest;
+        return guardedResultTemp;
     }
 
     // Routes a call result whose copy-out kind is still undecidable through a local slot and leaves a
