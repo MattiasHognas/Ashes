@@ -1843,7 +1843,9 @@ public sealed partial class Lowering
         bool keeps = contractResult && Environment.GetEnvironmentVariable("GRC_NO_KEEP") is null && (closesProducerChain || IsNewlyProducedRcTemp(bodyTemp) || IsNormalizedJoinTemp(bodyTemp));
         int resultTemp = keeps
             ? EmitOwnedResultOrCopy(bodyTemp, pruned)
-            : EmitRuntimeManagedTcoDeepCopy(bodyTemp, pruned);
+            : contractResult
+                ? EmitContractResultMovedFromOwnedSlot(bodyTemp, pruned, loopTco)
+                : EmitRuntimeManagedTcoDeepCopy(bodyTemp, pruned);
         if (!keeps)
         {
             ReleaseFreshChildrenOfCopiedArenaTuple(bodyTemp, pruned);
