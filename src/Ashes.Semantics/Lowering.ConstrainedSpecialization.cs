@@ -43,7 +43,7 @@ public sealed partial class Lowering
             || !_emitTraitDictionaries
             || _lambdaDepth != 0
             || _elementSpecializationDepth != 0
-            || (_abstractElementTmcDeclines == declinesBeforeValue && binder is not Expr.LetRecursive)
+            || (_abstractElementTmcDeclines == declinesBeforeValue && binder is not Expr.LetRecursive && !(ConstrainedTypeCopiesEnabled && usesTraitDictionary))
             || value is not Expr.Lambda lambda
             || scheme is null
             || scheme.Quantified.Count == 0
