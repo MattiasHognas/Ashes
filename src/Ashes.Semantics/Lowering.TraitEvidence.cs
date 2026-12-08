@@ -1666,11 +1666,11 @@ public sealed partial class Lowering
             return null;
         }
 
-        string label = GetOrCreateTraitOperatorSpecialization(
-            functionName,
-            specializationLambda,
-            functionType,
-            concreteParameterTypes);
+        if (GetOrCreateTraitOperatorSpecialization(functionName, specializationLambda, functionType, concreteParameterTypes) is not { } label)
+        {
+            return null;
+        }
+
         TypeRef resultType = Prune(loweredArguments.Result);
         bool takesOwnedResult = TraitOperatorCopyReturnsOwnedResult(label, arguments.Count, resultType);
         int windowCursorSlot = takesOwnedResult ? NewLocal() : -1;
@@ -1838,7 +1838,7 @@ public sealed partial class Lowering
             && ResolveTraitEvidence(concrete, span, [], 0) is TraitEvidencePlan.Instance;
     }
 
-    private string GetOrCreateTraitOperatorSpecialization(
+    private string? GetOrCreateTraitOperatorSpecialization(
         string functionName,
         Expr.Lambda lambda,
         TypeRef functionType,
@@ -1849,7 +1849,7 @@ public sealed partial class Lowering
             concreteParameterTypes.Select(type => Pretty(Prune(type))));
         if (_traitOperatorSpecializations.TryGetValue(cacheKey, out string? cached))
         {
-            return cached;
+            return UsableTraitOperatorSpecialization(cacheKey, cached);
         }
 
         string label = _traitOperatorSpecializations.Count == 0
@@ -1866,6 +1866,7 @@ public sealed partial class Lowering
         IReadOnlyList<TypeRef>? savedConcreteTypes = _specializationConcreteParamTypes;
         int savedParameterCursor = _specializationParamCursor;
         TcoContext? savedTco = _tcoCtx;
+        int diagnosticsBefore = _diag.StructuredErrors.Count;
         _inSpecialization = true;
         _inTraitOperatorSpecialization = true;
         _suppressTraitConstraintCollection = true;
@@ -1898,8 +1899,36 @@ public sealed partial class Lowering
             _specializationParamCursor = savedParameterCursor;
             _tcoCtx = savedTco;
         }
-        return label;
+        return AbandonUnresolvedTraitOperatorCopy(cacheKey, diagnosticsBefore) ? null : label;
     }
+
+    private static bool UnresolvedCopyDeclineEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_UNRESOLVEDCOPYDECLINE") is null;
+
+    private readonly HashSet<string> _declinedTraitOperatorSpecializations = new(StringComparer.Ordinal);
+
+    // A copy is lowered in the scope of its use: in a function that does not capture a name the copied
+    // function reads, the name does not resolve and the copy reports it. Such a copy is abandoned with its
+    // reports, and the generic call it would have replaced compiles; a copy made elsewhere is used only
+    // where every name it captures resolves.
+    private bool AbandonUnresolvedTraitOperatorCopy(string cacheKey, int diagnosticsBefore)
+    {
+        if (!UnresolvedCopyDeclineEnabled || _diag.StructuredErrors.Count <= diagnosticsBefore)
+        {
+            return false;
+        }
+
+        _diag.TruncateTo(diagnosticsBefore);
+        _declinedTraitOperatorSpecializations.Add(cacheKey);
+        return true;
+    }
+
+    private string? UsableTraitOperatorSpecialization(string cacheKey, string label)
+        => !UnresolvedCopyDeclineEnabled
+            || (!_declinedTraitOperatorSpecializations.Contains(cacheKey)
+                && _traitOperatorSpecializationCaptures[label].All(name => Lookup(name) is not null))
+            ? label
+            : null;
 
     private TcoContext? CreateTraitOperatorSpecializationTcoContext(
         Expr.Lambda lambda,
