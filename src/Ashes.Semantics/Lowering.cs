@@ -18844,6 +18844,7 @@ public sealed partial class Lowering
         LoweredValueRequest request)
     {
         using var diagnosticSpan = PushDiagnosticSpan(list);
+        int literalHeadOwnersStart = _pendingLiteralHeadOwners.Count;
         var savedTailPos = _tcoCtx?.InTailPosition ?? false;
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
@@ -18899,6 +18900,7 @@ public sealed partial class Lowering
         }
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
+        ClaimLiteralHeadOwners(literalHeadOwnersStart, tailTemp);
 
         return (tailTemp, Prune(tailType));
     }
@@ -18931,7 +18933,7 @@ public sealed partial class Lowering
 
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, head.Temp));
-        RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type));
+        NotePendingLiteralHeadOwner(RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type)));
     }
 
     private static bool CoroutineArenaCellFreshHeadCopyEnabled
