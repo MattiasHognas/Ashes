@@ -19631,7 +19631,7 @@ public sealed partial class Lowering
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
         bool tmcCandidate = IsTmcCandidateCons(cons, savedTailPos);
         request = request.AddRuntime(
-            IsRecursiveProducerTail(cons.Tail) || tmcCandidate || IsProducerChainCell(cons),
+            IsRecursiveProducerTail(cons.Tail) || tmcCandidate,
             LoweredValueRuntimeRepresentation.List);
         int parameterSlot = -1;
         bool escapesThroughCall = ReferenceEquals(cons, _callArgumentCell) && Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTCELL") is null;
