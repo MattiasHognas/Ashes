@@ -2364,6 +2364,11 @@ public sealed partial class Lowering
 
     private int EmitRuntimeManagedTcoDeepCopy(int sourceTemp, TypeRef type, bool releaseAdtSourceChildren = false, Expr? sourceExpression = null)
     {
+        if (!releaseAdtSourceChildren && TryBuildFreshArenaCellCounted(sourceTemp, type) is int counted && counted >= 0)
+        {
+            return counted;
+        }
+
         // A copy that also releases the source's children is a move, which a reference cannot stand in for.
         if (releaseAdtSourceChildren || !CanTestRepresentation || CanArenaReset(Prune(type)))
         {
