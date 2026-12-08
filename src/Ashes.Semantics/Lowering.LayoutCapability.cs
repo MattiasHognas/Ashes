@@ -637,13 +637,11 @@ public sealed partial class Lowering
 
     // A field a runtime-managed record or variant owns: a scalar, a string, bytes, or a big
     // integer, a list or tuple of such fields, a record, variant, or positional type of them, or
-    // a closure of a type admitted to reference-counted data (the copy of any other closure keeps
-    // its arena captures, having no normalizer to copy them). The walk rejects a type that reaches
-    // itself, since the inline runtime-managed copy of such a graph would not terminate; a
-    // recursive type keeps its own gates.
-    private static bool ClosureFieldAdmissionEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREFIELDADMISSION") is null;
-
+    // a closure of a type admitted to reference-counted data (every closure of the type carries the
+    // environment-owned-when-copied bit, so the copy that moves the holder onto the counted heap
+    // normalizes the closure's environment instead of copying its arena pointers). The walk rejects
+    // a type that reaches itself, since the inline runtime-managed copy of such a graph would not
+    // terminate; a recursive type keeps its own gates.
     private bool IsRuntimeOwnedFieldLayout(TypeRef fieldType, HashSet<TypeSymbol> path)
     {
         TypeRef pruned = Prune(fieldType);
@@ -659,10 +657,13 @@ public sealed partial class Lowering
                 || IsRuntimeOwnedChildAdtLayout(child, path)
                 || IsRuntimeTcoOwnedChildAdtLayout(child, path)
                 || IsRuntimePositionalAdtLayout(child, path),
-            TypeRef.TFun => !ClosureFieldAdmissionEnabled || IsClosureDataAdmissible(pruned),
+            TypeRef.TFun => !ClosureFieldLayoutGateEnabled || IsClosureDataAdmissible(pruned),
             _ => false,
         };
     }
+
+    private static bool ClosureFieldLayoutGateEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREFIELDLAYOUTGATE") is null;
 
     // A tuple element a runtime-managed tuple owns: an owned field other than a closure, whose
     // placement the static tuple rules never trust (its runtime-managed form is decided by the
