@@ -8288,6 +8288,7 @@ public sealed partial class Lowering
         NoteLetBoundFunction(label);
         int argSlot = LowerLambdaCoreResetFrame();
         RecordLocalDebugInfo(argSlot, lam.ParamName, paramTy);
+        BindAppliedLambdaPartialCallee(lam, label, argSlot);
         LowerLambdaCoreBuildScope(lam, label, paramTy, argSlot, free, captures, knownCaptureLabels, selfName, selfType, selfAliases, recursiveGroup, savedFrame.Scopes);
         PushAdoptionStage(lam, label, paramTy, captures, selfName is not null || recursiveGroup is not null, placementFrame.Origin);
         return (placementFrame, savedFrame, argSlot);
@@ -15415,6 +15416,11 @@ public sealed partial class Lowering
         }
         try
         {
+            if (rootExpr is Expr.Lambda applied)
+            {
+                NoteAppliedLambdaPartialCallee(applied, arguments);
+            }
+
             return rootExpr is Expr.Lambda lambda
                 ? LowerLambda(lambda, stackAllocateClosure: true)
                 : LowerExpr(rootExpr).AsPair();
