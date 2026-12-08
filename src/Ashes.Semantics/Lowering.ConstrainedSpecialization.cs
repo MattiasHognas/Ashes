@@ -274,6 +274,7 @@ public sealed partial class Lowering
     private void RecordConstrainedCallTypes(Expr rootExpression, int argumentCount, TypeRef calleeType)
     {
         NoteCallDemands(calleeType, argumentCount);
+        RecordDictionaryCallConstraintTypes(rootExpression, calleeType);
         if (_collectInferredTraitElaboration && _instantiatedCallbackSources.TryGetValue(Prune(calleeType), out Expr? source))
         {
             _callbackCallTargets[rootExpression] = source;

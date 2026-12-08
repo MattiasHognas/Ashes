@@ -44,7 +44,7 @@ public sealed partial class Lowering
 
         InstantiatedTypeScheme instantiated = InstantiateScheme(scheme);
         UnifyExpectedType(instantiated.Body, request);
-        PinDictionaryValueReadTypes(reference, instantiated.Constraints);
+        PinDictionaryEvidenceTypes(reference, DictionaryValueReadSiteCount, instantiated.Constraints);
         bool resolves = instantiated.Constraints.All(EvidenceResolvesHere);
         if (!resolves && !_collectInferredTraitElaboration)
         {
@@ -93,9 +93,9 @@ public sealed partial class Lowering
 
     // The discovery pass records the constraint types at the read; the emitting pass takes the ones
     // its whole-program substitution settled.
-    private void PinDictionaryValueReadTypes(Expr reference, IReadOnlyList<TraitConstraint> constraints)
+    private void PinDictionaryEvidenceTypes(Expr reference, int siteCount, IReadOnlyList<TraitConstraint> constraints)
     {
-        if (CallResultTypeKey(reference, DictionaryValueReadSiteCount) is not { } key)
+        if (CallResultTypeKey(reference, siteCount) is not { } key)
         {
             return;
         }
@@ -111,6 +111,41 @@ public sealed partial class Lowering
             {
                 PinSettledParts(types[index], proven[index]);
             }
+        }
+    }
+
+    // A dictionary function whose constrained type occurs only in its result (`pairOf u = (double, 1)`)
+    // has that type settled by a use lowered after the call; the call pins the constraint types the
+    // discovery pass settled, as a value read does (GRC_NO_DICTIONARYCALLTYPES).
+    private const int DictionaryCallConstraintSiteCount = -4;
+
+    private void PinDictionaryCallConstraintTypes(Expr rootExpression, IReadOnlyList<TraitConstraint> constraints)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCALLTYPES") is null)
+        {
+            PinDictionaryEvidenceTypes(rootExpression, DictionaryCallConstraintSiteCount, constraints);
+        }
+    }
+
+    // Discovery pass: the constraints each instantiated callee type carries, so a call to a function
+    // that takes no dictionaries yet in this pass records them for the emitting pass.
+    private readonly Dictionary<TypeRef, IReadOnlyList<TraitConstraint>> _instantiatedCallConstraints =
+        new(ReferenceEqualityComparer.Instance);
+
+    private void NoteInstantiatedCallConstraints(TypeRef type, IReadOnlyList<TraitConstraint> constraints)
+    {
+        if (_collectInferredTraitElaboration && constraints.Count != 0 && type is TypeRef.TFun)
+        {
+            _instantiatedCallConstraints[type] = constraints;
+        }
+    }
+
+    private void RecordDictionaryCallConstraintTypes(Expr rootExpression, TypeRef calleeType)
+    {
+        if (_collectInferredTraitElaboration
+            && _instantiatedCallConstraints.TryGetValue(Prune(calleeType), out IReadOnlyList<TraitConstraint>? constraints))
+        {
+            PinDictionaryCallConstraintTypes(rootExpression, constraints);
         }
     }
 }

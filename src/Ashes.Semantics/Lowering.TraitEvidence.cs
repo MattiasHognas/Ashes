@@ -1520,6 +1520,7 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
         MarkLateTraitTypeHintIfNeeded(evidenceNeedsLaterArgumentTypes);
+        PinDictionaryCallConstraintTypes(rootExpression, instantiatedConstraints);
         if (TryLowerConcreteTraitOperatorSpecializedCall(
                 functionName,
                 function.functionType,
