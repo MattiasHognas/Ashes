@@ -2532,7 +2532,7 @@ public sealed partial class Lowering
             // Registered before the body, so a field of the same type calls this dropper.
             _generalRcDropperLabels[key] = label;
             SynthesizedBodyState saved = BeginSynthesizedBody();
-            EmitGeneralRuntimeManagedAdtDropperBody(named);
+            EmitGeneralDropperBodyMarked(named);
             AddFunction(
                 new IrFunction(
                     Label: label,
@@ -2548,9 +2548,7 @@ public sealed partial class Lowering
             RestoreEnclosingBodyState(saved);
         }
 
-        int envTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(envTemp, 0));
-        Emit(new IrInst.CallKnown(NewTemp(), label, envTemp, valueTemp));
+        EmitGeneralDropperCall(valueTemp, named, label);
     }
 
     private void EmitGeneralRuntimeManagedAdtDropperBody(TypeRef.TNamedType named)

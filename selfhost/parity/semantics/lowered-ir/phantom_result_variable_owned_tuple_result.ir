@@ -333,39 +333,41 @@ function lambda_7  [ClosureHelper from rounds]
     LoadLocal             Target=62 Slot=16
     LoadConstInt          Target=63 Value=0
     CmpIntNe              Target=64 Left=62 Right=63
-    JumpIfFalse           CondTemp=64 Target=general_rc_owned_absent_40
+    JumpIfFalse           CondTemp=64 Target=general_rc_owned_absent_42
     IsReferenceCounted    Target=65 SourceTemp=62
-    JumpIfFalse           CondTemp=65 Target=general_rc_owned_absent_40
+    JumpIfFalse           CondTemp=65 Target=general_rc_owned_absent_42
     RcIsUnique            Target=66 SourceTemp=62
-    JumpIfFalse           CondTemp=66 Target=rc_drop_tuple_shared_41
+    JumpIfFalse           CondTemp=66 Target=rc_drop_tuple_shared_43
     LoadMemOffset         Target=67 BasePtr=62 OffsetBytes=0
     LoadConstInt          Target=68 Value=0
     CallKnown             Target=69 FuncLabel=__rcdrop_record_3 EnvTemp=68 ArgTemp=67
     LoadMemOffset         Target=70 BasePtr=62 OffsetBytes=16
     LoadConstInt          Target=71 Value=0
     CallKnown             Target=72 FuncLabel=__rcdrop_general_8 EnvTemp=71 ArgTemp=70
-  rc_drop_tuple_shared_41:
+  rcdrop_general_child_done_44:
+  rc_drop_tuple_shared_43:
     RcDrop                SourceTemp=62 TypeName=Tuple RuntimeManaged=true
     StoreLocal            Slot=16 Source=63
-  general_rc_owned_absent_40:
+  general_rc_owned_absent_42:
     LoadLocal             Target=73 Slot=15
     LoadConstInt          Target=74 Value=0
     CmpIntNe              Target=75 Left=73 Right=74
-    JumpIfFalse           CondTemp=75 Target=general_rc_owned_absent_42
+    JumpIfFalse           CondTemp=75 Target=general_rc_owned_absent_45
     IsReferenceCounted    Target=76 SourceTemp=73
-    JumpIfFalse           CondTemp=76 Target=general_rc_owned_absent_42
+    JumpIfFalse           CondTemp=76 Target=general_rc_owned_absent_45
     RcIsUnique            Target=77 SourceTemp=73
-    JumpIfFalse           CondTemp=77 Target=rc_drop_tuple_shared_43
+    JumpIfFalse           CondTemp=77 Target=rc_drop_tuple_shared_46
     LoadMemOffset         Target=78 BasePtr=73 OffsetBytes=0
     LoadConstInt          Target=79 Value=0
     CallKnown             Target=80 FuncLabel=__rcdrop_record_3 EnvTemp=79 ArgTemp=78
     LoadMemOffset         Target=81 BasePtr=73 OffsetBytes=16
     LoadConstInt          Target=82 Value=0
     CallKnown             Target=83 FuncLabel=__rcdrop_general_8 EnvTemp=82 ArgTemp=81
-  rc_drop_tuple_shared_43:
+  rcdrop_general_child_done_47:
+  rc_drop_tuple_shared_46:
     RcDrop                SourceTemp=73 TypeName=Tuple RuntimeManaged=true
     StoreLocal            Slot=15 Source=74
-  general_rc_owned_absent_42:
+  general_rc_owned_absent_45:
     RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=26
     ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=26
     RestoreStackPointer   Slot=10   (phantom_result_variable_owned_tuple_result.ash:18:33)
@@ -401,6 +403,7 @@ function lambda_7  [ClosureHelper from rounds]
     LoadMemOffset         Target=48 BasePtr=40 OffsetBytes=16   (phantom_result_variable_owned_tuple_result.ash:13:1)
     LoadConstInt          Target=49 Value=0   (phantom_result_variable_owned_tuple_result.ash:13:1)
     CallKnown             Target=50 FuncLabel=__rcdrop_general_8 EnvTemp=49 ArgTemp=48   (phantom_result_variable_owned_tuple_result.ash:13:1)
+  rcdrop_general_child_done_38:
   rc_drop_tuple_shared_34:
     RcDrop                SourceTemp=40 TypeName=Tuple RuntimeManaged=true
     StoreLocal            Slot=15 Source=41   (phantom_result_variable_owned_tuple_result.ash:13:1)
@@ -408,21 +411,22 @@ function lambda_7  [ClosureHelper from rounds]
     LoadLocal             Target=51 Slot=16   (phantom_result_variable_owned_tuple_result.ash:13:1)
     LoadConstInt          Target=52 Value=0   (phantom_result_variable_owned_tuple_result.ash:13:1)
     CmpIntNe              Target=53 Left=51 Right=52   (phantom_result_variable_owned_tuple_result.ash:13:1)
-    JumpIfFalse           CondTemp=53 Target=general_rc_owned_absent_38   (phantom_result_variable_owned_tuple_result.ash:13:1)
+    JumpIfFalse           CondTemp=53 Target=general_rc_owned_absent_39   (phantom_result_variable_owned_tuple_result.ash:13:1)
     IsReferenceCounted    Target=54 SourceTemp=51
-    JumpIfFalse           CondTemp=54 Target=general_rc_owned_absent_38   (phantom_result_variable_owned_tuple_result.ash:13:1)
+    JumpIfFalse           CondTemp=54 Target=general_rc_owned_absent_39   (phantom_result_variable_owned_tuple_result.ash:13:1)
     RcIsUnique            Target=55 SourceTemp=51
-    JumpIfFalse           CondTemp=55 Target=rc_drop_tuple_shared_39   (phantom_result_variable_owned_tuple_result.ash:13:1)
+    JumpIfFalse           CondTemp=55 Target=rc_drop_tuple_shared_40   (phantom_result_variable_owned_tuple_result.ash:13:1)
     LoadMemOffset         Target=56 BasePtr=51 OffsetBytes=0   (phantom_result_variable_owned_tuple_result.ash:13:1)
     LoadConstInt          Target=57 Value=0   (phantom_result_variable_owned_tuple_result.ash:13:1)
     CallKnown             Target=58 FuncLabel=__rcdrop_record_3 EnvTemp=57 ArgTemp=56   (phantom_result_variable_owned_tuple_result.ash:13:1)
     LoadMemOffset         Target=59 BasePtr=51 OffsetBytes=16   (phantom_result_variable_owned_tuple_result.ash:13:1)
     LoadConstInt          Target=60 Value=0   (phantom_result_variable_owned_tuple_result.ash:13:1)
     CallKnown             Target=61 FuncLabel=__rcdrop_general_8 EnvTemp=60 ArgTemp=59   (phantom_result_variable_owned_tuple_result.ash:13:1)
-  rc_drop_tuple_shared_39:
+  rcdrop_general_child_done_41:
+  rc_drop_tuple_shared_40:
     RcDrop                SourceTemp=51 TypeName=Tuple RuntimeManaged=true
     StoreLocal            Slot=16 Source=52   (phantom_result_variable_owned_tuple_result.ash:13:1)
-  general_rc_owned_absent_38:
+  general_rc_owned_absent_39:
     Return                Source=39   (phantom_result_variable_owned_tuple_result.ash:13:1)
 
 function lambda_6  [SourceFunction from rounds]
