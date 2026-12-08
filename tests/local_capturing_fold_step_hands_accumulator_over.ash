@@ -1,8 +1,8 @@
 // A Map.foldLeft whose step is a closure a local `let` binds, capturing a value of its enclosing
 // function and reading the accumulator before it either returns it or rebuilds it: the caller
 // hands the start map over in the owned mode, so each accumulator the step replaces is released.
-// The same closure folds twice, a partial application of a local step folds too, and a step chosen
-// by a condition stays borrowed.
+// The same closure folds twice, a partial application of a local step folds too, and a step a
+// `let` chooses by a condition between two such closures is handed the start map over as well.
 // expect: 16 16 32 20
 import Ashes.Collection.Map.MapTree
 type Target =

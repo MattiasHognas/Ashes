@@ -82,7 +82,8 @@ public sealed partial class Lowering
         }
 
         int chainArity = CountLambdaChain(lambda);
-        if (!HasUnresolvedResultLayout(scheme.Body, chainArity))
+        bool partialOnly = !HasUnresolvedResultLayout(scheme.Body, chainArity);
+        if (partialOnly && !ReturnedStageCapturesVariable(scheme.Body, chainArity))
         {
             return;
         }
@@ -99,7 +100,10 @@ public sealed partial class Lowering
             DefinitionScopes = layout.Captures.Count == 0 ? null : _scopes.ToArray(),
             DefinitionKnownLabels = _knownFunctionLabelsBySlot,
             Scheme = scheme,
+            PartialOnly = partialOnly,
         };
+
+        NotePartialCopyCandidate(_elementSpecializationCandidates[name]);
     }
 
     // Whether the final result, past the function's own curried parameters and any closure it returns,
@@ -134,6 +138,69 @@ public sealed partial class Lowering
         return resultVariables.Count > 0 && resultVariables.IsSubsetOf(parameterVariables);
     }
 
+    // Partial-application copies of a function whose final result settles without its parameters'
+    // type variables while a returned stage captures a parameter of quantified type
+    // (GRC_NO_CAPTUREDVARIABLETYPECOPIES).
+    private static bool CapturedVariableTypeCopiesEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDVARIABLETYPECOPIES") is null;
+
+    // Whether a call applying this many arguments routes to the candidate: a saturating call for a
+    // full copy, a partial application whose applied parameters hold a type variable for a
+    // partial-only one.
+    private bool AppliesEnoughArguments(ElementSpecializationCandidate candidate, int argumentCount)
+    {
+        if (!candidate.PartialOnly)
+        {
+            return argumentCount >= candidate.ChainArity;
+        }
+
+        return argumentCount < candidate.ChainArity
+            && candidate.Scheme is { } scheme
+            && AppliedParametersHoldVariable(scheme.Body, argumentCount);
+    }
+
+    private bool AppliedParametersHoldVariable(TypeRef functionType, int argumentCount)
+    {
+        var variables = new HashSet<int>();
+        TypeRef stage = Prune(functionType);
+        for (int index = 0; index < argumentCount && stage is TypeRef.TFun function; index++)
+        {
+            FtvType(function.Arg, variables);
+            stage = Prune(function.Ret);
+        }
+
+        return variables.Count > 0;
+    }
+
+    // Whether a stage before the last captures a parameter of quantified type while the final result
+    // holds no variable the parameters leave unbound: the stage a partial application returns is a
+    // closure whose capture layout only a copy at the call's types resolves.
+    private bool ReturnedStageCapturesVariable(TypeRef functionType, int arity)
+    {
+        if (!CapturedVariableTypeCopiesEnabled || arity < 2)
+        {
+            return false;
+        }
+
+        var capturedVariables = new HashSet<int>();
+        var parameterVariables = new HashSet<int>();
+        TypeRef result = Prune(functionType);
+        for (int index = 0; index < arity; index++)
+        {
+            if (result is not TypeRef.TFun function)
+            {
+                return false;
+            }
+
+            FtvType(function.Arg, index < arity - 1 ? capturedVariables : parameterVariables);
+            result = Prune(function.Ret);
+        }
+
+        parameterVariables.UnionWith(capturedVariables);
+        var resultVariables = new HashSet<int>();
+        FtvType(result, resultVariables);
+        return capturedVariables.Count > 0 && resultVariables.IsSubsetOf(parameterVariables);
+    }
     // The environment the routed copy's closure carries: none for an empty-environment function, else
     // the environment of the generic closure the call's root evaluated to.
     private (int Temp, int SizeBytes) TypeCopyEnvironment(ElementSpecializationCandidate candidate, int calleeTemp)

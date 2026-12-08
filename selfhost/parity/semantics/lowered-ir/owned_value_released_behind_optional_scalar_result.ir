@@ -114,7 +114,7 @@ function lambda_0  [SourceFunction from build]
     Return                Source=19   (owned_value_released_behind_optional_scalar_result.ash:9:1)
 
 function __rcdrop_general_3  [RuntimeManagedAdtDropper]
-  locals=2 temps=11
+  locals=2 temps=13
     LoadLocal             Target=0 Slot=1   (owned_value_released_behind_optional_scalar_result.ash:16:1)
     RcIsUnique            Target=1 SourceTemp=0
     JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_21   (owned_value_released_behind_optional_scalar_result.ash:16:1)
@@ -126,16 +126,32 @@ function __rcdrop_general_3  [RuntimeManagedAdtDropper]
     Jump                  Target=rcdrop_general_shared_21   (owned_value_released_behind_optional_scalar_result.ash:16:1)
   rcdrop_general_ctor_23:
     GetAdtField           Target=4 Ptr=0 FieldIndex=0   (owned_value_released_behind_optional_scalar_result.ash:16:1)
-    LoadConstInt          Target=5 Value=0   (owned_value_released_behind_optional_scalar_result.ash:16:1)
-    CallKnown             Target=6 FuncLabel=__rcdrop_general_3 EnvTemp=5 ArgTemp=4   (owned_value_released_behind_optional_scalar_result.ash:16:1)
-    GetAdtField           Target=7 Ptr=0 FieldIndex=1   (owned_value_released_behind_optional_scalar_result.ash:16:1)
-    LoadConstInt          Target=8 Value=0   (owned_value_released_behind_optional_scalar_result.ash:16:1)
-    CallKnown             Target=9 FuncLabel=__rcdrop_general_3 EnvTemp=8 ArgTemp=7   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+    RcIsUnique            Target=5 SourceTemp=4
+    JumpIfFalse           CondTemp=5 Target=rcdrop_general_child_shared_26   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+    Jump                  Target=rcdrop_general_child_unique_25   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+  rcdrop_general_child_shared_26:
+    RcDrop                SourceTemp=4 TypeName=Tree RuntimeManaged=true
+    Jump                  Target=rcdrop_general_child_done_24   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+  rcdrop_general_child_unique_25:
+    LoadConstInt          Target=6 Value=0   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+    CallKnown             Target=7 FuncLabel=__rcdrop_general_3 EnvTemp=6 ArgTemp=4   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+  rcdrop_general_child_done_24:
+    GetAdtField           Target=8 Ptr=0 FieldIndex=1   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+    RcIsUnique            Target=9 SourceTemp=8
+    JumpIfFalse           CondTemp=9 Target=rcdrop_general_child_shared_29   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+    Jump                  Target=rcdrop_general_child_unique_28   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+  rcdrop_general_child_shared_29:
+    RcDrop                SourceTemp=8 TypeName=Tree RuntimeManaged=true
+    Jump                  Target=rcdrop_general_child_done_27   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+  rcdrop_general_child_unique_28:
+    LoadConstInt          Target=10 Value=0   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+    CallKnown             Target=11 FuncLabel=__rcdrop_general_3 EnvTemp=10 ArgTemp=8   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+  rcdrop_general_child_done_27:
     Jump                  Target=rcdrop_general_shared_21   (owned_value_released_behind_optional_scalar_result.ash:16:1)
   rcdrop_general_shared_21:
     RcDrop                SourceTemp=0 TypeName=Tree RuntimeManaged=true
-    LoadConstInt          Target=10 Value=0   (owned_value_released_behind_optional_scalar_result.ash:16:1)
-    Return                Source=10   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+    LoadConstInt          Target=12 Value=0   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+    Return                Source=12   (owned_value_released_behind_optional_scalar_result.ash:16:1)
 
 function lambda_2  [SourceFunction from firstUse]
   locals=16 temps=40
@@ -213,6 +229,7 @@ function lambda_2  [SourceFunction from firstUse]
     JumpIfFalse           CondTemp=37 Target=general_rc_owned_absent_20   (owned_value_released_behind_optional_scalar_result.ash:16:1)
     LoadConstInt          Target=38 Value=0   (owned_value_released_behind_optional_scalar_result.ash:16:1)
     CallKnown             Target=39 FuncLabel=__rcdrop_general_3 EnvTemp=38 ArgTemp=34   (owned_value_released_behind_optional_scalar_result.ash:16:1)
+  rcdrop_general_child_done_30:
     StoreLocal            Slot=5 Source=35   (owned_value_released_behind_optional_scalar_result.ash:16:1)
   general_rc_owned_absent_20:
     Return                Source=33   (owned_value_released_behind_optional_scalar_result.ash:16:1)
@@ -232,11 +249,11 @@ function lambda_5  [ClosureHelper from rounds]
     LoadLocal             Target=2 Slot=2   (owned_value_released_behind_optional_scalar_result.ash:25:8)
     LoadConstInt          Target=3 Value=0   (owned_value_released_behind_optional_scalar_result.ash:25:13)
     CmpIntEq              Target=4 Left=2 Right=3   (owned_value_released_behind_optional_scalar_result.ash:25:8)
-    JumpIfFalse           CondTemp=4 Target=else_24   (owned_value_released_behind_optional_scalar_result.ash:25:5)
+    JumpIfFalse           CondTemp=4 Target=else_31   (owned_value_released_behind_optional_scalar_result.ash:25:5)
     LoadLocal             Target=5 Slot=1   (owned_value_released_behind_optional_scalar_result.ash:26:10)
     StoreLocal            Slot=11 Source=5   (owned_value_released_behind_optional_scalar_result.ash:25:5)
-    Jump                  Target=endif_25   (owned_value_released_behind_optional_scalar_result.ash:25:5)
-  else_24:
+    Jump                  Target=endif_32   (owned_value_released_behind_optional_scalar_result.ash:25:5)
+  else_31:
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadEnv               Target=6 Index=1   (owned_value_released_behind_optional_scalar_result.ash:28:15)
     Borrow                Target=7 SourceTemp=6
@@ -250,11 +267,11 @@ function lambda_5  [ClosureHelper from rounds]
     SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
     LoadConstInt          Target=15 Value=0   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     CmpIntNe              Target=16 Left=14 Right=15   (owned_value_released_behind_optional_scalar_result.ash:28:9)
-    JumpIfFalse           CondTemp=16 Target=match_arm_cleanup_29   (owned_value_released_behind_optional_scalar_result.ash:28:9)
+    JumpIfFalse           CondTemp=16 Target=match_arm_cleanup_36   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     GetAdtTag             Target=17 Ptr=14   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     LoadConstInt          Target=19 Value=1   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     CmpIntEq              Target=18 Left=17 Right=19   (owned_value_released_behind_optional_scalar_result.ash:28:9)
-    JumpIfFalse           CondTemp=18 Target=match_arm_cleanup_29   (owned_value_released_behind_optional_scalar_result.ash:28:9)
+    JumpIfFalse           CondTemp=18 Target=match_arm_cleanup_36   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     GetAdtField           Target=20 Ptr=14 FieldIndex=0   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     StoreLocal            Slot=18 Source=20   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     LoadLocal             Target=21 Slot=2   (owned_value_released_behind_optional_scalar_result.ash:29:37)
@@ -275,20 +292,20 @@ function lambda_5  [ClosureHelper from rounds]
     StoreLocal            Slot=15 Source=29   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=19
-    Jump                  Target=match_end_26   (owned_value_released_behind_optional_scalar_result.ash:28:9)
-  match_arm_cleanup_29:
+    Jump                  Target=match_end_33   (owned_value_released_behind_optional_scalar_result.ash:28:9)
+  match_arm_cleanup_36:
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=20
-    Jump                  Target=match_next_28   (owned_value_released_behind_optional_scalar_result.ash:28:9)
-  match_next_28:
+    Jump                  Target=match_next_35   (owned_value_released_behind_optional_scalar_result.ash:28:9)
+  match_next_35:
     SaveArenaState        CursorLocalSlot=21 EndLocalSlot=22
     LoadConstInt          Target=30 Value=0   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     CmpIntNe              Target=31 Left=14 Right=30   (owned_value_released_behind_optional_scalar_result.ash:28:9)
-    JumpIfFalse           CondTemp=31 Target=match_arm_cleanup_30   (owned_value_released_behind_optional_scalar_result.ash:28:9)
+    JumpIfFalse           CondTemp=31 Target=match_arm_cleanup_37   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     GetAdtTag             Target=32 Ptr=14   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     LoadConstInt          Target=34 Value=0   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     CmpIntEq              Target=33 Left=32 Right=34   (owned_value_released_behind_optional_scalar_result.ash:28:9)
-    JumpIfFalse           CondTemp=33 Target=match_arm_cleanup_30   (owned_value_released_behind_optional_scalar_result.ash:28:9)
+    JumpIfFalse           CondTemp=33 Target=match_arm_cleanup_37   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     LoadLocal             Target=35 Slot=2   (owned_value_released_behind_optional_scalar_result.ash:30:30)
     LoadConstInt          Target=36 Value=1   (owned_value_released_behind_optional_scalar_result.ash:30:34)
     SubInt                Target=37 Left=35 Right=36   (owned_value_released_behind_optional_scalar_result.ash:30:30)
@@ -305,18 +322,18 @@ function lambda_5  [ClosureHelper from rounds]
     StoreLocal            Slot=15 Source=41   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     RestoreArenaState     CursorLocalSlot=21 EndLocalSlot=22 PreRestoreEndSlot=23
     ReclaimArenaChunks    SavedEndSlot=22 PreRestoreEndSlot=23
-    Jump                  Target=match_end_26   (owned_value_released_behind_optional_scalar_result.ash:28:9)
-  match_arm_cleanup_30:
+    Jump                  Target=match_end_33   (owned_value_released_behind_optional_scalar_result.ash:28:9)
+  match_arm_cleanup_37:
     RestoreArenaState     CursorLocalSlot=21 EndLocalSlot=22 PreRestoreEndSlot=24
     ReclaimArenaChunks    SavedEndSlot=22 PreRestoreEndSlot=24
-    Jump                  Target=match_none_27   (owned_value_released_behind_optional_scalar_result.ash:28:9)
-  match_none_27:
+    Jump                  Target=match_none_34   (owned_value_released_behind_optional_scalar_result.ash:28:9)
+  match_none_34:
     LoadConstInt          Target=42 Value=0   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     StoreLocal            Slot=15 Source=42   (owned_value_released_behind_optional_scalar_result.ash:28:9)
-  match_end_26:
+  match_end_33:
     LoadLocal             Target=43 Slot=15   (owned_value_released_behind_optional_scalar_result.ash:28:9)
     StoreLocal            Slot=11 Source=43   (owned_value_released_behind_optional_scalar_result.ash:25:5)
-  endif_25:
+  endif_32:
     LoadLocal             Target=44 Slot=11   (owned_value_released_behind_optional_scalar_result.ash:25:5)
     Return                Source=44   (owned_value_released_behind_optional_scalar_result.ash:24:1)
 

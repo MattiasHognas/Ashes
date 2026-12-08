@@ -210,12 +210,13 @@ public sealed class OwnershipTests
     }
 
     [Test]
-    public void Loop_exit_branch_returning_an_owner_bound_before_the_if_moves_it()
+    public void Loop_exit_branch_returning_an_owner_bound_before_the_if_retains_it()
     {
         // `next` is an owned runtime-managed let of the loop body and the exit branch returns it in
-        // tail position: nothing reads it after the join, so its one reference moves into the
-        // result (a retain and the owner's release in the branch). A retain alone would leave the
-        // exit's passthrough hand-over one reference short of balancing and leak the list per call.
+        // tail position. The branch takes a reference of its own and the let scope releases the owner
+        // after the join, so a sibling exit that never reads it still releases it. The join then owns
+        // its value, so the exit releases a passthrough parameter equal to it rather than handing its
+        // reference over (tests/loop_returning_passthrough_result_releases_parameter.ash: 0 live).
         IrProgram ir = LowerProgram(
             """
             let recursive bump (order: List(Int)) (xs: List(Int)) =
@@ -238,8 +239,10 @@ public sealed class OwnershipTests
                 | _ -> Ashes.IO.print(1)
             """);
 
-        ir.Functions.Any(function => ExitBranchMovesListOwner(function.Instructions)).ShouldBeTrue(
-            "the loop's exit branch must move the let owner it returns into the result");
+        ir.Functions.Any(function => ExitBranchMovesListOwner(function.Instructions)).ShouldBeFalse(
+            "the loop's exit branch must not release the let owner it returns");
+        ir.Functions.Any(function => ExitBranchRetainsResult(function.Instructions)).ShouldBeTrue(
+            "the loop's exit branch must take a reference of its own to the let owner it returns");
     }
 
     [Test]
@@ -365,6 +368,23 @@ public sealed class OwnershipTests
                     break;
                 case IrInst.LoadLocal load when tupleReleased && componentSlots.Contains(load.Slot):
                     return true;
+            }
+        }
+
+        return false;
+    }
+
+    // A branch ending `RcDup; StoreLocal; Jump endif`: it returns a reference of its own.
+    private static bool ExitBranchRetainsResult(List<IrInst> instructions)
+    {
+        for (int i = 0; i + 2 < instructions.Count; i++)
+        {
+            if (instructions[i] is IrInst.RcDup
+                && instructions[i + 1] is IrInst.StoreLocal
+                && instructions[i + 2] is IrInst.Jump jump
+                && jump.Target.StartsWith("endif", StringComparison.Ordinal))
+            {
+                return true;
             }
         }
 
