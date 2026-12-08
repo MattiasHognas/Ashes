@@ -781,7 +781,7 @@ public sealed partial class Lowering
     /// <see cref="DemoteElementsBesideAbstractSibling"/> makes of a resolved reference-counted element
     /// waits for TCO finalization, where it replaces the retain once the retain is a real one.
     /// </summary>
-    private readonly record struct PendingArenaParameterCopy(TcoContext Tco, int DupTemp, int SourceTemp, TypeRef Type);
+    private readonly record struct PendingArenaParameterCopy(TcoContext Tco, int DupTemp, int SourceTemp, TypeRef Type, bool PatternPart = false);
 
     private readonly List<PendingArenaParameterCopy> _pendingArenaParameterCopies = [];
 
@@ -844,6 +844,7 @@ public sealed partial class Lowering
             int instIndex = _inst.FindIndex(instruction => instruction is IrInst.RcDup { RuntimeManaged: true } duplicate
                 && duplicate.Target == pending.DupTemp);
             if (instIndex < 0
+                || IsPatternPartDuplicateUsedElsewhere(pending)
                 || CanArenaReset(type)
                 || type is TypeRef.TFun
                 || ContainsUnresolvedLayoutType(type, [])
