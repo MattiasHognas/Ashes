@@ -44,6 +44,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));
         int copiedTemp = emitCopy();
+        ReleaseLiteralHeadsBehindCopy(sourceTemp);
         Emit(new IrInst.StoreLocal(resultSlot, copiedTemp));
         Emit(new IrInst.Label(doneLabel));
         int resultTemp = NewTemp();
