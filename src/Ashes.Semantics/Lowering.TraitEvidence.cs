@@ -2215,6 +2215,11 @@ public sealed partial class Lowering
             return null;
         }
 
+        if (TryBindConstrainedCopyArgument(expression, expectedType) is { } copied)
+        {
+            return LowerExpr(copied).AsPair();
+        }
+
         ((int functionTemp, TypeRef functionType) function, IReadOnlyList<TraitConstraint> constraints) =
             LowerTraitDictionaryCallRoot(expression);
         Unify(expectedType, function.functionType);

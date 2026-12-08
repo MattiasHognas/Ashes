@@ -43,7 +43,7 @@ public sealed partial class Lowering
             || !_emitTraitDictionaries
             || _lambdaDepth != 0
             || _elementSpecializationDepth != 0
-            || (_abstractElementTmcDeclines == declinesBeforeValue && binder is not Expr.LetRecursive && !(ConstrainedTypeCopiesEnabled && usesTraitDictionary))
+            || (_abstractElementTmcDeclines == declinesBeforeValue && binder is not Expr.LetRecursive && !ConstrainedTypeCopyEligible(usesTraitDictionary, value, scheme))
             || value is not Expr.Lambda lambda
             || scheme is null
             || scheme.Quantified.Count == 0
@@ -57,7 +57,7 @@ public sealed partial class Lowering
             ? reference.Label
             : $"constrained_{name}";
         _constrainedSpecializationCandidates[name] = new ConstrainedSpecializationCandidate(
-            new ElementSpecializationCandidate(name, genericLabel, binder, lambda, CountLambdaChain(lambda)),
+            WithDefinitionCaptures(name, new ElementSpecializationCandidate(name, genericLabel, binder, lambda, CountLambdaChain(lambda))),
             scheme);
     }
 
@@ -65,8 +65,8 @@ public sealed partial class Lowering
     private bool NamesConstrainedCandidate(string name, ConstrainedSpecializationCandidate constrained)
         => Lookup(name) switch
         {
-            Binding.Scheme scheme => SameConstrainedScheme(scheme.S, constrained.Scheme),
-            Binding.EnvScheme captured => SameConstrainedScheme(captured.S, constrained.Scheme),
+            Binding.Scheme scheme => SameConstrainedScheme(scheme.S, constrained.Scheme) && SameConstrainedDefinition(scheme, constrained),
+            Binding.EnvScheme captured => SameConstrainedScheme(captured.S, constrained.Scheme) && SameConstrainedDefinition(captured, constrained),
             null when _elementSpecializationDepth > 0 => true,
             _ => TryResolveKnownFunctionLabel(name, out string label)
                 && string.Equals(label, constrained.Copy.GenericLabel, StringComparison.Ordinal),
@@ -141,6 +141,13 @@ public sealed partial class Lowering
             return null;
         }
 
+        // A call that threads explicit evidence (a partial application's residual call) is no source call
+        // of the function, whatever its argument count (GRC_NO_CONSTRAINEDEVIDENCECALLGUARD).
+        if (ThreadsExplicitEvidence(arguments))
+        {
+            return null;
+        }
+
         TypeRef calleeType = InstantiateScheme(constrained.Scheme).Body;
         List<TypeRef> parameterTypes = CollectAppliedParameterTypes(calleeType, arguments.Count);
         if (parameterTypes.Count != arguments.Count
@@ -152,12 +159,13 @@ public sealed partial class Lowering
             return null;
         }
 
-        if (GetOrCreateElementSpecialization(candidate, parameterTypes, constrained: true) is not { } label)
+        if (!ReachesGenericEnvironment(candidate, name)
+            || GetOrCreateElementSpecialization(candidate, parameterTypes, constrained: true) is not { } label)
         {
             return null;
         }
 
-        (string rootName, int scopeDepth) = BindConstrainedSpecializationRoot(label, rootExpression, calleeType);
+        (string rootName, int scopeDepth) = BindConstrainedSpecializationRoot(candidate, label, rootExpression, calleeType);
         try
         {
             return LowerCallGeneral(call, new Expr.Var(rootName), arguments, request);
@@ -170,16 +178,15 @@ public sealed partial class Lowering
 
     // The copy's closure, bound under a fresh name in a scope of its own, so every call-site fact that
     // resolves the root describes the copy actually called.
-    private (string RootName, int ScopeDepth) BindConstrainedSpecializationRoot(string label, Expr rootExpression, TypeRef calleeType)
+    private (string RootName, int ScopeDepth) BindConstrainedSpecializationRoot(ElementSpecializationCandidate candidate, string label, Expr rootExpression, TypeRef calleeType)
     {
-        int environmentTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(environmentTemp, 0));
+        (int environmentTemp, int environmentSize) = ConstrainedCopyEnvironment(candidate, rootExpression);
         int closureTemp = NewTemp();
         Emit(new IrInst.MakeClosure(
             closureTemp,
             label,
             environmentTemp,
-            0,
+            environmentSize,
             ReturnsRuntimeManaged: _bodyRuntimeManagedByLabel.GetValueOrDefault(label),
             AcceptsRuntimeManagedArgument: _runtimeNormalizedFunctionArgumentLabels.Contains(label)));
 

@@ -15846,6 +15846,7 @@ public sealed partial class Lowering
             }
 
             int firstArgumentDemand = _traitDemands.Count;
+            collectedArgs[i] = TryBindConstrainedCopyArgument(collectedArgs[i], funType.Arg) ?? collectedArgs[i];
             (int argTemp, TypeRef argType) = LowerCallArgumentValue(rootExpr, collectedArgs, i, funType);
             NoteCallbackArgument(rootExpr, collectedArgs, i, argType, firstArgumentDemand);
             if (i == 0 && elementCandidate is not null)
