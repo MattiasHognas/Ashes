@@ -15159,8 +15159,10 @@ public sealed partial class Lowering
         }
 
         // A scalar result needs no normalization, so the call is among the last few instructions
-        // (the arena window's restore follows it).
-        for (int i = _inst.Count - 1; i >= 0 && i >= _inst.Count - 8; i--)
+        // (the arena window's restore follows it). With a capability in the program the restore and
+        // the reclaim each sit behind a live-posts guard, whose instructions are not counted.
+        int remaining = 8;
+        for (int i = _inst.Count - 1; i >= 0 && remaining > 0; i--)
         {
             if (_inst[i] is IrInst.CallClosure call && call.Target == resultTemp)
             {
@@ -15171,8 +15173,19 @@ public sealed partial class Lowering
 
                 return;
             }
+
+            if (!IsLivePostsGuardInstruction(_inst[i]))
+            {
+                remaining--;
+            }
         }
     }
+
+    private bool IsLivePostsGuardInstruction(IrInst instruction)
+        => CapabilityGlobalCount > 0
+            && Environment.GetEnvironmentVariable("GRC_NO_GUARDEDSCALARCALLBORROW") is null
+            && instruction is IrInst.LoadCapabilityHandler or IrInst.OrInt or IrInst.LoadConstInt
+                or IrInst.CmpIntEq or IrInst.JumpIfFalse or IrInst.Label;
 
     private (int Temp, bool Normalized, bool DeepCopied) LowerCallRestoreArenaFor(
         Expr rootExpr,
