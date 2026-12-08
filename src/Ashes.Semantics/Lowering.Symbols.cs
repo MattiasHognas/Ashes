@@ -2289,8 +2289,9 @@ public sealed partial class Lowering
 
     // A constructor argument lowered as the field it becomes: a cell built as the argument itself
     // knows it is a field of the value (KeepLoopResultFieldCellHeadDuplicateOwned).
-    private LoweredValue LowerConstructorFieldElement(Expr argument, LoweredValueRequest request, bool escapesArenaParent, bool tailTransparent = false)
+    private LoweredValue LowerConstructorFieldElement(Expr argument, LoweredValueRequest request, bool escapesArenaParent, bool tailTransparent, bool runtimeManagedParent)
     {
+        Expr? savedLoopResultConstructorField = EnterLoopResultConstructorField(argument, runtimeManagedParent || tailTransparent);
         // The parent still has to construct its cell after evaluating this field.
         // A recursive call here must return rather than jump past that construction.
         // Only an erased zero-cost constructor has no remaining construction.
@@ -2304,6 +2305,7 @@ public sealed partial class Lowering
         finally
         {
             _constructorFieldArgument = savedConstructorFieldArgument;
+            _loopResultConstructorField = savedLoopResultConstructorField;
         }
     }
 
@@ -2322,7 +2324,7 @@ public sealed partial class Lowering
         LoweredValue loweredValue = LowerConstructorFieldElement(
             argument,
             request,
-            !runtimeManagedParent && EscapesArenaParent(parentRequest), tailTransparent);
+            !runtimeManagedParent && EscapesArenaParent(parentRequest), tailTransparent, runtimeManagedParent);
         if (runtimeManagedParent && fieldType is TypeRef.TBytes)
         {
             loweredValue = NormalizeRuntimeManagedBytesValue(loweredValue);

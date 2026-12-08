@@ -34,6 +34,28 @@ public sealed partial class Lowering
             && _callArgumentRetainFrame is null
             && _constructorFieldArgument is null;
 
+    private static bool LoopResultConstructorFieldCellEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTCONSTRUCTORFIELDCELL") is null;
+
+    // The argument of an arena constructor the loop returns as its result (`Many(h :: t)`): a cell
+    // built as that argument is part of the loop's result as the constructor is.
+    private Expr? _loopResultConstructorField;
+
+    private Expr? EnterLoopResultConstructorField(Expr argument, bool declined)
+    {
+        Expr? saved = _loopResultConstructorField;
+        _loopResultConstructorField = !declined
+            && LoopResultConstructorFieldCellEnabled
+            && _tcoCtx is { InTailPosition: true }
+            && BuildsLoopResultAggregate(tailPosition: true)
+                ? argument
+                : null;
+        return saved;
+    }
+
+    private bool IsLoopResultConstructorFieldCell(Expr.Cons cons)
+        => _loopResultConstructorField is { } field && ReferenceEquals(StripOrSelf(field), cons);
+
     // The duplicates an arena tuple in the loop's tail position took of pattern owners wait for the
     // owners' placement; each becomes an arena copy if it turns into a retain.
     private void DeferArenaCopiesOfLoopResultTuplePatternParts(
@@ -53,7 +75,8 @@ public sealed partial class Lowering
         }
     }
 
-    // The same for an arena cell in the loop's tail position: its head's and its tail's duplicates.
+    // The same for an arena cell in the loop's tail position or built as an argument of an arena
+    // constructor there: its head's and its tail's duplicates.
     private void DeferArenaCopiesOfLoopResultCellPatternParts(
         Expr.Cons cons,
         int cellTemp,
@@ -63,7 +86,7 @@ public sealed partial class Lowering
     {
         if (IsBackEdgeCopiedCell(cons)
             || DefinitionOf(cellTemp) is not IrInst.Alloc { RuntimeManaged: false }
-            || !BuildsLoopResultAggregate(tailPosition))
+            || !(BuildsLoopResultAggregate(tailPosition) || IsLoopResultConstructorFieldCell(cons)))
         {
             return;
         }
