@@ -18842,8 +18842,9 @@ public sealed partial class Lowering
             int headTemp = tailIsFreshCell
                 ? CopyArenaHeadOverReferenceCountedTail(head.Temp, elemType, request)
                 : CopyCoroutineArenaCellFreshHead(head, request);
+            int storedTemp = DuplicateLoopResultLiteralPatternPart(list, list.Elements[i], headTemp, savedTailPos, request);
             (tailTemp, tailType) = LowerConsCell(
-                headTemp,
+                storedTemp,
                 tailTemp,
                 elemType,
                 tailType,
@@ -18851,6 +18852,7 @@ public sealed partial class Lowering
                 request,
                 ownTail: !tailIsReferenceCounted);
             tailIsReferenceCounted = IsFreshReferenceCountedCell(tailTemp);
+            SettleLoopResultLiteralPatternPart(headTemp, storedTemp, tailTemp, elemType);
             tailIsFreshCell = tailIsReferenceCounted;
             if (!tailIsReferenceCounted && headTemp == head.Temp && (_tcoArgumentDestination is null || _tcoArgumentCallLiterals.Contains(list)))
             {
@@ -19226,6 +19228,7 @@ public sealed partial class Lowering
         }
         RecordAggregateBytesProvenance(tupleTemp, elements);
         RecordArenaTupleOwnerDuplicates(tupleTemp, duplicates, runtimeManaged);
+        DeferArenaCopiesOfLoopResultTuplePatternParts(duplicates, runtimeManaged, savedTailPos, copiedSuccessor);
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
@@ -19802,6 +19805,7 @@ public sealed partial class Lowering
         RecordArenaSuccessorCellHeadDuplicate(cons, cellTemp, lateHeadDuplicate);
         RecordCallArgumentCellOwnerDuplicates(cons, cellTemp, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
         KeepResultCellDuplicatesOwned(cons, cellTemp, head, lateHeadDuplicate, (lateTailDuplicate, tailType));
+        DeferArenaCopiesOfLoopResultCellPatternParts(cons, cellTemp, savedTailPos, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
         NoteListHeadCell(cons, head, tailTemp, cellTemp);
         return (cellTemp, cellType);
     }
