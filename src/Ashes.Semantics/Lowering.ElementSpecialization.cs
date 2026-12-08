@@ -34,6 +34,10 @@ public sealed partial class Lowering
         public IReadOnlyDictionary<int, string>? DefinitionKnownLabels { get; init; }
 
         public TypeScheme? Scheme { get; init; }
+
+        // A type copy made only for a partial application: the closure that application returns
+        // captures a parameter of quantified type, which a saturated call never materializes.
+        public bool PartialOnly { get; init; }
     }
 
     private readonly Dictionary<string, ElementSpecializationCandidate> _elementSpecializationCandidates =
@@ -263,7 +267,7 @@ public sealed partial class Lowering
             || ResolveSpecializableCalleeName(rootExpression) is not { } name
             || (!_elementSpecializationCandidates.TryGetValue(name, out ElementSpecializationCandidate? candidate)
                 && !TryResolveImportedCandidate(rootExpression, out name, out candidate))
-            || argumentCount < candidate.ChainArity
+            || !AppliesEnoughArguments(candidate, argumentCount)
             || !TryResolveKnownFunctionLabel(name, out string label)
             || !string.Equals(label, candidate.GenericLabel, StringComparison.Ordinal))
         {
@@ -347,6 +351,7 @@ public sealed partial class Lowering
         if (candidate.TypeCopy)
         {
             _typeCopyRootOrigins[rootName] = rootExpression;
+            NotePartialCopyRoutedRead(candidate);
         }
 
         int slot = NewLocal();

@@ -57,7 +57,8 @@ public sealed partial class Lowering
             return copyTemp;
         }
 
-        return OwnStageClosureResult(bodyTemp, resultType);
+        int stageCopyTemp = OwnStageClosureResult(bodyTemp, resultType);
+        return stageCopyTemp >= 0 ? stageCopyTemp : OwnReturnedClosureLiteral(bodyTemp, resultType);
     }
 
     // The same closure as the result of a `let` whose reference-counted owner it reads
