@@ -6331,14 +6331,14 @@ public sealed class LinuxBackendCoverageTests
     }
 
     [Test]
-    public void Declared_capability_keeps_the_ownership_contract_until_a_handler_can_leave_a_post_pending()
+    public void Declared_capability_keeps_the_ownership_contract_when_a_handler_post_owns_its_captures()
     {
         // The contract is one calling convention for the whole program. A capability that is only
         // provided leaves no handler post pending, so the program keeps it: its record results are
         // normalized and released through the synthesized dropper. A `handle` whose arms all resume
         // in tail position leaves no post either and keeps it too. A `handle` with an arm that can
-        // leave a post pending switches it off for the whole program, since the functions it reaches
-        // keep their values in the arena.
+        // leave a post pending keeps it as well when every post owns its captures (here an Int), so
+        // the same records are normalized and released through the same dropper.
         static int GeneralDropperCalls(IrProgram ir) => ir.Functions
             .Prepend(ir.EntryFunction)
             .SelectMany(function => function.Instructions)
@@ -6348,7 +6348,7 @@ public sealed class LinuxBackendCoverageTests
         int unhandled = GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(UnhandledTick)));
         unhandled.ShouldBeGreaterThan(0);
         GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(TailResumptiveHandledTick))).ShouldBe(unhandled);
-        GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(PostLeavingHandledTick))).ShouldBe(0);
+        GeneralDropperCalls(LowerProgram(BuildProvidedCapabilityShapeLoopProgram(PostLeavingHandledTick))).ShouldBe(unhandled);
     }
 
     [Test]
