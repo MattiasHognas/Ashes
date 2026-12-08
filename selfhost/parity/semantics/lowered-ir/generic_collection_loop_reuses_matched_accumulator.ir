@@ -65,7 +65,7 @@ function __rcnorm_2  [RuntimeManagedAdtNormalizer]
     Return                Source=24   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
 
 function __rcdrop_general_3  [RuntimeManagedAdtDropper]
-  locals=3 temps=15
+  locals=3 temps=16
     LoadLocal             Target=0 Slot=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     RcIsUnique            Target=1 SourceTemp=0
     JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_23   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
@@ -96,13 +96,21 @@ function __rcdrop_general_3  [RuntimeManagedAdtDropper]
     Jump                  Target=rcdrop_list_end_28   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
   rcdrop_list_end_28:
     GetAdtField           Target=11 Ptr=0 FieldIndex=2   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    LoadConstInt          Target=12 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    CallKnown             Target=13 FuncLabel=__rcdrop_general_3 EnvTemp=12 ArgTemp=11   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    RcIsUnique            Target=12 SourceTemp=11
+    JumpIfFalse           CondTemp=12 Target=rcdrop_general_child_shared_31   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    Jump                  Target=rcdrop_general_child_unique_30   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcdrop_general_child_shared_31:
+    RcDrop                SourceTemp=11 TypeName=Bag RuntimeManaged=true
+    Jump                  Target=rcdrop_general_child_done_29   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcdrop_general_child_unique_30:
+    LoadConstInt          Target=13 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    CallKnown             Target=14 FuncLabel=__rcdrop_general_3 EnvTemp=13 ArgTemp=11   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcdrop_general_child_done_29:
     Jump                  Target=rcdrop_general_shared_23   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
   rcdrop_general_shared_23:
     RcDrop                SourceTemp=0 TypeName=Bag RuntimeManaged=true
-    LoadConstInt          Target=14 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Return                Source=14   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    LoadConstInt          Target=15 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    Return                Source=15   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
 
 function lambda_1  [ClosureHelper from fill]
   locals=28 temps=74
@@ -219,30 +227,31 @@ function lambda_1  [ClosureHelper from fill]
     StoreLocal            Slot=2 Source=28   (generic_collection_loop_reuses_matched_accumulator.ash:11:10)
     StoreLocal            Slot=1 Source=38   (generic_collection_loop_reuses_matched_accumulator.ash:11:10)
     IsReferenceCounted    Target=60 SourceTemp=38
-    JumpIfFalse           CondTemp=60 Target=rc_representation_copy_29
+    JumpIfFalse           CondTemp=60 Target=rc_representation_copy_33
     RcDup                 Target=61 SourceTemp=38 RuntimeManaged=true
     StoreLocal            Slot=26 Source=61
-    Jump                  Target=rc_representation_done_30
-  rc_representation_copy_29:
+    Jump                  Target=rc_representation_done_34
+  rc_representation_copy_33:
     IsReferenceCounted    Target=63 SourceTemp=38
-    JumpIfFalse           CondTemp=63 Target=rc_representation_copy_31
+    JumpIfFalse           CondTemp=63 Target=rc_representation_copy_35
     RcDup                 Target=64 SourceTemp=38 RuntimeManaged=true
     StoreLocal            Slot=27 Source=64
-    Jump                  Target=rc_representation_done_32
-  rc_representation_copy_31:
+    Jump                  Target=rc_representation_done_36
+  rc_representation_copy_35:
     LoadConstInt          Target=66 Value=0
     CallKnown             Target=67 FuncLabel=__rcnorm_2 EnvTemp=66 ArgTemp=38
     StoreLocal            Slot=27 Source=67
-  rc_representation_done_32:
+  rc_representation_done_36:
     LoadLocal             Target=68 Slot=27
     StoreLocal            Slot=26 Source=68
-  rc_representation_done_30:
+  rc_representation_done_34:
     LoadLocal             Target=69 Slot=26
     LoadLocal             Target=70 Slot=6
-    JumpIfFalse           CondTemp=70 Target=rc_tco_drop_inactive_33
+    JumpIfFalse           CondTemp=70 Target=rc_tco_drop_inactive_37
     LoadConstInt          Target=71 Value=0
     CallKnown             Target=72 FuncLabel=__rcdrop_general_3 EnvTemp=71 ArgTemp=40
-  rc_tco_drop_inactive_33:
+  rcdrop_general_child_done_38:
+  rc_tco_drop_inactive_37:
     StoreLocal            Slot=1 Source=69
     LoadConstInt          Target=73 Value=1
     StoreLocal            Slot=6 Source=73
@@ -257,6 +266,7 @@ function lambda_1  [ClosureHelper from fill]
     JumpIfFalse           CondTemp=57 Target=rc_tco_exit_drop_inactive_22   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     LoadConstInt          Target=58 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     CallKnown             Target=59 FuncLabel=__rcdrop_general_3 EnvTemp=58 ArgTemp=56   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcdrop_general_child_done_32:
   rc_tco_exit_drop_inactive_22:
     Return                Source=42   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
 
