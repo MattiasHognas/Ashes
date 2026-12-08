@@ -344,6 +344,11 @@ public sealed partial class Lowering
             _quantifiedListResultSpecializationRoots.Add(rootName);
         }
 
+        if (candidate.TypeCopy)
+        {
+            _typeCopyRootOrigins[rootName] = rootExpression;
+        }
+
         int slot = NewLocal();
         Emit(new IrInst.StoreLocal(slot, closureTemp));
         _knownFunctionLabelsBySlot[slot] = label;
@@ -462,7 +467,7 @@ public sealed partial class Lowering
     {
         int diagnosticsBefore = _diag.StructuredErrors.Count;
         ElementSpecializationSavedContext saved = EnterElementSpecializationContext(parameterTypes);
-        EnterTypeCopyScope(candidate, label);
+        EnterTypeCopyScope(candidate, label, cacheKey);
         try
         {
             IrFunctionOriginSeed originSeed = CreateSpecializationOriginSeed(
@@ -509,6 +514,7 @@ public sealed partial class Lowering
         finally
         {
             _forcedCopyCaptures = null;
+            LeaveTypeCopyPinScope(cacheKey);
             _definitionScopeKnownLabels = null;
             LeaveElementSpecializationContext(saved);
         }

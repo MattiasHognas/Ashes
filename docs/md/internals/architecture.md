@@ -1343,9 +1343,11 @@ the owned slots that reach it stay unreleased, and an arena result borrowing a c
 that value from ever being released. A top-level, unconstrained, capability-free function is a
 candidate when its result after its curried parameters holds a type variable below the root and every
 variable of that result occurs in one of its own parameters. A function returning a closure (`Map.setStr`
-returns its worker) is a candidate too, judged by the closure's final result, only with
-`GRC_RETURNEDCLOSURETYPECOPIES=1`: a saturated call through a returned worker leaks at concrete types
-today whether the function is generic or not, so copying those trades one leak for another.
+returns its worker) is a candidate too, judged by the closure's final result
+(`GRC_NO_RETURNEDCLOSURETYPECOPIES` turns that off). An aggregate or list argument at a position the
+generic function quantifies is handed to the copy as it was to the generic function (an owned
+reference released after the call), and call-result types the discovery pass settles inside a
+copy are pinned per copy, so a worker's self call there is owned like a hand-written one's.
 A call that settles every parameter routes to a copy
 lowered from the function's source at those types, with resolved layouts and the ordinary ownership
 contract; the copy is kept whenever it lowers without a diagnostic, recursion included, because the
