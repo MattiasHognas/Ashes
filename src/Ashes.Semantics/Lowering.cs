@@ -1672,7 +1672,8 @@ public sealed partial class Lowering
                 && !(i < info.TailOwnedByExitCell.Length && info.TailOwnedByExitCell[i]);
             bool consumedStringPredecessor = info.RuntimeManagedArgResults[i]
                 && IsRuntimeManagedConcatStrTipResult(info.ArgTemps[i]);
-            dropPredecessor[i] = !movedListTail && !consumedStringPredecessor;
+            bool consumedBySpecialization = IsOwnedAccumulatorSpecializationResult(info.Tco, info.ArgTemps[i]);
+            dropPredecessor[i] = !movedListTail && !consumedStringPredecessor && !consumedBySpecialization;
         }
 
         // A tail call is a parallel assignment. Successor arguments may alias more than one
@@ -11175,6 +11176,11 @@ public sealed partial class Lowering
         foreach (var (accName, funcName) in specScan)
         {
             if (_linearReuseNames.Contains(accName) || _linearSpecializationAccumulators.Contains(accName))
+            {
+                continue;
+            }
+
+            if (TryAdmitOwnedSpecializationAccumulator(lam, tco, accName, funcName))
             {
                 continue;
             }
