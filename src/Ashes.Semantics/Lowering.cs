@@ -19243,7 +19243,7 @@ public sealed partial class Lowering
         }
         RecordAggregateBytesProvenance(tupleTemp, elements);
         RecordArenaTupleOwnerDuplicates(tupleTemp, duplicates, runtimeManaged);
-        DeferArenaCopiesOfLoopResultTuplePatternParts(duplicates, runtimeManaged, savedTailPos, copiedSuccessor);
+        DeferArenaCopiesOfLoopResultTupleParts(tuple, elements, duplicates, (runtimeManaged, savedTailPos, copiedSuccessor));
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
