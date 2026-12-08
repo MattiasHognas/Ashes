@@ -1841,7 +1841,7 @@ public sealed partial class Lowering
             WithdrawLoopParameterRetainsOfCopiedCells(bodyTemp, LoopParametersOf(loopTco));
         }
 
-        bool keeps = contractResult && Environment.GetEnvironmentVariable("GRC_NO_KEEP") is null && (closesProducerChain || IsNewlyProducedRcTemp(bodyTemp) || IsNormalizedJoinTemp(bodyTemp));
+        bool keeps = contractResult && Environment.GetEnvironmentVariable("GRC_NO_KEEP") is null && (closesProducerChain || IsNewlyProducedRcTemp(bodyTemp) || IsNormalizedJoinTemp(bodyTemp) || KeepsRetainedArmJoinResult(bodyTemp));
         int resultTemp = keeps
             ? EmitOwnedResultOrCopy(bodyTemp, pruned)
             : EmitRuntimeManagedTcoDeepCopy(bodyTemp, pruned);

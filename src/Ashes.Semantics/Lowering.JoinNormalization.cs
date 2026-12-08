@@ -330,7 +330,7 @@ public sealed partial class Lowering
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
         if (RetainedArmJoinRuleEnabled
             && reaching.Count > 0
-            && reaching.All(arm => arm.Store is { } retained && IsRuntimeRetainTemp(retained.Source)))
+            && reaching.All(arm => arm.Store is { } retained && (IsRuntimeRetainTemp(retained.Source) || HandsOverRetainedOwnerReference(arm, retained.Source))))
         {
             RecordRetainedArmJoinTemp(resultTemp);
         }
