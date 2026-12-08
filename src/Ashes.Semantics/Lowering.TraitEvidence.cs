@@ -1781,7 +1781,7 @@ public sealed partial class Lowering
         {
             return false;
         }
-        if (_specializableFunctions.TryGetValue(functionName, out var reuseSpecialization))
+        if (TryGetSpecializableFunction(functionName, out var reuseSpecialization))
         {
             if (_inSpecialization
                 || reuseSpecialization.ArgCount != argumentCount

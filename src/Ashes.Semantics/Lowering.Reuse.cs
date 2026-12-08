@@ -367,7 +367,7 @@ public sealed partial class Lowering
                 var callArgs = new List<Expr>();
                 var callRoot = CollectCallArgs(call, callArgs);
                 if (ResolveSpecializableCalleeName(callRoot) is { } fnName
-                    && _specializableFunctions.TryGetValue(fnName, out var fnSpec)
+                    && TryGetSpecializableFunction(fnName, out var fnSpec)
                     && !_freshCompositionOnlySpecializable.Contains(fnName)
                     && callArgs.Count == fnSpec.ArgCount
                     && callArgs[^1] is Expr.Var arg
@@ -1387,7 +1387,7 @@ public sealed partial class Lowering
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_REGIONREUSESPECIALIZATION") is not null
             || ResolveSpecializableCalleeName(rootExpr) is not { } targetFunction
-            || !_specializableFunctions.TryGetValue(targetFunction, out var specialization)
+            || !TryGetSpecializableFunction(targetFunction, out var specialization)
             || arguments.Count != specialization.ArgCount)
         {
             return null;
@@ -1605,7 +1605,7 @@ public sealed partial class Lowering
             && Prune(accumulatorType) is TypeRef.TNamedType
             && ValueTypeRemainsAbstract(accumulatorType)
             && targetType is TypeRef.TFun { Arg: not TypeRef.TFun }
-            && _specializableFunctions.TryGetValue(targetFunction, out var specialization)
+            && TryGetSpecializableFunction(targetFunction, out var specialization)
             && ExpressionContainsMappedTraitOperator(specialization.Lambda))
         {
             return CreateReuseSpecializationQualification(
@@ -1782,7 +1782,7 @@ public sealed partial class Lowering
     private bool SpecializationConsesFreshUnmaterializableHeads(string targetFunction, TypeRef funcType, int argCount)
     {
         if (!ReuseSpecFreshHeadGuardEnabled
-            || !_specializableFunctions.TryGetValue(targetFunction, out var specialization))
+            || !TryGetSpecializableFunction(targetFunction, out var specialization))
         {
             return false;
         }
@@ -1954,7 +1954,7 @@ public sealed partial class Lowering
             || accumulatorTemp == resultTemp
             || !IsRuntimeManagedResultTemp(accumulatorTemp)
             || IsBorrowedOwnershipTemp(accumulatorTemp)
-            || !_specializableFunctions.TryGetValue(name, out (Expr.Lambda Lambda, string LinearParam, int ArgCount) specialization)
+            || !TryGetSpecializableFunction(name, out (Expr.Lambda Lambda, string LinearParam, int ArgCount) specialization)
             || GetOwnershipSummaryForCallRoot(new Expr.Var(name)) is not { ResultPoisoned: false } summary
             || summary.Parameters.Count != args.Count
             || summary.ResultReaches(summary.Parameters[^1])
@@ -2158,7 +2158,7 @@ public sealed partial class Lowering
         bool registered = _traitDictionaryFunctions.ContainsKey(name)
             || TryGetTraitDictionaryInfo(name, Lookup(name), out _)
             || BindingHasTraitConstraints(Lookup(name))
-            || _specializableFunctions.TryGetValue(name, out var specialization)
+            || TryGetSpecializableFunction(name, out var specialization)
             && ExpressionContainsMappedTraitOperator(specialization.Lambda);
         bool abstractValue = types.Any(ValueTypeRemainsAbstract);
         bool constrainedFunctionArgument = arguments.Any(argument =>

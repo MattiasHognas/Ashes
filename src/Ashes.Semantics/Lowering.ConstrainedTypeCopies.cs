@@ -91,8 +91,16 @@ public sealed partial class Lowering
             return (none, 0);
         }
 
-        ((int genericTemp, _), _) = LowerTraitDictionaryCallRoot(rootExpression);
-        return TypeCopyEnvironment(candidate, genericTemp);
+        _constrainedRoutingDepth++;
+        try
+        {
+            ((int genericTemp, _), _) = LowerTraitDictionaryCallRoot(rootExpression);
+            return TypeCopyEnvironment(candidate, genericTemp);
+        }
+        finally
+        {
+            _constrainedRoutingDepth--;
+        }
     }
 }
 
@@ -143,6 +151,7 @@ public sealed partial class Lowering
 
         TypeRef calleeType = InstantiateScheme(constrained.Scheme).Body;
         Unify(parameterType, calleeType);
+        NoteConstrainedRoutedRead(constrained);
         (int environmentTemp, int environmentSize) = ConstrainedCopyEnvironment(candidate, argument);
         int closureTemp = NewTemp();
         Emit(new IrInst.MakeClosure(
@@ -193,6 +202,28 @@ public sealed partial class Lowering
     // (GRC_NO_CONSTRAINEDCALLTYPES).
     private bool NamesRegisteredConstrainedCandidate(string name)
         => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDCALLTYPES") is null
-            && _constrainedSpecializationCandidates.TryGetValue(name, out ConstrainedSpecializationCandidate? constrained)
-            && NamesConstrainedCandidate(name, constrained);
+            && (_constrainedSpecializationCandidates.TryGetValue(name, out ConstrainedSpecializationCandidate? constrained)
+                    && NamesConstrainedCandidate(name, constrained)
+                || NamesConstrainedTopLevelFunctionInDiscovery(name));
+
+    // The discovery pass passes no dictionaries, so a constrained top-level function is an ordinary
+    // labelled function there, in scope under its own name: its call sites are recorded for the
+    // emitting pass, where it is a candidate.
+    private bool NamesConstrainedTopLevelFunctionInDiscovery(string name)
+        => _collectInferredTraitElaboration
+            && _topLevelFunctionRefs.TryGetValue(name, out var reference)
+            && reference.Scheme.Constraints.Count > 0
+            && Lookup(name) is Binding.Scheme or Binding.EnvScheme;
+}
+
+public sealed partial class Lowering
+{
+    // GRC_NO_CONSTRAINEDOVERAPPLIEDCOPIES: a call applying more arguments than the candidate's own
+    // lambda chain (`adder(4)(5)` where `adder x = given (y) -> x + y`) routes its chain to the copy and
+    // applies the rest to the stage the copy returns. A call threading explicit evidence stays the
+    // generic body's own dictionary call.
+    private static bool RoutesConstrainedOverApplication(ElementSpecializationCandidate candidate, List<Expr> arguments)
+        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDOVERAPPLIEDCOPIES") is null
+            && arguments.Count > candidate.ChainArity
+            && !ThreadsExplicitEvidence(arguments);
 }

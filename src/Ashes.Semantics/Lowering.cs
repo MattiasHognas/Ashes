@@ -3687,6 +3687,7 @@ public sealed partial class Lowering
 
         RecordElementSpecializationRecursion(v.Name);
         NotePartialCopyGenericRead(v.Name);
+        NoteConstrainedGenericRead(v.Name);
         var result = LowerVarBound(v, b, request);
         RecordCallbackReference(v, result.Type);
 
@@ -3825,7 +3826,7 @@ public sealed partial class Lowering
 
     private (int Temp, TypeRef Type) LowerVarBound(Expr.Var v, Binding b, LoweredValueRequest request)
     {
-        if (TryLowerActiveTraitDictionaryReference(v, b, request) is { } traitReference)
+        if ((TryLowerActiveTraitDictionaryReference(v, b, request) ?? TryLowerDictionaryValueRead(v.Name, v, b, request)) is { } traitReference)
         {
             return traitReference;
         }
@@ -4157,7 +4158,7 @@ public sealed partial class Lowering
             if (frame.Kind == SequentialBindingKind.Ordinary && frame.Binding is Expr.Let settledLet)
             {
                 SettleLetScopedTakenOver(settledLet);
-                result = OwnStageClosureLetResult(settledLet.Name, result);
+                result = OwnStageClosureLetResult(settledLet.Name, settledLet.Body, result);
             }
 
             _currentSourceExpr = frame.Binding ?? enclosingSourceExpr;
@@ -10567,6 +10568,7 @@ public sealed partial class Lowering
         }
 
         _lambdaDepth++;
+        _loweringLambdaLabels.Push(label);
 
         // A lambda body is its own function and is NOT run through StateMachineTransform, so an `await`
         // inside it must lower to a blocking RunTask, not a coroutine-split AwaitTask. Only the body of
@@ -11190,7 +11192,7 @@ public sealed partial class Lowering
                 && !tco.IsRuntimeManagedSlot(accL.Slot)
                 && !ReserveGenericVariantLoopRoot(tco, accL)
                 && Lookup(funcName) is { } funcBinding
-                && _specializableFunctions.TryGetValue(funcName, out var funcSpec)
+                && TryGetSpecializableFunction(funcName, out var funcSpec)
                 && NthCurriedArgType(Prune(funcBinding.Type), funcSpec.ArgCount - 1) is { } accumulatorType
                 && IsSpecializationAccumulatorShape(accumulatorType))
             {
@@ -12042,6 +12044,7 @@ public sealed partial class Lowering
     // restore state
     private void LowerLambdaCoreRestoreFrame(LowerLambdaCoreFrame frame)
     {
+        _loweringLambdaLabels.TryPop(out _);
         PopAdoptionStage();
         _inst = frame.Inst;
         _nextTempSlot = frame.TempSlot;

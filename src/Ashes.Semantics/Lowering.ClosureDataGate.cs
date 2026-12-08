@@ -156,6 +156,11 @@ public sealed partial class Lowering
             {
                 _closureDataAdmittedTypes.Add(resolved);
             }
+            else if (Environment.GetEnvironmentVariable("ASHES_CLOSURE_DATA_TRACE") is not null)
+            {
+                ClosureLabelFact? blocking = facts.FirstOrDefault(fact => (fact.Type is null || ClosureTypeMayBe(fact.Type, resolved)) && fact.CoveredIf is null);
+                Console.Error.WriteLine($"closure-data declined: {key} by {blocking?.Label ?? "a captured closure type"} {(blocking?.Type is { } blockingType ? Pretty(blockingType) : "?")}");
+            }
         }
 
         return admissible;

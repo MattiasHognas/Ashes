@@ -56,9 +56,11 @@ public sealed partial class Lowering
         string genericLabel = _topLevelFunctionRefs.TryGetValue(name, out var reference)
             ? reference.Label
             : $"constrained_{name}";
-        _constrainedSpecializationCandidates[name] = new ConstrainedSpecializationCandidate(
+        ConstrainedSpecializationCandidate candidate = new(
             WithDefinitionCaptures(name, new ElementSpecializationCandidate(name, genericLabel, binder, lambda, CountLambdaChain(lambda))),
             scheme);
+        _constrainedSpecializationCandidates[name] = candidate;
+        NoteConstrainedDictionaryLabel(name, candidate);
     }
 
     // The root names the registered top-level function: its name resolves to the binding that
@@ -130,7 +132,9 @@ public sealed partial class Lowering
         }
 
         ElementSpecializationCandidate candidate = constrained.Copy;
-        if (arguments.Count != candidate.ChainArity && !RoutesConstrainedPartialApplication(candidate, arguments.Count))
+        if (arguments.Count != candidate.ChainArity
+            && !RoutesConstrainedPartialApplication(candidate, arguments.Count)
+            && !RoutesConstrainedOverApplication(candidate, arguments))
         {
             // A generic body threads its own evidence into the call: a call at its abstract types.
             if (arguments.Count > candidate.ChainArity
@@ -168,6 +172,7 @@ public sealed partial class Lowering
         }
 
         (string rootName, int scopeDepth) = BindConstrainedSpecializationRoot(candidate, label, rootExpression, calleeType);
+        NoteConstrainedRoutedRead(constrained);
         try
         {
             return LowerCallGeneral(call, new Expr.Var(rootName), arguments, request);
@@ -212,16 +217,15 @@ public sealed partial class Lowering
     {
         if (CallResultTypeKey(rootExpression, arguments.Count) is { } key
             && _provenConstrainedCallTypes.TryGetValue(key, out List<TypeRef>? proven)
-            && proven.Count == arguments.Count
-            && proven.Count <= parameterTypes.Count)
+            && proven.Count == arguments.Count)
         {
-            for (int index = 0; index < proven.Count; index++)
+            for (int index = 0; index < Math.Min(proven.Count, parameterTypes.Count); index++)
             {
                 PinSettledParts(parameterTypes[index], proven[index]);
             }
         }
 
-        for (int index = 0; index < arguments.Count; index++)
+        for (int index = 0; index < Math.Min(arguments.Count, parameterTypes.Count); index++)
         {
             if (arguments[index] is Expr.Var variable
                 && IsSettlingArgumentBinding(Lookup(variable.Name))

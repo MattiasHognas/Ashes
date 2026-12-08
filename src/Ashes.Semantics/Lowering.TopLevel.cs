@@ -34,11 +34,16 @@ public sealed partial class Lowering
                 && RegisterInlinableStrip(recursiveLet.Value) is Expr.Lambda recursiveLambda)
             {
                 RegisterRecursiveReuseCandidate(recursiveLet.Name, recursiveLambda);
+                RecordSpecializableDefinition(recursiveLet.Name, AstSpans.GetOrDefault(recursiveLet));
             }
             else if (item is TopLevelItem.RecursiveGroup { Bindings.Count: 1 } group
                 && RegisterInlinableStrip(group.Bindings[0].Value) is Expr.Lambda groupLam)
             {
                 RegisterRecursiveReuseCandidate(group.Bindings[0].Name, groupLam);
+                if (AstSpans.GetRecursiveGroupBindingNamesOrDefault(group) is [TextSpan groupName, ..])
+                {
+                    RecordSpecializableDefinition(group.Bindings[0].Name, groupName);
+                }
             }
         }
     }
@@ -78,6 +83,7 @@ public sealed partial class Lowering
         if (TryGetNestedRecursiveReturn(lam, out var nestedParam, out var nestedArgCount))
         {
             _specializableFunctions[let.Name] = (lam, nestedParam, nestedArgCount);
+            RecordSpecializableDefinition(let.Name, AstSpans.GetOrDefault(let));
         }
         else if (ExprHasCallOrAggregate(GetInnermostBody(lam)))
         {
