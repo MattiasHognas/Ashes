@@ -12786,6 +12786,7 @@ public sealed partial class Lowering
             if (_capabilityGenericInline.Contains(capGenName)
                 && !_shadowedInlinables.ContainsKey(capGenVar.Name)
                 && InlinableNameResolvesToDefinition(capGenName)
+                && InlinableReferencesResolveToDefinitionScope(capGenName)
                 && !_inliningInProgress.Contains(capGenName)
                 && Lookup(capGenVar.Name) is not (Binding.Local or Binding.Env or Binding.EnvScheme)
                 && _inlinableFunctions.TryGetValue(capGenName, out var capGenInlinable)
@@ -12895,6 +12896,7 @@ public sealed partial class Lowering
             && ResolveSpecializableCalleeName(rootExpr) is { } inlineName
             && (rootExpr is not Expr.Var vRoot || !_shadowedInlinables.ContainsKey(vRoot.Name))
             && InlinableNameResolvesToDefinition(inlineName)
+            && InlinableReferencesResolveToDefinitionScope(inlineName)
             && !_inliningInProgress.Contains(inlineName)
             && _inlinableFunctions.TryGetValue(inlineName, out var inlinable)
             && inlinable.Params.Count == collectedArgs.Count
@@ -14096,6 +14098,7 @@ public sealed partial class Lowering
         if (isOwnDefinition)
         {
             RecordInlinableDefinition(let.Name);
+            RecordInlinableReferences(let.Name);
         }
 
         return !isOwnDefinition && PushInlinableShadow(let.Name);
