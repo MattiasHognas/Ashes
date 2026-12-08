@@ -7452,14 +7452,21 @@ public sealed class LinuxBackendCoverageTests
         // `map(kindOf)(nums)` over an enum of nullary constructors specializes `map` for that element,
         // whose cells are reference-counted, while the caller has no copy-out for such a list and
         // used to hand the result back untouched: never released, one list per call. The caller now
-        // reads the result's ownership at run time and takes the list over.
+        // takes the list over and releases it.
         IrProgram ir = LowerProgramWithImports(BuildMappedNullaryEnumListProgram(3));
         ir.Functions.Any(function => function.Label.EndsWith("__element", StringComparison.Ordinal))
             .ShouldBeTrue("map should specialize at the call fixing its element type.");
-        AllInstructions(ir).Any(instruction =>
+        // `map` returns its local worker through a slot, whose label the caller now knows: the
+        // worker's compiled result fact says the list is owned, so the loop takes it over without a
+        // run-time returns-bit branch and releases it, cell by cell, after counting it.
+        IrFunction roundsLoop = GetTailLoop(ir, "rounds");
+        roundsLoop.Instructions.Any(instruction =>
             instruction is IrInst.Label label
             && label.Name.StartsWith("call_deep_copy_arena_result", StringComparison.Ordinal))
-            .ShouldBeTrue("The caller must take the specialized map's list over or copy it, by its returns bit.");
+            .ShouldBeFalse("The caller must take the specialized map's list over by its compiled result fact.");
+        roundsLoop.Instructions.Any(instruction =>
+            instruction is IrInst.RcDrop { TypeName: "Kind", RuntimeManaged: true })
+            .ShouldBeTrue("The loop must release the mapped list's cells.");
 
         if (!OperatingSystem.IsLinux())
         {
