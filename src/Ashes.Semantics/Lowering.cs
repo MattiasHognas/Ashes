@@ -1395,6 +1395,9 @@ public sealed partial class Lowering
         // a reference-counted one took the predecessor over as its last cell's tail.
         public bool[] ConsChainOverParameter { get; init; } = [];
 
+        // Successors that are let-bound loop exit cells, whose tail took a reference of its own.
+        public bool[] TailOwnedByExitCell { get; init; } = [];
+
         // The roots of pattern bindings handed on as their own parameter's successor, released once
         // the other successors hold their own references.
         public (int Slot, int Temp)[] TransferredRootDrops { get; init; } = [];
@@ -1665,7 +1668,8 @@ public sealed partial class Lowering
             }
             bool movedListTail = argType is TypeRef.TList
                 && info.MovesPredecessorIntoTail(i)
-                && info.RuntimeManagedArgResults[i];
+                && info.RuntimeManagedArgResults[i]
+                && !(i < info.TailOwnedByExitCell.Length && info.TailOwnedByExitCell[i]);
             bool consumedStringPredecessor = info.RuntimeManagedArgResults[i]
                 && IsRuntimeManagedConcatStrTipResult(info.ArgTemps[i]);
             dropPredecessor[i] = !movedListTail && !consumedStringPredecessor;
@@ -4207,7 +4211,7 @@ public sealed partial class Lowering
         (int valueTemp, TypeRef valueType) value = LowerSequentialLetValueWithAffineArming(
             let,
             LetValueRequest(request),
-            affineArm,
+            affineArm, savedTailPos,
             out IReadOnlyList<TraitConstraint> writtenRequirements);
         IReadOnlyList<TraitConstraint> inferredRequirements = PopTraitConstraintScope(
             out bool needsLateTraitTypeHint);
@@ -14061,6 +14065,7 @@ public sealed partial class Lowering
         Expr.Let let,
         LoweredValueRequest request,
         (string Name, int Slot, int ResvStart, int ResvEnd)? affineArm,
+        bool inTailPosition,
         out IReadOnlyList<TraitConstraint> writtenRequirements)
     {
         (string Name, int Slot, int ResvStart, int ResvEnd)? savedAffineCtx = _affineAppendCtx;
@@ -14069,10 +14074,13 @@ public sealed partial class Lowering
             _affineAppendCtx = armCtx;
         }
 
+        Expr.Cons? outerLetBoundExitCell = _letBoundExitCell;
+        _letBoundExitCell = LetBoundExitCellOf(let, inTailPosition);
         (int Temp, TypeRef Type) value = LowerTraitValidationAwareLetValue(
             let,
             request,
             out writtenRequirements);
+        _letBoundExitCell = outerLetBoundExitCell;
         _affineAppendCtx = savedAffineCtx;
         return value;
     }
@@ -14251,6 +14259,7 @@ public sealed partial class Lowering
                     && tco.ParamFacts[tco.ParamSlots[index]].AffineConsList
                     && IsConsChainOverParameter(tco, argument, index))
                 .ToArray(),
+            TailOwnedByExitCell = LetBoundExitCellArguments(collectedArgs),
             TransferredRootDrops = [.. _transferredRootDrops],
             LateCopiedHeadTupleDuplicates = TakeLateCopiedHeadTupleDuplicates(tco),
         };
@@ -19564,7 +19573,11 @@ public sealed partial class Lowering
             LoweredValueRuntimeRepresentation.List);
         int parameterSlot = -1;
         bool escapesThroughCall = ReferenceEquals(cons, _callArgumentCell) && Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTCELL") is null;
-        bool exitCell = !tmcCandidate && IsLoopExitCellOverParameter(cons, savedTailPos || escapesThroughCall, out parameterSlot);
+        bool exitCell = !tmcCandidate && IsLoopExitCellOverParameter(
+            cons,
+            savedTailPos || escapesThroughCall || ReferenceEquals(cons, _letBoundExitCell),
+            out parameterSlot);
+        NoteLetBoundExitCell(cons, exitCell);
         if (exitCell)
         {
             request = request.WithRuntimeListContext(tailBinding: null, tailShared: false, tcoTailSlot: parameterSlot);
