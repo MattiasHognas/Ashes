@@ -219,6 +219,12 @@ internal sealed record LlvmTargetContext(
     public ProgramPartition? Partition { get; init; }
 
     /// <summary>
+    /// The IR functions whose count operations skip the per-thread owner test, or null when every
+    /// function keeps it. Set once the module knows the program forks.
+    /// </summary>
+    public HashSet<string>? OwnerTestFreeFunctions { get; set; }
+
+    /// <summary>
     /// Whether `Ashes.Task.Parallel` workers on linux are libc threads (`pthread_create`) rather
     /// than raw `clone` threads: true when the linked image loads libc, whose per-thread state a raw
     /// thread would share with the thread that started it.

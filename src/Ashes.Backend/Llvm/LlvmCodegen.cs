@@ -813,7 +813,10 @@ internal static partial class LlvmCodegen
         AddReferenceCountedOwnerGlobals(target, i64, program, flavor);
         AddLeakCheckGlobal(target, i64);
         AddAllocationSiteGlobal(target, i64);
-        return EmitProgramModulePerThreadArenaGlobals(target, program, flavor, i64, arm64UsesTlsArena);
+        EmitProgramModuleArena arena = EmitProgramModulePerThreadArenaGlobals(target, program, flavor, i64, arm64UsesTlsArena);
+        // A per-thread slot like the arena ones (thread-local on linux-arm64).
+        AddReferenceCountedOwnerCheckGlobal(target, i64, flavor);
+        return arena;
     }
 
     private static EmitProgramModuleArena EmitProgramModulePerThreadArenaGlobals(

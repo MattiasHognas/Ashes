@@ -331,6 +331,9 @@ internal static partial class LlvmCodegen
 
         state = WithArm64ThreadLocalArenaSlots(state);
         EmitHeapChunkInit(state);
+        // After the heap set-up: a thread-local store placed right after the thread-pointer write
+        // was scheduled ahead of it and faulted (linux-arm64 under qemu).
+        EmitMarkWorkerThread(state);
 
         LlvmValueHandle armUnit = EmitUnitValue(state);
         LlvmValueHandle armRight = LoadMemory(state, desc, ParallelDescRightClosure, "worker_right");
@@ -390,6 +393,7 @@ internal static partial class LlvmCodegen
         }
 
         state = WithLinuxThreadArena(state);
+        EmitMarkWorkerThread(state);
 
         LlvmValueHandle unit = EmitUnitValue(state);
         LlvmValueHandle rightClosure = LoadMemory(state, desc, ParallelDescRightClosure, "worker_right");
@@ -538,6 +542,8 @@ internal static partial class LlvmCodegen
 
     private static LlvmValueHandle EmitParallelJoin(LlvmCodegenState state, LlvmValueHandle desc)
     {
+        // Until the cleanup this thread may hold the worker's cells, which the join copy must copy.
+        EmitAdjustOwnerCheck(state, 1, "par_join");
         if (IsWindowsFlavor(state.Flavor))
         {
             LlvmBuilderHandle winBuilder = state.Target.Builder;
@@ -596,6 +602,7 @@ internal static partial class LlvmCodegen
 
     private static bool EmitParallelCleanup(LlvmCodegenState state, LlvmValueHandle desc)
     {
+        EmitAdjustOwnerCheck(state, -1, "par_cleanup");
         if (state.Flavor != LlvmCodegenFlavor.LinuxX64 && !IsWindowsFlavor(state.Flavor) && state.Flavor != LlvmCodegenFlavor.LinuxArm64)
         {
             return false;
@@ -1375,6 +1382,9 @@ internal static partial class LlvmCodegen
 
             state = WithArm64ThreadLocalArenaSlots(state);
             EmitHeapChunkInit(state);
+            // After the heap set-up: a thread-local store placed right after the thread-pointer write
+            // was scheduled ahead of it and faulted (linux-arm64 under qemu).
+            EmitMarkWorkerThread(state);
         }
         else
         {
@@ -1390,6 +1400,7 @@ internal static partial class LlvmCodegen
             }
 
             state = WithLinuxThreadArena(state);
+            EmitMarkWorkerThread(state);
         }
 
         LlvmValueHandle desc = LoadMemory(state, rec, ParallelQueueRecDesc, "parq_worker_desc");
@@ -1827,6 +1838,7 @@ internal static partial class LlvmCodegen
 
     private static LlvmValueHandle EmitParallelQueueStart(LlvmCodegenState state, LlvmValueHandle mapperClosure, LlvmValueHandle combineClosure, LlvmValueHandle list)
     {
+        EmitAdjustOwnerCheck(state, 1, "parq_start");
         LlvmTypeHandle i64 = state.I64;
         return LlvmApi.BuildCall2(state.Target.Builder, LlvmApi.FunctionType(i64, [i64, i64, i64]),
             GetQueueRuntimeFn(state, ParallelQueueStartFnName), [mapperClosure, combineClosure, list], "parq_start");
@@ -1841,6 +1853,7 @@ internal static partial class LlvmCodegen
 
     private static bool EmitParallelQueueCleanup(LlvmCodegenState state, LlvmValueHandle desc)
     {
+        EmitAdjustOwnerCheck(state, -1, "parq_cleanup");
         LlvmApi.BuildCall2(state.Target.Builder,
             LlvmApi.FunctionType(LlvmApi.VoidTypeInContext(state.Target.Context), [state.I64]),
             GetQueueRuntimeFn(state, ParallelQueueCleanupFnName), [desc], "");

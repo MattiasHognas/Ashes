@@ -22,6 +22,16 @@ internal static partial class LlvmCodegen
     private const string ReferenceCountedOwnerTableName = "__ashes_rc_owner_table";
     private const string ReferenceCountedOwnerNoneName = "__ashes_rc_owner_none";
     private const int ReferenceCountedGranuleShift = 16;
+    private const string ReferenceCountedOwnerCheckName = "__ashes_rc_owner_check";
+
+    // Per-thread "check owners" word: the TCB word at this offset on linux-x64 (read through GS),
+    // a thread-local global on linux-arm64. Nonzero on a worker for its whole life, and on a thread
+    // from the join of a fork (or the start of a queued reduce) until its cleanup, while it may hold
+    // another thread's cells. Zero otherwise: every counted cell such a thread can reach is its own.
+    private const int TcbOwnerCheckOffset = 80;
+
+    private static bool OwnerTestGateEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNERTESTGATE") is null;
 
     private static bool WorkerGeneralRcEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_WORKERGENERALRC") is null;
@@ -32,7 +42,125 @@ internal static partial class LlvmCodegen
         {
             AddZeroInitializedI64Global(target, i64, ReferenceCountedOwnerTableName);
             AddZeroInitializedI64Global(target, i64, ReferenceCountedOwnerNoneName);
+
+            target.OwnerTestFreeFunctions = OwnerTestGateEnabled ? OwnerTestFreeFunctionLabels(program) : null;
         }
+    }
+
+    private static void AddReferenceCountedOwnerCheckGlobal(LlvmTargetContext target, LlvmTypeHandle i64, LlvmCodegenFlavor flavor)
+    {
+        if (LlvmApi.GetNamedGlobal(target.Module, ReferenceCountedOwnerTableName).Ptr == 0)
+        {
+            return;
+        }
+
+        LlvmValueHandle check = AddZeroInitializedI64Global(target, i64, ReferenceCountedOwnerCheckName);
+        if (flavor == LlvmCodegenFlavor.LinuxArm64)
+        {
+            LlvmApi.SetThreadLocal(check, 1);
+        }
+    }
+
+    // The functions whose count operations need no owner test: they never run on a worker and
+    // hold no worker result. A function that forks or starts a queued reduce copies the worker's
+    // result after the join, so it and everything it names keep the test, as do the functions a
+    // worker may run.
+    private static HashSet<string> OwnerTestFreeFunctionLabels(IrProgram program)
+    {
+        IReadOnlySet<string> tested = IrOptimizer.ParallelWorkerFunctionLabels(program);
+        var free = new HashSet<string>(StringComparer.Ordinal);
+        foreach (IrFunction function in program.Functions.Append(program.EntryFunction))
+        {
+            if (!tested.Contains(function.Label))
+            {
+                free.Add(function.Label);
+            }
+        }
+
+        return free;
+    }
+
+    // True when the function being emitted is an IR function that needs no owner test. Runtime
+    // helpers (droppers, normalizers, copies) are shared by all threads and are never in the set.
+    private static bool OwnerTestSkipped(LlvmCodegenState state)
+    {
+        if (state.Target.OwnerTestFreeFunctions is not { } free)
+        {
+            return false;
+        }
+
+        LlvmValueHandle function = LlvmApi.GetBasicBlockParent(LlvmApi.GetInsertBlock(state.Target.Builder));
+        return free.Contains(LlvmApi.GetValueName(function));
+    }
+
+    private static LlvmValueHandle OwnerCheckWordPointer(LlvmCodegenState state)
+    {
+        if (state.Flavor == LlvmCodegenFlavor.LinuxX64)
+        {
+            LlvmTypeHandle gsPointer = LlvmApi.PointerTypeInContext(state.Target.Context, 256);
+            return LlvmApi.BuildIntToPtr(state.Target.Builder,
+                LlvmApi.ConstInt(state.I64, TcbOwnerCheckOffset, 0), gsPointer, "rc_owner_check_ptr");
+        }
+
+        return LlvmApi.GetNamedGlobal(state.Target.Module, ReferenceCountedOwnerCheckName);
+    }
+
+    /// <summary>A worker tests the owner of every counted cell for its whole life.</summary>
+    private static void EmitMarkWorkerThread(LlvmCodegenState state)
+    {
+        if (ThreadOwnershipActive(state))
+        {
+            LlvmApi.BuildStore(state.Target.Builder, LlvmApi.ConstInt(state.I64, 1, 0), OwnerCheckWordPointer(state));
+        }
+    }
+
+    /// <summary>Adds <paramref name="delta"/> to this thread's check-owners word.</summary>
+    private static void EmitAdjustOwnerCheck(LlvmCodegenState state, long delta, string name)
+    {
+        if (!ThreadOwnershipActive(state))
+        {
+            return;
+        }
+
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle pointer = OwnerCheckWordPointer(state);
+        LlvmValueHandle word = LlvmApi.BuildLoad2(builder, state.I64, pointer, name + "_owner_check");
+        LlvmApi.BuildStore(builder,
+            LlvmApi.BuildAdd(builder, word, LlvmApi.ConstInt(state.I64, unchecked((ulong)delta), 1), name + "_owner_check_next"),
+            pointer);
+    }
+
+    /// <summary>
+    /// Selects between the count as it is (this thread owns every cell it can reach) and the owner
+    /// test <paramref name="tested"/> builds, which runs only when the check-owners word is set.
+    /// </summary>
+    private static LlvmValueHandle EmitGuardedOwnerTest(LlvmCodegenState state, LlvmValueHandle ownValue, Func<LlvmValueHandle> tested, string name)
+    {
+        if (OwnerTestSkipped(state))
+        {
+            return ownValue;
+        }
+
+        if (!OwnerTestGateEnabled)
+        {
+            return tested();
+        }
+
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle slot = EmitEntryScratchSlot(state, state.I64, name + "_owner_result");
+        LlvmApi.BuildStore(builder, ownValue, slot);
+        LlvmValueHandle check = LlvmApi.BuildLoad2(builder, state.I64, OwnerCheckWordPointer(state), name + "_owner_check");
+        LlvmValueHandle function = LlvmApi.GetBasicBlockParent(LlvmApi.GetInsertBlock(builder));
+        LlvmBasicBlockHandle testBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, function, name + "_owner_tested");
+        LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, function, name + "_owner_known");
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, check, LlvmApi.ConstInt(state.I64, 0, 0), name + "_owner_unchecked"),
+            doneBlock, testBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, testBlock);
+        LlvmApi.BuildStore(builder, tested(), slot);
+        LlvmApi.BuildBr(builder, doneBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
+        return LlvmApi.BuildLoad2(builder, state.I64, slot, name + "_owner_value");
     }
 
     private static bool ThreadOwnershipActive(LlvmCodegenState state)
@@ -169,12 +297,12 @@ internal static partial class LlvmCodegen
     /// own, the immortal sentinel for another thread's.
     /// </summary>
     private static LlvmValueHandle EmitThreadVisibleCount(LlvmCodegenState state, LlvmValueHandle allocationBase, LlvmValueHandle count, string name)
-    {
-        if (!ThreadOwnershipActive(state))
-        {
-            return count;
-        }
+        => ThreadOwnershipActive(state)
+            ? EmitGuardedOwnerTest(state, count, () => EmitTestedVisibleCount(state, allocationBase, count, name), name)
+            : count;
 
+    private static LlvmValueHandle EmitTestedVisibleCount(LlvmCodegenState state, LlvmValueHandle allocationBase, LlvmValueHandle count, string name)
+    {
         LlvmBuilderHandle builder = state.Target.Builder;
         (LlvmValueHandle inside, LlvmValueHandle owner, _) = EmitLoadReferenceCountedOwner(state, NormalizeToI64(state, allocationBase), name);
         LlvmValueHandle own = LlvmApi.BuildAnd(builder, inside,
@@ -190,12 +318,13 @@ internal static partial class LlvmCodegen
     /// cells included.
     /// </summary>
     private static LlvmValueHandle EmitIsReferenceCountedHere(LlvmCodegenState state, LlvmValueHandle value, string name)
-    {
-        if (!ThreadOwnershipActive(state))
-        {
-            return EmitIsReferenceCounted(state, value, name);
-        }
+        => ThreadOwnershipActive(state)
+            ? EmitGuardedOwnerTest(state, EmitIsReferenceCounted(state, value, name + "_plain"),
+                () => EmitTestedIsReferenceCountedHere(state, value, name), name)
+            : EmitIsReferenceCounted(state, value, name);
 
+    private static LlvmValueHandle EmitTestedIsReferenceCountedHere(LlvmCodegenState state, LlvmValueHandle value, string name)
+    {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle address = NormalizeToI64(state, value);
         (LlvmValueHandle inside, LlvmValueHandle owner, LlvmValueHandle table) = EmitLoadReferenceCountedOwner(state, address, name);

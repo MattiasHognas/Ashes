@@ -282,7 +282,7 @@ public static class IrCompileTimeEval
     private static int GetTargetOrThrow(IrInst inst) =>
         TryGetTarget(inst, out int t) ? t : throw new System.InvalidOperationException("call instruction without a Target");
 
-    private static bool TryGetTarget(IrInst inst, out int target)
+    internal static bool TryGetTarget(IrInst inst, out int target)
     {
         // Reflectively pick up a `Target` field for the conservative "value became unknown" path
         // in the caller rewrite, and for the folded-call target. Only used off the hot path.
