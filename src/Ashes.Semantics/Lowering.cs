@@ -13978,6 +13978,7 @@ public sealed partial class Lowering
             if (duplicate.Retains
                 && (BackEdgeCopiesListSuccessor(info.Tco, duplicate.Index)
                     || (duplicate.CellHead && BackEdgeNormalizesListParameter(info.Tco, duplicate.Index))
+                    || ArenaSuccessorCopiedOntoAffineList(info, duplicate)
                     || (duplicate.RecordFieldCell
                         && BackEdgeNormalizesRecordParameter(info.Tco, duplicate.Index)
                         && !LiteralSuccessorReleasesItsCells(info, duplicate.Index))))
