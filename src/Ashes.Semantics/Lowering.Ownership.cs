@@ -764,7 +764,7 @@ public sealed partial class Lowering
     // A returned arena constructor never walks its retained parameter fields. Track the
     // concrete retain just like a result record-update field, so result normalization
     // establishes independent ownership before the temporary field reference is released.
-    private void KeepLoopResultConstructorFieldRetainOwned(int retainedTemp, TypeRef fieldType)
+    private bool KeepLoopResultConstructorFieldRetainOwned(int retainedTemp, TypeRef fieldType)
     {
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTCTORFIELDRETAIN") is not null
@@ -773,12 +773,13 @@ public sealed partial class Lowering
             || _tcoArgumentDestination is not null
             || ContainsUnresolvedLayoutType(Prune(fieldType), []))
         {
-            return;
+            return false;
         }
 
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(fieldType));
+        return true;
     }
 
     /// <summary>
@@ -1230,7 +1231,8 @@ public sealed partial class Lowering
                 if ((info.RuntimeManaged
                         || info.IsResource
                         || info.IsResourceBearing
-                        || IsFunctionOwnership(info))
+                        || IsFunctionOwnership(info)
+                        || IsArenaCellRetainOwner(info))
                     && !info.IsDropped)
                 {
                     drops.Add(info);
@@ -1252,6 +1254,7 @@ public sealed partial class Lowering
     /// </summary>
     private void EmitOwnedValueDrop(OwnershipInfo info)
     {
+        EmitArenaCellRetainReleases(info);
         int loadTemp = NewTemp();
         Emit(new IrInst.LoadLocal(loadTemp, info.Slot));
         if (info.PlacedPatternOwnerRelease is { } placedRelease)

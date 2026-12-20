@@ -36,6 +36,7 @@ public sealed partial class Lowering
         {
             if (argument is Expr.Var variable && !_arenaCopiedClosureArguments.Remove(argument))
             {
+                KeepArenaCellRetainsWithCapture(LookupOwnedValue(variable.Name));
                 NoteArenaClosureBorrow(LookupOwnedValue(variable.Name));
             }
         }

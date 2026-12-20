@@ -917,6 +917,12 @@ public sealed partial class Lowering
         public List<OwnershipInfo>? BorrowedRuntimeOwners { get; set; }
 
         /// <summary>
+        /// The references an arena cell bound here retained of loop parameters, which
+        /// the drop of this binding releases (a move hands them on with the cell).
+        /// </summary>
+        public List<(int Temp, TypeRef Type)>? ArenaCellRetains { get; set; }
+
+        /// <summary>
         /// Constructor field indices transferred to independent bindings. This value's recursive
         /// drop excludes them when <see cref="ExcludedDropFieldsTransferFlagSlot"/> is negative or
         /// its stored flag is true. A false flag keeps the wrapper's original child references.
