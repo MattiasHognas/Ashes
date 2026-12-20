@@ -1160,6 +1160,11 @@ public sealed partial class Lowering
             return arms;
         }
 
+        if (DemoteOwnedArmsBesideArenaJoin(resultTemp, arms, resultType))
+        {
+            return arms;
+        }
+
         if (GeneralRcEnabled)
         {
             RecordOwnedUniformJoin(resultTemp, arms);
