@@ -1705,7 +1705,7 @@ public sealed partial class Lowering
 
     private int EmitArenaCopyOfFreshAggregate(int sourceTemp, TypeRef type)
     {
-        int copiedTemp = EmitDeepCopy(sourceTemp, type);
+        int copiedTemp = EmitDeepCopyBehindRelease(sourceTemp, type);
         EmitRuntimeManagedChildDrop(sourceTemp, type);
         _tempOwnershipFacts[sourceTemp] = _tempOwnershipFacts[sourceTemp] with
         {
@@ -1853,6 +1853,12 @@ public sealed partial class Lowering
     // reference-counted one.
     private int EmitRetainOrArenaCopyForDestination(int sourceTemp, TypeRef type, int destinationSlot)
     {
+        // A part the deep copy would share keeps the retain either way (GRC_NO_ARENACELLPARTCOMPLETE).
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACELLPARTCOMPLETE") is null && !EmitDeepCopyIsComplete(type))
+        {
+            return EmitRuntimeManagedConstructorFieldRetain(sourceTemp, MayUseEmptyListRepresentation(type));
+        }
+
         int destinationFlagTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(destinationFlagTemp, 1));
         _pendingRuntimeArgumentFlags[destinationFlagTemp] = destinationSlot;

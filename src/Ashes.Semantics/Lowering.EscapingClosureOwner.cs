@@ -53,7 +53,16 @@ public sealed partial class Lowering
             return captureTemp;
         }
 
-        return EmitDeepCopy(captureTemp, ownedType);
+        // A value the deep copy would share (a list of a recursive type) is moved in the same way.
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTCAPTURECOMPLETE") is null
+            && !EmitDeepCopyIsComplete(ownedType)
+            && LookupOwnedValue(capture) is { IsDropped: false } shared)
+        {
+            shared.ReleaseKind = ResourceReleaseKind.Moved;
+            return captureTemp;
+        }
+
+        return EmitDeepCopyBehindRelease(captureTemp, ownedType);
     }
 
     private (int Temp, TypeRef Type) LowerArenaEscapingResult(Expr body, LoweredValueRequest request)

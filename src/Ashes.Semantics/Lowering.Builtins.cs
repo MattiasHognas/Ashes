@@ -419,8 +419,10 @@ public sealed partial class Lowering
     // owned result) is released once it is copied: nothing else holds it.
     private void ReleaseDeepCopiedFreshValue(int temp, TypeRef type)
     {
+        // A copy that is the value itself, or shares part of it, is the value's owner now.
         if (Environment.GetEnvironmentVariable("GRC_NO_DEEPCOPYRELEASE") is null
-            && IsNewlyProducedRcTemp(temp))
+            && IsNewlyProducedRcTemp(temp)
+            && EmitDeepCopyIsComplete(type))
         {
             EmitRuntimeManagedResultDrop(temp, type);
         }
@@ -2441,7 +2443,7 @@ public sealed partial class Lowering
             return valueTemp;
         }
 
-        int copyTemp = EmitDeepCopy(valueTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
+        int copyTemp = EmitDeepCopyBehindRelease(valueTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
         if (TaskResultOwnedFlagSlot(valueTemp) is int flagSlot)
         {
             EmitTaskResultJoinRelease(valueTemp, resultType, flagSlot);

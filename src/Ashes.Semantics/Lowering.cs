@@ -5679,7 +5679,7 @@ public sealed partial class Lowering
 
         if (ArenaClosureLoopParameterCopyType(capture, request) is { } loopParameterType)
         {
-            return EmitDeepCopy(captureTemp, loopParameterType);
+            return EmitDeepCopyBehindRelease(captureTemp, loopParameterType);
         }
 
         bool copiesIntoArena = _arenaElementClosures.Contains(lambda)
@@ -9190,7 +9190,7 @@ public sealed partial class Lowering
         string ownedLabel = NewLabel("rc_result_owned");
         string doneLabel = NewLabel("rc_result_done");
         Emit(new IrInst.JumpIfFalse(requestedTemp, ownedLabel));
-        int arenaCopyTemp = EmitDeepCopy(bodyTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
+        int arenaCopyTemp = EmitDeepCopyBehindRelease(bodyTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
         EmitRuntimeManagedResultDrop(bodyTemp, resultType);
         Emit(new IrInst.StoreLocal(resultSlot, arenaCopyTemp));
         Emit(new IrInst.Jump(doneLabel));
@@ -20278,7 +20278,7 @@ public sealed partial class Lowering
         int copiedTemp = NewTemp();
         if (Prune(head.Type) is TypeRef.TList constructorList && IsFreshConstructorListHead(constructorList))
         {
-            copiedTemp = EmitDeepCopy(head.Temp, constructorList);
+            copiedTemp = EmitDeepCopyBehindRelease(head.Temp, constructorList);
         }
         else
         {
@@ -20328,7 +20328,7 @@ public sealed partial class Lowering
         {
             int fieldTemp = NewTemp();
             Emit(new IrInst.GetAdtField(fieldTemp, head.Temp, index, allocation.Tagless));
-            int copiedField = EmitDeepCopy(fieldTemp, Prune(InstantiateConstructorParameterType(built, index, named)));
+            int copiedField = EmitDeepCopyBehindRelease(fieldTemp, Prune(InstantiateConstructorParameterType(built, index, named)));
             Emit(new IrInst.SetAdtField(copiedTemp, index, copiedField, allocation.Tagless));
         }
 

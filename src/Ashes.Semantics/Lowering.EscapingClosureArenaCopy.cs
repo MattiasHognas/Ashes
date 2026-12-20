@@ -123,7 +123,7 @@ public sealed partial class Lowering
         }
 
         HideArenaCopiedCapture(lambda, owner);
-        copyTemp = EmitDeepCopy(captureTemp, Prune(ownedType));
+        copyTemp = EmitDeepCopyBehindRelease(captureTemp, Prune(ownedType));
         return true;
     }
 }

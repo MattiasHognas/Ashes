@@ -995,6 +995,9 @@ public sealed partial class Lowering
     // An arena copy of a value that may be reference-counted, releasing the original when the
     // caller owned it; a value already outside the reference-counted heap is used as it is.
     // With an owned flag slot, the source is released behind its copy when the flag is set.
+    // A type the deep copy does not copy completely is not copied: the arena holder keeps the
+    // counted value with a reference of its own, the caller's when it owned one, a retain otherwise
+    // (GRC_NO_ARENACOPYCOMPLETENESS).
     private int EmitArenaCopyOfReferenceCounted(int sourceTemp, TypeRef type, bool releasesSource, int ownedFlagSlot = -1)
     {
         int resultSlot = NewLocal();
@@ -1003,23 +1006,54 @@ public sealed partial class Lowering
         Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, sourceTemp));
         string doneLabel = NewLabel("rc_arena_demote_done");
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, doneLabel));
-        Emit(new IrInst.StoreLocal(resultSlot, EmitDeepCopy(sourceTemp, type)));
-        if (releasesSource)
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACOPYCOMPLETENESS") is null && !EmitDeepCopyIsComplete(type))
         {
-            EmitRuntimeManagedChildDrop(sourceTemp, type);
+            KeepReferenceCountedValueInArenaHolder(sourceTemp, resultSlot, releasesSource, ownedFlagSlot, doneLabel);
         }
-        else if (ownedFlagSlot >= 0)
+        else
         {
-            int flagTemp = NewTemp();
-            Emit(new IrInst.LoadLocal(flagTemp, ownedFlagSlot));
-            Emit(new IrInst.JumpIfFalse(flagTemp, doneLabel));
-            EmitRuntimeManagedChildDrop(sourceTemp, type);
+            Emit(new IrInst.StoreLocal(resultSlot, EmitDeepCopy(sourceTemp, type)));
+            if (releasesSource)
+            {
+                EmitRuntimeManagedChildDrop(sourceTemp, type);
+            }
+            else if (ownedFlagSlot >= 0)
+            {
+                int flagTemp = NewTemp();
+                Emit(new IrInst.LoadLocal(flagTemp, ownedFlagSlot));
+                Emit(new IrInst.JumpIfFalse(flagTemp, doneLabel));
+                EmitRuntimeManagedChildDrop(sourceTemp, type);
+            }
         }
 
         Emit(new IrInst.Label(doneLabel));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         return resultTemp;
+    }
+
+    // The holder takes over the reference an owning caller hands it (the owned flag says whether it
+    // does) and retains the value otherwise.
+    private void KeepReferenceCountedValueInArenaHolder(int sourceTemp, int resultSlot, bool releasesSource, int ownedFlagSlot, string doneLabel)
+    {
+        if (releasesSource)
+        {
+            return;
+        }
+
+        if (ownedFlagSlot >= 0)
+        {
+            int flagTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(flagTemp, ownedFlagSlot));
+            string retainLabel = NewLabel("rc_arena_demote_retain");
+            Emit(new IrInst.JumpIfFalse(flagTemp, retainLabel));
+            Emit(new IrInst.Jump(doneLabel));
+            Emit(new IrInst.Label(retainLabel));
+        }
+
+        int retainedTemp = NewTemp();
+        Emit(new IrInst.RcDup(retainedTemp, sourceTemp, RuntimeManaged: true));
+        Emit(new IrInst.StoreLocal(resultSlot, retainedTemp));
     }
 
     // Whether a tuple is a reference-counted one: it was requested, or it holds a reference-counted
