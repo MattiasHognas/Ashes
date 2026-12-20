@@ -1367,7 +1367,7 @@ public sealed partial class Lowering
         }
         if (_generalRcIndependentResultTemp < 0)
         {
-            DemoteOwnedCapturesOfReturnedClosure(bodyTemp, pruned, loopTco is not null);
+            DemoteOwnedValuesOfReturnedResult(bodyTemp, pruned, loopTco is not null);
         }
 
         AnchorLetSettlesBehindResultCopy(label, (bodyTemp, _generalRcIndependentResultTemp), pruned, loopTco is not null);
