@@ -80,6 +80,45 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(keptLabel));
     }
 
+    private static bool CountedArenaStringResultCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDARENASTRINGRESULTCOPY") is null;
+
+    // The requested stages' releases behind a chain's result; returns the result, copied into the
+    // arena first when it is a string a stage may hold.
+    private int ReleaseRequestedEvidenceStages(List<(int Stage, int MaskCell)> requestedStages, bool stringResult, int resultTemp)
+    {
+        bool copiesCountedString = stringResult && requestedStages.Count > 0 && CountedArenaStringResultCopyEnabled;
+        if (copiesCountedString)
+        {
+            resultTemp = CopyCountedArenaRequestedString(resultTemp);
+        }
+        foreach ((int stage, int maskCell) in requestedStages)
+        {
+            ReleaseHandedOverEvidenceStage(stage, maskCell, stringResult && !copiesCountedString ? resultTemp : -1);
+        }
+        return resultTemp;
+    }
+
+    // A chain's string result asked for as an arena copy but still on the reference-counted heap
+    // is a string a handed-over stage captured, returned without a reference of its own: it is
+    // copied into the arena, where the caller takes it, so the stages are released behind it.
+    // Kept instead, the stages and their environments were never released.
+    private int CopyCountedArenaRequestedString(int resultTemp)
+    {
+        int resultSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(resultSlot, resultTemp));
+        string doneLabel = NewLabel("evidence_string_result_in_arena");
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, resultTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
+        int copyTemp = EmitDeepCopy(resultTemp, new TypeRef.TStr(), IrInst.CopyOutPurpose.ArenaResultBoundary);
+        Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        Emit(new IrInst.Label(doneLabel));
+        int copiedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(copiedTemp, resultSlot));
+        return copiedTemp;
+    }
+
     // Whether the closure call whose result NormalizeStaticEvidenceResult takes asks its callee to
     // hand that result over whole.
     private bool RequestsStaticEvidenceResultHandOver(TypeRef resultType)

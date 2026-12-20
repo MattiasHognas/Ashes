@@ -1599,10 +1599,7 @@ public sealed partial class Lowering
 
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
         int resultTemp = FinishDictionaryCallResult(window, applied, resultType, handOverMaskCellTemp);
-        foreach ((int stage, int maskCell) in requestedStages)
-        {
-            ReleaseHandedOverEvidenceStage(stage, maskCell, stringResult ? resultTemp : -1);
-        }
+        resultTemp = ReleaseRequestedEvidenceStages(requestedStages, stringResult, resultTemp);
         if (releasesIntermediateStages)
         {
             ReleaseIntermediateStageClosures(rootExpression, stageTemps, resultType, dictionaryEntry: true);
