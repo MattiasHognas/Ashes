@@ -5662,12 +5662,104 @@ public sealed partial class Lowering
             return EmitRuntimeManagedTcoDeepCopy(captureTemp, arenaCaptureType);
         }
 
+        if (ArenaClosureLoopParameterCopyType(capture, request) is { } loopParameterType)
+        {
+            return EmitDeepCopy(captureTemp, loopParameterType);
+        }
+
         return _arenaElementClosures.Contains(lambda)
             && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             && LookupOwnedValue(capture) is { RuntimeManaged: true, Type: { } ownedType }
                 ? EmitDeepCopy(captureTemp, Prune(ownedType))
                 : captureTemp;
     }
+
+    private static bool ArenaClosureLoopParameterCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSURELOOPPARAMCOPY") is null;
+
+    // A loop parameter placed on the reference-counted heap is released at the back edge and at the
+    // exit, whatever an arena closure of the body holds of it. A closure that can leave the iteration
+    // (the loop's result or a parameter can hold one) therefore stores an arena copy of it, as a
+    // closure an escaping arena aggregate stores does with a counted owner: the copy lives as long as
+    // the closure's environment, and the loop keeps releasing its own reference.
+    // A name the body binds to the parameter itself (a merged group's member parameter, bound
+    // from its dispatch slot) reads the same counted string and is copied the same way.
+    private TypeRef? ArenaClosureLoopParameterCopyType(string capture, LoweredValueRequest request)
+    {
+        if (!ArenaClosureLoopParameterCopyEnabled
+            || request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
+            || _tcoCtx is not { } tco
+            || !LoopClosureMayLeaveIteration(tco))
+        {
+            return null;
+        }
+
+        // An alias's own arena owner (released by nothing) leaves the counted string to the loop.
+        bool countedParameter = Lookup(capture) switch
+        {
+            Binding.Local { Slot: int slot } when tco.ParamSlots.Contains(slot)
+                => LookupOwnedValue(capture) is null
+                    && tco.IsRuntimeManagedSlot(slot)
+                    && !tco.IsRuntimeManagedClosureSlot(slot),
+            Binding.Local or Binding.Scheme
+                => LookupOwnedValue(capture) is null or { RuntimeManaged: false, IsResource: false, IsResourceBearing: false, ReleaseKind: ResourceReleaseKind.None }
+                    && IsAliasOfCountedLoopParameter(tco, capture),
+            _ => false,
+        };
+        return countedParameter
+            && Lookup(capture) is { Type: var captureType }
+            && CanNormalizeRuntimeManagedResultIntoArena(Prune(captureType))
+                ? Prune(captureType)
+                : null;
+    }
+
+    private static bool IsAliasOfCountedLoopParameter(TcoContext tco, string name)
+    {
+        if (tco.Body is not { } body)
+        {
+            return false;
+        }
+
+        for (int ordinal = 0; ordinal < tco.ParamNames.Count && ordinal < tco.ParamSlots.Count; ordinal++)
+        {
+            int slot = tco.ParamSlots[ordinal];
+            if (tco.IsRuntimeManagedSlot(slot)
+                && !tco.IsRuntimeManagedClosureSlot(slot)
+                && LoopParameterAliasNames(body, tco.ParamNames[ordinal]).Contains(name))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The names the body binds to the parameter by a chain of plain `let name = other` bindings.
+    private static HashSet<string> LoopParameterAliasNames(Expr body, string parameter)
+    {
+        HashSet<string> aliases = new(StringComparer.Ordinal) { parameter };
+        List<Expr.Let> lets = [.. EnumerateFlowNodes(body).OfType<Expr.Let>().Where(let => let.Value is Expr.Var)];
+        bool grew = true;
+        while (grew)
+        {
+            grew = false;
+            foreach (Expr.Let let in lets)
+            {
+                if (let.Value is Expr.Var { Name: var source } && aliases.Contains(source) && aliases.Add(let.Name))
+                {
+                    grew = true;
+                }
+            }
+        }
+
+        aliases.Remove(parameter);
+        return aliases;
+    }
+
+    private bool LoopClosureMayLeaveIteration(TcoContext tco)
+        => tco.ResultType is not { } resultType
+            || TypeMayHoldClosure(resultType)
+            || tco.ParamTypes.Values.Any(TypeMayHoldClosure);
 
     // An owner an earlier reference-counted closure already took over: this closure's dropper
     // releases its capture too, so its environment holds a reference of its own.

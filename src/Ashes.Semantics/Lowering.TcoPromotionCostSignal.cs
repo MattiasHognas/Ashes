@@ -785,7 +785,10 @@ public sealed partial class Lowering
 
     // A closure the body builds over the parameter (or a name bound from it) is kept in the arena
     // and holds the string without a reference of its own, so the loop's exit may not release it;
-    // such a parameter keeps its arena placement.
+    // such a parameter keeps its arena placement. A closure over the parameter itself, or over a
+    // name bound to it alone, stores an arena copy of the counted string
+    // (ArenaClosureLoopParameterCopyType); one over any other name bound from it still holds that
+    // name's string uncopied.
     private static bool LambdaMayCaptureParameter(TcoContext tco, Expr body, int ordinal)
     {
         if (ordinal >= tco.ParamNames.Count)
@@ -794,6 +797,12 @@ public sealed partial class Lowering
         }
 
         HashSet<string> names = CollectDerivedNames(body, [tco.ParamNames[ordinal]], tco.ParamNames, tco.FlowPolicy);
+        if (ArenaClosureLoopParameterCopyEnabled)
+        {
+            names.Remove(tco.ParamNames[ordinal]);
+            names.ExceptWith(LoopParameterAliasNames(body, tco.ParamNames[ordinal]));
+        }
+
         foreach (Expr? node in EnumerateFlowNodes(body))
         {
             if (node is not Expr.Lambda lambda)
