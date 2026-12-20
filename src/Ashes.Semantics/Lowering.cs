@@ -17279,7 +17279,7 @@ public sealed partial class Lowering
             TypeRef valueType = Prune(argument.Type);
             if ((argument.AdoptionFlagTemp < 0 && !parkFresh)
                 || CanArenaReset(valueType)
-                || valueType is TypeRef.TFun
+                || (valueType is TypeRef.TFun && !ParksHandedOverClosureArgument)
                 || ContainsUnresolvedLayoutType(valueType, [])
                 || !parked.Add(argument.Temp))
             {
@@ -17298,7 +17298,7 @@ public sealed partial class Lowering
                 Emit(new IrInst.Label(keptLabel));
             }
 
-            RegisterGeneralRcOwnedSlot(ownedSlot, valueType);
+            NoteParkedClosureArgumentSlot(RegisterGeneralRcOwnedSlot(ownedSlot, valueType));
         }
     }
 
