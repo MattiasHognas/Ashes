@@ -1716,7 +1716,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            EmitOwnedValueDrop(owned);
+            EmitIterationOwnedDrop(owned);
         }
     }
 
@@ -5660,6 +5660,7 @@ public sealed partial class Lowering
 
     private int NormalizeArenaCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request)
     {
+        KeepArenaCellRetainsWithCapture(LookupOwnedValue(capture));
         if (LookupOwnedValue(capture) is { Type: { } outerType } outerOwner && RetainsOuterFrameCapture(outerOwner, request))
         {
             return RetainOuterFrameCapture(captureTemp, outerType);
@@ -6933,6 +6934,7 @@ public sealed partial class Lowering
                 else if (!runtimeManaged && LookupOwnedValue(let.Name) is { } arenaOwner)
                 {
                     arenaOwner.BorrowedRuntimeOwners = CollectBorrowedRuntimeOwners(let.Value);
+                    HandArenaCellRetainsToLetOwner(valueTemp, arenaOwner);
                 }
             }
         }
@@ -12325,6 +12327,7 @@ public sealed partial class Lowering
         for (int ci = 0; ci < captures.Count; ci++)
         {
             var owned = LookupOwnedValue(captures[ci]);
+            KeepArenaCellRetainsWithCapture(owned);
             if (owned is not null && (owned.IsResource || owned.IsResourceBearing))
             {
                 // The resource now lives inside this closure's environment. If the closure outlives
@@ -13187,7 +13190,7 @@ public sealed partial class Lowering
 
         foreach (OwnershipInfo owned in iterationOwnedDrops)
         {
-            EmitOwnedValueDrop(owned);
+            EmitIterationOwnedDrop(owned);
         }
     }
 
@@ -14514,7 +14517,9 @@ public sealed partial class Lowering
     }
 
     private static int[] PendingTcoResetUsedTemps(PendingTcoReset info)
-        => [.. info.ArgTemps, .. info.OldRuntimeParamTemps, .. info.TransferredRootDrops.Select(drop => drop.Temp),
+        => [.. info.ArgTemps, .. info.OldRuntimeParamTemps,
+            .. info.IterationOwnedDrops.SelectMany(owned => owned.ArenaCellRetains?.Select(retain => retain.Temp) ?? []),
+            .. info.TransferredRootDrops.Select(drop => drop.Temp),
             .. info.LateCopiedHeadTupleDuplicates.Select(duplicate => duplicate.Temp)];
 
     private static int[] PendingTcoResetReadLocalSlots(PendingTcoReset info)

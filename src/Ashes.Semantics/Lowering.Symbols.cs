@@ -1605,6 +1605,7 @@ public sealed partial class Lowering
             location,
             out bool reuseNode,
             out int consumedTokenTemp);
+        EndArenaCellRetains(ptrTemp, argTemps);
         for (int i = 0; i < argTemps.Count; i++)
         {
             bool tagless = IsTaglessConstructor(ctor);
@@ -1737,6 +1738,7 @@ public sealed partial class Lowering
         bool runtimeManagedCandidate,
         IReadOnlyDictionary<string, bool>? childBindings)
     {
+        BeginArenaCellRetains(runtimeManagedCandidate);
         RetainRuntimeManagedTcoConstructorArguments(arguments, argumentTypes, argumentTemps, runtimeManagedCandidate);
         if (!runtimeManagedCandidate)
         {
@@ -1836,9 +1838,10 @@ public sealed partial class Lowering
                 if (!releasedAfterCall)
                 {
                     NoteOwnFieldParameterRetain(arguments[index], retained: true);
-                    if (!runtimeManagedCandidate)
+                    if (!runtimeManagedCandidate
+                        && !KeepLoopResultConstructorFieldRetainOwned(argumentTemps[index], argumentTypes[index]))
                     {
-                        KeepLoopResultConstructorFieldRetainOwned(argumentTemps[index], argumentTypes[index]);
+                        NoteUnbalancedArenaCellRetain(readTemp, argumentTemps[index], argumentTypes[index]);
                     }
                 }
             }
