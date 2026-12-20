@@ -285,6 +285,18 @@ public sealed partial class Lowering
             && reaching.Any(IsOwnedJoinArm)
             && reaching.Any(BorrowsLoopParameter);
 
+    // A match some arms of which never reach its join (a tail self-call jumps back), where the rest
+    // are all reference-counted but one owns its value (a nested match already normalized) beside one
+    // borrowing a loop parameter, is normalized rather than taken as reference-counted as it is: the
+    // borrowing arm is retained, so the join owns its value on every path and the function's result
+    // keeps it. Taken as it is, the join counted as borrowed and the result retained it again, so the
+    // nested join's own reference was never released (`GRC_NO_OWNEDBESIDEBORROWEDREACHING`).
+    private bool NormalizesOwnedArmBesideBorrowedReaching(IReadOnlyList<JoinArm> arms, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDBESIDEBORROWEDREACHING") is null
+            && ReachingArmsAllReferenceCounted(arms)
+            && OwnedArmBesideBorrowedParameter(arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList())
+            && NormalizeMixedJoinArms(arms, resultType);
+
     // An arm that hands the join a reference-counted value: one it owns, or one a loop parameter owns.
     private bool IsReferenceCountedJoinArm(JoinArm arm) => IsOwnedValueArm(arm) || BorrowsLoopParameter(arm);
 
