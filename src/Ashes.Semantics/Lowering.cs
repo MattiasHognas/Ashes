@@ -19674,7 +19674,7 @@ public sealed partial class Lowering
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
         bool tmcCandidate = IsTmcCandidateCons(cons, savedTailPos);
         request = request.AddRuntime(
-            IsRecursiveProducerTail(cons.Tail) || tmcCandidate,
+            IsRecursiveProducerTail(cons.Tail) || tmcCandidate || IsProducerChainCell(cons),
             LoweredValueRuntimeRepresentation.List);
         int parameterSlot = -1;
         bool escapesThroughCall = ReferenceEquals(cons, _callArgumentCell) && Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTCELL") is null;
@@ -19848,7 +19848,7 @@ public sealed partial class Lowering
         }
         else
         {
-            tailTemp = KeepArenaCellPartsOwned(cons, head, tailTemp, tailType, transfersChildren, CopiesFreshConstructorHeadIntoLoopCell(cons, head, request, lateHeadDuplicate >= 0));
+            tailTemp = KeepArenaCellPartsOwned(cons, head, CopyFreshConstructorListTailIntoArenaCell(cons, tailTemp, tailType), tailType, transfersChildren, CopiesFreshConstructorHeadIntoLoopCell(cons, head, request, lateHeadDuplicate >= 0));
         }
         MarkResourceArgMoved(cons.Head);
         MarkResourceArgMoved(cons.Tail);
@@ -20113,7 +20113,14 @@ public sealed partial class Lowering
         }
 
         int copiedTemp = NewTemp();
-        Emit(new IrInst.CopyOutList(copiedTemp, head.Temp, FreshListHeadCopyKind(head.Type), RuntimeManaged: false, IrInst.CopyOutPurpose.IndependentClone));
+        if (Prune(head.Type) is TypeRef.TList constructorList && IsFreshConstructorListHead(constructorList))
+        {
+            copiedTemp = EmitDeepCopy(head.Temp, constructorList);
+        }
+        else
+        {
+            Emit(new IrInst.CopyOutList(copiedTemp, head.Temp, FreshListHeadCopyKind(head.Type), RuntimeManaged: false, IrInst.CopyOutPurpose.IndependentClone));
+        }
         string skipLabel = NewLabel("arena_cell_list_head_released");
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
@@ -20187,8 +20194,8 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_ARENACELLFRESHLISTHEAD") is null
             && _tcoCtx is not null
             && Prune(head.Type) is TypeRef.TList list
-            && (CanArenaReset(Prune(list.Element)) || IsFreshStringListHead(list))
-            && IsNewlyProducedRcTemp(head.Temp);
+            && (CanArenaReset(Prune(list.Element)) || IsFreshStringListHead(list) || IsFreshConstructorListHead(list))
+            && (IsNewlyProducedRcTemp(head.Temp) || (IsFreshConstructorListHead(list) && HoldsOwnedJoinReference(head.Temp)));
 
     // A list of strings (a call's owned `targetsOf(adj)(name)` result pushed onto an arena worklist of
     // name lists) is copied the same way, each string with it, so the arena copy holds no reference
@@ -20550,6 +20557,7 @@ public sealed partial class Lowering
     {
         bool bodyRuntimeManaged = IsRuntimeManagedResultTemp(bodyTemp);
         bool bodyNewlyProduced = IsNewlyProducedRcTemp(bodyTemp);
+        WithdrawTmcBaseConstructionRetains(tco, bodyTemp, bodyRuntimeManaged);
         WriteArmCellHeadSlotsCopiedByTmcClose(tco, bodyRuntimeManaged);
         int resultSlot = NewLocal();
         int destTemp = NewTemp();
