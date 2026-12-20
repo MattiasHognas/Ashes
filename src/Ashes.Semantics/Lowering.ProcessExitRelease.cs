@@ -35,12 +35,30 @@ public sealed partial class Lowering
         }
 
         RestoreOwnershipReleaseKinds(snapshot);
+        EmitProcessExitOwnedSlotReleases();
         if (_tcoCtx is { } tco)
         {
             string label = NewLabel("process_exit_loop_parameters");
             Emit(new IrInst.Label(label));
             tco.ProcessExitLabels.Add(label);
         }
+    }
+
+    // The owned slots of a function outside any loop (a fresh child of an arena cell, an owned call
+    // result) are released before the exit as a return whose result holds none of them releases
+    // them: each read, skipped when empty or not counted, released and emptied. A loop's slots and
+    // predecessors are left alone: they may still hold a value an earlier iteration handed to a
+    // loop parameter, which the loop parameter release owns (GRC_NO_PROCESSEXITOWNEDSLOTS).
+    private void EmitProcessExitOwnedSlotReleases()
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_PROCESSEXITOWNEDSLOTS") is not null
+            || !GeneralRcEnabled
+            || (_tcoCtx ?? _generalRcBackEdgeLoop) is not null)
+        {
+            return;
+        }
+
+        EmitGeneralRcOwnedSlotDrops([.. _generalRcOwnedSlots.Where(owned => owned.Loop is null && !owned.Predecessor)]);
     }
 
     // An owner of the current frame its scope exit would release: a value a closure captured is left
