@@ -14924,7 +14924,7 @@ public sealed partial class Lowering
         List<ConsumedRuntimeArgument> consumedRuntimeArguments = [];
         int elementSpecializationScopeDepth = -1;
         List<int> stageClosures = [];
-        (CallArgumentRetainFrame? outerRetainFrame, bool outerCallResultTransfers) = (EnterCallArgumentRetainFrame(), EnterCallResultTransfers(request));
+        (CallArgumentRetainFrame? outerRetainFrame, LoweredValueRequest? outerCallRequest) = (EnterCallArgumentRetainFrame(), EnterCallResultTransfers(request));
         (int, TypeRef)? result = null;
         try
         {
@@ -14951,7 +14951,7 @@ public sealed partial class Lowering
         }
         finally
         {
-            LeaveCallResultTransfers(outerCallResultTransfers);
+            LeaveCallResultTransfers(outerCallRequest);
             LeaveCallArgumentRetainFrame(outerRetainFrame, result);
             LeaveElementSpecializationRoot(elementSpecializationScopeDepth);
         }

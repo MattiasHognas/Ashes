@@ -10,26 +10,36 @@ namespace Ashes.Semantics;
 // values are made, and releases the counted original before the call; the closure then keeps the
 // arena lifetime with everything it reads (GRC_NO_DECLINEDCLOSUREARGUMENTARENACOPY). A result used
 // where the call stands keeps the hand-over, which releases the argument once that use is done.
+//
+// A closure of an admitted type is the same arena closure until counted data stores it, and only
+// that store's copy holds references of its own: a result that escapes some other way (returned
+// from a wrapper before a counted list stores it) leaves the argument with the same never-released
+// owned slot. Such a call copies the argument too, unless the call's consumer itself asks for a
+// counted representation (GRC_NO_ADMITTEDCLOSUREARGUMENTARENACOPY); the store's copy then reads the
+// arena copy into counted memory.
 public sealed partial class Lowering
 {
     private static bool DeclinedClosureArgumentArenaCopyEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREARGUMENTARENACOPY") is null;
 
-    // Whether the result of the call whose arguments are being applied escapes the call's consumer.
-    private bool _callResultTransfersChildren;
+    private static bool AdmittedClosureArgumentArenaCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCLOSUREARGUMENTARENACOPY") is null;
 
-    private bool EnterCallResultTransfers(LoweredValueRequest request)
+    // The request of the call whose arguments are being applied.
+    private LoweredValueRequest? _appliedCallRequest;
+
+    private LoweredValueRequest? EnterCallResultTransfers(LoweredValueRequest request)
     {
-        bool outer = _callResultTransfersChildren;
-        _callResultTransfersChildren = request.TransfersRuntimeManagedChildren;
+        LoweredValueRequest? outer = _appliedCallRequest;
+        _appliedCallRequest = request;
         return outer;
     }
 
-    // Leaving a general call: the refresh let it noted is spent, and the enclosing call's flag returns.
-    private void LeaveCallResultTransfers(bool outer)
+    // Leaving a general call: the refresh let it noted is spent, and the enclosing call's request returns.
+    private void LeaveCallResultTransfers(LoweredValueRequest? outer)
     {
         _pendingRefreshLet = null;
-        _callResultTransfersChildren = outer;
+        _appliedCallRequest = outer;
     }
 
     private int CopyArgumentKeptByDeclinedClosureResult(
@@ -40,12 +50,13 @@ public sealed partial class Lowering
     {
         if (!DeclinedClosureArgumentArenaCopyEnabled
             || !GeneralRcEnabled
-            || !_callResultTransfersChildren
+            || _appliedCallRequest is not { TransfersRuntimeManagedChildren: true } callRequest
             || !IsFreshRuntimeArgument(argument, argumentTemp)
             || !ArenaDeepCopyCoversValue(Prune(argumentType))
             || Prune(finalResultType) is TypeRef.TFun
             || ResultCopyHoldsNoClosure(finalResultType, new HashSet<string>(StringComparer.Ordinal))
-            || CountedResultOwnsItsClosures(finalResultType, new HashSet<string>(StringComparer.Ordinal)))
+            || (CountedResultOwnsItsClosures(finalResultType, new HashSet<string>(StringComparer.Ordinal))
+                && (!AdmittedClosureArgumentArenaCopyEnabled || callRequest.RuntimeRepresentation != LoweredValueRuntimeRepresentation.None)))
         {
             return argumentTemp;
         }
