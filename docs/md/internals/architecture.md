@@ -1801,7 +1801,7 @@ program has to be recompiled with the variable set:
 |---|---|
 | `ASHES_RC_POISON=1` | On final release, a cached RC cell’s payload is overwritten with `0xDD` before the allocator links the cell into its free list. The self-hosted backend applies this to its own small-block cache. Shared references and cells taken for immediate reuse keep their payloads. |
 | `ASHES_RC_VERIFY=1` | Every lowered store into an RC cell checks that the stored value does not point at arena or stack memory, raising `SIGABRT` at the first violating store (linux-x64). |
-| `ASHES_RC_LEAKCHECK=1` | The program counts the RC cells it allocates and releases and, when it ends normally, writes `ashes-rc-live N` (the cells still live) to standard error (Linux). A value kept to the end counts as live, so a leak shows as the difference between one round of the same work and two. The count is not synchronized: only single-threaded programs report an exact figure. The self-hosted compiler honours the same variable, counting in its region allocator (`__ashes_rc_alloc` up, `__ashes_rc_free` down), so a C string it builds for a system call counts as live where stage 0's arena copy does not. |
+| `ASHES_RC_LEAKCHECK=1` | The program counts the RC cells it allocates and releases and, when it ends normally or through `Ashes.IO.exit`, writes `ashes-rc-live N` (the cells still live) to standard error (Linux). A value kept to the end counts as live, so a leak shows as the difference between one round of the same work and two. The count is not synchronized: only single-threaded programs report an exact figure. The self-hosted compiler honours the same variable, counting in its region allocator (`__ashes_rc_alloc` up, `__ashes_rc_free` down), so a C string it builds for a system call counts as live where stage 0's arena copy does not. |
 
 Running the end-to-end suite with `ASHES_RC_POISON=1` set is the quickest way
 to surface a latent use-after-free.
@@ -2774,6 +2774,32 @@ The generated runtime flushes it when full, before direct stdout writes, on expl
 larger than the buffer flush pending bytes and bypass it. A fair ticket lock serializes buffer and
 direct-write access across threads on every native target; ordering between concurrent source calls
 is unspecified.
+
+### Ending through `Ashes.IO.exit`
+
+`Ashes.IO.exit` does not return, so the releases a function's scopes would run on the way out are
+unreachable after it. Lowering therefore evaluates the exit code first and then, before the exit,
+releases every value the calling function still owns, innermost scope first, exactly as its scope
+exits would: let-bound owners, pending match scrutinee and pattern owners, and, in a tail-recursive
+loop body, the parameters the loop owns (released as at the loop's return, guarded by their active
+flags). The program entry's scopes hold the top-level bindings, so an exit called from the entry,
+directly or piped (`args |> run |> Ashes.IO.exit`), ends the program as its normal end does. The
+exit then flushes buffered standard output and, under `ASHES_RC_LEAKCHECK=1`, reports the live
+count. The releases belong to the exit's path only; the other arms of an enclosing `match` or `if`
+keep their own.
+
+Three kinds of value stay live at an exit:
+
+- **Callers' values.** Only the function calling `exit` releases; the frames below it are not
+  unwound, so a list a caller holds across the call is still live.
+- **Temporaries of an expression in progress**, such as an argument already evaluated for a call
+  whose later argument is the `exit` (`f(build(n))(Ashes.IO.exit(1))`). They are not scope owners.
+- **Values a closure captured, and coroutine bodies.** A captured value is left to its closure, as
+  the scope exit leaves it, and an `async` body releases nothing at an exit: its frame is split at
+  each await and the task owns what crosses one.
+
+`exit` cannot be passed as a value (it must be called directly), so every exit is one of these call
+sites. `GRC_NO_PROCESSEXITRELEASE=1` restores the earlier behaviour, an exit with no releases.
 
 ### Task and capability regions
 

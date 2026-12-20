@@ -228,6 +228,10 @@ public sealed partial class Lowering
         public Dictionary<int, SourceLocation?> ParamLocations { get; } = [];
         public List<int> ParamSlots { get; init; } = [];
 
+        // The labels marking each `Ashes.IO.exit` in the loop body, where the parameters the loop owns
+        // are released once their representation is settled at the function's end.
+        public List<string> ProcessExitLabels { get; } = [];
+
         // Immutable ownership facts and mutable placement orchestration use the same positional slot
         // identity but are separate authorities.
         public Dictionary<int, TcoParamStaticFacts> ParamFacts { get; } = [];

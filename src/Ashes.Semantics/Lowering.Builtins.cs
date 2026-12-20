@@ -133,6 +133,7 @@ public sealed partial class Lowering
         using var diagnosticSpan = PushDiagnosticSpan(arg);
         var (codeTemp, codeType) = LowerExpr(arg);
         Unify(codeType, new TypeRef.TInt());
+        EmitProcessExitReleases();
         Emit(new IrInst.ExitProcess(codeTemp));
         return (codeTemp, new TypeRef.TNever());
     }
