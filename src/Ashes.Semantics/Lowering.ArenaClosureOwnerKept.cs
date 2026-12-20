@@ -48,7 +48,8 @@ public sealed partial class Lowering
             || (IsRuntimeManagedResultTemp(result.Temp)
                 && (Prune(result.Type) is TypeRef.TFun || CountedResultOwnsItsClosures(result.Type, new HashSet<string>(StringComparer.Ordinal))))
             || HoldsNoArenaClosure(result.Type, new HashSet<string>(StringComparer.Ordinal))
-            || ProgramEntryPlacesOwnerRelease(owner))
+            || ProgramEntryPlacesOwnerRelease(owner)
+            || ResultIsRetainingClosureOfLocalCall(result.Temp, result.Type))
         {
             return;
         }
