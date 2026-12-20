@@ -4860,8 +4860,31 @@ public sealed partial class Lowering
             return copied;
         }
 
+        if (IsListOfSelfField(pruned, selfType))
+        {
+            // The list copier's head copy finds this type's copier registered before its body.
+            string listLabel = SynthesizeListDeepCopier(Prune(((TypeRef.TList)pruned).Element));
+            int environmentTemp = NewTemp();
+            Emit(new IrInst.Alloc(environmentTemp, 8));
+            int copierTemp = NewTemp();
+            Emit(new IrInst.MakeClosure(copierTemp, listLabel, environmentTemp, 8));
+            Emit(new IrInst.StoreMemOffset(environmentTemp, 0, copierTemp));
+            int copiedList = NewTemp();
+            Emit(new IrInst.CallClosure(copiedList, copierTemp, fieldTemp));
+            return copiedList;
+        }
+
         return EmitDeepCopy(fieldTemp, pruned);
     }
+
+    // A field holding a list of the copier's own type (`Node(List(Tree))`): copied cell by cell,
+    // each head through the copier itself, so the copy shares nothing with the source
+    // (GRC_NO_LISTOFSELFCOPY). ArenaCopySharesNothing admits exactly this field shape.
+    private bool IsListOfSelfField(TypeRef field, TypeRef.TNamedType selfType)
+        => Environment.GetEnvironmentVariable("GRC_NO_LISTOFSELFCOPY") is null
+            && field is TypeRef.TList list
+            && Prune(list.Element) is TypeRef.TNamedType element
+            && string.Equals(Pretty(element), Pretty(selfType), StringComparison.Ordinal);
 
     // True when EmitDeepCopyToSpace can relocate every heap pointer inside a value of this type into
     // the persistent blob region: copy types (nothing to relocate), Str/Bytes, a tuple of only
