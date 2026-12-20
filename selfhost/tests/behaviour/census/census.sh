@@ -36,6 +36,10 @@ tally='key == "via" && $6 == "-" {next} {k = key == "shape" ? $1"_"$2 : key == "
   | awk -v key=site -v total=/dev/null "$tally" | sort -k1 -n -r > "$out/by-site.txt"
 sleep 1
 sed -n 's/^rcmark: HEADLINE //p' "$out/walk.log" > "$out/headline.txt"
+# The program's own count at exit (exitdump.sh leaves it in live.txt beside the dump) against the
+# cells counted here: a difference means the dump is not of the run that printed it.
+said=$(cat "$(dirname "$dump")/live.txt" 2>/dev/null); counted=$(awk '$1 == "TOTAL" {print $2}' "$out/total.txt" 2>/dev/null)
+[ -n "$said" ] && [ "$said" != "${counted:-0}" ] && echo "census: WARNING: the program reported ashes-rc-live $said, the dump holds ${counted:-0} live cells" >&2
 names() { [ -f "$map.names" ] && awk -F'\t' -v first="$2" -v last="$3" 'function named(k) {return k in n ? n[k] : k} NR==FNR {n[$1]=$3; next} {for (i = first; i <= last; i++) $i = named($i); print}' OFS='\t' "$map.names" "$1" > "${1%.txt}-named.txt"; }
 [ -f "$map.names" ] && awk 'NR==FNR {split($0, f, "\t"); n[f[1]]=f[3]; next} {print $0, ($3 in n ? n[$3] : "")}' "$map.names" "$out/by-site.txt" > "$out/by-site-named.txt"
 # With RCMARK_HOLDERS set, rcmark also credits every unreachable cell to the leak root holding it,
@@ -61,6 +65,7 @@ if [ -n "$RCMARK_HOLDERS" ] && [ -f "$RCMARK_HOLDERS" ]; then
          for (k in rc) printf "%d\t%d\t%d\t%s\n", rr[k], rc[k], rb[k], k | ("sort -t\"\t\" -k2 -n -r > " byroot)}' <(gawk '{printf "%d %d %s\n", strtonum("0x"$1), strtonum("0x"$2), $3}' "$map" | sort -n -k1) "$RCMARK_HOLDERS" \
     | sort -k1 -n -r > "$out/by-holder.txt"
   [ -f "$map.names" ] && awk 'function named(k) {return k in n ? n[k] : k} NR==FNR {split($0, f, "\t"); n[f[1]]=f[3]; next} {print $1, $2, named($3), named($4), named($5), named($6), $7, $8}' "$map.names" "$out/by-holder.txt" > "$out/by-holder-named.txt"
+  [ -f "$out/by-root.txt" ] || : > "$out/by-root.txt"
   names "$out/by-root.txt" 4 5
 fi
 # With CENSUS_OWED=1, by-owed.txt lists the references no cell accounts for, tab-separated

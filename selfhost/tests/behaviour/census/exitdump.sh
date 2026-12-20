@@ -19,6 +19,11 @@
 #   - every arena that grows (the to-space and the blob region take their first chunk that way),
 #     from the arguments of __ashes_heap_grow, whose address comes from the link map
 #     (EXITDUMP_MAP=<linkmap>, by default <program>.map, written by a build with ASHES_LINK_MAP).
+# The program runs in the calling directory with its own arguments, as it would without gdb: run
+# this script from the directory the program expects (a compiler looks for lib/Ashes there), not
+# from this one. The count the program itself printed at exit (ashes-rc-live, with
+# ASHES_RC_LEAKCHECK) is written to <out-dir>/live.txt and printed last, and census.sh checks its
+# own count against it; a program that printed none, or exited with a failure status, is reported.
 # x86-64 Linux only. EXITDUMP_ROOTS=all skips all of it and dumps as before, for rcmark's
 # RCMARK_ROOTS=all.
 #
@@ -134,6 +139,7 @@ GDB
   else
       echo "run"; echo "pipe info proc | awk '/^process/ {print \$2}' > $out/pid"
   fi
+  echo "printf \"\\nEXIT-STATUS %d\\n\", (int)\$rdi"
   echo "shell $T/rootranges \$(cat $out/pid) $out > $out/roots.gdb 2> $out/roots.log"
   echo "source $out/roots.gdb"
   echo "pipe thread apply all info registers | cat > $out/roots/registers.txt"
@@ -151,3 +157,8 @@ if [ $live = 1 ]; then
 fi
 cat "$out/roots.log"; du -sb "$out/roots"
 ls -la "$out/region.bin"
+sed -n 's/^ashes-rc-live \([0-9][0-9]*\).*/\1/p' "$out/gdb.log" | tail -1 > "$out/live.txt"
+status=$(sed -n 's/^EXIT-STATUS //p' "$out/gdb.log" | tail -1)
+[ "${status:-0}" != 0 ] && echo "exitdump: WARNING: the program exited with status $status; this is the dump of a failed run" >&2
+if [ -s "$out/live.txt" ]; then echo "exitdump: the program ended with ashes-rc-live $(cat "$out/live.txt")"
+else echo "exitdump: the program printed no ashes-rc-live line (built without the leak check, or it did not reach its exit); its last lines:" >&2; grep -av "^$" "$out/gdb.log" | tail -4 >&2; fi
