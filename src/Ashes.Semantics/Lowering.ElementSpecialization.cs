@@ -226,7 +226,8 @@ public sealed partial class Lowering
         bool usesTraitDictionary,
         int declinesBeforeValue,
         int accumulatorBackEdgesBefore,
-        int unroutedTypeCopyCallsBefore)
+        int unroutedTypeCopyCallsBefore,
+        int abstractCallResultArgumentsBefore = int.MaxValue)
     {
         TypeScheme? scheme = _topLevelFunctionRefs.TryGetValue(binder.Name, out var recursiveReference)
             ? recursiveReference.Scheme
@@ -256,7 +257,7 @@ public sealed partial class Lowering
 
         if (!usesTraitDictionary)
         {
-            TryRegisterGenericTypeCopyCandidate(binder.Name, binder, binder.Value, scheme, unroutedTypeCopyCallsBefore);
+            TryRegisterGenericTypeCopyCandidate(binder.Name, binder, binder.Value, scheme, unroutedTypeCopyCallsBefore, abstractCallResultArgumentsBefore: abstractCallResultArgumentsBefore);
         }
     }
 

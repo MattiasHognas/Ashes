@@ -261,6 +261,11 @@ public sealed partial class Lowering
 
     private bool NamedFieldsMayHoldPart(TypeRef.TNamedType named, HashSet<string> parts, HashSet<string> visiting)
     {
+        if (IsNonRegularRecursiveType(named))
+        {
+            return true;
+        }
+
         if (!visiting.Add(Pretty(named)))
         {
             return false;

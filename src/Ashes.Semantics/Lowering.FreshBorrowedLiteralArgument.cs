@@ -31,8 +31,7 @@ public sealed partial class Lowering
             || placement.ResultMayReach && !ReachedFreshBorrowedLiteralArgumentReleaseEnabled
             || !FreshBorrowedLiteralArgumentReleaseEnabled
             || !GeneralRcEnabled
-            || StripOrSelf(argument) is not (Expr.TupleLit or Expr.ListLit or Expr.Cons)
-            || DefinitionOf(argumentTemp) is not IrInst.Alloc { RuntimeManaged: true }
+            || !(IsFreshBorrowedLiteral(argument, argumentTemp) || IsOwnedInlinedCallResultArgument(argument, argumentTemp))
             || consumedRuntimeArguments.Exists(consumed => consumed.Temp == argumentTemp))
         {
             return;
@@ -40,4 +39,8 @@ public sealed partial class Lowering
 
         consumedRuntimeArguments.Add(new ConsumedRuntimeArgument(argumentTemp, Prune(argumentType), PreserveEscapedChildren: placement.ResultMayReach));
     }
+
+    private bool IsFreshBorrowedLiteral(Expr argument, int argumentTemp)
+        => StripOrSelf(argument) is Expr.TupleLit or Expr.ListLit or Expr.Cons
+            && DefinitionOf(argumentTemp) is IrInst.Alloc { RuntimeManaged: true };
 }
