@@ -21,6 +21,7 @@ public sealed partial class Lowering
     private readonly Dictionary<Expr, (Expr Root, int Index)> _argumentConsumers = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Expr, TypeRef> _argumentTypes = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Expr, FunctionOwnershipSummary?> _argumentConsumerSummaries = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<Expr, string> _argumentConsumerLabels = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<string, (int Count, string Example)> _takenOverDeclines = new(StringComparer.Ordinal);
 
     private void NoteTakenOverOwnedSlotSource(GeneralRcOwnedSlot owned)
@@ -41,6 +42,10 @@ public sealed partial class Lowering
         _argumentConsumers[argument] = (rootExpr, argumentIndex);
         _argumentTypes[argument] = argumentType;
         _argumentConsumerSummaries[argument] = GetOwnershipSummaryForCallRoot(rootExpr);
+        if (TryResolveKnownFunctionLabel(rootExpr, out string consumerLabel))
+        {
+            _argumentConsumerLabels[argument] = consumerLabel;
+        }
     }
 
     private string SourceNameOfLabel(string label)
@@ -70,7 +75,42 @@ public sealed partial class Lowering
             return false;
         }
 
+        if (ConsumerResultOwnsItsElements(source, summary, owned.Type))
+        {
+            DeclineTakenOver("consumer-result-owns-its-references", $"{SourceNameOfLabel(function)} via {consumer.Root}");
+            return false;
+        }
+
         return true;
+    }
+
+    // A consumer whose result is a list of the very elements, of a contract result type, normalizes
+    // that list onto the reference-counted heap at its return, retaining every element it holds: no
+    // arena cell of its result takes an element's reference over, so the owned list is released whole
+    // (`GRC_NO_TAKENOVEROWNEDCONSUMER`). A result holding the elements inside tuples keeps the record.
+    private bool ConsumerResultOwnsItsElements(Expr source, FunctionOwnershipSummary summary, TypeRef ownedType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_TAKENOVEROWNEDCONSUMER") is not null
+            || !_argumentConsumerLabels.TryGetValue(source, out string? label))
+        {
+            return false;
+        }
+
+        for (int stage = 1; stage < summary.Parameters.Count; stage++)
+        {
+            if (!_functionReturnedClosureLabels.TryGetValue(label, out string? next))
+            {
+                return false;
+            }
+
+            label = next;
+        }
+
+        return _generalRcOwnedResultLabels.Contains(label)
+            && _generalRcOwnedResultTypes.TryGetValue(label, out TypeRef? resultType)
+            && Prune(resultType) is TypeRef.TList { Element: var resultElement }
+            && Prune(ownedType) is TypeRef.TList { Element: var ownedElement }
+            && string.Equals(Pretty(Prune(resultElement)), Pretty(Prune(ownedElement)), StringComparison.Ordinal);
     }
 
     private bool IsTakeOverCandidateList(TypeRef type)
