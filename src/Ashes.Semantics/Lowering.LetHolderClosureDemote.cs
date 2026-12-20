@@ -22,7 +22,7 @@ public sealed partial class Lowering
 
     private void RecordClosureCaptureBindings(string label, IReadOnlyList<string> captures)
     {
-        if (LetHolderClosureDemoteEnabled)
+        if (LetHolderClosureDemoteEnabled || ReturnedClosureCaptureDemoteEnabled)
         {
             _closureCaptureBindings[label] = [.. captures.Select(name => (Lookup(name), KnownCapturedFunctionLabel(name)))];
         }
@@ -115,6 +115,47 @@ public sealed partial class Lowering
         }
 
         return true;
+    }
+
+    // Whether the arena copy of a value copied whole (a capture, an argument) shares nothing with it,
+    // by ArenaCopySharesNothing below: a list whose elements are
+    // tuples or named types of such parts is copied by a synthesized list copier deep-copying every
+    // head, a tuple element by element (EmitSharesNothingArenaCopy).
+    private bool ArenaCopySharesNothingValue(TypeRef type)
+    {
+        TypeRef pruned = Prune(type);
+        return pruned switch
+        {
+            TypeRef.TList list => IsDeepCopyOutSafeType(pruned) || ArenaCopySharesNothingElement(Prune(list.Element)),
+            TypeRef.TTuple tuple => tuple.Elements.All(element => ArenaCopySharesNothing(element, new HashSet<string>(StringComparer.Ordinal))),
+            _ => ArenaCopySharesNothing(pruned, new HashSet<string>(StringComparer.Ordinal)),
+        };
+    }
+
+    private bool ArenaCopySharesNothingElement(TypeRef element)
+        => element is TypeRef.TTuple tuple
+            ? tuple.Elements.All(part => ArenaCopySharesNothing(part, new HashSet<string>(StringComparer.Ordinal)))
+            : element is TypeRef.TNamedType && ArenaCopySharesNothing(element, new HashSet<string>(StringComparer.Ordinal));
+
+    // The arena copy ArenaCopySharesNothingValue answers for.
+    private int EmitSharesNothingArenaCopy(int sourceTemp, TypeRef type)
+    {
+        TypeRef pruned = Prune(type);
+        if (pruned is not TypeRef.TList list || IsDeepCopyOutSafeType(pruned))
+        {
+            return EmitDeepCopy(sourceTemp, pruned);
+        }
+
+        string listLabel = SynthesizeListDeepCopier(Prune(list.Element));
+        int environmentTemp = NewTemp();
+        Emit(new IrInst.Alloc(environmentTemp, 8));
+        int copierTemp = NewTemp();
+        Emit(new IrInst.MakeClosure(copierTemp, listLabel, environmentTemp, 8));
+        Emit(new IrInst.StoreMemOffset(environmentTemp, 0, copierTemp));
+        int copiedTemp = NewTemp();
+        Emit(new IrInst.CallClosure(copiedTemp, copierTemp, sourceTemp));
+        MarkDeepCopierArgumentBorrowed(list);
+        return copiedTemp;
     }
 
     // Whether the arena deep copy of a value of this type shares nothing with the source, so the

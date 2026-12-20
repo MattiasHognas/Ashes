@@ -371,11 +371,20 @@ public sealed partial class Lowering
             && evidence.Name.StartsWith("__trait_evidence_", StringComparison.Ordinal);
 
     // An intermediate stage the callee handed over whole is kept in an owned slot released at the
-    // function's exit, as a closure result is.
-    private int KeepHandedOverStageClosure(int argumentCount, int index, int stageTemp, TypeRef resultType)
-        => index < argumentCount - 1 && IntermediateStageClosureRequestEnabled
-            ? KeepHandedOverClosureResult(stageTemp, resultType, TakeWholeClosureResultRequest(stageTemp, resultType))
-            : stageTemp;
+    // function's exit, as a closure result is; so is a routed call's stage the callee always gives
+    // its caller (RoutedStageClosureIsOwned).
+    private int KeepHandedOverStageClosure(Expr rootExpr, List<Expr> arguments, int index, int stageTemp, TypeRef resultType)
+    {
+        if (index >= arguments.Count - 1)
+        {
+            return stageTemp;
+        }
+
+        TupleResultPartsRequest? request = IntermediateStageClosureRequestEnabled ? TakeWholeClosureResultRequest(stageTemp, resultType) : null;
+        return RoutedStageClosureIsOwned(rootExpr, arguments, index)
+            ? KeepRoutedStageClosure(stageTemp, resultType)
+            : KeepHandedOverClosureResult(stageTemp, resultType, request);
+    }
 
     private static bool WholeClosureResultRequestEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_WHOLECLOSURERESULTREQUEST") is null;

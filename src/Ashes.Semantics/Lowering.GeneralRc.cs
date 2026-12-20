@@ -1364,6 +1364,11 @@ public sealed partial class Lowering
             resultTemp = ownedCopyTemp;
             _generalRcIndependentResultTemp = resultTemp;
         }
+        if (_generalRcIndependentResultTemp < 0)
+        {
+            DemoteOwnedCapturesOfReturnedClosure(bodyTemp, pruned, loopTco is not null);
+        }
+
         AnchorLetSettlesBehindResultCopy(label, (bodyTemp, _generalRcIndependentResultTemp), pruned, loopTco is not null);
         if (contractResult)
         {
