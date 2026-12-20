@@ -27,14 +27,32 @@ public static partial class IrOptimizer
     /// </remarks>
     public static IrProgram PruneUnreachableFunctions(IrProgram program)
     {
-        // A binding the program never reads still holds its function live through the closure the
-        // entry point builds for it, so the dead bindings have to go before reachability is asked.
-        IrFunction entry = ElideDeadTopLevelClosureBindings(program.EntryFunction);
+        (IrFunction entry, HashSet<string> reachable) = ReachableFunctions(program);
         if (!ReferenceEquals(entry, program.EntryFunction))
         {
             program = program with { EntryFunction = entry };
         }
 
+        List<IrFunction> kept = program.Functions
+            .Where(function => reachable.Contains(function.Label))
+            .ToList();
+        return kept.Count == program.Functions.Count ? program : program with { Functions = kept };
+    }
+
+    /// <summary>
+    /// The entry point without the closures of the top-level bindings nothing reads, and the labels
+    /// of the functions it can reach: the functions that can run. The closure data gate judges only
+    /// the closures these functions make, over the lowered program, where an unread binding can still
+    /// have an alias the optimizer has not folded away yet: through aliases, a binding read only by
+    /// unread aliases of its own counts as unread too.
+    /// </summary>
+    internal static (IrFunction Entry, HashSet<string> Reachable) ReachableFunctions(IrProgram program, bool throughAliases = false)
+    {
+        // A binding the program never reads still holds its function live through the closure the
+        // entry point builds for it, so the dead bindings have to go before reachability is asked.
+        IrFunction entry = throughAliases
+            ? WithoutUnreadTopLevelClosures(program.EntryFunction)
+            : ElideDeadTopLevelClosureBindings(program.EntryFunction);
         var functionsByLabel = new Dictionary<string, IrFunction>(StringComparer.Ordinal);
         foreach (IrFunction function in program.Functions)
         {
@@ -52,10 +70,7 @@ public static partial class IrOptimizer
             }
         }
 
-        List<IrFunction> kept = program.Functions
-            .Where(function => reachable.Contains(function.Label))
-            .ToList();
-        return kept.Count == program.Functions.Count ? program : program with { Functions = kept };
+        return (entry, reachable);
     }
 
     private static void MarkFunctionReachable(
