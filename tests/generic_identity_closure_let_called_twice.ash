@@ -1,0 +1,34 @@
+// expect: 123/123 1234/1234
+// A counted closure a callee builds over a fresh list passes through a generic identity into a
+// let that is called twice.
+let recursive build (i: Int) acc =
+    if i <= 0
+    then acc
+    else build(i - 1)(Ashes.Text.fromInt(i) :: acc)
+
+let recursive joinAll acc xs =
+    match xs with
+        | [] -> acc
+        | x :: rest -> joinAll(acc + x)(rest)
+
+let mk (n: Int) =
+    (let xs = build(n)([])
+    in
+        given (u: Unit) -> joinAll("")(xs))
+
+let same x = x
+
+let noise (k: Int) =
+    []
+    |> build(k)
+    |> joinAll("")
+    |> Ashes.Text.length
+
+let probe (n: Int) =
+    (let f =
+        n
+        |> mk
+        |> same
+    in f(Unit) + "/" + f(Unit))
+
+probe(3) + " " + probe(4) |> Ashes.IO.print

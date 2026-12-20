@@ -1,8 +1,8 @@
 // expect: h3=103/leaf3! h2=102/leaf2! h1=static h0=100/leaf0!
 // A callee builds a closure over a part of a recursive tree the caller copied from a fresh counted
 // tree, and the caller returns that closure: the copy is released behind a counted copy of the
-// closure. A caller joins it with a closure literal and another keeps it in a record, and every
-// closure runs after 1,000 further allocations.
+// closure. A caller joins it with a closure literal and another keeps it in a record, through a
+// generic identity, and every closure runs after 1,000 further allocations.
 type Tree =
     | Leaf(Str)
     | Node(Int, Tree)
@@ -43,7 +43,12 @@ let choose (n: Int) =
         |> fresh
         |> wrap
 
-let hold (n: Int) = Held(label = "h" + Ashes.Text.fromInt(n), run = n |> choose)
+let same x = x
+
+let hold (n: Int) =
+    Held(label = "h" + Ashes.Text.fromInt(n), run = n
+    |> choose
+    |> same)
 
 let recursive churn (i: Int) acc =
     if i >= 1000

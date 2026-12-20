@@ -4409,7 +4409,7 @@ public sealed partial class Lowering
             && !runtimeManagedBytes && !runtimeManagedBigInt
             && !runtimeManagedTuple && !runtimeManagedRecord && !runtimeManagedClosure)
         {
-            return LowerExpr(body, WithEscapingConsumerOwnership(request)).AsPair();
+            return LowerArenaEscapingResult(body, WithEscapingConsumerOwnership(request));
         }
 
         return LowerEscapingRuntimeManagedResult(
@@ -5429,7 +5429,7 @@ public sealed partial class Lowering
                     request,
                     out (int Temp, TypeRef Type) loweredBigInt)
                 ? loweredBigInt
-                : LowerExpr(let.Value, request).AsPair();
+                : LowerArenaLetValue(let, request);
     }
 
     private bool TryLowerRuntimeRcCopyClosureLet(
@@ -5551,6 +5551,11 @@ public sealed partial class Lowering
             {
                 return true;
             }
+
+            if (LookupOwnedValue(name) is { } closureOwner && EscapingClosureTakesClosureOwner(closureOwner))
+            {
+                return true;
+            }
         }
 
         return false;
@@ -5609,11 +5614,12 @@ public sealed partial class Lowering
 
             if (owned.IsResource
                 || owned.IsResourceBearing
-                || IsFunctionOwnership(owned))
+                || IsFunctionOwnership(owned) && !(escapes && EscapingClosureTakesClosureOwner(owned)))
             {
                 return false;
             }
             if (owned.RuntimeManaged
+                && !IsFunctionOwnership(owned)
                 && owned.Type is not TypeRef.TStr
                 && owned.Type is not TypeRef.TBytes
                 && owned.Type is not TypeRef.TBigInt
@@ -5689,7 +5695,7 @@ public sealed partial class Lowering
         return _arenaElementClosures.Contains(lambda)
             && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             && LookupOwnedValue(capture) is { RuntimeManaged: true, Type: { } ownedType }
-                ? EmitDeepCopy(captureTemp, Prune(ownedType))
+                ? CopyArenaElementCapture(capture, captureTemp, Prune(ownedType))
                 : captureTemp;
     }
 
@@ -5838,7 +5844,7 @@ public sealed partial class Lowering
                 CollectArenaElementClosures(child, closures);
             }
         }
-        else if (ClosureOwnsEscapingCaptures(element))
+        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element))
         {
             CollectTerminalLambdas(element, closures);
         }
@@ -17429,7 +17435,7 @@ public sealed partial class Lowering
             TypeRef valueType = Prune(argument.Type);
             if ((argument.AdoptionFlagTemp < 0 && !parkFresh)
                 || CanArenaReset(valueType)
-                || valueType is TypeRef.TFun
+                || (valueType is TypeRef.TFun && !ParksHandedOverClosureArgument)
                 || ContainsUnresolvedLayoutType(valueType, [])
                 || !parked.Add(argument.Temp))
             {
@@ -17448,7 +17454,7 @@ public sealed partial class Lowering
                 Emit(new IrInst.Label(keptLabel));
             }
 
-            RegisterGeneralRcOwnedSlot(ownedSlot, valueType);
+            NoteParkedClosureArgumentSlot(RegisterGeneralRcOwnedSlot(ownedSlot, valueType));
         }
     }
 
