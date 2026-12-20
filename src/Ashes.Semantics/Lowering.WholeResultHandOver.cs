@@ -335,19 +335,39 @@ public sealed partial class Lowering
     // The parts the application of argument `index` asks its callee for: the last application asks
     // for the call's result; an earlier one asks only for the closure stage a known callee may hand
     // over whole, which the caller then keeps in an owned slot.
-    private int[]? AppliedArgumentTupleResultParts(Expr rootExpr, int argumentCount, int index, TypeRef resultType)
+    private int[]? AppliedArgumentTupleResultParts(Expr rootExpr, List<Expr> arguments, int index, TypeRef resultType)
     {
+        int argumentCount = arguments.Count;
         if (index == argumentCount - 1)
         {
             return CalleeTupleResultParts(rootExpr, argumentCount, resultType);
         }
 
-        return IntermediateStageClosureRequestEnabled
-            && RequestsWholeClosureResult(resultType)
-            && TryResolveKnownFunctionLabel(rootExpr, out _)
-                ? CalleeTupleResultParts(rootExpr, index + 1, resultType)
-                : null;
+        if (!IntermediateStageClosureRequestEnabled || !RequestsWholeClosureResult(resultType))
+        {
+            return null;
+        }
+
+        int[]? parts = TryResolveKnownFunctionLabel(rootExpr, out _)
+            ? CalleeTupleResultParts(rootExpr, index + 1, resultType)
+            : null;
+        return parts ?? (ThreadsEvidenceIntoStages(arguments) ? [] : null);
     }
+
+    private static bool ThreadedEvidenceStageRequestEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_THREADEDEVIDENCESTAGEREQUEST") is null;
+
+    // A call applying its enclosing function's threaded evidence (`worker(__trait_evidence_0)(u)(x)`)
+    // whose callee this lowering cannot follow to its stages: a recursive sibling lowered later, or
+    // one read through a closure's capture. Its stages are asked for whole all the same: the stage
+    // that normalized a constrained call's closure result keeps that copy in an owned slot and,
+    // unasked, returned it to a call taking it as an arena value, leaving it behind on every call.
+    // A stage that hands nothing over leaves the mask clear and stays the value it was.
+    private static bool ThreadsEvidenceIntoStages(List<Expr> arguments)
+        => ThreadedEvidenceStageRequestEnabled
+            && arguments.Count > 0
+            && arguments[0] is Expr.Var evidence
+            && evidence.Name.StartsWith("__trait_evidence_", StringComparison.Ordinal);
 
     // An intermediate stage the callee handed over whole is kept in an owned slot released at the
     // function's exit, as a closure result is.

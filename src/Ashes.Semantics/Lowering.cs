@@ -15988,7 +15988,7 @@ public sealed partial class Lowering
                 rootExpr, currentTemp, argTemp, needsResultOwnership,
                 RequestsArenaResult(funType.Ret)
                     || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
-                AppliedArgumentTupleResultParts(rootExpr, collectedArgs.Count, i, resultType),
+                AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType),
                 ref runtimeManagedResultFlagTemp);
             return;
         }
@@ -15998,7 +15998,7 @@ public sealed partial class Lowering
             needsResultOwnership,
             RequestsArenaResult(funType.Ret)
                 || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
-            AppliedArgumentTupleResultParts(rootExpr, collectedArgs.Count, i, resultType),
+            AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership && IsNormalizableUncoveredRecord(resultType),
             currentTemp, argTemp, argType, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp,
             needsResultOwnership && RequestsArenaStringUnlessOwned(rootExpr, collectedArgs.Count, resultType));
