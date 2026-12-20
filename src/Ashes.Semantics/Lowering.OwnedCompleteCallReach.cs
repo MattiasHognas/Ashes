@@ -161,7 +161,7 @@ public sealed partial class Lowering
                 return !held.TryAdd(Pretty(pruned), pruned) || CollectHeldHeapTypes(list.Element, held, variablesHold);
             case TypeRef.TTuple tuple:
                 return !held.TryAdd(Pretty(pruned), pruned) || tuple.Elements.All(element => CollectHeldHeapTypes(element, held, variablesHold));
-            case TypeRef.TNamedType named when !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name):
+            case TypeRef.TNamedType named when !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name) && !IsNonRegularRecursiveType(named):
                 return !held.TryAdd(Pretty(pruned), pruned)
                     || named.Symbol.Constructors.All(constructor => Enumerable.Range(0, constructor.Arity)
                         .All(index => CollectHeldHeapTypes(InstantiateConstructorParameterType(constructor, index, named), held, variablesHold)));
@@ -184,7 +184,7 @@ public sealed partial class Lowering
         {
             case TypeRef.TTuple tuple:
                 return tuple.Elements.All(element => IsCompleteCopyType(element, path));
-            case TypeRef.TNamedType { Symbol.Constructors.Count: 1 } named when !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name):
+            case TypeRef.TNamedType { Symbol.Constructors.Count: 1 } named when !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name) && !IsNonRegularRecursiveType(named):
                 string key = Pretty(named);
                 if (!path.Add(key))
                 {

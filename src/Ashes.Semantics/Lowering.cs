@@ -9413,9 +9413,11 @@ public sealed partial class Lowering
         var arguments = new List<Expr>();
         Expr root = CollectCallArgs(expression, arguments);
         if (root is Expr.Var constructor
-            && _constructorSymbols.ContainsKey(constructor.Name))
+            && _constructorSymbols.TryGetValue(constructor.Name, out ConstructorSymbol? constructorSymbol))
         {
-            return !ClosureFieldValueReachesNothing(
+            // A constructor of a non-regular type builds an arena value, which takes over nothing.
+            return !(_typeSymbols.TryGetValue(constructorSymbol.ParentType, out TypeSymbol? parentType) && IsNonRegularTypeDeclaration(parentType))
+                && !ClosureFieldValueReachesNothing(
                     constructor.Name,
                     arguments.Select(argument => ((string?)null, argument)).ToList(),
                     variableName)
@@ -17587,7 +17589,7 @@ public sealed partial class Lowering
             return;
         }
 
-        bool resultMayHoldParts = HeapPartTypes(valueType).Exists(part =>
+        bool resultMayHoldParts = HeapPartTypes(valueType) is not { } valueParts || valueParts.Exists(part =>
             CallResultMayContainArgumentType(resultType, part, new HashSet<string>(StringComparer.Ordinal)));
         if (resultMayHoldParts
             && GeneralRcEnabled
@@ -17724,6 +17726,7 @@ public sealed partial class Lowering
     {
         TypeRef pruned = Prune(resultType);
         if (pruned is TypeRef.TVar or TypeRef.TTypeParam or TypeRef.TFun
+            || pruned is TypeRef.TNamedType nonRegular && IsNonRegularRecursiveType(nonRegular)
             || TypesStructurallyEqual(pruned, argumentType))
         {
             return true;

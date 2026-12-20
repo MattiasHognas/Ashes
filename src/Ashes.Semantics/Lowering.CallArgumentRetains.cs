@@ -442,6 +442,11 @@ public sealed partial class Lowering
             case TypeRef.TTuple tuple:
                 return tuple.Elements.All(element => HasBoundedCopy(element, path));
             case TypeRef.TNamedType named:
+                if (IsNonRegularRecursiveType(named))
+                {
+                    return false;
+                }
+
                 string key = Pretty(named);
                 if (!path.Add(key))
                 {

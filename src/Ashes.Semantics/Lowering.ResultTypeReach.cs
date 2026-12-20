@@ -41,6 +41,8 @@ public sealed partial class Lowering
             case TypeRef.TTuple tuple:
                 parts.Add(valueType);
                 return tuple.Elements.All(element => CollectHeapComponentTypes(element, parts, expanded));
+            case TypeRef.TNamedType named when IsNonRegularRecursiveType(named):
+                return false;
             case TypeRef.TNamedType named:
                 parts.Add(valueType);
                 return !expanded.Add(named.Symbol.Name)

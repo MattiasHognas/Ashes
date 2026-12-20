@@ -179,6 +179,7 @@ public sealed partial class Lowering
             || named.Symbol.Constructors.Count == 0
             || BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
             || IsResourceBearing(named)
+            || IsNonRegularRecursiveType(named)
             || !path.Add(Pretty(named)))
         {
             return false;

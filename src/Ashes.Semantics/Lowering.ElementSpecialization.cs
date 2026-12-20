@@ -328,6 +328,13 @@ public sealed partial class Lowering
             RecordOrPinSpecializationTypes(rootExpression, parameterTypes);
         }
 
+        // A non-regular value lives in the arena: a specialization handing its parts counted
+        // ownership would strand them there.
+        if (ReachesNonRegularType(calleeType))
+        {
+            return -1;
+        }
+
         if (parameterTypes.Count != candidate.ChainArity
             || parameterTypes.Any(ValueTypeRemainsAbstract))
         {

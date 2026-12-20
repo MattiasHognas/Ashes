@@ -40,6 +40,7 @@ internal enum TcoRcEligibilityReason
     UnsupportedLayout,
     ClosureRecordString,
     ArenaAggregateList,
+    NonRegularAggregate,
     CountedClosureCallResult,
 }
 

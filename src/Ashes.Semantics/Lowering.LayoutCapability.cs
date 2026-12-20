@@ -506,7 +506,7 @@ public sealed partial class Lowering
 
     private bool CanDropAdtGraph(TypeRef.TNamedType named, HashSet<TypeSymbol> path)
     {
-        if (IsResourceBearing(named))
+        if (IsResourceBearing(named) || IsNonRegularRecursiveType(named))
         {
             return false;
         }

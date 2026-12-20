@@ -53,6 +53,7 @@ public sealed partial class Lowering
         }
 
         if (pruned is TypeRef.TVar or TypeRef.TTypeParam or TypeRef.TFun
+            || pruned is TypeRef.TNamedType nonRegular && IsNonRegularRecursiveType(nonRegular)
             || CallResultMayContainArgumentType(resultType, pruned, new HashSet<string>(StringComparer.Ordinal)))
         {
             return true;

@@ -159,7 +159,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        List<TypeRef> parts = HeapPartTypes(resultType);
+        List<TypeRef>? parts = HeapPartTypes(resultType);
         foreach (int ordinal in ordinals)
         {
             if (!tco.ParamTypes.TryGetValue(tco.ParamSlots[ordinal], out TypeRef? parameterType))
@@ -167,7 +167,7 @@ public sealed partial class Lowering
                 return true;
             }
 
-            if (parts.Exists(part => CallResultMayContainArgumentType(parameterType, part, new HashSet<string>(StringComparer.Ordinal))))
+            if (parts is null || parts.Exists(part => CallResultMayContainArgumentType(parameterType, part, new HashSet<string>(StringComparer.Ordinal))))
             {
                 return true;
             }

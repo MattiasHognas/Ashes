@@ -72,6 +72,7 @@ public sealed partial class Lowering
             TypeRef.TList list => HoldsNoArenaClosure(list.Element, visiting),
             TypeRef.TTuple tuple => tuple.Elements.All(element => HoldsNoArenaClosure(element, visiting)),
             TypeRef.TNamedType named => !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+                && !IsNonRegularRecursiveType(named)
                 && (!visiting.Add(Pretty(named))
                     || named.Symbol.Constructors.All(constructor => Enumerable.Range(0, constructor.Arity).All(index =>
                         HoldsNoArenaClosure(InstantiateConstructorParameterType(constructor, index, named), visiting)))),
@@ -128,6 +129,7 @@ public sealed partial class Lowering
             TypeRef.TList list => CountedResultOwnsItsClosures(list.Element, visiting),
             TypeRef.TTuple tuple => tuple.Elements.All(element => CountedResultOwnsItsClosures(element, visiting)),
             TypeRef.TNamedType named => !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+                && !IsNonRegularRecursiveType(named)
                 && (!visiting.Add(Pretty(named))
                     || named.Symbol.Constructors.All(constructor => Enumerable.Range(0, constructor.Arity).All(index =>
                         CountedResultOwnsItsClosures(InstantiateConstructorParameterType(constructor, index, named), visiting)))),
