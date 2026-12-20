@@ -4213,7 +4213,7 @@ public sealed partial class Lowering
 
         int depth0Before = _depth0LambdaCount;
         int abstractElementTmcDeclinesBefore = _abstractElementTmcDeclines, unroutedTypeCopyCallsBefore = _unroutedAbstractTypeCopyCalls;
-        int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount;
+        int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount, unresolvedLetsBefore = _unresolvedLayoutLetCount;
 
         int firstDemand = _traitDemands.Count;
         PushTraitConstraintScope();
@@ -4242,7 +4242,7 @@ public sealed partial class Lowering
 
         LowerLetRegisterKnownFunctionIdentity(let, slot, scheme, depth0Before);
         RegisterElementSpecializationCandidate(let.Name, let, let.Value, scheme, abstractElementTmcDeclinesBefore, abstractAccumulatorBackEdgesBefore);
-        TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme, unroutedTypeCopyCallsBefore);
+        TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme, unroutedTypeCopyCallsBefore, unresolvedLetsBefore);
 
         PushLetScope(let, slot, scheme);
         PushOwnershipScope();
@@ -4291,6 +4291,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(slot, valueTemp));
         RecordLocalBytesProvenance(slot, valueTemp);
         RecordLocalDebugInfo(slot, let.Name, valueType);
+        NoteUnresolvedLayoutLet(valueType);
         return slot;
     }
 
@@ -16747,7 +16748,7 @@ public sealed partial class Lowering
                 retainedForCalleeResult, retainedAdoptionFlagTemp, runtimeManagedArgumentFlagTemp, consumedRuntimeArguments,
                 keptWholeUnderOwnedResult);
         }
-        ReleaseFreshBorrowedLiteralArgument(argument, originalArgumentTemp, argumentType, borrowsOnly && freshRuntimeArgument && !calleeResultMayReachThisParameter, consumedRuntimeArguments);
+        ReleaseFreshBorrowedLiteralArgument(argument, originalArgumentTemp, argumentType, (borrowsOnly && freshRuntimeArgument, calleeResultMayReachThisParameter), consumedRuntimeArguments);
 
         (AccessorArgumentRcStatus rcStatus, int pendingSlot) =
             IsTrivialAccessorCall(rootExpr, argumentIndex, needsResultOwnership)
@@ -19341,6 +19342,10 @@ public sealed partial class Lowering
             if (elementType is TypeRef.TTuple && normalizedTemp != lowered.Temp)
             {
                 ReleaseNormalizedHeadTupleDuplicates(lowered.Temp);
+            }
+            else if (elementType is TypeRef.TNamedType && normalizedTemp != lowered.Temp)
+            {
+                ReleaseNormalizedHeadConstructorDuplicates(lowered.Temp);
             }
         }
         else

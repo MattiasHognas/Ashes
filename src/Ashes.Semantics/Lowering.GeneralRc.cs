@@ -1334,7 +1334,7 @@ public sealed partial class Lowering
             return bodyTemp;
         }
 
-        bool contractResult = DropPartDuplicateSlotsWhenTheResultCopiesAnyway(bodyTemp, IsGeneralRcValueType(pruned));
+        bool contractResult = DropPartDuplicateSlotsWhenTheResultCopiesAnyway(bodyTemp, pruned, IsGeneralRcValueType(pruned));
         bool normalizesOwnedResult = !contractResult
             && _generalRcOwnedSlots.Count > 0
             && !CanArenaReset(pruned)
@@ -1856,7 +1856,7 @@ public sealed partial class Lowering
             WithdrawLoopParameterRetainsOfCopiedCells(bodyTemp, LoopParametersOf(loopTco));
         }
 
-        bool keeps = contractResult && Environment.GetEnvironmentVariable("GRC_NO_KEEP") is null && (closesProducerChain || IsNewlyProducedRcTemp(bodyTemp) || IsNormalizedJoinTemp(bodyTemp));
+        bool keeps = contractResult && Environment.GetEnvironmentVariable("GRC_NO_KEEP") is null && (closesProducerChain || IsNewlyProducedRcTemp(bodyTemp) || IsNormalizedJoinTemp(bodyTemp) || KeepsRetainedArmJoinResult(bodyTemp));
         int resultTemp = keeps
             ? EmitOwnedResultOrCopy(bodyTemp, pruned)
             : contractResult
