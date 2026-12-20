@@ -1583,11 +1583,17 @@ their retained type/path pair, avoiding growth observed for tuple payloads under
 Work items retain complete type roots,
 and the temporary query state is released through ordinary inferred ownership.
 Stage 0 refuses non-regular types before any of these walks. A declaration is non-regular when
-expanding its constructors' fields from its own parameters re-enters a type constructor at a
-strictly larger instantiation (`type T(a) = | L(a) | N(T(List(a)))`): one value reaches
+one of its type parameters is passed on wrapped (`T(List(a))`, `T(Maybe(a))`) and that flow
+returns to the same parameter (`type T(a) = | L(a) | N(T(List(a)))`): one value reaches
 `T(Int)`, `T(List(Int))`, `T(List(List(Int)))` and so on, so no walk keyed by the printed
 instantiation ends, and a copier or dropper synthesized per instantiation would never be
-complete. Every such walk answers conservatively for these types — not admissible, not
+complete. The test follows the parameters only: each field type that applies a type constructor
+adds a flow from every parameter its argument mentions to the constructor's parameter at that
+position, growing when the parameter is wrapped; a declaration is non-regular when a cycle of
+flows among the declarations it reaches has a growing one. A constant instantiation adds no
+flow, however large it is and however it nests (`Maybe(Inner)` whose `Inner` holds a
+`Maybe((Int, Int))` is two fixed types, not growth). Every such walk answers conservatively for
+these types — not admissible, not
 copyable, not complete, unbounded parts — and an existential walk ("may it hold a resource")
 answers a re-entry from the type arguments alone. Their values therefore live in the arena
 with the old lifetime; a parameter stored into one is neither normalized nor element-specialized

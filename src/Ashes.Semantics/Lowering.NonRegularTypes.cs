@@ -91,77 +91,257 @@ public sealed partial class Lowering
             return cached;
         }
 
-        TypeRef.TNamedType generic = new(
-            symbol,
-            symbol.TypeParameters.Select(parameter => (TypeRef)new TypeRef.TTypeParam(parameter)).ToList());
-        bool nonRegular = ExpansionGrows(
-            generic,
-            new List<(TypeSymbol Symbol, int Size)>(),
-            new HashSet<string>(StringComparer.Ordinal));
+        bool nonRegular = HasGrowingParameterCycle(ParameterFlows(DeclarationsReachedFrom(symbol)));
         _nonRegularTypeDeclarations[symbol] = nonRegular;
         return nonRegular;
     }
 
-    // A walk whose every re-entry of a type constructor on the current path is at most as large as
-    // the ancestor visits finitely many instantiations, so the shared visited set ends it; the first
-    // strictly larger re-entry repeats forever and proves the declaration non-regular.
-    private bool ExpansionGrows(TypeRef type, List<(TypeSymbol Symbol, int Size)> path, HashSet<string> visited)
+    // Every declaration the given one mentions in a field type, directly or through another
+    // declaration, itself included: the type constructors one of its values can hold.
+    private List<TypeSymbol> DeclarationsReachedFrom(TypeSymbol symbol)
+    {
+        List<TypeSymbol> reached = new() { symbol };
+        HashSet<TypeSymbol> seen = new(ReferenceEqualityComparer.Instance) { symbol };
+        for (int index = 0; index < reached.Count; index++)
+        {
+            foreach (ConstructorSymbol constructor in reached[index].Constructors)
+            {
+                foreach (TypeRef field in constructor.ParameterTypes)
+                {
+                    CollectMentionedDeclarations(field, seen, reached);
+                }
+            }
+        }
+
+        return reached;
+    }
+
+    private void CollectMentionedDeclarations(TypeRef type, HashSet<TypeSymbol> seen, List<TypeSymbol> reached)
     {
         switch (Prune(type))
         {
             case TypeRef.TList list:
-                return ExpansionGrows(list.Element, path, visited);
+                CollectMentionedDeclarations(list.Element, seen, reached);
+                break;
             case TypeRef.TTuple tuple:
-                return tuple.Elements.Any(element => ExpansionGrows(element, path, visited));
+                foreach (TypeRef element in tuple.Elements)
+                {
+                    CollectMentionedDeclarations(element, seen, reached);
+                }
+
+                break;
             case TypeRef.TFun function:
-                return ExpansionGrows(function.Arg, path, visited) || ExpansionGrows(function.Ret, path, visited);
+                CollectMentionedDeclarations(function.Arg, seen, reached);
+                CollectMentionedDeclarations(function.Ret, seen, reached);
+                break;
             case TypeRef.TPtr pointer:
-                return ExpansionGrows(pointer.Pointee, path, visited);
+                CollectMentionedDeclarations(pointer.Pointee, seen, reached);
+                break;
             case TypeRef.TNamedType named:
-                return NamedExpansionGrows(named, path, visited);
-            default:
-                return false;
+                if (seen.Add(named.Symbol))
+                {
+                    reached.Add(named.Symbol);
+                }
+
+                foreach (TypeRef argument in named.TypeArgs)
+                {
+                    CollectMentionedDeclarations(argument, seen, reached);
+                }
+
+                break;
         }
     }
 
-    private bool NamedExpansionGrows(TypeRef.TNamedType named, List<(TypeSymbol Symbol, int Size)> path, HashSet<string> visited)
+    // How type parameters flow between the declarations: a node is one type parameter of one
+    // declaration, and a flow leads from a declaration's parameter to the parameter of each type
+    // constructor it is passed to in a field type. The flow grows when the parameter is passed
+    // wrapped (`T(List(a))`, `T(Maybe(a))`, `T((a, Int))`) rather than as itself (`T(a)`). Type
+    // arguments that mention no parameter of the declaring type add no flow: a constant
+    // instantiation such as `Maybe((Int, Int))` is one fixed type however large it is.
+    private List<(int From, int To, bool Grows)> ParameterFlows(List<TypeSymbol> declarations)
     {
-        int size = TypeSize(named);
-        foreach ((TypeSymbol symbol, int ancestorSize) in path)
+        Dictionary<TypeSymbol, int> firstNode = new(ReferenceEqualityComparer.Instance);
+        int nodeCount = 0;
+        foreach (TypeSymbol declaration in declarations)
         {
-            if (ReferenceEquals(symbol, named.Symbol) && size > ancestorSize)
+            firstNode[declaration] = nodeCount;
+            nodeCount += declaration.TypeParameters.Count;
+        }
+
+        List<(int From, int To, bool Grows)> flows = new();
+        foreach (TypeSymbol declaration in declarations)
+        {
+            if (declaration.TypeParameters.Count == 0)
+            {
+                continue;
+            }
+
+            foreach (ConstructorSymbol constructor in declaration.Constructors)
+            {
+                foreach (TypeRef field in constructor.ParameterTypes)
+                {
+                    CollectParameterFlows(declaration, field, firstNode, flows);
+                }
+            }
+        }
+
+        return flows;
+    }
+
+    private void CollectParameterFlows(
+        TypeSymbol declaration,
+        TypeRef type,
+        Dictionary<TypeSymbol, int> firstNode,
+        List<(int From, int To, bool Grows)> flows)
+    {
+        switch (Prune(type))
+        {
+            case TypeRef.TList list:
+                CollectParameterFlows(declaration, list.Element, firstNode, flows);
+                break;
+            case TypeRef.TTuple tuple:
+                foreach (TypeRef element in tuple.Elements)
+                {
+                    CollectParameterFlows(declaration, element, firstNode, flows);
+                }
+
+                break;
+            case TypeRef.TFun function:
+                CollectParameterFlows(declaration, function.Arg, firstNode, flows);
+                CollectParameterFlows(declaration, function.Ret, firstNode, flows);
+                break;
+            case TypeRef.TPtr pointer:
+                CollectParameterFlows(declaration, pointer.Pointee, firstNode, flows);
+                break;
+            case TypeRef.TNamedType named:
+                CollectApplicationFlows(declaration, named, firstNode, flows);
+                break;
+        }
+    }
+
+    private void CollectApplicationFlows(
+        TypeSymbol declaration,
+        TypeRef.TNamedType application,
+        Dictionary<TypeSymbol, int> firstNode,
+        List<(int From, int To, bool Grows)> flows)
+    {
+        bool known = firstNode.TryGetValue(application.Symbol, out int targetFirst);
+        int sourceFirst = firstNode[declaration];
+        for (int position = 0; position < application.TypeArgs.Count; position++)
+        {
+            TypeRef argument = Prune(application.TypeArgs[position]);
+            if (known && position < application.Symbol.TypeParameters.Count)
+            {
+                bool wrapped = argument is not TypeRef.TTypeParam;
+                List<int> mentioned = new();
+                CollectMentionedParameters(declaration, argument, mentioned);
+                foreach (int parameter in mentioned)
+                {
+                    flows.Add((sourceFirst + parameter, targetFirst + position, wrapped));
+                }
+            }
+
+            CollectParameterFlows(declaration, argument, firstNode, flows);
+        }
+    }
+
+    private void CollectMentionedParameters(TypeSymbol declaration, TypeRef type, List<int> mentioned)
+    {
+        switch (Prune(type))
+        {
+            case TypeRef.TTypeParam parameter:
+                for (int index = 0; index < declaration.TypeParameters.Count; index++)
+                {
+                    if (declaration.TypeParameters[index].Equals(parameter.Symbol) && !mentioned.Contains(index))
+                    {
+                        mentioned.Add(index);
+                    }
+                }
+
+                break;
+            case TypeRef.TList list:
+                CollectMentionedParameters(declaration, list.Element, mentioned);
+                break;
+            case TypeRef.TTuple tuple:
+                foreach (TypeRef element in tuple.Elements)
+                {
+                    CollectMentionedParameters(declaration, element, mentioned);
+                }
+
+                break;
+            case TypeRef.TFun function:
+                CollectMentionedParameters(declaration, function.Arg, mentioned);
+                CollectMentionedParameters(declaration, function.Ret, mentioned);
+                break;
+            case TypeRef.TPtr pointer:
+                CollectMentionedParameters(declaration, pointer.Pointee, mentioned);
+                break;
+            case TypeRef.TNamedType named:
+                foreach (TypeRef argument in named.TypeArgs)
+                {
+                    CollectMentionedParameters(declaration, argument, mentioned);
+                }
+
+                break;
+        }
+    }
+
+    // A cycle of flows returns a parameter to itself. Around a cycle with no growing flow it
+    // returns unchanged, so the declarations on it are met at the instantiations already seen;
+    // around a cycle with a growing flow it returns strictly larger every time, which is exactly
+    // the unbounded family of instantiations.
+    private static bool HasGrowingParameterCycle(List<(int From, int To, bool Grows)> flows)
+    {
+        Dictionary<int, List<int>> successors = new();
+        foreach ((int from, int to, bool _) in flows)
+        {
+            if (!successors.TryGetValue(from, out List<int>? targets))
+            {
+                targets = new List<int>();
+                successors[from] = targets;
+            }
+
+            targets.Add(to);
+        }
+
+        foreach ((int from, int to, bool grows) in flows)
+        {
+            if (grows && FlowReaches(to, from, successors))
             {
                 return true;
             }
         }
 
-        if (named.Symbol.TypeParameters.Count != named.TypeArgs.Count
-            || !visited.Add(Pretty(named)))
-        {
-            return named.TypeArgs.Any(argument => ExpansionGrows(argument, path, visited));
-        }
-
-        Dictionary<TypeParameterSymbol, TypeRef> typeParamMap = new();
-        for (int index = 0; index < named.TypeArgs.Count; index++)
-        {
-            typeParamMap[named.Symbol.TypeParameters[index]] = named.TypeArgs[index];
-        }
-
-        path.Add((named.Symbol, size));
-        bool grows = named.TypeArgs.Any(argument => ExpansionGrows(argument, path, visited))
-            || named.Symbol.Constructors.Any(constructor => constructor.ParameterTypes.Any(
-                fieldType => ExpansionGrows(ResolveFieldType(fieldType, typeParamMap), path, visited)));
-        path.RemoveAt(path.Count - 1);
-        return grows;
+        return false;
     }
 
-    private int TypeSize(TypeRef type) => Prune(type) switch
+    private static bool FlowReaches(int start, int goal, Dictionary<int, List<int>> successors)
     {
-        TypeRef.TList list => 1 + TypeSize(list.Element),
-        TypeRef.TTuple tuple => 1 + tuple.Elements.Sum(TypeSize),
-        TypeRef.TFun function => 1 + TypeSize(function.Arg) + TypeSize(function.Ret),
-        TypeRef.TPtr pointer => 1 + TypeSize(pointer.Pointee),
-        TypeRef.TNamedType named => 1 + named.TypeArgs.Sum(TypeSize),
-        _ => 1,
-    };
+        HashSet<int> seen = new() { start };
+        Stack<int> pending = new();
+        pending.Push(start);
+        while (pending.Count > 0)
+        {
+            int node = pending.Pop();
+            if (node == goal)
+            {
+                return true;
+            }
+
+            if (!successors.TryGetValue(node, out List<int>? targets))
+            {
+                continue;
+            }
+
+            foreach (int target in targets)
+            {
+                if (seen.Add(target))
+                {
+                    pending.Push(target);
+                }
+            }
+        }
+
+        return false;
+    }
 }
