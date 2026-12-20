@@ -976,13 +976,21 @@ public sealed partial class Lowering
         }
     }
 
+    // A trait method's result outside the contract's types is asked for as an arena copy, and so
+    // is a result of a type variable in a body shared by every instance: no caller can take that
+    // over, and an instance method of a heap type returns it on the reference-counted heap unless
+    // asked (GRC_NO_GENERICTRAITMETHODARENA).
     private bool RequestsArenaTraitMethodResult(TypeRef resultType)
         => Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODARENARESULT") is null
-            && Prune(resultType) is not TypeRef.TFun
-            && !CanArenaReset(Prune(resultType))
-            && !ContainsUnresolvedLayoutType(Prune(resultType), [])
-            && !IsGeneralRcValueType(resultType)
-            && HasCompleteCopyOut(resultType);
+            && ((Prune(resultType) is not TypeRef.TFun
+                    && !CanArenaReset(Prune(resultType))
+                    && !ContainsUnresolvedLayoutType(Prune(resultType), [])
+                    && !IsGeneralRcValueType(resultType)
+                    && HasCompleteCopyOut(resultType))
+                || (Environment.GetEnvironmentVariable("GRC_NO_GENERICTRAITMETHODARENA") is null
+                    && Prune(resultType) is TypeRef.TVar or TypeRef.TTypeParam
+                    && GeneralRcEnabled
+                    && !_inCoroutineBody));
 
     private bool TraitDispatchTypeListsCompatible(
         IReadOnlyList<TypeRef> left,

@@ -1697,13 +1697,13 @@ public sealed partial class Lowering
 
         int applied = LowerTraitOperatorSpecializationClosure(label);
         bool arenaStringResult = !takesOwnedResult && OperatorCopyArenaStringEnabled && resultType is TypeRef.TStr;
+        bool arenaValueResult = !takesOwnedResult && DictionaryChainRequestsArenaResult(resultType);
         for (int i = 0; i < loweredArguments.Temps.Count; i++)
         {
             int next = NewTemp();
             // The copy returns a string on the reference-counted heap unless asked for an arena
             // copy, and this call takes the result as an arena value.
-            bool requestsArenaResult = i == loweredArguments.Temps.Count - 1
-                && (arenaStringResult || (!takesOwnedResult && DictionaryChainRequestsArenaResult(resultType)));
+            bool requestsArenaResult = i == loweredArguments.Temps.Count - 1 && (arenaStringResult || arenaValueResult);
             EmitClosureCall(next, applied, loweredArguments.Temps[i], borrowsArgument: false, requestsArenaResult: requestsArenaResult);
             applied = next;
         }
@@ -1713,20 +1713,25 @@ public sealed partial class Lowering
             return (LowerGeneralRcCallResult(windowCursorSlot, windowEndSlot, applied, resultType, calleeReturnsOwned: true), resultType);
         }
 
-        RecordTraitOperatorCopyRuntimeManagedResult(label, arguments.Count, applied, resultType);
+        RecordTraitOperatorCopyRuntimeManagedResult(label, arguments.Count, applied, resultType, arenaValueResult && loweredArguments.Temps.Count > 0);
         return (NormalizeStaticEvidenceResult(applied, resultType), resultType);
     }
 
     private static bool TraitOperatorCopyFreshResultRuleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORCOPYFRESHRESULT") is null;
 
+    private static bool ArenaRequestedOperatorCopyResultRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENAREQUESTEDOPERATORCOPYRESULT") is null;
+
     // A copy lowered at concrete types whose compiled body returns its result on the
     // reference-counted heap (a string built by its loop) hands the caller a fresh value no slot
     // owns, as a direct call to a runtime-managed function does: recorded so, a reading consumer
-    // (a byte length, a print, a concat operand) releases it once read.
-    private void RecordTraitOperatorCopyRuntimeManagedResult(string label, int argumentCount, int resultTemp, TypeRef resultType)
+    // (a byte length, a print, a concat operand) releases it once read. A call that asked for an
+    // arena result receives the copy's arena copy, so it records nothing to release.
+    private void RecordTraitOperatorCopyRuntimeManagedResult(string label, int argumentCount, int resultTemp, TypeRef resultType, bool askedArenaResult)
     {
         if (TraitOperatorCopyFreshResultRuleEnabled
+            && !(askedArenaResult && ArenaRequestedOperatorCopyResultRuleEnabled)
             && Prune(resultType) is not TypeRef.TFun
             && IsConcretelyRuntimeManageableResultType(resultType)
             && TryGetCompiledFunctionResultRuntimeManaged(label, argumentCount, out bool runtimeManaged)
@@ -2601,6 +2606,8 @@ public sealed partial class Lowering
                 ?? LowerExpr(
                     argument,
                     LoweredValueRequest.None.WithCallerReportedExpectedType(function.Arg)).AsPair();
+            argumentTemp = CopyArgumentOfConstrainedStageIntoArena(
+                argument, argumentTemp, argumentType, function, arguments.Count - argumentTemps.Count - 1);
             int ownerTemp = DuplicatePerceusPatternOwnerForAggregate(argument, argumentTemp);
             if (ownerTemp != argumentTemp)
             {
