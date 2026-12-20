@@ -339,6 +339,12 @@ public sealed partial class Lowering
 
     private bool NamedFieldsMayHoldPart(TypeRef.TNamedType named, HashSet<string> parts, HashSet<string> visiting)
     {
+        // A non-regular type's instantiations never repeat by name: the walk would not end.
+        if (IsNonRegularRecursiveType(named))
+        {
+            return true;
+        }
+
         if (!visiting.Add(Pretty(named)))
         {
             return false;
