@@ -162,6 +162,10 @@ public sealed partial class Lowering
         // The own-field record's result type, when the settlement releases an arena result cell's own fields
         // rather than the list record's tuple fields.
         public TypeRef.TNamedType? OwnField { get; init; }
+
+        // The arguments a partial application bound to the call root applied first (see
+        // TryResolvePartialCalleeParameter).
+        public IReadOnlyList<Expr> PrefixArguments { get; init; } = [];
     }
 
     private static List<Expr> CallArguments(Expr.Call call, out Expr root)
@@ -198,14 +202,22 @@ public sealed partial class Lowering
             return false;
         }
 
-        _ = CallArguments(call, out Expr root);
-        if (!TryResolveKnownFunctionLabel(root, out string label))
+        List<Expr> direct = CallArguments(call, out Expr root);
+        List<Expr> prefix = [];
+        if (!TryResolveKnownFunctionLabel(root, out string label)
+            && (tuple is null || !TryResolvePartialCalleeParameter(root, out label, out prefix)))
         {
             return false;
         }
 
         FuncKey? key = _functionKeyByLabel.TryGetValue(label, out FuncKey found) ? found : null;
-        settle = new PendingTakenOverSettle(call, label, tuple, key) { OwnField = ownField };
+        if (prefix.Count > 0
+            && (key is not { } partialKey || RecordReachParameters(partialKey)?.Count != prefix.Count + direct.Count))
+        {
+            return false;
+        }
+
+        settle = new PendingTakenOverSettle(call, label, tuple, key) { OwnField = ownField, PrefixArguments = prefix };
         return true;
     }
 
@@ -480,7 +492,7 @@ public sealed partial class Lowering
         }
 
         TypeRef recordType = Prune(settle.Tuple!.Elements[0]);
-        List<Expr> arguments = CallArguments(settle.Call, out _);
+        List<Expr> arguments = [.. settle.PrefixArguments, .. CallArguments(settle.Call, out _)];
         return reach.Counts.All(entry => RecordTokenProven(entry.Key, entry.Value, parameters, arguments, recordType, where));
     }
 

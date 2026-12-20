@@ -1138,6 +1138,7 @@ public sealed partial class Lowering
         RecordRetainedArmJoin(resultTemp, arms);
         RecordNeutralJoin(resultTemp, arms);
         RecordOwnedScopeIfJoin(resultTemp, arms);
+        RecordDeferredOwnerJoin(resultTemp, arms);
         RecordTaskResultJoinOwnership(iff, resultTemp, arms, resultType);
 
         if (ReachingArmsAllReferenceCounted(arms))

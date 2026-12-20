@@ -22,7 +22,7 @@ public sealed partial class Lowering
     private readonly Dictionary<string, TraitDictionaryFunctionInfo> _traitDictionaryFunctions =
         new(StringComparer.Ordinal);
 
-    private readonly Dictionary<string, Expr.Lambda> _traitOperatorSpecializableFunctions =
+    private readonly Dictionary<string, (Expr.Lambda Lambda, TextSpan Definition)> _traitOperatorSpecializableFunctions =
         new(StringComparer.Ordinal);
 
     private readonly Dictionary<(string Name, int Position), TraitDictionaryFunctionInfo>
@@ -249,7 +249,7 @@ public sealed partial class Lowering
             switch (item)
             {
                 case TopLevelItem.LetDecl { IsRecursive: true } binding:
-                    RegisterTraitOperatorSpecializableFunction(binding.Name, binding.Value);
+                    RegisterTraitOperatorSpecializableFunction(binding.Name, binding.Value, AstSpans.GetOrDefault(binding));
                     RegisterTraitDictionaryFunction(
                         binding.Name,
                         binding.Requires,
@@ -259,7 +259,7 @@ public sealed partial class Lowering
                             AstSpans.GetOrDefault(binding.Value).Start));
                     break;
                 case TopLevelItem.LetDecl binding:
-                    RegisterTraitOperatorSpecializableFunction(binding.Name, binding.Value);
+                    RegisterTraitOperatorSpecializableFunction(binding.Name, binding.Value, AstSpans.GetOrDefault(binding));
                     RegisterTraitDictionaryFunction(
                         binding.Name,
                         binding.Requires,
@@ -271,7 +271,8 @@ public sealed partial class Lowering
                     {
                         RegisterTraitOperatorSpecializableFunction(
                             group.Bindings[index].Name,
-                            group.Bindings[index].Value);
+                            group.Bindings[index].Value,
+                            GetSpan(group.Bindings[index].Value));
                         RegisterTraitDictionaryFunction(
                             group.Bindings[index].Name,
                             index < group.Requires.Count ? group.Requires[index] : [],
@@ -294,7 +295,7 @@ public sealed partial class Lowering
             switch (cursor)
             {
                 case Expr.Let binding:
-                    RegisterTraitOperatorSpecializableFunction(binding.Name, binding.Value);
+                    RegisterTraitOperatorSpecializableFunction(binding.Name, binding.Value, AstSpans.GetLetNameOrDefault(binding));
                     RegisterTraitDictionaryFunction(
                         binding.Name,
                         binding.Requires,
@@ -303,7 +304,7 @@ public sealed partial class Lowering
                     cursor = binding.Body;
                     break;
                 case Expr.LetRecursive binding:
-                    RegisterTraitOperatorSpecializableFunction(binding.Name, binding.Value);
+                    RegisterTraitOperatorSpecializableFunction(binding.Name, binding.Value, AstSpans.GetLetRecursiveNameOrDefault(binding));
                     RegisterTraitDictionaryFunction(
                         binding.Name,
                         binding.Requires,
@@ -315,14 +316,30 @@ public sealed partial class Lowering
         }
     }
 
-    private void RegisterTraitOperatorSpecializableFunction(string name, Expr value)
+    private void RegisterTraitOperatorSpecializableFunction(string name, Expr value, TextSpan definition)
     {
         if (RegisterInlinableStrip(value) is Expr.Lambda lambda
             && ExpressionContainsMappedTraitOperator(lambda))
         {
-            _traitOperatorSpecializableFunctions[name] = lambda;
+            _traitOperatorSpecializableFunctions[name] = (lambda, definition);
         }
     }
+
+    // A call names a registered top-level function only when its name resolves, through the scopes in
+    // force, to the binding that very definition introduced: a parameter or a local let of the same
+    // name is another value, whatever its type. A name no scope binds (inside a copy lowered in an
+    // isolated scope) is the top-level one (GRC_NO_TRAITOPERATORDEFINITIONIDENTITY).
+    private bool ResolvesToTopLevelDefinition(string name, TextSpan definition)
+        => Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORDEFINITIONIDENTITY") is not null
+            || BindingIsDefinition(Lookup(name), definition);
+
+    private static bool BindingIsDefinition(Binding? binding, TextSpan definition)
+        => binding switch
+        {
+            null => true,
+            Binding.Scheme or Binding.EnvScheme or Binding.Self => binding.DefinitionSpan is { } span && span.Equals(definition),
+            _ => false,
+        };
 
     private void RegisterDeepTraitDictionaryFunctions(Program program)
     {
@@ -1781,9 +1798,14 @@ public sealed partial class Lowering
         {
             return false;
         }
-        Expr.Lambda? registered = _traitOperatorSpecializableFunctions.GetValueOrDefault(functionName);
-        if (registered is null
-            || CountLambdaChain(registered) != argumentCount
+        if (!_traitOperatorSpecializableFunctions.TryGetValue(functionName, out (Expr.Lambda Lambda, TextSpan Definition) entry)
+            || !ResolvesToTopLevelDefinition(functionName, entry.Definition))
+        {
+            return false;
+        }
+
+        Expr.Lambda registered = entry.Lambda;
+        if (CountLambdaChain(registered) != argumentCount
             || CollectReuseSpecializationCaptures(registered, functionName).Count > 0)
         {
             return false;
