@@ -2321,10 +2321,8 @@ public sealed partial class Lowering
             fieldType,
             runtimeManagedParent,
             parentRequest);
-        LoweredValue loweredValue = LowerConstructorFieldElement(
-            argument,
-            request,
-            !runtimeManagedParent && EscapesArenaParent(parentRequest), tailTransparent, runtimeManagedParent);
+        LoweredValue LowerField() => LowerConstructorFieldElement(argument, request, !runtimeManagedParent && EscapesArenaParent(parentRequest), tailTransparent, runtimeManagedParent);
+        LoweredValue loweredValue = runtimeManagedParent ? LowerField() : LowerElementReadingEvidence(argument, LowerField);
         if (runtimeManagedParent && fieldType is TypeRef.TBytes)
         {
             loweredValue = NormalizeRuntimeManagedBytesValue(loweredValue);

@@ -245,6 +245,7 @@ public sealed partial class Lowering
         int? recordFieldSlot = null;
         bool receiverIsCaptured = false;
         TypeRef? recordFieldType = null;
+        binding = AppliedDictionaryRecordReceiver(qv, binding);
         switch (binding)
         {
             case Binding.Local recordLocal:

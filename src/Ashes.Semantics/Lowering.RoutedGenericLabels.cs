@@ -55,15 +55,21 @@ public sealed partial class Lowering
             }
         }
 
+        List<IrFunction> functions = [program.EntryFunction, .. program.Functions];
+        AddNeverAppliedConstrainedLabels(never);
         if (never.Count == 0)
         {
             return never;
         }
 
-        List<IrFunction> functions = [program.EntryFunction, .. program.Functions];
-        while (AddClosuresMadeOnlyBy(functions, never))
+        // A constrained function read only inside functions that never run is never applied either.
+        do
         {
+            while (AddClosuresMadeOnlyBy(functions, never))
+            {
+            }
         }
+        while (AddNeverAppliedConstrainedLabels(never));
 
         return CalledFromOutside(functions, never) ? new HashSet<string>(StringComparer.Ordinal) : never;
     }
@@ -136,4 +142,80 @@ public sealed partial class Lowering
             && _closureLayoutsByLabel.TryGetValue(label, out var layout)
             && layout.Captures.Count == 0
             && layout.Records == 0;
+}
+
+// A constrained candidate's dictionary-taking closure is the generic function itself: when every read
+// of it outside a routed call sits in a function that never runs (each call and each value use went
+// to a copy), its stages never run either, like a partial-only type copy's generic closure, and the
+// closures only they make are no values the closure data gate has to judge
+// (GRC_NO_CONSTRAINEDNEVERAPPLIED).
+public sealed partial class Lowering
+{
+    private readonly Dictionary<ConstrainedSpecializationCandidate, string> _constrainedDictionaryLabels =
+        new(ReferenceEqualityComparer.Instance);
+
+    // Per dictionary closure, the functions an unrouted read of it sits in ("" for the program entry).
+    private readonly Dictionary<string, HashSet<string>> _constrainedGenericReadSites = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _constrainedRoutedReads = new(StringComparer.Ordinal);
+    private readonly Stack<string> _loweringLambdaLabels = new();
+    private int _constrainedRoutingDepth;
+
+    private static bool ConstrainedNeverAppliedEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDNEVERAPPLIED") is null;
+
+    // The dictionary-taking closure just lowered for the candidate's own declaration.
+    private void NoteConstrainedDictionaryLabel(string name, ConstrainedSpecializationCandidate candidate)
+    {
+        if (ConstrainedNeverAppliedEnabled
+            && _functionNameByLabel.TryGetValue(_lastLoweredLambdaLabel, out string? labelledName)
+            && string.Equals(labelledName, name, StringComparison.Ordinal))
+        {
+            _constrainedDictionaryLabels[candidate] = _lastLoweredLambdaLabel;
+        }
+    }
+
+    // A read of a candidate's dictionary closure that is no routed call's own root.
+    private void NoteConstrainedGenericRead(string name)
+    {
+        if (_constrainedDictionaryLabels.Count > 0
+            && _constrainedRoutingDepth == 0
+            && _elementSpecializationCaptureFillDepth == 0
+            && TryResolveKnownFunctionLabel(name, out string label)
+            && _constrainedDictionaryLabels.ContainsValue(label))
+        {
+            if (!_constrainedGenericReadSites.TryGetValue(label, out HashSet<string>? sites))
+            {
+                sites = new HashSet<string>(StringComparer.Ordinal);
+                _constrainedGenericReadSites[label] = sites;
+            }
+
+            sites.Add(_loweringLambdaLabels.TryPeek(out string? enclosing) ? enclosing : "");
+        }
+    }
+
+    private void NoteConstrainedRoutedRead(ConstrainedSpecializationCandidate candidate)
+    {
+        if (_constrainedDictionaryLabels.TryGetValue(candidate, out string? label))
+        {
+            _constrainedRoutedReads[label] = _constrainedRoutedReads.GetValueOrDefault(label) + 1;
+        }
+    }
+
+    // Adds the dictionary closures some call routed to a copy whose every other read sits in a
+    // function that never runs; true when one was added.
+    private bool AddNeverAppliedConstrainedLabels(HashSet<string> never)
+    {
+        bool added = false;
+        foreach (string label in _constrainedDictionaryLabels.Values)
+        {
+            if (!never.Contains(label)
+                && _constrainedRoutedReads.GetValueOrDefault(label) > 0
+                && (!_constrainedGenericReadSites.TryGetValue(label, out HashSet<string>? sites) || sites.All(never.Contains)))
+            {
+                added |= never.Add(label);
+            }
+        }
+
+        return added;
+    }
 }

@@ -3688,6 +3688,7 @@ public sealed partial class Lowering
 
         RecordElementSpecializationRecursion(v.Name);
         NotePartialCopyGenericRead(v.Name);
+        NoteConstrainedGenericRead(v.Name);
         var result = LowerVarBound(v, b, request);
         RecordCallbackReference(v, result.Type);
 
@@ -3826,7 +3827,7 @@ public sealed partial class Lowering
 
     private (int Temp, TypeRef Type) LowerVarBound(Expr.Var v, Binding b, LoweredValueRequest request)
     {
-        if (TryLowerActiveTraitDictionaryReference(v, b, request) is { } traitReference)
+        if ((TryLowerActiveTraitDictionaryReference(v, b, request) ?? TryLowerDictionaryValueRead(v.Name, v, b, request)) is { } traitReference)
         {
             return traitReference;
         }
@@ -10709,6 +10710,7 @@ public sealed partial class Lowering
         }
 
         _lambdaDepth++;
+        _loweringLambdaLabels.Push(label);
 
         // A lambda body is its own function and is NOT run through StateMachineTransform, so an `await`
         // inside it must lower to a blocking RunTask, not a coroutine-split AwaitTask. Only the body of
@@ -11332,7 +11334,7 @@ public sealed partial class Lowering
                 && !tco.IsRuntimeManagedSlot(accL.Slot)
                 && !ReserveGenericVariantLoopRoot(tco, accL)
                 && Lookup(funcName) is { } funcBinding
-                && _specializableFunctions.TryGetValue(funcName, out var funcSpec)
+                && TryGetSpecializableFunction(funcName, out var funcSpec)
                 && NthCurriedArgType(Prune(funcBinding.Type), funcSpec.ArgCount - 1) is { } accumulatorType
                 && IsSpecializationAccumulatorShape(accumulatorType))
             {
@@ -12184,6 +12186,7 @@ public sealed partial class Lowering
     // restore state
     private void LowerLambdaCoreRestoreFrame(LowerLambdaCoreFrame frame)
     {
+        _loweringLambdaLabels.TryPop(out _);
         PopAdoptionStage();
         _inst = frame.Inst;
         _nextTempSlot = frame.TempSlot;
@@ -16007,6 +16010,7 @@ public sealed partial class Lowering
             }
 
             int firstArgumentDemand = _traitDemands.Count;
+            collectedArgs[i] = TryBindConstrainedCopyArgument(collectedArgs[i], funType.Arg) ?? collectedArgs[i];
             (int argTemp, TypeRef argType) = LowerCallArgumentValue(rootExpr, collectedArgs, i, funType);
             NoteCallbackArgument(rootExpr, collectedArgs, i, argType, firstArgumentDemand);
             if (i == 0 && elementCandidate is not null)
@@ -19016,10 +19020,7 @@ public sealed partial class Lowering
         bool tailIsFreshCell = false;
         for (int i = list.Elements.Count - 1; i >= 0; i--)
         {
-            LoweredValue head = LowerRuntimeManagedListElement(
-                list.Elements[i],
-                elementRequest,
-                elemType);
+            LoweredValue head = LowerElementReadingEvidence(list.Elements[i], () => LowerRuntimeManagedListElement(list.Elements[i], elementRequest, elemType));
             if (IsBackEdgeCopiedCell(list))
             {
                 KeepCopiedCellFreshHeadOwned(list.Elements[i], head);
@@ -19442,7 +19443,7 @@ public sealed partial class Lowering
         for (int i = 0; i < tuple.Elements.Count; i++)
         {
             Expr element = tuple.Elements[i];
-            LoweredValue loweredElement = LowerTupleElement(element, elementRequest);
+            LoweredValue loweredElement = LowerElementReadingEvidence(element, () => LowerTupleElement(element, elementRequest));
             UnifyTupleElementWithExpected(loweredElement.Type, expectedRequest, tuple.Elements.Count, i);
             if (request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple))
             {
