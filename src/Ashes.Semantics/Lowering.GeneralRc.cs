@@ -1371,12 +1371,20 @@ public sealed partial class Lowering
         }
 
         bool resultIndependent = contractResult || normalizesOwnedResult || CanArenaReset(pruned) || IsRuntimeManagedResultTemp(resultTemp);
-        if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, pruned, loopTco is not null))
+        return HandOverListBuilderHeads(label, ReleaseOwnedSlotsHandingOverResult(label, resultTemp, pruned, resultIndependent, loopTco is not null), pruned);
+    }
+
+    private int ReleaseOwnedSlotsHandingOverResult(string label, int resultTemp, TypeRef resultType, bool resultIndependent, bool inLoop)
+    {
+        int unreleasedResultTemp = resultTemp;
+        if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, resultType, inLoop))
         {
-            resultTemp = ReleaseOwnedSlotsBehindResult(label, resultTemp, pruned, resultIndependent, loopTco is not null);
+            resultTemp = ReleaseOwnedSlotsBehindResult(label, resultTemp, resultType, resultIndependent, inLoop);
         }
 
-        return HandOverListBuilderHeads(label, resultTemp, pruned);
+        return resultTemp == unreleasedResultTemp && !inLoop
+            ? HandOverFreshClosureResult(resultTemp, resultType)
+            : resultTemp;
     }
 
     // A result the arena has no copy for, that no owned value reaches, stays where it is: normalized
