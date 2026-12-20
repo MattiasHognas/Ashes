@@ -70,47 +70,19 @@ public sealed partial class Lowering
     // The same closure as the result of a `let` whose reference-counted owner it reads
     // (`let xs = makeList(n) in sumList(xs)`): the owner's release at the end of the scope freed
     // the list the closure still borrowed. The copy takes its own reference first.
-    private (int Temp, TypeRef Type) OwnStageClosureLetResult(string name, Expr body, (int Temp, TypeRef Type) result)
+    private (int Temp, TypeRef Type) OwnStageClosureLetResult(string name, (int Temp, TypeRef Type) result)
     {
         if (!GeneralRcEnabled
             || !StageClosureResultOwnsRuleEnabled
             || Prune(result.Type) is not TypeRef.TFun
-            || LookupOwnedValue(name) is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, ReleaseKind: ResourceReleaseKind.None } owner
-            || IsRuntimeManagedResultTemp(result.Temp))
+            || LookupOwnedValue(name) is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, ReleaseKind: ResourceReleaseKind.None }
+            || IsRuntimeManagedResultTemp(result.Temp)
+            || !IsNormalizableStageClosureValue(result.Temp, result.Type))
         {
-            return result;
-        }
-
-        if (!IsNormalizableStageClosureValue(result.Temp, result.Type))
-        {
-            KeepOwnerOfDeclinedClosureAlive(owner, result.Type, ReadsPartsOf(body, name));
             return result;
         }
 
         return (EmitStageClosureResultCopy(result.Temp, Prune(result.Type)), result.Type);
-    }
-
-    private static bool DeclinedClosureOwnerKeptEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREOWNERKEPT") is null;
-
-    // A closure whose type the closure data gate declines stays an arena closure with the arena
-    // lifetime: it is never copied onto the counted heap, so it cannot take references of its own to
-    // what it borrows from the let's owner. The owner is retained once and never released, as an
-    // arena owner was, so the closure never reads a released value (GRC_NO_DECLINEDCLOSUREOWNERKEPT).
-    // Only a body that reads parts of the owner (a match on it, a field of it) needs this: a part is a
-    // borrowed binder that nothing retains, where the owner itself passed on or viewed is retained by
-    // the call or view that takes it.
-    private void KeepOwnerOfDeclinedClosureAlive(OwnershipInfo owner, TypeRef closureType, bool readsParts)
-    {
-        if (!DeclinedClosureOwnerKeptEnabled || !readsParts || IsClosureDataAdmissible(closureType))
-        {
-            return;
-        }
-
-        int ownerTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(ownerTemp, owner.Slot));
-        int keptTemp = NewTemp();
-        Emit(new IrInst.RcDup(keptTemp, ownerTemp, RuntimeManaged: true));
     }
 
     // A function returning a curry stage's arena closure that reads an owned value of the function
@@ -211,24 +183,4 @@ public sealed partial class Lowering
 
     private static bool StageClosureJoinEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSUREJOIN") is null;
-}
-
-public sealed partial class Lowering
-{
-    // Whether the let's body reads parts of the named owner: a match on it or a field read of it. An
-    // expression the walk does not know counts as one.
-    private static bool ReadsPartsOf(Expr body, string name)
-    {
-        foreach (Expr? node in EnumerateFlowNodes(body))
-        {
-            if (node is null
-                || node is Expr.Match { Value: Expr.Var { Name: var scrutinee } } && string.Equals(scrutinee, name, StringComparison.Ordinal)
-                || node is Expr.QualifiedVar { Module: var receiver } && string.Equals(receiver, name, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 }

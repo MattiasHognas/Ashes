@@ -4158,7 +4158,7 @@ public sealed partial class Lowering
             if (frame.Kind == SequentialBindingKind.Ordinary && frame.Binding is Expr.Let settledLet)
             {
                 SettleLetScopedTakenOver(settledLet);
-                result = OwnStageClosureLetResult(settledLet.Name, settledLet.Body, result);
+                result = OwnStageClosureLetResult(settledLet.Name, result);
                 KeepOwnerBorrowedByEscapingArenaClosure(settledLet.Name, result);
             }
 
