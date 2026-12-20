@@ -1,4 +1,4 @@
-// The closure in Some reads an arena copy of ys and conses onto it; 1 cell stays live at exit (a leak).
+// The closure in Some reads an arena copy of ys and conses onto it; nothing stays live at exit.
 // expect: front1,x,item1,item2,item3,0
 let recursive build (n: Int) (acc: List(Str)) =
     if n == 0
