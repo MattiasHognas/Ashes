@@ -4213,7 +4213,7 @@ public sealed partial class Lowering
 
         int depth0Before = _depth0LambdaCount;
         int abstractElementTmcDeclinesBefore = _abstractElementTmcDeclines, unroutedTypeCopyCallsBefore = _unroutedAbstractTypeCopyCalls;
-        int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount;
+        int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount, unresolvedLetsBefore = _unresolvedLayoutLetCount;
 
         int firstDemand = _traitDemands.Count;
         PushTraitConstraintScope();
@@ -4242,7 +4242,7 @@ public sealed partial class Lowering
 
         LowerLetRegisterKnownFunctionIdentity(let, slot, scheme, depth0Before);
         RegisterElementSpecializationCandidate(let.Name, let, let.Value, scheme, abstractElementTmcDeclinesBefore, abstractAccumulatorBackEdgesBefore);
-        TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme, unroutedTypeCopyCallsBefore);
+        TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme, unroutedTypeCopyCallsBefore, unresolvedLetsBefore);
 
         PushLetScope(let, slot, scheme);
         PushOwnershipScope();
@@ -4291,6 +4291,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(slot, valueTemp));
         RecordLocalBytesProvenance(slot, valueTemp);
         RecordLocalDebugInfo(slot, let.Name, valueType);
+        NoteUnresolvedLayoutLet(valueType);
         return slot;
     }
 
