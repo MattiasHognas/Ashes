@@ -1367,7 +1367,7 @@ public sealed partial class Lowering
         }
         if (_generalRcIndependentResultTemp < 0)
         {
-            DemoteOwnedCapturesOfReturnedClosure(bodyTemp, pruned, loopTco is not null);
+            DemoteOwnedValuesOfReturnedResult(bodyTemp, pruned, loopTco is not null);
         }
 
         AnchorLetSettlesBehindResultCopy(label, (bodyTemp, _generalRcIndependentResultTemp), pruned, loopTco is not null);
@@ -2065,6 +2065,11 @@ public sealed partial class Lowering
         int[] argumentSlots = _generalRcBackEdgeArgumentPartSlots.GetValueOrDefault(_generalRcBackEdgeId, []);
         foreach (GeneralRcOwnedSlot predecessor in predecessors)
         {
+            if (TryEmitParkedClosurePredecessorDrop(info, predecessor))
+            {
+                continue;
+            }
+
             List<TypeRef>? parts = PredecessorPartTypes(predecessor.Type);
             HashSet<int> handedOn = _generalRcBackEdgeHandedOnPredecessors.GetValueOrDefault(_generalRcBackEdgeId, []);
             bool[] unnamed = SuccessorsNamingNoPartOf(info, predecessor, successorsNormalized);

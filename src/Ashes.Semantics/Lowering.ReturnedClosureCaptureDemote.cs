@@ -38,6 +38,16 @@ public sealed partial class Lowering
 
         for (int index = 0; index < captures.Count; index++)
         {
+            if (ReturnedClosureClosureCaptureType(captures, index) is { } closureType)
+            {
+                foreach (GeneralRcOwnedSlot owned in OwnedSlotsOfType(closureType))
+                {
+                    EmitOwnedClosureCaptureDemote(make.EnvPtrTemp, index * 8, owned, closureType);
+                }
+
+                continue;
+            }
+
             List<(int Offset, TypeRef Type)> partCopies = [];
             if (captures[index].Binding is not { } binding
                 || Prune(binding.Type) is not { } captureType
@@ -52,6 +62,74 @@ public sealed partial class Lowering
                 EmitOwnedCaptureDemote(make.EnvPtrTemp, index * 8, owned, captureType, partCopies);
             }
         }
+    }
+
+    // A counted closure the returned closure captures from an owned slot (a closure handed through a
+    // generic identity, `let f = same(mk(n)) in given (u) -> f(u)`, waits in the slot of the
+    // reference handed to the call) is demoted the same way: the capture field gets the arena copy
+    // running the twin of the closure's label (Lowering.ArenaClosureTwin.cs) and the slot's closure
+    // is released. A closure's environment may hold anything, so only when every other capture holds
+    // no heap value; where the dispatcher has no copy, the field and the slot stay as they were
+    // (`GRC_NO_RETURNEDCLOSURECLOSURECAPTUREDEMOTE`).
+    private TypeRef? ReturnedClosureClosureCaptureType(IReadOnlyList<(Binding? Binding, string? FunctionLabel)> captures, int index)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSURECLOSURECAPTUREDEMOTE") is not null
+            || !ArenaClosureTwinEnabled
+            || captures[index].Binding is not { } binding
+            || Prune(binding.Type) is not TypeRef.TFun closureType
+            || HasFreeTypeVariables(closureType)
+            || ContainsUnresolvedLayoutType(closureType, []))
+        {
+            return null;
+        }
+
+        for (int other = 0; other < captures.Count; other++)
+        {
+            if (other != index && !CaptureHoldsNoHeapValue(captures[other]))
+            {
+                return null;
+            }
+        }
+
+        return closureType;
+    }
+
+    private bool CaptureHoldsNoHeapValue((Binding? Binding, string? FunctionLabel) capture)
+        => capture.Binding is { } binding
+            && (capture.FunctionLabel is { } label
+                ? _closureLayoutsByLabel.TryGetValue(label, out (IReadOnlyList<string> Captures, int Records) layout) && layout.Captures.Count == 0 && layout.Records == 0
+                : CanArenaReset(binding.Type));
+
+    // Where the capture field holds the slot's counted closure and the dispatcher copies it: the field
+    // gets the copy, the slot's closure is released and the slot cleared.
+    private void EmitOwnedClosureCaptureDemote(int environmentTemp, int offset, GeneralRcOwnedSlot owned, TypeRef type)
+    {
+        int fieldTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(fieldTemp, environmentTemp, offset));
+        int valueTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(valueTemp, owned.Slot));
+        string doneLabel = NewLabel("rc_closure_closure_capture_demote_done");
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int presentTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(presentTemp, valueTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
+        int sameTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(sameTemp, fieldTemp, valueTemp));
+        Emit(new IrInst.JumpIfFalse(sameTemp, doneLabel));
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, valueTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
+        int copyTemp = NewTemp();
+        Emit(new IrInst.CallKnown(copyTemp, ArenaClosureCopyDispatcherLabel(type), zeroTemp, valueTemp));
+        _resultIndependentArgumentCalls.Add(_inst[^1]);
+        int copiedTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(copiedTemp, copyTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(copiedTemp, doneLabel));
+        Emit(new IrInst.StoreMemOffset(environmentTemp, offset, copyTemp));
+        EmitRuntimeManagedChildDrop(valueTemp, type);
+        Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
+        Emit(new IrInst.Label(doneLabel));
     }
 
     // The function's owned slots of this type, outside loops.
@@ -261,6 +339,7 @@ public sealed partial class Lowering
 
     private bool NamedFieldsMayHoldPart(TypeRef.TNamedType named, HashSet<string> parts, HashSet<string> visiting)
     {
+        // A non-regular type's instantiations never repeat by name: the walk would not end.
         if (IsNonRegularRecursiveType(named))
         {
             return true;

@@ -144,6 +144,59 @@ public sealed partial class Lowering
         }
     }
 
+    // A let bound to an aggregate literal that the chain's result returns as an element of an
+    // aggregate literal (`let fs = [given (k) -> renderAll(trees) + k] in (renderAll(trees), fs)`)
+    // escapes with it: the closures among its elements copy their captures as a returned
+    // aggregate's do (GRC_NO_ESCAPINGLETAGGREGATECLOSURECOPY).
+    private (int Temp, TypeRef Type) LowerEscapingLetAggregate(Expr.Let let, LoweredValueRequest request)
+    {
+        List<Expr.Lambda> closures = [];
+        List<Expr.Lambda> elements = [];
+        if (Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGLETAGGREGATECLOSURECOPY") is null
+            && EscapingClosureArenaCopyEnabled
+            && GeneralRcEnabled
+            && let.Value is Expr.Cons or Expr.ListLit or Expr.TupleLit or Expr.RecordLit
+            && TerminalReturnsBinding(let.Body, let.Name, 0))
+        {
+            CollectEscapingAggregateElementLambdas(let.Value, closures, 0, elements);
+        }
+
+        CountUp(_escapingArenaCopyClosures, elements);
+        CountUp(_escapingAggregateElementClosures, elements);
+        try
+        {
+            return LowerExpr(let.Value, request).AsPair();
+        }
+        finally
+        {
+            CountDown(_escapingArenaCopyClosures, elements);
+            CountDown(_escapingAggregateElementClosures, elements);
+        }
+    }
+
+    // Whether the chain's result is the binding, or an aggregate literal holding it, through lets
+    // that do not rebind its name, conditionals and match arms.
+    private static bool TerminalReturnsBinding(Expr expression, string name, int depth)
+    {
+        if (depth > 16)
+        {
+            return false;
+        }
+
+        return expression switch
+        {
+            Expr.Var variable => string.Equals(variable.Name, name, StringComparison.Ordinal),
+            Expr.Let let => !string.Equals(let.Name, name, StringComparison.Ordinal) && TerminalReturnsBinding(let.Body, name, depth + 1),
+            Expr.If conditional => TerminalReturnsBinding(conditional.Then, name, depth + 1) || TerminalReturnsBinding(conditional.Else, name, depth + 1),
+            Expr.Match match => match.Cases.Any(matchCase => TerminalReturnsBinding(matchCase.Body, name, depth + 1)),
+            Expr.Cons cons => TerminalReturnsBinding(cons.Head, name, depth + 1) || TerminalReturnsBinding(cons.Tail, name, depth + 1),
+            Expr.ListLit list => list.Elements.Any(element => TerminalReturnsBinding(element, name, depth + 1)),
+            Expr.TupleLit tuple => tuple.Elements.Any(element => TerminalReturnsBinding(element, name, depth + 1)),
+            Expr.RecordLit record => record.Fields.Any(field => TerminalReturnsBinding(field.Value, name, depth + 1)),
+            _ => false,
+        };
+    }
+
     // A capture bound to a let whose counted value the function holds in a general reference-counted
     // owned slot (a call result: `let trees = build(n)`): the slot's release at the end of the scope
     // was withdrawn because the escaping closure aliases the value, so the value was never released.

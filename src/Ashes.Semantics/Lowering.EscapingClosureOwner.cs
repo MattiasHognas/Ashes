@@ -32,7 +32,7 @@ public sealed partial class Lowering
     {
         if (!IsDirectBindingResult(let.Body, let.Name))
         {
-            return LowerExpr(let.Value, request).AsPair();
+            return LowerEscapingLetAggregate(let, request);
         }
 
         (int Temp, TypeRef Type) value = WithEscapingArenaClosureCopies(let.Value, () => LowerExpr(let.Value, request).AsPair());
