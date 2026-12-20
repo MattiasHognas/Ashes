@@ -12334,7 +12334,6 @@ public sealed partial class Lowering
         //   Pair(1, 2) is parsed as Call(Call(Var("Pair"), 1), 2) — collect [1, 2] with root Var("Pair")
         var collectedArgs = new List<Expr>();
         var rootExpr = CollectCallArgs(call, collectedArgs);
-
         if (TryLowerMapFoldLeftFusion(rootExpr, collectedArgs, request) is { } fusedResult)
         {
             return fusedResult;
@@ -14925,7 +14924,7 @@ public sealed partial class Lowering
         List<ConsumedRuntimeArgument> consumedRuntimeArguments = [];
         int elementSpecializationScopeDepth = -1;
         List<int> stageClosures = [];
-        CallArgumentRetainFrame? outerRetainFrame = EnterCallArgumentRetainFrame();
+        (CallArgumentRetainFrame? outerRetainFrame, bool outerCallResultTransfers) = (EnterCallArgumentRetainFrame(), EnterCallResultTransfers(request));
         (int, TypeRef)? result = null;
         try
         {
@@ -14952,7 +14951,7 @@ public sealed partial class Lowering
         }
         finally
         {
-            _pendingRefreshLet = null;
+            LeaveCallResultTransfers(outerCallResultTransfers);
             LeaveCallArgumentRetainFrame(outerRetainFrame, result);
             LeaveElementSpecializationRoot(elementSpecializationScopeDepth);
         }
@@ -16009,6 +16008,9 @@ public sealed partial class Lowering
             return;
         }
 
+        argTemp = CopyArgumentKeptByDeclinedClosureResult(
+            collectedArgs[i], argTemp, argType,
+            FinalCallResultType(funType, collectedArgs.Count - 1 - i));
         currentTemp = LowerAppliedClosureCall(
             rootExpr, collectedArgs[i], SummaryParameterIndex(collectedArgs, i),
             needsResultOwnership,
