@@ -507,6 +507,10 @@ public sealed partial class Lowering
         public required IReadOnlyList<string> SharedCaptures { get; init; }
         public required int SharedEnvPtrTemp { get; init; }
         public required IReadOnlyList<RecursiveGroupMember> Members { get; init; }
+
+        // A type copy of the group, lowered in a frame other than the one that defined it: its
+        // captures resolve their code labels in the defining scope.
+        public bool DefinitionScopeLabels { get; init; }
     }
 
     private sealed record RecursiveGroupMember(
@@ -533,6 +537,7 @@ public sealed partial class Lowering
         LoweredValueRequest request)
     {
         RegisterRecursiveGroupHoverParameterNames(group);
+        int unroutedTypeCopyCallsBefore = _unroutedAbstractTypeCopyCalls;
         var evidence = PrepareRecursiveGroupTraitEvidence(group);
         var bindings = evidence.Bindings;
         var groupNames = new HashSet<string>(bindings.Select(b => b.Name), StringComparer.Ordinal);
@@ -581,6 +586,7 @@ public sealed partial class Lowering
         // The members remain monomorphic to one another while their bodies are inferred, then expose
         // the jointly generalized constrained schemes to the continuation.
         PushRecursiveGroupContinuationScope(bindings, setup, schemes, tcoSlots);
+        TryRegisterRecursiveGroupTypeCopies(group, bindings, setup, schemes, tcoSlots is null && !evidence.UsesDictionary.Any(usesDictionary => usesDictionary), unroutedTypeCopyCallsBefore);
         var (bodyTemp, bodyType) = LowerExpr(group.Body, request);
         _scopes.Pop();
         return (bodyTemp, bodyType);
@@ -709,8 +715,32 @@ public sealed partial class Lowering
             {
                 Unify(recordTypes[i], signatures[i].Type!);
             }
+            else if (signatures[i].Type is not null && EarlyDictionaryMemberSignatureEnabled)
+            {
+                Unify(recordTypes[i], BehindHiddenDictionaryParameters(
+                    signatures[i].Type!,
+                    _traitDictionaryFunctions[group.Bindings[i].Name].Dictionaries.Count));
+            }
         }
         return signatures;
+    }
+
+    private static bool EarlyDictionaryMemberSignatureEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_EARLYDICTIONARYMEMBERSIGNATURE") is null;
+
+    // A dictionary-taking member's own type: its source signature behind one fresh parameter per
+    // hidden dictionary. Unified before the members are lowered, as a member without dictionaries
+    // is, a sibling's call result has its type while the calling member is lowered (a member
+    // lowered before the sibling it calls took the result as an unsettled type, and kept the
+    // closure stages it was handed over as possible results, leaking them).
+    private TypeRef BehindHiddenDictionaryParameters(TypeRef signature, int dictionaryCount)
+    {
+        TypeRef type = signature;
+        for (int dictionary = 0; dictionary < dictionaryCount; dictionary++)
+        {
+            type = new TypeRef.TFun(NewTypeVar(), type) { Row = NewTypeVar() };
+        }
+        return type;
     }
 
     private TypeScheme[] FinalizeRecursiveGroupSchemes(

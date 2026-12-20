@@ -781,7 +781,7 @@ public sealed partial class Lowering
     /// <see cref="DemoteElementsBesideAbstractSibling"/> makes of a resolved reference-counted element
     /// waits for TCO finalization, where it replaces the retain once the retain is a real one.
     /// </summary>
-    private readonly record struct PendingArenaParameterCopy(TcoContext Tco, int DupTemp, int SourceTemp, TypeRef Type);
+    private readonly record struct PendingArenaParameterCopy(TcoContext Tco, int DupTemp, int SourceTemp, TypeRef Type, bool PatternPart = false);
 
     private readonly List<PendingArenaParameterCopy> _pendingArenaParameterCopies = [];
 
@@ -844,6 +844,7 @@ public sealed partial class Lowering
             int instIndex = _inst.FindIndex(instruction => instruction is IrInst.RcDup { RuntimeManaged: true } duplicate
                 && duplicate.Target == pending.DupTemp);
             if (instIndex < 0
+                || IsPatternPartDuplicateUsedElsewhere(pending)
                 || CanArenaReset(type)
                 || type is TypeRef.TFun
                 || ContainsUnresolvedLayoutType(type, [])
@@ -1098,7 +1099,8 @@ public sealed partial class Lowering
         var resolved = ResolveOwnershipAlias(name);
         if (_ownedValuesByName.TryGetValue(resolved, out List<OwnershipInfo>? resolvedValues)
             && resolvedValues.Count > 0
-            && !OwnerOfShadowingFrame(name, resolvedValues[^1]))
+            && !OwnerOfShadowingFrame(name, resolvedValues[^1])
+            && !IsArenaCopiedCaptureView(resolvedValues[^1]))
         {
             return resolvedValues[^1];
         }
@@ -2732,7 +2734,7 @@ public sealed partial class Lowering
             {
                 if (CapabilityGlobalCount == 0)
                 {
-                    ReleaseCopiedRetainedPatternOwnerResult(resultTemp, resultType);
+                    ReleaseCopiedOwnerResults(resultTemp, resultType);
                 }
 
                 return copiedResultTemp;
@@ -2820,7 +2822,7 @@ public sealed partial class Lowering
         PopTrackedOwnershipScope();
         if (guardResultSlot >= 0)
         {
-            ReleaseCopiedRetainedPatternOwnerResult(resultTemp, resultType, guardedCopyPath: true);
+            ReleaseCopiedOwnerResults(resultTemp, resultType, guardedCopyPath: true);
             Emit(new IrInst.StoreLocal(guardResultSlot, copyDest));
             EndLivePostsGuard(copySkipLabel);
             int guardedResultTemp = NewTemp();
@@ -4152,7 +4154,7 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.NormalizedClosure;
         }
 
-        if (!capturesSelf && (CanRuntimeNormalizeClosureCapture(type) || IsStaticGenericFunctionCapture(name, binding, type)))
+        if (!capturesSelf && (CanRuntimeNormalizeClosureCapture(type) || IsContractClosureCapture(type) || IsStaticGenericFunctionCapture(name, binding, type)))
         {
             return ClosureNormalizerCapture.Normalized;
         }

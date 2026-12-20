@@ -59,7 +59,7 @@ public sealed partial class Lowering
     /// Every variable of that result must occur in a parameter, so the call's parameter types settle
     /// it. A function already registered as an element specialization candidate keeps that role.
     /// </summary>
-    private void TryRegisterGenericTypeCopyCandidate(string name, Expr binder, Expr value, TypeScheme? scheme)
+    private void TryRegisterGenericTypeCopyCandidate(string name, Expr binder, Expr value, TypeScheme? scheme, int unroutedTypeCopyCallsBefore)
     {
         if (!GenericTypeCopiesEnabled
             || !_configuration.EnableElementSpecialization
@@ -83,6 +83,8 @@ public sealed partial class Lowering
 
         int chainArity = CountLambdaChain(lambda);
         bool partialOnly = !HasUnresolvedResultLayout(scheme.Body, chainArity);
+        bool settlesInnerCopies = partialOnly && SettlesUnroutedTypeCopyCalls(scheme.Body, chainArity, unroutedTypeCopyCallsBefore);
+        partialOnly &= !settlesInnerCopies;
         if (partialOnly && !ReturnedStageCapturesVariable(scheme.Body, chainArity))
         {
             return;

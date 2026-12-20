@@ -275,7 +275,8 @@ public sealed partial class Lowering
             return resultTemp;
         }
 
-        int normalizedTemp = EmitStaticEvidenceResultCopy(resultTemp, handOverMaskCellTemp);
+        int copiedFlagSlot = OwningEvidenceCopyHandOverEnabled && GeneralRcEnabled && StaticEvidenceClosureSlotEnabled ? NewLocal() : -1;
+        int normalizedTemp = EmitStaticEvidenceResultCopy(resultTemp, handOverMaskCellTemp, copiedFlagSlot);
         if (!GeneralRcEnabled || !StaticEvidenceClosureSlotEnabled)
         {
             MarkRuntimeManagedTemp(normalizedTemp, type: Prune(resultType));
@@ -291,6 +292,7 @@ public sealed partial class Lowering
         int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot);
         Emit(new IrInst.StoreLocal(ownedSlot, normalizedTemp));
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
+        NoteEvidenceResultCopySlot(owned, copiedFlagSlot);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
         int keptTemp = NewTemp();
         Emit(new IrInst.LoadLocal(keptTemp, ownedSlot));
@@ -300,12 +302,13 @@ public sealed partial class Lowering
     // The reference-counted copy of a static-evidence chain's closure result. A callee that handed
     // its result over whole returned its own reference-counted copy, which no one else holds, so
     // the result is taken as it is: copied, it was left behind.
-    private int EmitStaticEvidenceResultCopy(int resultTemp, int handOverMaskCellTemp)
+    private int EmitStaticEvidenceResultCopy(int resultTemp, int handOverMaskCellTemp, int copiedFlagSlot)
     {
         int normalizedTemp = NewTemp();
         if (handOverMaskCellTemp < 0)
         {
             Emit(new IrInst.CopyOutClosure(normalizedTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+            StoreEvidenceCopiedFlag(copiedFlagSlot, copied: true);
             return normalizedTemp;
         }
 
@@ -324,11 +327,13 @@ public sealed partial class Lowering
         Emit(new IrInst.CmpIntNe(handedTemp, wholeTemp, zeroTemp));
         Emit(new IrInst.JumpIfFalse(handedTemp, copyLabel));
         Emit(new IrInst.StoreLocal(resultSlot, resultTemp));
+        StoreEvidenceCopiedFlag(copiedFlagSlot, copied: false);
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));
         int copyTemp = NewTemp();
         Emit(new IrInst.CopyOutClosure(copyTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        StoreEvidenceCopiedFlag(copiedFlagSlot, copied: true);
         Emit(new IrInst.Label(doneLabel));
         Emit(new IrInst.LoadLocal(normalizedTemp, resultSlot));
         return normalizedTemp;

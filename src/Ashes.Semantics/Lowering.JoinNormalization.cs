@@ -34,7 +34,7 @@ public sealed partial class Lowering
             || reaching.Any(arm => arm.Store is null)
             || CanArenaReset(pruned)
             || ContainsUnresolvedLayoutType(pruned, [])
-            || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned) || IsNormalizableBytesJoin(pruned)))
+            || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsProducerChainJoin(reaching, pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned) || IsNormalizableBytesJoin(pruned)))
         {
             return false;
         }
@@ -1138,6 +1138,7 @@ public sealed partial class Lowering
         RecordRetainedArmJoin(resultTemp, arms);
         RecordNeutralJoin(resultTemp, arms);
         RecordOwnedScopeIfJoin(resultTemp, arms);
+        RecordDeferredOwnerJoin(resultTemp, arms);
         RecordTaskResultJoinOwnership(iff, resultTemp, arms, resultType);
 
         if (ReachingArmsAllReferenceCounted(arms))
@@ -1156,6 +1157,11 @@ public sealed partial class Lowering
         {
             RecordNormalizedJoinTemp(resultTemp);
             RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: true, allBranchesNewlyProduced: NormalizedIfJoinFreshEnabled && NormalizedArmsAllOwnTheirReference(arms));
+            return arms;
+        }
+
+        if (DemoteOwnedArmsBesideArenaJoin(resultTemp, arms, resultType))
+        {
             return arms;
         }
 

@@ -3056,11 +3056,17 @@ public sealed partial class Lowering
         }
     }
 
+    // A dispatch member's parameter stored whole in a tuple (`then (t, temps)`) is read as the loop
+    // parameter's own value, as a single loop reads it: a loop-result tuple copies it into the arena
+    // (DeferArenaCopiesOfLoopResultTupleParameters).
+    private static bool DispatchTupleElementReadsEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_DISPATCHTUPLEELEMENTREAD") is null;
+
     // Whether every read of the name in the expression is a whole argument of a call to the
     // function itself; an expression this walk does not read through counts as another read. With
     // scrutineeReads, the scrutinee of a match whose every case takes the list apart (`[]`, `_`,
     // `head :: tail`) is a read too: only parts of the value leave the match, as in a loop walking
-    // its own list parameter.
+    // its own list parameter; so is a whole element of a tuple (DispatchTupleElementReadsEnabled).
     private static bool ReadOnlyAsSelfCallArgument(Expr expression, string name, string selfName, int depth, bool scrutineeReads = false)
     {
         if (depth > 256)
@@ -3089,6 +3095,8 @@ public sealed partial class Lowering
             Expr.Match match => (Reads(match.Value) || (scrutineeReads && IsDestructuredScrutinee(match, name)))
                 && match.Cases.All(matchCase => Reads(matchCase.Body)
                     && (matchCase.Guard is null || Reads(matchCase.Guard))),
+            Expr.TupleLit tuple when scrutineeReads && DispatchTupleElementReadsEnabled => tuple.Elements.All(element =>
+                (element is Expr.Var read && string.Equals(read.Name, name, StringComparison.Ordinal)) || Reads(element)),
             _ => !ExprMentionsName(expression, name, 0),
         };
     }

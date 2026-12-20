@@ -18,7 +18,7 @@ public sealed partial class Lowering
 
     private void NoteLetSettleAwaitingResultCopy(int id, int temp, IrInst? anchor, string label)
     {
-        if (LetSettleBehindResultCopyEnabled && anchor is not null)
+        if ((LetSettleBehindResultCopyEnabled || LetHolderClosureDemoteEnabled) && anchor is not null)
         {
             _letSettlesAwaitingResultCopy.Add(new LetSettleAwaitingResultCopy(id, temp, anchor, _inst, label));
         }
@@ -27,11 +27,13 @@ public sealed partial class Lowering
     // Called once the function's result is a copy holding its own references (or with -1 when it is
     // not): each let settlement of this function whose end is on every path to the return gets a
     // second anchor behind the copy, which runs only where the let's own anchor declines.
-    private void AnchorLetSettlesBehindResultCopy(string label, int copyTemp, TypeRef resultType, bool loop)
+    private void AnchorLetSettlesBehindResultCopy(string label, (int Body, int Copy) result, TypeRef resultType, bool loop)
     {
+        NoteLetHolderClosureDemotes(label, result.Body, loop);
+        int copyTemp = result.Copy;
         List<LetSettleAwaitingResultCopy> awaiting = _letSettlesAwaitingResultCopy.FindAll(entry => string.Equals(entry.Label, label, StringComparison.Ordinal));
         _ = _letSettlesAwaitingResultCopy.RemoveAll(entry => string.Equals(entry.Label, label, StringComparison.Ordinal));
-        if (copyTemp < 0 || loop || _inst.Count == 0 || !(ResultCopyHoldsNoClosure(resultType, []) || _resultCopyOwnsClosureCaptures))
+        if (!LetSettleBehindResultCopyEnabled || copyTemp < 0 || loop || _inst.Count == 0 || !(ResultCopyHoldsNoClosure(resultType, []) || _resultCopyOwnsClosureCaptures))
         {
             return;
         }

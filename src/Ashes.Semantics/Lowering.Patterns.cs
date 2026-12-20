@@ -140,6 +140,11 @@ public sealed partial class Lowering
         }
 
         bool normalized = !uniform && joinArms is not null && NormalizeMixedJoinArms(joinArms, resultType);
+        if (!uniform && !normalized && joinArms is not null && DemoteOwnedArmsBesideArenaJoin(resultTemp, joinArms, resultType))
+        {
+            return joinArms;
+        }
+
         if (normalized)
         {
             RecordNormalizedJoinTemp(resultTemp);

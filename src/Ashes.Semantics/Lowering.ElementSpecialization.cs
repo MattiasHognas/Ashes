@@ -38,6 +38,12 @@ public sealed partial class Lowering
         // A type copy made only for a partial application: the closure that application returns
         // captures a parameter of quantified type, which a saturated call never materializes.
         public bool PartialOnly { get; init; }
+
+        // A member of a recursive group: a call routes to the member's copy within a copy of the
+        // whole group.
+        public RecursiveGroupCopySource? Group { get; init; }
+
+        public int GroupMember { get; init; }
     }
 
     private readonly Dictionary<string, ElementSpecializationCandidate> _elementSpecializationCandidates =
@@ -219,7 +225,8 @@ public sealed partial class Lowering
         Expr.LetRecursive binder,
         bool usesTraitDictionary,
         int declinesBeforeValue,
-        int accumulatorBackEdgesBefore)
+        int accumulatorBackEdgesBefore,
+        int unroutedTypeCopyCallsBefore)
     {
         TypeScheme? scheme = _topLevelFunctionRefs.TryGetValue(binder.Name, out var recursiveReference)
             ? recursiveReference.Scheme
@@ -249,7 +256,7 @@ public sealed partial class Lowering
 
         if (!usesTraitDictionary)
         {
-            TryRegisterGenericTypeCopyCandidate(binder.Name, binder, binder.Value, scheme);
+            TryRegisterGenericTypeCopyCandidate(binder.Name, binder, binder.Value, scheme, unroutedTypeCopyCallsBefore);
         }
     }
 
@@ -324,6 +331,7 @@ public sealed partial class Lowering
         if (parameterTypes.Count != candidate.ChainArity
             || parameterTypes.Any(ValueTypeRemainsAbstract))
         {
+            NoteUnroutedAbstractTypeCopyCall(candidate, parameterTypes);
             return -1;
         }
 
@@ -401,6 +409,11 @@ public sealed partial class Lowering
         IReadOnlyList<TypeRef> parameterTypes,
         bool constrained = false)
     {
+        if (candidate.Group is { } group)
+        {
+            return GetOrCreateRecursiveGroupCopy(candidate, group, parameterTypes);
+        }
+
         string cacheKey = candidate.Name + "|" + string.Join(",", parameterTypes.Select(ElementSpecializationTypeKey));
         if (_elementSpecializations.TryGetValue(cacheKey, out string? cached))
         {

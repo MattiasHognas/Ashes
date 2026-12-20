@@ -21,6 +21,7 @@ public sealed partial class Lowering
     private readonly Dictionary<Expr, (Expr Root, int Index)> _argumentConsumers = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Expr, TypeRef> _argumentTypes = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Expr, FunctionOwnershipSummary?> _argumentConsumerSummaries = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<Expr, string> _argumentConsumerLabels = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<string, (int Count, string Example)> _takenOverDeclines = new(StringComparer.Ordinal);
 
     private void NoteTakenOverOwnedSlotSource(GeneralRcOwnedSlot owned)
@@ -41,6 +42,10 @@ public sealed partial class Lowering
         _argumentConsumers[argument] = (rootExpr, argumentIndex);
         _argumentTypes[argument] = argumentType;
         _argumentConsumerSummaries[argument] = GetOwnershipSummaryForCallRoot(rootExpr);
+        if (TryResolveKnownFunctionLabel(rootExpr, out string consumerLabel))
+        {
+            _argumentConsumerLabels[argument] = consumerLabel;
+        }
     }
 
     private string SourceNameOfLabel(string label)
@@ -70,7 +75,42 @@ public sealed partial class Lowering
             return false;
         }
 
+        if (ConsumerResultOwnsItsElements(source, summary, owned.Type))
+        {
+            DeclineTakenOver("consumer-result-owns-its-references", $"{SourceNameOfLabel(function)} via {consumer.Root}");
+            return false;
+        }
+
         return true;
+    }
+
+    // A consumer whose result is a list of the very elements, of a contract result type, normalizes
+    // that list onto the reference-counted heap at its return, retaining every element it holds: no
+    // arena cell of its result takes an element's reference over, so the owned list is released whole
+    // (`GRC_NO_TAKENOVEROWNEDCONSUMER`). A result holding the elements inside tuples keeps the record.
+    private bool ConsumerResultOwnsItsElements(Expr source, FunctionOwnershipSummary summary, TypeRef ownedType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_TAKENOVEROWNEDCONSUMER") is not null
+            || !_argumentConsumerLabels.TryGetValue(source, out string? label))
+        {
+            return false;
+        }
+
+        for (int stage = 1; stage < summary.Parameters.Count; stage++)
+        {
+            if (!_functionReturnedClosureLabels.TryGetValue(label, out string? next))
+            {
+                return false;
+            }
+
+            label = next;
+        }
+
+        return _generalRcOwnedResultLabels.Contains(label)
+            && _generalRcOwnedResultTypes.TryGetValue(label, out TypeRef? resultType)
+            && Prune(resultType) is TypeRef.TList { Element: var resultElement }
+            && Prune(ownedType) is TypeRef.TList { Element: var ownedElement }
+            && string.Equals(Pretty(Prune(resultElement)), Pretty(Prune(ownedElement)), StringComparison.Ordinal);
     }
 
     private bool IsTakeOverCandidateList(TypeRef type)
@@ -155,6 +195,9 @@ public sealed partial class Lowering
 
         public bool LetScoped { get; init; }
 
+        // The let's own binding, when the site is a let's end.
+        public Binding? LetBinding { get; init; }
+
         // A second anchor of a let-scoped settlement, behind the function's result copy: it runs only
         // where the let's own anchor declines because the result reaches the let's value.
         public bool BehindResultCopy { get; init; }
@@ -162,6 +205,10 @@ public sealed partial class Lowering
         // The own-field record's result type, when the settlement releases an arena result cell's own fields
         // rather than the list record's tuple fields.
         public TypeRef.TNamedType? OwnField { get; init; }
+
+        // The arguments a partial application bound to the call root applied first (see
+        // TryResolvePartialCalleeParameter).
+        public IReadOnlyList<Expr> PrefixArguments { get; init; } = [];
     }
 
     private static List<Expr> CallArguments(Expr.Call call, out Expr root)
@@ -198,14 +245,22 @@ public sealed partial class Lowering
             return false;
         }
 
-        _ = CallArguments(call, out Expr root);
-        if (!TryResolveKnownFunctionLabel(root, out string label))
+        List<Expr> direct = CallArguments(call, out Expr root);
+        List<Expr> prefix = [];
+        if (!TryResolveKnownFunctionLabel(root, out string label)
+            && (tuple is null || !TryResolvePartialCalleeParameter(root, out label, out prefix)))
         {
             return false;
         }
 
         FuncKey? key = _functionKeyByLabel.TryGetValue(label, out FuncKey found) ? found : null;
-        settle = new PendingTakenOverSettle(call, label, tuple, key) { OwnField = ownField };
+        if (prefix.Count > 0
+            && (key is not { } partialKey || RecordReachParameters(partialKey)?.Count != prefix.Count + direct.Count))
+        {
+            return false;
+        }
+
+        settle = new PendingTakenOverSettle(call, label, tuple, key) { OwnField = ownField, PrefixArguments = prefix };
         return true;
     }
 
@@ -296,6 +351,7 @@ public sealed partial class Lowering
             {
                 EnclosingLabels = [.. _loweringFunctionLabels],
                 LetScoped = true,
+                LetBinding = Lookup(binding.Name),
             };
             IrInst? anchor = _inst.Count > 0 ? _inst[^1] : null;
             AnchorTakenOverSettle(anchor, id, settled);
@@ -449,13 +505,19 @@ public sealed partial class Lowering
 
         if (settle.Tuple is not { } tuple
             || !ReachesTakenOverRecordLabel(settle.Label)
-            || !TakenOverRecordProven(settle)
-            || !LetSettleRunsAtAnchor(settle))
+            || !TakenOverRecordProven(settle))
         {
             return;
         }
 
-        EmitTakenOverWalk(arenaTemp, tuple);
+        if (LetSettleRunsAtAnchor(settle))
+        {
+            EmitTakenOverWalk(arenaTemp, tuple, demotesIntoArena: false);
+        }
+        else if (LetHolderClosureDemoteProven(pendingId, settle, Prune(tuple.Elements[0])))
+        {
+            EmitTakenOverWalk(arenaTemp, tuple, demotesIntoArena: true);
+        }
     }
 
     // Obligations 2 and 3 at the settling call: in the record reach of the callee's result (a spine
@@ -480,7 +542,7 @@ public sealed partial class Lowering
         }
 
         TypeRef recordType = Prune(settle.Tuple!.Elements[0]);
-        List<Expr> arguments = CallArguments(settle.Call, out _);
+        List<Expr> arguments = [.. settle.PrefixArguments, .. CallArguments(settle.Call, out _)];
         return reach.Counts.All(entry => RecordTokenProven(entry.Key, entry.Value, parameters, arguments, recordType, where));
     }
 
@@ -676,7 +738,8 @@ public sealed partial class Lowering
 
     // Releases the reference each arena cell's head tuple holds at its first field, up to the first
     // reference-counted cell; a head tuple on the reference-counted heap owns its fields already.
-    private void EmitTakenOverWalk(int resultTemp, TypeRef.TTuple tuple)
+    // Demoting, the field is replaced by an arena copy before its reference is released.
+    private void EmitTakenOverWalk(int resultTemp, TypeRef.TTuple tuple, bool demotesIntoArena)
     {
         string doneLabel = NewLabel("taken_over_done");
         int cursorSlot = NewLocal();
@@ -704,7 +767,16 @@ public sealed partial class Lowering
         int fieldTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(fieldTemp, headTemp, 0));
         EmitSkipUnlessReferenceCounted(fieldTemp, nextLabel);
-        EmitRuntimeManagedChildDrop(fieldTemp, tuple.Elements[0]);
+        if (demotesIntoArena)
+        {
+            int copiedTemp = EmitArenaCopyOfReferenceCounted(fieldTemp, Prune(tuple.Elements[0]), releasesSource: true);
+            Emit(new IrInst.StoreMemOffset(headTemp, 0, copiedTemp));
+        }
+        else
+        {
+            EmitRuntimeManagedChildDrop(fieldTemp, tuple.Elements[0]);
+        }
+
         Emit(new IrInst.Label(nextLabel));
         int tailTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(tailTemp, cellTemp, HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex)));

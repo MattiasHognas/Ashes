@@ -1364,19 +1364,27 @@ public sealed partial class Lowering
             resultTemp = ownedCopyTemp;
             _generalRcIndependentResultTemp = resultTemp;
         }
-        AnchorLetSettlesBehindResultCopy(label, _generalRcIndependentResultTemp, pruned, loopTco is not null);
+        AnchorLetSettlesBehindResultCopy(label, (bodyTemp, _generalRcIndependentResultTemp), pruned, loopTco is not null);
         if (contractResult)
         {
             NoteOwnedContractResult(label, pruned);
         }
 
         bool resultIndependent = contractResult || normalizesOwnedResult || CanArenaReset(pruned) || IsRuntimeManagedResultTemp(resultTemp);
-        if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, pruned, loopTco is not null))
+        return HandOverListBuilderHeads(label, ReleaseOwnedSlotsHandingOverResult(label, resultTemp, pruned, resultIndependent, loopTco is not null), pruned);
+    }
+
+    private int ReleaseOwnedSlotsHandingOverResult(string label, int resultTemp, TypeRef resultType, bool resultIndependent, bool inLoop)
+    {
+        int unreleasedResultTemp = resultTemp;
+        if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, resultType, inLoop))
         {
-            resultTemp = ReleaseOwnedSlotsBehindResult(label, resultTemp, pruned, resultIndependent, loopTco is not null);
+            resultTemp = ReleaseOwnedSlotsBehindResult(label, resultTemp, resultType, resultIndependent, inLoop);
         }
 
-        return HandOverListBuilderHeads(label, resultTemp, pruned);
+        return resultTemp == unreleasedResultTemp && !inLoop
+            ? HandOverFreshClosureResult(resultTemp, resultType)
+            : resultTemp;
     }
 
     // A result the arena has no copy for, that no owned value reaches, stays where it is: normalized
@@ -1532,7 +1540,7 @@ public sealed partial class Lowering
         TypeRef pruned = Prune(resultType);
         if (!PhantomResultRuleEnabled
             || pruned is TypeRef.TFun
-            || !_letBoundFunctionLabels.Contains(label)
+            || !ResultPhantomsAreUnreachable(label)
             || !ContainsUnresolvedLayoutType(pruned, []))
         {
             return pruned;
@@ -1554,7 +1562,7 @@ public sealed partial class Lowering
     {
         if (!PhantomNormalizedResultRuleEnabled
             || layout is TypeRef.TFun
-            || !_letBoundFunctionLabels.Contains(label)
+            || !ResultPhantomsAreUnreachable(label)
             || !ContainsUnresolvedLayoutType(layout, [])
             || SubstitutePhantomResultVariables(label, layout) is not TypeRef substituted
             || ContainsUnresolvedLayoutType(substituted, []))
@@ -1765,6 +1773,8 @@ public sealed partial class Lowering
             Binding.Scheme scheme => SubstituteSchemePhantoms(scheme.S, argumentCount, callResultType),
             Binding.EnvScheme environmentScheme => SubstituteSchemePhantoms(environmentScheme.S, argumentCount, callResultType),
             Binding.Self self => ResolvePhantomResultLayout(self.FuncLabel, callResultType),
+            null when AppliedInPlaceLambdaLabel(rootExpr) is string appliedLabel
+                => ResolvePhantomNormalizedResultLayout(appliedLabel, ResolvePhantomResultLayout(appliedLabel, callResultType)),
             Binding.Env captured when RecursivePhantomRuleEnabled && _selfCaptureLabels.TryGetValue(captured, out string? capturedLabel)
                 => ResolvePhantomResultLayout(capturedLabel, callResultType),
             _ => callResultType,
