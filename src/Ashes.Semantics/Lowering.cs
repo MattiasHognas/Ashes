@@ -10693,7 +10693,8 @@ public sealed partial class Lowering
         Dictionary<int, string> KnownFunctionLabelsByEnvIndex,
         Dictionary<int, Expr> LetBindingValues,
         HashSet<int> RecursiveProducerResultSlots,
-        Dictionary<int, BuiltinRegistry.BytesOwnershipProvenance> LocalBytesProvenance);
+        Dictionary<int, BuiltinRegistry.BytesOwnershipProvenance> LocalBytesProvenance,
+        TcoContext? GeneralRcBackEdgeLoop);
 
     // The enclosing function's per-frame collections move into the frame as they are and fresh
     // empty ones take their place, since the new function starts from empty state anyway;
@@ -10787,7 +10788,8 @@ public sealed partial class Lowering
             savedPatternBindingPlacementSites, savedKnownFunctionLabelsBySlot,
             savedKnownFunctionLabelsByEnvIndex, savedLetBindingValues,
             savedRecursiveProducerResultSlots,
-            savedLocalBytesProvenance);
+            savedLocalBytesProvenance,
+            EnterNestedFunctionBackEdgeLoop());
     }
 
 
@@ -12235,6 +12237,7 @@ public sealed partial class Lowering
         _letBindingValues = frame.LetBindingValues;
         _recursiveProducerResultSlots = frame.RecursiveProducerResultSlots;
         _localBytesProvenance = frame.LocalBytesProvenance;
+        _generalRcBackEdgeLoop = frame.GeneralRcBackEdgeLoop;
     }
 
 
