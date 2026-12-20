@@ -891,11 +891,10 @@ public sealed partial class Lowering
             int firstDemand = _traitDemands.Count;
             var savedAnnotationParamTypes = _annotationParamTypes;
             var savedAnnotationParamCursor = _annotationParamCursor;
-            _annotationParamTypes = !usesTraitDictionary[i]
-                && signatures[i].Type is not null
-                && value is Expr.Lambda lambdaForAnnotation
-                ? PeelAnnotationParamTypes(signatures[i].Type!, CountLambdaChain(lambdaForAnnotation))
-                : null;
+            _annotationParamTypes = SeedRecursiveGroupMemberParameters(
+                value,
+                usesTraitDictionary[i] ? null : signatures[i].Type,
+                usesTraitDictionary[i] ? null : recordTypes[i]);
             _annotationParamCursor = 0;
             PushTraitConstraintScope();
             if (value is not Expr.Lambda lambda)
