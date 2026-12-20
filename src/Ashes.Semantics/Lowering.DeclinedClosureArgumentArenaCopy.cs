@@ -61,7 +61,7 @@ public sealed partial class Lowering
             return argumentTemp;
         }
 
-        int arenaCopyTemp = EmitDeepCopy(argumentTemp, Prune(argumentType));
+        int arenaCopyTemp = EmitDeepCopyBehindRelease(argumentTemp, Prune(argumentType));
         EmitRuntimeManagedChildDrop(argumentTemp, Prune(argumentType));
         return arenaCopyTemp;
     }

@@ -23,7 +23,7 @@ public sealed partial class Lowering
             return tailTemp;
         }
 
-        int copiedTemp = EmitDeepCopy(tailTemp, list);
+        int copiedTemp = EmitDeepCopyBehindRelease(tailTemp, list);
         string skipLabel = NewLabel("arena_cell_list_tail_released");
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));

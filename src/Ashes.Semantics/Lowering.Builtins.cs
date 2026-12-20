@@ -2443,7 +2443,7 @@ public sealed partial class Lowering
             return valueTemp;
         }
 
-        int copyTemp = EmitDeepCopy(valueTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
+        int copyTemp = EmitDeepCopyBehindRelease(valueTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
         if (TaskResultOwnedFlagSlot(valueTemp) is int flagSlot)
         {
             EmitTaskResultJoinRelease(valueTemp, resultType, flagSlot);

@@ -5253,7 +5253,7 @@ public sealed partial class Lowering
             return resultTemp;
         }
 
-        int copyTemp = EmitDeepCopy(resultTemp, Prune(resultType), IrInst.CopyOutPurpose.ArenaResultBoundary);
+        int copyTemp = EmitDeepCopyBehindRelease(resultTemp, Prune(resultType), IrInst.CopyOutPurpose.ArenaResultBoundary);
         if (OwnsReferenceCountedScopeResult(resultTemp))
         {
             EmitRuntimeManagedResultDrop(resultTemp, resultType);

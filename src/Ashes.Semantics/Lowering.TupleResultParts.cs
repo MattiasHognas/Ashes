@@ -418,7 +418,7 @@ public sealed partial class Lowering
         int sameTemp = NewTemp();
         Emit(new IrInst.CmpIntEq(sameTemp, valueTemp, partTemp));
         Emit(new IrInst.JumpIfFalse(sameTemp, nextLabel));
-        int copyTemp = EmitDeepCopy(partTemp, elementType, IrInst.CopyOutPurpose.ArenaResultBoundary);
+        int copyTemp = EmitDeepCopyBehindRelease(partTemp, elementType, IrInst.CopyOutPurpose.ArenaResultBoundary);
         Emit(new IrInst.StoreMemOffset(resultTemp, part * 8, copyTemp));
         EmitRuntimeManagedChildDrop(valueTemp, owned.Type);
         int zeroTemp = NewTemp();

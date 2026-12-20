@@ -42,7 +42,7 @@ public sealed partial class Lowering
             return null;
         }
 
-        int copiedTemp = EmitDeepCopy(head.Temp, named);
+        int copiedTemp = EmitDeepCopyBehindRelease(head.Temp, named);
         EmitGeneralRcOwnedSlotDrops([ownedSlot]);
         if (_tempOwnershipFacts.TryGetValue(head.Temp, out LoweredTempOwnershipFact? fact))
         {

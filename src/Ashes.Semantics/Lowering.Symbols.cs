@@ -1705,7 +1705,7 @@ public sealed partial class Lowering
 
     private int EmitArenaCopyOfFreshAggregate(int sourceTemp, TypeRef type)
     {
-        int copiedTemp = EmitDeepCopy(sourceTemp, type);
+        int copiedTemp = EmitDeepCopyBehindRelease(sourceTemp, type);
         EmitRuntimeManagedChildDrop(sourceTemp, type);
         _tempOwnershipFacts[sourceTemp] = _tempOwnershipFacts[sourceTemp] with
         {
