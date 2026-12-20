@@ -4,15 +4,136 @@
 # reference-counted region into <out-dir>/region.bin, and kills it. The dump is written one GiB
 # at a time, since gdb holds each dumped range in its own memory.
 # Before the region it dumps the roots rcmark reads into <out-dir>/roots: the resident pages of
-# every writable anonymous mapping and of the executable's own writable mappings (rootranges),
-# and every thread's registers. The root bytes are reported in <out-dir>/roots.log.
+# every writable anonymous mapping and of the executable's own writable mappings (rootranges, with
+# each mapping's kind in roots/ranges.txt), and every thread's registers. The root bytes are
+# reported in <out-dir>/roots.log.
+#
+# rcmark marks from the live roots only, and for that it has to know where each arena ends: the
+# cursor and end words of the scoped arena, the to-space and the blob region, written to
+# roots/arenas.txt as "<cursor-slot-hex> <end-slot-hex> <how>". The executable carries no symbol
+# for those words (see ARENA SLOTS below), so they are read from the running program:
+#   - the scoped arena's, by watching the runtime set it up: from the ELF entry point, the first
+#     mapping the program's own code asks for outside the reference-counted range is the arena's
+#     first chunk, and the two words of the executable's data that then hold the chunk's first free
+#     address and its end are the cursor and the end (each must be found exactly once);
+#   - every arena that grows (the to-space and the blob region take their first chunk that way),
+#     from the arguments of __ashes_heap_grow, whose address comes from the link map
+#     (EXITDUMP_MAP=<linkmap>, by default <program>.map, written by a build with ASHES_LINK_MAP).
+# x86-64 Linux only. EXITDUMP_ROOTS=all skips all of it and dumps as before, for rcmark's
+# RCMARK_ROOTS=all.
+#
+# ARENA SLOTS: what stage 0 would have to emit to make the reading above unnecessary is a data
+# symbol for each of __ashes_heap_cursor, __ashes_heap_end, __ashes_tospace_cursor,
+# __ashes_tospace_end, __ashes_blob_cursor and __ashes_blob_end. Today the linked executable has
+# no symbol table, the link map lists the function symbols of .text only, and the debug
+# information describes no runtime global. A link map that does list them is used as it is.
 T=$(dirname "$(realpath "$0")")
 out=$(realpath -m "$1"); gb=$2; shift 2
-[ -x "$T/rootranges" ] || gcc -O2 -o "$T/rootranges" "$T/rootranges.c" || exit 1
+if [ ! -x "$T/rootranges" ] || [ "$T/rootranges.c" -nt "$T/rootranges" ]; then gcc -O2 -o "$T/rootranges" "$T/rootranges.c" || exit 1; fi
 mkdir -p "$out"; rm -rf "$out/region.bin" "$out/roots"; mkdir -p "$out/roots"
 base=$((0x100000000000))
-{ echo "set pagination off"; echo "catch syscall exit_group"; echo "run"
-  echo "pipe info proc | awk '/^process/ {print \$2}' > $out/pid"
+program=$(realpath "$1"); map=${EXITDUMP_MAP:-$program.map}
+symbol() { [ -f "$map" ] && awk -v name="$1" '$3 == name {print $1; exit}' "$map"; }
+entry=$(readelf -h "$program" 2>/dev/null | awk '/Entry point address/ {sub(/^0x/, "", $NF); print $NF}')
+machine=$(readelf -h "$program" 2>/dev/null | awk -F: '/Machine/ {gsub(/^ +/, "", $2); print $2}')
+grow=$(symbol __ashes_heap_grow)
+live=1; [ "$EXITDUMP_ROOTS" = all ] && live=0
+if [ $live = 1 ] && { [ -z "$entry" ] || [ "$machine" != "Advanced Micro Devices X86-64" ]; }; then
+    echo "exitdump: arena cursors are read on x86-64 only; dumping without them (rcmark will mark from all roots)" >&2; live=0
+fi
+# The executable's text and data ranges as gdb variables, from the stopped process's mappings.
+cat > "$out/exemaps.sh" <<'HELPER'
+pid=$(cat "$1/pid"); exe=$(readlink "/proc/$pid/exe")
+awk -v exe="$exe" 'index($0, exe) == 0 {next}
+    {split($1, r, "-"); s = strtonum("0x" r[1]); e = strtonum("0x" r[2])}
+    $2 ~ /x/ {if (!tlo || s < tlo) tlo = s; if (e > thi) thi = e}
+    $2 ~ /^rw/ {if (!dlo || s < dlo) dlo = s; if (e > dhi) dhi = e}
+    END {printf "set $tlo = %d\nset $thi = %d\nset $dlo = %d\nset $dhi = %d\n", tlo, thi, dlo, dhi}' "/proc/$pid/maps"
+HELPER
+{ echo "set pagination off"; echo "set confirm off"; echo "catch syscall exit_group"
+  if [ $live = 1 ]; then
+      symbols=0
+      for arena in heap tospace blob; do
+          c=$(symbol __ashes_${arena}_cursor); e=$(symbol __ashes_${arena}_end)
+          [ -n "$c" ] && [ -n "$e" ] && { echo "echo \\nARENA $c $e symbol\\n"; symbols=$((symbols + 1)); }
+      done
+      if [ $symbols = 3 ]; then echo "run"; echo "pipe info proc | awk '/^process/ {print \$2}' > $out/pid"
+      else
+          cat <<GDB
+break *0x$entry
+run
+pipe info proc | awk '/^process/ {print \$2}' > $out/pid
+shell bash $out/exemaps.sh $out > $out/exemaps.gdb
+source $out/exemaps.gdb
+delete \$bpnum
+catch syscall mmap
+set \$mm = \$bpnum
+set \$cslot = 0
+set \$eslot = 0
+set \$stops = 0
+set \$exited = 0
+while \$eslot == 0 && \$stops < 256 && !\$exited
+  continue
+  set \$stops = \$stops + 1
+  if \$orig_rax == 231
+    set \$exited = 1
+  else
+    if \$rax > 0 && \$pc >= \$tlo && \$pc < \$thi && (\$rax < $base || \$rax >= $base + 0x40000000000)
+      set \$first = (unsigned long)\$rax + 8
+      set \$last = (unsigned long)\$rax + (unsigned long)\$rsi - 8
+      set \$steps = 0
+      while \$steps < 64 && \$eslot == 0
+        stepi
+        set \$steps = \$steps + 1
+        find /g \$dlo, \$dhi - 1, \$last
+        if \$numfound == 1
+          set \$found = (unsigned long)\$_
+          find /g \$dlo, \$dhi - 1, \$first
+          if \$numfound == 1
+            set \$cslot = (unsigned long)\$_
+            set \$eslot = \$found
+          end
+        end
+      end
+    end
+  end
+end
+delete \$mm
+if \$eslot != 0
+  printf "\\nARENA %lx %lx init\\n", \$cslot, \$eslot
+end
+GDB
+          if [ -n "$grow" ]; then
+              cat <<GDB
+set \$g0 = 0
+set \$g1 = 0
+set \$g2 = 0
+set \$g3 = 0
+set \$g4 = 0
+set \$g5 = 0
+set \$g6 = 0
+set \$g7 = 0
+set \$grown = 0
+break *0x$grow if \$rdi != \$cslot && \$rdi != \$g0 && \$rdi != \$g1 && \$rdi != \$g2 && \$rdi != \$g3 && \$rdi != \$g4 && \$rdi != \$g5 && \$rdi != \$g6 && \$rdi != \$g7
+while !\$exited
+  continue
+  if \$pc == 0x$grow
+    printf "\\nARENA %lx %lx grow\\n", \$rdi, \$rsi
+    eval "set \$g%d = (unsigned long)\$rdi", \$grown % 8
+    set \$grown = \$grown + 1
+  else
+    set \$exited = 1
+  end
+end
+GDB
+          else
+              echo "echo \\nARENA-MISSING __ashes_heap_grow is in no link map ($map): the to-space and the blob region are not read\\n"
+              echo "if !\$exited"; echo "  continue"; echo "end"
+          fi
+      fi
+  else
+      echo "run"; echo "pipe info proc | awk '/^process/ {print \$2}' > $out/pid"
+  fi
   echo "shell $T/rootranges \$(cat $out/pid) $out > $out/roots.gdb 2> $out/roots.log"
   echo "source $out/roots.gdb"
   echo "pipe thread apply all info registers | cat > $out/roots/registers.txt"
@@ -22,5 +143,11 @@ base=$((0x100000000000))
   done
   echo "kill"; } > "$out/dump.gdb"
 gdb -q -batch -x "$out/dump.gdb" --args "$@" > "$out/gdb.log" 2>&1
+if [ $live = 1 ]; then
+    awk '$1 == "ARENA" && NF == 4 && !seen[$2 " " $3]++ {print $2, $3, $4}' "$out/gdb.log" > "$out/roots/arenas.txt"
+    grep -h '^ARENA-MISSING' "$out/gdb.log" >&2
+    [ -s "$out/roots/arenas.txt" ] || echo "exitdump: no arena cursor was read; rcmark will mark from all roots" >&2
+    echo "exitdump: arenas $(tr '\n' ';' < "$out/roots/arenas.txt")"
+fi
 cat "$out/roots.log"; du -sb "$out/roots"
 ls -la "$out/region.bin"

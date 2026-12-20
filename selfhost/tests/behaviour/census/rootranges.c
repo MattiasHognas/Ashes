@@ -6,7 +6,10 @@
 // (0x100000000000 to 0x140000000000), read-only mappings and other files' mappings are skipped.
 // Only resident or swapped pages are dumped (from /proc/<pid>/pagemap), so a large reservation
 // that was barely touched costs only its touched pages; a run is split at 1 GiB. Prints the total
-// root bytes to stderr.
+// root bytes to stderr. Also writes <out-dir>/roots/ranges.txt, one line per mapping it dumped from,
+// "<start-hex> <end-hex> <kind>", kind being exe (the executable's own data), stack, heap (the libc
+// heap) or anon (any other anonymous mapping: an arena chunk, a thread stack, a library's zeroed
+// data, a libc mmap), which is how rcmark tells live roots from the rest.
 #include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -36,6 +39,9 @@ int main(int argc, char **argv) {
     snprintf(path, sizeof path, "/proc/%s/pagemap", argv[1]);
     int pagemap = open(path, O_RDONLY);
     if (!maps || pagemap < 0) { perror("rootranges: /proc"); return 1; }
+    snprintf(path, sizeof path, "%s/roots/ranges.txt", argv[2]);
+    FILE *ranges = fopen(path, "w");
+    if (!ranges) { perror("rootranges: ranges.txt"); return 1; }
     char line[8192];
     while (fgets(line, sizeof line, maps)) {
         unsigned long long start, end, offset, inode; char perms[8], dev[16], file[4096] = "";
@@ -44,6 +50,7 @@ int main(int argc, char **argv) {
         if (perms[0] != 'r' || perms[1] != 'w' || perms[3] != 'p') continue;
         if (start < rcEnd && end > rcStart) continue;
         if (inode != 0 && strcmp(f, exe) != 0) continue;
+        fprintf(ranges, "%llx %llx %s\n", start, end, inode != 0 ? "exe" : strcmp(f, "[stack]") == 0 ? "stack" : strcmp(f, "[heap]") == 0 ? "heap" : "anon");
         uint64_t runStart = 0; int inRun = 0;
         static uint64_t entries[4096]; uint64_t batchStart = 0, batchCount = 0;
         for (uint64_t a = start; a < end; a += page) {
@@ -60,6 +67,7 @@ int main(int argc, char **argv) {
         }
         if (inRun) emit(argv[2], runStart, end);
     }
+    fclose(ranges);
     fprintf(stderr, "rootranges: %llu root bytes\n", (unsigned long long)total);
     return 0;
 }
