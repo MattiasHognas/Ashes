@@ -2065,6 +2065,11 @@ public sealed partial class Lowering
         int[] argumentSlots = _generalRcBackEdgeArgumentPartSlots.GetValueOrDefault(_generalRcBackEdgeId, []);
         foreach (GeneralRcOwnedSlot predecessor in predecessors)
         {
+            if (TryEmitParkedClosurePredecessorDrop(info, predecessor))
+            {
+                continue;
+            }
+
             List<TypeRef>? parts = PredecessorPartTypes(predecessor.Type);
             HashSet<int> handedOn = _generalRcBackEdgeHandedOnPredecessors.GetValueOrDefault(_generalRcBackEdgeId, []);
             bool[] unnamed = SuccessorsNamingNoPartOf(info, predecessor, successorsNormalized);

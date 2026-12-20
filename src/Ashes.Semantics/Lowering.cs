@@ -17494,6 +17494,7 @@ public sealed partial class Lowering
             }
 
             int ownedSlot = NewLocal();
+            int predecessorSlot = ParkedClosurePredecessorSlot(ownedSlot, valueType);
             Emit(new IrInst.StoreLocal(ownedSlot, argument.Temp));
             if (argument.AdoptionFlagTemp >= 0)
             {
@@ -17505,7 +17506,10 @@ public sealed partial class Lowering
                 Emit(new IrInst.Label(keptLabel));
             }
 
-            NoteParkedClosureArgumentSlot(RegisterGeneralRcOwnedSlot(ownedSlot, valueType));
+            GeneralRcOwnedSlot parkedSlot = RegisterGeneralRcOwnedSlot(ownedSlot, valueType);
+            NoteParkedClosureArgumentSlot(parkedSlot);
+            RegisterGeneralRcOwnedPredecessor(predecessorSlot, valueType, parkedSlot.Binders, ownedSlot);
+            NoteParkedClosurePredecessor(predecessorSlot);
         }
     }
 
