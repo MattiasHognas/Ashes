@@ -2626,6 +2626,14 @@ the binding only borrows from the tuple (`GRC_NO_OWNERPARTCHILD`).
 A join of such a normalized join and an arm handing over a value it just built (the parser's
 `if in then (items, Some(expression), state) else <normalized join>`) owns its value too, so the
 function's return takes it over instead of retaining it a second time (`GRC_NO_FRESHUNIFORMJOIN`).
+A loop's `match` whose arms that reach the join (a tail self-call never does) are a normalized
+nested join beside an arm returning a loop parameter is normalized too: the parameter arm is retained,
+so the join owns its value on every path. Before, it counted as reference-counted but borrowed, the
+function's return retained it again, and the nested join's own reference was never released: a
+helper returning its state or `state with ...` from an inner `match` (`| [] -> state | x :: [] ->
+match f(x) with | Some(n) -> state with names = n :: state.names | None -> state | _ :: rest ->
+loop(rest)(state)`) left the fresh record on the heap at every call
+(`GRC_NO_OWNEDBESIDEBORROWEDREACHING`).
 A normalized `match` join whose untouched arms each hand over a reference of their own (a value the
 arm just produced, a retain it took) is itself newly produced, not only owned: a consuming read such
 as a byte length releases it. Before, `match [fromInt(n), "a"] with | x :: _ -> x | [] -> ""` read
