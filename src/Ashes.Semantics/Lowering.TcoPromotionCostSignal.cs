@@ -721,7 +721,8 @@ public sealed partial class Lowering
             && parameterTypes[candidateOrdinal] is { } candidateType
             && (Prune(candidateType) is TypeRef.TList { Element: var element } && IsUnblockedListAccumulatorElement(element)
                 || (tco.SelfCallParameterFlow is not null && IsGeneralRcValueType(Prune(candidateType)))
-                || (tco.SelfCallParameterFlow is not null && ScalarFieldAccumulatorUnblockEnabled && IsScalarFieldVariant(Prune(candidateType))))
+                || (tco.SelfCallParameterFlow is not null && ScalarFieldAccumulatorUnblockEnabled && IsScalarFieldVariant(Prune(candidateType)))
+                || (Prune(candidateType) is TypeRef.TStr && SelfCallPassesCallResultAt(tco, candidateOrdinal)))
                 ? Prune(candidateType)
                 : null;
 
@@ -750,6 +751,79 @@ public sealed partial class Lowering
     // value itself still blocks it.
     private static bool ScalarFieldAccumulatorUnblockEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_SCALARFIELDACCUMULATOR") is null;
+
+    // A string parameter some self-call hands a call's result: under the general contract that
+    // result is an owned string on the reference-counted heap, and a slot kept in the arena for a
+    // sibling's sake overwrites it at the next back edge without releasing it. Mutual recursion
+    // merged into one dispatch loop is the common shape: the member with fewer parameters fills the
+    // slot with its padding value. A string some self-call hands on to another parameter position
+    // stays where it was: that sibling, placed in the arena after this decision, would keep it
+    // without a reference of its own.
+    private static bool SelfCallPassesCallResultAt(TcoContext tco, int ordinal)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_STRCALLRESULTACCUMULATOR") is not null
+            || tco.SelfCallParameterFlow is not { } flow
+            || tco.Body is not { } body
+            || flow.Any(entry => entry.Key != ordinal && entry.Value.Contains(ordinal)))
+        {
+            return false;
+        }
+
+        foreach (Expr? node in EnumerateFlowNodes(body))
+        {
+            if (node is not null
+                && TryUnwindSelfCall(node, tco.SelfName, tco.ParamNames.Count, out List<Expr> arguments)
+                && ordinal < arguments.Count
+                && IsForeignCallResult(arguments[ordinal], tco.SelfName))
+            {
+                return !LambdaMayCaptureParameter(tco, body, ordinal);
+            }
+        }
+
+        return false;
+    }
+
+    // A closure the body builds over the parameter (or a name bound from it) is kept in the arena
+    // and holds the string without a reference of its own, so the loop's exit may not release it;
+    // such a parameter keeps its arena placement.
+    private static bool LambdaMayCaptureParameter(TcoContext tco, Expr body, int ordinal)
+    {
+        if (ordinal >= tco.ParamNames.Count)
+        {
+            return true;
+        }
+
+        HashSet<string> names = CollectDerivedNames(body, [tco.ParamNames[ordinal]], tco.ParamNames, tco.FlowPolicy);
+        foreach (Expr? node in EnumerateFlowNodes(body))
+        {
+            if (node is not Expr.Lambda lambda)
+            {
+                continue;
+            }
+
+            foreach (Expr? inner in EnumerateFlowNodes(lambda.Body))
+            {
+                if (inner is null || (inner is Expr.Var { Name: var name } && names.Contains(name)))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsForeignCallResult(Expr argument, string selfName)
+    {
+        Expr root = argument;
+        while (root is Expr.Call call)
+        {
+            root = call.Func;
+        }
+
+        return argument is Expr.Call
+            && !(root is Expr.Var { Name: var name } && string.Equals(name, selfName, StringComparison.Ordinal));
+    }
 
     // A list accumulator a sibling blocks only when it may receive part of it. One of strings, or of
     // any element that owns heap parts, has its cells built on the reference-counted heap whatever its
