@@ -10308,6 +10308,10 @@ public sealed partial class Lowering
         {
             _functionReturnedClosureLabels[label] = returnedLabel;
         }
+        else
+        {
+            RecordReturnedCallClosureLabel(label, bodyTemp);
+        }
     }
 
     // Monomorphize a reuse specialization: bind this curried parameter to the concrete type from
@@ -13685,7 +13689,7 @@ public sealed partial class Lowering
                 request = request.WithCallerReportedExpectedType(expectedType);
             }
             (int Temp, TypeRef Type) lowered = LowerTcoArgumentCollectingTransferChildren(tco, index, argument, request);
-            lowered.Temp = CopyNormalizedSuccessorIntoArenaSlot(tco, index, lowered.Temp, lowered.Type);
+            lowered.Temp = CopySuccessorIntoArenaSlot(tco, index, argument, lowered.Temp, lowered.Type);
             lowered.Temp = DuplicatePerceusPatternOwnerForAggregate(argument, lowered.Temp);
             int borrowedTemp = lowered.Temp;
             lowered.Temp = DuplicateRuntimeManagedOwnedValueForTransfer(argument, lowered.Temp, lowered.Type);
@@ -15299,7 +15303,7 @@ public sealed partial class Lowering
 
         for (int stage = 0; stage < stageCount; stage++)
         {
-            if (!_functionReturnedClosureLabels.TryGetValue(label, out string? returned))
+            if (!TryGetStageReturnedClosureLabel(label, out string returned))
             {
                 return stage == 0 && dictionaryEntry && DictionaryEntryBuildsRuntimeManagedStage(label);
             }

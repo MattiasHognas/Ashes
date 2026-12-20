@@ -51,16 +51,20 @@ public sealed partial class Lowering
             return;
         }
 
+        bool retainsOrCopiesEveryCapture = true;
         foreach (string capture in captures)
         {
             OwnershipInfo? owned = LookupOwnedValue(capture);
             if (owned is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, Type: not null }
                 || owned.FrameDepth >= _lambdaDepth)
             {
+                retainsOrCopiesEveryCapture &= IsScalarCapture(capture) || IsTakenOverStringCapture(owned);
                 continue;
             }
 
-            if (RetainsOuterFrameCapture(owned, request))
+            bool retained = RetainsOuterFrameCapture(owned, request);
+            retainsOrCopiesEveryCapture &= retained;
+            if (retained)
             {
                 _retainedOuterCaptureLabels.Add(label);
             }
@@ -69,6 +73,8 @@ public sealed partial class Lowering
                 _sharedOuterCaptureLabels.Add(label);
             }
         }
+
+        NoteClosureRetainsOrCopiesEveryCapture(label, retainsOrCopiesEveryCapture);
     }
 
     // Whether a stage closure of this label owns every capture its dropper releases because it
@@ -94,7 +100,7 @@ public sealed partial class Lowering
         {
             string? returned = stage == 0 && dictionaryEntry
                 ? DictionaryEntryStageLabel(label)
-                : _functionReturnedClosureLabels.GetValueOrDefault(label);
+                : TryGetStageReturnedClosureLabel(label, out string next) ? next : null;
             if (returned is null)
             {
                 return null;
@@ -127,6 +133,11 @@ public sealed partial class Lowering
 
     private void RegisterLocalStageEntryLabel(Expr.Let let, int slot, int valueTemp)
     {
+        if (RegisterLocalStageEntryAlias(let, slot))
+        {
+            return;
+        }
+
         if (_lambdaDepth == 0
             || let.Value is not Expr.Lambda
             || Environment.GetEnvironmentVariable("GRC_NO_LOCALSTAGEENTRY") is not null)
