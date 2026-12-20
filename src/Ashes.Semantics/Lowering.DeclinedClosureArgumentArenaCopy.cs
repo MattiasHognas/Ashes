@@ -25,6 +25,13 @@ public sealed partial class Lowering
     private static bool AdmittedClosureArgumentArenaCopyEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCLOSUREARGUMENTARENACOPY") is null;
 
+    // A result that is itself such a closure (`renderer(makeCases(n))(env)` returning `given (p) ->
+    // render(expanded)`) keeps the argument the same way: the caller holding the fresh argument in
+    // an owned slot cannot release it behind a closure result whose reach it does not know. The
+    // argument is copied as for a result holding the closure (GRC_NO_CLOSURERESULTARGUMENTARENACOPY).
+    private static bool ClosureResultArgumentArenaCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURERESULTARGUMENTARENACOPY") is null;
+
     // The request of the call whose arguments are being applied.
     private LoweredValueRequest? _appliedCallRequest;
 
@@ -48,12 +55,13 @@ public sealed partial class Lowering
         TypeRef argumentType,
         TypeRef finalResultType)
     {
+        GeneralRcOwnedSlot? ownedSlot = OwnedSlotOfCallArgument(argument, argumentTemp);
         if (!DeclinedClosureArgumentArenaCopyEnabled
             || !GeneralRcEnabled
             || _appliedCallRequest is not { TransfersRuntimeManagedChildren: true } callRequest
-            || !IsFreshRuntimeArgument(argument, argumentTemp)
-            || !ArenaDeepCopyCoversValue(Prune(argumentType))
-            || Prune(finalResultType) is TypeRef.TFun
+            || !(IsFreshRuntimeArgument(argument, argumentTemp) || ownedSlot is not null)
+            || !ArgumentArenaCopySharesNothing(Prune(argumentType))
+            || (Prune(finalResultType) is TypeRef.TFun && !ClosureResultArgumentArenaCopyEnabled)
             || ResultCopyHoldsNoClosure(finalResultType, new HashSet<string>(StringComparer.Ordinal))
             || (CountedResultOwnsItsClosures(finalResultType, new HashSet<string>(StringComparer.Ordinal))
                 && (!AdmittedClosureArgumentArenaCopyEnabled || callRequest.RuntimeRepresentation != LoweredValueRuntimeRepresentation.None)))
@@ -61,10 +69,54 @@ public sealed partial class Lowering
             return argumentTemp;
         }
 
-        int arenaCopyTemp = EmitDeepCopy(argumentTemp, Prune(argumentType));
+        if (ownedSlot is not null)
+        {
+            return CopyOwnedSlotArgument(argumentTemp, Prune(argumentType), ownedSlot);
+        }
+
+        int arenaCopyTemp = EmitSharesNothingArenaCopy(argumentTemp, Prune(argumentType));
         EmitRuntimeManagedChildDrop(argumentTemp, Prune(argumentType));
         return arenaCopyTemp;
     }
+
+    // A call's result the caller keeps in an owned slot and passes on (`mk n = renderer(makeCases(n))
+    // (env)` loads the slot): fresh as well, but released by the slot at the function's exit.
+    private GeneralRcOwnedSlot? OwnedSlotOfCallArgument(Expr argument, int argumentTemp)
+        => ClosureResultArgumentArenaCopyEnabled
+            && argument is Expr.Call
+            && DefinitionOf(argumentTemp) is IrInst.LoadLocal { Slot: int slot }
+                ? _generalRcOwnedSlots.Find(owned => owned.Slot == slot && !owned.Predecessor && owned.Loop is null)
+                : null;
+
+    // The slot's value, when counted, is passed as its arena copy and released, the slot cleared so
+    // its release at the exit finds nothing; an arena value is passed as it is.
+    private int CopyOwnedSlotArgument(int argumentTemp, TypeRef type, GeneralRcOwnedSlot owned)
+    {
+        int resultSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(resultSlot, argumentTemp));
+        string doneLabel = NewLabel("rc_owned_argument_arena_copy_done");
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int presentTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(presentTemp, argumentTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, argumentTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
+        Emit(new IrInst.StoreLocal(resultSlot, EmitSharesNothingArenaCopy(argumentTemp, type)));
+        EmitRuntimeManagedChildDrop(argumentTemp, type);
+        Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
+        Emit(new IrInst.Label(doneLabel));
+        int resultTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        return resultTemp;
+    }
+
+    // One notion of a complete copy for every arena demotion: the deep copy's own cases, and under
+    // the closure-result rule's switch every value whose arena copy shares nothing with it
+    // (ArenaCopySharesNothingValue: a recursive named type through its own copier).
+    private bool ArgumentArenaCopySharesNothing(TypeRef type)
+        => ArenaDeepCopyCoversValue(type) || (ClosureResultArgumentArenaCopyEnabled && ArenaCopySharesNothingValue(type));
 
     // The result type left once every remaining argument of the call is applied.
     private static TypeRef FinalCallResultType(TypeRef.TFun applied, int remainingArguments)
