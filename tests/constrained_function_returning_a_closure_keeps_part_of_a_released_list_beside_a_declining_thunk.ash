@@ -1,5 +1,5 @@
 // expect: ab7
-// The same closure beside an unused declining generic thunk: its stage type stays declined, so the let owner keeps the old arena lifetime and the closure still reads the parts it kept
+// The same closure beside an unused declining generic thunk: its stage type stays declined, so the call takes an arena copy of the part, the let owner is released, and the closure reads the copy
 let adder x =
     given (y) -> x + y
 

@@ -34,7 +34,7 @@ public sealed partial class Lowering
 
         foreach (Expr argument in arguments)
         {
-            if (argument is Expr.Var variable)
+            if (argument is Expr.Var variable && !_arenaCopiedClosureArguments.Remove(argument))
             {
                 NoteArenaClosureBorrow(LookupOwnedValue(variable.Name));
             }
