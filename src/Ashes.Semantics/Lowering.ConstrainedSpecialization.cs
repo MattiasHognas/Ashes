@@ -231,8 +231,7 @@ public sealed partial class Lowering
     // arguments that are variables of a settled type, and reports whether every parameter is concrete.
     private bool SettleConstrainedCallTypes(Expr rootExpression, List<Expr> arguments, List<TypeRef> parameterTypes)
     {
-        if (CallResultTypeKey(rootExpression, arguments.Count) is { } key
-            && _provenConstrainedCallTypes.TryGetValue(key, out List<TypeRef>? proven)
+        if (ProvenConstrainedCallTypes(rootExpression, arguments.Count) is { } proven
             && proven.Count == arguments.Count)
         {
             for (int index = 0; index < Math.Min(proven.Count, parameterTypes.Count); index++)

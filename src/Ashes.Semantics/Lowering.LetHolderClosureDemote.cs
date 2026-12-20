@@ -160,7 +160,8 @@ public sealed partial class Lowering
 
     // Whether the arena deep copy of a value of this type shares nothing with the source, so the
     // source's reference can be released behind it: a named type's copier copies a field of its own
-    // type through itself and any other field by its own deep copy, which is complete for a list or
+    // type through itself, a list of its own type cell by cell with each head through itself, and
+    // any other field by its own deep copy, which is complete for a list or
     // tuple only where the deep copy says so and never for a type already being copied.
     private bool ArenaCopySharesNothing(TypeRef type, HashSet<string> path)
     {
@@ -188,6 +189,7 @@ public sealed partial class Lowering
         bool sharesNothing = named.Symbol.Constructors.All(constructor => Enumerable.Range(0, constructor.Arity)
             .All(index => Prune(InstantiateConstructorParameterType(constructor, index, named)) is var field
                 && (field is TypeRef.TNamedType fieldNamed && string.Equals(Pretty(fieldNamed), Pretty(named), StringComparison.Ordinal)
+                    || IsListOfSelfField(field, named)
                     || ArenaCopySharesNothing(field, path))));
         path.Remove(Pretty(named));
         return sharesNothing;

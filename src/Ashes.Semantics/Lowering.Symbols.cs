@@ -1300,7 +1300,7 @@ public sealed partial class Lowering
 
         if (!_typeSymbols.TryGetValue(name, out var sym))
         {
-            ReportDiagnostic(0, $"Unknown type name '{name}'.");
+            ReportUnknownTypeName(name);
             return new TypeRef.TNever();
         }
 
@@ -1314,6 +1314,21 @@ public sealed partial class Lowering
         }
 
         return new TypeRef.TNamedType(sym, typeArgs);
+    }
+
+    // An unknown name with no enclosing diagnostic position (a constructor field of a type
+    // declaration naming a type declared after it) is reported where the annotation naming it is
+    // written, not at the start of the first source the compilation reads.
+    private void ReportUnknownTypeName(string name)
+    {
+        string message = $"Unknown type name '{name}'.";
+        if (_diagnosticSpans.Count == 0 && _typeReferenceSpan is TextSpan referenceSpan)
+        {
+            ReportDiagnostic(referenceSpan, message);
+            return;
+        }
+
+        ReportDiagnostic(0, message);
     }
 
     private TypeRef ResolveTypeAlias(string name, IReadOnlyList<TypeRef> typeArgs)

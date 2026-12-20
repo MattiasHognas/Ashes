@@ -4213,7 +4213,7 @@ public sealed partial class Lowering
         // both value and body belong to this let scope.
         EmitArenaWatermark();
 
-        int depth0Before = _depth0LambdaCount;
+        int depth0Before = _depth0LambdaCount, abstractResultKeptSlotsBefore = _abstractResultKeptSlotCount;
         int abstractElementTmcDeclinesBefore = _abstractElementTmcDeclines, unroutedTypeCopyCallsBefore = _unroutedAbstractTypeCopyCalls;
         int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount, unresolvedLetsBefore = _unresolvedLayoutLetCount;
 
@@ -4244,7 +4244,7 @@ public sealed partial class Lowering
 
         LowerLetRegisterKnownFunctionIdentity(let, slot, scheme, depth0Before, value.valueTemp);
         RegisterElementSpecializationCandidate(let.Name, let, let.Value, scheme, abstractElementTmcDeclinesBefore, abstractAccumulatorBackEdgesBefore);
-        TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme, unroutedTypeCopyCallsBefore, unresolvedLetsBefore);
+        TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme, unroutedTypeCopyCallsBefore, unresolvedLetsBefore, abstractResultKeptSlotsBefore);
 
         PushLetScope(let, slot, scheme);
         PushOwnershipScope();
@@ -10308,6 +10308,10 @@ public sealed partial class Lowering
         {
             _functionReturnedClosureLabels[label] = returnedLabel;
         }
+        else
+        {
+            RecordReturnedCallClosureLabel(label, bodyTemp);
+        }
     }
 
     // Monomorphize a reuse specialization: bind this curried parameter to the concrete type from
@@ -13685,7 +13689,7 @@ public sealed partial class Lowering
                 request = request.WithCallerReportedExpectedType(expectedType);
             }
             (int Temp, TypeRef Type) lowered = LowerTcoArgumentCollectingTransferChildren(tco, index, argument, request);
-            lowered.Temp = CopyNormalizedSuccessorIntoArenaSlot(tco, index, lowered.Temp, lowered.Type);
+            lowered.Temp = CopySuccessorIntoArenaSlot(tco, index, argument, lowered.Temp, lowered.Type);
             lowered.Temp = DuplicatePerceusPatternOwnerForAggregate(argument, lowered.Temp);
             int borrowedTemp = lowered.Temp;
             lowered.Temp = DuplicateRuntimeManagedOwnedValueForTransfer(argument, lowered.Temp, lowered.Type);
@@ -13995,6 +13999,7 @@ public sealed partial class Lowering
             if (duplicate.Retains
                 && (BackEdgeCopiesListSuccessor(info.Tco, duplicate.Index)
                     || (duplicate.CellHead && BackEdgeNormalizesListParameter(info.Tco, duplicate.Index))
+                    || ArenaSuccessorCopiedOntoAffineList(info, duplicate)
                     || (duplicate.RecordFieldCell
                         && BackEdgeNormalizesRecordParameter(info.Tco, duplicate.Index)
                         && !LiteralSuccessorReleasesItsCells(info, duplicate.Index))))
@@ -15299,7 +15304,7 @@ public sealed partial class Lowering
 
         for (int stage = 0; stage < stageCount; stage++)
         {
-            if (!_functionReturnedClosureLabels.TryGetValue(label, out string? returned))
+            if (!TryGetStageReturnedClosureLabel(label, out string returned))
             {
                 return stage == 0 && dictionaryEntry && DictionaryEntryBuildsRuntimeManagedStage(label);
             }
