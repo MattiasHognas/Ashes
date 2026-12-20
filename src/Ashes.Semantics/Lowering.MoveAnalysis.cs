@@ -1259,6 +1259,9 @@ public sealed partial class Lowering
         public required bool?[] ArenaSelfContainedListRebuild { get; init; }
         public required bool?[] FreshOrHandedOnListRebuild { get; init; }
         public required bool?[] FreshClosureRebuild { get; init; }
+
+        // The parameter ordinals a closure literal passed at each position captures.
+        public Dictionary<int, HashSet<int>> FreshClosureCapturedParameters { get; } = [];
         public required bool?[] BytesProvenanceSafeListRebuild { get; init; }
         public required bool?[] AccumulatorEdges { get; init; }
         public required bool[] AnyRebuildEdge { get; init; }
@@ -1376,7 +1379,7 @@ public sealed partial class Lowering
                     paramNames[i],
                     shape,
                     state.ArenaSelfContainedListRebuild[i] == true,
-                    state.FreshClosureRebuild[i] == true,
+                    state.FreshClosureRebuild[i] == true && !CapturesFreshClosureParameter(state, i),
                     state.BytesProvenanceSafeListRebuild[i] == true,
                     shape == TcoSelfCallArgumentShape.ConsumedTail
                         && BorrowInspectOnly(function, info, i)
@@ -2983,8 +2986,7 @@ public sealed partial class Lowering
                     ? ResolveLetAliasChain(boundValue, parameterScope, tailOwners, letValues)
                     : argument;
             bool freshClosureRebuild = IsFreshClosureRebuildExpr(structural);
-            bool bytesProvenanceSafeListRebuild =
-                IsBytesProvenanceSafeListRebuildExpr(structural, scope);
+            bool bytesProvenanceSafeListRebuild = IsBytesProvenanceSafeListRebuildExpr(structural, scope);
             TcoSelfCallArgumentShape local = ClassifyTcoSelfCallArgument(
                 argument, structural, i, parameterScope, tailOwners, expressionFreshness);
 
@@ -2999,6 +3001,7 @@ public sealed partial class Lowering
                 IsCallResultPartRebuild(structural, passesParameterItself, state));
             RecordResetSite(state, i, local, argument, parameterScope);
             state.FreshClosureRebuild[i] = (state.FreshClosureRebuild[i] ?? true) && freshClosureRebuild;
+            RecordFreshClosureCapturedParameters(state, i, structural, parameterScope);
             state.BytesProvenanceSafeListRebuild[i] =
                 (state.BytesProvenanceSafeListRebuild[i] ?? true) && bytesProvenanceSafeListRebuild;
             bool accumulatorEdge = IsAccumulatorEdge(local, structural, passesParameterItself, state);
@@ -3620,6 +3623,52 @@ public sealed partial class Lowering
         return expression is Expr.IntLit or Expr.UIntLit or Expr.FloatLit or Expr.BoolLit
             or Expr.BigIntLit or Expr.StrLit or Expr.RuneLit or Expr.Add;
     }
+
+    private void RecordFreshClosureCapturedParameters(
+        TcoParamFactsState state,
+        int position,
+        Expr structural,
+        IReadOnlyDictionary<string, int> parameterScope)
+    {
+        if (structural is Expr.If conditional)
+        {
+            RecordFreshClosureCapturedParameters(state, position, conditional.Then, parameterScope);
+            RecordFreshClosureCapturedParameters(state, position, conditional.Else, parameterScope);
+            return;
+        }
+
+        if (structural is not Expr.Lambda lambda)
+        {
+            return;
+        }
+
+        if (!state.FreshClosureCapturedParameters.TryGetValue(position, out HashSet<int>? captured))
+        {
+            captured = [];
+            state.FreshClosureCapturedParameters[position] = captured;
+        }
+
+        foreach (string name in FreeVars(lambda.Body, new HashSet<string>(StringComparer.Ordinal) { lambda.ParamName }))
+        {
+            if (parameterScope.TryGetValue(name, out int ordinal))
+            {
+                captured.Add(ordinal);
+            }
+        }
+    }
+
+    // A closure literal that captures a parameter some self-call rebuilds as a fresh closure (its own
+    // predecessor, the accumulator `given (x) -> f(x) + n`) would hold a counted closure the back
+    // edge releases while the new closure still calls it: every closure of the chain stays reachable
+    // from the next, so the position keeps the arena placement, where the chain lives as long as the
+    // loop's arena (GRC_NO_CHAINEDFRESHCLOSURE turns this off).
+    private static bool CapturesFreshClosureParameter(TcoParamFactsState state, int position)
+        => ChainedFreshClosureDeclineEnabled
+            && state.FreshClosureCapturedParameters.TryGetValue(position, out HashSet<int>? captured)
+            && captured.Any(ordinal => ordinal < state.FreshClosureRebuild.Length && state.FreshClosureRebuild[ordinal] == true);
+
+    private static bool ChainedFreshClosureDeclineEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CHAINEDFRESHCLOSURE") is null;
 
     private static bool IsFreshClosureRebuildExpr(Expr expression)
         => expression is Expr.Lambda
