@@ -15920,7 +15920,7 @@ public sealed partial class Lowering
             LowerCallApplyLoweredArgument(
                 call, rootExpr, collectedArgs, i, funType, argTemp, argType,
                 ref currentTemp, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp);
-            currentTemp = KeepHandedOverStageClosure(collectedArgs.Count, i, currentTemp, Prune(funType.Ret));
+            currentTemp = KeepHandedOverStageClosure(rootExpr, collectedArgs, i, currentTemp, Prune(funType.Ret));
             EndAdoptionModeApplication(adoptionCall, modeApplication, collectedArgs, i, stageClosureTemp, currentTemp, consumedRuntimeArguments);
             currentType = Prune(funType.Ret);
             if (i < collectedArgs.Count - 1)
