@@ -85,7 +85,7 @@ public sealed partial class Lowering
         => ClosureResultArgumentArenaCopyEnabled
             && argument is Expr.Call
             && DefinitionOf(argumentTemp) is IrInst.LoadLocal { Slot: int slot }
-                ? _generalRcOwnedSlots.Find(owned => owned.Slot == slot && !owned.Predecessor && owned.Loop is null)
+                ? _generalRcOwnedSlots.Find(owned => owned.Slot == slot && !owned.Predecessor && (owned.Loop is null || LoopSlotArgumentCopyAdmitted(owned)))
                 : null;
 
     // The slot's value, when counted, is passed as its arena copy and released, the slot cleared so
@@ -103,7 +103,7 @@ public sealed partial class Lowering
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, argumentTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
-        Emit(new IrInst.StoreLocal(resultSlot, EmitSharesNothingArenaCopy(argumentTemp, type)));
+        Emit(new IrInst.StoreLocal(resultSlot, owned.Loop is null ? EmitSharesNothingArenaCopy(argumentTemp, type) : EmitLoopSlotArgumentCopy(argumentTemp, type)));
         EmitRuntimeManagedChildDrop(argumentTemp, type);
         Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
         Emit(new IrInst.Label(doneLabel));
