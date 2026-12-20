@@ -16,9 +16,12 @@ public sealed partial class Lowering
 
     private readonly Dictionary<Expr.Lambda, int> _escapingArenaCopyClosures = new(ReferenceEqualityComparer.Instance);
 
+    // The registered closures that are elements of an aggregate literal the chain returns.
+    private readonly Dictionary<Expr.Lambda, int> _escapingAggregateElementClosures = new(ReferenceEqualityComparer.Instance);
+
     private (int Temp, TypeRef Type) LowerSequentialBindingChainResult(Expr terminal, SequentialBindingKind lastKind, LoweredValueRequest request)
     {
-        List<Expr.Lambda>? escapingClosures = RegisterEscapingArenaCopyClosures(terminal);
+        (List<Expr.Lambda> Closures, List<Expr.Lambda> Elements)? escapingClosures = RegisterEscapingArenaCopyClosures(terminal);
         try
         {
             return lastKind != SequentialBindingKind.Recursive
@@ -27,11 +30,15 @@ public sealed partial class Lowering
         }
         finally
         {
-            UnregisterEscapingArenaCopyClosures(escapingClosures);
+            if (escapingClosures is { } registered)
+            {
+                CountDown(_escapingArenaCopyClosures, registered.Closures);
+                CountDown(_escapingAggregateElementClosures, registered.Elements);
+            }
         }
     }
 
-    private List<Expr.Lambda>? RegisterEscapingArenaCopyClosures(Expr terminal)
+    private (List<Expr.Lambda> Closures, List<Expr.Lambda> Elements)? RegisterEscapingArenaCopyClosures(Expr terminal)
     {
         if (!EscapingClosureArenaCopyEnabled || !GeneralRcEnabled)
         {
@@ -39,37 +46,38 @@ public sealed partial class Lowering
         }
 
         List<Expr.Lambda> closures = [];
-        CollectEscapingTerminalLambdas(terminal, closures, 0);
-        foreach (Expr.Lambda closure in closures)
-        {
-            _escapingArenaCopyClosures[closure] = _escapingArenaCopyClosures.GetValueOrDefault(closure) + 1;
-        }
-
-        return closures;
+        List<Expr.Lambda> elements = [];
+        CollectEscapingTerminalLambdas(terminal, closures, 0, elements);
+        CountUp(_escapingArenaCopyClosures, closures);
+        CountUp(_escapingAggregateElementClosures, elements);
+        return (closures, elements);
     }
 
-    private void UnregisterEscapingArenaCopyClosures(List<Expr.Lambda>? closures)
+    private static void CountUp(Dictionary<Expr.Lambda, int> counts, List<Expr.Lambda> closures)
     {
-        if (closures is null)
-        {
-            return;
-        }
-
         foreach (Expr.Lambda closure in closures)
         {
-            int remaining = _escapingArenaCopyClosures[closure] - 1;
+            counts[closure] = counts.GetValueOrDefault(closure) + 1;
+        }
+    }
+
+    private static void CountDown(Dictionary<Expr.Lambda, int> counts, List<Expr.Lambda> closures)
+    {
+        foreach (Expr.Lambda closure in closures)
+        {
+            int remaining = counts[closure] - 1;
             if (remaining == 0)
             {
-                _escapingArenaCopyClosures.Remove(closure);
+                counts.Remove(closure);
             }
             else
             {
-                _escapingArenaCopyClosures[closure] = remaining;
+                counts[closure] = remaining;
             }
         }
     }
 
-    private static void CollectEscapingTerminalLambdas(Expr expression, List<Expr.Lambda> closures, int depth)
+    private static void CollectEscapingTerminalLambdas(Expr expression, List<Expr.Lambda> closures, int depth, List<Expr.Lambda>? elementClosures = null, bool inAggregate = false)
     {
         if (depth > 16)
         {
@@ -80,24 +88,135 @@ public sealed partial class Lowering
         {
             case Expr.Lambda lambda:
                 closures.Add(lambda);
+                if (inAggregate)
+                {
+                    elementClosures?.Add(lambda);
+                }
+
                 break;
             case Expr.Let let:
-                CollectEscapingTerminalLambdas(let.Body, closures, depth + 1);
+                CollectEscapingTerminalLambdas(let.Body, closures, depth + 1, elementClosures, inAggregate);
                 break;
             case Expr.LetRecursive recursive:
-                CollectEscapingTerminalLambdas(recursive.Body, closures, depth + 1);
+                CollectEscapingTerminalLambdas(recursive.Body, closures, depth + 1, elementClosures, inAggregate);
                 break;
             case Expr.If conditional:
-                CollectEscapingTerminalLambdas(conditional.Then, closures, depth + 1);
-                CollectEscapingTerminalLambdas(conditional.Else, closures, depth + 1);
+                CollectEscapingTerminalLambdas(conditional.Then, closures, depth + 1, elementClosures, inAggregate);
+                CollectEscapingTerminalLambdas(conditional.Else, closures, depth + 1, elementClosures, inAggregate);
                 break;
             case Expr.Match match:
                 foreach (MatchCase matchCase in match.Cases)
                 {
-                    CollectEscapingTerminalLambdas(matchCase.Body, closures, depth + 1);
+                    CollectEscapingTerminalLambdas(matchCase.Body, closures, depth + 1, elementClosures, inAggregate);
                 }
 
                 break;
+            default:
+                CollectEscapingAggregateElementLambdas(expression, closures, depth, elementClosures);
+                break;
+        }
+    }
+
+    private static bool EscapingAggregateClosureCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGAGGREGATECLOSURECOPY") is null;
+
+    // A closure literal that is an element of an aggregate literal the chain returns (a cons, list,
+    // tuple or record literal, nested) escapes with it as a terminal closure does
+    // (GRC_NO_ESCAPINGAGGREGATECLOSURECOPY).
+    private static void CollectEscapingAggregateElementLambdas(Expr expression, List<Expr.Lambda> closures, int depth, List<Expr.Lambda>? elementClosures)
+    {
+        if (!EscapingAggregateClosureCopyEnabled)
+        {
+            return;
+        }
+
+        IEnumerable<Expr> elements = expression switch
+        {
+            Expr.Cons cons => [cons.Head, cons.Tail],
+            Expr.ListLit list => list.Elements,
+            Expr.TupleLit tuple => tuple.Elements,
+            Expr.RecordLit record => record.Fields.Select(field => field.Value),
+            _ => [],
+        };
+        foreach (Expr element in elements)
+        {
+            CollectEscapingTerminalLambdas(element, closures, depth + 1, elementClosures, inAggregate: true);
+        }
+    }
+
+    // A capture bound to a let whose counted value the function holds in a general reference-counted
+    // owned slot (a call result: `let trees = build(n)`): the slot's release at the end of the scope
+    // was withdrawn because the escaping closure aliases the value, so the value was never released.
+    // The closure stores a complete arena copy instead, whose copier call lifetime placement does
+    // not take for an alias of the value, and the slot is released as for any other value
+    // (GRC_NO_ESCAPINGOWNEDSLOTCAPTURECOPY). A counted closure is copied with its environment,
+    // running the twin of its label (Lowering.ArenaClosureTwin.cs). Only for a closure that is an
+    // element of the returned aggregate: a closure that is the result itself has its capture field
+    // demoted right before the return (Lowering.ReturnedClosureCaptureDemote.cs).
+    private TypeRef? EscapingOwnedSlotCaptureType(string capture)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGOWNEDSLOTCAPTURECOPY") is not null
+            || !EscapingAggregateClosureCopyEnabled
+            || Lookup(capture) is not { } binding
+            || binding switch { Binding.Local local => local.Slot, Binding.Scheme scheme => scheme.Slot, _ => -1 } is not (>= 0 and int slot)
+            || !_generalRcOwnedSlots.Exists(owned => !owned.Predecessor && owned.Loop is null && (owned.Slot == slot || IsCopyOfSlot(slot, owned.Slot))))
+        {
+            return null;
+        }
+
+        TypeRef type = Prune(binding.Type);
+        if (ContainsUnresolvedLayoutType(type, []) || CanArenaReset(type))
+        {
+            return null;
+        }
+
+        return type is TypeRef.TFun
+            ? (ArenaClosureTwinEnabled && !HasFreeTypeVariables(type) ? type : null)
+            : (ArenaDeepCopyCoversValue(type) || ArenaCopySharesNothingValue(type) ? type : null);
+    }
+
+    // Whether every store into the binding's slot stores a value loaded from the owned slot.
+    private bool IsCopyOfSlot(int slot, int ownedSlot)
+    {
+        List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
+        return stores.Count > 0
+            && stores.TrueForAll(store => DefinitionOf(store.Source) is IrInst.LoadLocal { Slot: int source } && source == ownedSlot);
+    }
+
+    // The arena copy of the slot's value, counted or not, so that the closure's environment holds
+    // nothing of the slot's value; the empty value 0 is stored as the constant.
+    private int EmitOwnedSlotCaptureArenaCopy(int captureTemp, TypeRef type)
+    {
+        int resultSlot = NewLocal();
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        Emit(new IrInst.StoreLocal(resultSlot, zeroTemp));
+        string doneLabel = NewLabel("rc_owned_slot_capture_copy_done");
+        int presentTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(presentTemp, captureTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
+        int copyStart = _inst.Count;
+        int copyTemp = type is TypeRef.TFun
+            ? EmitArenaClosureCaptureCopy(captureTemp, type)
+            : EmitSharesNothingArenaCopy(captureTemp, type);
+        NoteCopierCallsResultIndependent(copyStart, captureTemp);
+        Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        Emit(new IrInst.Label(doneLabel));
+        int resultTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        return resultTemp;
+    }
+
+    // The copier calls emitted since the index build their results from nothing of the source.
+    private void NoteCopierCallsResultIndependent(int start, int sourceTemp)
+    {
+        for (int index = start; index < _inst.Count; index++)
+        {
+            if (_inst[index] is IrInst.CallClosure { ArgTemp: int closureArgument } && closureArgument == sourceTemp
+                || _inst[index] is IrInst.CallKnown { ArgTemp: int knownArgument } && knownArgument == sourceTemp)
+            {
+                _resultIndependentArgumentCalls.Add(_inst[index]);
+            }
         }
     }
 
@@ -107,8 +226,20 @@ public sealed partial class Lowering
         copyTemp = captureTemp;
         bool copiesEveryCapture = _escapingArenaCopyClosures.ContainsKey(lambda);
         if (!copiesEveryCapture && !_closureCopyClosures.ContainsKey(lambda)
-            || request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
-            || LookupOwnedValue(capture) is not
+            || request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure))
+        {
+            return false;
+        }
+
+        if (_escapingAggregateElementClosures.ContainsKey(lambda)
+            && LookupOwnedValue(capture) is null or { RuntimeManaged: false, IsResource: false, IsResourceBearing: false }
+            && EscapingOwnedSlotCaptureType(capture) is { } slotType)
+        {
+            copyTemp = EmitOwnedSlotCaptureArenaCopy(captureTemp, slotType);
+            return true;
+        }
+
+        if (LookupOwnedValue(capture) is not
             {
                 RuntimeManaged: true,
                 IsResource: false,
@@ -130,13 +261,30 @@ public sealed partial class Lowering
             return true;
         }
 
-        if (!copiesEveryCapture || !ArenaDeepCopyCoversValue(Prune(ownedType)))
+        return copiesEveryCapture && TryCopyEscapingOwnerIntoArena(lambda, owner, captureTemp, Prune(ownedType), out copyTemp);
+    }
+
+    private bool TryCopyEscapingOwnerIntoArena(Expr.Lambda lambda, OwnershipInfo owner, int captureTemp, TypeRef type, out int copyTemp)
+    {
+        copyTemp = captureTemp;
+        if (ArenaDeepCopyCoversValue(type))
+        {
+            HideArenaCopiedCapture(lambda, owner);
+            copyTemp = EmitDeepCopyBehindRelease(captureTemp, type);
+            return true;
+        }
+
+        // Under the aggregate rule's switch, a value of a self-recursive type is copied by the copy
+        // sharing nothing with it.
+        if (!EscapingAggregateClosureCopyEnabled
+            || ContainsUnresolvedLayoutType(type, [])
+            || !ArenaCopySharesNothingValue(type))
         {
             return false;
         }
 
         HideArenaCopiedCapture(lambda, owner);
-        copyTemp = EmitDeepCopyBehindRelease(captureTemp, Prune(ownedType));
+        copyTemp = EmitSharesNothingArenaCopy(captureTemp, type);
         return true;
     }
 
