@@ -1344,7 +1344,11 @@ that value from ever being released. A top-level, unconstrained, capability-free
 candidate when its result after its curried parameters holds a type variable below the root and every
 variable of that result occurs in one of its own parameters. A function returning a closure (`Map.setStr`
 returns its worker) is a candidate too, judged by the closure's final result
-(`GRC_NO_RETURNEDCLOSURETYPECOPIES` turns that off). An aggregate or list argument at a position the
+(`GRC_NO_RETURNEDCLOSURETYPECOPIES` turns that off). So is a function whose own result settles
+without its parameters' variables but whose body leaves a call to a candidate unrouted because that
+call's parameter types are still its own variables: a call fixing them routes to its copy, inside
+which the inner call is settled and routes in turn (`GRC_NO_INNERTYPECOPYCALLS`). Members of a
+`let recursive ... and ...` group are never candidates. An aggregate or list argument at a position the
 generic function quantifies is handed to the copy as it was to the generic function (an owned
 reference released after the call), and call-result types the discovery pass settles inside a
 copy are pinned per copy, so a worker's self call there is owned like a hand-written one's.

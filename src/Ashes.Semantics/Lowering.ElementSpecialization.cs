@@ -219,7 +219,8 @@ public sealed partial class Lowering
         Expr.LetRecursive binder,
         bool usesTraitDictionary,
         int declinesBeforeValue,
-        int accumulatorBackEdgesBefore)
+        int accumulatorBackEdgesBefore,
+        int unroutedTypeCopyCallsBefore)
     {
         TypeScheme? scheme = _topLevelFunctionRefs.TryGetValue(binder.Name, out var recursiveReference)
             ? recursiveReference.Scheme
@@ -249,7 +250,7 @@ public sealed partial class Lowering
 
         if (!usesTraitDictionary)
         {
-            TryRegisterGenericTypeCopyCandidate(binder.Name, binder, binder.Value, scheme);
+            TryRegisterGenericTypeCopyCandidate(binder.Name, binder, binder.Value, scheme, unroutedTypeCopyCallsBefore);
         }
     }
 
@@ -324,6 +325,7 @@ public sealed partial class Lowering
         if (parameterTypes.Count != candidate.ChainArity
             || parameterTypes.Any(ValueTypeRemainsAbstract))
         {
+            NoteUnroutedAbstractTypeCopyCall(candidate, parameterTypes);
             return -1;
         }
 
