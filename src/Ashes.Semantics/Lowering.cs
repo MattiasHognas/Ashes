@@ -19340,6 +19340,7 @@ public sealed partial class Lowering
         if (!runtimeManaged)
         {
             CopyFreshElementsIntoArenaTuple(elements, LoweredValueRequest.None);
+            MoveMaterializedStringsIntoArenaTuple(elements);
         }
 
         RetainRuntimeManagedTupleChildren(tuple, elements, elementRequest, runtimeManaged, demoted, normalized);
@@ -19478,6 +19479,42 @@ public sealed partial class Lowering
         }
     }
 
+    private readonly HashSet<IrInst> _escapingStringMaterializations = new(ReferenceEqualityComparer.Instance);
+
+    // A tuple requested on the reference-counted heap that still ends up in the arena (a sibling
+    // whose layout is not resolved yet, as a merged group's dispatch slot can be) releases nothing it
+    // holds, so the counted copy of a string the request made for it was never released. The copy is
+    // made in the arena instead, where it lives as long as the tuple; one whose element type is still
+    // unresolved keeps its deferred type, so a scalar still becomes a plain alias
+    // (GRC_NO_ARENATUPLEMATERIALIZEDSTRING).
+    private void MoveMaterializedStringsIntoArenaTuple(List<LoweredValue> elements)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLEMATERIALIZEDSTRING") is not null)
+        {
+            return;
+        }
+
+        foreach (LoweredValue element in elements)
+        {
+            int index = _inst.FindLastIndex(instruction => instruction is IrInst.CopyOutArena copy && copy.DestTemp == element.Temp);
+            if (index < 0
+                || _inst[index] is not IrInst.CopyOutArena materialization
+                || !_escapingStringMaterializations.Remove(materialization))
+            {
+                continue;
+            }
+
+            IrInst.CopyOutArena arenaCopy = materialization with
+            {
+                RuntimeManaged = false,
+                Purpose = IrInst.CopyOutPurpose.IndependentClone,
+            };
+            _inst[index] = arenaCopy;
+            _tempOwnershipFacts.Remove(element.Temp);
+            ReplaceEmittedTempOwnership(materialization, arenaCopy);
+        }
+    }
+
     // A bare string variable placed into a tuple that ESCAPES the function (the tuple is the
     // runtime-managed result — the explicit request includes Tuple) points at a value in the
     // callee's arena (a loop accumulator, a match-bound suffix). The next call reuses that arena and
@@ -19517,11 +19554,13 @@ public sealed partial class Lowering
         }
 
         int materialized = NewTemp();
-        Emit(new IrInst.CopyOutArena(
+        IrInst.CopyOutArena materialization = new(
             materialized, lowered.Temp, StaticSizeBytes: -1, RuntimeManaged: true,
             IrInst.CopyOutPurpose.RcNormalization,
-            DeferredElementType: pruned is TypeRef.TVar ? lowered.Type : null));
+            DeferredElementType: pruned is TypeRef.TVar ? lowered.Type : null);
+        Emit(materialization);
         MarkRuntimeManagedTemp(materialized);
+        _escapingStringMaterializations.Add(materialization);
         _hasDeferredTupleMaterializations |= pruned is TypeRef.TVar;
         return CreateLoweredValue(materialized, lowered.Type);
     }
