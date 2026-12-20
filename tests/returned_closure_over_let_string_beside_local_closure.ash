@@ -1,4 +1,4 @@
-// The returned arena closure reads s after mk returns: s is kept, 1 cell stays live at exit (sound, a leak).
+// The returned arena closure reads s after mk returns: it holds an arena copy of s, and s is released.
 // expect: item34z0
 let recursive noise (n: Int) (acc: Int) =
     if n == 0

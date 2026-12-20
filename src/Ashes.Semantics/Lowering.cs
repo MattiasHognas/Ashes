@@ -4145,9 +4145,8 @@ public sealed partial class Lowering
         }
         _currentSourceExpr = enclosingSourceExpr;
 
-        (int Temp, TypeRef Type) result = frames[^1].Kind != SequentialBindingKind.Recursive
-            ? LowerEscapingResult(current, request: request)
-            : LowerExpr(current, request).AsPair();
+        (int Temp, TypeRef Type) result = LowerSequentialBindingChainResult(current, frames[^1].Kind, request);
+
         for (int index = frames.Count - 1; index >= 0; index--)
         {
             SequentialBindingFrame frame = frames[index];
@@ -5662,6 +5661,11 @@ public sealed partial class Lowering
         if (NormalizedArenaCaptureType(capture, request) is { } arenaCaptureType)
         {
             return EmitRuntimeManagedTcoDeepCopy(captureTemp, arenaCaptureType);
+        }
+
+        if (TryCopyEscapingCaptureIntoArena(lambda, capture, captureTemp, request, out int escapingCopyTemp))
+        {
+            return escapingCopyTemp;
         }
 
         bool copiesIntoArena = _arenaElementClosures.Contains(lambda)
