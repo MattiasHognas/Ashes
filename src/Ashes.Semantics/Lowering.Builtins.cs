@@ -554,7 +554,7 @@ public sealed partial class Lowering
             Emit(new IrInst.CallClosure(aTemp, leftTemp, leftUnit, ParallelThunkResultRequest(aType)));
             int bRawTemp = NewTemp();
             Emit(new IrInst.ParallelJoin(bRawTemp, descTemp));
-            bTemp = EmitDeepCopy(bRawTemp, bType);
+            bTemp = ParallelBothCompleteCopyEnabled ? EmitDeepCopyBehindRelease(bRawTemp, bType) : EmitDeepCopy(bRawTemp, bType);
             Emit(new IrInst.ParallelCleanup(descTemp));
         }
         else
@@ -593,10 +593,17 @@ public sealed partial class Lowering
                 || (Prune(list.Element) is TypeRef.TList inner && CanArenaReset(Prune(inner.Element))),
             TypeRef.TTuple tuple => tuple.Elements.All(CanRunRightOnWorker),
             TypeRef.TNamedType named when !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
-                => TrySynthesizeAdtCopier(named) is not null,
+                => (!ParallelBothCompleteCopyEnabled || EmitDeepCopyIsComplete(named))
+                    && TrySynthesizeAdtCopier(named) is not null,
             _ => false,
         };
     }
+
+    // A named type's copier shares a field its deep copy cannot copy (a list of a recursive type, a
+    // closure's environment, a big integer) with the worker's arena, which the join frees; only a
+    // type whose deep copy is complete runs on the worker (GRC_NO_PARALLELBOTHCOMPLETE).
+    private static bool ParallelBothCompleteCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELBOTHCOMPLETE") is null;
 
     private (int, TypeRef) LowerFileWriteText(Expr pathArg, Expr textArg)
     {

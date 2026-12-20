@@ -256,7 +256,7 @@ public sealed partial class Lowering
         if (RecordOwnedPostCondition(IsCompleteFoldValueCopy(resultType), $"fold value of type {Pretty(Prune(resultType))} has no complete arena copy"))
         {
             independentTemp = EmitDeepCopy(foldedTemp, resultType);
-            if (OwnsRuntimeManagedHandleValue(currentResultTemp))
+            if (OwnsRuntimeManagedHandleValue(currentResultTemp) && FoldValueCopyReplacesOriginal(resultType))
             {
                 EmitRuntimeManagedResultDrop(currentResultTemp, resultType);
             }
@@ -280,6 +280,15 @@ public sealed partial class Lowering
             TypeRef.TNamedType named when BuiltinRegistry.IsResourceTypeName(named.Symbol.Name) => false,
             TypeRef pruned => IsDeepCopyOutSafeType(pruned),
         };
+
+    // The posts may be released behind a copy that shares a type variable's part (above), but the
+    // owned value the fold started from is released only behind a copy sharing nothing with it: a
+    // part of a type variable's type is the very value's part. An owned value is reference-counted,
+    // so its type has no type variable and the two agree today; the check keeps them from drifting
+    // (GRC_NO_OWNEDPOSTSRESULTDROPCOMPLETE).
+    private bool FoldValueCopyReplacesOriginal(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDPOSTSRESULTDROPCOMPLETE") is not null
+            || EmitDeepCopyIsComplete(resultType);
 
     private bool FoldDropsPostsAfterEachCall(TypeRef resultType, bool ownedResult)
         => ownedResult || CanArenaReset(Prune(resultType));

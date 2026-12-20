@@ -2538,7 +2538,7 @@ public sealed partial class Lowering
         // Non-empty: the workers fold and pairwise-merge everything; await the merge root.
         int rootRawTemp = NewTemp();
         Emit(new IrInst.ParallelQueueAwait(rootRawTemp, descTemp));
-        int rootTemp = EmitDeepCopy(rootRawTemp, resultType);
+        int rootTemp = ParallelBothCompleteCopyEnabled ? EmitDeepCopyBehindRelease(rootRawTemp, resultType) : EmitDeepCopy(rootRawTemp, resultType);
         Emit(new IrInst.StoreLocal(accSlot, rootTemp));
         Emit(new IrInst.Jump(doneLabel));
 

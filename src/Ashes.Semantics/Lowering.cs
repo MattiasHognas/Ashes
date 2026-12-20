@@ -7022,7 +7022,7 @@ public sealed partial class Lowering
             return storedTemp;
         }
 
-        return storedTemp != captureTemp ? storedTemp : EmitDeepCopy(captureTemp, pruned);
+        return storedTemp != captureTemp ? storedTemp : EmitDeepCopyBehindRelease(captureTemp, pruned);
     }
 
     // Whether every live owner the scope result may view returns only closures that copied their
