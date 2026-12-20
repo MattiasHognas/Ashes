@@ -4337,6 +4337,7 @@ public sealed partial class Lowering
     // function's own outer lambda — not a stale label from a sibling or a non-lambda value.
     private void LowerLetRegisterKnownFunctionIdentity(Expr.Let let, int slot, TypeScheme scheme, int depth0Before)
     {
+        RecordSpecializableReferences(let.Name);
         if (_lambdaDepth == 0 && _depth0LambdaCount == depth0Before + 1 && _lastLoweredLambdaEmptyEnv)
         {
             _topLevelFunctionRefs[let.Name] = (_lastLoweredLambdaLabel, scheme);
@@ -7789,6 +7790,8 @@ public sealed partial class Lowering
         // Generalize against the parent scope (pop the self-binding first) so the scheme quantifies the
         // function's own type vars — otherwise the self-binding keeps them in the environment and two
         // specializations at different element types would share (and conflict on) one monotype.
+        RecordSpecializableReferences(letRecursive.Name);
+        RecordDictionaryFunctionDefinition(letRecursive.Name);
         if (_lambdaDepth == 0 && _lastLoweredLambdaEmptyEnv && letRecursive.Value is Expr.Lambda)
         {
             var helperScheme = FreshenScheme(recursiveScheme);
@@ -12667,6 +12670,7 @@ public sealed partial class Lowering
             && collectedArgs.Count > 0
             && ResolveSpecializableCalleeName(rootExpr) is { } dictFnName
             && (rootExpr is not Expr.Var dfv || !_shadowedDictFns.Contains(dfv.Name))
+            && DictionaryFunctionNameResolvesToDefinition(dictFnName)
             && _dictFunctions.TryGetValue(dictFnName, out var dictInfo))
         {
             return LowerDictionaryFunctionCall(dictInfo, rootExpr, dictFnName, collectedArgs, GetSpan(call));
@@ -12781,6 +12785,7 @@ public sealed partial class Lowering
         }
 
         if (qualification.Accepted && !CannotAttemptHigherOrderReuse(collectedArgs, qualification.FunctionType)
+            && SpecializableReferencesResolveToDefinitionScope(qualification.TargetFunction)
             && !HandsReuseSpecializationOwnedAccumulator(collectedArgs)
             && !SpecializationHandsResultOverCounted(qualification.TargetFunction, qualification.FunctionType!, collectedArgs.Count, call))
         {
@@ -12821,6 +12826,8 @@ public sealed partial class Lowering
             string capGenName = capGenVar.Name;
             if (_capabilityGenericInline.Contains(capGenName)
                 && !_shadowedInlinables.ContainsKey(capGenVar.Name)
+                && InlinableNameResolvesToDefinition(capGenName)
+                && InlinableReferencesResolveToDefinitionScope(capGenName)
                 && !_inliningInProgress.Contains(capGenName)
                 && Lookup(capGenVar.Name) is not (Binding.Local or Binding.Env or Binding.EnvScheme)
                 && _inlinableFunctions.TryGetValue(capGenName, out var capGenInlinable)
@@ -12929,6 +12936,8 @@ public sealed partial class Lowering
         if (InlinesHelperCallHere(rootExpr)
             && ResolveSpecializableCalleeName(rootExpr) is { } inlineName
             && (rootExpr is not Expr.Var vRoot || !_shadowedInlinables.ContainsKey(vRoot.Name))
+            && InlinableNameResolvesToDefinition(inlineName)
+            && InlinableReferencesResolveToDefinitionScope(inlineName)
             && !_inliningInProgress.Contains(inlineName)
             && _inlinableFunctions.TryGetValue(inlineName, out var inlinable)
             && inlinable.Params.Count == collectedArgs.Count
@@ -14121,12 +14130,19 @@ public sealed partial class Lowering
     // top-level definition itself (same lambda we registered) must stay inlinable in its own body.
     private bool PushSequentialLetInlinableShadow(Expr.Let let)
     {
+        RecordDictionaryFunctionDefinition(let.Name);
         bool isOwnDefinition = (let.Value is Expr.Lambda defLam
                 && _inlinableFunctions.TryGetValue(let.Name, out var reg)
                 && ReferenceEquals(reg.Body, GetInnermostBody(defLam)))
             // Stitched stdlib helpers have an alias-wrapped value (a `let`-chain, not a bare lambda),
             // so match the defining let by the value object identity recorded at registration.
             || (_inlinableDefiningValues.TryGetValue(let.Name, out var defValue) && ReferenceEquals(defValue, let.Value));
+        if (isOwnDefinition)
+        {
+            RecordInlinableDefinition(let.Name);
+            RecordInlinableReferences(let.Name);
+        }
+
         return !isOwnDefinition && PushInlinableShadow(let.Name);
     }
 
