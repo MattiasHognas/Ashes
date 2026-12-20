@@ -110,8 +110,20 @@ public sealed partial class Lowering
             && _generalRcOwnedResultTypes.TryGetValue(label, out TypeRef? resultType)
             && Prune(resultType) is TypeRef.TList { Element: var resultElement }
             && Prune(ownedType) is TypeRef.TList { Element: var ownedElement }
-            && string.Equals(Pretty(Prune(resultElement)), Pretty(Prune(ownedElement)), StringComparison.Ordinal);
+            && (string.Equals(Pretty(Prune(resultElement)), Pretty(Prune(ownedElement)), StringComparison.Ordinal)
+                || IsElementBesideScalarsTuple(Prune(resultElement), Prune(ownedElement)));
     }
+
+    // A tuple of the element and scalars (`[(pattern, 1)]`): a contract result normalizes it onto the
+    // heap like a list of the bare elements, each tuple retaining its element
+    // (`GRC_NO_TAKENOVERTUPLECONSUMER`).
+    private bool IsElementBesideScalarsTuple(TypeRef resultElement, TypeRef ownedElement)
+        => Environment.GetEnvironmentVariable("GRC_NO_TAKENOVERTUPLECONSUMER") is null
+            && resultElement is TypeRef.TTuple tuple
+            && !ContainsUnresolvedLayoutType(tuple, [])
+            && tuple.Elements.Count(element => string.Equals(Pretty(Prune(element)), Pretty(ownedElement), StringComparison.Ordinal)) == 1
+            && tuple.Elements.All(element => CanArenaReset(Prune(element))
+                || string.Equals(Pretty(Prune(element)), Pretty(ownedElement), StringComparison.Ordinal));
 
     private bool IsTakeOverCandidateList(TypeRef type)
         => Prune(type) is TypeRef.TList list
