@@ -685,6 +685,7 @@ public sealed partial class Lowering
         _scopes.Pop();
         HashSet<int> released = ReleaseMaterializedInlinedArguments(trackedSlots, argTemps, argTypes);
         ReleaseInlinedFreshArguments(fnName, args, argTemps, argTypes, result.Temp, released);
+        NoteInlinedCallResult(result.Temp);
         return result.AsPair();
     }
 
