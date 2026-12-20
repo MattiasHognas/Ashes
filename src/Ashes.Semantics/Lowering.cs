@@ -10303,6 +10303,10 @@ public sealed partial class Lowering
         {
             _functionReturnedClosureLabels[label] = returnedLabel;
         }
+        else
+        {
+            RecordReturnedCallClosureLabel(label, bodyTemp);
+        }
     }
 
     // Monomorphize a reuse specialization: bind this curried parameter to the concrete type from
@@ -15283,7 +15287,7 @@ public sealed partial class Lowering
 
         for (int stage = 0; stage < stageCount; stage++)
         {
-            if (!_functionReturnedClosureLabels.TryGetValue(label, out string? returned))
+            if (!TryGetStageReturnedClosureLabel(label, out string returned))
             {
                 return stage == 0 && dictionaryEntry && DictionaryEntryBuildsRuntimeManagedStage(label);
             }

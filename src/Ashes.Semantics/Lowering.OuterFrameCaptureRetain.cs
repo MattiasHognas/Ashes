@@ -94,7 +94,7 @@ public sealed partial class Lowering
         {
             string? returned = stage == 0 && dictionaryEntry
                 ? DictionaryEntryStageLabel(label)
-                : _functionReturnedClosureLabels.GetValueOrDefault(label);
+                : TryGetStageReturnedClosureLabel(label, out string next) ? next : null;
             if (returned is null)
             {
                 return null;
