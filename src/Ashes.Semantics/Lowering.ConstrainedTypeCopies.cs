@@ -143,14 +143,20 @@ public sealed partial class Lowering
         ElementSpecializationCandidate candidate = constrained.Copy;
         List<TypeRef> parameterTypes = CollectAppliedParameterTypes(parameterType, candidate.ChainArity);
         if (parameterTypes.Count != candidate.ChainArity
-            || parameterTypes.Exists(ValueTypeRemainsAbstract)
+            || parameterTypes.Exists(ValueTypeRemainsAbstract))
+        {
+            return null;
+        }
+
+        InstantiatedTypeScheme instantiated = InstantiateScheme(constrained.Scheme);
+        TypeRef calleeType = instantiated.Body;
+        Unify(parameterType, calleeType);
+        if (!SettledCopyConstraintsResolve(instantiated.Constraints, argument)
             || GetOrCreateElementSpecialization(candidate, parameterTypes, constrained: true) is not { } label)
         {
             return null;
         }
 
-        TypeRef calleeType = InstantiateScheme(constrained.Scheme).Body;
-        Unify(parameterType, calleeType);
         NoteConstrainedRoutedRead(constrained);
         (int environmentTemp, int environmentSize) = ConstrainedCopyEnvironment(candidate, argument);
         int closureTemp = NewTemp();
@@ -167,6 +173,29 @@ public sealed partial class Lowering
         _knownFunctionLabelsBySlot[slot] = label;
         _scopes.Push(_scopes.Pop().SetItem(rootName, new Binding.Local(slot, Prune(calleeType))));
         return new Expr.Var(rootName);
+    }
+
+    // A copy is made only for types every requirement of the candidate holds at: a concrete requirement
+    // with no implementation is reported at the argument (ASH036, as the evidence application reports
+    // it) and the argument keeps the evidence application (GRC_NO_SETTLEDCOPYCONSTRAINTCHECK).
+    private bool SettledCopyConstraintsResolve(IReadOnlyList<TraitConstraint> constraints, Expr argument)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_SETTLEDCOPYCONSTRAINTCHECK") is not null)
+        {
+            return true;
+        }
+
+        bool resolved = true;
+        foreach (TraitConstraint constraint in constraints)
+        {
+            TraitConstraint goal = PruneTraitConstraint(constraint);
+            if (IsConcreteTraitConstraint(goal)
+                && ResolveTraitEvidence(goal, AstSpans.GetOrDefault(argument), [], 0) is null)
+            {
+                resolved = false;
+            }
+        }
+        return resolved;
     }
 }
 
