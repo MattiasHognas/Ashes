@@ -1344,7 +1344,19 @@ that value from ever being released. A top-level, unconstrained, capability-free
 candidate when its result after its curried parameters holds a type variable below the root and every
 variable of that result occurs in one of its own parameters. A function returning a closure (`Map.setStr`
 returns its worker) is a candidate too, judged by the closure's final result
-(`GRC_NO_RETURNEDCLOSURETYPECOPIES` turns that off). An aggregate or list argument at a position the
+(`GRC_NO_RETURNEDCLOSURETYPECOPIES` turns that off). So is a function whose own result settles
+without its parameters' variables but whose body leaves a call to a candidate unrouted because that
+call's parameter types are still its own variables: a call fixing them routes to its copy, inside
+which the inner call is settled and routes in turn (`GRC_NO_INNERTYPECOPYCALLS`). A generic member
+of a top-level `let recursive ... and ...` group meeting either criterion is a candidate of the whole
+group (`GRC_NO_GROUPTYPECOPIES`): its body reaches its siblings by symbol, so a call from outside the
+group that settles the member's parameters routes to that member's copy within a copy of every
+member, instantiated jointly from the generalized schemes (a variable two members share stays
+shared), lowered over the original group's shared environment layout with the siblings bound to one
+another's copies. One group copy exists per distinct joint instantiation; a group that needs a trait
+dictionary or capability, or that is lowered as a mutual tail-call dispatch loop, keeps the shared
+body. Within a group members are monomorphic, so a copy cannot recurse polymorphically, and a copy
+reached again through other copies is bounded by the specialization depth limit. An aggregate or list argument at a position the
 generic function quantifies is handed to the copy as it was to the generic function (an owned
 reference released after the call), and call-result types the discovery pass settles inside a
 copy are pinned per copy, so a worker's self call there is owned like a hand-written one's.
@@ -1849,6 +1861,13 @@ A curry stage's arena closure that a function or `let` returns over an owned val
 reference-counted heap through its environment normalizer when it has one, so the copy holds a
 reference of its own, the owner is released behind it, and the caller owns the closure
 (`GRC_NO_STAGECLOSURERESULTOWNS`).
+A closure capturing a value of a named type only the general contract's normalizer copies (a
+recursive syntax tree whose graph holds no closure) gets an environment normalizer that copies the
+capture as a call result of the type is normalized, and a dropper that releases it through the
+type's general dropper (`GRC_NO_CONTRACTCLOSURECAPTURE`). A function result of an admitted closure
+type, or data holding only admitted closures, that reaches an owned value of the function is copied
+onto the reference-counted heap wherever the closure was made, the owned values are released behind
+the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`).
 Such a closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for
 (`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). An `if`
 choosing between closures that take the same owner over moves it on both branches, and the branch

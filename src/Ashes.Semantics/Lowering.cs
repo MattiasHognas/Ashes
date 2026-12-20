@@ -4211,7 +4211,7 @@ public sealed partial class Lowering
         EmitArenaWatermark();
 
         int depth0Before = _depth0LambdaCount;
-        int abstractElementTmcDeclinesBefore = _abstractElementTmcDeclines;
+        int abstractElementTmcDeclinesBefore = _abstractElementTmcDeclines, unroutedTypeCopyCallsBefore = _unroutedAbstractTypeCopyCalls;
         int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount;
 
         int firstDemand = _traitDemands.Count;
@@ -4241,7 +4241,7 @@ public sealed partial class Lowering
 
         LowerLetRegisterKnownFunctionIdentity(let, slot, scheme, depth0Before);
         RegisterElementSpecializationCandidate(let.Name, let, let.Value, scheme, abstractElementTmcDeclinesBefore, abstractAccumulatorBackEdgesBefore);
-        TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme);
+        TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme, unroutedTypeCopyCallsBefore);
 
         PushLetScope(let, slot, scheme);
         PushOwnershipScope();
@@ -7188,7 +7188,7 @@ public sealed partial class Lowering
             CountSourceLambdaParameters(letRecursive.Value),
             usesTraitDictionary ? traitDictionaryInfo!.Dictionaries.Count : 0);
 
-        int abstractElementTmcDeclinesBefore = _abstractElementTmcDeclines;
+        int abstractElementTmcDeclinesBefore = _abstractElementTmcDeclines, unroutedTypeCopyCallsBefore = _unroutedAbstractTypeCopyCalls;
         int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount;
         PushTraitConstraintScope();
         (int valTemp, TypeRef valType) valueAndType = LowerLetRecursiveValue(
@@ -7220,7 +7220,7 @@ public sealed partial class Lowering
             letRecursive,
             usesTraitDictionary,
             abstractElementTmcDeclinesBefore,
-            abstractAccumulatorBackEdgesBefore);
+            abstractAccumulatorBackEdgesBefore, unroutedTypeCopyCallsBefore);
         return new SequentialBindingFrame(
             SequentialBindingKind.Recursive,
             letRecursive.Name,
@@ -10367,7 +10367,7 @@ public sealed partial class Lowering
         var knownCaptureLabels = new Dictionary<int, string>();
         for (int i = 0; i < captures.Count; i++)
         {
-            if (forcedCaptures is null
+            if (forcedCaptures is null && recursiveGroup is not { DefinitionScopeLabels: true }
                 ? TryResolveKnownFunctionLabel(captures[i], out string knownLabel)
                 : TryResolveDefinitionScopeLabel(captures[i], out knownLabel))
             {
