@@ -20025,6 +20025,11 @@ public sealed partial class Lowering
             return copiedConstructor;
         }
 
+        if (TryCopyOwnedCallResultHeadIntoArenaCell(cons, head, request, lateDuplicate) is { } copiedCallResult)
+        {
+            return copiedCallResult;
+        }
+
         bool retained = DefinitionOf(head.Temp) is IrInst.RcDup { RuntimeManaged: true };
         if (Environment.GetEnvironmentVariable("GRC_NO_ARENACELLFRESHHEAD") is not null
             || Prune(head.Type) is not TypeRef.TStr
