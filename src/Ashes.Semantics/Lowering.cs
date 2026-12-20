@@ -4213,7 +4213,7 @@ public sealed partial class Lowering
         // both value and body belong to this let scope.
         EmitArenaWatermark();
 
-        int depth0Before = _depth0LambdaCount;
+        int depth0Before = _depth0LambdaCount, abstractResultKeptSlotsBefore = _abstractResultKeptSlotCount;
         int abstractElementTmcDeclinesBefore = _abstractElementTmcDeclines, unroutedTypeCopyCallsBefore = _unroutedAbstractTypeCopyCalls;
         int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount, unresolvedLetsBefore = _unresolvedLayoutLetCount;
 
@@ -4244,7 +4244,7 @@ public sealed partial class Lowering
 
         LowerLetRegisterKnownFunctionIdentity(let, slot, scheme, depth0Before, value.valueTemp);
         RegisterElementSpecializationCandidate(let.Name, let, let.Value, scheme, abstractElementTmcDeclinesBefore, abstractAccumulatorBackEdgesBefore);
-        TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme, unroutedTypeCopyCallsBefore, unresolvedLetsBefore);
+        TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme, unroutedTypeCopyCallsBefore, unresolvedLetsBefore, abstractResultKeptSlotsBefore);
 
         PushLetScope(let, slot, scheme);
         PushOwnershipScope();
