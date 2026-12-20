@@ -3876,7 +3876,7 @@ public sealed partial class Lowering
         TypeRef type,
         IrInst.CopyOutPurpose purpose = IrInst.CopyOutPurpose.IndependentClone)
     {
-        var pruned = Prune(type);
+        TypeRef pruned = DeepCopyRepresentation(type);
         switch (pruned)
         {
             case TypeRef.TStr:
@@ -3940,7 +3940,7 @@ public sealed partial class Lowering
         TypeRef.TList list,
         IrInst.CopyOutPurpose purpose = IrInst.CopyOutPurpose.IndependentClone)
     {
-        var elemPruned = Prune(list.Element);
+        TypeRef elemPruned = DeepCopyRepresentation(list.Element);
         if (CanArenaReset(elemPruned))
         {
             int dest = NewTemp();

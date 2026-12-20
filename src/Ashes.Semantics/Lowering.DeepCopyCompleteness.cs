@@ -20,10 +20,9 @@ public sealed partial class Lowering
 
     private bool DeepCopyCompleteAt(TypeRef type, HashSet<string> path)
     {
-        TypeRef pruned = Prune(type);
+        TypeRef pruned = DeepCopyRepresentation(type);
         if (pruned is TypeRef.TNamedType { Symbol.IsZeroCost: true })
         {
-            // Represented as its payload, which the named type's copier does not read as such.
             return false;
         }
 
@@ -36,11 +35,18 @@ public sealed partial class Lowering
         {
             TypeRef.TStr or TypeRef.TBytes => true,
             TypeRef.TTuple tuple => tuple.Elements.All(element => DeepCopyCompleteAt(element, path)),
-            TypeRef.TList list => ListDeepCopyCopiesEveryCell(Prune(list.Element)),
+            TypeRef.TList list => ListDeepCopyCopiesEveryCell(DeepCopyRepresentation(list.Element)),
             TypeRef.TNamedType named when !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name) => AdtDeepCopyCompleteAt(named, path),
             _ => false,
         };
     }
+
+    // A zero-cost type is represented as its payload, so the deep copy copies the payload; a named
+    // type's copier would read the payload as a constructor cell (GRC_NO_ZEROCOSTDEEPCOPY).
+    private TypeRef DeepCopyRepresentation(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_ZEROCOSTDEEPCOPY") is null
+            ? EraseZeroCostTypeRepresentation(type)
+            : Prune(type);
 
     // The branches of EmitListDeepCopy that copy every cell and every head; any other element
     // leaves the list itself.
