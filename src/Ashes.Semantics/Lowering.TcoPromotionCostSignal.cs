@@ -395,6 +395,11 @@ public sealed partial class Lowering
 
         if (parameterType is TypeRef.TFun)
         {
+            if (includeFreshClosures && !facts.FreshClosureRebuild && IsCountedClosureCallResultPosition(tco, facts.ParameterOrdinal))
+            {
+                return new TcoRcEligibility(true, true, TcoRuntimeManagedKind.Closure, TcoRcEligibilityReason.CountedClosureCallResult);
+            }
+
             TcoRcEligibilityReason reason = facts.FreshClosureRebuild
                 ? includeFreshClosures
                     ? TcoRcEligibilityReason.FreshClosureRebuild

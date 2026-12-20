@@ -11534,7 +11534,7 @@ public sealed partial class Lowering
         foreach (int closureSlot in tco.RuntimeManagedClosureSlotsInOrder)
         {
             int activeSlot = NewLocal();
-            Emit(new IrInst.StoreLocal(activeSlot, compactionZero));
+            Emit(new IrInst.StoreLocal(activeSlot, closureSlot == 1 ? EmitClosureSlotEntryActive(closureSlot) : compactionZero));
             tco.RuntimeManagedClosureActiveSlots[closureSlot] = activeSlot;
         }
 
@@ -11802,9 +11802,7 @@ public sealed partial class Lowering
                 if (tco.RuntimeManagedClosureSlotsNeedingEntryInitialization.Remove(slot)
                     && tco.RuntimeManagedClosureActiveSlots.TryGetValue(slot, out int activeSlot))
                 {
-                    int inactiveTemp = NewTemp();
-                    Emit(new IrInst.LoadConstInt(inactiveTemp, 0));
-                    Emit(new IrInst.StoreLocal(activeSlot, inactiveTemp));
+                    Emit(new IrInst.StoreLocal(activeSlot, EmitClosureSlotEntryActive(slot)));
                 }
                 continue;
             }

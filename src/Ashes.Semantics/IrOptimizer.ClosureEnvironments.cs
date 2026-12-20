@@ -55,6 +55,12 @@ public static partial class IrOptimizer
             (Dictionary<int, int> defCount, Dictionary<int, int> defIndex, _) = ComputeTempDefUseFacts(function.Instructions);
             var storeCount = new Dictionary<int, int>();
             var storeSource = new Dictionary<int, int>();
+            if (function.HasEnvAndArgParams && ParameterSlotEntryValueEnabled)
+            {
+                storeCount[0] = 1;
+                storeCount[1] = 1;
+            }
+
             foreach (IrInst inst in function.Instructions)
             {
                 if (inst is IrInst.StoreLocal store)
@@ -67,9 +73,9 @@ public static partial class IrOptimizer
             var single = new Dictionary<int, int>();
             foreach ((int slot, int count) in storeCount)
             {
-                if (count == 1)
+                if (count == 1 && storeSource.TryGetValue(slot, out int source))
                 {
-                    single[slot] = storeSource[slot];
+                    single[slot] = source;
                 }
             }
 
