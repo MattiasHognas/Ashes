@@ -1,4 +1,4 @@
-// The arena closure g reads ys after the let ends: ys is kept, 6 cells stay live at exit (sound, a leak).
+// The arena closure g reads ys after the let ends: it holds an arena copy of ys, and ys is released.
 // expect: item1!7z0
 let recursive build (n: Int) (acc: List(Str)) =
     if n == 0
