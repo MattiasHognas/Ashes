@@ -162,6 +162,7 @@ public sealed partial class Lowering
             TypeRef.TList list => ContainsFunctionOrBigInt(list.Element, visiting),
             TypeRef.TTuple tuple => tuple.Elements.Any(element => ContainsFunctionOrBigInt(element, visiting)),
             TypeRef.TNamedType named => BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+                || IsNonRegularRecursiveType(named)
                 || visiting.Add(Pretty(named))
                     && named.Symbol.Constructors.Any(constructor => Enumerable.Range(0, constructor.Arity).Any(index =>
                         ContainsFunctionOrBigInt(InstantiateConstructorParameterType(constructor, index, named), visiting))),

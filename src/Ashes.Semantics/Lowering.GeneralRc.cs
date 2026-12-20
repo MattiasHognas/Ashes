@@ -77,7 +77,8 @@ public sealed partial class Lowering
         if (symbol.Constructors.Count == 0
             || BuiltinRegistry.IsResourceTypeName(symbol.Name)
             || string.Equals(symbol.Name, "Task", StringComparison.Ordinal)
-            || named.TypeArgs.Count != symbol.TypeParameters.Count)
+            || named.TypeArgs.Count != symbol.TypeParameters.Count
+            || IsNonRegularRecursiveType(named))
         {
             return false;
         }
@@ -1109,11 +1110,11 @@ public sealed partial class Lowering
     {
         TypeRef.TList list => ReachesGeneralRcNamedType(list.Element, path),
         TypeRef.TTuple tuple => tuple.Elements.Any(element => ReachesGeneralRcNamedType(element, path)),
-        TypeRef.TNamedType named => IsGeneralRcNamedType(named)
+        TypeRef.TNamedType named => !IsNonRegularRecursiveType(named) && (IsGeneralRcNamedType(named)
             || (path.Add(Pretty(named))
                 && named.Symbol.Constructors.Any(constructor =>
                     Enumerable.Range(0, constructor.Arity).Any(index =>
-                        ReachesGeneralRcNamedType(InstantiateConstructorParameterType(constructor, index, named), path)))),
+                        ReachesGeneralRcNamedType(InstantiateConstructorParameterType(constructor, index, named), path))))),
         _ => false,
     };
 
@@ -2063,7 +2064,7 @@ public sealed partial class Lowering
         int[] argumentSlots = _generalRcBackEdgeArgumentPartSlots.GetValueOrDefault(_generalRcBackEdgeId, []);
         foreach (GeneralRcOwnedSlot predecessor in predecessors)
         {
-            List<TypeRef> parts = PredecessorPartTypes(predecessor.Type);
+            List<TypeRef>? parts = PredecessorPartTypes(predecessor.Type);
             HashSet<int> handedOn = _generalRcBackEdgeHandedOnPredecessors.GetValueOrDefault(_generalRcBackEdgeId, []);
             bool[] unnamed = SuccessorsNamingNoPartOf(info, predecessor, successorsNormalized);
             bool unreachable = handedOn.Contains(predecessor.Slot) || Enumerable.Range(0, info.ArgTypes.Length).All(index =>
@@ -2072,7 +2073,7 @@ public sealed partial class Lowering
                 || SuccessorPredatesTheLoop(info, index)
                 || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc)
                 || (index < unnamed.Length && unnamed[index])
-                || parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))))
+                || parts is not null && parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))))
                 || (predecessor.Origin >= 0 && SuccessorsHoldNoParameterPartBare(info, successorsNormalized));
             if (unreachable)
             {
@@ -2171,10 +2172,10 @@ public sealed partial class Lowering
     // The parts of an earlier iteration's value a successor could hold without a reference of its
     // own. A string inside the value is retained wherever it is kept, so a successor holding one of
     // the value's strings keeps it alive by itself; a value that is itself a string stays a part.
-    private List<TypeRef> PredecessorPartTypes(TypeRef type)
+    private List<TypeRef>? PredecessorPartTypes(TypeRef type)
     {
-        List<TypeRef> parts = HeapPartTypes(type);
-        return Environment.GetEnvironmentVariable("GRC_NO_STRINGPARTS") is null && Prune(type) is not TypeRef.TStr
+        List<TypeRef>? parts = HeapPartTypes(type);
+        return Environment.GetEnvironmentVariable("GRC_NO_STRINGPARTS") is null && parts is not null && Prune(type) is not TypeRef.TStr
             ? parts.Where(part => Prune(part) is not TypeRef.TStr).ToList()
             : parts;
     }
@@ -2341,7 +2342,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        List<TypeRef> parts = HeapPartTypes(owned.Type);
+        List<TypeRef>? parts = HeapPartTypes(owned.Type);
         bool[] strictParts = _generalRcBackEdgeStrictParameterParts.GetValueOrDefault(_generalRcBackEdgeId, []);
         return Enumerable.Range(0, info.ArgTypes.Length).All(index =>
             unnamed[index]
@@ -2349,7 +2350,7 @@ public sealed partial class Lowering
             || info.PassThrough[index]
             || (index < strictParts.Length && strictParts[index])
             || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc)
-            || parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))));
+            || parts is not null && parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))));
     }
 
     // A string a successor keeps of this iteration's value holds a reference of its own, as one of an
@@ -2363,7 +2364,7 @@ public sealed partial class Lowering
     // iteration's reference to such a value is released whatever the other successors borrow.
     private bool NoSuccessorCanHoldPartOf(PendingTcoReset info, TypeRef ownedType, bool[] parameterParts, bool successorsNormalized, bool useParameterParts)
     {
-        List<TypeRef> parts = useParameterParts && IterationStringPartsRuleEnabled ? PredecessorPartTypes(ownedType) : HeapPartTypes(ownedType);
+        List<TypeRef>? parts = useParameterParts && IterationStringPartsRuleEnabled ? PredecessorPartTypes(ownedType) : HeapPartTypes(ownedType);
         bool[] strictParts = _generalRcBackEdgeStrictParameterParts.GetValueOrDefault(_generalRcBackEdgeId, []);
         return Enumerable.Range(0, info.ArgTypes.Length).All(index =>
             CanArenaReset(Prune(info.ArgTypes[index]))
@@ -2371,12 +2372,13 @@ public sealed partial class Lowering
             || (info.Tco.TmcShapePresent && index < parameterParts.Length && parameterParts[index])
             || (useParameterParts && index < strictParts.Length && strictParts[index])
             || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc)
-            || parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))));
+            || parts is not null && parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))));
     }
 
     // The heap types reachable inside a value of this type, itself included: every part a successor
-    // could have been handed. Named types are expanded once each.
-    private List<TypeRef> HeapPartTypes(TypeRef type)
+    // could have been handed. Named types are expanded once each. Null when a non-regular type makes
+    // the parts unbounded: any successor may then hold one.
+    private List<TypeRef>? HeapPartTypes(TypeRef type)
     {
         var parts = new List<TypeRef>();
         var expanded = new HashSet<string>(StringComparer.Ordinal);
@@ -2403,6 +2405,8 @@ public sealed partial class Lowering
                     }
 
                     break;
+                case TypeRef.TNamedType named when IsNonRegularRecursiveType(named):
+                    return null;
                 case TypeRef.TNamedType named when expanded.Add(Pretty(named)):
                     foreach (ConstructorSymbol constructor in named.Symbol.Constructors)
                     {
@@ -2545,6 +2549,7 @@ public sealed partial class Lowering
     /// </summary>
     private void EmitGeneralRuntimeManagedAdtDrop(int valueTemp, TypeRef.TNamedType named)
     {
+        RequireRegularType(named, "reference-counted helper");
         string key = Pretty(named);
         if (!_generalRcDropperLabels.TryGetValue(key, out string? label))
         {
@@ -2642,6 +2647,7 @@ public sealed partial class Lowering
 
     private string SynthesizeRuntimeManagedAdtNormalizer(TypeRef.TNamedType named)
     {
+        RequireRegularType(named, "reference-counted helper");
         string key = Pretty(named);
         if (_runtimeManagedAdtNormalizerLabels.TryGetValue(key, out string? existing))
         {

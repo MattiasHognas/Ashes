@@ -1582,6 +1582,18 @@ without changing traversal order or publishing negative facts. Nominal visit rec
 their retained type/path pair, avoiding growth observed for tuple payloads under stage 1.
 Work items retain complete type roots,
 and the temporary query state is released through ordinary inferred ownership.
+Stage 0 refuses non-regular types before any of these walks. A declaration is non-regular when
+expanding its constructors' fields from its own parameters re-enters a type constructor at a
+strictly larger instantiation (`type T(a) = | L(a) | N(T(List(a)))`): one value reaches
+`T(Int)`, `T(List(Int))`, `T(List(List(Int)))` and so on, so no walk keyed by the printed
+instantiation ends, and a copier or dropper synthesized per instantiation would never be
+complete. Every such walk answers conservatively for these types — not admissible, not
+copyable, not complete, unbounded parts — and an existential walk ("may it hold a resource")
+answers a re-entry from the type arguments alone. Their values therefore live in the arena
+with the old lifetime; a parameter stored into one is neither normalized nor element-specialized
+to counted ownership, since nothing in the arena value would release it. Polymorphic recursion
+over such a type (a `depth` that recurses from `T(a)` into `T(List(a))`) is rejected by the
+occurs check as the language reference states.
 General RC admissibility asks only for containment flags and ordered child type/drop-kind
 pairs. It uses `classifyHeapAdmissibility` for generic or uncached types rather than eagerly
 computing unrelated copy/reuse layouts and child copy kinds. A monomorphic cache hit projects

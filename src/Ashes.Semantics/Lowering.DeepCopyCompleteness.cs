@@ -59,7 +59,7 @@ public sealed partial class Lowering
     private bool AdtDeepCopyCompleteAt(TypeRef.TNamedType named, HashSet<string> path)
     {
         TypeSymbol symbol = named.Symbol;
-        if (symbol.Constructors.Count == 0)
+        if (symbol.Constructors.Count == 0 || IsNonRegularRecursiveType(named))
         {
             return false;
         }

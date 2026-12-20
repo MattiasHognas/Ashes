@@ -688,6 +688,11 @@ public sealed partial class Lowering
             case TypeRef.TFun:
                 return true;
             case TypeRef.TNamedType named:
+                if (IsNonRegularRecursiveType(named))
+                {
+                    return true;
+                }
+
                 if (!seen.Add(Pretty(named)))
                 {
                     return false;

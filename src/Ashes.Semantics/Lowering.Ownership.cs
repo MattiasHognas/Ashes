@@ -114,6 +114,9 @@ public sealed partial class Lowering
             case TypeRef.TNamedType named when BuiltinRegistry.IsResourceTypeName(named.Symbol.Name):
                 return true;
 
+            case TypeRef.TNamedType named when IsNonRegularReentry(named, visiting):
+                return named.TypeArgs.Any(argument => IsResourceBearing(argument, visiting));
+
             case TypeRef.TNamedType named:
                 {
                     var key = Pretty(named);
@@ -121,6 +124,8 @@ public sealed partial class Lowering
                     {
                         return false; // recursive ADT cycle — no resource found on this path
                     }
+
+                    string? nonRegularKey = EnterNonRegularPath(named, visiting);
 
                     Dictionary<TypeParameterSymbol, TypeRef>? typeParamMap = null;
                     if (named.Symbol.TypeParameters.Count > 0 && named.TypeArgs.Count == named.Symbol.TypeParameters.Count)
@@ -145,6 +150,7 @@ public sealed partial class Lowering
                     }
 
                     visiting.Remove(key);
+                    LeaveNonRegularPath(nonRegularKey, visiting);
                     return found;
                 }
 
@@ -1524,7 +1530,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (HeapPartTypes(child.Type).TrueForAll(part => !ResultMayContainPart(resultType, part)))
+            if (HeapPartTypes(child.Type) is { } childParts && childParts.TrueForAll(part => !ResultMayContainPart(resultType, part)))
             {
                 unreachable.Add((child, false));
             }
@@ -2074,6 +2080,7 @@ public sealed partial class Lowering
 
     private string SynthesizeRuntimeManagedAdtDropper(TypeRef.TNamedType named)
     {
+        RequireRegularType(named, "reference-counted dropper");
         string key = Pretty(named);
         if (_runtimeRcDropperLabels.TryGetValue(key, out string? existing))
         {
@@ -2225,12 +2232,22 @@ public sealed partial class Lowering
             return;
         }
 
+        // A non-regular type re-entered at another instantiation unfolds without end: its deeper
+        // levels are left to program exit, as the mutual-recursion tail is.
+        if (IsNonRegularReentry(named, visiting))
+        {
+            visiting.Remove(key);
+            return;
+        }
+
+        string? nonRegularKey = EnterNonRegularPath(named, visiting);
         var (cases, blocks) = CollectAdtResourceDropCases(named, out var typeParamMap);
 
         string endLabel = NewLabel("rdrop_end");
         if (cases.Count == 0)
         {
             visiting.Remove(key);
+            LeaveNonRegularPath(nonRegularKey, visiting);
             return; // no constructor carries a resource (shouldn't happen for a resource-bearing ADT)
         }
 
@@ -2256,6 +2273,7 @@ public sealed partial class Lowering
 
         Emit(new IrInst.Label(endLabel));
         visiting.Remove(key);
+        LeaveNonRegularPath(nonRegularKey, visiting);
     }
 
     /// <summary>
@@ -2322,6 +2340,9 @@ public sealed partial class Lowering
         {
             case TypeRef.TNamedType n when BuiltinRegistry.IsResourceTypeName(n.Symbol.Name):
                 return false;
+
+            case TypeRef.TNamedType n when IsNonRegularRecursiveType(n):
+                return true; // reaches itself at ever-growing instantiations: no inline unfold ends
 
             case TypeRef.TNamedType n:
                 var key = Pretty(n);
@@ -2401,6 +2422,11 @@ public sealed partial class Lowering
     /// </summary>
     private string? SynthesizeAdtResourceDropper(TypeRef.TNamedType named)
     {
+        if (IsNonRegularRecursiveType(named))
+        {
+            return null; // one dropper per instantiation would never end; the caller unfolds a bounded walk
+        }
+
         var key = Pretty(named);
         if (_adtDropperLabels.TryGetValue(key, out var existing))
         {
@@ -4529,7 +4555,8 @@ public sealed partial class Lowering
         }
 
         var sym = named.Symbol;
-        if (sym.Constructors.Count == 0)
+        // A non-regular type would need one copier per instantiation, without end.
+        if (sym.Constructors.Count == 0 || IsNonRegularRecursiveType(named))
         {
             return null;
         }
@@ -4868,7 +4895,7 @@ public sealed partial class Lowering
     private bool IsAdtToSpaceCopySafe(TypeRef.TNamedType named, HashSet<string> path)
     {
         TypeSymbol sym = named.Symbol;
-        if (sym.Constructors.Count == 0 || IsResourceBearing(named))
+        if (sym.Constructors.Count == 0 || IsResourceBearing(named) || IsNonRegularRecursiveType(named))
         {
             return false;
         }
@@ -4985,6 +5012,11 @@ public sealed partial class Lowering
     // SynthesizeListToSpaceCopier's "build in arena scratch, then blob-copy the whole cell" pattern.
     private string? TrySynthesizeAdtToSpaceCopier(TypeRef.TNamedType named)
     {
+        if (IsNonRegularRecursiveType(named))
+        {
+            return null; // one copier per instantiation would never end
+        }
+
         string key = Pretty(named);
         if (_adtToSpaceCopierLabels.TryGetValue(key, out string? existing))
         {

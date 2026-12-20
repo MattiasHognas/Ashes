@@ -27,8 +27,24 @@ public sealed partial class Lowering
                 TcoRcEligibilityReason.ArenaAggregateList);
         }
 
+        if (FunctionHandlesNonRegularValue(tco))
+        {
+            return new TcoRcEligibility(
+                OwnershipShapeEligible: false,
+                ResolvedLayoutEligible: false,
+                TcoRuntimeManagedKind.None,
+                TcoRcEligibilityReason.NonRegularAggregate);
+        }
+
         return null;
     }
+
+    // A value of a non-regular type is built in the arena and releases nothing, so a parameter the
+    // function may store into one (its result or another parameter is of such a type) stays the
+    // caller's value: a counted copy made at entry would be stranded in the arena value.
+    private bool FunctionHandlesNonRegularValue(TcoContext tco)
+        => tco.ResultType is { } resultType && ReachesNonRegularType(resultType)
+            || tco.ParamTypes.Values.Any(ReachesNonRegularType);
 
     // A list parameter the function only matches, whose heads escape only as elements of tuples
     // with an element of unresolved layout and whose tails go only to its own position at a
