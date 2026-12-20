@@ -4159,6 +4159,7 @@ public sealed partial class Lowering
             {
                 SettleLetScopedTakenOver(settledLet);
                 result = OwnStageClosureLetResult(settledLet.Name, result);
+                KeepOwnerBorrowedByEscapingArenaClosure(settledLet.Name, result);
             }
 
             _currentSourceExpr = frame.Binding ?? enclosingSourceExpr;
@@ -5601,7 +5602,7 @@ public sealed partial class Lowering
         foreach (string name in free)
         {
             OwnershipInfo? owned = LookupOwnedValue(name);
-            if (owned is null)
+            if (owned is null || IsEmptyEnvironmentFunctionCapture(name, owned))
             {
                 continue;
             }
@@ -5661,6 +5662,18 @@ public sealed partial class Lowering
         if (NormalizedArenaCaptureType(capture, request) is { } arenaCaptureType)
         {
             return EmitRuntimeManagedTcoDeepCopy(captureTemp, arenaCaptureType);
+        }
+
+        bool copiesIntoArena = _arenaElementClosures.Contains(lambda)
+            && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
+            && LookupOwnedValue(capture) is { RuntimeManaged: true };
+        if (copiesIntoArena)
+        {
+            HideArenaCopiedCapture(lambda, LookupOwnedValue(capture)!);
+        }
+        else if (!request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure))
+        {
+            NoteArenaClosureBorrow(LookupOwnedValue(capture));
         }
 
         return _arenaElementClosures.Contains(lambda)
@@ -8236,7 +8249,7 @@ public sealed partial class Lowering
             LowerLambdaCoreBuildEnv(lam, selfName, recursiveGroup, stackAllocateClosure, request);
 
         string? sharedTraitMethodKey = LowerLambdaCoreClaimSharedTraitMethodKey(selfName, selfAliases);
-        if (LowerLambdaCoreReuseSharedTraitMethod(sharedTraitMethodKey, captures, envPtrTemp, stackAllocateClosure, request) is { } sharedClosureTemp) return (sharedClosureTemp, funTy);
+        if (LowerLambdaCoreReuseSharedTraitMethod(sharedTraitMethodKey, captures, envPtrTemp, stackAllocateClosure, request) is { } sharedClosureTemp) return (RevealArenaCopiedCaptures(lam, sharedClosureTemp), funTy);
 
         string label = MarkGeneralRcInProgress(forcedLabel ?? $"lambda_{_nextLambdaId++}", retTy);
         LinkLambdaLabel(label, lam);
@@ -8276,7 +8289,7 @@ public sealed partial class Lowering
 
         IrFunction loweredFunction = LowerLambdaCoreFinishFunction(label, placementFrame.Origin);
         LowerLambdaCoreRestoreFrame(savedFrame);
-        LowerLambdaCoreLeaveFunctionPlacement(placementFrame);
+        LowerLambdaCoreLeaveFunctionPlacement(placementFrame, lam);
 
         return LowerLambdaCoreFinalize(
             selfName, captures, captureAllocIndex, captureFillRanges, loweredFunction,
@@ -9371,8 +9384,10 @@ public sealed partial class Lowering
     }
 
     private void LowerLambdaCoreLeaveFunctionPlacement(
-        LambdaFunctionPlacementFrame frame)
+        LambdaFunctionPlacementFrame frame,
+        Expr.Lambda lambda)
     {
+        RevealArenaCopiedCaptures(lambda);
         _activeFunctionOrigin = frame.SavedOrigin;
         _ownershipPlacementContext = frame.SavedPlacement;
     }
@@ -12339,7 +12354,6 @@ public sealed partial class Lowering
         //   Pair(1, 2) is parsed as Call(Call(Var("Pair"), 1), 2) — collect [1, 2] with root Var("Pair")
         var collectedArgs = new List<Expr>();
         var rootExpr = CollectCallArgs(call, collectedArgs);
-
         if (TryLowerMapFoldLeftFusion(rootExpr, collectedArgs, request) is { } fusedResult)
         {
             return fusedResult;
@@ -14930,7 +14944,7 @@ public sealed partial class Lowering
         List<ConsumedRuntimeArgument> consumedRuntimeArguments = [];
         int elementSpecializationScopeDepth = -1;
         List<int> stageClosures = [];
-        CallArgumentRetainFrame? outerRetainFrame = EnterCallArgumentRetainFrame();
+        (CallArgumentRetainFrame? outerRetainFrame, LoweredValueRequest? outerCallRequest) = (EnterCallArgumentRetainFrame(), EnterCallResultTransfers(request));
         (int, TypeRef)? result = null;
         try
         {
@@ -14957,7 +14971,7 @@ public sealed partial class Lowering
         }
         finally
         {
-            _pendingRefreshLet = null;
+            LeaveCallResultTransfers(outerCallRequest);
             LeaveCallArgumentRetainFrame(outerRetainFrame, result);
             LeaveElementSpecializationRoot(elementSpecializationScopeDepth);
         }
@@ -15209,6 +15223,7 @@ public sealed partial class Lowering
         RecordCallResultTempOwnership(currentTemp, callResultType, runtimeManagedResult,
             normalizesRuntimeManagedResult, GetKnownFunctionBytesProvenance(rootExpr, collectedArgs.Count));
         RecordScalarResultCallBorrowsArgument(currentTemp, callResultType);
+        NoteCallResultClosureBorrows(collectedArgs, currentTemp, callResultType);
 
         return (currentTemp, currentType);
     }
@@ -16013,6 +16028,9 @@ public sealed partial class Lowering
             return;
         }
 
+        argTemp = CopyArgumentKeptByDeclinedClosureResult(
+            collectedArgs[i], argTemp, argType,
+            FinalCallResultType(funType, collectedArgs.Count - 1 - i));
         currentTemp = LowerAppliedClosureCall(
             rootExpr, collectedArgs[i], SummaryParameterIndex(collectedArgs, i),
             needsResultOwnership,
