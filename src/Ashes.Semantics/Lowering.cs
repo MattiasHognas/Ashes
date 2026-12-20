@@ -6277,7 +6277,7 @@ public sealed partial class Lowering
             _ => false,
         };
 
-    private static bool IsTailConsumedByImmediateListMatch(string name, Expr body)
+    private bool IsTailConsumedByImmediateListMatch(string name, Expr body)
         => body is Expr.Let child
             && child.Value is Expr.Cons { Tail: Expr.Var tail }
             && string.Equals(tail.Name, name, StringComparison.Ordinal)
@@ -6302,7 +6302,7 @@ public sealed partial class Lowering
         return true;
     }
 
-    private static bool IsImmediateCopyListMatchUse(string name, Expr body)
+    private bool IsImmediateCopyListMatchUse(string name, Expr body)
     {
         if (!IsImmediateAdtMatchUse(name, body) || body is not Expr.Match(_, var cases, _))
         {
@@ -6311,7 +6311,8 @@ public sealed partial class Lowering
 
         foreach (MatchCase matchCase in cases)
         {
-            if (MatchCaseReferencesAnyBinding(matchCase, ListTailBindings(matchCase.Pattern)))
+            if (MatchCaseReferencesAnyBinding(matchCase, ListTailBindings(matchCase.Pattern))
+                || ArmClosureCapturesPatternBinder(matchCase))
             {
                 return false;
             }
@@ -6319,6 +6320,24 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // A head a closure in the arm captures is a borrow of the list cell, which the scope releases
+    // when the match ends while the closure may still run, so the list stays in the arena with it.
+    private bool ArmClosureCapturesPatternBinder(MatchCase matchCase)
+    {
+        if (!CapturedListHeadBinderEnabled)
+        {
+            return false;
+        }
+
+        HashSet<string> binders = new(StringComparer.Ordinal);
+        CollectPatternBinders(matchCase.Pattern, binders);
+        return binders.Any(binder => IsCapturedByNestedLambda(binder, matchCase.Body)
+            || matchCase.Guard is not null && IsCapturedByNestedLambda(binder, matchCase.Guard));
+    }
+
+    private static bool CapturedListHeadBinderEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDLISTHEADBINDER") is null;
 
     private static IEnumerable<string> ListTailBindings(Pattern pattern)
     {
