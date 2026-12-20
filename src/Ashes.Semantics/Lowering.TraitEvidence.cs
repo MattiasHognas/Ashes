@@ -2556,6 +2556,8 @@ public sealed partial class Lowering
                 ?? LowerExpr(
                     argument,
                     LoweredValueRequest.None.WithCallerReportedExpectedType(function.Arg)).AsPair();
+            argumentTemp = CopyArgumentOfConstrainedStageIntoArena(
+                argument, argumentTemp, argumentType, function, arguments.Count - argumentTemps.Count - 1);
             int ownerTemp = DuplicatePerceusPatternOwnerForAggregate(argument, argumentTemp);
             if (ownerTemp != argumentTemp)
             {
