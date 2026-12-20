@@ -62,7 +62,7 @@ public sealed partial class Lowering
         {
             int valueTemp = NewTemp();
             Emit(new IrInst.LoadLocal(valueTemp, candidate.Slot));
-            EmitHandOverIfSame(resultTemp, valueTemp, releasable, doneLabel, () => { });
+            EmitHandOverIfSame(resultTemp, valueTemp, releasable, doneLabel, () => { }, () => EmitOtherClosureCandidateDrops(resultTemp, resultType, candidate, candidates));
         }
 
         EmitOwnedPartResultHandOvers(label, resultTemp, resultType, candidates, releasable, doneLabel);
@@ -166,7 +166,7 @@ public sealed partial class Lowering
 
     // When `heldTemp` is the value `candidateTemp`: the copy `moveInto` makes, the mask, the
     // releasable slots' release, and the jump to `doneLabel`.
-    private void EmitHandOverIfSame(int heldTemp, int candidateTemp, List<GeneralRcOwnedSlot> releasable, string doneLabel, Action moveInto)
+    private void EmitHandOverIfSame(int heldTemp, int candidateTemp, List<GeneralRcOwnedSlot> releasable, string doneLabel, Action moveInto, Action? releaseOthers = null)
     {
         string nextLabel = NewLabel("whole_result_other_value");
         int sameTemp = NewTemp();
@@ -175,8 +175,62 @@ public sealed partial class Lowering
         moveInto();
         EmitResultHandOverMask(WholeResultHandedOverBit);
         EmitGeneralRcOwnedSlotDrops(releasable);
+        releaseOthers?.Invoke();
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(nextLabel));
+    }
+
+    private static bool OtherClosureCandidateReleaseEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_OTHERCLOSURECANDIDATERELEASE") is null;
+
+    // A closure result handed over as one owned slot's value (`if b then f else g`, both closures
+    // kept in owned slots) left every other owned closure unreleased. A counted closure that owns
+    // its captures (it has a dropper, or captures nothing) holds a reference of its own to whatever
+    // it captured, so the other owned closures are released behind it; one that holds the very
+    // value handed over is left alone (`GRC_NO_OTHERCLOSURECANDIDATERELEASE`).
+    private void EmitOtherClosureCandidateDrops(int resultTemp, TypeRef resultType, GeneralRcOwnedSlot handed, List<GeneralRcOwnedSlot> candidates)
+    {
+        List<GeneralRcOwnedSlot> others = [.. candidates.Where(other => !ReferenceEquals(other, handed) && other.Slot != handed.Slot && Prune(other.Type) is TypeRef.TFun)];
+        if (!OtherClosureCandidateReleaseEnabled || Prune(resultType) is not TypeRef.TFun || others.Count == 0)
+        {
+            return;
+        }
+
+        string skipLabel = NewLabel("whole_result_closure_shares_captures");
+        string ownsLabel = NewLabel("whole_result_closure_owns_captures");
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int dropperTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(dropperTemp, resultTemp, 24));
+        int hasDropperTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(hasDropperTemp, dropperTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(hasDropperTemp, skipLabel));
+        Emit(new IrInst.Jump(ownsLabel));
+        Emit(new IrInst.Label(skipLabel));
+        int packedTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(packedTemp, resultTemp, 16));
+        int maskTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(maskTemp, ClosureEnvironmentSizeMask));
+        int sizeTemp = NewTemp();
+        Emit(new IrInst.AndInt(sizeTemp, packedTemp, maskTemp));
+        int emptyTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(emptyTemp, sizeTemp, zeroTemp));
+        string doneLabel = NewLabel("whole_result_other_closures_done");
+        Emit(new IrInst.JumpIfFalse(emptyTemp, doneLabel));
+        Emit(new IrInst.Label(ownsLabel));
+        foreach (GeneralRcOwnedSlot other in others)
+        {
+            int valueTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(valueTemp, other.Slot));
+            string keptLabel = NewLabel("whole_result_other_closure_kept");
+            int differsTemp = NewTemp();
+            Emit(new IrInst.CmpIntNe(differsTemp, valueTemp, resultTemp));
+            Emit(new IrInst.JumpIfFalse(differsTemp, keptLabel));
+            EmitGeneralRcOwnedSlotDrops([other]);
+            Emit(new IrInst.Label(keptLabel));
+        }
+
+        Emit(new IrInst.Label(doneLabel));
     }
 
     // An arena result of the wrapper's constructor whose contract field holds an owned slot's
