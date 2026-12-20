@@ -62,9 +62,12 @@ possession-only and add no ambient capability.
 - `readExact(n)` returning `Result(Str, Str)` — read exactly `n` bytes from stdin
 - `exit(code)` returning `a` — terminate immediately with the supplied process exit code. On Linux,
   the parent observes the low eight bits; Windows preserves the platform exit value. Codes `0`–`255`
-  are therefore portable. This terminal operation does not unwind live scopes: propagate ordinary
-  errors with `Result`, let resource-owning functions return normally, and call `exit` only at the
-  outer program boundary after reporting the error. Carries `ProcessExit`.
+  are therefore portable. The code is evaluated first; the function calling `exit` then releases
+  what it still owns, as its scopes would on the way out (called from the program's top level, that
+  includes the top-level bindings), and buffered standard output is flushed. Callers' scopes are not
+  unwound: propagate ordinary errors with `Result`, let resource-owning functions return normally,
+  and call `exit` only at the outer program boundary after reporting the error. Carries
+  `ProcessExit`.
 
 ### `Ashes.IO.Console`
 
