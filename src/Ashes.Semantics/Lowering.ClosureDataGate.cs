@@ -7,8 +7,8 @@ namespace Ashes.Semantics;
 // reference-counted or immortal parts, never an arena pointer, so a closure entering such data is
 // copied onto the reference-counted heap through its environment normalizer; that copy owns every
 // capture only for a closure carrying the environment-owned-when-copied bit. The decision is static
-// and per function type: a type is admitted when no closure label of the whole program whose type
-// can be that type lacks the bit, so every closure value of an admitted type carries it, and a type
+// and per function type: a type is admitted when no closure label the program's reachable code
+// makes whose type can be that type lacks the bit, so every closure value of an admitted type carries it, and a type
 // that is not admitted keeps its data in the arena.
 //
 // The labels are only known once the program is lowered, and whether a label covers its captures
@@ -79,13 +79,33 @@ public sealed partial class Lowering
         return dependencies;
     }
 
-    // Every closure label of the program with a non-empty environment, except the compiler's own
-    // copy and drop helpers, which are never values of a source function type.
+    private static bool ReachableClosureGateEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_REACHABLECLOSUREGATE") is null;
+
+    // The functions that can run: the entry point and what it reaches, with the reachability the
+    // image is pruned by. Every top-level binding of an imported module is lowered, so a function the
+    // program never names still makes its closures in the lowered program; they are no closure values
+    // of the program, and a declining one among them would decide the admissions of every function
+    // type it can be. Each lowering judges its own program, so the second lowering's check sees every
+    // label its own reachable code makes, including any the first lowering could not reach.
+    private static IEnumerable<IrFunction> FunctionsThatCanRun(IrProgram program)
+    {
+        if (!ReachableClosureGateEnabled)
+        {
+            return program.Functions.Prepend(program.EntryFunction);
+        }
+
+        (IrFunction entry, HashSet<string> reachable) = IrOptimizer.ReachableFunctions(program, throughAliases: true);
+        return program.Functions.Where(function => reachable.Contains(function.Label)).Prepend(entry);
+    }
+
+    // Every closure label the program's reachable code makes with a non-empty environment, except
+    // the compiler's own copy and drop helpers, which are never values of a source function type.
     private List<ClosureLabelFact> CollectClosureLabelFacts(IrProgram program, Func<string, bool>? covered = null)
     {
         List<ClosureLabelFact> facts = [];
         HashSet<string> seen = CollectNeverAppliedGenericLabels(program);
-        foreach (IrFunction function in program.Functions.Prepend(program.EntryFunction))
+        foreach (IrFunction function in FunctionsThatCanRun(program))
         {
             foreach (IrInst instruction in function.Instructions)
             {
