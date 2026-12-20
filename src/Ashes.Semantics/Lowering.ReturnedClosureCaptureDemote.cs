@@ -14,6 +14,11 @@ public sealed partial class Lowering
     private static bool ReturnedClosureCaptureDemoteEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSURECAPTUREDEMOTE") is null;
 
+    // A capture that may hold a part of the demoted value is copied with it, its owned slot released
+    // when it held its own reference (`GRC_NO_RETURNEDCLOSUREPARTCAPTURECOPY`).
+    private static bool ReturnedClosurePartCaptureCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSUREPARTCAPTURECOPY") is null;
+
     private void DemoteOwnedCapturesOfReturnedClosure(int bodyTemp, TypeRef resultType, bool loop)
     {
         if (!ReturnedClosureCaptureDemoteEnabled
@@ -33,22 +38,27 @@ public sealed partial class Lowering
 
         for (int index = 0; index < captures.Count; index++)
         {
+            List<(int Offset, TypeRef Type)> partCopies = [];
             if (captures[index].Binding is not { } binding
                 || Prune(binding.Type) is not { } captureType
                 || !ArenaCopySharesNothingValue(captureType)
-                || !OtherCapturesHoldNoPart(captures, index, captureType))
+                || !OtherCapturesHoldNoPart(captures, index, captureType, partCopies))
             {
                 continue;
             }
 
-            foreach (GeneralRcOwnedSlot owned in _generalRcOwnedSlots.Where(owned => !owned.Predecessor
-                && owned.Loop is null
-                && string.Equals(Pretty(Prune(owned.Type)), Pretty(captureType), StringComparison.Ordinal)).ToList())
+            foreach (GeneralRcOwnedSlot owned in OwnedSlotsOfType(captureType))
             {
-                EmitOwnedCaptureDemote(make.EnvPtrTemp, index * 8, owned, captureType);
+                EmitOwnedCaptureDemote(make.EnvPtrTemp, index * 8, owned, captureType, partCopies);
             }
         }
     }
+
+    // The function's owned slots of this type, outside loops.
+    private List<GeneralRcOwnedSlot> OwnedSlotsOfType(TypeRef type)
+        => [.. _generalRcOwnedSlots.Where(owned => !owned.Predecessor
+            && owned.Loop is null
+            && string.Equals(Pretty(Prune(owned.Type)), Pretty(Prune(type)), StringComparison.Ordinal))];
 
     // The arena closure the temp holds: made here, or stored once into the slot it is loaded from.
     private IrInst.MakeClosure? ReturnedArenaClosureLiteral(int temp, int depth)
@@ -70,7 +80,7 @@ public sealed partial class Lowering
 
     // Where the capture field holds the slot's counted value: the field gets the arena copy and the
     // slot's value is released, the slot cleared.
-    private void EmitOwnedCaptureDemote(int environmentTemp, int offset, GeneralRcOwnedSlot owned, TypeRef type)
+    private void EmitOwnedCaptureDemote(int environmentTemp, int offset, GeneralRcOwnedSlot owned, TypeRef type, List<(int Offset, TypeRef Type)> partCopies)
     {
         int fieldTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(fieldTemp, environmentTemp, offset));
@@ -89,24 +99,73 @@ public sealed partial class Lowering
         Emit(new IrInst.IsReferenceCounted(countedTemp, valueTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
         Emit(new IrInst.StoreMemOffset(environmentTemp, offset, EmitSharesNothingArenaCopy(valueTemp, type)));
+        foreach ((int partOffset, TypeRef partType) in partCopies)
+        {
+            EmitCountedCaptureArenaCopy(environmentTemp, partOffset, partType);
+        }
+
         EmitRuntimeManagedChildDrop(valueTemp, Prune(owned.Type));
         Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
         Emit(new IrInst.Label(doneLabel));
     }
 
+    // A capture field holding a counted value gets its arena copy; the value is a part of the value
+    // being released, or owned elsewhere and left to its owner.
+    private void EmitCountedCaptureArenaCopy(int environmentTemp, int offset, TypeRef type)
+    {
+        int fieldTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(fieldTemp, environmentTemp, offset));
+        string doneLabel = NewLabel("rc_closure_part_capture_copy_done");
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int presentTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(presentTemp, fieldTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, fieldTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
+        Emit(new IrInst.StoreMemOffset(environmentTemp, offset, EmitSharesNothingArenaCopy(fieldTemp, type)));
+        foreach (GeneralRcOwnedSlot owned in OwnedSlotsOfType(type))
+        {
+            int ownedTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(ownedTemp, owned.Slot));
+            string keptLabel = NewLabel("rc_closure_part_capture_owner_kept");
+            int ownerTemp = NewTemp();
+            Emit(new IrInst.CmpIntEq(ownerTemp, ownedTemp, fieldTemp));
+            Emit(new IrInst.JumpIfFalse(ownerTemp, keptLabel));
+            EmitRuntimeManagedChildDrop(fieldTemp, type);
+            Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
+            Emit(new IrInst.Label(keptLabel));
+        }
+
+        Emit(new IrInst.Label(doneLabel));
+    }
+
     // Every capture but the one at `index` is a value whose type holds no heap part of the
-    // captured value's type, or a known function whose own captures are, recursively, the same.
-    private bool OtherCapturesHoldNoPart(IReadOnlyList<(Binding? Binding, string? FunctionLabel)> captures, int index, TypeRef valueType)
+    // captured value's type, a known function whose own captures are, recursively, the same, or a
+    // value that may hold such a part (`first` read out of the list) whose own arena copy shares
+    // nothing with it: those are copied too, before the value is released.
+    private bool OtherCapturesHoldNoPart(IReadOnlyList<(Binding? Binding, string? FunctionLabel)> captures, int index, TypeRef valueType, List<(int Offset, TypeRef Type)> partCopies)
     {
         HashSet<string> parts = new(StringComparer.Ordinal);
         CollectHeapPartTypes(valueType, parts);
         HashSet<string> visiting = new(StringComparer.Ordinal);
         for (int other = 0; other < captures.Count; other++)
         {
-            if (other != index && !CaptureHoldsNoPart(captures[other], parts, visiting))
+            if (other == index || CaptureHoldsNoPart(captures[other], parts, visiting))
+            {
+                continue;
+            }
+
+            if (!ReturnedClosurePartCaptureCopyEnabled
+                || captures[other] is not { Binding: { } binding, FunctionLabel: null }
+                || Prune(binding.Type) is TypeRef.TFun or TypeRef.TVar or TypeRef.TTypeParam
+                || !ArenaCopySharesNothingValue(binding.Type))
             {
                 return false;
             }
+
+            partCopies.Add((other * 8, Prune(binding.Type)));
         }
 
         return true;
