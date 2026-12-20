@@ -105,8 +105,8 @@ public sealed partial class Lowering
     private bool TryCopyEscapingCaptureIntoArena(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request, out int copyTemp)
     {
         copyTemp = captureTemp;
-        if (_escapingArenaCopyClosures.Count == 0
-            || !_escapingArenaCopyClosures.ContainsKey(lambda)
+        bool copiesEveryCapture = _escapingArenaCopyClosures.ContainsKey(lambda);
+        if (!copiesEveryCapture && !_closureCopyClosures.ContainsKey(lambda)
             || request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             || LookupOwnedValue(capture) is not
             {
@@ -116,8 +116,21 @@ public sealed partial class Lowering
                 IsDropped: false,
                 Type: { } ownedType,
             } owner
-            || owner.FrameDepth != _lambdaDepth
-            || !ArenaDeepCopyCoversValue(Prune(ownedType)))
+            || owner.FrameDepth != _lambdaDepth)
+        {
+            return false;
+        }
+
+        // A counted closure is copied with its environment, running the twin of its label.
+        if (CanArenaCopyCapturedClosure(owner))
+        {
+            HideArenaCopiedCapture(lambda, owner);
+            NoteArenaCopiedClosureOwner(lambda, owner);
+            copyTemp = EmitArenaClosureCaptureCopy(captureTemp, Prune(ownedType));
+            return true;
+        }
+
+        if (!copiesEveryCapture || !ArenaDeepCopyCoversValue(Prune(ownedType)))
         {
             return false;
         }
@@ -125,5 +138,62 @@ public sealed partial class Lowering
         HideArenaCopiedCapture(lambda, owner);
         copyTemp = EmitDeepCopyBehindRelease(captureTemp, Prune(ownedType));
         return true;
+    }
+
+    // The closure owners a registered closure stored arena copies of: they stay with their scope.
+    private readonly Dictionary<Expr.Lambda, HashSet<OwnershipInfo>> _arenaCopiedClosureOwners = new(ReferenceEqualityComparer.Instance);
+
+    // Closures escaping as a let's own value or an arena result, registered for the copy of the
+    // counted closures they capture only.
+    private readonly Dictionary<Expr.Lambda, int> _closureCopyClosures = new(ReferenceEqualityComparer.Instance);
+
+    private void NoteArenaCopiedClosureOwner(Expr.Lambda lambda, OwnershipInfo owner)
+    {
+        if (!_arenaCopiedClosureOwners.TryGetValue(lambda, out HashSet<OwnershipInfo>? owners))
+        {
+            owners = new HashSet<OwnershipInfo>(ReferenceEqualityComparer.Instance);
+            _arenaCopiedClosureOwners.Add(lambda, owners);
+        }
+
+        owners.Add(owner);
+    }
+
+    private bool IsArenaCopiedClosureOwner(Expr.Lambda lambda, OwnershipInfo owner)
+        => _arenaCopiedClosureOwners.TryGetValue(lambda, out HashSet<OwnershipInfo>? owners) && owners.Contains(owner);
+
+    // A closure escaping as a let's own value or an arena result copies the counted closures it
+    // captures as a let chain's result closure does.
+    private T WithEscapingArenaClosureCopies<T>(Expr escaping, Func<T> lower)
+    {
+        List<Expr.Lambda> closures = [];
+        if (ArenaClosureTwinEnabled && GeneralRcEnabled)
+        {
+            CollectEscapingTerminalLambdas(escaping, closures, 0);
+        }
+
+        foreach (Expr.Lambda closure in closures)
+        {
+            _closureCopyClosures[closure] = _closureCopyClosures.GetValueOrDefault(closure) + 1;
+        }
+
+        try
+        {
+            return lower();
+        }
+        finally
+        {
+            foreach (Expr.Lambda closure in closures)
+            {
+                int remaining = _closureCopyClosures[closure] - 1;
+                if (remaining == 0)
+                {
+                    _closureCopyClosures.Remove(closure);
+                }
+                else
+                {
+                    _closureCopyClosures[closure] = remaining;
+                }
+            }
+        }
     }
 }

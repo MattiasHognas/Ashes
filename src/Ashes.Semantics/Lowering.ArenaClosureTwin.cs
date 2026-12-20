@@ -1,0 +1,513 @@
+using System.Collections.Immutable;
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+// An arena closure never borrows a reference-counted closure it captures: the capture stores an arena
+// copy of the captured closure, so the counted owner is released at the end of its scope as if nothing
+// had captured it (GRC_NO_ARENACLOSURETWIN). A closure's body fixes how it reads its captures: the
+// body of a counted closure reads them as counted owners and may retain them, hand them to a callee
+// that takes them over, or reuse them in place. The arena copy therefore runs a twin of the label: a
+// second lowering of the same lambda, in the scope it was defined in and with the same environment
+// layout, in which no capture has an owner, so every capture is read as a view, as any arena value is.
+// The copy is made by a dispatcher per captured function type: a closure in the arena is stored as it
+// is; a counted one is matched by its code against every label of that type with a twin, whose
+// environment copier copies each capture into the arena (a captured counted closure through the
+// dispatcher of its own type) and builds the twin's closure over the copy. A closure of a label
+// without a twin, or a capture no copy covers (a type variable, a big integer, a resource, the
+// closure's own recursive self, an adoption record), answers no copy: the capture then stores the
+// counted closure with a reference of its own that nothing releases. Twins are lowered only for the
+// labels a dispatcher can meet, once the whole program is lowered.
+public sealed partial class Lowering
+{
+    private static bool ArenaClosureTwinEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSURETWIN") is null;
+
+    // What a twin of a closure label is lowered from: the lambda, the scopes it was defined in, the
+    // code labels its captures were known by, and the code labels of the defining frame's slots.
+    private sealed record ArenaClosureTwinSource(
+        Expr.Lambda Lambda,
+        ImmutableSortedDictionary<string, Binding>[] Scopes,
+        IReadOnlyDictionary<string, string> KnownCaptureLabels,
+        IReadOnlyDictionary<int, string> DefinitionKnownLabels);
+
+    private readonly Dictionary<string, ArenaClosureTwinSource> _arenaClosureTwinSources = new(StringComparer.Ordinal);
+
+    // Twin labels by closure label; null when the label has no twin.
+    private readonly Dictionary<string, string?> _arenaClosureTwinLabels = new(StringComparer.Ordinal);
+
+    // Labels some closure of which is built on the counted heap.
+    private readonly HashSet<string> _countedClosureLabels = new(StringComparer.Ordinal);
+
+    // Dispatchers by the printed captured function type, with the type they answer for.
+    private readonly Dictionary<string, (string Label, TypeRef Type)> _arenaClosureCopyDispatchers = new(StringComparer.Ordinal);
+
+    // Environment copiers by closure label: null when the label's closure cannot be copied.
+    private readonly Dictionary<string, string?> _arenaEnvironmentCopierLabels = new(StringComparer.Ordinal);
+
+    // The known code labels of the captures of the lambda a twin lowers, by capture name.
+    private IReadOnlyDictionary<string, string>? _forcedCopyKnownCaptureLabels;
+
+    private void NoteCountedClosureLabel(string label, bool runtimeManaged)
+    {
+        if (runtimeManaged)
+        {
+            _countedClosureLabels.Add(label);
+        }
+    }
+
+    private void RecordArenaClosureTwinSource(
+        string label,
+        Expr.Lambda lambda,
+        bool selfOrGroup,
+        IReadOnlyList<string> captures,
+        IReadOnlyDictionary<int, string> knownCaptureLabels,
+        LowerLambdaCoreFrame enclosing)
+    {
+        if (!ArenaClosureTwinEnabled
+            || !GeneralRcEnabled
+            || _collectInferredTraitElaboration
+            || selfOrGroup
+            || captures.Count == 0)
+        {
+            return;
+        }
+
+        Dictionary<string, string> known = new(StringComparer.Ordinal);
+        foreach ((int index, string knownLabel) in knownCaptureLabels)
+        {
+            if (index < captures.Count)
+            {
+                known[captures[index]] = knownLabel;
+            }
+        }
+
+        _arenaClosureTwinSources[label] = new ArenaClosureTwinSource(lambda, enclosing.Scopes, known, enclosing.KnownFunctionLabelsBySlot);
+    }
+
+    // A counted closure owner an arena closure may store an arena copy of.
+    private bool CanArenaCopyCapturedClosure(OwnershipInfo owned)
+        => ArenaClosureTwinEnabled
+            && GeneralRcEnabled
+            && owned is { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, IsDropped: false, Type: { } type }
+            && Prune(type) is TypeRef.TFun
+            && !ContainsUnresolvedLayoutType(type, []);
+
+    // The value an arena closure's environment stores for a captured counted closure: its arena copy
+    // running the label's twin, or the closure itself with a reference of its own where none exists.
+    private int EmitArenaClosureCaptureCopy(int closureTemp, TypeRef type)
+    {
+        int resultSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(resultSlot, closureTemp));
+        string doneLabel = NewLabel("arena_closure_copy_done");
+        string keptLabel = NewLabel("arena_closure_copy_kept");
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int copyTemp = NewTemp();
+        Emit(new IrInst.CallKnown(copyTemp, ArenaClosureCopyDispatcherLabel(type), zeroTemp, closureTemp));
+        int copiedTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(copiedTemp, copyTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(copiedTemp, keptLabel));
+        Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(keptLabel));
+        Emit(new IrInst.RcDup(NewTemp(), closureTemp, RuntimeManaged: true));
+        Emit(new IrInst.Label(doneLabel));
+        int resultTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        return resultTemp;
+    }
+
+    private string ArenaClosureCopyDispatcherLabel(TypeRef type)
+    {
+        TypeRef resolved = ResolveTypeDeep(type);
+        string key = Pretty(resolved);
+        if (_arenaClosureCopyDispatchers.TryGetValue(key, out (string Label, TypeRef Type) existing))
+        {
+            return existing.Label;
+        }
+
+        string label = $"__arena_closure_copy_{_arenaClosureCopyDispatchers.Count}";
+        _arenaClosureCopyDispatchers[key] = (label, resolved);
+        return label;
+    }
+
+    // Once the whole program is lowered: every requested dispatcher, with the twins and environment
+    // copiers it calls and the dispatchers those request in turn.
+    private void SynthesizeArenaClosureCopiers()
+    {
+        if (_collectInferredTraitElaboration || _diag.StructuredErrors.Count > 0)
+        {
+            return;
+        }
+
+        HashSet<string> synthesized = new(StringComparer.Ordinal);
+        while (true)
+        {
+            List<(string Label, TypeRef Type)> pending = [.. _arenaClosureCopyDispatchers.Values
+                .Where(entry => !synthesized.Contains(entry.Label))];
+            if (pending.Count == 0)
+            {
+                return;
+            }
+
+            foreach ((string label, TypeRef type) in pending)
+            {
+                synthesized.Add(label);
+                SynthesizeArenaClosureCopyDispatcher(label, type);
+            }
+        }
+    }
+
+    private void SynthesizeArenaClosureCopyDispatcher(string label, TypeRef type)
+    {
+        List<(string ClosureLabel, string Copier)> candidates = [];
+        // A label is met counted when one of its closures is built counted or copied onto the
+        // counted heap through its environment normalizer.
+        foreach (string closureLabel in _countedClosureLabels.Union(_runtimeManagedClosureNormalizerLabels.Keys, StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal).ToList())
+        {
+            if (_closureLabelTypes.TryGetValue(closureLabel, out TypeRef? closureType)
+                && TypesStructurallyEqual(ResolveTypeDeep(closureType), type)
+                && ArenaEnvironmentCopierLabel(closureLabel) is { } copier)
+            {
+                candidates.Add((closureLabel, copier));
+            }
+        }
+
+        SynthesizedBodyState saved = BeginSynthesizedBody();
+        NewLocal();
+        int argumentSlot = NewLocal();
+        int resultSlot = NewLocal();
+        int sourceTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(sourceTemp, argumentSlot));
+        Emit(new IrInst.StoreLocal(resultSlot, sourceTemp));
+        string doneLabel = NewLabel("arena_closure_copy_dispatch_done");
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, sourceTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int environmentTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(environmentTemp, sourceTemp, 8));
+        EmitArenaClosureCopyOfEmptyEnvironment(sourceTemp, environmentTemp, zeroTemp, resultSlot, doneLabel);
+        Emit(new IrInst.StoreLocal(resultSlot, zeroTemp));
+        int codeTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(codeTemp, sourceTemp, 0));
+        foreach ((string closureLabel, string copier) in candidates)
+        {
+            EmitArenaClosureCopyDispatchCase(closureLabel, copier, codeTemp, environmentTemp, resultSlot, doneLabel);
+        }
+
+        Emit(new IrInst.Label(doneLabel));
+        int resultTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        Emit(new IrInst.Return(resultTemp));
+        AddArenaClosureCopyFunction(label, Pretty(type));
+        RestoreEnclosingBodyState(saved);
+    }
+
+    // A counted closure without an environment captures nothing: a byte copy of the closure cell is
+    // the whole copy, running the same code.
+    private void EmitArenaClosureCopyOfEmptyEnvironment(int sourceTemp, int environmentTemp, int zeroTemp, int resultSlot, string doneLabel)
+    {
+        string capturesLabel = NewLabel("arena_closure_copy_has_environment");
+        int emptyTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(emptyTemp, environmentTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(emptyTemp, capturesLabel));
+        int copyTemp = NewTemp();
+        Emit(new IrInst.CopyOutClosure(copyTemp, sourceTemp, RuntimeManaged: false, IrInst.CopyOutPurpose.IndependentClone));
+        Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(capturesLabel));
+    }
+
+    private void EmitArenaClosureCopyDispatchCase(
+        string closureLabel,
+        string copier,
+        int codeTemp,
+        int environmentTemp,
+        int resultSlot,
+        string doneLabel)
+    {
+        string nextLabel = NewLabel("arena_closure_copy_dispatch_next");
+        int knownCodeTemp = NewTemp();
+        Emit(new IrInst.LoadFuncAddr(knownCodeTemp, closureLabel));
+        int matchesTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(matchesTemp, codeTemp, knownCodeTemp));
+        Emit(new IrInst.JumpIfFalse(matchesTemp, nextLabel));
+        int noEnvironmentTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(noEnvironmentTemp, 0));
+        int copyTemp = NewTemp();
+        Emit(new IrInst.CallKnown(copyTemp, copier, noEnvironmentTemp, environmentTemp));
+        Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(nextLabel));
+    }
+
+    private void AddArenaClosureCopyFunction(string label, string layoutKey)
+        => AddFunction(
+            new IrFunction(label, new List<IrInst>(_inst), _nextLocalSlot, _nextTempSlot, true),
+            new IrFunctionOrigin(
+                label,
+                IrFunctionOriginKind.ClosureEnvironmentNormalizer,
+                CompilerOwner: new CompilerFunctionOwner(CompilerFunctionOwnerKind.RuntimeLayout, layoutKey),
+                StableDiscriminator: layoutKey));
+
+    // The copier of the label's environment into the arena, answering the twin's closure over the
+    // copy, or 0 when a captured counted closure had no copy.
+    private string? ArenaEnvironmentCopierLabel(string closureLabel)
+    {
+        if (_arenaEnvironmentCopierLabels.TryGetValue(closureLabel, out string? existing))
+        {
+            return existing;
+        }
+
+        List<TypeRef>? plan = ArenaEnvironmentCopyPlan(closureLabel);
+        string? twin = plan is null ? null : ArenaClosureTwinLabel(closureLabel);
+        string? label = twin is null ? null : closureLabel + "$arena_twin_copy";
+        _arenaEnvironmentCopierLabels.Add(closureLabel, label);
+        if (label is not null)
+        {
+            SynthesizeArenaEnvironmentCopier(label, twin!, plan!);
+        }
+
+        return label;
+    }
+
+    // The type of every capture, in environment order; null when one has no complete arena copy.
+    private List<TypeRef>? ArenaEnvironmentCopyPlan(string closureLabel)
+    {
+        if (!_arenaClosureTwinSources.TryGetValue(closureLabel, out ArenaClosureTwinSource? source)
+            || !_closureLayoutsByLabel.TryGetValue(closureLabel, out (IReadOnlyList<string> Captures, int Records) layout)
+            || layout.Records != 0
+            || layout.Captures.Count == 0)
+        {
+            return null;
+        }
+
+        List<TypeRef> plan = [];
+        foreach (string capture in layout.Captures)
+        {
+            if (LookupInScopes(source.Scopes, capture) is not { } binding
+                || binding is Binding.Self or Binding.Intrinsic or Binding.ExternalFunction or Binding.PreludeValue)
+            {
+                return null;
+            }
+
+            TypeRef type = binding switch
+            {
+                Binding.Scheme scheme => scheme.S.Body,
+                Binding.EnvScheme scheme => scheme.S.Body,
+                _ => binding.Type,
+            };
+            TypeRef resolved = Prune(ResolveTypeDeep(type));
+            if (!ArenaEnvironmentCaptureCopyable(resolved))
+            {
+                return null;
+            }
+
+            plan.Add(resolved);
+        }
+
+        return plan;
+    }
+
+    private bool ArenaEnvironmentCaptureCopyable(TypeRef type)
+        => type is TypeRef.TFun
+            || CanArenaReset(type)
+            || (!ContainsUnresolvedLayoutType(type, []) && ArenaCopySharesNothingValue(type));
+
+    private static Binding? LookupInScopes(ImmutableSortedDictionary<string, Binding>[] scopes, string name)
+    {
+        foreach (ImmutableSortedDictionary<string, Binding> scope in scopes)
+        {
+            if (scope.TryGetValue(name, out Binding? binding))
+            {
+                return binding;
+            }
+        }
+
+        return null;
+    }
+
+    private void SynthesizeArenaEnvironmentCopier(string label, string twin, List<TypeRef> plan)
+    {
+        SynthesizedBodyState saved = BeginSynthesizedBody();
+        NewLocal();
+        int argumentSlot = NewLocal();
+        int resultSlot = NewLocal();
+        int sourceTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(sourceTemp, argumentSlot));
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        Emit(new IrInst.StoreLocal(resultSlot, zeroTemp));
+        int environmentTemp = NewTemp();
+        Emit(new IrInst.Alloc(environmentTemp, plan.Count * 8));
+        string doneLabel = NewLabel("arena_environment_copy_done");
+        for (int index = 0; index < plan.Count; index++)
+        {
+            int fieldTemp = NewTemp();
+            Emit(new IrInst.LoadMemOffset(fieldTemp, sourceTemp, index * 8));
+            Emit(new IrInst.StoreMemOffset(environmentTemp, index * 8, EmitArenaEnvironmentCaptureCopy(fieldTemp, plan[index], zeroTemp, doneLabel)));
+        }
+
+        int closureTemp = NewTemp();
+        Emit(new IrInst.MakeClosure(
+            closureTemp,
+            twin,
+            environmentTemp,
+            plan.Count * 8,
+            ReturnsRuntimeManaged: _bodyRuntimeManagedByLabel.GetValueOrDefault(twin),
+            AcceptsRuntimeManagedArgument: _runtimeNormalizedFunctionArgumentLabels.Contains(twin)));
+        Emit(new IrInst.StoreLocal(resultSlot, closureTemp));
+        Emit(new IrInst.Label(doneLabel));
+        int resultTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        Emit(new IrInst.Return(resultTemp));
+        AddArenaClosureCopyFunction(label, label);
+        RestoreEnclosingBodyState(saved);
+    }
+
+    // One capture's arena copy: a copy type as it is, a closure through its type's dispatcher (an
+    // arena closure as it is, a counted one of a type left with variables has none), anything else
+    // by the copy that shares nothing with it.
+    private int EmitArenaEnvironmentCaptureCopy(int fieldTemp, TypeRef type, int zeroTemp, string noCopyLabel)
+    {
+        if (CanArenaReset(type))
+        {
+            return fieldTemp;
+        }
+
+        if (type is not TypeRef.TFun)
+        {
+            return EmitSharesNothingArenaCopy(fieldTemp, type);
+        }
+
+        int copySlot = NewLocal();
+        Emit(new IrInst.StoreLocal(copySlot, fieldTemp));
+        string storedLabel = NewLabel("arena_environment_capture_stored");
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, fieldTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, storedLabel));
+        if (ContainsUnresolvedLayoutType(type, []) || HasFreeTypeVariables(type))
+        {
+            Emit(new IrInst.Jump(noCopyLabel));
+        }
+        else
+        {
+            int copyTemp = NewTemp();
+            Emit(new IrInst.CallKnown(copyTemp, ArenaClosureCopyDispatcherLabel(type), zeroTemp, fieldTemp));
+            int copiedTemp = NewTemp();
+            Emit(new IrInst.CmpIntNe(copiedTemp, copyTemp, zeroTemp));
+            Emit(new IrInst.JumpIfFalse(copiedTemp, noCopyLabel));
+            Emit(new IrInst.StoreLocal(copySlot, copyTemp));
+        }
+
+        Emit(new IrInst.Label(storedLabel));
+        int storedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(storedTemp, copySlot));
+        return storedTemp;
+    }
+
+    // Whether a value type is left with a variable; an arrow's capability row is not a value type.
+    private bool HasFreeTypeVariables(TypeRef type)
+        => Prune(type) switch
+        {
+            TypeRef.TVar or TypeRef.TTypeParam => true,
+            TypeRef.TFun function => HasFreeTypeVariables(function.Arg) || HasFreeTypeVariables(function.Ret),
+            TypeRef.TList list => HasFreeTypeVariables(list.Element),
+            TypeRef.TPtr pointer => HasFreeTypeVariables(pointer.Pointee),
+            TypeRef.TTuple tuple => tuple.Elements.Any(HasFreeTypeVariables),
+            TypeRef.TNamedType named => named.TypeArgs.Any(HasFreeTypeVariables),
+            _ => false,
+        };
+
+    private string? ArenaClosureTwinLabel(string closureLabel)
+    {
+        if (_arenaClosureTwinLabels.TryGetValue(closureLabel, out string? existing))
+        {
+            return existing;
+        }
+
+        string? twin = LowerArenaClosureTwin(closureLabel);
+        _arenaClosureTwinLabels.Add(closureLabel, twin);
+        return twin;
+    }
+
+    // Lowers the label's lambda again, in the scopes it was defined in and with its environment
+    // layout and known capture labels, with no owner in scope: every capture is read as a view.
+    private string? LowerArenaClosureTwin(string closureLabel)
+    {
+        if (!_arenaClosureTwinSources.TryGetValue(closureLabel, out ArenaClosureTwinSource? source)
+            || !_closureLayoutsByLabel.TryGetValue(closureLabel, out (IReadOnlyList<string> Captures, int Records) layout)
+            || !_closureLabelTypes.TryGetValue(closureLabel, out TypeRef? labelType)
+            || ResolveTypeDeep(labelType) is not TypeRef.TFun functionType
+            || HasFreeTypeVariables(functionType))
+        {
+            return null;
+        }
+
+        string twin = closureLabel + "$arena_twin";
+        int diagnosticsBefore = _diag.StructuredErrors.Count;
+        Dictionary<Expr.Lambda, string> appliedLabels = new(_appliedLambdaLabels, ReferenceEqualityComparer.Instance);
+        ElementSpecializationSavedContext saved = EnterElementSpecializationContext([]);
+        SpecializationOwnershipSnapshot? ownership = SpecializationOwnershipScopeEnabled ? null : EnterTwinOwnershipScope();
+        _scopes.Clear();
+        for (int index = source.Scopes.Length - 1; index >= 0; index--)
+        {
+            _scopes.Push(source.Scopes[index]);
+        }
+
+        _forcedCopyCaptures = layout.Captures;
+        _forcedCopyKnownCaptureLabels = source.KnownCaptureLabels;
+        _definitionScopeKnownLabels = source.DefinitionKnownLabels;
+        _forcedCaptureLabels.Add(twin);
+        try
+        {
+            LowerLambdaCore(
+                source.Lambda,
+                selfName: null,
+                selfType: null,
+                stackAllocateClosure: false,
+                forcedLabel: twin,
+                request: LoweredValueRequest.None with { ExpectedType = functionType });
+            bool sameLayout = _closureLayoutsByLabel.TryGetValue(twin, out (IReadOnlyList<string> Captures, int Records) twinLayout)
+                && twinLayout.Records == 0
+                && twinLayout.Captures.SequenceEqual(layout.Captures, StringComparer.Ordinal);
+            if (_diag.StructuredErrors.Count > diagnosticsBefore || !sameLayout)
+            {
+                _diag.TruncateTo(diagnosticsBefore);
+                return null;
+            }
+
+            return twin;
+        }
+        finally
+        {
+            _forcedCopyCaptures = null;
+            _forcedCopyKnownCaptureLabels = null;
+            _definitionScopeKnownLabels = null;
+            LeaveSpecializationOwnershipScope(ownership);
+            LeaveElementSpecializationContext(saved);
+            _appliedLambdaLabels.Clear();
+            foreach ((Expr.Lambda lambda, string label) in appliedLabels)
+            {
+                _appliedLambdaLabels[lambda] = label;
+            }
+        }
+    }
+
+    // With the specialization ownership scope switched off, a twin still sees no owner.
+    private SpecializationOwnershipSnapshot EnterTwinOwnershipScope()
+    {
+        var snapshot = new SpecializationOwnershipSnapshot(
+            _ownershipScopes.ToArray(),
+            _ownedValuesByName.ToDictionary(entry => entry.Key, entry => new List<OwnershipInfo>(entry.Value), StringComparer.Ordinal),
+            new Dictionary<string, string>(_ownershipAliases, StringComparer.Ordinal));
+        _ownershipScopes.Clear();
+        _ownedValuesByName.Clear();
+        _ownershipAliases.Clear();
+        return snapshot;
+    }
+}
