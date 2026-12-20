@@ -660,6 +660,31 @@ public sealed partial class Lowering
             && (PlaceRecursiveCellOwningFreshChildren(arguments, argumentTemps, argumentTypes, placedType)
                 || PlaceConstructorOwningFreshChild(arguments, argumentTemps, argumentTypes, placedType));
 
+    // A stack cell (an immediately destructured constructor) is never released, so a fresh
+    // reference-counted field stored in it would have no owner once the match binds it borrowed:
+    // such a cell is built on the heap instead, where the match and the cell's drop own the field.
+    private bool StackCellWouldHoldFreshCountedField(
+        IReadOnlyList<Ashes.Frontend.Expr> arguments,
+        List<int> argumentTemps,
+        IReadOnlyList<TypeRef> argumentTypes)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_STACKCELLFRESHFIELD") is not null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < arguments.Count; i++)
+        {
+            if (!CanArenaReset(Prune(argumentTypes[i]))
+                && IsFreshOwnedConstructorArgument(arguments[i], argumentTemps[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool RecursiveCellFreshChildRuleEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_RECURSIVECELLFRESHCHILD") is null;
 
