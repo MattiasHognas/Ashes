@@ -1347,8 +1347,16 @@ returns its worker) is a candidate too, judged by the closure's final result
 (`GRC_NO_RETURNEDCLOSURETYPECOPIES` turns that off). So is a function whose own result settles
 without its parameters' variables but whose body leaves a call to a candidate unrouted because that
 call's parameter types are still its own variables: a call fixing them routes to its copy, inside
-which the inner call is settled and routes in turn (`GRC_NO_INNERTYPECOPYCALLS`). Members of a
-`let recursive ... and ...` group are never candidates. An aggregate or list argument at a position the
+which the inner call is settled and routes in turn (`GRC_NO_INNERTYPECOPYCALLS`). A generic member
+of a top-level `let recursive ... and ...` group meeting either criterion is a candidate of the whole
+group (`GRC_NO_GROUPTYPECOPIES`): its body reaches its siblings by symbol, so a call from outside the
+group that settles the member's parameters routes to that member's copy within a copy of every
+member, instantiated jointly from the generalized schemes (a variable two members share stays
+shared), lowered over the original group's shared environment layout with the siblings bound to one
+another's copies. One group copy exists per distinct joint instantiation; a group that needs a trait
+dictionary or capability, or that is lowered as a mutual tail-call dispatch loop, keeps the shared
+body. Within a group members are monomorphic, so a copy cannot recurse polymorphically, and a copy
+reached again through other copies is bounded by the specialization depth limit. An aggregate or list argument at a position the
 generic function quantifies is handed to the copy as it was to the generic function (an owned
 reference released after the call), and call-result types the discovery pass settles inside a
 copy are pinned per copy, so a worker's self call there is owned like a hand-written one's.

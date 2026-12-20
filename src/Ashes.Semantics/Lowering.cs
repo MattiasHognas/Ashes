@@ -10347,7 +10347,7 @@ public sealed partial class Lowering
         var knownCaptureLabels = new Dictionary<int, string>();
         for (int i = 0; i < captures.Count; i++)
         {
-            if (forcedCaptures is null
+            if (forcedCaptures is null && recursiveGroup is not { DefinitionScopeLabels: true }
                 ? TryResolveKnownFunctionLabel(captures[i], out string knownLabel)
                 : TryResolveDefinitionScopeLabel(captures[i], out knownLabel))
             {
