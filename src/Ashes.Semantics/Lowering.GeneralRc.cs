@@ -1364,7 +1364,7 @@ public sealed partial class Lowering
             resultTemp = ownedCopyTemp;
             _generalRcIndependentResultTemp = resultTemp;
         }
-        AnchorLetSettlesBehindResultCopy(label, _generalRcIndependentResultTemp, pruned, loopTco is not null);
+        AnchorLetSettlesBehindResultCopy(label, (bodyTemp, _generalRcIndependentResultTemp), pruned, loopTco is not null);
         if (contractResult)
         {
             NoteOwnedContractResult(label, pruned);

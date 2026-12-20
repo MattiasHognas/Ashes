@@ -155,6 +155,9 @@ public sealed partial class Lowering
 
         public bool LetScoped { get; init; }
 
+        // The let's own binding, when the site is a let's end.
+        public Binding? LetBinding { get; init; }
+
         // A second anchor of a let-scoped settlement, behind the function's result copy: it runs only
         // where the let's own anchor declines because the result reaches the let's value.
         public bool BehindResultCopy { get; init; }
@@ -308,6 +311,7 @@ public sealed partial class Lowering
             {
                 EnclosingLabels = [.. _loweringFunctionLabels],
                 LetScoped = true,
+                LetBinding = Lookup(binding.Name),
             };
             IrInst? anchor = _inst.Count > 0 ? _inst[^1] : null;
             AnchorTakenOverSettle(anchor, id, settled);
@@ -461,13 +465,19 @@ public sealed partial class Lowering
 
         if (settle.Tuple is not { } tuple
             || !ReachesTakenOverRecordLabel(settle.Label)
-            || !TakenOverRecordProven(settle)
-            || !LetSettleRunsAtAnchor(settle))
+            || !TakenOverRecordProven(settle))
         {
             return;
         }
 
-        EmitTakenOverWalk(arenaTemp, tuple);
+        if (LetSettleRunsAtAnchor(settle))
+        {
+            EmitTakenOverWalk(arenaTemp, tuple, demotesIntoArena: false);
+        }
+        else if (LetHolderClosureDemoteProven(pendingId, settle, Prune(tuple.Elements[0])))
+        {
+            EmitTakenOverWalk(arenaTemp, tuple, demotesIntoArena: true);
+        }
     }
 
     // Obligations 2 and 3 at the settling call: in the record reach of the callee's result (a spine
@@ -688,7 +698,8 @@ public sealed partial class Lowering
 
     // Releases the reference each arena cell's head tuple holds at its first field, up to the first
     // reference-counted cell; a head tuple on the reference-counted heap owns its fields already.
-    private void EmitTakenOverWalk(int resultTemp, TypeRef.TTuple tuple)
+    // Demoting, the field is replaced by an arena copy before its reference is released.
+    private void EmitTakenOverWalk(int resultTemp, TypeRef.TTuple tuple, bool demotesIntoArena)
     {
         string doneLabel = NewLabel("taken_over_done");
         int cursorSlot = NewLocal();
@@ -716,7 +727,16 @@ public sealed partial class Lowering
         int fieldTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(fieldTemp, headTemp, 0));
         EmitSkipUnlessReferenceCounted(fieldTemp, nextLabel);
-        EmitRuntimeManagedChildDrop(fieldTemp, tuple.Elements[0]);
+        if (demotesIntoArena)
+        {
+            int copiedTemp = EmitArenaCopyOfReferenceCounted(fieldTemp, Prune(tuple.Elements[0]), releasesSource: true);
+            Emit(new IrInst.StoreMemOffset(headTemp, 0, copiedTemp));
+        }
+        else
+        {
+            EmitRuntimeManagedChildDrop(fieldTemp, tuple.Elements[0]);
+        }
+
         Emit(new IrInst.Label(nextLabel));
         int tailTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(tailTemp, cellTemp, HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex)));

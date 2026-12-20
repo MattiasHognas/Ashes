@@ -8407,6 +8407,7 @@ public sealed partial class Lowering
         RecordClosureLabelType(label, funTy);
         int recordCount = EmitAdoptionRecordStores(label, envPtrTemp, captureAllocIndex, captures.Count);
         RecordClosureLayout(label, captures, recordCount);
+        RecordClosureCaptureBindings(label, captures);
         if (sharedTraitMethodKey is not null)
         {
             _sharedTraitMethodLambdas[sharedTraitMethodKey] = new SharedTraitMethodLambda(
