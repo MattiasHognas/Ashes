@@ -21,6 +21,14 @@ public sealed partial class Lowering
     private int CopyBorrowedArgumentKeptByDeclinedClosureResult(Expr argument, int argumentTemp, TypeRef argumentType)
     {
         TypeRef type = Prune(argumentType);
+        if (!_inCoroutineBody
+            && argument is Expr.Var letArgument
+            && IsMarkerReleasedLetArgument(letArgument.Name, type)
+            && ArgumentArenaCopySharesNothing(type))
+        {
+            return EmitMarkerReleasedLetArgumentCopy(argument, argumentTemp, type);
+        }
+
         if (!BorrowedClosureArgumentArenaCopyEnabled
             || !ArenaClosureOwnerKeptEnabled
             || _inCoroutineBody

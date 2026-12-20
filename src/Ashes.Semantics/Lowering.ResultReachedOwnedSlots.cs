@@ -554,7 +554,7 @@ public sealed partial class Lowering
         while (pending.Count > 0)
         {
             int current = pending.Pop();
-            if (!visited.Add(current) || !definitions.TryGetValue(current, out List<IrInst>? defining) || independentTemps?.Contains(current) == true)
+            if (!visited.Add(current) || !definitions.TryGetValue(current, out List<IrInst>? defining) || independentTemps?.Contains(current) == true || IsScalarTupleElementTemp(current))
             {
                 continue;
             }

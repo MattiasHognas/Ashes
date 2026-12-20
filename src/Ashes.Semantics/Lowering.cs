@@ -19477,7 +19477,7 @@ public sealed partial class Lowering
         {
             Emit(new IrInst.StoreMemOffset(tupleTemp, i * 8, elements[i].Temp));
         }
-        RecordAggregateBytesProvenance(tupleTemp, elements);
+        RecordTupleElementProvenance(tupleTemp, elements);
         SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (savedTailPos, copiedSuccessor));
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
