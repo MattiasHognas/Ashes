@@ -13669,7 +13669,7 @@ public sealed partial class Lowering
                 request = request.WithCallerReportedExpectedType(expectedType);
             }
             (int Temp, TypeRef Type) lowered = LowerTcoArgumentCollectingTransferChildren(tco, index, argument, request);
-            lowered.Temp = CopyNormalizedSuccessorIntoArenaSlot(tco, index, lowered.Temp, lowered.Type);
+            lowered.Temp = CopySuccessorIntoArenaSlot(tco, index, argument, lowered.Temp, lowered.Type);
             lowered.Temp = DuplicatePerceusPatternOwnerForAggregate(argument, lowered.Temp);
             int borrowedTemp = lowered.Temp;
             lowered.Temp = DuplicateRuntimeManagedOwnedValueForTransfer(argument, lowered.Temp, lowered.Type);
