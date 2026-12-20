@@ -88,6 +88,37 @@ public sealed partial class Lowering
             : null;
     }
 
+    private static bool PinnedBeforeActiveFallbackEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PINNEDBEFOREACTIVEFALLBACK") is null;
+
+    /// <summary>
+    /// In the emitting pass, the plan the discovery pass proved for a site whose type is still a
+    /// variable here, taken before the sole active dictionary of the trait would be guessed for it.
+    /// That guess unifies the site's type with the dictionary's, so a body calling the method once at
+    /// a type learned later (`fromInt(Seed.first(u))`) and once at its own parameter's
+    /// (`Seed.first(u)` as `initial`) fixed the parameter's type to Int and lost the requirement the
+    /// discovery pass had elaborated. Null when the site has an exact active dictionary, none at all
+    /// (the caller pins it itself then), or no proven type.
+    /// </summary>
+    private TraitEvidencePlan? PinnedPlanBeforeActiveFallback(
+        TraitEvidencePlan plan,
+        TraitConstraint constraint,
+        TraitConstraint prunedConstraint,
+        TextSpan span,
+        string method)
+    {
+        if (!PinnedBeforeActiveFallbackEnabled
+            || !_emitTraitDictionaries
+            || plan is not TraitEvidencePlan.Parameter && !HasMissingTraitParameter(plan)
+            || FindActiveTraitDictionaryParameter(prunedConstraint, exactOnly: true) is not null
+            || FindActiveTraitDictionaryParameter(prunedConstraint) is null)
+        {
+            return null;
+        }
+
+        return ResolvePinnedTraitEvidence(constraint, prunedConstraint, span, method);
+    }
+
     /// <summary>
     /// The plan for an operator's goal whose type is still a variable at this site: the discovery pass
     /// records the goal for later proof, and the emitting pass pins whatever that proof settled on. Null
@@ -764,6 +795,7 @@ public sealed partial class Lowering
         {
             return ReturnNeverWithDummyTemp();
         }
+        plan = PinnedPlanBeforeActiveFallback(plan, constraint, prunedConstraint, span, method.Name) ?? plan;
         if (plan is TraitEvidencePlan.Parameter || HasMissingTraitParameter(plan))
         {
             (int Temp, TypeRef Type)? active = TryLowerActiveTraitMethod(
