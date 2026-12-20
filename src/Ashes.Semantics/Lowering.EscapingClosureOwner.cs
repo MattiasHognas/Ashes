@@ -30,25 +30,32 @@ public sealed partial class Lowering
     // result position does.
     private (int Temp, TypeRef Type) LowerArenaLetValue(Expr.Let let, LoweredValueRequest request)
     {
-        (int Temp, TypeRef Type) value = LowerExpr(let.Value, request).AsPair();
-        if (IsDirectBindingResult(let.Body, let.Name))
+        if (!IsDirectBindingResult(let.Body, let.Name))
         {
-            KeepClosureOwnersOfArenaEscapingClosure(let.Value);
+            return LowerExpr(let.Value, request).AsPair();
         }
 
+        (int Temp, TypeRef Type) value = WithEscapingArenaClosureCopies(let.Value, () => LowerExpr(let.Value, request).AsPair());
+        KeepClosureOwnersOfArenaEscapingClosure(let.Value);
         return value;
     }
 
     // An arena closure stored into an escaping arena aggregate copies each counted owner it captures
-    // into the arena. The arena copy of a closure is the closure cell only: its environment is still
-    // the counted closure's, freed by the owner's release, so the owner is moved into the arena
-    // closure instead.
+    // into the arena. A counted closure is copied with its environment, running the twin of its label
+    // (Lowering.ArenaClosureTwin.cs); with that rule off, the arena copy of a closure is the closure
+    // cell only, its environment still the counted closure's, freed by the owner's release, so the
+    // owner is moved into the arena closure instead.
     private int CopyArenaElementCapture(string capture, int captureTemp, TypeRef ownedType)
     {
         if (ownedType is TypeRef.TFun
             && LookupOwnedValue(capture) is { } owned
             && IsCapturedCountedClosureOwner(owned))
         {
+            if (CanArenaCopyCapturedClosure(owned))
+            {
+                return EmitArenaClosureCaptureCopy(captureTemp, ownedType);
+            }
+
             owned.ReleaseKind = ResourceReleaseKind.Moved;
             return captureTemp;
         }
@@ -78,7 +85,7 @@ public sealed partial class Lowering
 
     private (int Temp, TypeRef Type) LowerArenaEscapingResult(Expr body, LoweredValueRequest request)
     {
-        (int Temp, TypeRef Type) escaping = LowerExpr(body, request).AsPair();
+        (int Temp, TypeRef Type) escaping = WithEscapingArenaClosureCopies(body, () => LowerExpr(body, request).AsPair());
         KeepClosureOwnersOfArenaEscapingClosure(body);
         return escaping;
     }
@@ -124,7 +131,9 @@ public sealed partial class Lowering
         HashSet<string> bound = new(StringComparer.Ordinal) { lambda.ParamName };
         foreach (string name in FreeVars(lambda.Body, bound))
         {
-            if (LookupOwnedValue(name) is { } owned && IsCapturedCountedClosureOwner(owned))
+            if (LookupOwnedValue(name) is { } owned
+                && IsCapturedCountedClosureOwner(owned)
+                && !IsArenaCopiedClosureOwner(lambda, owned))
             {
                 owned.ReleaseKind = ResourceReleaseKind.Moved;
             }

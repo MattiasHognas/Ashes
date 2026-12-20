@@ -1320,6 +1320,8 @@ public sealed partial class Lowering
 
     private void FinishEntryInference(TypeRef resultType)
     {
+        SynthesizeArenaClosureCopiers();
+
         // A program already rejected is not placed: its types may stand in for what could not be
         // resolved (an unknown type name is `Never`), which placement cannot take for a layout.
         if (!_collectInferredTraitElaboration && _diag.StructuredErrors.Count == 0)
@@ -8431,6 +8433,7 @@ public sealed partial class Lowering
             LowerLambdaCoreEnterFunctionPlacement(lam, label, originSeed);
         LowerLambdaCoreFrame savedFrame = LowerLambdaCoreSaveFrame(label, captures);
         _enclosingScopesByLabel[label] = savedFrame.Scopes;
+        RecordArenaClosureTwinSource(label, lam, selfName is not null || recursiveGroup is not null || _claimedSharedTraitMethodLambda || _elementSpecializationDepth > 0, captures, knownCaptureLabels, savedFrame);
         NoteLetBoundFunction(label);
         int argSlot = LowerLambdaCoreResetFrame();
         RecordLocalDebugInfo(argSlot, lam.ParamName, paramTy);
@@ -10505,6 +10508,16 @@ public sealed partial class Lowering
         var knownCaptureLabels = new Dictionary<int, string>();
         for (int i = 0; i < captures.Count; i++)
         {
+            if (forcedCaptures is not null && _forcedCopyKnownCaptureLabels is { } forcedKnown)
+            {
+                if (forcedKnown.TryGetValue(captures[i], out string? forcedLabel))
+                {
+                    knownCaptureLabels[i] = forcedLabel;
+                }
+
+                continue;
+            }
+
             if (forcedCaptures is null && recursiveGroup is not { DefinitionScopeLabels: true }
                 ? TryResolveKnownFunctionLabel(captures[i], out string knownLabel)
                 : TryResolveDefinitionScopeLabel(captures[i], out knownLabel))
@@ -12369,6 +12382,7 @@ public sealed partial class Lowering
         }
         else
         {
+            NoteCountedClosureLabel(label, request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure));
             Emit(new IrInst.MakeClosure(closureTemp, label, envPtrTemp, envSizeBytes,
                 request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure),
                 returnsRuntimeManaged,
