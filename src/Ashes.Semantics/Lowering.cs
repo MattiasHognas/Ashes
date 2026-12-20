@@ -4240,7 +4240,7 @@ public sealed partial class Lowering
             needsLateTraitTypeHint,
             firstDemand);
 
-        LowerLetRegisterKnownFunctionIdentity(let, slot, scheme, depth0Before);
+        LowerLetRegisterKnownFunctionIdentity(let, slot, scheme, depth0Before, value.valueTemp);
         RegisterElementSpecializationCandidate(let.Name, let, let.Value, scheme, abstractElementTmcDeclinesBefore, abstractAccumulatorBackEdgesBefore);
         TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme, unroutedTypeCopyCallsBefore, unresolvedLetsBefore);
 
@@ -4336,9 +4336,10 @@ public sealed partial class Lowering
     // Registers a top-level, empty-env function so reuse specializations can call it by label. The
     // guard (exactly one depth-0 lambda lowered while lowering this value) means the value is this
     // function's own outer lambda — not a stale label from a sibling or a non-lambda value.
-    private void LowerLetRegisterKnownFunctionIdentity(Expr.Let let, int slot, TypeScheme scheme, int depth0Before)
+    private void LowerLetRegisterKnownFunctionIdentity(Expr.Let let, int slot, TypeScheme scheme, int depth0Before, int valueTemp)
     {
         RecordSpecializableReferences(let.Name);
+        RegisterLocalStageEntryLabel(let, slot, valueTemp);
         if (_lambdaDepth == 0 && _depth0LambdaCount == depth0Before + 1 && _lastLoweredLambdaEmptyEnv)
         {
             _topLevelFunctionRefs[let.Name] = (_lastLoweredLambdaLabel, scheme);
@@ -5657,6 +5658,11 @@ public sealed partial class Lowering
 
     private int NormalizeArenaCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request)
     {
+        if (LookupOwnedValue(capture) is { Type: { } outerType } outerOwner && RetainsOuterFrameCapture(outerOwner, request))
+        {
+            return RetainOuterFrameCapture(captureTemp, outerType);
+        }
+
         if (TakesOverMovedCapture(capture, request) && LookupOwnedValue(capture) is { } movedOwner)
         {
             // The owner stays live while this closure's body lowers, so the body borrows it as
@@ -12262,6 +12268,7 @@ public sealed partial class Lowering
         (List<(int EnvOffset, string Name, TypeRef Type)> resourceCaptures,
             List<(int EnvOffset, TypeRef Type)> runtimeManagedCaptures) =
             ClassifyLambdaClosureCaptures(captures, request);
+        NoteOuterFrameCaptureOwnership(label, captures, request);
 
         if (resourceCaptures.Count > 0)
         {
@@ -12310,8 +12317,12 @@ public sealed partial class Lowering
             }
             else if (runtimeManagedClosure && owned is { RuntimeManaged: true, Type: not null })
             {
-                owned.CapturedByClosure = true;
-                owned.ReleaseKind = ResourceReleaseKind.Moved;
+                if (!RetainsOuterFrameCapture(owned, request))
+                {
+                    owned.CapturedByClosure = true;
+                    owned.ReleaseKind = ResourceReleaseKind.Moved;
+                }
+
                 runtimeManagedCaptures.Add((ci * 8, owned.Type));
             }
             else if (NormalizedArenaCaptureType(captures[ci], request) is { } arenaCaptureType)
@@ -15118,17 +15129,22 @@ public sealed partial class Lowering
             || !GeneralRcEnabled
             || Prune(resultType) is TypeRef.TFun
             || Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURERELEASE") is not null
-            || !CalleeBuildsRuntimeManagedStages(rootExpr, stageTemps.Count, dictionaryEntry))
+            || !CalleeBuildsRuntimeManagedStages(rootExpr, stageTemps.Count, dictionaryEntry)
+            || !LocalStageReleaseIsSound(rootExpr, stageTemps.Count, dictionaryEntry))
         {
             return;
         }
 
         // The first stage a dictionary entry returns is the closure the entry built over its own
-        // environment, so its dropper releases the captures; the later stages copied them.
+        // environment, so its dropper releases the captures; the later stages copied them, unless
+        // their environment retained what it read of an enclosing function's owners.
         string releaser = SynthesizeStageClosureReleaser(keepsDropper: false);
+        List<string>? stageLabels = StageClosureLabels(rootExpr, stageTemps.Count, dictionaryEntry);
         for (int i = 0; i < stageTemps.Count; i++)
         {
-            string stageReleaser = i == 0 && dictionaryEntry ? SynthesizeStageClosureReleaser(keepsDropper: true) : releaser;
+            bool keepsDropper = (i == 0 && dictionaryEntry)
+                || (stageLabels is not null && StageOwnsRetainedOuterCaptures(stageLabels[i]));
+            string stageReleaser = keepsDropper ? SynthesizeStageClosureReleaser(keepsDropper: true) : releaser;
             Emit(new IrInst.RcDrop(stageTemps[i], "Function", RuntimeManaged: true, StructuralDropperLabel: stageReleaser));
         }
     }
@@ -15201,7 +15217,7 @@ public sealed partial class Lowering
         if (rootExpr is not Expr.Var variable
             || !_appliedClosureOrigins.TryGetValue(variable.Name, out (Expr Root, int Applied) origin))
         {
-            return TryResolveKnownFunctionLabel(rootExpr, out label);
+            return TryResolveKnownFunctionLabel(rootExpr, out label) || TryResolveLocalStageEntryLabel(rootExpr, out label);
         }
 
         if (!TryResolveStageEntryLabel(origin.Root, out label))

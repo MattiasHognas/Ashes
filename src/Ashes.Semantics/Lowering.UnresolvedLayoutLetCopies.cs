@@ -14,10 +14,17 @@ public sealed partial class Lowering
     // The lets lowered inside a function body whose value type had an unresolved heap layout.
     private int _unresolvedLayoutLetCount;
 
+    // A let lowered inside an element specialization or type copy generated while the function
+    // body lowers belongs to that copy, not to the function being registered: counted, it made a
+    // monomorphic function calling a constrained one a full copy candidate, and its routed copy
+    // kept cells the shared body releases (GRC_NO_OWNUNRESOLVEDLETSONLY).
     private void NoteUnresolvedLayoutLet(TypeRef valueType)
     {
         TypeRef pruned = Prune(valueType);
-        if (_lambdaDepth > 0 && !CanArenaReset(pruned) && ContainsUnresolvedLayoutType(pruned, []))
+        if (_lambdaDepth > 0
+            && (_elementSpecializationDepth == 0 || Environment.GetEnvironmentVariable("GRC_NO_OWNUNRESOLVEDLETSONLY") is not null)
+            && !CanArenaReset(pruned)
+            && ContainsUnresolvedLayoutType(pruned, []))
         {
             _unresolvedLayoutLetCount++;
         }
