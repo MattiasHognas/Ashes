@@ -334,6 +334,7 @@ public sealed partial class Lowering
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.move-analysis.handlers", ComputeLiveHandlerEffects);
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.move-analysis.reach", ComputeResultReach);
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.move-analysis.must-reach", ComputeResultMustReach);
+        Ashes.Frontend.CompilePhaseTiming.Measure("lower.move-analysis.holds-nothing", ComputeResultHoldsNothingOf);
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.move-analysis.provenance", ComputeFunctionResultProvenanceFixpoint);
         _maAnalyzed = true;
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.move-analysis.inspect-only", ComputeOpenWorldInspectOnlyParams);

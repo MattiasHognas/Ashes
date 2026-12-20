@@ -1472,7 +1472,7 @@ public sealed partial class Lowering
         // later invocation, so the state-dispatch form has no edge from suspend to resume and
         // control-flow-precise placement would be reading a CFG the coroutine does not have.
         LifetimePlacementResult placementResult = PerceusLifetimePlacement.Place(
-            _inst, _nextTempSlot, coroutineLabel, _borrowedArgumentCalls);
+            _inst, _nextTempSlot, coroutineLabel, _borrowedArgumentCalls, resultIndependentCalls: _resultIndependentArgumentCalls);
         _nextTempSlot = placementResult.TempCount;
 
         var transformResult = StateMachineTransform.Transform(placementResult.Instructions, captureTemps.Count);

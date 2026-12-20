@@ -9385,16 +9385,24 @@ public sealed partial class Lowering
                 return CallResultAlwaysReachesVariable(
                     expression,
                     variableName,
-                    callDepth);
+                    callDepth,
+                    throughCells || !CallArgumentCellsFollowCellRule);
             default:
                 return false;
         }
     }
 
+    // A call's argument is followed with the caller's cell rule: a parameter the result reaches
+    // only as the head of a cell built for a call (`push(name :: [])`) sits in an arena cell, which
+    // keeps nothing of an owned entry copy alive, exactly as a cell the body returns.
+    private static bool CallArgumentCellsFollowCellRule
+        => Environment.GetEnvironmentVariable("GRC_NO_CALLARGUMENTCELLHEADPARAM") is null;
+
     private bool CallResultAlwaysReachesVariable(
         Expr expression,
         string variableName,
-        int callDepth)
+        int callDepth,
+        bool throughCells = true)
     {
         var arguments = new List<Expr>();
         Expr root = CollectCallArgs(expression, arguments);
@@ -9422,7 +9430,7 @@ public sealed partial class Lowering
         for (int index = 0; index < arguments.Count; index++)
         {
             if (CalleeResultMustReachParameter(label, index)
-                && ResultAlwaysReachesVariable(arguments[index], variableName, callDepth))
+                && ResultAlwaysReachesVariable(arguments[index], variableName, callDepth, throughCells))
             {
                 return true;
             }
@@ -16760,8 +16768,7 @@ public sealed partial class Lowering
             runtimeManagedArgumentFlagTemp = EmitArenaRequestUnlessOwnedWord(runtimeManagedArgumentFlagTemp, runtimeManagedResultFlagTemp, asksUnlessOwned);
         }
 
-        int target = NewTemp();
-        EmitClosureCall(target, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp, requestsArenaResult, tupleResultParts);
+        int target = EmitAppliedClosureCall(rootExpr, argumentIndex, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp, requestsArenaResult, tupleResultParts);
         return rcStatus == AccessorArgumentRcStatus.NotRc
             ? target
             : RetainAccessorCallResult(target, rcStatus, pendingSlot);
@@ -18339,6 +18346,11 @@ public sealed partial class Lowering
         if (_borrowedArgumentCalls.Remove(original))
         {
             _borrowedArgumentCalls.Add(renamed);
+        }
+
+        if (_resultIndependentArgumentCalls.Remove(original))
+        {
+            _resultIndependentArgumentCalls.Add(renamed);
         }
 
         if (_arenaResultRequestingCalls.Remove(original))
