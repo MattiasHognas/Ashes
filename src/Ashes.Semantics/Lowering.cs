@@ -5669,6 +5669,11 @@ public sealed partial class Lowering
             return escapingCopyTemp;
         }
 
+        if (ArenaClosureLoopParameterCopyType(capture, request) is { } loopParameterType)
+        {
+            return EmitDeepCopy(captureTemp, loopParameterType);
+        }
+
         bool copiesIntoArena = _arenaElementClosures.Contains(lambda)
             && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             && LookupOwnedValue(capture) is { RuntimeManaged: true };
@@ -5687,6 +5692,93 @@ public sealed partial class Lowering
                 ? EmitDeepCopy(captureTemp, Prune(ownedType))
                 : captureTemp;
     }
+
+    private static bool ArenaClosureLoopParameterCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSURELOOPPARAMCOPY") is null;
+
+    // A loop parameter placed on the reference-counted heap is released at the back edge and at the
+    // exit, whatever an arena closure of the body holds of it. A closure that can leave the iteration
+    // (the loop's result or a parameter can hold one) therefore stores an arena copy of it, as a
+    // closure an escaping arena aggregate stores does with a counted owner: the copy lives as long as
+    // the closure's environment, and the loop keeps releasing its own reference.
+    // A name the body binds to the parameter itself (a merged group's member parameter, bound
+    // from its dispatch slot) reads the same counted string and is copied the same way.
+    private TypeRef? ArenaClosureLoopParameterCopyType(string capture, LoweredValueRequest request)
+    {
+        if (!ArenaClosureLoopParameterCopyEnabled
+            || request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
+            || _tcoCtx is not { } tco
+            || !LoopClosureMayLeaveIteration(tco))
+        {
+            return null;
+        }
+
+        // An alias's own arena owner (released by nothing) leaves the counted string to the loop.
+        bool countedParameter = Lookup(capture) switch
+        {
+            Binding.Local { Slot: int slot } when tco.ParamSlots.Contains(slot)
+                => LookupOwnedValue(capture) is null
+                    && tco.IsRuntimeManagedSlot(slot)
+                    && !tco.IsRuntimeManagedClosureSlot(slot),
+            Binding.Local or Binding.Scheme
+                => LookupOwnedValue(capture) is null or { RuntimeManaged: false, IsResource: false, IsResourceBearing: false, ReleaseKind: ResourceReleaseKind.None }
+                    && IsAliasOfCountedLoopParameter(tco, capture),
+            _ => false,
+        };
+        return countedParameter
+            && Lookup(capture) is { Type: var captureType }
+            && CanNormalizeRuntimeManagedResultIntoArena(Prune(captureType))
+                ? Prune(captureType)
+                : null;
+    }
+
+    private static bool IsAliasOfCountedLoopParameter(TcoContext tco, string name)
+    {
+        if (tco.Body is not { } body)
+        {
+            return false;
+        }
+
+        for (int ordinal = 0; ordinal < tco.ParamNames.Count && ordinal < tco.ParamSlots.Count; ordinal++)
+        {
+            int slot = tco.ParamSlots[ordinal];
+            if (tco.IsRuntimeManagedSlot(slot)
+                && !tco.IsRuntimeManagedClosureSlot(slot)
+                && LoopParameterAliasNames(body, tco.ParamNames[ordinal]).Contains(name))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The names the body binds to the parameter by a chain of plain `let name = other` bindings.
+    private static HashSet<string> LoopParameterAliasNames(Expr body, string parameter)
+    {
+        HashSet<string> aliases = new(StringComparer.Ordinal) { parameter };
+        List<Expr.Let> lets = [.. EnumerateFlowNodes(body).OfType<Expr.Let>().Where(let => let.Value is Expr.Var)];
+        bool grew = true;
+        while (grew)
+        {
+            grew = false;
+            foreach (Expr.Let let in lets)
+            {
+                if (let.Value is Expr.Var { Name: var source } && aliases.Contains(source) && aliases.Add(let.Name))
+                {
+                    grew = true;
+                }
+            }
+        }
+
+        aliases.Remove(parameter);
+        return aliases;
+    }
+
+    private bool LoopClosureMayLeaveIteration(TcoContext tco)
+        => tco.ResultType is not { } resultType
+            || TypeMayHoldClosure(resultType)
+            || tco.ParamTypes.Values.Any(TypeMayHoldClosure);
 
     // An owner an earlier reference-counted closure already took over: this closure's dropper
     // releases its capture too, so its environment holds a reference of its own.
@@ -19311,6 +19403,7 @@ public sealed partial class Lowering
         if (!runtimeManaged)
         {
             CopyFreshElementsIntoArenaTuple(elements, LoweredValueRequest.None);
+            MoveMaterializedStringsIntoArenaTuple(elements);
         }
 
         RetainRuntimeManagedTupleChildren(tuple, elements, elementRequest, runtimeManaged, demoted, normalized);
@@ -19449,6 +19542,42 @@ public sealed partial class Lowering
         }
     }
 
+    private readonly HashSet<IrInst> _escapingStringMaterializations = new(ReferenceEqualityComparer.Instance);
+
+    // A tuple requested on the reference-counted heap that still ends up in the arena (a sibling
+    // whose layout is not resolved yet, as a merged group's dispatch slot can be) releases nothing it
+    // holds, so the counted copy of a string the request made for it was never released. The copy is
+    // made in the arena instead, where it lives as long as the tuple; one whose element type is still
+    // unresolved keeps its deferred type, so a scalar still becomes a plain alias
+    // (GRC_NO_ARENATUPLEMATERIALIZEDSTRING).
+    private void MoveMaterializedStringsIntoArenaTuple(List<LoweredValue> elements)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLEMATERIALIZEDSTRING") is not null)
+        {
+            return;
+        }
+
+        foreach (LoweredValue element in elements)
+        {
+            int index = _inst.FindLastIndex(instruction => instruction is IrInst.CopyOutArena copy && copy.DestTemp == element.Temp);
+            if (index < 0
+                || _inst[index] is not IrInst.CopyOutArena materialization
+                || !_escapingStringMaterializations.Remove(materialization))
+            {
+                continue;
+            }
+
+            IrInst.CopyOutArena arenaCopy = materialization with
+            {
+                RuntimeManaged = false,
+                Purpose = IrInst.CopyOutPurpose.IndependentClone,
+            };
+            _inst[index] = arenaCopy;
+            _tempOwnershipFacts.Remove(element.Temp);
+            ReplaceEmittedTempOwnership(materialization, arenaCopy);
+        }
+    }
+
     // A bare string variable placed into a tuple that ESCAPES the function (the tuple is the
     // runtime-managed result — the explicit request includes Tuple) points at a value in the
     // callee's arena (a loop accumulator, a match-bound suffix). The next call reuses that arena and
@@ -19488,11 +19617,13 @@ public sealed partial class Lowering
         }
 
         int materialized = NewTemp();
-        Emit(new IrInst.CopyOutArena(
+        IrInst.CopyOutArena materialization = new(
             materialized, lowered.Temp, StaticSizeBytes: -1, RuntimeManaged: true,
             IrInst.CopyOutPurpose.RcNormalization,
-            DeferredElementType: pruned is TypeRef.TVar ? lowered.Type : null));
+            DeferredElementType: pruned is TypeRef.TVar ? lowered.Type : null);
+        Emit(materialization);
         MarkRuntimeManagedTemp(materialized);
+        _escapingStringMaterializations.Add(materialization);
         _hasDeferredTupleMaterializations |= pruned is TypeRef.TVar;
         return CreateLoweredValue(materialized, lowered.Type);
     }
