@@ -26,7 +26,7 @@ public sealed partial class Lowering
     private void NoteCallResultClosureBorrows(List<Expr> arguments, int resultTemp, TypeRef resultType)
     {
         if (!ArenaClosureOwnerKeptEnabled
-            || ResultCopyHoldsNoClosure(resultType, new HashSet<string>(StringComparer.Ordinal))
+            || HoldsNoArenaClosure(resultType, new HashSet<string>(StringComparer.Ordinal))
             || (Prune(resultType) is TypeRef.TFun && IsRuntimeManagedResultTemp(resultTemp)))
         {
             return;
@@ -47,13 +47,36 @@ public sealed partial class Lowering
             || LookupOwnedValue(name) is not { BorrowedByArenaClosure: true, ReleaseKind: ResourceReleaseKind.None } owner
             || (IsRuntimeManagedResultTemp(result.Temp)
                 && (Prune(result.Type) is TypeRef.TFun || CountedResultOwnsItsClosures(result.Type, new HashSet<string>(StringComparer.Ordinal))))
-            || ResultCopyHoldsNoClosure(result.Type, new HashSet<string>(StringComparer.Ordinal))
+            || HoldsNoArenaClosure(result.Type, new HashSet<string>(StringComparer.Ordinal))
             || ProgramEntryPlacesOwnerRelease(owner))
         {
             return;
         }
 
         owner.ReleaseKind = ResourceReleaseKind.Moved;
+    }
+
+    // An external opaque handle is a foreign word: no foreign function takes or returns an Ashes
+    // closure, so a handle (or an aggregate of handles and closure-free values) never holds one that
+    // read the owner (GRC_NO_OPAQUEHANDLEHOLDSNOCLOSURE).
+    private bool HoldsNoArenaClosure(TypeRef type, HashSet<string> visiting)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_OPAQUEHANDLEHOLDSNOCLOSURE") is not null)
+        {
+            return ResultCopyHoldsNoClosure(type, visiting);
+        }
+
+        return Prune(type) switch
+        {
+            TypeRef.TOpaque => true,
+            TypeRef.TList list => HoldsNoArenaClosure(list.Element, visiting),
+            TypeRef.TTuple tuple => tuple.Elements.All(element => HoldsNoArenaClosure(element, visiting)),
+            TypeRef.TNamedType named => !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+                && (!visiting.Add(Pretty(named))
+                    || named.Symbol.Constructors.All(constructor => Enumerable.Range(0, constructor.Arity).All(index =>
+                        HoldsNoArenaClosure(InstantiateConstructorParameterType(constructor, index, named), visiting)))),
+            TypeRef pruned => ResultCopyHoldsNoClosure(pruned, visiting),
+        };
     }
 
     // In the program entry no closure outlives the function, and an owner released by one RcDrop

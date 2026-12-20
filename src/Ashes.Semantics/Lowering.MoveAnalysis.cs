@@ -2560,7 +2560,8 @@ public sealed partial class Lowering
             }
 
             List<string> tupleTails = AddTupleScrutineeTailOwners(match.Value, matchCase.Pattern, parameterScope, armTailOwners);
-            List<string> changedParts = MarkArmCallResultParts(state, binders, IsCallResultScrutinee(match.Value));
+            HashSet<string> callParts = CallResultPartBinders(match.Value, matchCase.Pattern, binders, letValues);
+            List<string> changedParts = MarkArmCallResultParts(state, binders, callParts);
             List<(string Name, bool Added)> changedTupleTails = MarkArmTupleScrutineeTails(state.TupleScrutineeTails, binders, tupleTails);
             List<(string Name, bool Added)> changedInnerTails = MarkArmTupleScrutineeTails(
                 state.InnerListTails,
@@ -2577,7 +2578,7 @@ public sealed partial class Lowering
                 expressionFreshness,
                 RemoveLetValueNames(letValues, binders),
                 state);
-            RestoreArmCallResultParts(state, changedParts, IsCallResultScrutinee(match.Value));
+            RestoreArmCallResultParts(state, changedParts, callParts);
             RestoreArmTupleScrutineeTails(state.TupleScrutineeTails, changedTupleTails);
             RestoreArmTupleScrutineeTails(state.InnerListTails, changedInnerTails);
             RestoreArmOwnTupleBinders(state, changedOwnBinders);
@@ -2743,14 +2744,53 @@ public sealed partial class Lowering
                 && Environment.GetEnvironmentVariable("GRC_NO_TUPLECALLSCRUTINEEPARTS") is null
                 && tuple.Elements.All(static element => element is Expr.Call));
 
+    // The binders an arm takes out of call results: every binder of an arm over a call scrutinee,
+    // and, of a tuple literal mixing calls with other values (`match ("b", build(n)) with
+    // | (_, more) -> ...`), the binders matched at a call's position. A let-bound scrutinee is
+    // read through its binding (`let pair = (..) in match pair with ...`, a constructor applied to a
+    // call's result). The tuple holds the results it was built from, so those binders are parts of
+    // call results like those of one call (GRC_NO_FRESHAGGREGATEPARTS).
+    private static HashSet<string> CallResultPartBinders(Expr scrutinee, Pattern pattern, HashSet<string> binders, IReadOnlyDictionary<string, Expr> letValues)
+    {
+        if (IsCallResultScrutinee(scrutinee))
+        {
+            return binders;
+        }
+
+        var parts = new HashSet<string>(StringComparer.Ordinal);
+        if (Environment.GetEnvironmentVariable("GRC_NO_FRESHAGGREGATEPARTS") is not null)
+        {
+            return parts;
+        }
+
+        Expr value = scrutinee is Expr.Var name && letValues.TryGetValue(name.Name, out Expr? bound) ? bound : scrutinee;
+        if (!ReferenceEquals(value, scrutinee) && IsCallResultScrutinee(value))
+        {
+            return binders;
+        }
+
+        if (value is Expr.TupleLit tuple && pattern is Pattern.Tuple tuplePattern && tuplePattern.Elements.Count == tuple.Elements.Count)
+        {
+            for (int index = 0; index < tuple.Elements.Count; index++)
+            {
+                if (tuple.Elements[index] is Expr.Call)
+                {
+                    CollectPatternBinders(tuplePattern.Elements[index], parts);
+                }
+            }
+        }
+
+        return parts;
+    }
+
     // An arm over a call's result binds parts of it; any other arm's binders shadow such a part.
     // Returns the names whose membership changed, for the restore after the arm.
-    private static List<string> MarkArmCallResultParts(TcoParamFactsState state, HashSet<string> binders, bool callScrutinee)
+    private static List<string> MarkArmCallResultParts(TcoParamFactsState state, HashSet<string> binders, HashSet<string> callParts)
     {
         var changed = new List<string>();
         foreach (string binder in binders)
         {
-            if (callScrutinee ? state.CallResultParts.Add(binder) : state.CallResultParts.Remove(binder))
+            if (callParts.Contains(binder) ? state.CallResultParts.Add(binder) : state.CallResultParts.Remove(binder))
             {
                 changed.Add(binder);
             }
@@ -2759,11 +2799,11 @@ public sealed partial class Lowering
         return changed;
     }
 
-    private static void RestoreArmCallResultParts(TcoParamFactsState state, List<string> changed, bool callScrutinee)
+    private static void RestoreArmCallResultParts(TcoParamFactsState state, List<string> changed, HashSet<string> callParts)
     {
         foreach (string binder in changed)
         {
-            if (callScrutinee)
+            if (callParts.Contains(binder))
             {
                 state.CallResultParts.Remove(binder);
             }
