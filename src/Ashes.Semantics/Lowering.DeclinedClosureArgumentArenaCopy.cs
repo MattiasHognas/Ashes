@@ -55,11 +55,11 @@ public sealed partial class Lowering
         TypeRef argumentType,
         TypeRef finalResultType)
     {
+        _arenaCopiedClosureArguments.Remove(argument);
         GeneralRcOwnedSlot? ownedSlot = OwnedSlotOfCallArgument(argument, argumentTemp);
         if (!DeclinedClosureArgumentArenaCopyEnabled
             || !GeneralRcEnabled
             || _appliedCallRequest is not { TransfersRuntimeManagedChildren: true } callRequest
-            || !(IsFreshRuntimeArgument(argument, argumentTemp) || ownedSlot is not null)
             || !ArgumentArenaCopySharesNothing(Prune(argumentType))
             || (Prune(finalResultType) is TypeRef.TFun && !ClosureResultArgumentArenaCopyEnabled)
             || ResultCopyHoldsNoClosure(finalResultType, new HashSet<string>(StringComparer.Ordinal))
@@ -67,6 +67,11 @@ public sealed partial class Lowering
                 && (!AdmittedClosureArgumentArenaCopyEnabled || callRequest.RuntimeRepresentation != LoweredValueRuntimeRepresentation.None)))
         {
             return argumentTemp;
+        }
+
+        if (!IsFreshRuntimeArgument(argument, argumentTemp) && ownedSlot is null)
+        {
+            return CopyBorrowedArgumentKeptByDeclinedClosureResult(argument, argumentTemp, argumentType);
         }
 
         if (ownedSlot is not null)
