@@ -1580,7 +1580,7 @@ public sealed partial class Lowering
             }
             else if (i == loweredArguments.Temps.Count - 1)
             {
-                handOverMaskCellTemp = EmitStaticEvidenceResultCall(next, applied, loweredArguments.Temps[i], resultType);
+                handOverMaskCellTemp = EmitStaticEvidenceResultCall(next, applied, loweredArguments.Temps[i], resultType, takesOwnedResult: window.CursorSlot >= 0);
             }
             else if (requestsStageHandOver && IntermediateEvidenceStageRequestEnabled)
             {

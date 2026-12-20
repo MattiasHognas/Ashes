@@ -42,7 +42,7 @@ public sealed partial class Lowering
 
     /// <summary>
     /// After a call that asked for a record or variant result of the contract's types and named no
-    /// parts: jumps to the owned path when the mask says the result is independent and the result is
+    /// parts, or a dictionary call that asked whether its list result is independent: jumps to the owned path when the mask says the result is independent and the result is
     /// reference-counted. Only a function of a contract result type writes that bit, and a function
     /// in between forwards the request only to a call whose result it returns as it is, so the value
     /// is that function's owned result. An arena result is the copy that function made when a
@@ -54,8 +54,8 @@ public sealed partial class Lowering
             || !IndependentResultSignalEnabled
             || maskTemp < 0
             || request is not { Parts.Length: 0 }
-            || Prune(resultType) is not TypeRef.TNamedType named
-            || !IsGeneralRcValueType(named))
+            || !(Prune(resultType) is TypeRef.TNamedType || (request.AsksIndependence && Prune(resultType) is TypeRef.TList))
+            || !IsGeneralRcValueType(resultType))
         {
             return;
         }
