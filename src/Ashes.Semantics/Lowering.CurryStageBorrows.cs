@@ -65,7 +65,7 @@ public sealed partial class Lowering
     {
         if (_curryStageCallLabels.Count == 0)
         {
-            return PerceusLifetimePlacement.Place(program, _borrowedArgumentCalls);
+            return PerceusLifetimePlacement.Place(program, _borrowedArgumentCalls, _resultIndependentArgumentCalls);
         }
 
         HashSet<string> borrowingLabels = new(StringComparer.Ordinal);
@@ -85,6 +85,6 @@ public sealed partial class Lowering
             }
         }
 
-        return PerceusLifetimePlacement.Place(program, _borrowedArgumentCalls);
+        return PerceusLifetimePlacement.Place(program, _borrowedArgumentCalls, _resultIndependentArgumentCalls);
     }
 }

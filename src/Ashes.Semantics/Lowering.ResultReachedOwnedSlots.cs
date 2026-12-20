@@ -561,7 +561,7 @@ public sealed partial class Lowering
 
             foreach (IrInst definition in defining)
             {
-                foreach (int source in ValueFlowSources(definition, current, slots, slotStores, cellStores, independentSlots))
+                foreach (int source in ValueFlowSources(definition, current, slots, slotStores, cellStores, independentSlots, _resultIndependentArgumentCalls))
                 {
                     pending.Push(source);
                 }
@@ -663,7 +663,8 @@ public sealed partial class Lowering
         HashSet<int> slots,
         Dictionary<int, List<int>> slotStores,
         Dictionary<int, List<int>> cellStores,
-        HashSet<int>? independentSlots)
+        HashSet<int>? independentSlots,
+        HashSet<IrInst> resultIndependentCalls)
     {
         switch (definition)
         {
@@ -677,6 +678,10 @@ public sealed partial class Lowering
                 return slotStores.GetValueOrDefault(load.Slot) ?? [];
             case IrInst.Alloc or IrInst.AllocAdt or IrInst.AllocAdtStack or IrInst.AllocStack:
                 return cellStores.GetValueOrDefault(temp) ?? [];
+            // A call whose result holds nothing of its argument (CallResultHoldsNothingOfArgument)
+            // reaches only what its closure does.
+            case IrInst.CallClosure call when resultIndependentCalls.Contains(call):
+                return [call.ClosureTemp];
             default:
                 return CarriesNoPointer(definition) ? [] : StateMachineTransform.GetUsedTemps(definition);
         }

@@ -544,6 +544,11 @@ public sealed partial class Lowering
             _borrowedArgumentCalls.Add(forwardingCall);
         }
 
+        if (_resultIndependentArgumentCalls.Remove(call))
+        {
+            _resultIndependentArgumentCalls.Add(forwardingCall);
+        }
+
         if (_arenaResultRequestingCalls.Remove(call))
         {
             _arenaResultRequestingCalls.Add(forwardingCall);

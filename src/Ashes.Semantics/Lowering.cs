@@ -16769,8 +16769,7 @@ public sealed partial class Lowering
             runtimeManagedArgumentFlagTemp = EmitArenaRequestUnlessOwnedWord(runtimeManagedArgumentFlagTemp, runtimeManagedResultFlagTemp, asksUnlessOwned);
         }
 
-        int target = NewTemp();
-        EmitClosureCall(target, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp, requestsArenaResult, tupleResultParts);
+        int target = EmitAppliedClosureCall(rootExpr, argumentIndex, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp, requestsArenaResult, tupleResultParts);
         return rcStatus == AccessorArgumentRcStatus.NotRc
             ? target
             : RetainAccessorCallResult(target, rcStatus, pendingSlot);
@@ -18348,6 +18347,11 @@ public sealed partial class Lowering
         if (_borrowedArgumentCalls.Remove(original))
         {
             _borrowedArgumentCalls.Add(renamed);
+        }
+
+        if (_resultIndependentArgumentCalls.Remove(original))
+        {
+            _resultIndependentArgumentCalls.Add(renamed);
         }
 
         if (_arenaResultRequestingCalls.Remove(original))
