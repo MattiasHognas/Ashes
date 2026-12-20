@@ -42,9 +42,10 @@ public sealed partial class Lowering
     /// <summary>
     /// A call's request for its tuple result's parts: the request constant (zeroed to withdraw it),
     /// the request word joining it to the mask address, the arena word the callee writes the mask
-    /// of the handed-over parts into, and the parts asked for.
+    /// of the handed-over parts into, the parts asked for, and whether the call asks only whether
+    /// a list result holds references of its own (a dictionary call taking its result over).
     /// </summary>
-    private sealed record TupleResultPartsRequest(int ConstantTemp, int WordTemp, int MaskCellTemp, int[] Parts);
+    private sealed record TupleResultPartsRequest(int ConstantTemp, int WordTemp, int MaskCellTemp, int[] Parts, bool AsksIndependence = false);
 
     // The functions that may hand a requested tuple result's parts over (or forward the request), by
     // label: the element indices whose references the function's own body hands over.

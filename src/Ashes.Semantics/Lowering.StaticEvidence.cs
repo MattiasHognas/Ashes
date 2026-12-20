@@ -273,6 +273,21 @@ public sealed partial class Lowering
         return request.MaskCellTemp;
     }
 
+    // A dictionary call taking a result of the contract's types over asks its callee whether the
+    // result holds references of its own. A constrained body shared by every instance forwards the
+    // question with its own arena request to a method call whose result it returns as it is; an
+    // instance that cannot make the arena copy returns its owned counted result and answers yes, so
+    // the call keeps that value instead of copying it and leaving the original to leak
+    // (GRC_NO_DICTIONARYCALLINDEPENDENTRESULT).
+    private bool AsksDictionaryCallResultIndependence(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCALLINDEPENDENTRESULT") is null
+            && IndependentResultSignalEnabled
+            && IndependentCountedResultEnabled
+            && TupleResultPartsEnabled
+            && !_inCoroutineBody
+            && Prune(resultType) is TypeRef.TList or TypeRef.TNamedType
+            && IsGeneralRcValueType(resultType);
+
     // A closure call producing a static-evidence chain's result: one asking for the whole result
     // when the result is a function. Returns the mask cell's temp, -1 when nothing was asked.
     private static bool DictionaryChainArenaResultEnabled
@@ -296,8 +311,19 @@ public sealed partial class Lowering
             && CanNormalizeRuntimeManagedResultIntoArena(pruned);
     }
 
-    private int EmitStaticEvidenceResultCall(int target, int closureTemp, int argumentTemp, TypeRef resultType)
+    private int EmitStaticEvidenceResultCall(int target, int closureTemp, int argumentTemp, TypeRef resultType, bool takesOwnedResult = false)
     {
+        if (takesOwnedResult && AsksDictionaryCallResultIndependence(resultType))
+        {
+            EmitClosureCall(target, closureTemp, argumentTemp, borrowsArgument: false, tupleResultParts: []);
+            if (_inst[^1] is IrInst.CallClosure call && _tupleResultPartsRequests.TryGetValue(call, out TupleResultPartsRequest? request))
+            {
+                _tupleResultPartsRequests[call] = request with { AsksIndependence = true };
+            }
+
+            return -1;
+        }
+
         if (!RequestsStaticEvidenceResultHandOver(resultType))
         {
             EmitClosureCall(target, closureTemp, argumentTemp, borrowsArgument: false, requestsArenaResult: DictionaryChainRequestsArenaResult(resultType));
