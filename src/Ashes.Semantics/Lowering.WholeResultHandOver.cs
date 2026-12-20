@@ -57,6 +57,7 @@ public sealed partial class Lowering
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, resultTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, arenaLabel));
+        EmitOwningEvidenceCopyHandOvers(resultTemp, candidates, releasable, doneLabel);
         foreach (GeneralRcOwnedSlot candidate in candidates)
         {
             int valueTemp = NewTemp();
