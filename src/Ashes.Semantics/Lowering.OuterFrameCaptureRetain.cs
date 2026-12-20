@@ -133,6 +133,11 @@ public sealed partial class Lowering
 
     private void RegisterLocalStageEntryLabel(Expr.Let let, int slot, int valueTemp)
     {
+        if (RegisterLocalStageEntryAlias(let, slot))
+        {
+            return;
+        }
+
         if (_lambdaDepth == 0
             || let.Value is not Expr.Lambda
             || Environment.GetEnvironmentVariable("GRC_NO_LOCALSTAGEENTRY") is not null)
