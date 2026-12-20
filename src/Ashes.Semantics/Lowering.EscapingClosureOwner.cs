@@ -53,13 +53,24 @@ public sealed partial class Lowering
             return captureTemp;
         }
 
-        // A value the deep copy would share (a list of a recursive type) is moved in the same way.
+        // A value the deep copy would share (a list of a recursive type) is copied by the copier that
+        // shares nothing with it where there is one (a list of a self-recursive type, element by
+        // element through the type's own copier; GRC_NO_ARENAELEMENTCAPTURESHARESNOTHING), and is
+        // moved in the same way otherwise.
         if (Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTCAPTURECOMPLETE") is null
-            && !EmitDeepCopyIsComplete(ownedType)
-            && LookupOwnedValue(capture) is { IsDropped: false } shared)
+            && !EmitDeepCopyIsComplete(ownedType))
         {
-            shared.ReleaseKind = ResourceReleaseKind.Moved;
-            return captureTemp;
+            if (Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTCAPTURESHARESNOTHING") is null
+                && ArenaCopySharesNothingValue(ownedType))
+            {
+                return EmitSharesNothingArenaCopy(captureTemp, ownedType);
+            }
+
+            if (LookupOwnedValue(capture) is { IsDropped: false } shared)
+            {
+                shared.ReleaseKind = ResourceReleaseKind.Moved;
+                return captureTemp;
+            }
         }
 
         return EmitDeepCopyBehindRelease(captureTemp, ownedType);
