@@ -70,7 +70,7 @@ public sealed partial class Lowering
             {
                 dependencies.Add(elementFunction);
             }
-            else if (!CanRuntimeNormalizeClosureCapture(type))
+            else if (!CanRuntimeNormalizeClosureCapture(type) && !IsContractClosureCapture(type))
             {
                 return null;
             }

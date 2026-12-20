@@ -1849,6 +1849,13 @@ A curry stage's arena closure that a function or `let` returns over an owned val
 reference-counted heap through its environment normalizer when it has one, so the copy holds a
 reference of its own, the owner is released behind it, and the caller owns the closure
 (`GRC_NO_STAGECLOSURERESULTOWNS`).
+A closure capturing a value of a named type only the general contract's normalizer copies (a
+recursive syntax tree whose graph holds no closure) gets an environment normalizer that copies the
+capture as a call result of the type is normalized, and a dropper that releases it through the
+type's general dropper (`GRC_NO_CONTRACTCLOSURECAPTURE`). A function result of an admitted closure
+type, or data holding only admitted closures, that reaches an owned value of the function is copied
+onto the reference-counted heap wherever the closure was made, the owned values are released behind
+the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`).
 Such a closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for
 (`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). An `if`
 choosing between closures that take the same owner over moves it on both branches, and the branch
