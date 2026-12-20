@@ -4215,7 +4215,7 @@ public sealed partial class Lowering
 
         int depth0Before = _depth0LambdaCount, abstractResultKeptSlotsBefore = _abstractResultKeptSlotCount;
         int abstractElementTmcDeclinesBefore = _abstractElementTmcDeclines, unroutedTypeCopyCallsBefore = _unroutedAbstractTypeCopyCalls;
-        int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount, unresolvedLetsBefore = _unresolvedLayoutLetCount;
+        int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount, unresolvedLetsBefore = _unresolvedLayoutLetCount, abstractCallResultArgumentsBefore = AbstractCallResultArgumentCount;
 
         int firstDemand = _traitDemands.Count;
         PushTraitConstraintScope();
@@ -4244,7 +4244,7 @@ public sealed partial class Lowering
 
         LowerLetRegisterKnownFunctionIdentity(let, slot, scheme, depth0Before, value.valueTemp);
         RegisterElementSpecializationCandidate(let.Name, let, let.Value, scheme, abstractElementTmcDeclinesBefore, abstractAccumulatorBackEdgesBefore);
-        TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme, unroutedTypeCopyCallsBefore, unresolvedLetsBefore, abstractResultKeptSlotsBefore);
+        TryRegisterGenericTypeCopyCandidate(let.Name, let, let.Value, scheme, unroutedTypeCopyCallsBefore, unresolvedLetsBefore, abstractResultKeptSlotsBefore, abstractCallResultArgumentsBefore);
 
         PushLetScope(let, slot, scheme);
         PushOwnershipScope();
@@ -7315,7 +7315,7 @@ public sealed partial class Lowering
             usesTraitDictionary ? traitDictionaryInfo!.Dictionaries.Count : 0);
 
         int abstractElementTmcDeclinesBefore = _abstractElementTmcDeclines, unroutedTypeCopyCallsBefore = _unroutedAbstractTypeCopyCalls;
-        int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount;
+        int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount, abstractCallResultArgumentsBefore = AbstractCallResultArgumentCount;
         PushTraitConstraintScope();
         (int valTemp, TypeRef valType) valueAndType = LowerLetRecursiveValue(
             runtimeBinding,
@@ -7346,7 +7346,7 @@ public sealed partial class Lowering
             letRecursive,
             usesTraitDictionary,
             abstractElementTmcDeclinesBefore,
-            abstractAccumulatorBackEdgesBefore, unroutedTypeCopyCallsBefore);
+            abstractAccumulatorBackEdgesBefore, unroutedTypeCopyCallsBefore, abstractCallResultArgumentsBefore);
         return new SequentialBindingFrame(
             SequentialBindingKind.Recursive,
             letRecursive.Name,
@@ -16140,6 +16140,7 @@ public sealed partial class Lowering
             Unify(funType.Arg, argType);
         }
 
+        NoteAbstractCallResultArgument(rootExpr, collectedArgs[i], argType);
         return (argTemp, argType);
     }
 
