@@ -96,10 +96,34 @@ public sealed partial class Lowering
                 && !isFieldRead
                 && !_pendingArenaParameterCopies.Exists(pending => pending.DupTemp == temp))
             {
-                _pendingArenaParameterCopies.Add(new PendingArenaParameterCopy(tco, temp, duplicate.SourceTemp, elements[i].Type));
+                _pendingArenaParameterCopies.Add(new PendingArenaParameterCopy(tco, temp, duplicate.SourceTemp, elements[i].Type, NeedsCompleteCopy: true));
             }
         }
     }
+
+    // Whether EmitDeepCopy copies a value of the type completely. Where it falls back to the value
+    // itself (a list of tuples holding an ADT with a list field, a resource), the "copy" is the
+    // parameter without the retain, and the tuple slot's owned release and the exit's release of the
+    // parameter release it twice: the retain stays.
+    private bool DeepCopyIsComplete(TypeRef type)
+    {
+        TypeRef pruned = Prune(type);
+        return pruned switch
+        {
+            TypeRef.TStr or TypeRef.TBytes => true,
+            TypeRef.TTuple tuple => tuple.Elements.All(DeepCopyIsComplete),
+            TypeRef.TList list => ListDeepCopyIsComplete(Prune(list.Element)),
+            TypeRef.TNamedType named => !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name) && IsDeepCopyOutSafeType(named),
+            _ => CanArenaReset(pruned),
+        };
+    }
+
+    // The branches of EmitListDeepCopy that copy rather than share.
+    private bool ListDeepCopyIsComplete(TypeRef element)
+        => CanArenaReset(element)
+            || element is TypeRef.TStr
+            || (element is TypeRef.TList inner && CanArenaReset(Prune(inner.Element)))
+            || IsDeepCopyOutSafeType(element);
 
     // The duplicates an arena tuple in the loop's tail position took of pattern owners wait for the
     // owners' placement; each becomes an arena copy if it turns into a retain.
