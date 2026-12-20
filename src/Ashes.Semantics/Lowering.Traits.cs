@@ -860,19 +860,36 @@ public sealed partial class Lowering
     {
         List<int> arguments = [.. argumentTemps];
         int applied = methodTemp;
+        bool requestsArena = RequestsArenaTraitMethodResult(resultType);
+        DictionaryCallWindow window = !requestsArena && TraitMethodOwnedResultEnabled && arguments.Count > 0
+            ? OpenDictionaryCallWindow(resultType)
+            : new DictionaryCallWindow(-1, -1);
         for (int i = 0; i < arguments.Count; i++)
         {
             int next = NewTemp();
-            int ownershipWordTemp = i == arguments.Count - 1 && RequestsArenaTraitMethodResult(resultType)
+            int ownershipWordTemp = i == arguments.Count - 1 && requestsArena
                 ? EmitArenaResultRequestWord(-1)
                 : -1;
             Emit(new IrInst.CallClosure(next, applied, arguments[i], ownershipWordTemp));
             applied = next;
         }
 
+        if (window.CursorSlot >= 0)
+        {
+            applied = LowerGeneralRcCallResult(window.CursorSlot, window.EndSlot, applied, resultType, calleeReturnsOwned: false);
+        }
+
         ReleaseFreshStringArgumentsOfTraitMethod(arguments, applied, resultType);
         return applied;
     }
+
+    // A method result of the contract's types (a list of a recursive type, which no arena copy
+    // covers, so no request is made) was handed over owned by the implementation's closure and read
+    // as a bare value: nothing released it. It is taken as a dictionary call's result is, kept in an
+    // owned slot when the closure's header reports it owned and normalized into one otherwise
+    // (GRC_NO_TRAITMETHODOWNEDRESULT).
+    private static bool TraitMethodOwnedResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODOWNEDRESULT") is null;
 
     private static bool TraitMethodStringArgumentReleaseEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODSTRINGARGUMENTRELEASE") is null;

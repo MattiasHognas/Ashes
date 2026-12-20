@@ -2334,8 +2334,87 @@ public sealed partial class Lowering
             return applied;
         }
 
+        if (SequentialCombinatorAsSourceCall(resultType) || UnscopedCombinatorFallback(name, resultType))
+        {
+            return LowerSequentialParallelSpecialization(name, lambda, Prune(funcType), argTemps, concreteParamTypes, resultType);
+        }
+
+        if (UnscopedCombinatorWrapper(name) is { } wrapper)
+        {
+            var (wrapperTemp, _) = LowerVar(new Expr.Var(wrapper));
+            return ApplyLoweredArgs(wrapperTemp, argTemps[1..], resultType);
+        }
+
         var (combinatorTemp, _) = LowerVar(new Expr.Var(name));
         return ApplyLoweredArgs(combinatorTemp, argTemps, resultType);
+    }
+
+    // At a type variable no specialization exists, but a grained combinator out of scope was reached
+    // through its grain-1 wrapper (a direct call names it, so it is in scope), and the wrapper the
+    // source named is: the call applies it to the arguments after the grain.
+    private string? UnscopedCombinatorWrapper(string name)
+    {
+        string wrapper = string.Equals(name, ParallelMapGrainedName, StringComparison.Ordinal) ? ParallelMapName : ParallelReduceName;
+        return Environment.GetEnvironmentVariable("GRC_NO_UNSCOPEDCOMBINATORSPECIALIZATION") is null
+            && Lookup(name) is null
+            && Lookup(wrapper) is not null
+                ? wrapper
+                : null;
+    }
+
+    // A combinator falling back to its polymorphic body was applied raw, so nothing owned a result
+    // its arena request cannot cover (a value whose arena copy would be partial): left on the
+    // reference-counted heap, it had no owner, and the body's `both` at a type variable stranded its
+    // halves the same way. Such a call runs the specialization at the concrete result type instead,
+    // whose `both` runs sequentially as a tuple literal, and is applied as a source call through a
+    // fresh binding, which owns its result as a hand-written call does
+    // (GRC_NO_SEQUENTIALCOMBINATORCALL).
+    private bool SequentialCombinatorAsSourceCall(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_SEQUENTIALCOMBINATORCALL") is null
+            && ThunkResultEscapesArenaRequest(resultType);
+
+    // The polymorphic combinator captures the module's helpers, so it is no static function a body
+    // can name by label: inside a function that does not capture it, its name resolved to nothing
+    // and the program was rejected (ASH014). At a concrete result type the fallback runs the
+    // label-addressed specialization instead (GRC_NO_UNSCOPEDCOMBINATORSPECIALIZATION).
+    private bool UnscopedCombinatorFallback(string name, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_UNSCOPEDCOMBINATORSPECIALIZATION") is null
+            && Lookup(name) is null
+            && !ContainsUnresolvedLayoutType(resultType, []);
+
+    private (int, TypeRef) LowerSequentialParallelSpecialization(
+        string name,
+        Expr.Lambda lambda,
+        TypeRef funcType,
+        int[] argTemps,
+        IReadOnlyList<TypeRef> argTypes,
+        TypeRef resultType)
+    {
+        string label = GetOrCreateParallelSpecialization(name, lambda, funcType, argTypes);
+        int envPtr = NewTemp();
+        Emit(new IrInst.LoadConstInt(envPtr, 0));
+        int closureTemp = NewTemp();
+        Emit(new IrInst.MakeClosure(closureTemp, label, envPtr, 0));
+        int id = _nextLambdaId++;
+        string calleeName = $"$parallel_specialization_{id}";
+        BindLoweredValueToFreshLocal(calleeName, closureTemp, funcType);
+        Expr call = new Expr.Var(calleeName);
+        for (int i = 0; i < argTemps.Length; i++)
+        {
+            string argumentName = $"$parallel_argument_{id}_{i}";
+            BindLoweredValueToFreshLocal(argumentName, argTemps[i], argTypes[i]);
+            call = new Expr.Call(call, new Expr.Var(argumentName));
+        }
+
+        (int temp, TypeRef type) = LowerExpr(call);
+        for (int i = 0; i <= argTemps.Length; i++)
+        {
+            _scopes.Pop();
+        }
+
+        ReleaseParallelSpecializationScalarList(argTemps[^1], argTypes[^1]);
+        Unify(type, resultType);
+        return (temp, resultType);
     }
 
     // The specialization's call is applied raw, so nothing releases a list its last argument just
@@ -2485,6 +2564,20 @@ public sealed partial class Lowering
         if (!CanRunRightOnWorker(resultType))
         {
             if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
+            if ((SequentialCombinatorAsSourceCall(resultType) || UnscopedCombinatorFallback(ParallelReduceName, resultType))
+                && _parallelSpecializable.TryGetValue(ParallelReduceGrainedName, out var grained))
+            {
+                int grainTemp = NewTemp();
+                Emit(new IrInst.LoadConstInt(grainTemp, 1));
+                return LowerSequentialParallelSpecialization(
+                    ParallelReduceGrainedName,
+                    grained.Lambda,
+                    new TypeRef.TFun(new TypeRef.TInt(), Prune(curType)),
+                    [grainTemp, .. argTemps],
+                    [new TypeRef.TInt(), .. argTypes],
+                    resultType);
+            }
+
             var (combinatorTemp, _) = LowerVar(new Expr.Var(ParallelReduceName));
             return ApplyLoweredArgs(combinatorTemp, argTemps, resultType);
         }
