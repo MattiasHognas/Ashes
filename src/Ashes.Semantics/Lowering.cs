@@ -5670,6 +5670,12 @@ public sealed partial class Lowering
     private static bool EscapingClosureOwnsCapturesEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCLOSUREOWNS") is null;
 
+    // A closure handed to the next iteration escapes the iteration's `let` scopes as a function
+    // result escapes its callee: it is reference-counted and takes the owners it captures over,
+    // instead of an arena closure borrowing an owner the back edge releases.
+    private static bool SuccessorClosureOwnsLetCapturesEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCLOSUREOWNS") is null;
+
     // An arena-owned capture of a reference-counted closure: the arena it lives in is reclaimed
     // before the closure runs, so the environment holds a reference-counted copy its dropper
     // releases. Null for a capture the closure borrows or takes over as it is.
@@ -13185,7 +13191,7 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreLocal(tco.ParamSlots[i], newArgTemps[i]));
         }
 
-        List<OwnershipInfo> iterationOwnedDrops = LowerCallTcoPrepareOwnedDrops(tco, collectedArgs);
+        List<OwnershipInfo> iterationOwnedDrops = LowerCallTcoPrepareOwnedDrops(tco, collectedArgs, newArgTemps);
 
         // Arena reset: restore heap state to loop-iteration watermark before
         // jumping back.
@@ -13452,10 +13458,12 @@ public sealed partial class Lowering
         }
     }
 
-    private List<OwnershipInfo> LowerCallTcoPrepareOwnedDrops(TcoContext tco, List<Expr> collectedArgs)
+    private List<OwnershipInfo> LowerCallTcoPrepareOwnedDrops(TcoContext tco, List<Expr> collectedArgs, int[] newArgTemps)
     {
         LowerCallTcoMarkMovedArgs(collectedArgs);
-        return CollectTcoBackEdgeOwnedDrops(tco);
+        List<OwnershipInfo> drops = CollectTcoBackEdgeOwnedDrops(tco);
+        KeepOwnersCapturedByArenaSuccessorClosures(collectedArgs, newArgTemps, drops);
+        return drops;
     }
 
     private List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)> SnapshotOwnershipReleaseKinds()
@@ -13714,7 +13722,7 @@ public sealed partial class Lowering
         bool freshClosure = index < tco.ParamNames.Count
             && index < tco.ParamSlots.Count
             && tco.ParamFacts[tco.ParamSlots[index]].FreshClosureRebuild
-            && IsRuntimeRcCopyClosureProducer(argument)
+            && IsRuntimeRcCopyClosureProducer(argument, escapes: SuccessorClosureOwnsLetCapturesEnabled)
             && ClosureCapturesOnlyRuntimeManagedOrCopyValues(argument);
         bool freshAdt = LowerCallTcoTryGetAdtArguments(argument, out List<Expr>? constructorArguments);
         LowerCallTcoArmAffineStringArg(tco, argument, index);

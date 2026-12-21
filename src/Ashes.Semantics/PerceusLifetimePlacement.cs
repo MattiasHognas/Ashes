@@ -206,12 +206,8 @@ internal static partial class PerceusLifetimePlacement
         var retargets = new Dictionary<int, IrInst>();
         Dictionary<int, List<IrInst>> insertions = CollectInsertions(
             instructions, blocks, region, definitionBlock, owner, ownerSlot, anchor, functionLabel, borrowedArgumentCalls, borrowingArenaCells, retargets, ref tempCount);
-        if (retain == ArenaCellRetain.RetainUntilCopiedOut)
-        {
-            AddEscapedCellRelease(
-                instructions, blocks, ownerAliases, arenaAdtCells, anchor, escapeLoad, insertions, ref tempCount, ref localCount);
-        }
-
+        AddRetainingCellReleases(
+            instructions, blocks, retain, escapeLoad, ownerAliases, arenaAdtCells, anchor, functionLabel, insertions, ref tempCount, ref localCount);
         ApplyEdits(instructions, retargets, insertions);
     }
 
