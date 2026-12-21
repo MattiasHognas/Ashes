@@ -13,26 +13,25 @@ public sealed partial class Lowering
     // loop normalizes any other counted parameter (GRC_NO_STOREDCLOSURELOOPPARAM).
     private void SpliceStoredClosureLoopParameterEntryReferences(Expr.Lambda lam, TcoContext? tco)
     {
-        if (tco is null
-            || !GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_STOREDCLOSURELOOPPARAM") is not null)
+        if (tco is null || !GeneralRcEnabled)
         {
             return;
         }
 
+        bool takesReference = Environment.GetEnvironmentVariable("GRC_NO_STOREDCLOSURELOOPPARAM") is null;
+        bool savesEntryValue = Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSURELOOPRESULT") is null;
         Expr body = GetInnermostBody(lam);
         for (int ordinal = 0; ordinal < tco.ParamNames.Count && ordinal < tco.ParamSlots.Count; ordinal++)
         {
             int slot = tco.ParamSlots[ordinal];
             string name = tco.ParamNames[ordinal];
             if (!tco.IsRuntimeManagedClosureSlot(slot)
-                || !tco.RuntimeManagedClosureActiveSlots.TryGetValue(slot, out int activeSlot)
-                || CountNameOccurrences(body, name) <= CountCalledOrReturnedOccurrences(body, name, tail: true))
+                || !tco.RuntimeManagedClosureActiveSlots.TryGetValue(slot, out int activeSlot))
             {
                 continue;
             }
 
-            // The slot's flag is first stored at the loop's entry; the reference is taken behind it.
+            // The slot's flag is first stored at the loop's entry; the entry code goes behind it.
             int entryStore = _inst.FindIndex(instruction => instruction is IrInst.StoreLocal store && store.Slot == activeSlot);
             if (entryStore < 0)
             {
@@ -40,11 +39,32 @@ public sealed partial class Lowering
             }
 
             int generatedStart = _inst.Count;
-            EmitStoredClosureLoopParameterEntryReference(slot, activeSlot);
+            if (savesEntryValue)
+            {
+                SaveClosureLoopEntryValue(tco, slot);
+            }
+
+            if (takesReference && CountNameOccurrences(body, name) > CountCalledOrReturnedOccurrences(body, name, tail: true))
+            {
+                EmitStoredClosureLoopParameterEntryReference(slot, activeSlot);
+            }
+
             List<IrInst> generated = _inst.GetRange(generatedStart, _inst.Count - generatedStart);
             _inst.RemoveRange(generatedStart, generated.Count);
             _inst.InsertRange(entryStore + 1, generated);
         }
+    }
+
+    // The closure a counted closure slot held when the loop was entered: the caller's.
+    private readonly Dictionary<(TcoContext Tco, int Slot), int> _closureLoopEntryValueSlots = [];
+
+    private void SaveClosureLoopEntryValue(TcoContext tco, int slot)
+    {
+        int entryValueSlot = NewLocal();
+        int entryValueTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(entryValueTemp, slot));
+        Emit(new IrInst.StoreLocal(entryValueSlot, entryValueTemp));
+        _closureLoopEntryValueSlots[(tco, slot)] = entryValueSlot;
     }
 
     // The occurrences of a name as the callee of an application or as the function's result.

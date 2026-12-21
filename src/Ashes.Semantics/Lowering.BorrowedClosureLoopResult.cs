@@ -6,7 +6,10 @@ public sealed partial class Lowering
     // the caller's, and a loop that runs no iteration returns that closure: the caller takes the
     // result as a counted closure of its own, reclaims the window it built the argument in and
     // releases the result. The exit hands over a reference of its own instead: a retain when the
-    // closure is counted, a copy onto the counted heap when it is an arena closure
+    // closure is counted, a copy onto the counted heap when it is an arena closure. Only a slot that
+    // still holds the closure it was entered with is the caller's: a loop that does not keep the flag
+    // of a slot it fills with counted closures leaves it inactive over a closure it owns. A result that
+    // is also the value of an active slot already carries that slot's reference
     // (GRC_NO_BORROWEDCLOSURELOOPRESULT).
     private int OwnBorrowedClosureLoopResult(TcoContext? tco, int bodyTemp, TypeRef bodyType, bool bodyRuntimeManaged)
     {
@@ -19,29 +22,81 @@ public sealed partial class Lowering
             return bodyTemp;
         }
 
-        int resultSlot = -1;
+        int borrowedSlot = -1;
+        int ownedSlot = -1;
         foreach (int slot in tco.RuntimeManagedSlotsInOrder)
         {
             if (!tco.IsRuntimeManagedClosureSlot(slot)
-                || !tco.RuntimeManagedClosureActiveSlots.TryGetValue(slot, out int activeSlot))
+                || !tco.RuntimeManagedClosureActiveSlots.TryGetValue(slot, out int activeSlot)
+                || !_closureLoopEntryValueSlots.TryGetValue((tco, slot), out int entryValueSlot))
             {
                 continue;
             }
 
-            if (resultSlot < 0)
+            if (borrowedSlot < 0)
             {
-                resultSlot = NewLocal();
-                Emit(new IrInst.StoreLocal(resultSlot, bodyTemp));
+                borrowedSlot = NewLocal();
+                ownedSlot = NewLocal();
+                int zeroTemp = NewTemp();
+                Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+                Emit(new IrInst.StoreLocal(borrowedSlot, zeroTemp));
+                Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
             }
 
-            EmitOwnedReferenceWhenBorrowedParameter(slot, activeSlot, bodyTemp, resultSlot);
+            EmitNoteResultIsClosureParameter((slot, activeSlot, entryValueSlot), bodyTemp, borrowedSlot, ownedSlot);
         }
 
-        if (resultSlot < 0)
+        return borrowedSlot < 0 ? bodyTemp : EmitReferenceToBorrowedClosureResult(bodyTemp, borrowedSlot, ownedSlot);
+    }
+
+    private void EmitNoteResultIsClosureParameter((int Slot, int ActiveSlot, int EntryValueSlot) parameter, int bodyTemp, int borrowedSlot, int ownedSlot)
+    {
+        int parameterTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(parameterTemp, parameter.Slot));
+        int matchesTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(matchesTemp, parameterTemp, bodyTemp));
+        string doneLabel = NewLabel("rc_closure_loop_result_other");
+        Emit(new IrInst.JumpIfFalse(matchesTemp, doneLabel));
+        int activeTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(activeTemp, parameter.ActiveSlot));
+        int oneTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(oneTemp, 1));
+        string inactiveLabel = NewLabel("rc_closure_loop_result_borrowed");
+        Emit(new IrInst.JumpIfFalse(activeTemp, inactiveLabel));
+        Emit(new IrInst.StoreLocal(ownedSlot, oneTemp));
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(inactiveLabel));
+        int entryValueTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(entryValueTemp, parameter.EntryValueSlot));
+        int unchangedTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(unchangedTemp, entryValueTemp, bodyTemp));
+        Emit(new IrInst.JumpIfFalse(unchangedTemp, doneLabel));
+        Emit(new IrInst.StoreLocal(borrowedSlot, oneTemp));
+        Emit(new IrInst.Label(doneLabel));
+    }
+
+    private int EmitReferenceToBorrowedClosureResult(int bodyTemp, int borrowedSlot, int ownedSlot)
+    {
+        int resultSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(resultSlot, bodyTemp));
+        string keepLabel = NewLabel("rc_closure_loop_result_owned");
+        int borrowedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(borrowedTemp, borrowedSlot));
+        Emit(new IrInst.JumpIfFalse(borrowedTemp, keepLabel));
+        int ownedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(ownedTemp, ownedSlot));
+        string takeLabel = NewLabel("rc_closure_loop_result_take");
+        Emit(new IrInst.JumpIfFalse(ownedTemp, takeLabel));
+        Emit(new IrInst.Jump(keepLabel));
+        Emit(new IrInst.Label(takeLabel));
+        int referenceTemp = EmitReferenceOrCopy(bodyTemp, () =>
         {
-            return bodyTemp;
-        }
-
+            int copyTemp = NewTemp();
+            Emit(new IrInst.CopyOutClosure(copyTemp, bodyTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+            return copyTemp;
+        });
+        Emit(new IrInst.StoreLocal(resultSlot, referenceTemp));
+        Emit(new IrInst.Label(keepLabel));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         if (IsRuntimeManagedResultTemp(bodyTemp))
@@ -50,31 +105,5 @@ public sealed partial class Lowering
         }
 
         return resultTemp;
-    }
-
-    private void EmitOwnedReferenceWhenBorrowedParameter(int slot, int activeSlot, int bodyTemp, int resultSlot)
-    {
-        int parameterTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(parameterTemp, slot));
-        int matchesTemp = NewTemp();
-        Emit(new IrInst.CmpIntEq(matchesTemp, parameterTemp, bodyTemp));
-        int activeTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(activeTemp, activeSlot));
-        int zeroTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
-        int inactiveTemp = NewTemp();
-        Emit(new IrInst.CmpIntEq(inactiveTemp, activeTemp, zeroTemp));
-        int borrowedTemp = NewTemp();
-        Emit(new IrInst.AndInt(borrowedTemp, matchesTemp, inactiveTemp));
-        string ownedLabel = NewLabel("rc_closure_loop_result_owned");
-        Emit(new IrInst.JumpIfFalse(borrowedTemp, ownedLabel));
-        int ownedTemp = EmitReferenceOrCopy(bodyTemp, () =>
-        {
-            int copyTemp = NewTemp();
-            Emit(new IrInst.CopyOutClosure(copyTemp, bodyTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
-            return copyTemp;
-        });
-        Emit(new IrInst.StoreLocal(resultSlot, ownedTemp));
-        Emit(new IrInst.Label(ownedLabel));
     }
 }
