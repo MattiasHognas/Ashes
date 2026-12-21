@@ -203,7 +203,34 @@ function lambda_4  [SourceFunction from pairFresh]
     MakeClosure           Target=4 FuncLabel=lambda_5 EnvPtrTemp=0 EnvSizeBytes=16   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     Return                Source=4   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
 
-function lambda_7  [ClosureHelper from tagged]
+function __rc_cdrop_6  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    Return                Source=2   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+
+function lambda_4$env_normalize  [ClosureEnvironmentNormalizer from pairFresh]
+  locals=3 temps=8
+    LoadLocal             Target=0 Slot=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    LoadLocal             Target=1 Slot=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_15   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    Jump                  Target=rc_representation_done_16   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+  rc_representation_copy_15:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    StoreLocal            Slot=2 Source=5   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+  rc_representation_done_16:
+    LoadLocal             Target=6 Slot=2   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_6   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    Return                Source=7   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+
+function lambda_8  [ClosureHelper from tagged]
   locals=3 temps=11
     LoadEnv               Target=0 Index=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:33)
     LoadLocal             Target=1 Slot=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:45)
@@ -215,29 +242,29 @@ function lambda_7  [ClosureHelper from tagged]
     SetAdtField           Ptr=4 FieldIndex=0 Source=3 Tagless=true   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:53)
     StoreLocal            Slot=2 Source=4   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:31)
     IsReferenceCounted    Target=6 SourceTemp=4
-    JumpIfFalse           CondTemp=6 Target=rc_arena_demote_done_15   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:31)
+    JumpIfFalse           CondTemp=6 Target=rc_arena_demote_done_17   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:31)
     Alloc                 Target=7 SizeBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:31)
     MakeClosure           Target=8 FuncLabel=__deepcopy_2 EnvPtrTemp=7 EnvSizeBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:31)
     StoreMemOffset        BasePtr=7 OffsetBytes=0 Source=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:31)
     CallClosure           Target=9 ClosureTemp=8 ArgTemp=4   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:31)
     StoreLocal            Slot=2 Source=9   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:31)
     RcDrop                SourceTemp=4 TypeName=Supply RuntimeManaged=true
-  rc_arena_demote_done_15:
+  rc_arena_demote_done_17:
     LoadLocal             Target=10 Slot=2   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:31)
     Alloc                 Target=5 SizeBytes=16   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:31)
     StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=2   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:31)
     StoreMemOffset        BasePtr=5 OffsetBytes=8 Source=10   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:31)
     Return                Source=5   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
 
-function lambda_6  [SourceFunction from tagged]
+function lambda_7  [SourceFunction from tagged]
   locals=2 temps=3
     Alloc                 Target=0 SizeBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     LoadLocal             Target=1 Slot=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
-    MakeClosure           Target=2 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
+    MakeClosure           Target=2 FuncLabel=lambda_8 EnvPtrTemp=0 EnvSizeBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     Return                Source=2   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
 
-function lambda_9  [ClosureHelper from pairFresh]
+function lambda_10  [ClosureHelper from pairFresh]
   locals=14 temps=48
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadEnv               Target=0 Index=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:11)
@@ -269,31 +296,31 @@ function lambda_9  [ClosureHelper from pairFresh]
     StoreLocal            Slot=5 Source=12   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
     LoadLocal             Target=16 Slot=10   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
     RcIsUnique            Target=17 SourceTemp=16
-    JumpIfFalse           CondTemp=17 Target=rc_drop_tuple_shared_19   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
+    JumpIfFalse           CondTemp=17 Target=rc_drop_tuple_shared_21   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
     LoadMemOffset         Target=18 BasePtr=16 OffsetBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
     LoadConstInt          Target=19 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
     CallKnown             Target=20 FuncLabel=__rcdrop_3 EnvTemp=19 ArgTemp=18   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
     LoadMemOffset         Target=21 BasePtr=16 OffsetBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
     RcDrop                SourceTemp=21 TypeName=Supply RuntimeManaged=true
-  rc_drop_tuple_shared_19:
+  rc_drop_tuple_shared_21:
     RcDrop                SourceTemp=16 TypeName=Tuple RuntimeManaged=true
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=11
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=11
-    Jump                  Target=match_end_16   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
-  match_arm_cleanup_18:
+    Jump                  Target=match_end_18   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
+  match_arm_cleanup_20:
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=12
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=12
-    Jump                  Target=match_none_17   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
-  match_none_17:
+    Jump                  Target=match_none_19   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
+  match_none_19:
     LoadConstInt          Target=22 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
     StoreLocal            Slot=5 Source=22   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
-  match_end_16:
+  match_end_18:
     LoadLocal             Target=23 Slot=5   (generic_tuple_copies_reference_counted_element_into_arena.ash:17:5)
     LoadArgumentOwnership Target=24   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     LoadConstInt          Target=25 Value=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     ShrInt                Target=26 Left=24 Right=25   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     AndInt                Target=27 Left=26 Right=25   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
-    JumpIfFalse           CondTemp=27 Target=rc_result_owned_20   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    JumpIfFalse           CondTemp=27 Target=rc_result_owned_22   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     Alloc                 Target=28 SizeBytes=16   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     LoadMemOffset         Target=29 BasePtr=23 OffsetBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     Alloc                 Target=30 SizeBytes=16   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
@@ -313,26 +340,47 @@ function lambda_9  [ClosureHelper from pairFresh]
     CallClosure           Target=39 ClosureTemp=38 ArgTemp=36   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     StoreMemOffset        BasePtr=28 OffsetBytes=8 Source=39   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     RcIsUnique            Target=40 SourceTemp=23
-    JumpIfFalse           CondTemp=40 Target=rc_drop_tuple_shared_22   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    JumpIfFalse           CondTemp=40 Target=rc_drop_tuple_shared_24   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     LoadMemOffset         Target=41 BasePtr=23 OffsetBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     RcIsUnique            Target=42 SourceTemp=41
-    JumpIfFalse           CondTemp=42 Target=rc_drop_tuple_shared_23   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    JumpIfFalse           CondTemp=42 Target=rc_drop_tuple_shared_25   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     LoadMemOffset         Target=43 BasePtr=41 OffsetBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     LoadConstInt          Target=44 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     CallKnown             Target=45 FuncLabel=__rcdrop_3 EnvTemp=44 ArgTemp=43   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
-  rc_drop_tuple_shared_23:
+  rc_drop_tuple_shared_25:
     RcDrop                SourceTemp=41 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=46 BasePtr=23 OffsetBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     RcDrop                SourceTemp=46 TypeName=Supply RuntimeManaged=true
-  rc_drop_tuple_shared_22:
+  rc_drop_tuple_shared_24:
     RcDrop                SourceTemp=23 TypeName=Tuple RuntimeManaged=true
     StoreLocal            Slot=13 Source=28   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
-    Jump                  Target=rc_result_done_21   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
-  rc_result_owned_20:
+    Jump                  Target=rc_result_done_23   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+  rc_result_owned_22:
     StoreLocal            Slot=13 Source=23   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
-  rc_result_done_21:
+  rc_result_done_23:
     LoadLocal             Target=47 Slot=13   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     Return                Source=47   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+
+function lambda_10$env_normalize  [ClosureEnvironmentNormalizer from pairFresh]
+  locals=3 temps=9
+    LoadLocal             Target=0 Slot=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    LoadLocal             Target=1 Slot=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_26   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    Jump                  Target=rc_representation_done_27   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+  rc_representation_copy_26:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    StoreLocal            Slot=2 Source=5   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+  rc_representation_done_27:
+    LoadLocal             Target=6 Slot=2   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_6   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    Return                Source=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
 
 function lambda_4__element  [ElementSpecialization from pairFresh]
   locals=2 temps=4
@@ -341,10 +389,10 @@ function lambda_4__element  [ElementSpecialization from pairFresh]
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     LoadLocal             Target=2 Slot=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
-    MakeClosure           Target=3 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
+    MakeClosure           Target=3 FuncLabel=lambda_10 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     Return                Source=3
 
-function lambda_10  [ClosureHelper from tagged]
+function lambda_11  [ClosureHelper from tagged]
   locals=3 temps=23
     LoadEnv               Target=0 Index=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:33)
     LoadLocal             Target=1 Slot=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:45)
@@ -361,7 +409,7 @@ function lambda_10  [ClosureHelper from tagged]
     LoadConstInt          Target=7 Value=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     ShrInt                Target=8 Left=6 Right=7   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     AndInt                Target=9 Left=8 Right=7   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
-    JumpIfFalse           CondTemp=9 Target=rc_result_owned_28   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
+    JumpIfFalse           CondTemp=9 Target=rc_result_owned_32   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     Alloc                 Target=10 SizeBytes=16   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     LoadMemOffset         Target=11 BasePtr=5 OffsetBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     Alloc                 Target=12 SizeBytes=16   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
@@ -377,22 +425,22 @@ function lambda_10  [ClosureHelper from tagged]
     CallClosure           Target=18 ClosureTemp=17 ArgTemp=15   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     StoreMemOffset        BasePtr=10 OffsetBytes=8 Source=18   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     RcIsUnique            Target=19 SourceTemp=5
-    JumpIfFalse           CondTemp=19 Target=rc_drop_tuple_shared_30   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
+    JumpIfFalse           CondTemp=19 Target=rc_drop_tuple_shared_34   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     LoadMemOffset         Target=20 BasePtr=5 OffsetBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     RcDrop                SourceTemp=20 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=21 BasePtr=5 OffsetBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     RcDrop                SourceTemp=21 TypeName=Supply RuntimeManaged=true
-  rc_drop_tuple_shared_30:
+  rc_drop_tuple_shared_34:
     RcDrop                SourceTemp=5 TypeName=Tuple RuntimeManaged=true
     StoreLocal            Slot=2 Source=10   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
-    Jump                  Target=rc_result_done_29   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
-  rc_result_owned_28:
+    Jump                  Target=rc_result_done_33   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
+  rc_result_owned_32:
     StoreLocal            Slot=2 Source=5   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
-  rc_result_done_29:
+  rc_result_done_33:
     LoadLocal             Target=22 Slot=2   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     Return                Source=22   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
 
-function lambda_10$env_normalize  [ClosureEnvironmentNormalizer from tagged]
+function lambda_11$env_normalize  [ClosureEnvironmentNormalizer from tagged]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     LoadLocal             Target=1 Slot=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
@@ -401,15 +449,15 @@ function lambda_10$env_normalize  [ClosureEnvironmentNormalizer from tagged]
     LoadConstInt          Target=3 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     Return                Source=3   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
 
-function lambda_6__element$1  [ElementSpecialization from tagged]
+function lambda_7__element$1  [ElementSpecialization from tagged]
   locals=2 temps=3
     Alloc                 Target=0 SizeBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     LoadLocal             Target=1 Slot=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
-    MakeClosure           Target=2 FuncLabel=lambda_10 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
+    MakeClosure           Target=2 FuncLabel=lambda_11 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     Return                Source=2
 
-function lambda_8  [SourceFunction from measure]
+function lambda_9  [SourceFunction from measure]
   locals=33 temps=73
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadEnv               Target=0 Index=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:11)
@@ -432,17 +480,17 @@ function lambda_8  [SourceFunction from measure]
     LoadMemOffset         Target=11 BasePtr=9 OffsetBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     LoadConstInt          Target=12 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     CmpIntNe              Target=13 Left=11 Right=12   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
-    JumpIfFalse           CondTemp=13 Target=match_arm_cleanup_27   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
+    JumpIfFalse           CondTemp=13 Target=match_arm_cleanup_31   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     GetAdtTag             Target=14 Ptr=11   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     LoadConstInt          Target=16 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     CmpIntEq              Target=15 Left=14 Right=16   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
-    JumpIfFalse           CondTemp=15 Target=match_arm_cleanup_27   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
+    JumpIfFalse           CondTemp=15 Target=match_arm_cleanup_31   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     GetAdtField           Target=17 Ptr=11 FieldIndex=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     StoreLocal            Slot=10 Source=17   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     LoadMemOffset         Target=18 BasePtr=8 OffsetBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     LoadConstInt          Target=19 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     CmpIntNe              Target=20 Left=18 Right=19   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
-    JumpIfFalse           CondTemp=20 Target=match_arm_cleanup_27   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
+    JumpIfFalse           CondTemp=20 Target=match_arm_cleanup_31   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     GetAdtField           Target=21 Ptr=18 FieldIndex=0 Tagless=true   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     StoreLocal            Slot=11 Source=21   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     StoreLocal            Slot=12 Source=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
@@ -451,7 +499,7 @@ function lambda_8  [SourceFunction from measure]
     Borrow                Target=23 SourceTemp=22
     LoadLocal             Target=24 Slot=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:26)
     LoadConstInt          Target=25 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:19)
-    MakeClosure           Target=26 FuncLabel=lambda_6__element$1 EnvPtrTemp=25 EnvSizeBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:19)
+    MakeClosure           Target=26 FuncLabel=lambda_7__element$1 EnvPtrTemp=25 EnvSizeBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:19)
     StoreLocal            Slot=15 Source=26   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:19)
     CallClosure           Target=27 ClosureTemp=26 ArgTemp=24   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:19)
     LoadLocal             Target=28 Slot=1   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:29)
@@ -469,7 +517,7 @@ function lambda_8  [SourceFunction from measure]
     LoadMemOffset         Target=35 BasePtr=31 OffsetBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
     LoadConstInt          Target=36 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
     CmpIntNe              Target=37 Left=35 Right=36   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
-    JumpIfFalse           CondTemp=37 Target=match_arm_cleanup_34   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
+    JumpIfFalse           CondTemp=37 Target=match_arm_cleanup_38   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
     GetAdtField           Target=38 Ptr=35 FieldIndex=0 Tagless=true   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
     StoreLocal            Slot=22 Source=38   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
     StoreLocal            Slot=23 Source=31   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
@@ -485,79 +533,79 @@ function lambda_8  [SourceFunction from measure]
     StoreLocal            Slot=17 Source=47   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
     LoadLocal             Target=48 Slot=23   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
     RcIsUnique            Target=49 SourceTemp=48
-    JumpIfFalse           CondTemp=49 Target=rc_drop_tuple_shared_35   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
+    JumpIfFalse           CondTemp=49 Target=rc_drop_tuple_shared_39   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
     LoadMemOffset         Target=50 BasePtr=48 OffsetBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
     RcDrop                SourceTemp=50 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=51 BasePtr=48 OffsetBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
     RcDrop                SourceTemp=51 TypeName=Supply RuntimeManaged=true
-  rc_drop_tuple_shared_35:
+  rc_drop_tuple_shared_39:
     RcDrop                SourceTemp=48 TypeName=Tuple RuntimeManaged=true
     RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=24
     ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=24
-    Jump                  Target=match_end_32   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
-  match_arm_cleanup_34:
+    Jump                  Target=match_end_36   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
+  match_arm_cleanup_38:
     RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=25
     ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=25
-    Jump                  Target=match_none_33   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
-  match_none_33:
+    Jump                  Target=match_none_37   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
+  match_none_37:
     LoadConstInt          Target=52 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
     StoreLocal            Slot=17 Source=52   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
-  match_end_32:
+  match_end_36:
     LoadLocal             Target=53 Slot=17   (generic_tuple_copies_reference_counted_element_into_arena.ash:25:13)
     StoreLocal            Slot=6 Source=53   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     LoadLocal             Target=54 Slot=12   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     RcIsUnique            Target=55 SourceTemp=54
-    JumpIfFalse           CondTemp=55 Target=rc_drop_tuple_shared_37   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
+    JumpIfFalse           CondTemp=55 Target=rc_drop_tuple_shared_41   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     LoadMemOffset         Target=56 BasePtr=54 OffsetBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     RcIsUnique            Target=57 SourceTemp=56
-    JumpIfFalse           CondTemp=57 Target=rc_drop_tuple_shared_38   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
+    JumpIfFalse           CondTemp=57 Target=rc_drop_tuple_shared_42   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     LoadMemOffset         Target=58 BasePtr=56 OffsetBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     LoadConstInt          Target=59 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     CallKnown             Target=60 FuncLabel=__rcdrop_3 EnvTemp=59 ArgTemp=58   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
-  rc_drop_tuple_shared_38:
+  rc_drop_tuple_shared_42:
     RcDrop                SourceTemp=56 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=61 BasePtr=54 OffsetBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     RcDrop                SourceTemp=61 TypeName=Supply RuntimeManaged=true
-  rc_drop_tuple_shared_37:
+  rc_drop_tuple_shared_41:
     RcDrop                SourceTemp=54 TypeName=Tuple RuntimeManaged=true
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=26
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=26
-    Jump                  Target=match_end_24   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
-  match_arm_cleanup_27:
+    Jump                  Target=match_end_28   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
+  match_arm_cleanup_31:
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=27
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=27
-    Jump                  Target=match_next_26   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
-  match_next_26:
+    Jump                  Target=match_next_30   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
+  match_next_30:
     SaveArenaState        CursorLocalSlot=28 EndLocalSlot=29
     StoreLocal            Slot=30 Source=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     LoadConstInt          Target=62 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:27:16)
     StoreLocal            Slot=6 Source=62   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     LoadLocal             Target=63 Slot=30   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     RcIsUnique            Target=64 SourceTemp=63
-    JumpIfFalse           CondTemp=64 Target=rc_drop_tuple_shared_40   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
+    JumpIfFalse           CondTemp=64 Target=rc_drop_tuple_shared_44   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     LoadMemOffset         Target=65 BasePtr=63 OffsetBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     RcIsUnique            Target=66 SourceTemp=65
-    JumpIfFalse           CondTemp=66 Target=rc_drop_tuple_shared_41   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
+    JumpIfFalse           CondTemp=66 Target=rc_drop_tuple_shared_45   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     LoadMemOffset         Target=67 BasePtr=65 OffsetBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     LoadConstInt          Target=68 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     CallKnown             Target=69 FuncLabel=__rcdrop_3 EnvTemp=68 ArgTemp=67   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
-  rc_drop_tuple_shared_41:
+  rc_drop_tuple_shared_45:
     RcDrop                SourceTemp=65 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=70 BasePtr=63 OffsetBytes=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     RcDrop                SourceTemp=70 TypeName=Supply RuntimeManaged=true
-  rc_drop_tuple_shared_40:
+  rc_drop_tuple_shared_44:
     RcDrop                SourceTemp=63 TypeName=Tuple RuntimeManaged=true
     RestoreArenaState     CursorLocalSlot=28 EndLocalSlot=29 PreRestoreEndSlot=31
     ReclaimArenaChunks    SavedEndSlot=29 PreRestoreEndSlot=31
-    Jump                  Target=match_end_24   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
-  match_arm_cleanup_39:
+    Jump                  Target=match_end_28   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
+  match_arm_cleanup_43:
     RestoreArenaState     CursorLocalSlot=28 EndLocalSlot=29 PreRestoreEndSlot=32
     ReclaimArenaChunks    SavedEndSlot=29 PreRestoreEndSlot=32
-    Jump                  Target=match_none_25   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
-  match_none_25:
+    Jump                  Target=match_none_29   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
+  match_none_29:
     LoadConstInt          Target=71 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     StoreLocal            Slot=6 Source=71   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
-  match_end_24:
+  match_end_28:
     LoadLocal             Target=72 Slot=6   (generic_tuple_copies_reference_counted_element_into_arena.ash:23:5)
     Return                Source=72   (generic_tuple_copies_reference_counted_element_into_arena.ash:22:1)
 
@@ -576,7 +624,7 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=5 Source=5   (generic_tuple_copies_reference_counted_element_into_arena.ash:16:1)
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
     LoadConstInt          Target=6 Value=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
-    MakeClosureStack      Target=7 FuncLabel=lambda_6 EnvPtrTemp=6 EnvSizeBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
+    MakeClosureStack      Target=7 FuncLabel=lambda_7 EnvPtrTemp=6 EnvSizeBytes=0   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     StoreLocal            Slot=8 Source=7   (generic_tuple_copies_reference_counted_element_into_arena.ash:20:1)
     SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
     AllocStack            Target=8 SizeBytes=16   (generic_tuple_copies_reference_counted_element_into_arena.ash:22:1)
@@ -586,7 +634,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=11 Slot=8   (generic_tuple_copies_reference_counted_element_into_arena.ash:22:1)
     Borrow                Target=12 SourceTemp=11
     StoreMemOffset        BasePtr=8 OffsetBytes=8 Source=12   (generic_tuple_copies_reference_counted_element_into_arena.ash:22:1)
-    MakeClosureStack      Target=13 FuncLabel=lambda_8 EnvPtrTemp=8 EnvSizeBytes=16   (generic_tuple_copies_reference_counted_element_into_arena.ash:22:1)
+    MakeClosureStack      Target=13 FuncLabel=lambda_9 EnvPtrTemp=8 EnvSizeBytes=16   (generic_tuple_copies_reference_counted_element_into_arena.ash:22:1)
     StoreLocal            Slot=11 Source=13   (generic_tuple_copies_reference_counted_element_into_arena.ash:22:1)
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadLocal             Target=14 Slot=11   (generic_tuple_copies_reference_counted_element_into_arena.ash:29:16)

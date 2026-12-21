@@ -388,69 +388,69 @@ function lambda_7  [ClosureHelper from rounds]
     LoadLocal             Target=76 Slot=22
     LoadConstInt          Target=77 Value=0
     CmpIntNe              Target=78 Left=76 Right=77
-    JumpIfFalse           CondTemp=78 Target=general_rc_owned_absent_51
+    JumpIfFalse           CondTemp=78 Target=general_rc_owned_absent_59
     IsReferenceCounted    Target=79 SourceTemp=76
-    JumpIfFalse           CondTemp=79 Target=general_rc_owned_absent_51
+    JumpIfFalse           CondTemp=79 Target=general_rc_owned_absent_59
     LoadConstInt          Target=80 Value=0
     CallKnown             Target=81 FuncLabel=__rcdrop_general_3 EnvTemp=80 ArgTemp=76
-  rcdrop_general_child_done_52:
+  rcdrop_general_child_done_60:
     StoreLocal            Slot=22 Source=77
-  general_rc_owned_absent_51:
+  general_rc_owned_absent_59:
     LoadLocal             Target=82 Slot=26
     LoadConstInt          Target=83 Value=0
     CmpIntNe              Target=84 Left=82 Right=83
-    JumpIfFalse           CondTemp=84 Target=general_rc_owned_absent_53
+    JumpIfFalse           CondTemp=84 Target=general_rc_owned_absent_61
     IsReferenceCounted    Target=85 SourceTemp=82
-    JumpIfFalse           CondTemp=85 Target=general_rc_owned_absent_53
+    JumpIfFalse           CondTemp=85 Target=general_rc_owned_absent_61
     LoadConstInt          Target=86 Value=0
     CallKnown             Target=87 FuncLabel=__rcdrop_general_3 EnvTemp=86 ArgTemp=82
-  rcdrop_general_child_done_54:
+  rcdrop_general_child_done_62:
     StoreLocal            Slot=26 Source=83
-  general_rc_owned_absent_53:
+  general_rc_owned_absent_61:
     LoadLocal             Target=88 Slot=30
     LoadConstInt          Target=89 Value=0
     CmpIntNe              Target=90 Left=88 Right=89
-    JumpIfFalse           CondTemp=90 Target=general_rc_owned_absent_55
+    JumpIfFalse           CondTemp=90 Target=general_rc_owned_absent_63
     IsReferenceCounted    Target=91 SourceTemp=88
-    JumpIfFalse           CondTemp=91 Target=general_rc_owned_absent_55
+    JumpIfFalse           CondTemp=91 Target=general_rc_owned_absent_63
     LoadConstInt          Target=92 Value=0
     CallKnown             Target=93 FuncLabel=__rcdrop_general_3 EnvTemp=92 ArgTemp=88
-  rcdrop_general_child_done_56:
+  rcdrop_general_child_done_64:
     StoreLocal            Slot=30 Source=89
-  general_rc_owned_absent_55:
+  general_rc_owned_absent_63:
     LoadLocal             Target=94 Slot=21
     LoadConstInt          Target=95 Value=0
     CmpIntNe              Target=96 Left=94 Right=95
-    JumpIfFalse           CondTemp=96 Target=general_rc_owned_absent_57
+    JumpIfFalse           CondTemp=96 Target=general_rc_owned_absent_65
     IsReferenceCounted    Target=97 SourceTemp=94
-    JumpIfFalse           CondTemp=97 Target=general_rc_owned_absent_57
+    JumpIfFalse           CondTemp=97 Target=general_rc_owned_absent_65
     LoadConstInt          Target=98 Value=0
     CallKnown             Target=99 FuncLabel=__rcdrop_general_3 EnvTemp=98 ArgTemp=94
-  rcdrop_general_child_done_58:
+  rcdrop_general_child_done_66:
     StoreLocal            Slot=21 Source=95
-  general_rc_owned_absent_57:
+  general_rc_owned_absent_65:
     LoadLocal             Target=100 Slot=25
     LoadConstInt          Target=101 Value=0
     CmpIntNe              Target=102 Left=100 Right=101
-    JumpIfFalse           CondTemp=102 Target=general_rc_owned_absent_59
+    JumpIfFalse           CondTemp=102 Target=general_rc_owned_absent_67
     IsReferenceCounted    Target=103 SourceTemp=100
-    JumpIfFalse           CondTemp=103 Target=general_rc_owned_absent_59
+    JumpIfFalse           CondTemp=103 Target=general_rc_owned_absent_67
     LoadConstInt          Target=104 Value=0
     CallKnown             Target=105 FuncLabel=__rcdrop_general_3 EnvTemp=104 ArgTemp=100
-  rcdrop_general_child_done_60:
+  rcdrop_general_child_done_68:
     StoreLocal            Slot=25 Source=101
-  general_rc_owned_absent_59:
+  general_rc_owned_absent_67:
     LoadLocal             Target=106 Slot=29
     LoadConstInt          Target=107 Value=0
     CmpIntNe              Target=108 Left=106 Right=107
-    JumpIfFalse           CondTemp=108 Target=general_rc_owned_absent_61
+    JumpIfFalse           CondTemp=108 Target=general_rc_owned_absent_69
     IsReferenceCounted    Target=109 SourceTemp=106
-    JumpIfFalse           CondTemp=109 Target=general_rc_owned_absent_61
+    JumpIfFalse           CondTemp=109 Target=general_rc_owned_absent_69
     LoadConstInt          Target=110 Value=0
     CallKnown             Target=111 FuncLabel=__rcdrop_general_3 EnvTemp=110 ArgTemp=106
-  rcdrop_general_child_done_62:
+  rcdrop_general_child_done_70:
     StoreLocal            Slot=29 Source=107
-  general_rc_owned_absent_61:
+  general_rc_owned_absent_69:
     RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=33
     ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=33
     RestoreStackPointer   Slot=10   (self_call_inside_constructor_owns_its_result.ash:22:10)
@@ -527,6 +527,49 @@ function lambda_7  [ClosureHelper from rounds]
   general_rc_owned_absent_49:
     Return                Source=39   (self_call_inside_constructor_owns_its_result.ash:19:1)
 
+function __rc_cdrop_8  [RuntimeManagedClosureDropper]
+  locals=2 temps=4
+    LoadLocal             Target=0 Slot=1   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=16   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    RcDrop                SourceTemp=2 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=3 Value=0   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    Return                Source=3   (self_call_inside_constructor_owns_its_result.ash:19:1)
+
+function lambda_7$env_normalize  [ClosureEnvironmentNormalizer from rounds]
+  locals=4 temps=14
+    LoadLocal             Target=0 Slot=0   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    LoadLocal             Target=1 Slot=1   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    IsReferenceCounted    Target=4 SourceTemp=3
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_51   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    RcDup                 Target=5 SourceTemp=3 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    Jump                  Target=rc_representation_done_52   (self_call_inside_constructor_owns_its_result.ash:19:1)
+  rc_representation_copy_51:
+    CopyOutClosure        DestTemp=6 SrcTemp=3 RuntimeManaged=true Purpose=RcNormalization   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    StoreLocal            Slot=2 Source=6   (self_call_inside_constructor_owns_its_result.ash:19:1)
+  rc_representation_done_52:
+    LoadLocal             Target=7 Slot=2   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=16   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    IsReferenceCounted    Target=9 SourceTemp=8
+    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_53   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    RcDup                 Target=10 SourceTemp=8 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=10   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    Jump                  Target=rc_representation_done_54   (self_call_inside_constructor_owns_its_result.ash:19:1)
+  rc_representation_copy_53:
+    CopyOutClosure        DestTemp=11 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    StoreLocal            Slot=3 Source=11   (self_call_inside_constructor_owns_its_result.ash:19:1)
+  rc_representation_done_54:
+    LoadLocal             Target=12 Slot=3   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=12   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    LoadFuncAddr          Target=13 FuncLabel=__rc_cdrop_8   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    Return                Source=13   (self_call_inside_constructor_owns_its_result.ash:19:1)
+
 function lambda_6  [SourceFunction from rounds]
   locals=2 temps=8
     Alloc                 Target=0 SizeBytes=24   (self_call_inside_constructor_owns_its_result.ash:19:1)
@@ -539,6 +582,47 @@ function lambda_6  [SourceFunction from rounds]
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=6   (self_call_inside_constructor_owns_its_result.ash:19:1)
     MakeClosure           Target=7 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=24   (self_call_inside_constructor_owns_its_result.ash:19:1)
     Return                Source=7   (self_call_inside_constructor_owns_its_result.ash:19:1)
+
+function __rc_cdrop_9  [RuntimeManagedClosureDropper]
+  locals=2 temps=4
+    LoadLocal             Target=0 Slot=1   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    RcDrop                SourceTemp=2 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=3 Value=0   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    Return                Source=3   (self_call_inside_constructor_owns_its_result.ash:19:1)
+
+function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from rounds]
+  locals=4 temps=13
+    LoadLocal             Target=0 Slot=0   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    LoadLocal             Target=1 Slot=1   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_55   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    Jump                  Target=rc_representation_done_56   (self_call_inside_constructor_owns_its_result.ash:19:1)
+  rc_representation_copy_55:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    StoreLocal            Slot=2 Source=5   (self_call_inside_constructor_owns_its_result.ash:19:1)
+  rc_representation_done_56:
+    LoadLocal             Target=6 Slot=2   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    IsReferenceCounted    Target=8 SourceTemp=7
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_57   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=9   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    Jump                  Target=rc_representation_done_58   (self_call_inside_constructor_owns_its_result.ash:19:1)
+  rc_representation_copy_57:
+    CopyOutClosure        DestTemp=10 SrcTemp=7 RuntimeManaged=true Purpose=RcNormalization   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    StoreLocal            Slot=3 Source=10   (self_call_inside_constructor_owns_its_result.ash:19:1)
+  rc_representation_done_58:
+    LoadLocal             Target=11 Slot=3   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=11   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    LoadFuncAddr          Target=12 FuncLabel=__rc_cdrop_9   (self_call_inside_constructor_owns_its_result.ash:19:1)
+    Return                Source=12   (self_call_inside_constructor_owns_its_result.ash:19:1)
 
 function _start_main  [ProgramEntry]
   locals=10 temps=17

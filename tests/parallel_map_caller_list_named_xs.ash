@@ -27,4 +27,5 @@ let recursive show xs acc =
 in
     ""
     |> show(viaMap)
+    |> Ashes.Text.trim
     |> Ashes.IO.print

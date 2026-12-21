@@ -22,6 +22,10 @@ Function: pair
     dup:                  0
     drop:                 3
     uniqueness checks:    1
+  perceus [lambda_1$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_1__scalarenv0]
     dup:                  0
     drop:                 3
@@ -35,11 +39,11 @@ Function: rebuilt
   ownership
     xs: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_2]
+  perceus [lambda_3]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_2]
+  representation [lambda_3]
     conservative unknown: 7
     region:               1
 

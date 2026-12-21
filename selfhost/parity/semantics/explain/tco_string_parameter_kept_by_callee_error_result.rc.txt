@@ -131,6 +131,26 @@ Function: validateAll [lambda_7]
     reuse tokens:         0
     copies:               13
 
+Function: __rc_cdrop_13
+  Operations
+    dup:                  0
+    drop:                 3
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: validateAll [lambda_7$env_normalize]
+  Operations
+    dup:                  3
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               2
+
 Function: validateAll [lambda_6]
   Operations
     dup:                  0
@@ -141,12 +161,52 @@ Function: validateAll [lambda_6]
     reuse tokens:         0
     copies:               0
 
+Function: __rc_cdrop_14
+  Operations
+    dup:                  0
+    drop:                 2
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: validateAll [lambda_6$env_normalize]
+  Operations
+    dup:                  2
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               1
+
 Function: validateAll
   Operations
     dup:                  0
     drop:                 0
     uniqueness checks:    0
     allocations:          1
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: __rc_cdrop_15
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: validateAll [lambda_5$env_normalize]
+  Operations
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0

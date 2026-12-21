@@ -18,7 +18,7 @@ Function: count
   ownership
     xs: consumed, move-safe yes
     result fresh: yes
-  representation [lambda_2]
+  representation [lambda_3]
     conservative unknown: 3
     region:               1
     copy value:           2
@@ -28,24 +28,24 @@ Function: go
     acc: consumed, move-safe yes
     rest: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_3]
+  perceus [lambda_4]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_7]
+  perceus [lambda_8]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_4]
+  representation [lambda_5]
     conservative unknown: 3
     copy value:           6
-  representation [lambda_3]
+  representation [lambda_4]
     region:               3
     copy value:           1
-  representation [lambda_8]
+  representation [lambda_9]
     conservative unknown: 3
     copy value:           6
-  representation [lambda_7]
+  representation [lambda_8]
     region:               3
     copy value:           1
 
@@ -54,24 +54,24 @@ Function: loop
     i: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_6]
+  perceus [lambda_7]
     dup:                  0
     drop:                 2
     uniqueness checks:    1
-  perceus [lambda_5]
+  perceus [lambda_6]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_6__scalarenv0]
+  perceus [lambda_7__scalarenv0]
     dup:                  0
     drop:                 2
     uniqueness checks:    1
-  representation [lambda_6]
+  representation [lambda_7]
     conservative unknown: 4
     region:               1
     runtime rc:           1
     copy value:           14
-  representation [lambda_5]
+  representation [lambda_6]
     conservative unknown: 2
     region:               3
     copy value:           1
@@ -84,6 +84,10 @@ Function: wrap
     dup:                  0
     drop:                 2
     uniqueness checks:    1
+  perceus [lambda_1$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
   representation [lambda_1]
     conservative unknown: 1
     region:               1

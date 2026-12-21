@@ -355,13 +355,40 @@ function lambda_7  [SourceFunction from rewrite]
     LoadLocal             Target=58 Slot=22   (parameter_released_behind_pair_result.ash:15:1)
     Return                Source=58   (parameter_released_behind_pair_result.ash:15:1)
 
-function lambda_8  [SourceFunction from weigh]
+function __rc_cdrop_8  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (parameter_released_behind_pair_result.ash:15:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (parameter_released_behind_pair_result.ash:15:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (parameter_released_behind_pair_result.ash:15:1)
+    Return                Source=2   (parameter_released_behind_pair_result.ash:15:1)
+
+function lambda_7$env_normalize  [ClosureEnvironmentNormalizer from rewrite]
+  locals=3 temps=8
+    LoadLocal             Target=0 Slot=0   (parameter_released_behind_pair_result.ash:15:1)
+    LoadLocal             Target=1 Slot=1   (parameter_released_behind_pair_result.ash:15:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (parameter_released_behind_pair_result.ash:15:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_34   (parameter_released_behind_pair_result.ash:15:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (parameter_released_behind_pair_result.ash:15:1)
+    Jump                  Target=rc_representation_done_35   (parameter_released_behind_pair_result.ash:15:1)
+  rc_representation_copy_34:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (parameter_released_behind_pair_result.ash:15:1)
+    StoreLocal            Slot=2 Source=5   (parameter_released_behind_pair_result.ash:15:1)
+  rc_representation_done_35:
+    LoadLocal             Target=6 Slot=2   (parameter_released_behind_pair_result.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (parameter_released_behind_pair_result.ash:15:1)
+    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_8   (parameter_released_behind_pair_result.ash:15:1)
+    Return                Source=7   (parameter_released_behind_pair_result.ash:15:1)
+
+function lambda_9  [SourceFunction from weigh]
   locals=10 temps=16
     LoadLocal             Target=0 Slot=1   (parameter_released_behind_pair_result.ash:22:11)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (parameter_released_behind_pair_result.ash:22:5)
     CmpIntNe              Target=2 Left=0 Right=1   (parameter_released_behind_pair_result.ash:22:5)
-    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_36   (parameter_released_behind_pair_result.ash:22:5)
+    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_38   (parameter_released_behind_pair_result.ash:22:5)
     GetAdtField           Target=3 Ptr=0 FieldIndex=0 Tagless=true   (parameter_released_behind_pair_result.ash:22:5)
     StoreLocal            Slot=5 Source=3   (parameter_released_behind_pair_result.ash:22:5)
     GetAdtField           Target=4 Ptr=0 FieldIndex=1 Tagless=true   (parameter_released_behind_pair_result.ash:22:5)
@@ -369,7 +396,7 @@ function lambda_8  [SourceFunction from weigh]
     GetAdtField           Target=5 Ptr=0 FieldIndex=2 Tagless=true   (parameter_released_behind_pair_result.ash:22:5)
     LoadConstInt          Target=6 Value=0   (parameter_released_behind_pair_result.ash:22:5)
     CmpIntNe              Target=7 Left=5 Right=6   (parameter_released_behind_pair_result.ash:22:5)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_36   (parameter_released_behind_pair_result.ash:22:5)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_38   (parameter_released_behind_pair_result.ash:22:5)
     GetAdtField           Target=8 Ptr=5 FieldIndex=0 Tagless=true   (parameter_released_behind_pair_result.ash:22:5)
     StoreLocal            Slot=7 Source=8   (parameter_released_behind_pair_result.ash:22:5)
     LoadLocal             Target=9 Slot=5   (parameter_released_behind_pair_result.ash:23:87)
@@ -380,15 +407,15 @@ function lambda_8  [SourceFunction from weigh]
     StoreLocal            Slot=2 Source=13   (parameter_released_behind_pair_result.ash:22:5)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=8
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=8
-    Jump                  Target=match_end_34   (parameter_released_behind_pair_result.ash:22:5)
-  match_arm_cleanup_36:
+    Jump                  Target=match_end_36   (parameter_released_behind_pair_result.ash:22:5)
+  match_arm_cleanup_38:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=9
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=9
-    Jump                  Target=match_none_35   (parameter_released_behind_pair_result.ash:22:5)
-  match_none_35:
+    Jump                  Target=match_none_37   (parameter_released_behind_pair_result.ash:22:5)
+  match_none_37:
     LoadConstInt          Target=14 Value=0   (parameter_released_behind_pair_result.ash:22:5)
     StoreLocal            Slot=2 Source=14   (parameter_released_behind_pair_result.ash:22:5)
-  match_end_34:
+  match_end_36:
     LoadLocal             Target=15 Slot=2   (parameter_released_behind_pair_result.ash:22:5)
     Return                Source=15   (parameter_released_behind_pair_result.ash:21:1)
 
@@ -407,7 +434,7 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=5 Source=5   (parameter_released_behind_pair_result.ash:15:1)
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
     LoadConstInt          Target=6 Value=0   (parameter_released_behind_pair_result.ash:21:1)
-    MakeClosureStack      Target=7 FuncLabel=lambda_8 EnvPtrTemp=6 EnvSizeBytes=0   (parameter_released_behind_pair_result.ash:21:1)
+    MakeClosureStack      Target=7 FuncLabel=lambda_9 EnvPtrTemp=6 EnvSizeBytes=0   (parameter_released_behind_pair_result.ash:21:1)
     StoreLocal            Slot=8 Source=7   (parameter_released_behind_pair_result.ash:21:1)
     SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
     LoadLocal             Target=8 Slot=8   (parameter_released_behind_pair_result.ash:27:4)
@@ -457,12 +484,12 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=28 Slot=14
     LoadConstInt          Target=29 Value=0
     CmpIntNe              Target=30 Left=28 Right=29
-    JumpIfFalse           CondTemp=30 Target=general_rc_owned_absent_37
+    JumpIfFalse           CondTemp=30 Target=general_rc_owned_absent_39
     IsReferenceCounted    Target=31 SourceTemp=28
-    JumpIfFalse           CondTemp=31 Target=general_rc_owned_absent_37
+    JumpIfFalse           CondTemp=31 Target=general_rc_owned_absent_39
     LoadConstInt          Target=32 Value=0
     CallKnown             Target=33 FuncLabel=__rcdrop_record_6 EnvTemp=32 ArgTemp=28
     StoreLocal            Slot=14 Source=29
-  general_rc_owned_absent_37:
+  general_rc_owned_absent_39:
     Return                Source=27
 

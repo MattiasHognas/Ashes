@@ -18,11 +18,11 @@ Function: first
   ownership
     a: consumed, move-safe yes
     result fresh: yes
-  perceus [lambda_3]
+  perceus [lambda_4]
     dup:                  2
     drop:                 10
     uniqueness checks:    3
-  representation [lambda_3]
+  representation [lambda_4]
     conservative unknown: 5
     region:               1
     runtime rc:           10
@@ -35,6 +35,10 @@ Function: pair
     dup:                  0
     drop:                 3
     uniqueness checks:    1
+  perceus [lambda_1$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
   representation [lambda_1]
     conservative unknown: 4
     region:               1
@@ -44,11 +48,11 @@ Function: rebuilt
   ownership
     xs: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_2]
+  perceus [lambda_3]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_2]
+  representation [lambda_3]
     conservative unknown: 7
     region:               1
 

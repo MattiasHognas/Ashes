@@ -76,7 +76,7 @@ public sealed class TypeResolutionTests
         var (_, diag) = LowerProgram(source);
 
         DiagnosticEntry unknown = diag.StructuredErrors.First(entry => entry.Message.Contains("Unknown type name 'B'", StringComparison.Ordinal));
-        unknown.Pos.ShouldBe(source.IndexOf("A1(B)", StringComparison.Ordinal));
+        unknown.Pos.ShouldBe(source.IndexOf("| A1(B)", StringComparison.Ordinal));
     }
 
     [Test]

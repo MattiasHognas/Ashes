@@ -76,25 +76,52 @@ function lambda_1  [SourceFunction from pair]
     LoadLocal             Target=22 Slot=8   (match_fresh_scrutinee_head_returned.ash:3:1)
     Return                Source=22   (match_fresh_scrutinee_head_returned.ash:3:1)
 
-function lambda_2  [SourceFunction from rebuilt]
+function __rc_cdrop_2  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (match_fresh_scrutinee_head_returned.ash:3:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (match_fresh_scrutinee_head_returned.ash:3:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (match_fresh_scrutinee_head_returned.ash:3:1)
+    Return                Source=2   (match_fresh_scrutinee_head_returned.ash:3:1)
+
+function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from pair]
+  locals=3 temps=8
+    LoadLocal             Target=0 Slot=0   (match_fresh_scrutinee_head_returned.ash:3:1)
+    LoadLocal             Target=1 Slot=1   (match_fresh_scrutinee_head_returned.ash:3:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (match_fresh_scrutinee_head_returned.ash:3:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_7   (match_fresh_scrutinee_head_returned.ash:3:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (match_fresh_scrutinee_head_returned.ash:3:1)
+    Jump                  Target=rc_representation_done_8   (match_fresh_scrutinee_head_returned.ash:3:1)
+  rc_representation_copy_7:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (match_fresh_scrutinee_head_returned.ash:3:1)
+    StoreLocal            Slot=2 Source=5   (match_fresh_scrutinee_head_returned.ash:3:1)
+  rc_representation_done_8:
+    LoadLocal             Target=6 Slot=2   (match_fresh_scrutinee_head_returned.ash:3:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (match_fresh_scrutinee_head_returned.ash:3:1)
+    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_2   (match_fresh_scrutinee_head_returned.ash:3:1)
+    Return                Source=7   (match_fresh_scrutinee_head_returned.ash:3:1)
+
+function lambda_3  [SourceFunction from rebuilt]
   locals=13 temps=17
     LoadLocal             Target=0 Slot=1   (match_fresh_scrutinee_head_returned.ash:6:11)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (match_fresh_scrutinee_head_returned.ash:6:5)
     CmpIntEq              Target=2 Left=0 Right=1   (match_fresh_scrutinee_head_returned.ash:6:5)
-    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_10   (match_fresh_scrutinee_head_returned.ash:6:5)
+    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_12   (match_fresh_scrutinee_head_returned.ash:6:5)
     LoadConstInt          Target=3 Value=0   (match_fresh_scrutinee_head_returned.ash:7:17)
     StoreLocal            Slot=2 Source=3   (match_fresh_scrutinee_head_returned.ash:6:5)
-    Jump                  Target=match_end_7   (match_fresh_scrutinee_head_returned.ash:6:5)
-  match_arm_cleanup_10:
+    Jump                  Target=match_end_9   (match_fresh_scrutinee_head_returned.ash:6:5)
+  match_arm_cleanup_12:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=6
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=6
-    Jump                  Target=match_next_9   (match_fresh_scrutinee_head_returned.ash:6:5)
-  match_next_9:
+    Jump                  Target=match_next_11   (match_fresh_scrutinee_head_returned.ash:6:5)
+  match_next_11:
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadConstInt          Target=4 Value=0   (match_fresh_scrutinee_head_returned.ash:6:5)
     CmpIntNe              Target=5 Left=0 Right=4   (match_fresh_scrutinee_head_returned.ash:6:5)
-    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_11   (match_fresh_scrutinee_head_returned.ash:6:5)
+    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_13   (match_fresh_scrutinee_head_returned.ash:6:5)
     LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=0   (match_fresh_scrutinee_head_returned.ash:6:5)
     LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (match_fresh_scrutinee_head_returned.ash:6:5)
     StoreLocal            Slot=9 Source=6   (match_fresh_scrutinee_head_returned.ash:6:5)
@@ -109,43 +136,43 @@ function lambda_2  [SourceFunction from rebuilt]
     StoreLocal            Slot=2 Source=12   (match_fresh_scrutinee_head_returned.ash:6:5)
     RcDrop                SourceTemp=7 TypeName=List OwnerSlot=10
     RcDrop                SourceTemp=6 TypeName=String OwnerSlot=9
-    Jump                  Target=match_end_7   (match_fresh_scrutinee_head_returned.ash:6:5)
-  match_arm_cleanup_11:
+    Jump                  Target=match_end_9   (match_fresh_scrutinee_head_returned.ash:6:5)
+  match_arm_cleanup_13:
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=12
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=12
-    Jump                  Target=match_none_8   (match_fresh_scrutinee_head_returned.ash:6:5)
-  match_none_8:
+    Jump                  Target=match_none_10   (match_fresh_scrutinee_head_returned.ash:6:5)
+  match_none_10:
     LoadConstInt          Target=15 Value=0   (match_fresh_scrutinee_head_returned.ash:6:5)
     StoreLocal            Slot=2 Source=15   (match_fresh_scrutinee_head_returned.ash:6:5)
-  match_end_7:
+  match_end_9:
     LoadLocal             Target=16 Slot=2   (match_fresh_scrutinee_head_returned.ash:6:5)
     Return                Source=16   (match_fresh_scrutinee_head_returned.ash:5:1)
 
-function __rcdrop_structural_4  [StructuralOwnerDropper]
+function __rcdrop_structural_5  [StructuralOwnerDropper]
   locals=3 temps=8
     LoadLocal             Target=0 Slot=1   (match_fresh_scrutinee_head_returned.ash:11:5)
     StoreLocal            Slot=2 Source=0   (match_fresh_scrutinee_head_returned.ash:11:5)
-  rcdrop_list_31:
+  rcdrop_list_33:
     LoadLocal             Target=1 Slot=2   (match_fresh_scrutinee_head_returned.ash:11:5)
     LoadConstInt          Target=2 Value=0   (match_fresh_scrutinee_head_returned.ash:11:5)
     CmpIntNe              Target=3 Left=1 Right=2   (match_fresh_scrutinee_head_returned.ash:11:5)
-    JumpIfFalse           CondTemp=3 Target=rcdrop_list_end_33   (match_fresh_scrutinee_head_returned.ash:11:5)
+    JumpIfFalse           CondTemp=3 Target=rcdrop_list_end_35   (match_fresh_scrutinee_head_returned.ash:11:5)
     RcIsUnique            Target=4 SourceTemp=1
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_shared_32   (match_fresh_scrutinee_head_returned.ash:11:5)
+    JumpIfFalse           CondTemp=4 Target=rcdrop_list_shared_34   (match_fresh_scrutinee_head_returned.ash:11:5)
     LoadMemOffset         Target=5 BasePtr=1 OffsetBytes=0   (match_fresh_scrutinee_head_returned.ash:11:5)
     RcDrop                SourceTemp=5 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=6 BasePtr=1 OffsetBytes=8   (match_fresh_scrutinee_head_returned.ash:11:5)
     RcDrop                SourceTemp=1 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=6   (match_fresh_scrutinee_head_returned.ash:11:5)
-    Jump                  Target=rcdrop_list_31   (match_fresh_scrutinee_head_returned.ash:11:5)
-  rcdrop_list_shared_32:
+    Jump                  Target=rcdrop_list_33   (match_fresh_scrutinee_head_returned.ash:11:5)
+  rcdrop_list_shared_34:
     RcDrop                SourceTemp=1 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_33   (match_fresh_scrutinee_head_returned.ash:11:5)
-  rcdrop_list_end_33:
+    Jump                  Target=rcdrop_list_end_35   (match_fresh_scrutinee_head_returned.ash:11:5)
+  rcdrop_list_end_35:
     LoadConstInt          Target=7 Value=0   (match_fresh_scrutinee_head_returned.ash:11:5)
     Return                Source=7   (match_fresh_scrutinee_head_returned.ash:11:5)
 
-function lambda_3  [SourceFunction from first]
+function lambda_4  [SourceFunction from first]
   locals=26 temps=59
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadEnv               Target=0 Index=0   (match_fresh_scrutinee_head_returned.ash:11:11)
@@ -163,10 +190,10 @@ function lambda_3  [SourceFunction from first]
     LoadConstInt          Target=9 Value=1   (match_fresh_scrutinee_head_returned.ash:11:11)
     AndInt                Target=10 Left=8 Right=9   (match_fresh_scrutinee_head_returned.ash:11:11)
     StoreLocal            Slot=7 Source=5   (match_fresh_scrutinee_head_returned.ash:11:11)
-    JumpIfFalse           CondTemp=10 Target=rc_call_argument_not_retained_12   (match_fresh_scrutinee_head_returned.ash:11:11)
+    JumpIfFalse           CondTemp=10 Target=rc_call_argument_not_retained_14   (match_fresh_scrutinee_head_returned.ash:11:11)
     RcDup                 Target=11 SourceTemp=5 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=7 Source=11   (match_fresh_scrutinee_head_returned.ash:11:11)
-  rc_call_argument_not_retained_12:
+  rc_call_argument_not_retained_14:
     LoadLocal             Target=12 Slot=7   (match_fresh_scrutinee_head_returned.ash:11:11)
     LoadMemOffset         Target=13 BasePtr=1 OffsetBytes=16   (match_fresh_scrutinee_head_returned.ash:11:11)
     LoadConstInt          Target=14 Value=63   (match_fresh_scrutinee_head_returned.ash:11:11)
@@ -174,92 +201,92 @@ function lambda_3  [SourceFunction from first]
     CallClosure           Target=16 ClosureTemp=1 ArgTemp=12 RuntimeManagedArgumentFlagTemp=10   (match_fresh_scrutinee_head_returned.ash:11:11)
     StoreLocal            Slot=9 Source=16   (match_fresh_scrutinee_head_returned.ash:11:11)
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=8
-    JumpIfFalse           CondTemp=15 Target=call_copy_arena_result_13   (match_fresh_scrutinee_head_returned.ash:11:11)
-    Jump                  Target=call_reclaim_owned_result_14   (match_fresh_scrutinee_head_returned.ash:11:11)
-  call_copy_arena_result_13:
+    JumpIfFalse           CondTemp=15 Target=call_copy_arena_result_15   (match_fresh_scrutinee_head_returned.ash:11:11)
+    Jump                  Target=call_reclaim_owned_result_16   (match_fresh_scrutinee_head_returned.ash:11:11)
+  call_copy_arena_result_15:
     CopyOutList           DestTemp=17 SrcTemp=16 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (match_fresh_scrutinee_head_returned.ash:11:11)
     StoreLocal            Slot=9 Source=17   (match_fresh_scrutinee_head_returned.ash:11:11)
-  call_reclaim_owned_result_14:
+  call_reclaim_owned_result_16:
     ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=8
     LoadLocal             Target=18 Slot=9   (match_fresh_scrutinee_head_returned.ash:11:11)
-    JumpIfFalse           CondTemp=15 Target=rc_consumed_copied_15   (match_fresh_scrutinee_head_returned.ash:11:11)
+    JumpIfFalse           CondTemp=15 Target=rc_consumed_copied_17   (match_fresh_scrutinee_head_returned.ash:11:11)
     StoreLocal            Slot=10 Source=5   (match_fresh_scrutinee_head_returned.ash:11:11)
-  rcdrop_list_spine_17:
+  rcdrop_list_spine_19:
     LoadLocal             Target=19 Slot=10   (match_fresh_scrutinee_head_returned.ash:11:11)
     LoadConstInt          Target=20 Value=0   (match_fresh_scrutinee_head_returned.ash:11:11)
     CmpIntNe              Target=21 Left=19 Right=20   (match_fresh_scrutinee_head_returned.ash:11:11)
-    JumpIfFalse           CondTemp=21 Target=rcdrop_list_spine_end_19   (match_fresh_scrutinee_head_returned.ash:11:11)
+    JumpIfFalse           CondTemp=21 Target=rcdrop_list_spine_end_21   (match_fresh_scrutinee_head_returned.ash:11:11)
     RcIsUnique            Target=22 SourceTemp=19
-    JumpIfFalse           CondTemp=22 Target=rcdrop_list_spine_shared_18   (match_fresh_scrutinee_head_returned.ash:11:11)
+    JumpIfFalse           CondTemp=22 Target=rcdrop_list_spine_shared_20   (match_fresh_scrutinee_head_returned.ash:11:11)
     LoadMemOffset         Target=23 BasePtr=19 OffsetBytes=8   (match_fresh_scrutinee_head_returned.ash:11:11)
     RcDrop                SourceTemp=19 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=10 Source=23   (match_fresh_scrutinee_head_returned.ash:11:11)
-    Jump                  Target=rcdrop_list_spine_17   (match_fresh_scrutinee_head_returned.ash:11:11)
-  rcdrop_list_spine_shared_18:
+    Jump                  Target=rcdrop_list_spine_19   (match_fresh_scrutinee_head_returned.ash:11:11)
+  rcdrop_list_spine_shared_20:
     RcDrop                SourceTemp=19 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_spine_end_19   (match_fresh_scrutinee_head_returned.ash:11:11)
-  rcdrop_list_spine_end_19:
-    Jump                  Target=rc_consumed_done_16   (match_fresh_scrutinee_head_returned.ash:11:11)
-  rc_consumed_copied_15:
+    Jump                  Target=rcdrop_list_spine_end_21   (match_fresh_scrutinee_head_returned.ash:11:11)
+  rcdrop_list_spine_end_21:
+    Jump                  Target=rc_consumed_done_18   (match_fresh_scrutinee_head_returned.ash:11:11)
+  rc_consumed_copied_17:
     StoreLocal            Slot=11 Source=5   (match_fresh_scrutinee_head_returned.ash:11:11)
-  rcdrop_list_20:
+  rcdrop_list_22:
     LoadLocal             Target=24 Slot=11   (match_fresh_scrutinee_head_returned.ash:11:11)
     LoadConstInt          Target=25 Value=0   (match_fresh_scrutinee_head_returned.ash:11:11)
     CmpIntNe              Target=26 Left=24 Right=25   (match_fresh_scrutinee_head_returned.ash:11:11)
-    JumpIfFalse           CondTemp=26 Target=rcdrop_list_end_22   (match_fresh_scrutinee_head_returned.ash:11:11)
+    JumpIfFalse           CondTemp=26 Target=rcdrop_list_end_24   (match_fresh_scrutinee_head_returned.ash:11:11)
     RcIsUnique            Target=27 SourceTemp=24
-    JumpIfFalse           CondTemp=27 Target=rcdrop_list_shared_21   (match_fresh_scrutinee_head_returned.ash:11:11)
+    JumpIfFalse           CondTemp=27 Target=rcdrop_list_shared_23   (match_fresh_scrutinee_head_returned.ash:11:11)
     LoadMemOffset         Target=28 BasePtr=24 OffsetBytes=0   (match_fresh_scrutinee_head_returned.ash:11:11)
     RcDrop                SourceTemp=28 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=29 BasePtr=24 OffsetBytes=8   (match_fresh_scrutinee_head_returned.ash:11:11)
     RcDrop                SourceTemp=24 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=11 Source=29   (match_fresh_scrutinee_head_returned.ash:11:11)
-    Jump                  Target=rcdrop_list_20   (match_fresh_scrutinee_head_returned.ash:11:11)
-  rcdrop_list_shared_21:
+    Jump                  Target=rcdrop_list_22   (match_fresh_scrutinee_head_returned.ash:11:11)
+  rcdrop_list_shared_23:
     RcDrop                SourceTemp=24 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_22   (match_fresh_scrutinee_head_returned.ash:11:11)
-  rcdrop_list_end_22:
-  rc_consumed_done_16:
+    Jump                  Target=rcdrop_list_end_24   (match_fresh_scrutinee_head_returned.ash:11:11)
+  rcdrop_list_end_24:
+  rc_consumed_done_18:
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
     LoadConstInt          Target=30 Value=0   (match_fresh_scrutinee_head_returned.ash:11:5)
     CmpIntEq              Target=31 Left=18 Right=30   (match_fresh_scrutinee_head_returned.ash:11:5)
-    JumpIfFalse           CondTemp=31 Target=match_arm_cleanup_26   (match_fresh_scrutinee_head_returned.ash:11:5)
+    JumpIfFalse           CondTemp=31 Target=match_arm_cleanup_28   (match_fresh_scrutinee_head_returned.ash:11:5)
     StoreLocal            Slot=15 Source=18   (match_fresh_scrutinee_head_returned.ash:11:5)
     LoadConstStr          Target=32 StrLabel=str_1   (match_fresh_scrutinee_head_returned.ash:12:17)
     StoreLocal            Slot=12 Source=32   (match_fresh_scrutinee_head_returned.ash:11:5)
     LoadLocal             Target=33 Slot=15   (match_fresh_scrutinee_head_returned.ash:11:5)
     StoreLocal            Slot=16 Source=33   (match_fresh_scrutinee_head_returned.ash:11:5)
-  rcdrop_list_27:
+  rcdrop_list_29:
     LoadLocal             Target=34 Slot=16   (match_fresh_scrutinee_head_returned.ash:11:5)
     LoadConstInt          Target=35 Value=0   (match_fresh_scrutinee_head_returned.ash:11:5)
     CmpIntNe              Target=36 Left=34 Right=35   (match_fresh_scrutinee_head_returned.ash:11:5)
-    JumpIfFalse           CondTemp=36 Target=rcdrop_list_end_29   (match_fresh_scrutinee_head_returned.ash:11:5)
+    JumpIfFalse           CondTemp=36 Target=rcdrop_list_end_31   (match_fresh_scrutinee_head_returned.ash:11:5)
     RcIsUnique            Target=37 SourceTemp=34
-    JumpIfFalse           CondTemp=37 Target=rcdrop_list_shared_28   (match_fresh_scrutinee_head_returned.ash:11:5)
+    JumpIfFalse           CondTemp=37 Target=rcdrop_list_shared_30   (match_fresh_scrutinee_head_returned.ash:11:5)
     LoadMemOffset         Target=38 BasePtr=34 OffsetBytes=0   (match_fresh_scrutinee_head_returned.ash:11:5)
     RcDrop                SourceTemp=38 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=39 BasePtr=34 OffsetBytes=8   (match_fresh_scrutinee_head_returned.ash:11:5)
     RcDrop                SourceTemp=34 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=16 Source=39   (match_fresh_scrutinee_head_returned.ash:11:5)
-    Jump                  Target=rcdrop_list_27   (match_fresh_scrutinee_head_returned.ash:11:5)
-  rcdrop_list_shared_28:
+    Jump                  Target=rcdrop_list_29   (match_fresh_scrutinee_head_returned.ash:11:5)
+  rcdrop_list_shared_30:
     RcDrop                SourceTemp=34 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_29   (match_fresh_scrutinee_head_returned.ash:11:5)
-  rcdrop_list_end_29:
+    Jump                  Target=rcdrop_list_end_31   (match_fresh_scrutinee_head_returned.ash:11:5)
+  rcdrop_list_end_31:
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=17
     CopyOutArena          DestTemp=40 SrcTemp=32 RuntimeManaged=true Purpose=RcNormalization
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=17
     StoreLocal            Slot=12 Source=40   (match_fresh_scrutinee_head_returned.ash:11:5)
-    Jump                  Target=match_end_23   (match_fresh_scrutinee_head_returned.ash:11:5)
-  match_arm_cleanup_26:
+    Jump                  Target=match_end_25   (match_fresh_scrutinee_head_returned.ash:11:5)
+  match_arm_cleanup_28:
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=18
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=18
-    Jump                  Target=match_next_25   (match_fresh_scrutinee_head_returned.ash:11:5)
-  match_next_25:
+    Jump                  Target=match_next_27   (match_fresh_scrutinee_head_returned.ash:11:5)
+  match_next_27:
     SaveArenaState        CursorLocalSlot=19 EndLocalSlot=20
     LoadConstInt          Target=41 Value=0   (match_fresh_scrutinee_head_returned.ash:11:5)
     CmpIntNe              Target=42 Left=18 Right=41   (match_fresh_scrutinee_head_returned.ash:11:5)
-    JumpIfFalse           CondTemp=42 Target=match_arm_cleanup_30   (match_fresh_scrutinee_head_returned.ash:11:5)
+    JumpIfFalse           CondTemp=42 Target=match_arm_cleanup_32   (match_fresh_scrutinee_head_returned.ash:11:5)
     LoadMemOffset         Target=43 BasePtr=18 OffsetBytes=0   (match_fresh_scrutinee_head_returned.ash:11:5)
     LoadMemOffset         Target=44 BasePtr=18 OffsetBytes=8   (match_fresh_scrutinee_head_returned.ash:11:5)
     StoreLocal            Slot=21 Source=43   (match_fresh_scrutinee_head_returned.ash:11:5)
@@ -269,32 +296,32 @@ function lambda_3  [SourceFunction from first]
     RcDup                 Target=47 SourceTemp=46 RuntimeManaged=true
     RcDrop                SourceTemp=43 TypeName=String OwnerSlot=21
     LoadLocal             Target=48 Slot=22   (match_fresh_scrutinee_head_returned.ash:11:5)
-    RcDrop                SourceTemp=18 TypeName=List OwnerSlot=22 RuntimeManaged=true MayBeEmpty=true StructuralDropperLabel=__rcdrop_structural_4
+    RcDrop                SourceTemp=18 TypeName=List OwnerSlot=22 RuntimeManaged=true MayBeEmpty=true StructuralDropperLabel=__rcdrop_structural_5
     StoreLocal            Slot=12 Source=47   (match_fresh_scrutinee_head_returned.ash:11:5)
     RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=23
     ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=23
-    Jump                  Target=match_end_23   (match_fresh_scrutinee_head_returned.ash:11:5)
-  match_arm_cleanup_30:
+    Jump                  Target=match_end_25   (match_fresh_scrutinee_head_returned.ash:11:5)
+  match_arm_cleanup_32:
     RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=24
     ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=24
-    Jump                  Target=match_none_24   (match_fresh_scrutinee_head_returned.ash:11:5)
-  match_none_24:
+    Jump                  Target=match_none_26   (match_fresh_scrutinee_head_returned.ash:11:5)
+  match_none_26:
     LoadConstInt          Target=51 Value=0   (match_fresh_scrutinee_head_returned.ash:11:5)
     StoreLocal            Slot=12 Source=51   (match_fresh_scrutinee_head_returned.ash:11:5)
-  match_end_23:
+  match_end_25:
     LoadLocal             Target=52 Slot=12   (match_fresh_scrutinee_head_returned.ash:11:5)
     LoadArgumentOwnership Target=53   (match_fresh_scrutinee_head_returned.ash:10:1)
     LoadConstInt          Target=54 Value=1   (match_fresh_scrutinee_head_returned.ash:10:1)
     ShrInt                Target=55 Left=53 Right=54   (match_fresh_scrutinee_head_returned.ash:10:1)
     AndInt                Target=56 Left=55 Right=54   (match_fresh_scrutinee_head_returned.ash:10:1)
-    JumpIfFalse           CondTemp=56 Target=rc_result_owned_34   (match_fresh_scrutinee_head_returned.ash:10:1)
+    JumpIfFalse           CondTemp=56 Target=rc_result_owned_36   (match_fresh_scrutinee_head_returned.ash:10:1)
     CopyOutArena          DestTemp=57 SrcTemp=52 Purpose=ArenaResultBoundary
     RcDrop                SourceTemp=52 TypeName=String RuntimeManaged=true
     StoreLocal            Slot=25 Source=57   (match_fresh_scrutinee_head_returned.ash:10:1)
-    Jump                  Target=rc_result_done_35   (match_fresh_scrutinee_head_returned.ash:10:1)
-  rc_result_owned_34:
+    Jump                  Target=rc_result_done_37   (match_fresh_scrutinee_head_returned.ash:10:1)
+  rc_result_owned_36:
     StoreLocal            Slot=25 Source=52   (match_fresh_scrutinee_head_returned.ash:10:1)
-  rc_result_done_35:
+  rc_result_done_37:
     LoadLocal             Target=58 Slot=25   (match_fresh_scrutinee_head_returned.ash:10:1)
     Return                Source=58   (match_fresh_scrutinee_head_returned.ash:10:1)
 
@@ -313,7 +340,7 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=5 Source=5   (match_fresh_scrutinee_head_returned.ash:3:1)
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
     LoadConstInt          Target=6 Value=0   (match_fresh_scrutinee_head_returned.ash:5:1)
-    MakeClosureStack      Target=7 FuncLabel=lambda_2 EnvPtrTemp=6 EnvSizeBytes=0   (match_fresh_scrutinee_head_returned.ash:5:1)
+    MakeClosureStack      Target=7 FuncLabel=lambda_3 EnvPtrTemp=6 EnvSizeBytes=0   (match_fresh_scrutinee_head_returned.ash:5:1)
     StoreLocal            Slot=8 Source=7   (match_fresh_scrutinee_head_returned.ash:5:1)
     SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
     AllocStack            Target=8 SizeBytes=16   (match_fresh_scrutinee_head_returned.ash:10:1)
@@ -323,7 +350,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=11 Slot=5   (match_fresh_scrutinee_head_returned.ash:10:1)
     Borrow                Target=12 SourceTemp=11
     StoreMemOffset        BasePtr=8 OffsetBytes=8 Source=12   (match_fresh_scrutinee_head_returned.ash:10:1)
-    MakeClosureStack      Target=13 FuncLabel=lambda_3 EnvPtrTemp=8 EnvSizeBytes=16 ReturnsRuntimeManaged=true   (match_fresh_scrutinee_head_returned.ash:10:1)
+    MakeClosureStack      Target=13 FuncLabel=lambda_4 EnvPtrTemp=8 EnvSizeBytes=16 ReturnsRuntimeManaged=true   (match_fresh_scrutinee_head_returned.ash:10:1)
     StoreLocal            Slot=11 Source=13   (match_fresh_scrutinee_head_returned.ash:10:1)
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadLocal             Target=14 Slot=11   (match_fresh_scrutinee_head_returned.ash:15:16)

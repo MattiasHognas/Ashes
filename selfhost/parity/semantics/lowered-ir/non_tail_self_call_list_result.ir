@@ -118,44 +118,44 @@ function lambda_1  [SourceFunction from stamp]
     LoadLocal             Target=30 Slot=1   (non_tail_self_call_list_result.ash:6:27)
     StoreLocal            Slot=1 Source=27   (non_tail_self_call_list_result.ash:6:27)
     LoadLocal             Target=70 Slot=23
-    JumpIfFalse           CondTemp=70 Target=rc_tco_drop_inactive_34
+    JumpIfFalse           CondTemp=70 Target=rc_tco_drop_inactive_36
     StoreLocal            Slot=33 Source=30
-  rcdrop_list_35:
+  rcdrop_list_37:
     LoadLocal             Target=71 Slot=33
     LoadConstInt          Target=72 Value=0
     CmpIntNe              Target=73 Left=71 Right=72
-    JumpIfFalse           CondTemp=73 Target=rcdrop_list_end_37
+    JumpIfFalse           CondTemp=73 Target=rcdrop_list_end_39
     RcIsUnique            Target=74 SourceTemp=71
-    JumpIfFalse           CondTemp=74 Target=rcdrop_list_shared_36
+    JumpIfFalse           CondTemp=74 Target=rcdrop_list_shared_38
     LoadMemOffset         Target=75 BasePtr=71 OffsetBytes=0
     RcDrop                SourceTemp=75 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=76 BasePtr=71 OffsetBytes=8
     RcDrop                SourceTemp=71 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=33 Source=76
-    Jump                  Target=rcdrop_list_35
-  rcdrop_list_shared_36:
+    Jump                  Target=rcdrop_list_37
+  rcdrop_list_shared_38:
     RcDrop                SourceTemp=71 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_37
-  rcdrop_list_end_37:
-  rc_tco_drop_inactive_34:
+    Jump                  Target=rcdrop_list_end_39
+  rcdrop_list_end_39:
+  rc_tco_drop_inactive_36:
     StoreLocal            Slot=34 Source=28
-  rcdrop_list_38:
+  rcdrop_list_40:
     LoadLocal             Target=77 Slot=34
     LoadConstInt          Target=78 Value=0
     CmpIntNe              Target=79 Left=77 Right=78
-    JumpIfFalse           CondTemp=79 Target=rcdrop_list_end_40
+    JumpIfFalse           CondTemp=79 Target=rcdrop_list_end_42
     RcIsUnique            Target=80 SourceTemp=77
-    JumpIfFalse           CondTemp=80 Target=rcdrop_list_shared_39
+    JumpIfFalse           CondTemp=80 Target=rcdrop_list_shared_41
     LoadMemOffset         Target=81 BasePtr=77 OffsetBytes=0
     RcDrop                SourceTemp=81 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=82 BasePtr=77 OffsetBytes=8
     RcDrop                SourceTemp=77 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=34 Source=82
-    Jump                  Target=rcdrop_list_38
-  rcdrop_list_shared_39:
+    Jump                  Target=rcdrop_list_40
+  rcdrop_list_shared_41:
     RcDrop                SourceTemp=77 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_40
-  rcdrop_list_end_40:
+    Jump                  Target=rcdrop_list_end_42
+  rcdrop_list_end_42:
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=32
     StoreLocal            Slot=1 Source=27
     LoadConstInt          Target=83 Value=1
@@ -243,42 +243,69 @@ function lambda_1  [SourceFunction from stamp]
     LoadLocal             Target=69 Slot=30   (non_tail_self_call_list_result.ash:3:1)
     Return                Source=69   (non_tail_self_call_list_result.ash:3:1)
 
-function lambda_2  [SourceFunction from count]
+function __rc_cdrop_2  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (non_tail_self_call_list_result.ash:3:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (non_tail_self_call_list_result.ash:3:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (non_tail_self_call_list_result.ash:3:1)
+    Return                Source=2   (non_tail_self_call_list_result.ash:3:1)
+
+function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from stamp]
+  locals=3 temps=8
+    LoadLocal             Target=0 Slot=0   (non_tail_self_call_list_result.ash:3:1)
+    LoadLocal             Target=1 Slot=1   (non_tail_self_call_list_result.ash:3:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (non_tail_self_call_list_result.ash:3:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_25   (non_tail_self_call_list_result.ash:3:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (non_tail_self_call_list_result.ash:3:1)
+    Jump                  Target=rc_representation_done_26   (non_tail_self_call_list_result.ash:3:1)
+  rc_representation_copy_25:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (non_tail_self_call_list_result.ash:3:1)
+    StoreLocal            Slot=2 Source=5   (non_tail_self_call_list_result.ash:3:1)
+  rc_representation_done_26:
+    LoadLocal             Target=6 Slot=2   (non_tail_self_call_list_result.ash:3:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (non_tail_self_call_list_result.ash:3:1)
+    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_2   (non_tail_self_call_list_result.ash:3:1)
+    Return                Source=7   (non_tail_self_call_list_result.ash:3:1)
+
+function lambda_3  [SourceFunction from count]
   locals=11 temps=11
     LoadLocal             Target=0 Slot=1   (non_tail_self_call_list_result.ash:9:11)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (non_tail_self_call_list_result.ash:9:5)
     CmpIntEq              Target=2 Left=0 Right=1   (non_tail_self_call_list_result.ash:9:5)
-    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_28   (non_tail_self_call_list_result.ash:9:5)
+    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_30   (non_tail_self_call_list_result.ash:9:5)
     LoadConstInt          Target=3 Value=0   (non_tail_self_call_list_result.ash:10:17)
     StoreLocal            Slot=2 Source=3   (non_tail_self_call_list_result.ash:9:5)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
-    Jump                  Target=match_end_25   (non_tail_self_call_list_result.ash:9:5)
-  match_arm_cleanup_28:
+    Jump                  Target=match_end_27   (non_tail_self_call_list_result.ash:9:5)
+  match_arm_cleanup_30:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=6
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=6
-    Jump                  Target=match_next_27   (non_tail_self_call_list_result.ash:9:5)
-  match_next_27:
+    Jump                  Target=match_next_29   (non_tail_self_call_list_result.ash:9:5)
+  match_next_29:
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadConstInt          Target=4 Value=0   (non_tail_self_call_list_result.ash:9:5)
     CmpIntNe              Target=5 Left=0 Right=4   (non_tail_self_call_list_result.ash:9:5)
-    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_29   (non_tail_self_call_list_result.ash:9:5)
+    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_31   (non_tail_self_call_list_result.ash:9:5)
     LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=0   (non_tail_self_call_list_result.ash:9:5)
     LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (non_tail_self_call_list_result.ash:9:5)
     LoadConstInt          Target=8 Value=1   (non_tail_self_call_list_result.ash:11:21)
     StoreLocal            Slot=2 Source=8   (non_tail_self_call_list_result.ash:9:5)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=9
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=9
-    Jump                  Target=match_end_25   (non_tail_self_call_list_result.ash:9:5)
-  match_arm_cleanup_29:
+    Jump                  Target=match_end_27   (non_tail_self_call_list_result.ash:9:5)
+  match_arm_cleanup_31:
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=10
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=10
-    Jump                  Target=match_none_26   (non_tail_self_call_list_result.ash:9:5)
-  match_none_26:
+    Jump                  Target=match_none_28   (non_tail_self_call_list_result.ash:9:5)
+  match_none_28:
     LoadConstInt          Target=9 Value=0   (non_tail_self_call_list_result.ash:9:5)
     StoreLocal            Slot=2 Source=9   (non_tail_self_call_list_result.ash:9:5)
-  match_end_25:
+  match_end_27:
     LoadLocal             Target=10 Slot=2   (non_tail_self_call_list_result.ash:9:5)
     Return                Source=10   (non_tail_self_call_list_result.ash:8:1)
 
@@ -296,7 +323,7 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=3 Source=5   (non_tail_self_call_list_result.ash:3:1)
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadConstInt          Target=6 Value=0   (non_tail_self_call_list_result.ash:8:1)
-    MakeClosureStack      Target=7 FuncLabel=lambda_2 EnvPtrTemp=6 EnvSizeBytes=0   (non_tail_self_call_list_result.ash:8:1)
+    MakeClosureStack      Target=7 FuncLabel=lambda_3 EnvPtrTemp=6 EnvSizeBytes=0   (non_tail_self_call_list_result.ash:8:1)
     StoreLocal            Slot=6 Source=7   (non_tail_self_call_list_result.ash:8:1)
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadLocal             Target=8 Slot=6   (non_tail_self_call_list_result.ash:13:35)
@@ -324,32 +351,32 @@ function _start_main  [ProgramEntry]
     LoadConstInt          Target=23 Value=1   (non_tail_self_call_list_result.ash:13:35)
     AndInt                Target=24 Left=22 Right=23   (non_tail_self_call_list_result.ash:13:35)
     StoreLocal            Slot=12 Source=19   (non_tail_self_call_list_result.ash:13:35)
-    JumpIfFalse           CondTemp=24 Target=rc_call_argument_not_retained_30   (non_tail_self_call_list_result.ash:13:35)
+    JumpIfFalse           CondTemp=24 Target=rc_call_argument_not_retained_32   (non_tail_self_call_list_result.ash:13:35)
     RcDup                 Target=25 SourceTemp=19 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=12 Source=25   (non_tail_self_call_list_result.ash:13:35)
-  rc_call_argument_not_retained_30:
+  rc_call_argument_not_retained_32:
     LoadLocal             Target=26 Slot=12   (non_tail_self_call_list_result.ash:13:35)
     CallClosure           Target=27 ClosureTemp=9 ArgTemp=26 RuntimeManagedArgumentFlagTemp=24   (non_tail_self_call_list_result.ash:13:35)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=13
     StoreLocal            Slot=14 Source=19   (non_tail_self_call_list_result.ash:13:35)
-  rcdrop_list_31:
+  rcdrop_list_33:
     LoadLocal             Target=28 Slot=14   (non_tail_self_call_list_result.ash:13:35)
     LoadConstInt          Target=29 Value=0   (non_tail_self_call_list_result.ash:13:35)
     CmpIntNe              Target=30 Left=28 Right=29   (non_tail_self_call_list_result.ash:13:35)
-    JumpIfFalse           CondTemp=30 Target=rcdrop_list_end_33   (non_tail_self_call_list_result.ash:13:35)
+    JumpIfFalse           CondTemp=30 Target=rcdrop_list_end_35   (non_tail_self_call_list_result.ash:13:35)
     RcIsUnique            Target=31 SourceTemp=28
-    JumpIfFalse           CondTemp=31 Target=rcdrop_list_shared_32   (non_tail_self_call_list_result.ash:13:35)
+    JumpIfFalse           CondTemp=31 Target=rcdrop_list_shared_34   (non_tail_self_call_list_result.ash:13:35)
     LoadMemOffset         Target=32 BasePtr=28 OffsetBytes=0   (non_tail_self_call_list_result.ash:13:35)
     RcDrop                SourceTemp=32 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=33 BasePtr=28 OffsetBytes=8   (non_tail_self_call_list_result.ash:13:35)
     RcDrop                SourceTemp=28 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=14 Source=33   (non_tail_self_call_list_result.ash:13:35)
-    Jump                  Target=rcdrop_list_31   (non_tail_self_call_list_result.ash:13:35)
-  rcdrop_list_shared_32:
+    Jump                  Target=rcdrop_list_33   (non_tail_self_call_list_result.ash:13:35)
+  rcdrop_list_shared_34:
     RcDrop                SourceTemp=28 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_33   (non_tail_self_call_list_result.ash:13:35)
-  rcdrop_list_end_33:
+    Jump                  Target=rcdrop_list_end_35   (non_tail_self_call_list_result.ash:13:35)
+  rcdrop_list_end_35:
     TextFromInt           Target=34 ValueTemp=27   (non_tail_self_call_list_result.ash:13:16)
     PrintStr              Source=34   (non_tail_self_call_list_result.ash:13:1)
     AllocAdt              Target=35 Tag=0 FieldCount=0   (non_tail_self_call_list_result.ash:13:1)

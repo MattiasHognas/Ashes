@@ -26,7 +26,8 @@ public sealed partial class Lowering
             || CanArenaReset(pruned)
             || ContainsUnresolvedLayoutType(pruned, [])
             || !IsGeneralRcAdmissible(pruned)
-            || !ArenaJoinCopySharesNothing(pruned))
+            || !ArenaJoinCopySharesNothing(pruned)
+            || reaching.Any(arm => IsOwnedJoinArm(arm) && ArenaJoinDemotionIndex(arm.Store!) < 0))
         {
             return false;
         }
@@ -50,9 +51,13 @@ public sealed partial class Lowering
             ? Prune(list.Element) is not TypeRef.TFun && ArenaCopySharesNothing(list.Element, new HashSet<string>(StringComparer.Ordinal))
             : ArenaCopySharesNothing(type, new HashSet<string>(StringComparer.Ordinal));
 
-    // Inserts the copy after the arm's store and the arena restores closing the arm, which would
-    // otherwise reclaim a copy made before them.
-    private void DemoteJoinArmAfterBracket(IrInst.StoreLocal store, TypeRef type)
+    // Where the arena copy of an owned arm's value goes: behind the arm's store and behind every
+    // arena restore between the store and the arm's exit, which would reclaim a copy made before it.
+    // The releases of the arm's pattern owners may sit between the store and such a restore. A
+    // restore reached only through other instructions (a restore guarded by a live handler post, a
+    // conditional release) has no position that is behind it on every path, so the answer is -1 and
+    // the join is left as it was.
+    private int ArenaJoinDemotionIndex(IrInst.StoreLocal store)
     {
         int index = _inst.FindLastIndex(instruction => ReferenceEquals(instruction, store));
         if (index < 0)
@@ -61,9 +66,45 @@ public sealed partial class Lowering
         }
 
         int insertIndex = index + 1;
-        while (insertIndex < _inst.Count && _inst[insertIndex] is IrInst.RestoreArenaState or IrInst.ReclaimArenaChunks)
+        bool straightLine = true;
+        HashSet<string> armLabels = new(StringComparer.Ordinal);
+        for (int i = index + 1; i < _inst.Count; i++)
         {
-            insertIndex++;
+            switch (_inst[i])
+            {
+                case IrInst.RestoreArenaState or IrInst.ReclaimArenaChunks:
+                    if (!straightLine)
+                    {
+                        return -1;
+                    }
+
+                    insertIndex = i + 1;
+                    break;
+                case IrInst.RcDrop or IrInst.LoadLocal or IrInst.Borrow:
+                    break;
+                case IrInst.Jump or IrInst.Return or IrInst.PanicStr:
+                    return insertIndex;
+                case IrInst.Label label when !armLabels.Contains(label.Name):
+                    return insertIndex;
+                case IrInst.JumpIfFalse branch:
+                    armLabels.Add(branch.Target);
+                    straightLine = false;
+                    break;
+                default:
+                    straightLine = false;
+                    break;
+            }
+        }
+
+        return insertIndex;
+    }
+
+    private void DemoteJoinArmAfterBracket(IrInst.StoreLocal store, TypeRef type)
+    {
+        int insertIndex = ArenaJoinDemotionIndex(store);
+        if (insertIndex < 0)
+        {
+            throw new InvalidOperationException("A control-flow join arm has no position for its arena copy.");
         }
 
         List<IrInst> function = _inst;
