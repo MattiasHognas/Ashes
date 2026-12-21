@@ -1864,7 +1864,7 @@ public sealed partial class Lowering
     {
         if (contractResult && loopTco is not null)
         {
-            WithdrawLoopParameterRetainsOfCopiedCells(bodyTemp, LoopParametersOf(loopTco));
+            WithdrawLoopParameterRetainsOfCopiedCells(bodyTemp, LoopParametersOf(loopTco), resultCopy: true);
         }
 
         bool keeps = contractResult && Environment.GetEnvironmentVariable("GRC_NO_KEEP") is null && (closesProducerChain || IsNewlyProducedRcTemp(bodyTemp) || IsNormalizedJoinTemp(bodyTemp) || KeepsRetainedArmJoinResult(bodyTemp));

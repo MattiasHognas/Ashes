@@ -4322,6 +4322,7 @@ public sealed partial class Lowering
         RecordLocalBytesProvenance(slot, valueTemp);
         RecordLocalDebugInfo(slot, let.Name, valueType);
         NoteUnresolvedLayoutLet(valueType);
+        NoteSuccessorOwnedLetSlot(let, slot);
         return slot;
     }
 

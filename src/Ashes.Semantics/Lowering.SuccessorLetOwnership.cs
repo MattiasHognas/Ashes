@@ -16,12 +16,54 @@ public sealed partial class Lowering
     private LoweredValueRequest SequentialLetValueRequest(Expr.Let let, LoweredValueRequest request)
     {
         LoweredValueRequest valueRequest = LetValueRequest(request);
-        return SuccessorLetOwnershipEnabled
-            && request.ConsumerCanOwn
-            && _tcoCtx is { } loop
-            && PassesNameToTailSelfCall(let.Body, let.Name, loop.SelfName, loop.ParamCount)
-                ? valueRequest with { ConsumerCanOwn = true }
-                : valueRequest;
+        if (!SuccessorLetOwnershipEnabled
+            || !request.ConsumerCanOwn
+            || _tcoCtx is not { } loop
+            || !PassesNameToTailSelfCall(let.Body, let.Name, loop.SelfName, loop.ParamCount))
+        {
+            return valueRequest;
+        }
+
+        _successorOwnedLets.Add(let);
+        return valueRequest with { ConsumerCanOwn = true };
+    }
+
+    private static bool SuccessorLetExitKeepEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETEXITKEEP") is null;
+
+    private readonly HashSet<Expr.Let> _successorOwnedLets = new(ReferenceEqualityComparer.Instance);
+
+    private readonly Dictionary<List<IrInst>, HashSet<int>> _successorOwnedLetSlotsByBody =
+        new(ReferenceEqualityComparer.Instance);
+
+    private void NoteSuccessorOwnedLetSlot(Expr.Let let, int slot)
+    {
+        if (!_successorOwnedLets.Contains(let))
+        {
+            return;
+        }
+
+        if (!_successorOwnedLetSlotsByBody.TryGetValue(_inst, out HashSet<int>? slots))
+        {
+            slots = [];
+            _successorOwnedLetSlotsByBody[_inst] = slots;
+        }
+
+        slots.Add(slot);
+    }
+
+    // The slots a loop result's copy does not follow when it withdraws the retains its cells were
+    // built with: a cell bound by a successor `let` also reaches the back edge, whose copy releases
+    // the references the cell's children hold, so its retains stay (GRC_NO_SUCCESSORLETEXITKEEP).
+    private HashSet<int> ResultCopyCarrierSlots(HashSet<int> parameterSlots)
+    {
+        if (!SuccessorLetExitKeepEnabled
+            || !_successorOwnedLetSlotsByBody.TryGetValue(_inst, out HashSet<int>? slots))
+        {
+            return parameterSlots;
+        }
+
+        return [.. parameterSlots, .. slots];
     }
 
     private static bool PassesNameToTailSelfCall(Expr body, string name, string selfName, int paramCount)

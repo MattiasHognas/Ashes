@@ -173,7 +173,7 @@ public sealed partial class Lowering
     /// active flag, or -1. A retain is withdrawn only when the cell holds its sole reference and the
     /// parameter it reads is not released ahead of the loop's end.
     /// </summary>
-    private void WithdrawLoopParameterRetainsOfCopiedCells(int valueTemp, IReadOnlyCollection<(int Slot, int ActiveSlot)> parameters)
+    private void WithdrawLoopParameterRetainsOfCopiedCells(int valueTemp, IReadOnlyCollection<(int Slot, int ActiveSlot)> parameters, bool resultCopy = false)
     {
         if (parameters.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_COPIEDCELLRETAINS") is not null)
         {
@@ -183,7 +183,7 @@ public sealed partial class Lowering
         HashSet<int> parameterSlots = [.. parameters.Select(parameter => parameter.Slot)];
         HashSet<int> heldSlots = ParametersHeldToTheEnd(parameters);
         var visited = new HashSet<int>();
-        foreach (int cell in ArenaCellsCarrying(valueTemp, parameterSlots))
+        foreach (int cell in ArenaCellsCarrying(valueTemp, resultCopy ? ResultCopyCarrierSlots(parameterSlots) : parameterSlots))
         {
             WithdrawLoopParameterRetainsOfCell(cell, heldSlots, visited, carrierSlots: parameterSlots);
         }
@@ -570,7 +570,7 @@ public sealed partial class Lowering
             }
 
             _borrowedScrutinees.RemoveAt(index);
-            WithdrawLoopParameterRetainsOfCopiedCells(scrutinee.CellTemp, LoopParametersOf(scrutinee.Tco));
+            WithdrawLoopParameterRetainsOfCopiedCells(scrutinee.CellTemp, LoopParametersOf(scrutinee.Tco), resultCopy: true);
         }
     }
 
