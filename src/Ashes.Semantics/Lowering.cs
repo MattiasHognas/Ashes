@@ -8068,7 +8068,7 @@ public sealed partial class Lowering
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
-        var resultType = thenType is TypeRef.TNever ? elseType : thenType;
+        var resultType = JoinIfBranchTypes(thenType, elseType);
         JoinArm[] joinArms = MarkIfJoinResult(target, iff, (tTemp, thenType, thenStore), (eTemp, elseType, elseStore), Prune(resultType));
         target = DemoteScalarTupleJoin(target, joinArms, resultType);
         return (target, Prune(resultType));
@@ -8275,6 +8275,29 @@ public sealed partial class Lowering
             TypeRef.TStr => true,
             _ => false,
         };
+
+    // The type an if expression joins its branches at. A branch that never returns (`Never`) gives
+    // way to the other. A then branch still typed by an unbound variable (a loop's tail self call)
+    // is unified with the else branch's type here: the else branch is lowered against it only as
+    // an expected type, which a literal does not unify, so the join and every enclosing arm stayed
+    // apart from the else branch's type until the function's generalization, and a loop's return
+    // read its still-unresolved element type as `Never` (GRC_NO_TAILTHENJOIN).
+    private TypeRef JoinIfBranchTypes(TypeRef thenType, TypeRef elseType)
+    {
+        if (thenType is TypeRef.TNever)
+        {
+            return elseType;
+        }
+
+        if (Prune(thenType) is TypeRef.TVar
+            && Prune(elseType) is not (TypeRef.TNever or TypeRef.TVar)
+            && Environment.GetEnvironmentVariable("GRC_NO_TAILTHENJOIN") is null)
+        {
+            Unify(thenType, elseType);
+        }
+
+        return thenType;
+    }
 
     private (int Temp, TypeRef Type) LowerIfElseBranch(
         Expr expression,
