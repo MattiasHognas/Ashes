@@ -16896,6 +16896,7 @@ public sealed partial class Lowering
             out bool retainedForCalleeResult,
             out int retainedAdoptionFlagTemp,
             ref argumentTemp);
+        AdoptHandedOverGenericArgumentUnderPassedFlag(originalArgumentTemp, argumentTemp, runtimeManagedArgumentFlagTemp, retainedAdoptionFlagTemp, consumedRuntimeArguments);
         if (!borrowsOnly)
         {
             MarkResourceArgMoved(argument);
