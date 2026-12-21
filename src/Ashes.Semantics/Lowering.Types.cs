@@ -923,6 +923,21 @@ public sealed partial class Lowering
         public List<(int Temp, TypeRef Type)>? ArenaCellRetains { get; set; }
 
         /// <summary>
+        /// The arena cell retains of a binding a closure captured: released only at a back edge
+        /// whose every capturing closure is copied into its reference-counted successor.
+        /// </summary>
+        public List<(int Temp, TypeRef Type)>? ParkedArenaCellRetains { get; set; }
+
+        /// <summary>Environment fills of the binding not yet matched by their closure's creation.</summary>
+        public int PendingArenaCellCaptures { get; set; }
+
+        /// <summary>The closures (label, closure temp, creating body) capturing the binding.</summary>
+        public List<(string Label, int ClosureTemp, List<IrInst> Body)>? ArenaCellCapturingClosures { get; set; }
+
+        /// <summary>A capture no closure creation accounts for: the cell keeps its retains.</summary>
+        public bool ArenaCellRetainsKeptForever { get; set; }
+
+        /// <summary>
         /// Constructor field indices transferred to independent bindings. This value's recursive
         /// drop excludes them when <see cref="ExcludedDropFieldsTransferFlagSlot"/> is negative or
         /// its stored flag is true. A false flag keeps the wrapper's original child references.

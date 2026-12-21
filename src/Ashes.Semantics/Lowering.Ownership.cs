@@ -1232,7 +1232,8 @@ public sealed partial class Lowering
                         || info.IsResource
                         || info.IsResourceBearing
                         || IsFunctionOwnership(info)
-                        || IsArenaCellRetainOwner(info))
+                        || IsArenaCellRetainOwner(info)
+                        || IsParkedArenaCellRetainOwner(info) && info.PendingArenaCellCaptures == 0 && info.ArenaCellCapturingClosures is { Count: > 0 })
                     && !info.IsDropped)
                 {
                     drops.Add(info);
@@ -4184,7 +4185,7 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.NormalizedClosure;
         }
 
-        if (!capturesSelf && (CanRuntimeNormalizeClosureCapture(type) || IsContractClosureCapture(type) || IsStaticGenericFunctionCapture(name, binding, type)))
+        if (!capturesSelf && (CanRuntimeNormalizeClosureCapture(type) || IsContractClosureCapture(type) || IsStaticFunctionCapture(name, binding, type)))
         {
             return ClosureNormalizerCapture.Normalized;
         }
