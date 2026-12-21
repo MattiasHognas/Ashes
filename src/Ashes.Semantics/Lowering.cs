@@ -2382,7 +2382,7 @@ public sealed partial class Lowering
                         || info.FreshListRebuild[index]
                         || info.ConsumedListTail[index]
                         || info.MovesPredecessorIntoTail(index) && info.RuntimeManagedArgResults[index]),
-                TypeRef.TFun => info.RuntimeManagedArgResults[index],
+                TypeRef.TFun => info.RuntimeManagedArgResults[index] || IdentityClosureSuccessorResets(info, index, type),
                 _ => false,
             };
     }

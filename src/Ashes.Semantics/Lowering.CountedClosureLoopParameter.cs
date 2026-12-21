@@ -32,6 +32,7 @@ public sealed partial class Lowering
             }
 
             if (reset.PassThrough[ordinal]
+                || IdentitySelfHandOver(reset, ordinal)
                 || reset.ArgExpressions[ordinal] is Expr.Var { Name: var name }
                     && ordinal < tco.ParamNames.Count
                     && string.Equals(name, tco.ParamNames[ordinal], StringComparison.Ordinal)
