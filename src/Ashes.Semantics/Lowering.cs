@@ -14135,6 +14135,8 @@ public sealed partial class Lowering
         _tcoArgumentExpression = argument;
         Expr? outerSuccessorJoin = _arenaSuccessorJoin;
         _arenaSuccessorJoin = index < tco.ParamSlots.Count && !tco.IsRuntimeManagedSlot(tco.ParamSlots[index]) ? SuccessorJoinOf(argument) : null;
+        bool outerCallArgumentInsideSuccessor = _loweringCallArgumentInsideSuccessor;
+        _loweringCallArgumentInsideSuccessor = false;
         try
         {
             NoteExitParameterReplacingArgument(tco, index, argument);
@@ -14148,6 +14150,7 @@ public sealed partial class Lowering
             _tcoArgumentCallLiterals = savedCallLiterals;
             _tcoArgumentExpression = savedArgumentExpression;
             _arenaSuccessorJoin = outerSuccessorJoin;
+            _loweringCallArgumentInsideSuccessor = outerCallArgumentInsideSuccessor;
         }
     }
 
@@ -16164,9 +16167,12 @@ public sealed partial class Lowering
             || (Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTCELLANYCALL") is null && MayHoldListCell(funType.Ret))
             ? collectedArgs[i] as Expr.Cons
             : null;
+        bool outerCallArgumentInsideSuccessor = _loweringCallArgumentInsideSuccessor;
+        _loweringCallArgumentInsideSuccessor = _tcoArgumentDestination is not null || _arenaSuccessorLetLoop is not null;
         (int argTemp, TypeRef argType) =
             TryLowerTraitDictionaryFunctionValue(collectedArgs[i], funType.Arg)
             ?? LowerExpr(collectedArgs[i], argumentRequest).AsPair();
+        _loweringCallArgumentInsideSuccessor = outerCallArgumentInsideSuccessor;
         _callArgumentCell = outerArgumentCell;
         _arenaKeptSuccessorLetLoop = outerKeptSuccessorLetLoop;
         EndCallArgumentRetains(previousRetainCollection);
