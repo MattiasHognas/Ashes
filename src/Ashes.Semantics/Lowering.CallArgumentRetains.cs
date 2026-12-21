@@ -30,6 +30,10 @@ public sealed partial class Lowering
         // The pattern-owner duplicates taken behind a branch of the argument, each kept in a local
         // that holds zero on every path that did not take it.
         public List<(int Slot, TypeRef Type, bool ResultMayReach)> BranchPatternOwnerDuplicates { get; } = [];
+
+        // The unbalanced retains of each arena cell argument the frame did not collect, with whether
+        // the callee's summary proves its result cannot reach that argument.
+        public List<(List<(int Temp, TypeRef Type)> Retains, bool Proven)> UnreachedArgumentCellRetains { get; } = [];
     }
 
     private CallArgumentRetainFrame? _callArgumentRetainFrame;
@@ -544,6 +548,11 @@ public sealed partial class Lowering
     {
         CallArgumentRetainFrame? frame = _callArgumentRetainFrame;
         _callArgumentRetainFrame = outer;
+        if (frame is not null)
+        {
+            ReleaseUnreachedArgumentCellRetains(frame, result);
+        }
+
         if (result is not { } finished
             || frame is null
             || frame.Retains.Count == 0 && frame.PatternOwnerDuplicates.Count == 0 && frame.BranchPatternOwnerDuplicates.Count == 0

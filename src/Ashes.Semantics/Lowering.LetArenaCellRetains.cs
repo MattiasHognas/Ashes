@@ -108,11 +108,16 @@ public sealed partial class Lowering
     // Releases the retains an arena cell's let owner took that are still real retains in this body.
     private void EmitArenaCellRetainReleases(OwnershipInfo info)
     {
-        if (info.ArenaCellRetains is not { } retains)
+        if (info.ArenaCellRetains is { } retains)
         {
-            return;
+            EmitRealRetainReleases(retains, "let_arena_cell_retain_absent");
         }
+    }
 
+    // Releases each retain that is still a real retain in this body (a back edge may have withdrawn
+    // one, making it a plain read).
+    private void EmitRealRetainReleases(List<(int Temp, TypeRef Type)> retains, string labelPrefix)
+    {
         foreach ((int temp, TypeRef type) in retains)
         {
             int index = _inst.FindLastIndex(instruction => instruction is IrInst.RcDup duplicate && duplicate.Target == temp);
@@ -125,7 +130,7 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadConstInt(zeroTemp, 0));
             int presentTemp = NewTemp();
             Emit(new IrInst.CmpIntNe(presentTemp, temp, zeroTemp));
-            string skipLabel = NewLabel("let_arena_cell_retain_absent");
+            string skipLabel = NewLabel(labelPrefix);
             Emit(new IrInst.JumpIfFalse(presentTemp, skipLabel));
             EmitRuntimeManagedChildDrop(temp, type);
             Emit(new IrInst.Label(skipLabel));
