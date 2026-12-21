@@ -19,6 +19,7 @@
 // R an upper bound on what the program still held at exit. Pointers into the middle of a payload
 // are not followed. The last lines on standard error give the headline: cells live at exit, cells
 // reachable from the roots, and the difference, which leaked.
+#define _GNU_SOURCE
 #include <dirent.h>
 #include <fcntl.h>
 #include <stdint.h>
@@ -51,6 +52,13 @@ static int releasedBlock(uint64_t site, uint64_t base) {
 }
 
 static const uint8_t *d;
+// A sparse dump (exitdump.sh all) is mostly holes: a zero prefix at a page boundary steps to the
+// file's next data, which the file system reports page-aligned, so the walk stays in step.
+static int dumpFd;
+static uint64_t pastZero(uint64_t o, uint64_t len) {
+    if ((o & 4095) == 0) { off_t n = lseek(dumpFd, (off_t)o, SEEK_DATA); if (n < 0) return len; if ((uint64_t)n > o) return (uint64_t)n & ~15ULL; }
+    return o + 16;
+}
 static uint64_t len, base, slots;
 static uint8_t *live, *marked, *inner;
 static uint64_t *stack, depth, capacity, rootWords, rootBytes, directMarks;
@@ -254,7 +262,7 @@ static void flagInner(void) {
     while (o + 32 <= len) {
         const uint64_t *w = (const uint64_t *)(d + o);
         int kind = plausible(w, o, &bytes);
-        if (kind <= 0) { o += 16; continue; }
+        if (kind <= 0) { o = kind == 0 ? pastZero(o, len) : o + 16; continue; }
         if (kind == 1 && !bit(marked, (o + 32) / 16)) {
             uint64_t size = w[3];
             if (o + 32 + size > len) size = len - o - 32;
@@ -359,7 +367,7 @@ static void writeHolders(const char *path) {
     while (o + 32 <= len) {
         const uint64_t *w = (const uint64_t *)(d + o);
         int kind = plausible(w, o, &bytes);
-        if (kind <= 0) { o += 16; continue; }
+        if (kind <= 0) { o = kind == 0 ? pastZero(o, len) : o + 16; continue; }
         uint64_t i = (o + 32) / 16;
         if (kind == 1 && !bit(marked, i) && !bit(inner, i) && !bit(owned, i)) ownFrom(i);
         o += bytes;
@@ -381,6 +389,7 @@ int main(int argc, char **argv) {
     redZone = getenv("RCMARK_RED_ZONE") ? strtoull(getenv("RCMARK_RED_ZONE"), 0, 10) & ~7ULL : 0;
     int fd = open(argv[1], O_RDONLY);
     if (fd < 0) { perror("open"); return 1; }
+    dumpFd = fd;
     struct stat st; fstat(fd, &st);
     len = (uint64_t)st.st_size;
     d = mmap(0, len, PROT_READ, MAP_PRIVATE, fd, 0);
@@ -392,7 +401,7 @@ int main(int argc, char **argv) {
     uint64_t o = 0, bytes, cells = 0, released = 0;
     while (o + 32 <= len) {
         int kind = plausible((const uint64_t *)(d + o), o, &bytes);
-        if (kind <= 0) { o += 16; continue; }
+        if (kind <= 0) { o = kind == 0 ? pastZero(o, len) : o + 16; continue; }
         if (kind == 1) { set(live, (o + 32) / 16); cells++; }
         if (kind == 3) released++;
         o += bytes;
@@ -411,17 +420,22 @@ int main(int argc, char **argv) {
     flagInner();
     if (getenv("RCMARK_HOLDERS")) writeHolders(getenv("RCMARK_HOLDERS"));
     uint64_t reached = 0, reachedBytes = 0, lostBytes = 0, leakRoots = 0;
+    uint64_t beyondWords = 0, beyondCells = 0;
     o = 0;
     while (o + 32 <= len) {
         const uint64_t *w = (const uint64_t *)(d + o);
         int kind = plausible(w, o, &bytes);
-        if (kind <= 0) { o += 16; continue; }
+        if (kind <= 0) { o = kind == 0 ? pastZero(o, len) : o + 16; continue; }
         if (kind == 1) {
             uint64_t size = w[3], first = size >= 8 ? w[4] : 0, i = (o + 32) / 16;
             char shape[32];
             if (first >= base && first < base + 0x40000000000ULL) snprintf(shape, sizeof shape, "ptr");
             else if (first < 100000) snprintf(shape, sizeof shape, "%llu", (unsigned long long)first);
             else snprintf(shape, sizeof shape, "big");
+            // A payload word naming a region address above the dump: a cell the dump does not hold.
+            uint64_t beyond = 0;
+            for (uint64_t k = 0; k < size / 8 && o + 32 + k * 8 + 8 <= len; k++) if (w[4 + k] >= base + len && w[4 + k] < base + 0x40000000000ULL && (w[4 + k] & 15) == 0) beyond++;
+            if (beyond) { beyondWords += beyond; beyondCells++; }
             int r = bit(marked, i);
             char reach = r ? 'R' : bit(inner, i) ? 'U' : 'L';
             if (r) { reached++; reachedBytes += size + 16; } else { lostBytes += size + 16; if (reach == 'L') leakRoots++; }
@@ -433,6 +447,17 @@ int main(int argc, char **argv) {
         (unsigned long long)cells, (unsigned long long)reached, (unsigned long long)reachedBytes, (unsigned long long)(cells - reached), (unsigned long long)lostBytes, (unsigned long long)leakRoots,
         (unsigned long long)rootBytes, (unsigned long long)deadStackBytes, (unsigned long long)rootWords, (unsigned long long)directMarks);
     fprintf(stderr, "rcmark: %s; %llu released blocks skipped\n", sitesBuild ? "allocation sites recorded" : "no allocation sites, released blocks cannot be told from live ones", (unsigned long long)released);
+    // extent.txt beside the dump (exitdump.sh) says how far the region was committed: a dump that
+    // reaches it holds every cell, and such words are then data that only looks like an address.
+    uint64_t committed = 0; char extentPath[8192]; const char *slash = strrchr(argv[1], 47);
+    snprintf(extentPath, sizeof extentPath, "%.*s/extent.txt", slash ? (int)(slash - argv[1]) : 1, slash ? argv[1] : ".");
+    FILE *extent = fopen(extentPath, "r"); unsigned long long extentBytes = 0;
+    if (extent) { if (fscanf(extent, "%llu", &extentBytes) == 1) committed = extentBytes; fclose(extent); }
+    if (committed > len)
+        fprintf(stderr, "rcmark: WARNING: the region is committed up to %llu bytes and the dump holds %llu: the cells above the dump are not counted (dump it whole, exitdump.sh all)\n", (unsigned long long)committed, (unsigned long long)len);
+    if (beyondWords && committed == 0)
+        fprintf(stderr, "rcmark: WARNING: %llu payload words of %llu live cells name region addresses above the dump's %llu bytes; if they are many, the region goes on past the dump and the cells there are not counted (dump it whole, exitdump.sh all)\n",
+            (unsigned long long)beyondWords, (unsigned long long)beyondCells, (unsigned long long)len);
     if (liveRoots) {
         fprintf(stderr, "rcmark: roots live: registers, %llu bytes of stack above a stack pointer, %llu bytes of the executable's data, %llu bytes of arena below a cursor; the other %llu dumped bytes are not roots\n",
             (unsigned long long)liveBytes[0], (unsigned long long)liveBytes[1], (unsigned long long)liveBytes[2], (unsigned long long)(rootBytes > liveBytes[0] + liveBytes[1] + liveBytes[2] ? rootBytes - liveBytes[0] - liveBytes[1] - liveBytes[2] : 0));

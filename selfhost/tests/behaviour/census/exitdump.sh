@@ -1,8 +1,15 @@
 #!/bin/bash
-# usage: exitdump.sh <out-dir> <gigabytes> <program> <args...>
-# Runs the program under gdb, stops it at exit_group, dumps the first <gigabytes> GiB of the
-# reference-counted region into <out-dir>/region.bin, and kills it. The dump is written one GiB
-# at a time, since gdb holds each dumped range in its own memory.
+# usage: exitdump.sh <out-dir> <gigabytes|all> <program> <args...>
+# Runs the program under gdb, stops it at exit_group, dumps the reference-counted region into
+# <out-dir>/region.bin, and kills it. With a number it dumps the first <gigabytes> GiB, one GiB at a
+# time, since gdb holds each dumped range in its own memory. With "all" it dumps every resident
+# page of the region, wherever it lies, into a sparse region.bin as long as the committed range:
+# use it for anything that runs longer than a few seconds. The runtime never reuses an address of
+# the region and gives every block above 4096 bytes a 64 KiB stretch of its own, so a compiler run
+# of minutes commits tens of GiB of address space while keeping one or two resident, and the cells
+# that are live at its end lie all over that range. A numbered dump that stops short of the
+# committed range says so (and <out-dir>/extent.txt holds the range's extent, see rootranges.c):
+# its census misses every cell above the window.
 # Before the region it dumps the roots rcmark reads into <out-dir>/roots: the resident pages of
 # every writable anonymous mapping and of the executable's own writable mappings (rootranges, with
 # each mapping's kind in roots/ranges.txt), and every thread's registers. The root bytes are
@@ -34,8 +41,9 @@
 # information describes no runtime global. A link map that does list them is used as it is.
 T=$(dirname "$(realpath "$0")")
 out=$(realpath -m "$1"); gb=$2; shift 2
+whole=0; [ "$gb" = all ] && { whole=1; gb=0; }
 if [ ! -x "$T/rootranges" ] || [ "$T/rootranges.c" -nt "$T/rootranges" ]; then gcc -O2 -o "$T/rootranges" "$T/rootranges.c" || exit 1; fi
-mkdir -p "$out"; rm -rf "$out/region.bin" "$out/roots"; mkdir -p "$out/roots"
+mkdir -p "$out"; rm -rf "$out/region.bin" "$out/roots" "$out/extent.txt"; mkdir -p "$out/roots"
 base=$((0x100000000000))
 program=$(realpath "$1"); map=${EXITDUMP_MAP:-$program.map}
 symbol() { [ -f "$map" ] && awk -v name="$1" '$3 == name {print $1; exit}' "$map"; }
@@ -140,7 +148,8 @@ GDB
       echo "run"; echo "pipe info proc | awk '/^process/ {print \$2}' > $out/pid"
   fi
   echo "printf \"\\nEXIT-STATUS %d\\n\", (int)\$rdi"
-  echo "shell $T/rootranges \$(cat $out/pid) $out > $out/roots.gdb 2> $out/roots.log"
+  regionMode=; [ $whole = 1 ] && regionMode=region
+  echo "shell $T/rootranges \$(cat $out/pid) $out $regionMode > $out/roots.gdb 2> $out/roots.log"
   echo "source $out/roots.gdb"
   echo "pipe thread apply all info registers | cat > $out/roots/registers.txt"
   for ((i = 0; i < gb; i++)); do
@@ -156,6 +165,10 @@ if [ $live = 1 ]; then
     echo "exitdump: arenas $(tr '\n' ';' < "$out/roots/arenas.txt")"
 fi
 cat "$out/roots.log"; du -sb "$out/roots"
+committed=$(awk '{print $1; exit}' "$out/extent.txt" 2>/dev/null)
+if [ $whole = 0 ] && [ -n "$committed" ] && [ "$committed" -gt $((gb * 1073741824)) ]; then
+    echo "exitdump: WARNING: the reference-counted region is committed up to $((committed / 1048576)) MiB from its base and the dump holds the first $((gb * 1024)) MiB: every cell above the window is missing from it. Dump again with \"all\" in place of $gb" >&2
+fi
 ls -la "$out/region.bin"
 sed -n 's/^ashes-rc-live \([0-9][0-9]*\).*/\1/p' "$out/gdb.log" | tail -1 > "$out/live.txt"
 status=$(sed -n 's/^EXIT-STATUS //p' "$out/gdb.log" | tail -1)

@@ -37,9 +37,18 @@ tally='key == "via" && $6 == "-" {next} {k = key == "shape" ? $1"_"$2 : key == "
 sleep 1
 sed -n 's/^rcmark: HEADLINE //p' "$out/walk.log" > "$out/headline.txt"
 # The program's own count at exit (exitdump.sh leaves it in live.txt beside the dump) against the
-# cells counted here: a difference means the dump is not of the run that printed it.
+# cells counted here. The program counts every allocation and every release, so its figure is the
+# true one; a lower count here means cells the dump does not hold: a dump of the first GiBs of a
+# region that is committed further (extent.txt beside the dump, and rcmark's warning about words
+# naming addresses above the dump), or a dump of another run. The census of such a dump ranks only
+# the cells allocated early in the run.
 said=$(cat "$(dirname "$dump")/live.txt" 2>/dev/null); counted=$(awk '$1 == "TOTAL" {print $2}' "$out/total.txt" 2>/dev/null)
-[ -n "$said" ] && [ "$said" != "${counted:-0}" ] && echo "census: WARNING: the program reported ashes-rc-live $said, the dump holds ${counted:-0} live cells" >&2
+if [ -n "$said" ] && [ "$said" != "${counted:-0}" ]; then
+  committed=$(awk '{print $1; exit}' "$(dirname "$dump")/extent.txt" 2>/dev/null); held=$(stat -L -c %s "$dump")
+  why="the dump is not of the run that printed it, or it does not hold the whole region (see walk.log)"
+  [ -n "$committed" ] && [ "$committed" -gt "$held" ] && why="the region is committed up to $((committed / 1048576)) MiB and the dump holds $((held / 1048576)) MiB: $((said - ${counted:-0})) cells lie above it, dump with exitdump.sh all"
+  echo "census: WARNING: the program reported ashes-rc-live $said, the dump holds ${counted:-0} live cells; $why" >&2
+fi
 names() { [ -f "$map.names" ] && awk -F'\t' -v first="$2" -v last="$3" 'function named(k) {return k in n ? n[k] : k} NR==FNR {n[$1]=$3; next} {for (i = first; i <= last; i++) $i = named($i); print}' OFS='\t' "$map.names" "$1" > "${1%.txt}-named.txt"; }
 [ -f "$map.names" ] && awk 'NR==FNR {split($0, f, "\t"); n[f[1]]=f[3]; next} {print $0, ($3 in n ? n[$3] : "")}' "$map.names" "$out/by-site.txt" > "$out/by-site-named.txt"
 # With RCMARK_HOLDERS set, rcmark also credits every unreachable cell to the leak root holding it,
