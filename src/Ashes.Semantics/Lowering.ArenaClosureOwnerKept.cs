@@ -51,7 +51,8 @@ public sealed partial class Lowering
             || HoldsNoArenaClosure(result.Type, new HashSet<string>(StringComparer.Ordinal))
             || ProgramEntryPlacesOwnerRelease(owner)
             || ResultIsRetainingClosureOfLocalCall(result.Temp, result.Type)
-            || ResultIsRetainingClosureJoin(result.Temp, result.Type))
+            || ResultIsRetainingClosureJoin(result.Temp, result.Type)
+            || ResultIsTupleOfRetainingClosures(result.Temp, result.Type))
         {
             return;
         }
