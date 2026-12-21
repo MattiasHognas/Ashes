@@ -80,7 +80,10 @@ public sealed partial class Lowering
                 VisitRecursiveGroupDirectCalleeUses(group, activeBindings);
                 return true;
             case Expr.Lambda lambda:
+                MarkCapturedLetsAsNonCalleeOnly(lambda, activeBindings);
+                _directCalleeLambdaDepth++;
                 VisitShadowedBody(lambda.ParamName, lambda.Body, activeBindings);
+                _directCalleeLambdaDepth--;
                 return true;
             case Expr.Match match:
                 VisitMatchDirectCalleeUses(match, activeBindings);
@@ -98,6 +101,11 @@ public sealed partial class Lowering
         Dictionary<string, Stack<Expr.Let?>> activeBindings)
     {
         _directCalleeOnlyByLet[binding] = true;
+        if (_directCalleeLambdaDepth > 0)
+        {
+            _directCalleeLetsInsideLambda.Add(binding);
+        }
+
         VisitDirectCalleeUses(binding.Value, activeBindings, allowDirectCallee: false);
         PushDirectCalleeBinding(binding.Name, binding, activeBindings);
         VisitDirectCalleeUses(binding.Body, activeBindings, allowDirectCallee: false);
@@ -168,6 +176,39 @@ public sealed partial class Lowering
             PopDirectCalleeBindings(names, activeBindings);
         }
     }
+
+    // A lambda's environment holds every binding its body names, and the lambda may outlive the
+    // frame that made it (returned, stored in a constructor), so a let closure it captures must not
+    // live on that frame's stack even when the body only calls it. The entry function's frame lives
+    // until the program ends, so a let of the entry function keeps its stack closure.
+    private void MarkCapturedLetsAsNonCalleeOnly(
+        Expr.Lambda lambda,
+        Dictionary<string, Stack<Expr.Let?>> activeBindings)
+    {
+        if (!CapturedStackClosureGateEnabled)
+        {
+            return;
+        }
+
+        HashSet<string> bound = new(StringComparer.Ordinal) { lambda.ParamName };
+        foreach (string name in FreeVars(lambda.Body, bound))
+        {
+            if (activeBindings.TryGetValue(name, out Stack<Expr.Let?>? bindings)
+                && bindings.TryPeek(out Expr.Let? binding)
+                && binding is not null
+                && _directCalleeLetsInsideLambda.Contains(binding))
+            {
+                _directCalleeOnlyByLet[binding] = false;
+            }
+        }
+    }
+
+    // Lets made inside some lambda's body, whose frame ends when that function returns.
+    private readonly HashSet<Expr.Let> _directCalleeLetsInsideLambda = new(ReferenceEqualityComparer.Instance);
+    private int _directCalleeLambdaDepth;
+
+    private static bool CapturedStackClosureGateEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDSTACKCLOSURE") is null;
 
     private void MarkActiveLetsAsNonCalleeOnly(
         Dictionary<string, Stack<Expr.Let?>> activeBindings)

@@ -1,7 +1,8 @@
 // expect: @102Item(item1,)::rest:guarded0 @102Item(item0,)::rest:guarded0 @102Item(item2,)::rest:guarded0 @102Item(item1,)::rest:guarded0
-// The result holds a closure that captures an expanded pattern: no function owning its result
-// builds it, so the expansion behind it is not released at the end of its let. The closure runs
-// after the let.
+// The result holds a closure that captures an expanded pattern. The expansion is built by a generic
+// recursive group (coverageExpandCases and coverageExpandedArms); the call at the cases' types
+// routes to a copy of the whole group, so the expansion is released at the end of its let while
+// the closure, which owns its copy of the pattern, runs after the let.
 import Ashes.Collection.List.append
 import Ashes.Collection.List.reverse
 type TextSpan =

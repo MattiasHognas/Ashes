@@ -1,0 +1,218 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+public sealed partial class Lowering
+{
+    // For every registered function, the parameters its result holds nothing of: no returning path
+    // builds its value from the parameter or a part of it (a pattern binding, a let binding of a
+    // value that may hold either), stores one into what it builds, captures one in a closure it
+    // returns, or hands one to a callee whose result may hold it. Computed as a greatest fixpoint, so
+    // a recursive call keeps the property it has. Anything the walk does not recognize holds the
+    // parameter, so the table only ever errs towards "may hold".
+    private readonly Dictionary<FuncKey, HashSet<string>> _maResultHoldsNothingOf = new();
+
+    // Calls whose result holds nothing of their argument (see CallResultHoldsNothingOfArgument):
+    // lifetime placement does not count such a call's result as an alias of an owner it was given
+    // (`GRC_NO_RESULTHOLDSNOTHINGCALL`).
+    private readonly HashSet<IrInst> _resultIndependentArgumentCalls = new(ReferenceEqualityComparer.Instance);
+
+    private static bool ResultHoldsNothingCallRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_RESULTHOLDSNOTHINGCALL") is null;
+
+    private void ComputeResultHoldsNothingOf()
+    {
+        _maResultHoldsNothingOf.Clear();
+        if (!ResultHoldsNothingCallRuleEnabled)
+        {
+            return;
+        }
+
+        foreach ((FuncKey key, (List<string> parameters, _)) in _maFuncs)
+        {
+            if (!_maNestedRecursive.ContainsKey(key))
+            {
+                _maResultHoldsNothingOf[key] = new HashSet<string>(parameters, StringComparer.Ordinal);
+            }
+        }
+
+        bool changed = true;
+        while (changed)
+        {
+            changed = false;
+            foreach ((FuncKey key, HashSet<string> holdsNothing) in _maResultHoldsNothingOf)
+            {
+                Expr body = _maFuncs[key].Body;
+                IReadOnlyDictionary<string, FuncKey> scope = _maFunctionScopes.GetValueOrDefault(key)
+                    ?? new Dictionary<string, FuncKey>(StringComparer.Ordinal);
+                foreach (string parameter in holdsNothing.ToList())
+                {
+                    if (MayHold(body, new HashSet<string>(StringComparer.Ordinal) { parameter }, scope, 0))
+                    {
+                        holdsNothing.Remove(parameter);
+                        changed = true;
+                    }
+                }
+            }
+        }
+    }
+
+    // Whether the value of the expression may hold any of the tainted names' values or parts.
+    private bool MayHold(Expr expression, HashSet<string> tainted, IReadOnlyDictionary<string, FuncKey> scope, int depth)
+    {
+        if (depth > 200)
+        {
+            return true;
+        }
+
+        int next = depth + 1;
+        switch (expression)
+        {
+            case Expr.IntLit or Expr.UIntLit or Expr.BigIntLit or Expr.FloatLit or Expr.StrLit or Expr.RuneLit or Expr.BoolLit:
+                return false;
+            case Expr.Var variable:
+                return tainted.Contains(variable.Name);
+            case Expr.QualifiedVar qualified:
+                return tainted.Contains(qualified.Module);
+            case Expr.Lambda lambda:
+                return tainted.Any(name => !string.Equals(name, lambda.ParamName, StringComparison.Ordinal)
+                    && ExprMentionsName(lambda.Body, name, 0));
+            case Expr.Let let:
+                return MayHold(let.Body, WithBinders(tainted, [let.Name], MayHold(let.Value, tainted, scope, next)), RemoveFuncNames(scope, [let.Name]), next);
+            case Expr.If conditional:
+                return MayHold(conditional.Then, tainted, scope, next) || MayHold(conditional.Else, tainted, scope, next);
+            case Expr.Match match:
+                bool scrutineeHolds = MayHold(match.Value, tainted, scope, next);
+                return match.Cases.Any(matchCase =>
+                {
+                    HashSet<string> binders = PatternBinderNames(matchCase.Pattern);
+                    return MayHold(matchCase.Body, WithBinders(tainted, binders, scrutineeHolds), RemoveFuncNames(scope, binders), next);
+                });
+            case Expr.TupleLit tuple:
+                return tuple.Elements.Any(element => MayHold(element, tainted, scope, next));
+            case Expr.ListLit list:
+                return list.Elements.Any(element => MayHold(element, tainted, scope, next));
+            case Expr.Cons cons:
+                return MayHold(cons.Head, tainted, scope, next) || MayHold(cons.Tail, tainted, scope, next);
+            case Expr.RecordLit record:
+                return record.Fields.Any(field => MayHold(field.Value, tainted, scope, next));
+            case Expr.RecordUpdate update:
+                return MayHold(update.Target, tainted, scope, next)
+                    || update.Updates.Any(field => MayHold(field.Value, tainted, scope, next));
+            case Expr.Equal or Expr.NotEqual or Expr.LessThan or Expr.GreaterThan or Expr.LessOrEqual
+                or Expr.GreaterOrEqual or Expr.LogicalAnd or Expr.LogicalOr or Expr.LogicalNot:
+                return false;
+            case Expr.Add or Expr.Subtract or Expr.Multiply or Expr.Divide or Expr.Modulo:
+                return !EnumerateChildren(expression).Any(IsFreshResultOperatorLiteral)
+                    && EnumerateChildren(expression).Any(child => MayHold(child, tainted, scope, next));
+            case Expr.Call:
+                return CallMayHold(expression, tainted, scope, next);
+            default:
+                return true;
+        }
+    }
+
+    // A non-empty string or number literal operand fixes an operator to the built-in concatenation or
+    // arithmetic, whose result is a new value holding neither operand.
+    private static bool IsFreshResultOperatorLiteral(Expr operand)
+        => operand is Expr.IntLit or Expr.FloatLit or Expr.StrLit { Value.Length: > 0 };
+
+    private static HashSet<string> WithBinders(HashSet<string> tainted, IEnumerable<string> binders, bool bindersHold)
+    {
+        HashSet<string> result = new(tainted, StringComparer.Ordinal);
+        foreach (string binder in binders)
+        {
+            if (bindersHold)
+            {
+                result.Add(binder);
+            }
+            else
+            {
+                result.Remove(binder);
+            }
+        }
+
+        return result;
+    }
+
+    private bool CallMayHold(Expr expression, HashSet<string> tainted, IReadOnlyDictionary<string, FuncKey> scope, int depth)
+    {
+        List<Expr> arguments = [];
+        Expr root = CollectCallArgs(expression, arguments);
+        bool[] argumentHolds = [.. arguments.Select(argument => MayHold(argument, tainted, scope, depth))];
+        if (!argumentHolds.Any(holds => holds))
+        {
+            return MayHold(root, tainted, scope, depth);
+        }
+
+        if (root is not Expr.Var callee
+            || tainted.Contains(callee.Name)
+            || _constructorSymbols.ContainsKey(callee.Name)
+            || TryResolveFunctionKey(root, callee.Name, scope) is not { } key
+            || !_maFuncs.TryGetValue(key, out var info)
+            || arguments.Count != info.Params.Count
+            || !_maResultHoldsNothingOf.TryGetValue(key, out HashSet<string>? holdsNothing))
+        {
+            return true;
+        }
+
+        for (int index = 0; index < arguments.Count; index++)
+        {
+            if (argumentHolds[index] && !holdsNothing.Contains(info.Params[index]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Whether a known function's application to its last argument returns a value holding nothing of
+    // that argument, per the table above.
+    private bool CallResultHoldsNothingOfArgument(Expr rootExpr, int argumentIndex)
+        => ResultHoldsNothingCallRuleEnabled
+            && TryResolveKnownFunctionLabel(rootExpr, out string label)
+            && _functionKeyByLabel.TryGetValue(label, out FuncKey function)
+            && _maFuncs.TryGetValue(function, out var callee)
+            && argumentIndex == callee.Params.Count - 1
+            && _maResultHoldsNothingOf.TryGetValue(function, out HashSet<string>? holdsNothing)
+            && holdsNothing.Contains(callee.Params[argumentIndex]);
+
+    private int EmitAppliedClosureCall(
+        Expr rootExpr,
+        int argumentIndex,
+        int closureTemp,
+        int argumentTemp,
+        bool borrowsOnly,
+        int runtimeManagedArgumentFlagTemp,
+        bool requestsArenaResult,
+        int[]? tupleResultParts)
+    {
+        int target = NewTemp();
+        EmitClosureCall(target, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp, requestsArenaResult, tupleResultParts);
+        NoteResultIndependentArgumentCall(rootExpr, argumentIndex, target, borrowsOnly);
+        return target;
+    }
+
+    // Records the borrowing call just emitted as one whose result holds nothing of its argument.
+    private void NoteResultIndependentArgumentCall(Expr rootExpr, int argumentIndex, int target, bool borrowsOnly)
+    {
+        if (!borrowsOnly || !CallResultHoldsNothingOfArgument(rootExpr, argumentIndex))
+        {
+            return;
+        }
+
+        for (int index = _inst.Count - 1; index >= 0; index--)
+        {
+            if (_inst[index] is IrInst.CallClosure call && call.Target == target)
+            {
+                if (_borrowedArgumentCalls.Contains(call))
+                {
+                    _resultIndependentArgumentCalls.Add(call);
+                }
+
+                return;
+            }
+        }
+    }
+}

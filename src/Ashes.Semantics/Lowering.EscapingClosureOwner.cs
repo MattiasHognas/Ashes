@@ -1,0 +1,142 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+public sealed partial class Lowering
+{
+    // A closure escaping the scope of a `let` bound to a reference-counted closure it captures
+    // (`let f = mk(n) in given (u) -> f(u)`) was left in the arena, borrowing the owner the scope
+    // exit then released, so the returned closure called freed memory. When the captured closure's
+    // type is admitted to reference-counted data, the escaping closure is reference-counted and its
+    // environment takes the owner over, released by its dropper, as it does a captured string. A
+    // declined type keeps the escaping closure in the arena, and the owner is left unreleased, since
+    // the arena closure holds it to the end (`GRC_NO_ESCAPINGCLOSURETAKESCLOSURE`).
+    private static bool EscapingClosureTakesClosureOwnerEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCLOSURETAKESCLOSURE") is null;
+
+    private bool EscapingClosureTakesClosureOwner(OwnershipInfo owned)
+        => IsCapturedCountedClosureOwner(owned)
+            && IsClosureDataAdmissible(Prune(owned.Type!));
+
+    private bool IsCapturedCountedClosureOwner(OwnershipInfo owned)
+        => EscapingClosureTakesClosureOwnerEnabled
+            && EscapingClosureOwnsCapturesEnabled
+            && GeneralRcEnabled
+            && owned is { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, IsDropped: false, Type: { } type }
+            && Prune(type) is TypeRef.TFun
+            && !ContainsUnresolvedLayoutType(type, []);
+
+    // A `let` bound to an arena closure that is the scope's result escapes with it, as a closure in
+    // result position does.
+    private (int Temp, TypeRef Type) LowerArenaLetValue(Expr.Let let, LoweredValueRequest request)
+    {
+        if (!IsDirectBindingResult(let.Body, let.Name))
+        {
+            return LowerEscapingLetAggregate(let, request);
+        }
+
+        (int Temp, TypeRef Type) value = WithEscapingArenaClosureCopies(let.Value, () => LowerExpr(let.Value, request).AsPair());
+        KeepClosureOwnersOfArenaEscapingClosure(let.Value);
+        return value;
+    }
+
+    // An arena closure stored into an escaping arena aggregate copies each counted owner it captures
+    // into the arena. A counted closure is copied with its environment, running the twin of its label
+    // (Lowering.ArenaClosureTwin.cs); with that rule off, the arena copy of a closure is the closure
+    // cell only, its environment still the counted closure's, freed by the owner's release, so the
+    // owner is moved into the arena closure instead.
+    private int CopyArenaElementCapture(string capture, int captureTemp, TypeRef ownedType)
+    {
+        if (ownedType is TypeRef.TFun
+            && LookupOwnedValue(capture) is { } owned
+            && IsCapturedCountedClosureOwner(owned))
+        {
+            if (CanArenaCopyCapturedClosure(owned))
+            {
+                return EmitArenaClosureCaptureCopy(captureTemp, ownedType);
+            }
+
+            owned.ReleaseKind = ResourceReleaseKind.Moved;
+            return captureTemp;
+        }
+
+        // A value the deep copy would share (a list of a recursive type) is copied by the copier that
+        // shares nothing with it where there is one (a list of a self-recursive type, element by
+        // element through the type's own copier; GRC_NO_ARENAELEMENTCAPTURESHARESNOTHING), and is
+        // moved in the same way otherwise.
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTCAPTURECOMPLETE") is null
+            && !EmitDeepCopyIsComplete(ownedType))
+        {
+            if (Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTCAPTURESHARESNOTHING") is null
+                && ArenaCopySharesNothingValue(ownedType))
+            {
+                return EmitSharesNothingArenaCopy(captureTemp, ownedType);
+            }
+
+            if (LookupOwnedValue(capture) is { IsDropped: false } shared)
+            {
+                shared.ReleaseKind = ResourceReleaseKind.Moved;
+                return captureTemp;
+            }
+        }
+
+        return EmitDeepCopyBehindRelease(captureTemp, ownedType);
+    }
+
+    private (int Temp, TypeRef Type) LowerArenaEscapingResult(Expr body, LoweredValueRequest request)
+    {
+        (int Temp, TypeRef Type) escaping = WithEscapingArenaClosureCopies(body, () => LowerExpr(body, request).AsPair());
+        KeepClosureOwnersOfArenaEscapingClosure(body);
+        return escaping;
+    }
+
+    // Whether a closure stored into an escaping arena aggregate captures a reference-counted closure
+    // owner: such a closure stays in the arena even when the owner's type is declined, and takes the
+    // owner over (CopyArenaElementCapture).
+    private bool CapturesCountedClosureOwner(Expr element)
+    {
+        List<Expr.Lambda> lambdas = [];
+        CollectTerminalLambdas(element, lambdas);
+        foreach (Expr.Lambda lambda in lambdas)
+        {
+            HashSet<string> bound = new(StringComparer.Ordinal) { lambda.ParamName };
+            foreach (string name in FreeVars(lambda.Body, bound))
+            {
+                if (LookupOwnedValue(name) is { } owned && IsCapturedCountedClosureOwner(owned))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // The arena closure escaping with a reference-counted closure owner of a declined type: the
+    // owner is moved into the closure, which never releases it.
+    private void KeepClosureOwnersOfArenaEscapingClosure(Expr body)
+    {
+        if (body is Expr.If conditional)
+        {
+            KeepClosureOwnersOfArenaEscapingClosure(conditional.Then);
+            KeepClosureOwnersOfArenaEscapingClosure(conditional.Else);
+            return;
+        }
+
+        if (body is not Expr.Lambda lambda)
+        {
+            return;
+        }
+
+        HashSet<string> bound = new(StringComparer.Ordinal) { lambda.ParamName };
+        foreach (string name in FreeVars(lambda.Body, bound))
+        {
+            if (LookupOwnedValue(name) is { } owned
+                && IsCapturedCountedClosureOwner(owned)
+                && !IsArenaCopiedClosureOwner(lambda, owned))
+            {
+                owned.ReleaseKind = ResourceReleaseKind.Moved;
+            }
+        }
+    }
+}

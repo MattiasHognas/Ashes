@@ -561,99 +561,99 @@ function lambda_7  [ClosureHelper from reverseOnto]
     RcDrop                SourceTemp=9 TypeName=List OwnerSlot=18
     StoreLocal            Slot=1 Source=17   (borrowed_call_after_renamed_reload.ash:12:27)
     IsReferenceCounted    Target=111 SourceTemp=17
-    JumpIfFalse           CondTemp=111 Target=rc_representation_copy_276
+    JumpIfFalse           CondTemp=111 Target=rc_representation_copy_281
     RcDup                 Target=112 SourceTemp=17 RuntimeManaged=true
     StoreLocal            Slot=36 Source=112
-    Jump                  Target=rc_representation_done_277
-  rc_representation_copy_276:
+    Jump                  Target=rc_representation_done_282
+  rc_representation_copy_281:
     IsReferenceCounted    Target=114 SourceTemp=17
-    JumpIfFalse           CondTemp=114 Target=rc_representation_copy_278
+    JumpIfFalse           CondTemp=114 Target=rc_representation_copy_283
     RcDup                 Target=115 SourceTemp=17 RuntimeManaged=true
     StoreLocal            Slot=37 Source=115
-    Jump                  Target=rc_representation_done_279
-  rc_representation_copy_278:
+    Jump                  Target=rc_representation_done_284
+  rc_representation_copy_283:
     LoadConstInt          Target=116 Value=0
     StoreLocal            Slot=38 Source=17
     StoreLocal            Slot=39 Source=116
     StoreLocal            Slot=40 Source=116
-  rc_normalize_list_280:
+  rc_normalize_list_285:
     LoadLocal             Target=117 Slot=38
     CmpIntNe              Target=118 Left=117 Right=116
-    JumpIfFalse           CondTemp=118 Target=rc_normalize_list_end_281
+    JumpIfFalse           CondTemp=118 Target=rc_normalize_list_end_286
     IsReferenceCounted    Target=119 SourceTemp=117
-    JumpIfFalse           CondTemp=119 Target=rc_normalize_list_cell_282
+    JumpIfFalse           CondTemp=119 Target=rc_normalize_list_cell_287
     RcDup                 Target=120 SourceTemp=117 RuntimeManaged=true
     LoadLocal             Target=121 Slot=39
     CmpIntNe              Target=122 Left=121 Right=116
-    JumpIfFalse           CondTemp=122 Target=rc_normalize_list_first_283
+    JumpIfFalse           CondTemp=122 Target=rc_normalize_list_first_288
     LoadLocal             Target=123 Slot=40
     StoreMemOffset        BasePtr=123 OffsetBytes=8 Source=120
-    Jump                  Target=rc_normalize_list_linked_284
-  rc_normalize_list_first_283:
+    Jump                  Target=rc_normalize_list_linked_289
+  rc_normalize_list_first_288:
     StoreLocal            Slot=39 Source=120
-  rc_normalize_list_linked_284:
+  rc_normalize_list_linked_289:
     StoreLocal            Slot=40 Source=120
-    Jump                  Target=rc_normalize_list_end_281
-  rc_normalize_list_cell_282:
+    Jump                  Target=rc_normalize_list_end_286
+  rc_normalize_list_cell_287:
     LoadMemOffset         Target=124 BasePtr=117 OffsetBytes=0
     LoadMemOffset         Target=125 BasePtr=117 OffsetBytes=8
     IsReferenceCounted    Target=126 SourceTemp=124
-    JumpIfFalse           CondTemp=126 Target=rc_representation_copy_285
+    JumpIfFalse           CondTemp=126 Target=rc_representation_copy_290
     RcDup                 Target=127 SourceTemp=124 RuntimeManaged=true
     StoreLocal            Slot=41 Source=127
-    Jump                  Target=rc_representation_done_286
-  rc_representation_copy_285:
+    Jump                  Target=rc_representation_done_291
+  rc_representation_copy_290:
     LoadConstInt          Target=129 Value=0
     CallKnown             Target=130 FuncLabel=__rcnorm_8 EnvTemp=129 ArgTemp=124
     StoreLocal            Slot=41 Source=130
-  rc_representation_done_286:
+  rc_representation_done_291:
     LoadLocal             Target=131 Slot=41
     Alloc                 Target=132 SizeBytes=16 RuntimeManaged=true
     StoreMemOffset        BasePtr=132 OffsetBytes=0 Source=131
     StoreMemOffset        BasePtr=132 OffsetBytes=8 Source=116
     LoadLocal             Target=133 Slot=39
     CmpIntNe              Target=134 Left=133 Right=116
-    JumpIfFalse           CondTemp=134 Target=rc_normalize_list_first_287
+    JumpIfFalse           CondTemp=134 Target=rc_normalize_list_first_292
     LoadLocal             Target=135 Slot=40
     StoreMemOffset        BasePtr=135 OffsetBytes=8 Source=132
-    Jump                  Target=rc_normalize_list_linked_288
-  rc_normalize_list_first_287:
+    Jump                  Target=rc_normalize_list_linked_293
+  rc_normalize_list_first_292:
     StoreLocal            Slot=39 Source=132
-  rc_normalize_list_linked_288:
+  rc_normalize_list_linked_293:
     StoreLocal            Slot=40 Source=132
     StoreLocal            Slot=38 Source=125
-    Jump                  Target=rc_normalize_list_280
-  rc_normalize_list_end_281:
+    Jump                  Target=rc_normalize_list_285
+  rc_normalize_list_end_286:
     LoadLocal             Target=136 Slot=39
     StoreLocal            Slot=37 Source=136
-  rc_representation_done_279:
+  rc_representation_done_284:
     LoadLocal             Target=137 Slot=37
     StoreLocal            Slot=36 Source=137
-  rc_representation_done_277:
+  rc_representation_done_282:
     LoadLocal             Target=138 Slot=36
     LoadLocal             Target=139 Slot=6
-    JumpIfFalse           CondTemp=139 Target=rc_tco_drop_inactive_289
+    JumpIfFalse           CondTemp=139 Target=rc_tco_drop_inactive_294
     StoreLocal            Slot=42 Source=19
-  rcdrop_list_290:
+  rcdrop_list_295:
     LoadLocal             Target=140 Slot=42
     LoadConstInt          Target=141 Value=0
     CmpIntNe              Target=142 Left=140 Right=141
-    JumpIfFalse           CondTemp=142 Target=rcdrop_list_end_292
+    JumpIfFalse           CondTemp=142 Target=rcdrop_list_end_297
     RcIsUnique            Target=143 SourceTemp=140
-    JumpIfFalse           CondTemp=143 Target=rcdrop_list_shared_291
+    JumpIfFalse           CondTemp=143 Target=rcdrop_list_shared_296
     LoadMemOffset         Target=144 BasePtr=140 OffsetBytes=0
     LoadConstInt          Target=145 Value=0
     CallKnown             Target=146 FuncLabel=__rcdrop_general_9 EnvTemp=145 ArgTemp=144
-  rcdrop_general_child_done_293:
+  rcdrop_general_child_done_298:
     LoadMemOffset         Target=147 BasePtr=140 OffsetBytes=8
     RcDrop                SourceTemp=140 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=42 Source=147
-    Jump                  Target=rcdrop_list_290
-  rcdrop_list_shared_291:
+    Jump                  Target=rcdrop_list_295
+  rcdrop_list_shared_296:
     RcDrop                SourceTemp=140 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_292
-  rcdrop_list_end_292:
-  rc_tco_drop_inactive_289:
+    Jump                  Target=rcdrop_list_end_297
+  rcdrop_list_end_297:
+  rc_tco_drop_inactive_294:
     StoreLocal            Slot=1 Source=138
     LoadConstInt          Target=148 Value=1
     StoreLocal            Slot=6 Source=148
@@ -962,105 +962,105 @@ function lambda_6  [ClosureHelper from consCombinations]
     RcDrop                SourceTemp=18 TypeName=List OwnerSlot=25
     StoreLocal            Slot=1 Source=37   (borrowed_call_after_renamed_reload.ash:22:43)
     IsReferenceCounted    Target=173 SourceTemp=37
-    JumpIfFalse           CondTemp=173 Target=rc_representation_copy_294
+    JumpIfFalse           CondTemp=173 Target=rc_representation_copy_299
     RcDup                 Target=174 SourceTemp=37 RuntimeManaged=true
     RcDrop                SourceTemp=25 TypeName=Pat OwnerSlot=24
     RcDrop                SourceTemp=21 TypeName=Pat OwnerSlot=23
     StoreLocal            Slot=52 Source=174
-    Jump                  Target=rc_representation_done_295
-  rc_representation_copy_294:
+    Jump                  Target=rc_representation_done_300
+  rc_representation_copy_299:
     IsReferenceCounted    Target=176 SourceTemp=37
-    JumpIfFalse           CondTemp=176 Target=rc_representation_copy_296
+    JumpIfFalse           CondTemp=176 Target=rc_representation_copy_301
     RcDup                 Target=177 SourceTemp=37 RuntimeManaged=true
     RcDrop                SourceTemp=25 TypeName=Pat OwnerSlot=24
     RcDrop                SourceTemp=21 TypeName=Pat OwnerSlot=23
     StoreLocal            Slot=53 Source=177
-    Jump                  Target=rc_representation_done_297
-  rc_representation_copy_296:
+    Jump                  Target=rc_representation_done_302
+  rc_representation_copy_301:
     LoadConstInt          Target=178 Value=0
     StoreLocal            Slot=54 Source=37
     StoreLocal            Slot=55 Source=178
     StoreLocal            Slot=56 Source=178
-  rc_normalize_list_298:
+  rc_normalize_list_303:
     LoadLocal             Target=179 Slot=54
     CmpIntNe              Target=180 Left=179 Right=178
     JumpIfFalse           CondTemp=180 Target=lambda_6_rc_edge_23_28
     IsReferenceCounted    Target=181 SourceTemp=179
-    JumpIfFalse           CondTemp=181 Target=rc_normalize_list_cell_300
+    JumpIfFalse           CondTemp=181 Target=rc_normalize_list_cell_305
     RcDup                 Target=182 SourceTemp=179 RuntimeManaged=true
     RcDrop                SourceTemp=25 TypeName=Pat OwnerSlot=24
     RcDrop                SourceTemp=21 TypeName=Pat OwnerSlot=23
     LoadLocal             Target=183 Slot=55
     CmpIntNe              Target=184 Left=183 Right=178
-    JumpIfFalse           CondTemp=184 Target=rc_normalize_list_first_301
+    JumpIfFalse           CondTemp=184 Target=rc_normalize_list_first_306
     LoadLocal             Target=185 Slot=56
     StoreMemOffset        BasePtr=185 OffsetBytes=8 Source=182
-    Jump                  Target=rc_normalize_list_linked_302
-  rc_normalize_list_first_301:
+    Jump                  Target=rc_normalize_list_linked_307
+  rc_normalize_list_first_306:
     StoreLocal            Slot=55 Source=182
-  rc_normalize_list_linked_302:
+  rc_normalize_list_linked_307:
     StoreLocal            Slot=56 Source=182
-    Jump                  Target=rc_normalize_list_end_299
-  rc_normalize_list_cell_300:
+    Jump                  Target=rc_normalize_list_end_304
+  rc_normalize_list_cell_305:
     LoadMemOffset         Target=186 BasePtr=179 OffsetBytes=0
     LoadMemOffset         Target=187 BasePtr=179 OffsetBytes=8
     IsReferenceCounted    Target=188 SourceTemp=186
-    JumpIfFalse           CondTemp=188 Target=rc_representation_copy_303
+    JumpIfFalse           CondTemp=188 Target=rc_representation_copy_308
     RcDup                 Target=189 SourceTemp=186 RuntimeManaged=true
     StoreLocal            Slot=57 Source=189
-    Jump                  Target=rc_representation_done_304
-  rc_representation_copy_303:
+    Jump                  Target=rc_representation_done_309
+  rc_representation_copy_308:
     LoadConstInt          Target=191 Value=0
     CallKnown             Target=192 FuncLabel=__rcnorm_8 EnvTemp=191 ArgTemp=186
     StoreLocal            Slot=57 Source=192
-  rc_representation_done_304:
+  rc_representation_done_309:
     LoadLocal             Target=193 Slot=57
     Alloc                 Target=194 SizeBytes=16 RuntimeManaged=true
     StoreMemOffset        BasePtr=194 OffsetBytes=0 Source=193
     StoreMemOffset        BasePtr=194 OffsetBytes=8 Source=178
     LoadLocal             Target=195 Slot=55
     CmpIntNe              Target=196 Left=195 Right=178
-    JumpIfFalse           CondTemp=196 Target=rc_normalize_list_first_305
+    JumpIfFalse           CondTemp=196 Target=rc_normalize_list_first_310
     LoadLocal             Target=197 Slot=56
     StoreMemOffset        BasePtr=197 OffsetBytes=8 Source=194
-    Jump                  Target=rc_normalize_list_linked_306
-  rc_normalize_list_first_305:
+    Jump                  Target=rc_normalize_list_linked_311
+  rc_normalize_list_first_310:
     StoreLocal            Slot=55 Source=194
-  rc_normalize_list_linked_306:
+  rc_normalize_list_linked_311:
     StoreLocal            Slot=56 Source=194
     StoreLocal            Slot=54 Source=187
-    Jump                  Target=rc_normalize_list_298
-  rc_normalize_list_end_299:
+    Jump                  Target=rc_normalize_list_303
+  rc_normalize_list_end_304:
     LoadLocal             Target=198 Slot=55
     StoreLocal            Slot=53 Source=198
-  rc_representation_done_297:
+  rc_representation_done_302:
     LoadLocal             Target=199 Slot=53
     StoreLocal            Slot=52 Source=199
-  rc_representation_done_295:
+  rc_representation_done_300:
     LoadLocal             Target=200 Slot=52
     LoadLocal             Target=201 Slot=26
-    JumpIfFalse           CondTemp=201 Target=rc_tco_drop_inactive_307
+    JumpIfFalse           CondTemp=201 Target=rc_tco_drop_inactive_312
     StoreLocal            Slot=58 Source=39
-  rcdrop_list_308:
+  rcdrop_list_313:
     LoadLocal             Target=202 Slot=58
     LoadConstInt          Target=203 Value=0
     CmpIntNe              Target=204 Left=202 Right=203
-    JumpIfFalse           CondTemp=204 Target=rcdrop_list_end_310
+    JumpIfFalse           CondTemp=204 Target=rcdrop_list_end_315
     RcIsUnique            Target=205 SourceTemp=202
-    JumpIfFalse           CondTemp=205 Target=rcdrop_list_shared_309
+    JumpIfFalse           CondTemp=205 Target=rcdrop_list_shared_314
     LoadMemOffset         Target=206 BasePtr=202 OffsetBytes=0
     LoadConstInt          Target=207 Value=0
     CallKnown             Target=208 FuncLabel=__rcdrop_general_9 EnvTemp=207 ArgTemp=206
-  rcdrop_general_child_done_311:
+  rcdrop_general_child_done_316:
     LoadMemOffset         Target=209 BasePtr=202 OffsetBytes=8
     RcDrop                SourceTemp=202 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=58 Source=209
-    Jump                  Target=rcdrop_list_308
-  rcdrop_list_shared_309:
+    Jump                  Target=rcdrop_list_313
+  rcdrop_list_shared_314:
     RcDrop                SourceTemp=202 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_310
-  rcdrop_list_end_310:
-  rc_tco_drop_inactive_307:
+    Jump                  Target=rcdrop_list_end_315
+  rcdrop_list_end_315:
+  rc_tco_drop_inactive_312:
     StoreLocal            Slot=1 Source=200
     LoadConstInt          Target=210 Value=1
     StoreLocal            Slot=26 Source=210
@@ -1093,28 +1093,28 @@ function lambda_6  [ClosureHelper from consCombinations]
     StoreLocal            Slot=1 Source=50   (borrowed_call_after_renamed_reload.ash:23:24)
     RcDup                 Target=211 SourceTemp=50 RuntimeManaged=true MayBeEmpty=true
     LoadLocal             Target=212 Slot=26
-    JumpIfFalse           CondTemp=212 Target=rc_tco_drop_inactive_312
+    JumpIfFalse           CondTemp=212 Target=rc_tco_drop_inactive_317
     StoreLocal            Slot=60 Source=52
-  rcdrop_list_313:
+  rcdrop_list_318:
     LoadLocal             Target=213 Slot=60
     LoadConstInt          Target=214 Value=0
     CmpIntNe              Target=215 Left=213 Right=214
-    JumpIfFalse           CondTemp=215 Target=rcdrop_list_end_315
+    JumpIfFalse           CondTemp=215 Target=rcdrop_list_end_320
     RcIsUnique            Target=216 SourceTemp=213
-    JumpIfFalse           CondTemp=216 Target=rcdrop_list_shared_314
+    JumpIfFalse           CondTemp=216 Target=rcdrop_list_shared_319
     LoadMemOffset         Target=217 BasePtr=213 OffsetBytes=0
     LoadConstInt          Target=218 Value=0
     CallKnown             Target=219 FuncLabel=__rcdrop_general_9 EnvTemp=218 ArgTemp=217
-  rcdrop_general_child_done_316:
+  rcdrop_general_child_done_321:
     LoadMemOffset         Target=220 BasePtr=213 OffsetBytes=8
     RcDrop                SourceTemp=213 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=60 Source=220
-    Jump                  Target=rcdrop_list_313
-  rcdrop_list_shared_314:
+    Jump                  Target=rcdrop_list_318
+  rcdrop_list_shared_319:
     RcDrop                SourceTemp=213 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_315
-  rcdrop_list_end_315:
-  rc_tco_drop_inactive_312:
+    Jump                  Target=rcdrop_list_end_320
+  rcdrop_list_end_320:
+  rc_tco_drop_inactive_317:
     StoreLocal            Slot=1 Source=211
     LoadConstInt          Target=221 Value=1
     StoreLocal            Slot=26 Source=221
@@ -1347,7 +1347,7 @@ function lambda_6  [ClosureHelper from consCombinations]
   lambda_6_rc_edge_23_28:
     RcDrop                SourceTemp=25 TypeName=Pat OwnerSlot=24
     RcDrop                SourceTemp=21 TypeName=Pat OwnerSlot=23
-    Jump                  Target=rc_normalize_list_end_299
+    Jump                  Target=rc_normalize_list_end_304
 
 function lambda_5  [SourceFunction from consCombinations]
   locals=2 temps=7
@@ -1539,176 +1539,176 @@ function lambda_12  [ClosureHelper from prefixAll]
     RcDrop                SourceTemp=10 TypeName=List OwnerSlot=18
     StoreLocal            Slot=1 Source=23   (borrowed_call_after_renamed_reload.ash:28:24)
     IsReferenceCounted    Target=181 SourceTemp=23
-    JumpIfFalse           CondTemp=181 Target=rc_representation_copy_317
+    JumpIfFalse           CondTemp=181 Target=rc_representation_copy_322
     RcDup                 Target=182 SourceTemp=23 RuntimeManaged=true
     StoreLocal            Slot=49 Source=182
-    Jump                  Target=rc_representation_done_318
-  rc_representation_copy_317:
+    Jump                  Target=rc_representation_done_323
+  rc_representation_copy_322:
     IsReferenceCounted    Target=184 SourceTemp=23
-    JumpIfFalse           CondTemp=184 Target=rc_representation_copy_319
+    JumpIfFalse           CondTemp=184 Target=rc_representation_copy_324
     RcDup                 Target=185 SourceTemp=23 RuntimeManaged=true
     StoreLocal            Slot=50 Source=185
-    Jump                  Target=rc_representation_done_320
-  rc_representation_copy_319:
+    Jump                  Target=rc_representation_done_325
+  rc_representation_copy_324:
     LoadConstInt          Target=186 Value=0
     StoreLocal            Slot=51 Source=23
     StoreLocal            Slot=52 Source=186
     StoreLocal            Slot=53 Source=186
-  rc_normalize_list_321:
+  rc_normalize_list_326:
     LoadLocal             Target=187 Slot=51
     CmpIntNe              Target=188 Left=187 Right=186
-    JumpIfFalse           CondTemp=188 Target=rc_normalize_list_end_322
+    JumpIfFalse           CondTemp=188 Target=rc_normalize_list_end_327
     IsReferenceCounted    Target=189 SourceTemp=187
-    JumpIfFalse           CondTemp=189 Target=rc_normalize_list_cell_323
+    JumpIfFalse           CondTemp=189 Target=rc_normalize_list_cell_328
     RcDup                 Target=190 SourceTemp=187 RuntimeManaged=true
     LoadLocal             Target=191 Slot=52
     CmpIntNe              Target=192 Left=191 Right=186
-    JumpIfFalse           CondTemp=192 Target=rc_normalize_list_first_324
+    JumpIfFalse           CondTemp=192 Target=rc_normalize_list_first_329
     LoadLocal             Target=193 Slot=53
     StoreMemOffset        BasePtr=193 OffsetBytes=8 Source=190
-    Jump                  Target=rc_normalize_list_linked_325
-  rc_normalize_list_first_324:
+    Jump                  Target=rc_normalize_list_linked_330
+  rc_normalize_list_first_329:
     StoreLocal            Slot=52 Source=190
-  rc_normalize_list_linked_325:
+  rc_normalize_list_linked_330:
     StoreLocal            Slot=53 Source=190
-    Jump                  Target=rc_normalize_list_end_322
-  rc_normalize_list_cell_323:
+    Jump                  Target=rc_normalize_list_end_327
+  rc_normalize_list_cell_328:
     LoadMemOffset         Target=194 BasePtr=187 OffsetBytes=0
     LoadMemOffset         Target=195 BasePtr=187 OffsetBytes=8
     IsReferenceCounted    Target=196 SourceTemp=194
-    JumpIfFalse           CondTemp=196 Target=rc_representation_copy_326
+    JumpIfFalse           CondTemp=196 Target=rc_representation_copy_331
     RcDup                 Target=197 SourceTemp=194 RuntimeManaged=true
     StoreLocal            Slot=54 Source=197
-    Jump                  Target=rc_representation_done_327
-  rc_representation_copy_326:
+    Jump                  Target=rc_representation_done_332
+  rc_representation_copy_331:
     IsReferenceCounted    Target=199 SourceTemp=194
-    JumpIfFalse           CondTemp=199 Target=rc_representation_copy_328
+    JumpIfFalse           CondTemp=199 Target=rc_representation_copy_333
     RcDup                 Target=200 SourceTemp=194 RuntimeManaged=true
     StoreLocal            Slot=55 Source=200
-    Jump                  Target=rc_representation_done_329
-  rc_representation_copy_328:
+    Jump                  Target=rc_representation_done_334
+  rc_representation_copy_333:
     LoadConstInt          Target=201 Value=0
     StoreLocal            Slot=56 Source=194
     StoreLocal            Slot=57 Source=201
     StoreLocal            Slot=58 Source=201
-  rc_normalize_list_330:
+  rc_normalize_list_335:
     LoadLocal             Target=202 Slot=56
     CmpIntNe              Target=203 Left=202 Right=201
-    JumpIfFalse           CondTemp=203 Target=rc_normalize_list_end_331
+    JumpIfFalse           CondTemp=203 Target=rc_normalize_list_end_336
     IsReferenceCounted    Target=204 SourceTemp=202
-    JumpIfFalse           CondTemp=204 Target=rc_normalize_list_cell_332
+    JumpIfFalse           CondTemp=204 Target=rc_normalize_list_cell_337
     RcDup                 Target=205 SourceTemp=202 RuntimeManaged=true
     LoadLocal             Target=206 Slot=57
     CmpIntNe              Target=207 Left=206 Right=201
-    JumpIfFalse           CondTemp=207 Target=rc_normalize_list_first_333
+    JumpIfFalse           CondTemp=207 Target=rc_normalize_list_first_338
     LoadLocal             Target=208 Slot=58
     StoreMemOffset        BasePtr=208 OffsetBytes=8 Source=205
-    Jump                  Target=rc_normalize_list_linked_334
-  rc_normalize_list_first_333:
+    Jump                  Target=rc_normalize_list_linked_339
+  rc_normalize_list_first_338:
     StoreLocal            Slot=57 Source=205
-  rc_normalize_list_linked_334:
+  rc_normalize_list_linked_339:
     StoreLocal            Slot=58 Source=205
-    Jump                  Target=rc_normalize_list_end_331
-  rc_normalize_list_cell_332:
+    Jump                  Target=rc_normalize_list_end_336
+  rc_normalize_list_cell_337:
     LoadMemOffset         Target=209 BasePtr=202 OffsetBytes=0
     LoadMemOffset         Target=210 BasePtr=202 OffsetBytes=8
     IsReferenceCounted    Target=211 SourceTemp=209
-    JumpIfFalse           CondTemp=211 Target=rc_representation_copy_335
+    JumpIfFalse           CondTemp=211 Target=rc_representation_copy_340
     RcDup                 Target=212 SourceTemp=209 RuntimeManaged=true
     StoreLocal            Slot=59 Source=212
-    Jump                  Target=rc_representation_done_336
-  rc_representation_copy_335:
+    Jump                  Target=rc_representation_done_341
+  rc_representation_copy_340:
     LoadConstInt          Target=214 Value=0
     CallKnown             Target=215 FuncLabel=__rcnorm_8 EnvTemp=214 ArgTemp=209
     StoreLocal            Slot=59 Source=215
-  rc_representation_done_336:
+  rc_representation_done_341:
     LoadLocal             Target=216 Slot=59
     Alloc                 Target=217 SizeBytes=16 RuntimeManaged=true
     StoreMemOffset        BasePtr=217 OffsetBytes=0 Source=216
     StoreMemOffset        BasePtr=217 OffsetBytes=8 Source=201
     LoadLocal             Target=218 Slot=57
     CmpIntNe              Target=219 Left=218 Right=201
-    JumpIfFalse           CondTemp=219 Target=rc_normalize_list_first_337
+    JumpIfFalse           CondTemp=219 Target=rc_normalize_list_first_342
     LoadLocal             Target=220 Slot=58
     StoreMemOffset        BasePtr=220 OffsetBytes=8 Source=217
-    Jump                  Target=rc_normalize_list_linked_338
-  rc_normalize_list_first_337:
+    Jump                  Target=rc_normalize_list_linked_343
+  rc_normalize_list_first_342:
     StoreLocal            Slot=57 Source=217
-  rc_normalize_list_linked_338:
+  rc_normalize_list_linked_343:
     StoreLocal            Slot=58 Source=217
     StoreLocal            Slot=56 Source=210
-    Jump                  Target=rc_normalize_list_330
-  rc_normalize_list_end_331:
+    Jump                  Target=rc_normalize_list_335
+  rc_normalize_list_end_336:
     LoadLocal             Target=221 Slot=57
     StoreLocal            Slot=55 Source=221
-  rc_representation_done_329:
+  rc_representation_done_334:
     LoadLocal             Target=222 Slot=55
     StoreLocal            Slot=54 Source=222
-  rc_representation_done_327:
+  rc_representation_done_332:
     LoadLocal             Target=223 Slot=54
     Alloc                 Target=224 SizeBytes=16 RuntimeManaged=true
     StoreMemOffset        BasePtr=224 OffsetBytes=0 Source=223
     StoreMemOffset        BasePtr=224 OffsetBytes=8 Source=186
     LoadLocal             Target=225 Slot=52
     CmpIntNe              Target=226 Left=225 Right=186
-    JumpIfFalse           CondTemp=226 Target=rc_normalize_list_first_339
+    JumpIfFalse           CondTemp=226 Target=rc_normalize_list_first_344
     LoadLocal             Target=227 Slot=53
     StoreMemOffset        BasePtr=227 OffsetBytes=8 Source=224
-    Jump                  Target=rc_normalize_list_linked_340
-  rc_normalize_list_first_339:
+    Jump                  Target=rc_normalize_list_linked_345
+  rc_normalize_list_first_344:
     StoreLocal            Slot=52 Source=224
-  rc_normalize_list_linked_340:
+  rc_normalize_list_linked_345:
     StoreLocal            Slot=53 Source=224
     StoreLocal            Slot=51 Source=195
-    Jump                  Target=rc_normalize_list_321
-  rc_normalize_list_end_322:
+    Jump                  Target=rc_normalize_list_326
+  rc_normalize_list_end_327:
     LoadLocal             Target=228 Slot=52
     StoreLocal            Slot=50 Source=228
-  rc_representation_done_320:
+  rc_representation_done_325:
     LoadLocal             Target=229 Slot=50
     StoreLocal            Slot=49 Source=229
-  rc_representation_done_318:
+  rc_representation_done_323:
     LoadLocal             Target=230 Slot=49
     LoadLocal             Target=231 Slot=19
-    JumpIfFalse           CondTemp=231 Target=rc_tco_drop_inactive_341
+    JumpIfFalse           CondTemp=231 Target=rc_tco_drop_inactive_346
     StoreLocal            Slot=60 Source=26
-  rcdrop_list_342:
+  rcdrop_list_347:
     LoadLocal             Target=232 Slot=60
     LoadConstInt          Target=233 Value=0
     CmpIntNe              Target=234 Left=232 Right=233
-    JumpIfFalse           CondTemp=234 Target=rcdrop_list_end_344
+    JumpIfFalse           CondTemp=234 Target=rcdrop_list_end_349
     RcIsUnique            Target=235 SourceTemp=232
-    JumpIfFalse           CondTemp=235 Target=rcdrop_list_shared_343
+    JumpIfFalse           CondTemp=235 Target=rcdrop_list_shared_348
     LoadMemOffset         Target=236 BasePtr=232 OffsetBytes=0
     StoreLocal            Slot=61 Source=236
-  rcdrop_list_345:
+  rcdrop_list_350:
     LoadLocal             Target=237 Slot=61
     LoadConstInt          Target=238 Value=0
     CmpIntNe              Target=239 Left=237 Right=238
-    JumpIfFalse           CondTemp=239 Target=rcdrop_list_end_347
+    JumpIfFalse           CondTemp=239 Target=rcdrop_list_end_352
     RcIsUnique            Target=240 SourceTemp=237
-    JumpIfFalse           CondTemp=240 Target=rcdrop_list_shared_346
+    JumpIfFalse           CondTemp=240 Target=rcdrop_list_shared_351
     LoadMemOffset         Target=241 BasePtr=237 OffsetBytes=0
     LoadConstInt          Target=242 Value=0
     CallKnown             Target=243 FuncLabel=__rcdrop_general_9 EnvTemp=242 ArgTemp=241
-  rcdrop_general_child_done_348:
+  rcdrop_general_child_done_353:
     LoadMemOffset         Target=244 BasePtr=237 OffsetBytes=8
     RcDrop                SourceTemp=237 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=61 Source=244
-    Jump                  Target=rcdrop_list_345
-  rcdrop_list_shared_346:
+    Jump                  Target=rcdrop_list_350
+  rcdrop_list_shared_351:
     RcDrop                SourceTemp=237 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_347
-  rcdrop_list_end_347:
+    Jump                  Target=rcdrop_list_end_352
+  rcdrop_list_end_352:
     LoadMemOffset         Target=245 BasePtr=232 OffsetBytes=8
     RcDrop                SourceTemp=232 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=60 Source=245
-    Jump                  Target=rcdrop_list_342
-  rcdrop_list_shared_343:
+    Jump                  Target=rcdrop_list_347
+  rcdrop_list_shared_348:
     RcDrop                SourceTemp=232 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_344
-  rcdrop_list_end_344:
-  rc_tco_drop_inactive_341:
+    Jump                  Target=rcdrop_list_end_349
+  rcdrop_list_end_349:
+  rc_tco_drop_inactive_346:
     StoreLocal            Slot=1 Source=230
     LoadConstInt          Target=246 Value=1
     StoreLocal            Slot=19 Source=246
@@ -1986,6 +1986,38 @@ function lambda_11  [ClosureHelper from prefixAll]
     MakeClosure           Target=6 FuncLabel=lambda_12 EnvPtrTemp=0 EnvSizeBytes=32 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (borrowed_call_after_renamed_reload.ash:25:1)
     Return                Source=6   (borrowed_call_after_renamed_reload.ash:25:1)
 
+function __rc_cdrop_13  [RuntimeManagedClosureDropper]
+  locals=2 temps=5
+    LoadLocal             Target=0 Slot=1   (borrowed_call_after_renamed_reload.ash:25:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (borrowed_call_after_renamed_reload.ash:25:1)
+    LoadConstInt          Target=2 Value=0   (borrowed_call_after_renamed_reload.ash:25:1)
+    CallKnown             Target=3 FuncLabel=__rcdrop_general_9 EnvTemp=2 ArgTemp=1   (borrowed_call_after_renamed_reload.ash:25:1)
+  rcdrop_general_child_done_228:
+    LoadConstInt          Target=4 Value=0   (borrowed_call_after_renamed_reload.ash:25:1)
+    Return                Source=4   (borrowed_call_after_renamed_reload.ash:25:1)
+
+function lambda_11$env_normalize  [ClosureEnvironmentNormalizer from prefixAll]
+  locals=3 temps=11
+    LoadLocal             Target=0 Slot=0   (borrowed_call_after_renamed_reload.ash:25:1)
+    LoadLocal             Target=1 Slot=1   (borrowed_call_after_renamed_reload.ash:25:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (borrowed_call_after_renamed_reload.ash:25:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_229   (borrowed_call_after_renamed_reload.ash:25:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (borrowed_call_after_renamed_reload.ash:25:1)
+    Jump                  Target=rc_representation_done_230   (borrowed_call_after_renamed_reload.ash:25:1)
+  rc_representation_copy_229:
+    LoadConstInt          Target=6 Value=0   (borrowed_call_after_renamed_reload.ash:25:1)
+    CallKnown             Target=7 FuncLabel=__rcnorm_8 EnvTemp=6 ArgTemp=2   (borrowed_call_after_renamed_reload.ash:25:1)
+    StoreLocal            Slot=2 Source=7   (borrowed_call_after_renamed_reload.ash:25:1)
+  rc_representation_done_230:
+    LoadLocal             Target=8 Slot=2   (borrowed_call_after_renamed_reload.ash:25:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (borrowed_call_after_renamed_reload.ash:25:1)
+    LoadMemOffset         Target=9 BasePtr=0 OffsetBytes=8   (borrowed_call_after_renamed_reload.ash:25:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (borrowed_call_after_renamed_reload.ash:25:1)
+    LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_13   (borrowed_call_after_renamed_reload.ash:25:1)
+    Return                Source=10   (borrowed_call_after_renamed_reload.ash:25:1)
+
 function lambda_10  [SourceFunction from prefixAll]
   locals=2 temps=6
     Alloc                 Target=0 SizeBytes=16   (borrowed_call_after_renamed_reload.ash:25:1)
@@ -1996,51 +2028,51 @@ function lambda_10  [SourceFunction from prefixAll]
     MakeClosure           Target=5 FuncLabel=lambda_11 EnvPtrTemp=0 EnvSizeBytes=16 TakesOverHandedArgument=true   (borrowed_call_after_renamed_reload.ash:25:1)
     Return                Source=5   (borrowed_call_after_renamed_reload.ash:25:1)
 
-function __rcdrop_structural_15  [StructuralOwnerDropper]
+function __rcdrop_structural_16  [StructuralOwnerDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (borrowed_call_after_renamed_reload.ash:30:1)
     LoadConstInt          Target=1 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
     CallKnown             Target=2 FuncLabel=__rcdrop_general_9 EnvTemp=1 ArgTemp=0   (borrowed_call_after_renamed_reload.ash:30:1)
-  rcdrop_general_child_done_233:
+  rcdrop_general_child_done_236:
     LoadConstInt          Target=3 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
     Return                Source=3   (borrowed_call_after_renamed_reload.ash:30:1)
 
-function lambda_14  [ClosureHelper from expand]
-  locals=32 temps=93
+function lambda_15  [ClosureHelper from expand]
+  locals=32 temps=94
     LoadEnv               Target=0 Index=0   (borrowed_call_after_renamed_reload.ash:30:1)
     StoreLocal            Slot=2 Source=0   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadLocal             Target=29 Slot=2   (borrowed_call_after_renamed_reload.ash:30:1)
-    IsReferenceCounted    Target=30 SourceTemp=29
-    JumpIfFalse           CondTemp=30 Target=rc_representation_copy_234   (borrowed_call_after_renamed_reload.ash:30:1)
-    RcDup                 Target=31 SourceTemp=29 RuntimeManaged=true
-    StoreLocal            Slot=24 Source=31   (borrowed_call_after_renamed_reload.ash:30:1)
-    Jump                  Target=rc_representation_done_235   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_representation_copy_234:
-    LoadConstInt          Target=34 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
-    CallKnown             Target=35 FuncLabel=__rcnorm_8 EnvTemp=34 ArgTemp=29   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreLocal            Slot=24 Source=35   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_representation_done_235:
-    LoadLocal             Target=36 Slot=24   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreLocal            Slot=2 Source=36   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadConstInt          Target=37 Value=1   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreLocal            Slot=16 Source=37   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadLocal             Target=30 Slot=2   (borrowed_call_after_renamed_reload.ash:30:1)
+    IsReferenceCounted    Target=31 SourceTemp=30
+    JumpIfFalse           CondTemp=31 Target=rc_representation_copy_237   (borrowed_call_after_renamed_reload.ash:30:1)
+    RcDup                 Target=32 SourceTemp=30 RuntimeManaged=true
+    StoreLocal            Slot=24 Source=32   (borrowed_call_after_renamed_reload.ash:30:1)
+    Jump                  Target=rc_representation_done_238   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_representation_copy_237:
+    LoadConstInt          Target=35 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
+    CallKnown             Target=36 FuncLabel=__rcnorm_8 EnvTemp=35 ArgTemp=30   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreLocal            Slot=24 Source=36   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_representation_done_238:
+    LoadLocal             Target=37 Slot=24   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreLocal            Slot=2 Source=37   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadConstInt          Target=38 Value=1   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreLocal            Slot=16 Source=38   (borrowed_call_after_renamed_reload.ash:30:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
     StoreLocal            Slot=5 Source=1   (borrowed_call_after_renamed_reload.ash:30:1)
     StoreLocal            Slot=6 Source=1   (borrowed_call_after_renamed_reload.ash:30:1)
     StoreLocal            Slot=7 Source=1   (borrowed_call_after_renamed_reload.ash:30:1)
-  lambda_14_body:
+  lambda_15_body:
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
     SaveStackPointer      Slot=10   (borrowed_call_after_renamed_reload.ash:30:1)
     LoadLocal             Target=2 Slot=2   (borrowed_call_after_renamed_reload.ash:31:11)
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadConstInt          Target=3 Value=0   (borrowed_call_after_renamed_reload.ash:31:5)
     CmpIntNe              Target=4 Left=2 Right=3   (borrowed_call_after_renamed_reload.ash:31:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_231   (borrowed_call_after_renamed_reload.ash:31:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_234   (borrowed_call_after_renamed_reload.ash:31:5)
     GetAdtTag             Target=5 Ptr=2   (borrowed_call_after_renamed_reload.ash:31:5)
     LoadConstInt          Target=7 Value=0   (borrowed_call_after_renamed_reload.ash:31:5)
     CmpIntEq              Target=6 Left=5 Right=7   (borrowed_call_after_renamed_reload.ash:31:5)
-    JumpIfFalse           CondTemp=6 Target=match_arm_cleanup_231   (borrowed_call_after_renamed_reload.ash:31:5)
+    JumpIfFalse           CondTemp=6 Target=match_arm_cleanup_234   (borrowed_call_after_renamed_reload.ash:31:5)
     GetAdtField           Target=8 Ptr=2 FieldIndex=0   (borrowed_call_after_renamed_reload.ash:31:5)
     StoreLocal            Slot=14 Source=8   (borrowed_call_after_renamed_reload.ash:31:5)
     GetAdtField           Target=9 Ptr=2 FieldIndex=1   (borrowed_call_after_renamed_reload.ash:31:5)
@@ -2057,173 +2089,196 @@ function lambda_14  [ClosureHelper from expand]
     LoadLocal             Target=17 Slot=1   (borrowed_call_after_renamed_reload.ash:32:32)
     StoreLocal            Slot=2 Source=13   (borrowed_call_after_renamed_reload.ash:32:32)
     StoreLocal            Slot=1 Source=12   (borrowed_call_after_renamed_reload.ash:32:32)
-    LoadLocal             Target=86 Slot=16
-    JumpIfFalse           CondTemp=86 Target=rc_tco_drop_inactive_349
-    LoadConstInt          Target=87 Value=0
-    CallKnown             Target=88 FuncLabel=__rcdrop_general_9 EnvTemp=87 ArgTemp=16
-  rcdrop_general_child_done_350:
-  rc_tco_drop_inactive_349:
-    LoadConstInt          Target=89 Value=0
-    CallKnown             Target=90 FuncLabel=__rcdrop_general_9 EnvTemp=89 ArgTemp=14
-  rcdrop_general_child_done_351:
+    LoadLocal             Target=87 Slot=16
+    JumpIfFalse           CondTemp=87 Target=rc_tco_drop_inactive_354
+    LoadConstInt          Target=88 Value=0
+    CallKnown             Target=89 FuncLabel=__rcdrop_general_9 EnvTemp=88 ArgTemp=16
+  rcdrop_general_child_done_355:
+  rc_tco_drop_inactive_354:
+    LoadConstInt          Target=90 Value=0
+    CallKnown             Target=91 FuncLabel=__rcdrop_general_9 EnvTemp=90 ArgTemp=14
+  rcdrop_general_child_done_356:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=31
-    LoadConstInt          Target=91 Value=0
-    StoreLocal            Slot=6 Source=91
-    StoreLocal            Slot=7 Source=91
+    LoadConstInt          Target=92 Value=0
+    StoreLocal            Slot=6 Source=92
+    StoreLocal            Slot=7 Source=92
     StoreLocal            Slot=2 Source=13
-    LoadConstInt          Target=92 Value=1
-    StoreLocal            Slot=16 Source=92
+    LoadConstInt          Target=93 Value=1
+    StoreLocal            Slot=16 Source=93
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=31
     RestoreStackPointer   Slot=10   (borrowed_call_after_renamed_reload.ash:32:32)
-    Jump                  Target=lambda_14_body   (borrowed_call_after_renamed_reload.ash:32:32)
+    Jump                  Target=lambda_15_body   (borrowed_call_after_renamed_reload.ash:32:32)
     LoadConstInt          Target=18 Value=0   (borrowed_call_after_renamed_reload.ash:32:32)
     StoreLocal            Slot=11 Source=18   (borrowed_call_after_renamed_reload.ash:31:5)
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=17
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=17
-    Jump                  Target=match_end_228   (borrowed_call_after_renamed_reload.ash:31:5)
-  match_arm_cleanup_231:
+    Jump                  Target=match_end_231   (borrowed_call_after_renamed_reload.ash:31:5)
+  match_arm_cleanup_234:
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=18
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=18
-    Jump                  Target=match_next_230   (borrowed_call_after_renamed_reload.ash:31:5)
-  match_next_230:
+    Jump                  Target=match_next_233   (borrowed_call_after_renamed_reload.ash:31:5)
+  match_next_233:
     SaveArenaState        CursorLocalSlot=19 EndLocalSlot=20
     StoreLocal            Slot=21 Source=2   (borrowed_call_after_renamed_reload.ash:31:5)
-    LoadLocal             Target=27 Slot=21   (borrowed_call_after_renamed_reload.ash:30:1)
-    RcDup                 Target=28 SourceTemp=27 RuntimeManaged=true
-    StoreLocal            Slot=21 Source=28   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadLocal             Target=28 Slot=21   (borrowed_call_after_renamed_reload.ash:30:1)
+    RcDup                 Target=29 SourceTemp=28 RuntimeManaged=true
+    StoreLocal            Slot=21 Source=29   (borrowed_call_after_renamed_reload.ash:30:1)
     LoadConstInt          Target=20 Value=0   (borrowed_call_after_renamed_reload.ash:33:20)
     LoadLocal             Target=21 Slot=21   (borrowed_call_after_renamed_reload.ash:33:21)
     Borrow                Target=22 SourceTemp=21
-    Alloc                 Target=23 SizeBytes=16   (borrowed_call_after_renamed_reload.ash:33:20)
-    StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=22   (borrowed_call_after_renamed_reload.ash:33:20)
-    StoreMemOffset        BasePtr=23 OffsetBytes=8 Source=20   (borrowed_call_after_renamed_reload.ash:33:20)
-    StoreLocal            Slot=11 Source=23   (borrowed_call_after_renamed_reload.ash:31:5)
-    RcDrop                SourceTemp=2 TypeName=Pat OwnerSlot=21 RuntimeManaged=true StructuralDropperLabel=__rcdrop_structural_15
-    Jump                  Target=match_end_228   (borrowed_call_after_renamed_reload.ash:31:5)
-  match_arm_cleanup_232:
+    RcDup                 Target=23 SourceTemp=22
+    RcDrop                SourceTemp=2 TypeName=Pat OwnerSlot=21 RuntimeManaged=true StructuralDropperLabel=__rcdrop_structural_16
+    Alloc                 Target=24 SizeBytes=16   (borrowed_call_after_renamed_reload.ash:33:20)
+    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=23   (borrowed_call_after_renamed_reload.ash:33:20)
+    StoreMemOffset        BasePtr=24 OffsetBytes=8 Source=20   (borrowed_call_after_renamed_reload.ash:33:20)
+    StoreLocal            Slot=11 Source=24   (borrowed_call_after_renamed_reload.ash:31:5)
+    Jump                  Target=match_end_231   (borrowed_call_after_renamed_reload.ash:31:5)
+  match_arm_cleanup_235:
     RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=23
     ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=23
-    Jump                  Target=match_none_229   (borrowed_call_after_renamed_reload.ash:31:5)
-  match_none_229:
-    LoadConstInt          Target=25 Value=0   (borrowed_call_after_renamed_reload.ash:31:5)
-    StoreLocal            Slot=11 Source=25   (borrowed_call_after_renamed_reload.ash:31:5)
-  match_end_228:
-    LoadLocal             Target=26 Slot=11   (borrowed_call_after_renamed_reload.ash:31:5)
-    IsReferenceCounted    Target=38 SourceTemp=26
-    JumpIfFalse           CondTemp=38 Target=rc_representation_copy_236   (borrowed_call_after_renamed_reload.ash:30:1)
-    RcDup                 Target=39 SourceTemp=26 RuntimeManaged=true
-    StoreLocal            Slot=25 Source=39   (borrowed_call_after_renamed_reload.ash:30:1)
-    Jump                  Target=rc_representation_done_237   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_representation_copy_236:
-    IsReferenceCounted    Target=41 SourceTemp=26
-    JumpIfFalse           CondTemp=41 Target=rc_representation_copy_238   (borrowed_call_after_renamed_reload.ash:30:1)
-    RcDup                 Target=42 SourceTemp=26 RuntimeManaged=true
-    StoreLocal            Slot=26 Source=42   (borrowed_call_after_renamed_reload.ash:30:1)
-    Jump                  Target=rc_representation_done_239   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_representation_copy_238:
-    LoadConstInt          Target=43 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreLocal            Slot=27 Source=26   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreLocal            Slot=28 Source=43   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreLocal            Slot=29 Source=43   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_normalize_list_240:
-    LoadLocal             Target=44 Slot=27   (borrowed_call_after_renamed_reload.ash:30:1)
-    CmpIntNe              Target=45 Left=44 Right=43   (borrowed_call_after_renamed_reload.ash:30:1)
-    JumpIfFalse           CondTemp=45 Target=rc_normalize_list_end_241   (borrowed_call_after_renamed_reload.ash:30:1)
-    IsReferenceCounted    Target=46 SourceTemp=44
-    JumpIfFalse           CondTemp=46 Target=rc_normalize_list_cell_242   (borrowed_call_after_renamed_reload.ash:30:1)
-    RcDup                 Target=47 SourceTemp=44 RuntimeManaged=true
-    LoadLocal             Target=48 Slot=28   (borrowed_call_after_renamed_reload.ash:30:1)
-    CmpIntNe              Target=49 Left=48 Right=43   (borrowed_call_after_renamed_reload.ash:30:1)
-    JumpIfFalse           CondTemp=49 Target=rc_normalize_list_first_243   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadLocal             Target=50 Slot=29   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreMemOffset        BasePtr=50 OffsetBytes=8 Source=47   (borrowed_call_after_renamed_reload.ash:30:1)
-    Jump                  Target=rc_normalize_list_linked_244   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_normalize_list_first_243:
-    StoreLocal            Slot=28 Source=47   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_normalize_list_linked_244:
-    StoreLocal            Slot=29 Source=47   (borrowed_call_after_renamed_reload.ash:30:1)
-    Jump                  Target=rc_normalize_list_end_241   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_normalize_list_cell_242:
-    LoadMemOffset         Target=51 BasePtr=44 OffsetBytes=0   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadMemOffset         Target=52 BasePtr=44 OffsetBytes=8   (borrowed_call_after_renamed_reload.ash:30:1)
-    IsReferenceCounted    Target=53 SourceTemp=51
-    JumpIfFalse           CondTemp=53 Target=rc_representation_copy_245   (borrowed_call_after_renamed_reload.ash:30:1)
-    RcDup                 Target=54 SourceTemp=51 RuntimeManaged=true
-    StoreLocal            Slot=30 Source=54   (borrowed_call_after_renamed_reload.ash:30:1)
-    Jump                  Target=rc_representation_done_246   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_representation_copy_245:
-    LoadConstInt          Target=56 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
-    CallKnown             Target=57 FuncLabel=__rcnorm_8 EnvTemp=56 ArgTemp=51   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreLocal            Slot=30 Source=57   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_representation_done_246:
-    LoadLocal             Target=58 Slot=30   (borrowed_call_after_renamed_reload.ash:30:1)
-    Alloc                 Target=59 SizeBytes=16 RuntimeManaged=true   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreMemOffset        BasePtr=59 OffsetBytes=0 Source=58   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreMemOffset        BasePtr=59 OffsetBytes=8 Source=43   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadLocal             Target=60 Slot=28   (borrowed_call_after_renamed_reload.ash:30:1)
-    CmpIntNe              Target=61 Left=60 Right=43   (borrowed_call_after_renamed_reload.ash:30:1)
-    JumpIfFalse           CondTemp=61 Target=rc_normalize_list_first_247   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadLocal             Target=62 Slot=29   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreMemOffset        BasePtr=62 OffsetBytes=8 Source=59   (borrowed_call_after_renamed_reload.ash:30:1)
-    Jump                  Target=rc_normalize_list_linked_248   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_normalize_list_first_247:
-    StoreLocal            Slot=28 Source=59   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_normalize_list_linked_248:
-    StoreLocal            Slot=29 Source=59   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreLocal            Slot=27 Source=52   (borrowed_call_after_renamed_reload.ash:30:1)
-    Jump                  Target=rc_normalize_list_240   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_normalize_list_end_241:
-    LoadLocal             Target=63 Slot=28   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreLocal            Slot=26 Source=63   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_representation_done_239:
-    LoadLocal             Target=64 Slot=26   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreLocal            Slot=25 Source=64   (borrowed_call_after_renamed_reload.ash:30:1)
-  rc_representation_done_237:
-    LoadLocal             Target=65 Slot=25   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadArgumentOwnership Target=66   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadConstInt          Target=67 Value=2   (borrowed_call_after_renamed_reload.ash:30:1)
-    ShrInt                Target=68 Left=66 Right=67   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadConstInt          Target=69 Value=1   (borrowed_call_after_renamed_reload.ash:30:1)
-    AndInt                Target=70 Left=68 Right=69   (borrowed_call_after_renamed_reload.ash:30:1)
-    JumpIfFalse           CondTemp=70 Target=independent_result_not_requested_249   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadArgumentOwnership Target=71   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadConstInt          Target=72 Value=-8   (borrowed_call_after_renamed_reload.ash:30:1)
-    AndInt                Target=73 Left=71 Right=72   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadConstInt          Target=74 Value=2305843009213693952   (borrowed_call_after_renamed_reload.ash:30:1)
-    StoreMemOffset        BasePtr=73 OffsetBytes=0 Source=74   (borrowed_call_after_renamed_reload.ash:30:1)
-  independent_result_not_requested_249:
-    LoadLocal             Target=75 Slot=2   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadLocal             Target=76 Slot=16   (borrowed_call_after_renamed_reload.ash:30:1)
-    JumpIfFalse           CondTemp=76 Target=rc_tco_exit_drop_inactive_250   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadConstInt          Target=77 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
-    CallKnown             Target=78 FuncLabel=__rcdrop_general_9 EnvTemp=77 ArgTemp=75   (borrowed_call_after_renamed_reload.ash:30:1)
-  rcdrop_general_child_done_251:
-  rc_tco_exit_drop_inactive_250:
-    LoadEnv               Target=79 Index=1   (borrowed_call_after_renamed_reload.ash:30:1)
-    JumpIfFalse           CondTemp=79 Target=adoption_record_not_taken_over_252   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadEnv               Target=80 Index=0   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadConstInt          Target=81 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
-    CmpIntNe              Target=82 Left=80 Right=81   (borrowed_call_after_renamed_reload.ash:30:1)
-    JumpIfFalse           CondTemp=82 Target=adoption_record_not_taken_over_252   (borrowed_call_after_renamed_reload.ash:30:1)
-    IsReferenceCounted    Target=83 SourceTemp=80
-    JumpIfFalse           CondTemp=83 Target=adoption_record_not_taken_over_252   (borrowed_call_after_renamed_reload.ash:30:1)
-    LoadConstInt          Target=84 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
-    CallKnown             Target=85 FuncLabel=__rcdrop_general_9 EnvTemp=84 ArgTemp=80   (borrowed_call_after_renamed_reload.ash:30:1)
-  rcdrop_general_child_done_253:
-  adoption_record_not_taken_over_252:
-    Return                Source=65   (borrowed_call_after_renamed_reload.ash:30:1)
+    Jump                  Target=match_none_232   (borrowed_call_after_renamed_reload.ash:31:5)
+  match_none_232:
+    LoadConstInt          Target=26 Value=0   (borrowed_call_after_renamed_reload.ash:31:5)
+    StoreLocal            Slot=11 Source=26   (borrowed_call_after_renamed_reload.ash:31:5)
+  match_end_231:
+    LoadLocal             Target=27 Slot=11   (borrowed_call_after_renamed_reload.ash:31:5)
+    IsReferenceCounted    Target=39 SourceTemp=27
+    JumpIfFalse           CondTemp=39 Target=rc_representation_copy_239   (borrowed_call_after_renamed_reload.ash:30:1)
+    RcDup                 Target=40 SourceTemp=27 RuntimeManaged=true
+    StoreLocal            Slot=25 Source=40   (borrowed_call_after_renamed_reload.ash:30:1)
+    Jump                  Target=rc_representation_done_240   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_representation_copy_239:
+    IsReferenceCounted    Target=42 SourceTemp=27
+    JumpIfFalse           CondTemp=42 Target=rc_representation_copy_241   (borrowed_call_after_renamed_reload.ash:30:1)
+    RcDup                 Target=43 SourceTemp=27 RuntimeManaged=true
+    StoreLocal            Slot=26 Source=43   (borrowed_call_after_renamed_reload.ash:30:1)
+    Jump                  Target=rc_representation_done_242   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_representation_copy_241:
+    LoadConstInt          Target=44 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreLocal            Slot=27 Source=27   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreLocal            Slot=28 Source=44   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreLocal            Slot=29 Source=44   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_normalize_list_243:
+    LoadLocal             Target=45 Slot=27   (borrowed_call_after_renamed_reload.ash:30:1)
+    CmpIntNe              Target=46 Left=45 Right=44   (borrowed_call_after_renamed_reload.ash:30:1)
+    JumpIfFalse           CondTemp=46 Target=rc_normalize_list_end_244   (borrowed_call_after_renamed_reload.ash:30:1)
+    IsReferenceCounted    Target=47 SourceTemp=45
+    JumpIfFalse           CondTemp=47 Target=rc_normalize_list_cell_245   (borrowed_call_after_renamed_reload.ash:30:1)
+    RcDup                 Target=48 SourceTemp=45 RuntimeManaged=true
+    LoadLocal             Target=49 Slot=28   (borrowed_call_after_renamed_reload.ash:30:1)
+    CmpIntNe              Target=50 Left=49 Right=44   (borrowed_call_after_renamed_reload.ash:30:1)
+    JumpIfFalse           CondTemp=50 Target=rc_normalize_list_first_246   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadLocal             Target=51 Slot=29   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreMemOffset        BasePtr=51 OffsetBytes=8 Source=48   (borrowed_call_after_renamed_reload.ash:30:1)
+    Jump                  Target=rc_normalize_list_linked_247   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_normalize_list_first_246:
+    StoreLocal            Slot=28 Source=48   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_normalize_list_linked_247:
+    StoreLocal            Slot=29 Source=48   (borrowed_call_after_renamed_reload.ash:30:1)
+    Jump                  Target=rc_normalize_list_end_244   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_normalize_list_cell_245:
+    LoadMemOffset         Target=52 BasePtr=45 OffsetBytes=0   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadMemOffset         Target=53 BasePtr=45 OffsetBytes=8   (borrowed_call_after_renamed_reload.ash:30:1)
+    IsReferenceCounted    Target=54 SourceTemp=52
+    JumpIfFalse           CondTemp=54 Target=rc_representation_copy_248   (borrowed_call_after_renamed_reload.ash:30:1)
+    RcDup                 Target=55 SourceTemp=52 RuntimeManaged=true
+    StoreLocal            Slot=30 Source=55   (borrowed_call_after_renamed_reload.ash:30:1)
+    Jump                  Target=rc_representation_done_249   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_representation_copy_248:
+    LoadConstInt          Target=57 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
+    CallKnown             Target=58 FuncLabel=__rcnorm_8 EnvTemp=57 ArgTemp=52   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreLocal            Slot=30 Source=58   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_representation_done_249:
+    LoadLocal             Target=59 Slot=30   (borrowed_call_after_renamed_reload.ash:30:1)
+    Alloc                 Target=60 SizeBytes=16 RuntimeManaged=true   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreMemOffset        BasePtr=60 OffsetBytes=0 Source=59   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreMemOffset        BasePtr=60 OffsetBytes=8 Source=44   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadLocal             Target=61 Slot=28   (borrowed_call_after_renamed_reload.ash:30:1)
+    CmpIntNe              Target=62 Left=61 Right=44   (borrowed_call_after_renamed_reload.ash:30:1)
+    JumpIfFalse           CondTemp=62 Target=rc_normalize_list_first_250   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadLocal             Target=63 Slot=29   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreMemOffset        BasePtr=63 OffsetBytes=8 Source=60   (borrowed_call_after_renamed_reload.ash:30:1)
+    Jump                  Target=rc_normalize_list_linked_251   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_normalize_list_first_250:
+    StoreLocal            Slot=28 Source=60   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_normalize_list_linked_251:
+    StoreLocal            Slot=29 Source=60   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreLocal            Slot=27 Source=53   (borrowed_call_after_renamed_reload.ash:30:1)
+    Jump                  Target=rc_normalize_list_243   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_normalize_list_end_244:
+    LoadLocal             Target=64 Slot=28   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreLocal            Slot=26 Source=64   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_representation_done_242:
+    LoadLocal             Target=65 Slot=26   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreLocal            Slot=25 Source=65   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_representation_done_240:
+    LoadLocal             Target=66 Slot=25   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadArgumentOwnership Target=67   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadConstInt          Target=68 Value=2   (borrowed_call_after_renamed_reload.ash:30:1)
+    ShrInt                Target=69 Left=67 Right=68   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadConstInt          Target=70 Value=1   (borrowed_call_after_renamed_reload.ash:30:1)
+    AndInt                Target=71 Left=69 Right=70   (borrowed_call_after_renamed_reload.ash:30:1)
+    JumpIfFalse           CondTemp=71 Target=independent_result_not_requested_252   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadArgumentOwnership Target=72   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadConstInt          Target=73 Value=-8   (borrowed_call_after_renamed_reload.ash:30:1)
+    AndInt                Target=74 Left=72 Right=73   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadConstInt          Target=75 Value=2305843009213693952   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreMemOffset        BasePtr=74 OffsetBytes=0 Source=75   (borrowed_call_after_renamed_reload.ash:30:1)
+  independent_result_not_requested_252:
+    LoadLocal             Target=76 Slot=2   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadLocal             Target=77 Slot=16   (borrowed_call_after_renamed_reload.ash:30:1)
+    JumpIfFalse           CondTemp=77 Target=rc_tco_exit_drop_inactive_253   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadConstInt          Target=78 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
+    CallKnown             Target=79 FuncLabel=__rcdrop_general_9 EnvTemp=78 ArgTemp=76   (borrowed_call_after_renamed_reload.ash:30:1)
+  rcdrop_general_child_done_254:
+  rc_tco_exit_drop_inactive_253:
+    LoadEnv               Target=80 Index=1   (borrowed_call_after_renamed_reload.ash:30:1)
+    JumpIfFalse           CondTemp=80 Target=adoption_record_not_taken_over_255   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadEnv               Target=81 Index=0   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadConstInt          Target=82 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
+    CmpIntNe              Target=83 Left=81 Right=82   (borrowed_call_after_renamed_reload.ash:30:1)
+    JumpIfFalse           CondTemp=83 Target=adoption_record_not_taken_over_255   (borrowed_call_after_renamed_reload.ash:30:1)
+    IsReferenceCounted    Target=84 SourceTemp=81
+    JumpIfFalse           CondTemp=84 Target=adoption_record_not_taken_over_255   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadConstInt          Target=85 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
+    CallKnown             Target=86 FuncLabel=__rcdrop_general_9 EnvTemp=85 ArgTemp=81   (borrowed_call_after_renamed_reload.ash:30:1)
+  rcdrop_general_child_done_256:
+  adoption_record_not_taken_over_255:
+    Return                Source=66   (borrowed_call_after_renamed_reload.ash:30:1)
 
-function lambda_13  [SourceFunction from expand]
+function lambda_15$env_normalize  [ClosureEnvironmentNormalizer from expand]
+  locals=3 temps=11
+    LoadLocal             Target=0 Slot=0   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadLocal             Target=1 Slot=1   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (borrowed_call_after_renamed_reload.ash:30:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_257   (borrowed_call_after_renamed_reload.ash:30:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (borrowed_call_after_renamed_reload.ash:30:1)
+    Jump                  Target=rc_representation_done_258   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_representation_copy_257:
+    LoadConstInt          Target=6 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
+    CallKnown             Target=7 FuncLabel=__rcnorm_8 EnvTemp=6 ArgTemp=2   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreLocal            Slot=2 Source=7   (borrowed_call_after_renamed_reload.ash:30:1)
+  rc_representation_done_258:
+    LoadLocal             Target=8 Slot=2   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadMemOffset         Target=9 BasePtr=0 OffsetBytes=8   (borrowed_call_after_renamed_reload.ash:30:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (borrowed_call_after_renamed_reload.ash:30:1)
+    LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_13   (borrowed_call_after_renamed_reload.ash:30:1)
+    Return                Source=10   (borrowed_call_after_renamed_reload.ash:30:1)
+
+function lambda_14  [SourceFunction from expand]
   locals=2 temps=6
     Alloc                 Target=0 SizeBytes=16   (borrowed_call_after_renamed_reload.ash:30:1)
     LoadLocal             Target=1 Slot=1   (borrowed_call_after_renamed_reload.ash:30:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (borrowed_call_after_renamed_reload.ash:30:1)
     LoadConstInt          Target=4 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=4   (borrowed_call_after_renamed_reload.ash:30:1)
-    MakeClosure           Target=5 FuncLabel=lambda_14 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (borrowed_call_after_renamed_reload.ash:30:1)
+    MakeClosure           Target=5 FuncLabel=lambda_15 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (borrowed_call_after_renamed_reload.ash:30:1)
     Return                Source=5   (borrowed_call_after_renamed_reload.ash:30:1)
 
-function lambda_19  [ClosureHelper from expandedArms]
+function lambda_20  [ClosureHelper from expandedArms]
   locals=23 temps=39
     LoadEnv               Target=0 Index=0   (borrowed_call_after_renamed_reload.ash:35:1)
     StoreLocal            Slot=2 Source=0   (borrowed_call_after_renamed_reload.ash:35:1)
@@ -2234,26 +2289,26 @@ function lambda_19  [ClosureHelper from expandedArms]
     SaveArenaState        CursorLocalSlot=5 EndLocalSlot=6
     LoadConstInt          Target=3 Value=0   (borrowed_call_after_renamed_reload.ash:35:1)
     StoreLocal            Slot=7 Source=3   (borrowed_call_after_renamed_reload.ash:35:1)
-  lambda_19_body:
+  lambda_20_body:
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
     SaveStackPointer      Slot=10   (borrowed_call_after_renamed_reload.ash:35:1)
     LoadLocal             Target=4 Slot=2   (borrowed_call_after_renamed_reload.ash:36:11)
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadConstInt          Target=5 Value=0   (borrowed_call_after_renamed_reload.ash:36:5)
     CmpIntEq              Target=6 Left=4 Right=5   (borrowed_call_after_renamed_reload.ash:36:5)
-    JumpIfFalse           CondTemp=6 Target=match_arm_cleanup_257   (borrowed_call_after_renamed_reload.ash:36:5)
+    JumpIfFalse           CondTemp=6 Target=match_arm_cleanup_262   (borrowed_call_after_renamed_reload.ash:36:5)
     LoadLocal             Target=7 Slot=1   (borrowed_call_after_renamed_reload.ash:37:17)
     StoreLocal            Slot=11 Source=7   (borrowed_call_after_renamed_reload.ash:36:5)
-    Jump                  Target=match_end_254   (borrowed_call_after_renamed_reload.ash:36:5)
-  match_arm_cleanup_257:
+    Jump                  Target=match_end_259   (borrowed_call_after_renamed_reload.ash:36:5)
+  match_arm_cleanup_262:
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=15
-    Jump                  Target=match_next_256   (borrowed_call_after_renamed_reload.ash:36:5)
-  match_next_256:
+    Jump                  Target=match_next_261   (borrowed_call_after_renamed_reload.ash:36:5)
+  match_next_261:
     SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
     LoadConstInt          Target=8 Value=0   (borrowed_call_after_renamed_reload.ash:36:5)
     CmpIntNe              Target=9 Left=4 Right=8   (borrowed_call_after_renamed_reload.ash:36:5)
-    JumpIfFalse           CondTemp=9 Target=match_arm_cleanup_258   (borrowed_call_after_renamed_reload.ash:36:5)
+    JumpIfFalse           CondTemp=9 Target=match_arm_cleanup_263   (borrowed_call_after_renamed_reload.ash:36:5)
     LoadMemOffset         Target=10 BasePtr=4 OffsetBytes=0   (borrowed_call_after_renamed_reload.ash:36:5)
     LoadMemOffset         Target=11 BasePtr=4 OffsetBytes=8   (borrowed_call_after_renamed_reload.ash:36:5)
     StoreLocal            Slot=18 Source=10   (borrowed_call_after_renamed_reload.ash:36:5)
@@ -2291,24 +2346,24 @@ function lambda_19  [ClosureHelper from expandedArms]
     StoreLocal            Slot=4 Source=15   (borrowed_call_after_renamed_reload.ash:38:30)
     StoreLocal            Slot=1 Source=29   (borrowed_call_after_renamed_reload.ash:38:30)
     RestoreStackPointer   Slot=10   (borrowed_call_after_renamed_reload.ash:38:30)
-    Jump                  Target=lambda_19_body   (borrowed_call_after_renamed_reload.ash:38:30)
+    Jump                  Target=lambda_20_body   (borrowed_call_after_renamed_reload.ash:38:30)
     LoadConstInt          Target=34 Value=0   (borrowed_call_after_renamed_reload.ash:38:30)
     StoreLocal            Slot=11 Source=34   (borrowed_call_after_renamed_reload.ash:36:5)
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=20
-    Jump                  Target=match_end_254   (borrowed_call_after_renamed_reload.ash:36:5)
-  match_arm_cleanup_258:
+    Jump                  Target=match_end_259   (borrowed_call_after_renamed_reload.ash:36:5)
+  match_arm_cleanup_263:
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=21
-    Jump                  Target=match_none_255   (borrowed_call_after_renamed_reload.ash:36:5)
-  match_none_255:
+    Jump                  Target=match_none_260   (borrowed_call_after_renamed_reload.ash:36:5)
+  match_none_260:
     LoadConstInt          Target=37 Value=0   (borrowed_call_after_renamed_reload.ash:36:5)
     StoreLocal            Slot=11 Source=37   (borrowed_call_after_renamed_reload.ash:36:5)
-  match_end_254:
+  match_end_259:
     LoadLocal             Target=38 Slot=11   (borrowed_call_after_renamed_reload.ash:36:5)
     Return                Source=38   (borrowed_call_after_renamed_reload.ash:35:1)
 
-function lambda_18  [ClosureHelper from expandedArms]
+function lambda_19  [ClosureHelper from expandedArms]
   locals=2 temps=6
     Alloc                 Target=0 SizeBytes=24   (borrowed_call_after_renamed_reload.ash:35:1)
     LoadEnv               Target=1 Index=0   (borrowed_call_after_renamed_reload.ash:35:1)
@@ -2317,28 +2372,28 @@ function lambda_18  [ClosureHelper from expandedArms]
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=3   (borrowed_call_after_renamed_reload.ash:35:1)
     LoadLocal             Target=4 Slot=1   (borrowed_call_after_renamed_reload.ash:35:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (borrowed_call_after_renamed_reload.ash:35:1)
-    MakeClosure           Target=5 FuncLabel=lambda_19 EnvPtrTemp=0 EnvSizeBytes=24   (borrowed_call_after_renamed_reload.ash:35:1)
+    MakeClosure           Target=5 FuncLabel=lambda_20 EnvPtrTemp=0 EnvSizeBytes=24   (borrowed_call_after_renamed_reload.ash:35:1)
     Return                Source=5   (borrowed_call_after_renamed_reload.ash:35:1)
 
-function lambda_17  [ClosureHelper from expandedArms]
+function lambda_18  [ClosureHelper from expandedArms]
   locals=2 temps=5
     Alloc                 Target=0 SizeBytes=16   (borrowed_call_after_renamed_reload.ash:35:1)
     LoadEnv               Target=1 Index=0   (borrowed_call_after_renamed_reload.ash:35:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (borrowed_call_after_renamed_reload.ash:35:1)
     LoadLocal             Target=3 Slot=1   (borrowed_call_after_renamed_reload.ash:35:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=3   (borrowed_call_after_renamed_reload.ash:35:1)
-    MakeClosure           Target=4 FuncLabel=lambda_18 EnvPtrTemp=0 EnvSizeBytes=16   (borrowed_call_after_renamed_reload.ash:35:1)
+    MakeClosure           Target=4 FuncLabel=lambda_19 EnvPtrTemp=0 EnvSizeBytes=16   (borrowed_call_after_renamed_reload.ash:35:1)
     Return                Source=4   (borrowed_call_after_renamed_reload.ash:35:1)
 
-function lambda_16  [SourceFunction from expandedArms]
+function lambda_17  [SourceFunction from expandedArms]
   locals=2 temps=5
     Alloc                 Target=0 SizeBytes=8   (borrowed_call_after_renamed_reload.ash:35:1)
     LoadLocal             Target=1 Slot=1   (borrowed_call_after_renamed_reload.ash:35:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (borrowed_call_after_renamed_reload.ash:35:1)
-    MakeClosure           Target=4 FuncLabel=lambda_17 EnvPtrTemp=0 EnvSizeBytes=8   (borrowed_call_after_renamed_reload.ash:35:1)
+    MakeClosure           Target=4 FuncLabel=lambda_18 EnvPtrTemp=0 EnvSizeBytes=8   (borrowed_call_after_renamed_reload.ash:35:1)
     Return                Source=4   (borrowed_call_after_renamed_reload.ash:35:1)
 
-function lambda_22  [ClosureHelper from expandCases]
+function lambda_23  [ClosureHelper from expandCases]
   locals=44 temps=106
     LoadEnv               Target=0 Index=0   (borrowed_call_after_renamed_reload.ash:40:1)
     StoreLocal            Slot=2 Source=0   (borrowed_call_after_renamed_reload.ash:40:1)
@@ -2347,14 +2402,14 @@ function lambda_22  [ClosureHelper from expandCases]
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadConstInt          Target=2 Value=0   (borrowed_call_after_renamed_reload.ash:40:1)
     StoreLocal            Slot=6 Source=2   (borrowed_call_after_renamed_reload.ash:40:1)
-  lambda_22_body:
+  lambda_23_body:
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     SaveStackPointer      Slot=9   (borrowed_call_after_renamed_reload.ash:40:1)
     LoadLocal             Target=3 Slot=2   (borrowed_call_after_renamed_reload.ash:41:11)
     SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
     LoadConstInt          Target=4 Value=0   (borrowed_call_after_renamed_reload.ash:41:5)
     CmpIntEq              Target=5 Left=3 Right=4   (borrowed_call_after_renamed_reload.ash:41:5)
-    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_262   (borrowed_call_after_renamed_reload.ash:41:5)
+    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_267   (borrowed_call_after_renamed_reload.ash:41:5)
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
     LoadEnv               Target=6 Index=1   (borrowed_call_after_renamed_reload.ash:42:17)
     LoadLocal             Target=7 Slot=1   (borrowed_call_after_renamed_reload.ash:42:29)
@@ -2364,26 +2419,26 @@ function lambda_22  [ClosureHelper from expandCases]
     LoadConstInt          Target=11 Value=1   (borrowed_call_after_renamed_reload.ash:42:17)
     LoadConstInt          Target=12 Value=0   (borrowed_call_after_renamed_reload.ash:42:17)
     StoreLocal            Slot=15 Source=7   (borrowed_call_after_renamed_reload.ash:42:17)
-    JumpIfFalse           CondTemp=12 Target=rc_call_argument_not_retained_263   (borrowed_call_after_renamed_reload.ash:42:17)
+    JumpIfFalse           CondTemp=12 Target=rc_call_argument_not_retained_268   (borrowed_call_after_renamed_reload.ash:42:17)
     RcDup                 Target=13 SourceTemp=7 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=15 Source=13   (borrowed_call_after_renamed_reload.ash:42:17)
-  rc_call_argument_not_retained_263:
+  rc_call_argument_not_retained_268:
     LoadLocal             Target=14 Slot=15   (borrowed_call_after_renamed_reload.ash:42:17)
     CallClosure           Target=15 ClosureTemp=6 ArgTemp=14 RuntimeManagedArgumentFlagTemp=12   (borrowed_call_after_renamed_reload.ash:42:17)
     LoadConstInt          Target=16 Value=0   (borrowed_call_after_renamed_reload.ash:42:34)
     LoadConstInt          Target=18 Value=2   (borrowed_call_after_renamed_reload.ash:42:17)
     CallClosure           Target=17 ClosureTemp=15 ArgTemp=16 RuntimeManagedArgumentFlagTemp=18   (borrowed_call_after_renamed_reload.ash:42:17)
     StoreLocal            Slot=10 Source=17   (borrowed_call_after_renamed_reload.ash:41:5)
-    Jump                  Target=match_end_259   (borrowed_call_after_renamed_reload.ash:41:5)
-  match_arm_cleanup_262:
+    Jump                  Target=match_end_264   (borrowed_call_after_renamed_reload.ash:41:5)
+  match_arm_cleanup_267:
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=19
-    Jump                  Target=match_next_261   (borrowed_call_after_renamed_reload.ash:41:5)
-  match_next_261:
+    Jump                  Target=match_next_266   (borrowed_call_after_renamed_reload.ash:41:5)
+  match_next_266:
     SaveArenaState        CursorLocalSlot=20 EndLocalSlot=21
     LoadConstInt          Target=20 Value=0   (borrowed_call_after_renamed_reload.ash:41:5)
     CmpIntNe              Target=21 Left=3 Right=20   (borrowed_call_after_renamed_reload.ash:41:5)
-    JumpIfFalse           CondTemp=21 Target=match_arm_cleanup_264   (borrowed_call_after_renamed_reload.ash:41:5)
+    JumpIfFalse           CondTemp=21 Target=match_arm_cleanup_269   (borrowed_call_after_renamed_reload.ash:41:5)
     LoadMemOffset         Target=22 BasePtr=3 OffsetBytes=0   (borrowed_call_after_renamed_reload.ash:41:5)
     LoadMemOffset         Target=23 BasePtr=3 OffsetBytes=8   (borrowed_call_after_renamed_reload.ash:41:5)
     LoadMemOffset         Target=24 BasePtr=22 OffsetBytes=0   (borrowed_call_after_renamed_reload.ash:41:5)
@@ -2410,10 +2465,10 @@ function lambda_22  [ClosureHelper from expandCases]
     LoadConstInt          Target=39 Value=1   (borrowed_call_after_renamed_reload.ash:45:29)
     LoadConstInt          Target=40 Value=0   (borrowed_call_after_renamed_reload.ash:45:29)
     StoreLocal            Slot=30 Source=35   (borrowed_call_after_renamed_reload.ash:45:29)
-    JumpIfFalse           CondTemp=40 Target=rc_call_argument_not_retained_265   (borrowed_call_after_renamed_reload.ash:45:29)
+    JumpIfFalse           CondTemp=40 Target=rc_call_argument_not_retained_270   (borrowed_call_after_renamed_reload.ash:45:29)
     RcDup                 Target=41 SourceTemp=35 RuntimeManaged=true
     StoreLocal            Slot=30 Source=41   (borrowed_call_after_renamed_reload.ash:45:29)
-  rc_call_argument_not_retained_265:
+  rc_call_argument_not_retained_270:
     LoadLocal             Target=42 Slot=30   (borrowed_call_after_renamed_reload.ash:45:29)
     CallClosure           Target=43 ClosureTemp=34 ArgTemp=42 RuntimeManagedArgumentFlagTemp=40   (borrowed_call_after_renamed_reload.ash:45:29)
     LoadLocal             Target=44 Slot=32   (borrowed_call_after_renamed_reload.ash:45:29)
@@ -2434,10 +2489,10 @@ function lambda_22  [ClosureHelper from expandCases]
     AndInt                Target=54 Left=52 Right=53   (borrowed_call_after_renamed_reload.ash:44:13)
     LoadConstInt          Target=55 Value=0   (borrowed_call_after_renamed_reload.ash:44:13)
     StoreLocal            Slot=35 Source=49   (borrowed_call_after_renamed_reload.ash:44:13)
-    JumpIfFalse           CondTemp=55 Target=rc_call_argument_not_retained_266   (borrowed_call_after_renamed_reload.ash:44:13)
+    JumpIfFalse           CondTemp=55 Target=rc_call_argument_not_retained_271   (borrowed_call_after_renamed_reload.ash:44:13)
     RcDup                 Target=56 SourceTemp=49 RuntimeManaged=true
     StoreLocal            Slot=35 Source=56   (borrowed_call_after_renamed_reload.ash:44:13)
-  rc_call_argument_not_retained_266:
+  rc_call_argument_not_retained_271:
     LoadLocal             Target=57 Slot=35   (borrowed_call_after_renamed_reload.ash:44:13)
     CallClosure           Target=58 ClosureTemp=47 ArgTemp=57 RuntimeManagedArgumentFlagTemp=55   (borrowed_call_after_renamed_reload.ash:44:13)
     LoadLocal             Target=59 Slot=24   (borrowed_call_after_renamed_reload.ash:45:65)
@@ -2449,10 +2504,10 @@ function lambda_22  [ClosureHelper from expandCases]
     AndInt                Target=65 Left=63 Right=64   (borrowed_call_after_renamed_reload.ash:44:13)
     LoadConstInt          Target=66 Value=0   (borrowed_call_after_renamed_reload.ash:44:13)
     StoreLocal            Slot=36 Source=60   (borrowed_call_after_renamed_reload.ash:44:13)
-    JumpIfFalse           CondTemp=66 Target=rc_call_argument_not_retained_267   (borrowed_call_after_renamed_reload.ash:44:13)
+    JumpIfFalse           CondTemp=66 Target=rc_call_argument_not_retained_272   (borrowed_call_after_renamed_reload.ash:44:13)
     RcDup                 Target=67 SourceTemp=60 RuntimeManaged=true
     StoreLocal            Slot=36 Source=67   (borrowed_call_after_renamed_reload.ash:44:13)
-  rc_call_argument_not_retained_267:
+  rc_call_argument_not_retained_272:
     LoadLocal             Target=68 Slot=36   (borrowed_call_after_renamed_reload.ash:44:13)
     CallClosure           Target=69 ClosureTemp=58 ArgTemp=68 RuntimeManagedArgumentFlagTemp=66   (borrowed_call_after_renamed_reload.ash:44:13)
     LoadLocal             Target=70 Slot=1   (borrowed_call_after_renamed_reload.ash:44:13)
@@ -2462,10 +2517,10 @@ function lambda_22  [ClosureHelper from expandCases]
     LoadConstInt          Target=74 Value=1   (borrowed_call_after_renamed_reload.ash:44:13)
     LoadConstInt          Target=75 Value=0   (borrowed_call_after_renamed_reload.ash:44:13)
     StoreLocal            Slot=37 Source=70   (borrowed_call_after_renamed_reload.ash:44:13)
-    JumpIfFalse           CondTemp=75 Target=rc_call_argument_not_retained_268   (borrowed_call_after_renamed_reload.ash:44:13)
+    JumpIfFalse           CondTemp=75 Target=rc_call_argument_not_retained_273   (borrowed_call_after_renamed_reload.ash:44:13)
     RcDup                 Target=76 SourceTemp=70 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=37 Source=76   (borrowed_call_after_renamed_reload.ash:44:13)
-  rc_call_argument_not_retained_268:
+  rc_call_argument_not_retained_273:
     LoadLocal             Target=77 Slot=37   (borrowed_call_after_renamed_reload.ash:44:13)
     LoadConstInt          Target=79 Value=2   (borrowed_call_after_renamed_reload.ash:44:13)
     OrInt                 Target=80 Left=75 Right=79   (borrowed_call_after_renamed_reload.ash:44:13)
@@ -2480,72 +2535,72 @@ function lambda_22  [ClosureHelper from expandCases]
     RcDrop                SourceTemp=26 TypeName=PatternBinding OwnerSlot=24
     RcDrop                SourceTemp=25 TypeName=PatternBinding OwnerSlot=23
     LoadLocal             Target=92 Slot=34
-    JumpIfFalse           CondTemp=92 Target=lambda_22_rc_edge_22_15
+    JumpIfFalse           CondTemp=92 Target=lambda_23_rc_edge_22_15
     LoadLocal             Target=93 Slot=32
     LoadConstInt          Target=94 Value=0
     CmpIntNe              Target=95 Left=93 Right=94
-    JumpIfFalse           CondTemp=95 Target=lambda_22_rc_edge_22_16
+    JumpIfFalse           CondTemp=95 Target=lambda_23_rc_edge_22_16
     LoadConstInt          Target=96 Value=0
     CmpIntNe              Target=97 Left=93 Right=96
-    JumpIfFalse           CondTemp=97 Target=lambda_22_rc_edge_22_17
+    JumpIfFalse           CondTemp=97 Target=lambda_23_rc_edge_22_17
     IsReferenceCounted    Target=98 SourceTemp=93
-    JumpIfFalse           CondTemp=98 Target=lambda_22_rc_edge_22_18
+    JumpIfFalse           CondTemp=98 Target=lambda_23_rc_edge_22_18
     StoreLocal            Slot=43 Source=93
-  rcdrop_list_spine_353:
+  rcdrop_list_spine_358:
     LoadLocal             Target=99 Slot=43
     LoadConstInt          Target=100 Value=0
     CmpIntNe              Target=101 Left=99 Right=100
-    JumpIfFalse           CondTemp=101 Target=lambda_22_rc_edge_22_20
+    JumpIfFalse           CondTemp=101 Target=lambda_23_rc_edge_22_20
     RcIsUnique            Target=102 SourceTemp=99
-    JumpIfFalse           CondTemp=102 Target=rcdrop_list_spine_shared_354
+    JumpIfFalse           CondTemp=102 Target=rcdrop_list_spine_shared_359
     LoadMemOffset         Target=103 BasePtr=99 OffsetBytes=8
     RcDrop                SourceTemp=99 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=43 Source=103
-    Jump                  Target=rcdrop_list_spine_353
-  rcdrop_list_spine_shared_354:
+    Jump                  Target=rcdrop_list_spine_358
+  rcdrop_list_spine_shared_359:
     RcDrop                SourceTemp=99 TypeName=List RuntimeManaged=true
     RcDrop                SourceTemp=24 TypeName=Pat OwnerSlot=22
-    Jump                  Target=rcdrop_list_spine_end_355
-  rcdrop_list_spine_end_355:
+    Jump                  Target=rcdrop_list_spine_end_360
+  rcdrop_list_spine_end_360:
     LoadConstInt          Target=104 Value=0
     StoreLocal            Slot=32 Source=104
-  taken_over_skip_352:
+  taken_over_skip_357:
     LoadConstInt          Target=105 Value=0
     StoreLocal            Slot=34 Source=105
     RestoreStackPointer   Slot=9   (borrowed_call_after_renamed_reload.ash:44:13)
-    Jump                  Target=lambda_22_body   (borrowed_call_after_renamed_reload.ash:44:13)
+    Jump                  Target=lambda_23_body   (borrowed_call_after_renamed_reload.ash:44:13)
     LoadConstInt          Target=85 Value=0   (borrowed_call_after_renamed_reload.ash:44:13)
     StoreLocal            Slot=10 Source=85   (borrowed_call_after_renamed_reload.ash:41:5)
     RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=40
     ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=40
-    Jump                  Target=match_end_259   (borrowed_call_after_renamed_reload.ash:41:5)
-  match_arm_cleanup_264:
+    Jump                  Target=match_end_264   (borrowed_call_after_renamed_reload.ash:41:5)
+  match_arm_cleanup_269:
     RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=41
     ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=41
-    Jump                  Target=match_none_260   (borrowed_call_after_renamed_reload.ash:41:5)
-  match_none_260:
+    Jump                  Target=match_none_265   (borrowed_call_after_renamed_reload.ash:41:5)
+  match_none_265:
     LoadConstInt          Target=90 Value=0   (borrowed_call_after_renamed_reload.ash:41:5)
     StoreLocal            Slot=10 Source=90   (borrowed_call_after_renamed_reload.ash:41:5)
-  match_end_259:
+  match_end_264:
     LoadLocal             Target=91 Slot=10   (borrowed_call_after_renamed_reload.ash:41:5)
     Return                Source=91   (borrowed_call_after_renamed_reload.ash:40:1)
-  lambda_22_rc_edge_22_20:
+  lambda_23_rc_edge_22_20:
     RcDrop                SourceTemp=24 TypeName=Pat OwnerSlot=22
-    Jump                  Target=rcdrop_list_spine_end_355
-  lambda_22_rc_edge_22_15:
+    Jump                  Target=rcdrop_list_spine_end_360
+  lambda_23_rc_edge_22_15:
     RcDrop                SourceTemp=24 TypeName=Pat OwnerSlot=22
-    Jump                  Target=taken_over_skip_352
-  lambda_22_rc_edge_22_16:
+    Jump                  Target=taken_over_skip_357
+  lambda_23_rc_edge_22_16:
     RcDrop                SourceTemp=24 TypeName=Pat OwnerSlot=22
-    Jump                  Target=taken_over_skip_352
-  lambda_22_rc_edge_22_17:
+    Jump                  Target=taken_over_skip_357
+  lambda_23_rc_edge_22_17:
     RcDrop                SourceTemp=24 TypeName=Pat OwnerSlot=22
-    Jump                  Target=taken_over_skip_352
-  lambda_22_rc_edge_22_18:
+    Jump                  Target=taken_over_skip_357
+  lambda_23_rc_edge_22_18:
     RcDrop                SourceTemp=24 TypeName=Pat OwnerSlot=22
-    Jump                  Target=taken_over_skip_352
+    Jump                  Target=taken_over_skip_357
 
-function lambda_21  [ClosureHelper from expandCases]
+function lambda_22  [ClosureHelper from expandCases]
   locals=2 temps=8
     Alloc                 Target=0 SizeBytes=40   (borrowed_call_after_renamed_reload.ash:40:1)
     LoadEnv               Target=1 Index=0   (borrowed_call_after_renamed_reload.ash:40:1)
@@ -2558,10 +2613,10 @@ function lambda_21  [ClosureHelper from expandCases]
     StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=5   (borrowed_call_after_renamed_reload.ash:40:1)
     LoadEnv               Target=6 Index=3   (borrowed_call_after_renamed_reload.ash:40:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=32 Source=6   (borrowed_call_after_renamed_reload.ash:40:1)
-    MakeClosure           Target=7 FuncLabel=lambda_22 EnvPtrTemp=0 EnvSizeBytes=40   (borrowed_call_after_renamed_reload.ash:40:1)
+    MakeClosure           Target=7 FuncLabel=lambda_23 EnvPtrTemp=0 EnvSizeBytes=40   (borrowed_call_after_renamed_reload.ash:40:1)
     Return                Source=7   (borrowed_call_after_renamed_reload.ash:40:1)
 
-function lambda_20  [SourceFunction from expandCases]
+function lambda_21  [SourceFunction from expandCases]
   locals=2 temps=8
     Alloc                 Target=0 SizeBytes=32   (borrowed_call_after_renamed_reload.ash:40:1)
     LoadLocal             Target=1 Slot=1   (borrowed_call_after_renamed_reload.ash:40:1)
@@ -2572,37 +2627,37 @@ function lambda_20  [SourceFunction from expandCases]
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=5   (borrowed_call_after_renamed_reload.ash:40:1)
     LoadEnv               Target=6 Index=2   (borrowed_call_after_renamed_reload.ash:40:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=6   (borrowed_call_after_renamed_reload.ash:40:1)
-    MakeClosure           Target=7 FuncLabel=lambda_21 EnvPtrTemp=0 EnvSizeBytes=32   (borrowed_call_after_renamed_reload.ash:40:1)
+    MakeClosure           Target=7 FuncLabel=lambda_22 EnvPtrTemp=0 EnvSizeBytes=32   (borrowed_call_after_renamed_reload.ash:40:1)
     Return                Source=7   (borrowed_call_after_renamed_reload.ash:40:1)
 
-function lambda_23  [SourceFunction from count]
+function lambda_24  [SourceFunction from count]
   locals=15 temps=19
     LoadLocal             Target=0 Slot=1   (borrowed_call_after_renamed_reload.ash:49:11)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (borrowed_call_after_renamed_reload.ash:49:5)
     CmpIntEq              Target=2 Left=0 Right=1   (borrowed_call_after_renamed_reload.ash:49:5)
-    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_272   (borrowed_call_after_renamed_reload.ash:49:5)
+    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_277   (borrowed_call_after_renamed_reload.ash:49:5)
     LoadConstInt          Target=3 Value=0   (borrowed_call_after_renamed_reload.ash:50:17)
     StoreLocal            Slot=2 Source=3   (borrowed_call_after_renamed_reload.ash:49:5)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
-    Jump                  Target=match_end_269   (borrowed_call_after_renamed_reload.ash:49:5)
-  match_arm_cleanup_272:
+    Jump                  Target=match_end_274   (borrowed_call_after_renamed_reload.ash:49:5)
+  match_arm_cleanup_277:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=6
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=6
-    Jump                  Target=match_next_271   (borrowed_call_after_renamed_reload.ash:49:5)
-  match_next_271:
+    Jump                  Target=match_next_276   (borrowed_call_after_renamed_reload.ash:49:5)
+  match_next_276:
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadConstInt          Target=4 Value=0   (borrowed_call_after_renamed_reload.ash:49:5)
     CmpIntNe              Target=5 Left=0 Right=4   (borrowed_call_after_renamed_reload.ash:49:5)
-    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_273   (borrowed_call_after_renamed_reload.ash:49:5)
+    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_278   (borrowed_call_after_renamed_reload.ash:49:5)
     LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=0   (borrowed_call_after_renamed_reload.ash:49:5)
     LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (borrowed_call_after_renamed_reload.ash:49:5)
     StoreLocal            Slot=9 Source=7   (borrowed_call_after_renamed_reload.ash:49:5)
     LoadConstInt          Target=8 Value=1   (borrowed_call_after_renamed_reload.ash:51:24)
     SaveArenaState        CursorLocalSlot=10 EndLocalSlot=11
     LoadLocal             Target=10 Slot=0   (borrowed_call_after_renamed_reload.ash:51:28)
-    MakeClosure           Target=9 FuncLabel=lambda_23 EnvPtrTemp=10 EnvSizeBytes=0   (borrowed_call_after_renamed_reload.ash:51:28)
+    MakeClosure           Target=9 FuncLabel=lambda_24 EnvPtrTemp=10 EnvSizeBytes=0   (borrowed_call_after_renamed_reload.ash:51:28)
     LoadLocal             Target=11 Slot=9   (borrowed_call_after_renamed_reload.ash:51:34)
     Borrow                Target=12 SourceTemp=11
     LoadConstInt          Target=14 Value=2   (borrowed_call_after_renamed_reload.ash:51:28)
@@ -2614,28 +2669,28 @@ function lambda_23  [SourceFunction from count]
     StoreLocal            Slot=2 Source=15   (borrowed_call_after_renamed_reload.ash:49:5)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=13
-    Jump                  Target=match_end_269   (borrowed_call_after_renamed_reload.ash:49:5)
-  match_arm_cleanup_273:
+    Jump                  Target=match_end_274   (borrowed_call_after_renamed_reload.ash:49:5)
+  match_arm_cleanup_278:
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=14
-    Jump                  Target=match_none_270   (borrowed_call_after_renamed_reload.ash:49:5)
-  match_none_270:
+    Jump                  Target=match_none_275   (borrowed_call_after_renamed_reload.ash:49:5)
+  match_none_275:
     LoadConstInt          Target=17 Value=0   (borrowed_call_after_renamed_reload.ash:49:5)
     StoreLocal            Slot=2 Source=17   (borrowed_call_after_renamed_reload.ash:49:5)
-  match_end_269:
+  match_end_274:
     LoadLocal             Target=18 Slot=2   (borrowed_call_after_renamed_reload.ash:49:5)
     Return                Source=18   (borrowed_call_after_renamed_reload.ash:48:1)
 
-function __tospacecopy_list_25  [ListDeepCopier]
+function __tospacecopy_list_26  [ListDeepCopier]
   locals=2 temps=11
     LoadLocal             Target=0 Slot=1   (borrowed_call_after_renamed_reload.ash:53:28)
     LoadEnv               Target=1 Index=0   (borrowed_call_after_renamed_reload.ash:53:28)
     LoadConstInt          Target=2 Value=0   (borrowed_call_after_renamed_reload.ash:53:28)
     CmpIntEq              Target=3 Left=0 Right=2   (borrowed_call_after_renamed_reload.ash:53:28)
-    JumpIfFalse           CondTemp=3 Target=__tospacecopy_list_25_copy   (borrowed_call_after_renamed_reload.ash:53:28)
+    JumpIfFalse           CondTemp=3 Target=__tospacecopy_list_26_copy   (borrowed_call_after_renamed_reload.ash:53:28)
     LoadConstInt          Target=4 Value=0   (borrowed_call_after_renamed_reload.ash:53:28)
     Return                Source=4   (borrowed_call_after_renamed_reload.ash:53:28)
-  __tospacecopy_list_25_copy:
+  __tospacecopy_list_26_copy:
     LoadMemOffset         Target=5 BasePtr=0 OffsetBytes=0   (borrowed_call_after_renamed_reload.ash:53:28)
     LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=8   (borrowed_call_after_renamed_reload.ash:53:28)
     CopyOutArenaToSpace   DestTemp=7 SrcTemp=5
@@ -2646,7 +2701,7 @@ function __tospacecopy_list_25  [ListDeepCopier]
     CopyOutArenaToSpace   DestTemp=10 SrcTemp=9 StaticSizeBytes=16
     Return                Source=10   (borrowed_call_after_renamed_reload.ash:53:28)
 
-function lambda_24  [SourceFunction from probe]
+function lambda_25  [SourceFunction from probe]
   locals=10 temps=34
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadEnv               Target=0 Index=0   (borrowed_call_after_renamed_reload.ash:53:22)
@@ -2670,7 +2725,7 @@ function lambda_24  [SourceFunction from probe]
     StoreMemOffset        BasePtr=11 OffsetBytes=0 Source=10   (borrowed_call_after_renamed_reload.ash:53:61)
     StoreMemOffset        BasePtr=11 OffsetBytes=8 Source=9   (borrowed_call_after_renamed_reload.ash:53:61)
     Alloc                 Target=12 SizeBytes=8   (borrowed_call_after_renamed_reload.ash:53:28)
-    MakeClosure           Target=13 FuncLabel=__tospacecopy_list_25 EnvPtrTemp=12 EnvSizeBytes=8   (borrowed_call_after_renamed_reload.ash:53:28)
+    MakeClosure           Target=13 FuncLabel=__tospacecopy_list_26 EnvPtrTemp=12 EnvSizeBytes=8   (borrowed_call_after_renamed_reload.ash:53:28)
     StoreMemOffset        BasePtr=12 OffsetBytes=0 Source=13   (borrowed_call_after_renamed_reload.ash:53:28)
     CallClosure           Target=14 ClosureTemp=13 ArgTemp=11   (borrowed_call_after_renamed_reload.ash:53:28)
     CallClosure           Target=15 ClosureTemp=8 ArgTemp=14   (borrowed_call_after_renamed_reload.ash:53:28)
@@ -2679,39 +2734,39 @@ function lambda_24  [SourceFunction from probe]
     CallClosure           Target=17 ClosureTemp=15 ArgTemp=16 RuntimeManagedArgumentFlagTemp=18   (borrowed_call_after_renamed_reload.ash:53:28)
     CallClosure           Target=20 ClosureTemp=0 ArgTemp=17   (borrowed_call_after_renamed_reload.ash:53:22)
     StoreLocal            Slot=9 Source=17
-  taken_over_cell_357:
+  taken_over_cell_362:
     LoadLocal             Target=21 Slot=9
     LoadConstInt          Target=22 Value=0
     CmpIntNe              Target=23 Left=21 Right=22
-    JumpIfFalse           CondTemp=23 Target=taken_over_done_356
+    JumpIfFalse           CondTemp=23 Target=taken_over_done_361
     IsReferenceCounted    Target=24 SourceTemp=21
-    JumpIfFalse           CondTemp=24 Target=taken_over_arena_cell_358
-    Jump                  Target=taken_over_done_356
-  taken_over_arena_cell_358:
+    JumpIfFalse           CondTemp=24 Target=taken_over_arena_cell_363
+    Jump                  Target=taken_over_done_361
+  taken_over_arena_cell_363:
     LoadMemOffset         Target=25 BasePtr=21 OffsetBytes=0
     IsReferenceCounted    Target=26 SourceTemp=25
-    JumpIfFalse           CondTemp=26 Target=taken_over_arena_head_360
-    Jump                  Target=taken_over_next_359
-  taken_over_arena_head_360:
+    JumpIfFalse           CondTemp=26 Target=taken_over_arena_head_365
+    Jump                  Target=taken_over_next_364
+  taken_over_arena_head_365:
     LoadMemOffset         Target=27 BasePtr=25 OffsetBytes=0
     LoadConstInt          Target=28 Value=0
     CmpIntNe              Target=29 Left=27 Right=28
-    JumpIfFalse           CondTemp=29 Target=taken_over_next_359
+    JumpIfFalse           CondTemp=29 Target=taken_over_next_364
     IsReferenceCounted    Target=30 SourceTemp=27
-    JumpIfFalse           CondTemp=30 Target=taken_over_next_359
+    JumpIfFalse           CondTemp=30 Target=taken_over_next_364
     LoadConstInt          Target=31 Value=0
     CallKnown             Target=32 FuncLabel=__rcdrop_general_9 EnvTemp=31 ArgTemp=27
-  rcdrop_general_child_done_361:
-  taken_over_next_359:
+  rcdrop_general_child_done_366:
+  taken_over_next_364:
     LoadMemOffset         Target=33 BasePtr=21 OffsetBytes=8
     StoreLocal            Slot=9 Source=33
-    Jump                  Target=taken_over_cell_357
-  taken_over_done_356:
+    Jump                  Target=taken_over_cell_362
+  taken_over_done_361:
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=8
     ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=8
     Return                Source=20   (borrowed_call_after_renamed_reload.ash:53:1)
 
-function lambda_27  [ClosureHelper from loop]
+function lambda_28  [ClosureHelper from loop]
   locals=16 temps=19
     LoadEnv               Target=0 Index=0   (borrowed_call_after_renamed_reload.ash:55:1)
     StoreLocal            Slot=2 Source=0   (borrowed_call_after_renamed_reload.ash:55:1)
@@ -2720,17 +2775,17 @@ function lambda_27  [ClosureHelper from loop]
     StoreLocal            Slot=5 Source=1   (borrowed_call_after_renamed_reload.ash:55:1)
     StoreLocal            Slot=6 Source=1   (borrowed_call_after_renamed_reload.ash:55:1)
     StoreLocal            Slot=7 Source=1   (borrowed_call_after_renamed_reload.ash:55:1)
-  lambda_27_body:
+  lambda_28_body:
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
     SaveStackPointer      Slot=10   (borrowed_call_after_renamed_reload.ash:55:1)
     LoadLocal             Target=2 Slot=2   (borrowed_call_after_renamed_reload.ash:56:8)
     LoadConstInt          Target=3 Value=0   (borrowed_call_after_renamed_reload.ash:56:13)
     CmpIntEq              Target=4 Left=2 Right=3   (borrowed_call_after_renamed_reload.ash:56:8)
-    JumpIfFalse           CondTemp=4 Target=else_274   (borrowed_call_after_renamed_reload.ash:56:5)
+    JumpIfFalse           CondTemp=4 Target=else_279   (borrowed_call_after_renamed_reload.ash:56:5)
     LoadLocal             Target=5 Slot=1   (borrowed_call_after_renamed_reload.ash:57:10)
     StoreLocal            Slot=11 Source=5   (borrowed_call_after_renamed_reload.ash:56:5)
-    Jump                  Target=endif_275   (borrowed_call_after_renamed_reload.ash:56:5)
-  else_274:
+    Jump                  Target=endif_280   (borrowed_call_after_renamed_reload.ash:56:5)
+  else_279:
     LoadLocal             Target=6 Slot=2   (borrowed_call_after_renamed_reload.ash:58:15)
     LoadConstInt          Target=7 Value=1   (borrowed_call_after_renamed_reload.ash:58:19)
     SubInt                Target=8 Left=6 Right=7   (borrowed_call_after_renamed_reload.ash:58:15)
@@ -2750,14 +2805,14 @@ function lambda_27  [ClosureHelper from loop]
     RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=15
     RestoreStackPointer   Slot=10   (borrowed_call_after_renamed_reload.ash:58:10)
-    Jump                  Target=lambda_27_body   (borrowed_call_after_renamed_reload.ash:58:10)
+    Jump                  Target=lambda_28_body   (borrowed_call_after_renamed_reload.ash:58:10)
     LoadConstInt          Target=17 Value=0   (borrowed_call_after_renamed_reload.ash:58:10)
     StoreLocal            Slot=11 Source=17   (borrowed_call_after_renamed_reload.ash:56:5)
-  endif_275:
+  endif_280:
     LoadLocal             Target=18 Slot=11   (borrowed_call_after_renamed_reload.ash:56:5)
     Return                Source=18   (borrowed_call_after_renamed_reload.ash:55:1)
 
-function lambda_26  [SourceFunction from loop]
+function lambda_27  [SourceFunction from loop]
   locals=2 temps=7
     Alloc                 Target=0 SizeBytes=16   (borrowed_call_after_renamed_reload.ash:55:1)
     LoadLocal             Target=1 Slot=1   (borrowed_call_after_renamed_reload.ash:55:1)
@@ -2765,7 +2820,7 @@ function lambda_26  [SourceFunction from loop]
     LoadEnv               Target=4 Index=0   (borrowed_call_after_renamed_reload.ash:55:1)
     Borrow                Target=5 SourceTemp=4
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=5   (borrowed_call_after_renamed_reload.ash:55:1)
-    MakeClosure           Target=6 FuncLabel=lambda_27 EnvPtrTemp=0 EnvSizeBytes=16   (borrowed_call_after_renamed_reload.ash:55:1)
+    MakeClosure           Target=6 FuncLabel=lambda_28 EnvPtrTemp=0 EnvSizeBytes=16   (borrowed_call_after_renamed_reload.ash:55:1)
     Return                Source=6   (borrowed_call_after_renamed_reload.ash:55:1)
 
 function _start_main  [ProgramEntry]
@@ -2785,10 +2840,10 @@ function _start_main  [ProgramEntry]
     MakeClosure           Target=8 FuncLabel=lambda_10 EnvPtrTemp=7 EnvSizeBytes=0 TakesOverHandedArgument=true   (borrowed_call_after_renamed_reload.ash:25:1)
     StoreLocal            Slot=3 Source=8   (borrowed_call_after_renamed_reload.ash:25:1)
     LoadConstInt          Target=9 Value=0   (borrowed_call_after_renamed_reload.ash:30:1)
-    MakeClosure           Target=10 FuncLabel=lambda_13 EnvPtrTemp=9 EnvSizeBytes=0 TakesOverHandedArgument=true   (borrowed_call_after_renamed_reload.ash:30:1)
+    MakeClosure           Target=10 FuncLabel=lambda_14 EnvPtrTemp=9 EnvSizeBytes=0 TakesOverHandedArgument=true   (borrowed_call_after_renamed_reload.ash:30:1)
     StoreLocal            Slot=4 Source=10   (borrowed_call_after_renamed_reload.ash:30:1)
     LoadConstInt          Target=11 Value=0   (borrowed_call_after_renamed_reload.ash:35:1)
-    MakeClosure           Target=12 FuncLabel=lambda_16 EnvPtrTemp=11 EnvSizeBytes=0   (borrowed_call_after_renamed_reload.ash:35:1)
+    MakeClosure           Target=12 FuncLabel=lambda_17 EnvPtrTemp=11 EnvSizeBytes=0   (borrowed_call_after_renamed_reload.ash:35:1)
     StoreLocal            Slot=5 Source=12   (borrowed_call_after_renamed_reload.ash:35:1)
     Alloc                 Target=13 SizeBytes=24   (borrowed_call_after_renamed_reload.ash:40:1)
     LoadLocal             Target=14 Slot=0   (borrowed_call_after_renamed_reload.ash:40:1)
@@ -2797,10 +2852,10 @@ function _start_main  [ProgramEntry]
     StoreMemOffset        BasePtr=13 OffsetBytes=8 Source=15   (borrowed_call_after_renamed_reload.ash:40:1)
     LoadLocal             Target=16 Slot=4   (borrowed_call_after_renamed_reload.ash:40:1)
     StoreMemOffset        BasePtr=13 OffsetBytes=16 Source=16   (borrowed_call_after_renamed_reload.ash:40:1)
-    MakeClosure           Target=17 FuncLabel=lambda_20 EnvPtrTemp=13 EnvSizeBytes=24   (borrowed_call_after_renamed_reload.ash:40:1)
+    MakeClosure           Target=17 FuncLabel=lambda_21 EnvPtrTemp=13 EnvSizeBytes=24   (borrowed_call_after_renamed_reload.ash:40:1)
     StoreLocal            Slot=6 Source=17   (borrowed_call_after_renamed_reload.ash:40:1)
     LoadConstInt          Target=18 Value=0   (borrowed_call_after_renamed_reload.ash:48:1)
-    MakeClosure           Target=19 FuncLabel=lambda_23 EnvPtrTemp=18 EnvSizeBytes=0   (borrowed_call_after_renamed_reload.ash:48:1)
+    MakeClosure           Target=19 FuncLabel=lambda_24 EnvPtrTemp=18 EnvSizeBytes=0   (borrowed_call_after_renamed_reload.ash:48:1)
     StoreLocal            Slot=7 Source=19   (borrowed_call_after_renamed_reload.ash:48:1)
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
     AllocStack            Target=20 SizeBytes=16   (borrowed_call_after_renamed_reload.ash:53:1)
@@ -2808,13 +2863,13 @@ function _start_main  [ProgramEntry]
     StoreMemOffset        BasePtr=20 OffsetBytes=0 Source=21   (borrowed_call_after_renamed_reload.ash:53:1)
     LoadLocal             Target=22 Slot=6   (borrowed_call_after_renamed_reload.ash:53:1)
     StoreMemOffset        BasePtr=20 OffsetBytes=8 Source=22   (borrowed_call_after_renamed_reload.ash:53:1)
-    MakeClosureStack      Target=23 FuncLabel=lambda_24 EnvPtrTemp=20 EnvSizeBytes=16   (borrowed_call_after_renamed_reload.ash:53:1)
+    MakeClosureStack      Target=23 FuncLabel=lambda_25 EnvPtrTemp=20 EnvSizeBytes=16   (borrowed_call_after_renamed_reload.ash:53:1)
     StoreLocal            Slot=10 Source=23   (borrowed_call_after_renamed_reload.ash:53:1)
     Alloc                 Target=24 SizeBytes=8   (borrowed_call_after_renamed_reload.ash:55:1)
     LoadLocal             Target=25 Slot=10   (borrowed_call_after_renamed_reload.ash:55:1)
     Borrow                Target=26 SourceTemp=25
     StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=26   (borrowed_call_after_renamed_reload.ash:55:1)
-    MakeClosure           Target=27 FuncLabel=lambda_26 EnvPtrTemp=24 EnvSizeBytes=8   (borrowed_call_after_renamed_reload.ash:55:1)
+    MakeClosure           Target=27 FuncLabel=lambda_27 EnvPtrTemp=24 EnvSizeBytes=8   (borrowed_call_after_renamed_reload.ash:55:1)
     StoreLocal            Slot=11 Source=27   (borrowed_call_after_renamed_reload.ash:55:1)
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadLocal             Target=28 Slot=11   (borrowed_call_after_renamed_reload.ash:60:16)

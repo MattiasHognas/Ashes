@@ -81,6 +81,26 @@ Function: scan [lambda_7]
     reuse tokens:         0
     copies:               5
 
+Function: __rc_cdrop_8
+  Operations
+    dup:                  0
+    drop:                 4
+    uniqueness checks:    1
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: scan [lambda_7$env_normalize]
+  Operations
+    dup:                  2
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               1
+
 Function: scan
   Operations
     dup:                  0
@@ -91,7 +111,27 @@ Function: scan
     reuse tokens:         0
     copies:               0
 
-Function: joinAll [lambda_9]
+Function: __rc_cdrop_9
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: scan [lambda_6$env_normalize]
+  Operations
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: joinAll [lambda_11]
   Operations
     dup:                  3
     drop:                 11
@@ -101,7 +141,7 @@ Function: joinAll [lambda_9]
     reuse tokens:         0
     copies:               3
 
-Function: __rc_cdrop_10
+Function: __rc_cdrop_12
   Operations
     dup:                  0
     drop:                 3
@@ -111,7 +151,7 @@ Function: __rc_cdrop_10
     reuse tokens:         0
     copies:               0
 
-Function: joinAll [lambda_9$env_normalize]
+Function: joinAll [lambda_11$env_normalize]
   Operations
     dup:                  1
     drop:                 0
@@ -131,7 +171,7 @@ Function: joinAll
     reuse tokens:         0
     copies:               0
 
-Function: joinAll [lambda_9__scalarenv0]
+Function: joinAll [lambda_11__scalarenv0]
   Operations
     dup:                  3
     drop:                 11

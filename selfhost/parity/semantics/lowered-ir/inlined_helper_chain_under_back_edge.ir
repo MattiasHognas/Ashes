@@ -294,6 +294,35 @@ function lambda_5  [ClosureHelper from loop]
     LoadLocal             Target=35 Slot=11   (inlined_helper_chain_under_back_edge.ash:11:5)
     Return                Source=35   (inlined_helper_chain_under_back_edge.ash:10:1)
 
+function __rc_cdrop_8  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (inlined_helper_chain_under_back_edge.ash:10:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (inlined_helper_chain_under_back_edge.ash:10:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (inlined_helper_chain_under_back_edge.ash:10:1)
+    Return                Source=2   (inlined_helper_chain_under_back_edge.ash:10:1)
+
+function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from loop]
+  locals=3 temps=9
+    LoadLocal             Target=0 Slot=0   (inlined_helper_chain_under_back_edge.ash:10:1)
+    LoadLocal             Target=1 Slot=1   (inlined_helper_chain_under_back_edge.ash:10:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (inlined_helper_chain_under_back_edge.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (inlined_helper_chain_under_back_edge.ash:10:1)
+    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (inlined_helper_chain_under_back_edge.ash:10:1)
+    IsReferenceCounted    Target=4 SourceTemp=3
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_20   (inlined_helper_chain_under_back_edge.ash:10:1)
+    RcDup                 Target=5 SourceTemp=3 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (inlined_helper_chain_under_back_edge.ash:10:1)
+    Jump                  Target=rc_representation_done_21   (inlined_helper_chain_under_back_edge.ash:10:1)
+  rc_representation_copy_20:
+    CopyOutClosure        DestTemp=6 SrcTemp=3 RuntimeManaged=true Purpose=RcNormalization   (inlined_helper_chain_under_back_edge.ash:10:1)
+    StoreLocal            Slot=2 Source=6   (inlined_helper_chain_under_back_edge.ash:10:1)
+  rc_representation_done_21:
+    LoadLocal             Target=7 Slot=2   (inlined_helper_chain_under_back_edge.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (inlined_helper_chain_under_back_edge.ash:10:1)
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_8   (inlined_helper_chain_under_back_edge.ash:10:1)
+    Return                Source=8   (inlined_helper_chain_under_back_edge.ash:10:1)
+
 function lambda_4  [SourceFunction from loop]
   locals=2 temps=9
     Alloc                 Target=0 SizeBytes=16   (inlined_helper_chain_under_back_edge.ash:10:1)
@@ -304,6 +333,47 @@ function lambda_4  [SourceFunction from loop]
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=7   (inlined_helper_chain_under_back_edge.ash:10:1)
     MakeClosure           Target=8 FuncLabel=lambda_5 EnvPtrTemp=0 EnvSizeBytes=16   (inlined_helper_chain_under_back_edge.ash:10:1)
     Return                Source=8   (inlined_helper_chain_under_back_edge.ash:10:1)
+
+function __rc_cdrop_9  [RuntimeManagedClosureDropper]
+  locals=2 temps=4
+    LoadLocal             Target=0 Slot=1   (inlined_helper_chain_under_back_edge.ash:10:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (inlined_helper_chain_under_back_edge.ash:10:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (inlined_helper_chain_under_back_edge.ash:10:1)
+    RcDrop                SourceTemp=2 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=3 Value=0   (inlined_helper_chain_under_back_edge.ash:10:1)
+    Return                Source=3   (inlined_helper_chain_under_back_edge.ash:10:1)
+
+function lambda_4$env_normalize  [ClosureEnvironmentNormalizer from loop]
+  locals=4 temps=13
+    LoadLocal             Target=0 Slot=0   (inlined_helper_chain_under_back_edge.ash:10:1)
+    LoadLocal             Target=1 Slot=1   (inlined_helper_chain_under_back_edge.ash:10:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (inlined_helper_chain_under_back_edge.ash:10:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_22   (inlined_helper_chain_under_back_edge.ash:10:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (inlined_helper_chain_under_back_edge.ash:10:1)
+    Jump                  Target=rc_representation_done_23   (inlined_helper_chain_under_back_edge.ash:10:1)
+  rc_representation_copy_22:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (inlined_helper_chain_under_back_edge.ash:10:1)
+    StoreLocal            Slot=2 Source=5   (inlined_helper_chain_under_back_edge.ash:10:1)
+  rc_representation_done_23:
+    LoadLocal             Target=6 Slot=2   (inlined_helper_chain_under_back_edge.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (inlined_helper_chain_under_back_edge.ash:10:1)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (inlined_helper_chain_under_back_edge.ash:10:1)
+    IsReferenceCounted    Target=8 SourceTemp=7
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_24   (inlined_helper_chain_under_back_edge.ash:10:1)
+    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=9   (inlined_helper_chain_under_back_edge.ash:10:1)
+    Jump                  Target=rc_representation_done_25   (inlined_helper_chain_under_back_edge.ash:10:1)
+  rc_representation_copy_24:
+    CopyOutClosure        DestTemp=10 SrcTemp=7 RuntimeManaged=true Purpose=RcNormalization   (inlined_helper_chain_under_back_edge.ash:10:1)
+    StoreLocal            Slot=3 Source=10   (inlined_helper_chain_under_back_edge.ash:10:1)
+  rc_representation_done_25:
+    LoadLocal             Target=11 Slot=3   (inlined_helper_chain_under_back_edge.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=11   (inlined_helper_chain_under_back_edge.ash:10:1)
+    LoadFuncAddr          Target=12 FuncLabel=__rc_cdrop_9   (inlined_helper_chain_under_back_edge.ash:10:1)
+    Return                Source=12   (inlined_helper_chain_under_back_edge.ash:10:1)
 
 function _start_main  [ProgramEntry]
   locals=14 temps=21

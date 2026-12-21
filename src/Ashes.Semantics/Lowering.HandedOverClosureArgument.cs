@@ -1,0 +1,210 @@
+namespace Ashes.Semantics;
+
+public sealed partial class Lowering
+{
+    // A reference-counted closure handed to a call whose result is itself a closure (a generic
+    // identity, `same(mk(n))`) may come back as that result, so the caller cannot release it after
+    // the call, and an arena-tracked binding of the result releases nothing. The reference waits in
+    // an owned slot, released once the function's result or the loop's successors hold references
+    // of their own, as a handed-over argument of any other type does; a callee that adopted it
+    // consumed it, so the slot is left empty (`GRC_NO_HANDEDCLOSUREARGSLOT`).
+    private static bool HandedOverClosureArgumentSlotEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDCLOSUREARGSLOT") is null;
+
+    // The owned slots parked for handed-over closure arguments.
+    private readonly HashSet<GeneralRcOwnedSlot> _parkedClosureArgumentSlots = new(ReferenceEqualityComparer.Instance);
+
+    private bool ParksHandedOverClosureArgument
+        => HandedOverClosureArgumentSlotEnabled && !_inCoroutineBody;
+
+    // Inside a loop the parked closure slot is stored again by every iteration, and the closure an
+    // earlier iteration parked (handed on as a successor, `go(i - 1)(same(mk(i)))`) was overwritten
+    // unreleased. The slot's earlier value becomes a predecessor, released at the back edge where
+    // no successor can name it, as any other owned slot's (`GRC_NO_PARKEDCLOSUREPREDECESSOR`).
+    private int ParkedClosurePredecessorSlot(int ownedSlot, TypeRef valueType)
+        => valueType is TypeRef.TFun
+            && ParksHandedOverClosureArgument
+            && Environment.GetEnvironmentVariable("GRC_NO_PARKEDCLOSUREPREDECESSOR") is null
+                ? SaveGeneralRcOwnedPredecessor(ownedSlot)
+                : -1;
+
+    // The predecessors of parked closure slots: released only by EmitParkedClosurePredecessorDrop.
+    private readonly HashSet<GeneralRcOwnedSlot> _parkedClosurePredecessors = new(ReferenceEqualityComparer.Instance);
+
+    private void NoteParkedClosurePredecessor(int predecessorSlot)
+    {
+        if (predecessorSlot >= 0)
+        {
+            _parkedClosurePredecessors.Add(_generalRcOwnedSlots[^1]);
+        }
+    }
+
+    // At the back edge the earlier iteration's parked closure is released only where no successor
+    // can name it: every successor whose type may hold a closure is a function value that, at run
+    // time, is not the predecessor and is the closure this iteration parked, a counted closure
+    // owning its captures (it has a dropper), so it holds a reference of its own to whatever it
+    // captured. Any other successor that may hold a closure leaves the predecessor unreleased, and
+    // so does a predecessor this iteration parked again (`same(a)` with `a` the earlier closure).
+    private bool TryEmitParkedClosurePredecessorDrop(PendingTcoReset info, GeneralRcOwnedSlot predecessor, bool successorsNormalized)
+    {
+        if (!_parkedClosurePredecessors.Contains(predecessor))
+        {
+            return false;
+        }
+
+        if (ParkedClosureSuccessorsToCompare(info, successorsNormalized) is not { } successors)
+        {
+            return true;
+        }
+
+        string keptLabel = NewLabel("rc_parked_closure_predecessor_kept");
+        int predecessorTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(predecessorTemp, predecessor.Slot));
+        int parkedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(parkedTemp, predecessor.Origin));
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int reparkedTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(reparkedTemp, parkedTemp, predecessorTemp));
+        Emit(new IrInst.JumpIfFalse(reparkedTemp, keptLabel));
+        foreach (int successorTemp in successors)
+        {
+            int differsTemp = NewTemp();
+            Emit(new IrInst.CmpIntNe(differsTemp, successorTemp, predecessorTemp));
+            Emit(new IrInst.JumpIfFalse(differsTemp, keptLabel));
+            int parkedSuccessorTemp = NewTemp();
+            Emit(new IrInst.CmpIntEq(parkedSuccessorTemp, successorTemp, parkedTemp));
+            Emit(new IrInst.JumpIfFalse(parkedSuccessorTemp, keptLabel));
+        }
+
+        if (successors.Count > 0)
+        {
+            int presentTemp = NewTemp();
+            Emit(new IrInst.CmpIntNe(presentTemp, parkedTemp, zeroTemp));
+            Emit(new IrInst.JumpIfFalse(presentTemp, keptLabel));
+            int countedTemp = NewTemp();
+            Emit(new IrInst.IsReferenceCounted(countedTemp, parkedTemp));
+            Emit(new IrInst.JumpIfFalse(countedTemp, keptLabel));
+            int dropperTemp = NewTemp();
+            Emit(new IrInst.LoadMemOffset(dropperTemp, parkedTemp, 24));
+            int hasDropperTemp = NewTemp();
+            Emit(new IrInst.CmpIntNe(hasDropperTemp, dropperTemp, zeroTemp));
+            Emit(new IrInst.JumpIfFalse(hasDropperTemp, keptLabel));
+        }
+
+        EmitGeneralRcOwnedSlotDrops([predecessor]);
+        Emit(new IrInst.Label(keptLabel));
+        return true;
+    }
+
+    // The function successors the guard compares with the predecessor at run time, or null when a
+    // successor may hold a closure without being a function value. A function successor in a
+    // normalized reference-counted position holds a reference of its own and needs no comparison.
+    private List<int>? ParkedClosureSuccessorsToCompare(PendingTcoReset info, bool successorsNormalized)
+    {
+        List<int> successors = [];
+        for (int index = 0; index < info.ArgTypes.Length && index < info.ArgTemps.Length; index++)
+        {
+            TypeRef argumentType = Prune(info.ArgTypes[index]);
+            if (!TypeMayHoldClosure(argumentType)
+                || argumentType is TypeRef.TFun && SuccessorHoldsOwnClosureReference(info, index, successorsNormalized))
+            {
+                continue;
+            }
+
+            if (argumentType is not TypeRef.TFun || info.ArgTemps[index] < 0)
+            {
+                return null;
+            }
+
+            successors.Add(info.ArgTemps[index]);
+        }
+
+        return successors;
+    }
+
+    // At the return the earlier iteration's parked closure may still be live: a loop exit returns
+    // a closure parameter (`then b`, the closure parked two iterations back) or a value built from
+    // one. The predecessor is released by the return only behind a function result that, at run
+    // time, is a counted closure owning its captures (it has a dropper) and is not the predecessor;
+    // the predecessor itself as the result takes the slot's reference over, and any other result
+    // that may hold a closure leaves the slot unreleased (emptied, a leak at worst).
+    private void SettleParkedClosurePredecessorsAtReturn(int resultTemp, TypeRef resultType)
+    {
+        TypeRef pruned = Prune(resultType);
+        if (!TypeMayHoldClosure(pruned))
+        {
+            return;
+        }
+
+        foreach (GeneralRcOwnedSlot predecessor in _generalRcOwnedSlots)
+        {
+            if (!_parkedClosurePredecessors.Contains(predecessor))
+            {
+                continue;
+            }
+
+            string releasedLabel = NewLabel("rc_parked_closure_predecessor_released_at_return");
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            if (pruned is TypeRef.TFun)
+            {
+                string emptiedLabel = NewLabel("rc_parked_closure_predecessor_emptied_at_return");
+                int predecessorTemp = NewTemp();
+                Emit(new IrInst.LoadLocal(predecessorTemp, predecessor.Slot));
+                int differsTemp = NewTemp();
+                Emit(new IrInst.CmpIntNe(differsTemp, resultTemp, predecessorTemp));
+                Emit(new IrInst.JumpIfFalse(differsTemp, emptiedLabel));
+                int presentTemp = NewTemp();
+                Emit(new IrInst.CmpIntNe(presentTemp, resultTemp, zeroTemp));
+                Emit(new IrInst.JumpIfFalse(presentTemp, emptiedLabel));
+                int countedTemp = NewTemp();
+                Emit(new IrInst.IsReferenceCounted(countedTemp, resultTemp));
+                Emit(new IrInst.JumpIfFalse(countedTemp, emptiedLabel));
+                int dropperTemp = NewTemp();
+                Emit(new IrInst.LoadMemOffset(dropperTemp, resultTemp, 24));
+                int noDropperTemp = NewTemp();
+                Emit(new IrInst.CmpIntEq(noDropperTemp, dropperTemp, zeroTemp));
+                Emit(new IrInst.JumpIfFalse(noDropperTemp, releasedLabel));
+                Emit(new IrInst.Label(emptiedLabel));
+            }
+
+            Emit(new IrInst.StoreLocal(predecessor.Slot, zeroTemp));
+            Emit(new IrInst.Label(releasedLabel));
+        }
+    }
+
+    private void NoteParkedClosureArgumentSlot(GeneralRcOwnedSlot owned)
+    {
+        if (owned.Type is TypeRef.TFun)
+        {
+            _parkedClosureArgumentSlots.Add(owned);
+        }
+    }
+
+    // A reference-counted result taken over as the caller's own (EmitStageClosureResultCopy) that
+    // is the very closure a parked slot holds has no reference of its own: the slot's reference
+    // moves to it, so the slot is emptied and its release at the return skips it. Left in the slot,
+    // the release freed the closure the caller was handed.
+    private void MoveParkedClosureSlotsHeldByResult(int resultTemp)
+    {
+        foreach (GeneralRcOwnedSlot owned in _generalRcOwnedSlots)
+        {
+            if (!_parkedClosureArgumentSlots.Contains(owned))
+            {
+                continue;
+            }
+
+            int heldTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(heldTemp, owned.Slot));
+            int sameTemp = NewTemp();
+            Emit(new IrInst.CmpIntEq(sameTemp, heldTemp, resultTemp));
+            string keptLabel = NewLabel("rc_parked_closure_kept");
+            Emit(new IrInst.JumpIfFalse(sameTemp, keptLabel));
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
+            Emit(new IrInst.Label(keptLabel));
+        }
+    }
+}

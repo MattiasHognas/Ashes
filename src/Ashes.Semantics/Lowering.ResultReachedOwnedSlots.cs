@@ -23,7 +23,33 @@ public sealed partial class Lowering
         HashSet<int> reached = LocalSlotsReachingTemps([resultTemp], IndependentOwnedSlots(ownedSlots), independentTemps, visitedTemps);
         AddAliasOwnerRetainsOfReachedAliases(reached, visitedTemps, ownedSlots);
         AddPredecessorsOfReachedSlots(reached, ownedSlots);
+        AddKeptListsOfReachedSlots(reached, ownedSlots);
         return [.. ownedSlots.Where(owned => !reached.Contains(owned.Slot) || !ResultTypeMayHoldPartOf(resultType, owned.Type))];
+    }
+
+    private static bool KeptListReachRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_KEPTLISTREACH") is null;
+
+    // The list keeping a call's results until the function returns (KeepGeneralRcCallResultUntilExit)
+    // holds every value its slot was stored: this iteration's, which the reach walk finds in the
+    // slot, and each earlier one, which flowed the same way through an arena-kept loop parameter
+    // the walk does not follow back. A result reaching the slot points into the kept values (a
+    // loop-carried arena record holding a part of one, returned as it is), so the list is not
+    // released behind it.
+    private static void AddKeptListsOfReachedSlots(HashSet<int> reached, List<GeneralRcOwnedSlot> ownedSlots)
+    {
+        if (!KeptListReachRuleEnabled)
+        {
+            return;
+        }
+
+        foreach (GeneralRcOwnedSlot owned in ownedSlots)
+        {
+            if (owned.KeptOf >= 0 && reached.Contains(owned.KeptOf))
+            {
+                reached.Add(owned.Slot);
+            }
+        }
     }
 
     private static bool ReachedPredecessorRuleEnabled =>
@@ -554,14 +580,14 @@ public sealed partial class Lowering
         while (pending.Count > 0)
         {
             int current = pending.Pop();
-            if (!visited.Add(current) || !definitions.TryGetValue(current, out List<IrInst>? defining) || independentTemps?.Contains(current) == true)
+            if (!visited.Add(current) || !definitions.TryGetValue(current, out List<IrInst>? defining) || independentTemps?.Contains(current) == true || IsScalarTupleElementTemp(current))
             {
                 continue;
             }
 
             foreach (IrInst definition in defining)
             {
-                foreach (int source in ValueFlowSources(definition, current, slots, slotStores, cellStores, independentSlots))
+                foreach (int source in ValueFlowSources(definition, current, slots, slotStores, cellStores, independentSlots, _resultIndependentArgumentCalls))
                 {
                     pending.Push(source);
                 }
@@ -663,7 +689,8 @@ public sealed partial class Lowering
         HashSet<int> slots,
         Dictionary<int, List<int>> slotStores,
         Dictionary<int, List<int>> cellStores,
-        HashSet<int>? independentSlots)
+        HashSet<int>? independentSlots,
+        HashSet<IrInst> resultIndependentCalls)
     {
         switch (definition)
         {
@@ -677,6 +704,10 @@ public sealed partial class Lowering
                 return slotStores.GetValueOrDefault(load.Slot) ?? [];
             case IrInst.Alloc or IrInst.AllocAdt or IrInst.AllocAdtStack or IrInst.AllocStack:
                 return cellStores.GetValueOrDefault(temp) ?? [];
+            // A call whose result holds nothing of its argument (CallResultHoldsNothingOfArgument)
+            // reaches only what its closure does.
+            case IrInst.CallClosure call when resultIndependentCalls.Contains(call):
+                return [call.ClosureTemp];
             default:
                 return CarriesNoPointer(definition) ? [] : StateMachineTransform.GetUsedTemps(definition);
         }

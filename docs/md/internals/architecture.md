@@ -1344,7 +1344,19 @@ that value from ever being released. A top-level, unconstrained, capability-free
 candidate when its result after its curried parameters holds a type variable below the root and every
 variable of that result occurs in one of its own parameters. A function returning a closure (`Map.setStr`
 returns its worker) is a candidate too, judged by the closure's final result
-(`GRC_NO_RETURNEDCLOSURETYPECOPIES` turns that off). An aggregate or list argument at a position the
+(`GRC_NO_RETURNEDCLOSURETYPECOPIES` turns that off). So is a function whose own result settles
+without its parameters' variables but whose body leaves a call to a candidate unrouted because that
+call's parameter types are still its own variables: a call fixing them routes to its copy, inside
+which the inner call is settled and routes in turn (`GRC_NO_INNERTYPECOPYCALLS`). A generic member
+of a top-level `let recursive ... and ...` group meeting either criterion is a candidate of the whole
+group (`GRC_NO_GROUPTYPECOPIES`): its body reaches its siblings by symbol, so a call from outside the
+group that settles the member's parameters routes to that member's copy within a copy of every
+member, instantiated jointly from the generalized schemes (a variable two members share stays
+shared), lowered over the original group's shared environment layout with the siblings bound to one
+another's copies. One group copy exists per distinct joint instantiation; a group that needs a trait
+dictionary or capability, or that is lowered as a mutual tail-call dispatch loop, keeps the shared
+body. Within a group members are monomorphic, so a copy cannot recurse polymorphically, and a copy
+reached again through other copies is bounded by the specialization depth limit. An aggregate or list argument at a position the
 generic function quantifies is handed to the copy as it was to the generic function (an owned
 reference released after the call), and call-result types the discovery pass settles inside a
 copy are pinned per copy, so a worker's self call there is owned like a hand-written one's.
@@ -1570,6 +1582,24 @@ without changing traversal order or publishing negative facts. Nominal visit rec
 their retained type/path pair, avoiding growth observed for tuple payloads under stage 1.
 Work items retain complete type roots,
 and the temporary query state is released through ordinary inferred ownership.
+Stage 0 refuses non-regular types before any of these walks. A declaration is non-regular when
+one of its type parameters is passed on wrapped (`T(List(a))`, `T(Maybe(a))`) and that flow
+returns to the same parameter (`type T(a) = | L(a) | N(T(List(a)))`): one value reaches
+`T(Int)`, `T(List(Int))`, `T(List(List(Int)))` and so on, so no walk keyed by the printed
+instantiation ends, and a copier or dropper synthesized per instantiation would never be
+complete. The test follows the parameters only: each field type that applies a type constructor
+adds a flow from every parameter its argument mentions to the constructor's parameter at that
+position, growing when the parameter is wrapped; a declaration is non-regular when a cycle of
+flows among the declarations it reaches has a growing one. A constant instantiation adds no
+flow, however large it is and however it nests (`Maybe(Inner)` whose `Inner` holds a
+`Maybe((Int, Int))` is two fixed types, not growth). Every such walk answers conservatively for
+these types — not admissible, not
+copyable, not complete, unbounded parts — and an existential walk ("may it hold a resource")
+answers a re-entry from the type arguments alone. Their values therefore live in the arena
+with the old lifetime; a parameter stored into one is neither normalized nor element-specialized
+to counted ownership, since nothing in the arena value would release it. Polymorphic recursion
+over such a type (a `depth` that recurses from `T(a)` into `T(List(a))`) is rejected by the
+occurs check as the language reference states.
 General RC admissibility asks only for containment flags and ordered child type/drop-kind
 pairs. It uses `classifyHeapAdmissibility` for generic or uncached types rather than eagerly
 computing unrelated copy/reuse layouts and child copy kinds. A monomorphic cache hit projects
@@ -1789,7 +1819,7 @@ program has to be recompiled with the variable set:
 |---|---|
 | `ASHES_RC_POISON=1` | On final release, a cached RC cell’s payload is overwritten with `0xDD` before the allocator links the cell into its free list. The self-hosted backend applies this to its own small-block cache. Shared references and cells taken for immediate reuse keep their payloads. |
 | `ASHES_RC_VERIFY=1` | Every lowered store into an RC cell checks that the stored value does not point at arena or stack memory, raising `SIGABRT` at the first violating store (linux-x64). |
-| `ASHES_RC_LEAKCHECK=1` | The program counts the RC cells it allocates and releases and, when it ends normally, writes `ashes-rc-live N` (the cells still live) to standard error (Linux). A value kept to the end counts as live, so a leak shows as the difference between one round of the same work and two. The count is not synchronized: only single-threaded programs report an exact figure. The self-hosted compiler honours the same variable, counting in its region allocator (`__ashes_rc_alloc` up, `__ashes_rc_free` down), so a C string it builds for a system call counts as live where stage 0's arena copy does not. |
+| `ASHES_RC_LEAKCHECK=1` | The program counts the RC cells it allocates and releases and, when it ends normally or through `Ashes.IO.exit`, writes `ashes-rc-live N` (the cells still live) to standard error (Linux). A value kept to the end counts as live, so a leak shows as the difference between one round of the same work and two. The count is not synchronized: only single-threaded programs report an exact figure. The self-hosted compiler honours the same variable, counting in its region allocator (`__ashes_rc_alloc` up, `__ashes_rc_free` down), so a C string it builds for a system call counts as live where stage 0's arena copy does not. |
 
 Running the end-to-end suite with `ASHES_RC_POISON=1` set is the quickest way
 to surface a latent use-after-free.
@@ -1849,6 +1879,13 @@ A curry stage's arena closure that a function or `let` returns over an owned val
 reference-counted heap through its environment normalizer when it has one, so the copy holds a
 reference of its own, the owner is released behind it, and the caller owns the closure
 (`GRC_NO_STAGECLOSURERESULTOWNS`).
+A closure capturing a value of a named type only the general contract's normalizer copies (a
+recursive syntax tree whose graph holds no closure) gets an environment normalizer that copies the
+capture as a call result of the type is normalized, and a dropper that releases it through the
+type's general dropper (`GRC_NO_CONTRACTCLOSURECAPTURE`). A function result of an admitted closure
+type, or data holding only admitted closures, that reaches an owned value of the function is copied
+onto the reference-counted heap wherever the closure was made, the owned values are released behind
+the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`).
 Such a closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for
 (`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). An `if`
 choosing between closures that take the same owner over moves it on both branches, and the branch
@@ -2607,6 +2644,14 @@ the binding only borrows from the tuple (`GRC_NO_OWNERPARTCHILD`).
 A join of such a normalized join and an arm handing over a value it just built (the parser's
 `if in then (items, Some(expression), state) else <normalized join>`) owns its value too, so the
 function's return takes it over instead of retaining it a second time (`GRC_NO_FRESHUNIFORMJOIN`).
+A loop's `match` whose arms that reach the join (a tail self-call never does) are a normalized
+nested join beside an arm returning a loop parameter is normalized too: the parameter arm is retained,
+so the join owns its value on every path. Before, it counted as reference-counted but borrowed, the
+function's return retained it again, and the nested join's own reference was never released: a
+helper returning its state or `state with ...` from an inner `match` (`| [] -> state | x :: [] ->
+match f(x) with | Some(n) -> state with names = n :: state.names | None -> state | _ :: rest ->
+loop(rest)(state)`) left the fresh record on the heap at every call
+(`GRC_NO_OWNEDBESIDEBORROWEDREACHING`).
 A normalized `match` join whose untouched arms each hand over a reference of their own (a value the
 arm just produced, a retain it took) is itself newly produced, not only owned: a consuming read such
 as a byte length releases it. Before, `match [fromInt(n), "a"] with | x :: _ -> x | [] -> ""` read
@@ -2755,6 +2800,32 @@ The generated runtime flushes it when full, before direct stdout writes, on expl
 larger than the buffer flush pending bytes and bypass it. A fair ticket lock serializes buffer and
 direct-write access across threads on every native target; ordering between concurrent source calls
 is unspecified.
+
+### Ending through `Ashes.IO.exit`
+
+`Ashes.IO.exit` does not return, so the releases a function's scopes would run on the way out are
+unreachable after it. Lowering therefore evaluates the exit code first and then, before the exit,
+releases every value the calling function still owns, innermost scope first, exactly as its scope
+exits would: let-bound owners, pending match scrutinee and pattern owners, and, in a tail-recursive
+loop body, the parameters the loop owns (released as at the loop's return, guarded by their active
+flags). The program entry's scopes hold the top-level bindings, so an exit called from the entry,
+directly or piped (`args |> run |> Ashes.IO.exit`), ends the program as its normal end does. The
+exit then flushes buffered standard output and, under `ASHES_RC_LEAKCHECK=1`, reports the live
+count. The releases belong to the exit's path only; the other arms of an enclosing `match` or `if`
+keep their own.
+
+Three kinds of value stay live at an exit:
+
+- **Callers' values.** Only the function calling `exit` releases; the frames below it are not
+  unwound, so a list a caller holds across the call is still live.
+- **Temporaries of an expression in progress**, such as an argument already evaluated for a call
+  whose later argument is the `exit` (`f(build(n))(Ashes.IO.exit(1))`). They are not scope owners.
+- **Values a closure captured, and coroutine bodies.** A captured value is left to its closure, as
+  the scope exit leaves it, and an `async` body releases nothing at an exit: its frame is split at
+  each await and the task owns what crosses one.
+
+`exit` cannot be passed as a value (it must be called directly), so every exit is one of these call
+sites. `GRC_NO_PROCESSEXITRELEASE=1` restores the earlier behaviour, an exit with no releases.
 
 ### Task and capability regions
 

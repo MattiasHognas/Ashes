@@ -42,9 +42,10 @@ public sealed partial class Lowering
     /// <summary>
     /// A call's request for its tuple result's parts: the request constant (zeroed to withdraw it),
     /// the request word joining it to the mask address, the arena word the callee writes the mask
-    /// of the handed-over parts into, and the parts asked for.
+    /// of the handed-over parts into, the parts asked for, and whether the call asks only whether
+    /// a list result holds references of its own (a dictionary call taking its result over).
     /// </summary>
-    private sealed record TupleResultPartsRequest(int ConstantTemp, int WordTemp, int MaskCellTemp, int[] Parts);
+    private sealed record TupleResultPartsRequest(int ConstantTemp, int WordTemp, int MaskCellTemp, int[] Parts, bool AsksIndependence = false);
 
     // The functions that may hand a requested tuple result's parts over (or forward the request), by
     // label: the element indices whose references the function's own body hands over.
@@ -418,7 +419,7 @@ public sealed partial class Lowering
         int sameTemp = NewTemp();
         Emit(new IrInst.CmpIntEq(sameTemp, valueTemp, partTemp));
         Emit(new IrInst.JumpIfFalse(sameTemp, nextLabel));
-        int copyTemp = EmitDeepCopy(partTemp, elementType, IrInst.CopyOutPurpose.ArenaResultBoundary);
+        int copyTemp = EmitDeepCopyBehindRelease(partTemp, elementType, IrInst.CopyOutPurpose.ArenaResultBoundary);
         Emit(new IrInst.StoreMemOffset(resultTemp, part * 8, copyTemp));
         EmitRuntimeManagedChildDrop(valueTemp, owned.Type);
         int zeroTemp = NewTemp();
@@ -489,7 +490,7 @@ public sealed partial class Lowering
             || !GeneralRcEnabled
             || _inCoroutineBody
             || !IsGenericResultForwardedAsIs(resultType)
-            || SoleCallThroughLocals(resultTemp) is not { } call
+            || (SoleCallThroughLocals(resultTemp) ?? CallThroughScratchAggregate(resultTemp)) is not { } call
             || _tupleResultPartsRequests.ContainsKey(call))
         {
             return;
@@ -542,6 +543,11 @@ public sealed partial class Lowering
         if (_borrowedArgumentCalls.Remove(call))
         {
             _borrowedArgumentCalls.Add(forwardingCall);
+        }
+
+        if (_resultIndependentArgumentCalls.Remove(call))
+        {
+            _resultIndependentArgumentCalls.Add(forwardingCall);
         }
 
         if (_arenaResultRequestingCalls.Remove(call))
@@ -601,14 +607,20 @@ public sealed partial class Lowering
 
     // The call whose result a temp is, through locals stored once and borrows (a match's fallback
     // storing no value aside); null when it may be another value.
-    private IrInst.CallClosure? SoleCallThroughLocals(int temp)
+    private IrInst.CallClosure? SoleCallThroughLocals(int temp) => CallThroughLocals(temp, throughScratchAggregate: false);
+
+    // The call a value is the result of through borrows and single-store locals; with
+    // throughScratchAggregate, through one read of a scratch arena aggregate's field instead.
+    private IrInst.CallClosure? CallThroughLocals(int temp, bool throughScratchAggregate)
     {
         for (int depth = 0; depth < 16; depth++)
         {
             switch (DefinitionOf(temp))
             {
                 case IrInst.CallClosure call:
-                    return call;
+                    return throughScratchAggregate ? null : call;
+                case IrInst.LoadMemOffset field when throughScratchAggregate:
+                    return ScratchAggregateFieldCall(field);
                 case IrInst.Borrow borrow:
                     temp = borrow.SourceTemp;
                     break;
@@ -632,6 +644,62 @@ public sealed partial class Lowering
         }
 
         return null;
+    }
+
+    private static bool ScratchAggregateForwardEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_SCRATCHAGGREGATEFORWARD") is null;
+
+    /// <summary>
+    /// The call whose result is returned as it is through a scratch arena aggregate (a match on a
+    /// tuple literal binding one element, `match (f(u), g(u)) with | (_, b) -> b`): the result is
+    /// stored into one field of an arena cell built here, read back once and returned through
+    /// locals. The cell is used by nothing but its field stores and reads, and the call's result by
+    /// nothing but that store, so the returned value is the call's result and nothing else holds a
+    /// reference to it (GRC_NO_SCRATCHAGGREGATEFORWARD).
+    /// </summary>
+    private IrInst.CallClosure? CallThroughScratchAggregate(int temp)
+        => ScratchAggregateForwardEnabled ? CallThroughLocals(temp, throughScratchAggregate: true) : null;
+
+    private IrInst.CallClosure? ScratchAggregateFieldCall(IrInst.LoadMemOffset field)
+    {
+        if (DefinitionOf(field.BasePtr) is not IrInst.Alloc { RuntimeManaged: false } cell)
+        {
+            return null;
+        }
+
+        List<IrInst.StoreMemOffset> stores = [];
+        int reads = 0;
+        foreach (IrInst instruction in _inst)
+        {
+            if (!StateMachineTransform.GetUsedTemps(instruction).Contains(cell.Target))
+            {
+                continue;
+            }
+
+            switch (instruction)
+            {
+                case IrInst.StoreMemOffset store when store.BasePtr == cell.Target && store.Source != cell.Target:
+                    if (store.OffsetBytes == field.OffsetBytes)
+                    {
+                        stores.Add(store);
+                    }
+
+                    break;
+                case IrInst.LoadMemOffset read when read.BasePtr == cell.Target:
+                    reads += read.OffsetBytes == field.OffsetBytes ? 1 : 0;
+                    break;
+                default:
+                    return null;
+            }
+        }
+
+        if (stores.Count != 1 || reads != 1 || DefinitionOf(stores[0].Source) is not IrInst.CallClosure call)
+        {
+            return null;
+        }
+
+        int uses = _inst.Count(instruction => StateMachineTransform.GetUsedTemps(instruction).Contains(call.Target));
+        return uses == 1 ? call : null;
     }
 
     private void EmitRetainIfReferenceCounted(int valueTemp)

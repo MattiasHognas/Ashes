@@ -209,7 +209,8 @@ public sealed partial class Lowering
             || IsBackEdgeCopiedCell(cons)
             || ContainsUnresolvedLayoutType(tailType, [])
             || ContainsUnresolvedLayoutType(headType, [])
-            || !(CanArenaReset(headType) || IsRuntimeManagedResultTemp(head.Temp) || CanNormalizeIntoOwnedRuntimeValue(headType)))
+            || !(CanArenaReset(headType) || IsRuntimeManagedResultTemp(head.Temp) || CanNormalizeIntoOwnedRuntimeValue(headType)
+                || FreshTailCellCopiesTupleHead(headType)))
         {
             return (head, request);
         }
@@ -223,6 +224,15 @@ public sealed partial class Lowering
 
         return (head, request.AddRuntime(true, LoweredValueRuntimeRepresentation.List));
     }
+
+    // A tuple head the recursive deep copy expresses (`(keyOf(span), alias, depth) :: enumerateChild(inner)(depth)`)
+    // is copied into the counted cell like any other head: left to an arena cell, the fresh tail the
+    // call handed over had no owner once the cell's normalization took a reference of its own
+    // (GRC_NO_FRESHTAILTUPLEHEAD).
+    private bool FreshTailCellCopiesTupleHead(TypeRef headType)
+        => Environment.GetEnvironmentVariable("GRC_NO_FRESHTAILTUPLEHEAD") is null
+            && headType is TypeRef.TTuple
+            && CanEmitRuntimeManagedListElementDeepCopy(headType);
 
     // A head produced right there on the reference-counted heap (`Ashes.Byte.allocate(n) :: make(n)`)
     // has no other owner: the cell takes it over as it takes the tail, where a reference of the
@@ -245,5 +255,6 @@ public sealed partial class Lowering
     {
         LinkCurryStage(label, lambda);
         _appliedLambdaLabels[lambda] = label;
+        NoteAppliedInPlaceLambda(label, lambda);
     }
 }

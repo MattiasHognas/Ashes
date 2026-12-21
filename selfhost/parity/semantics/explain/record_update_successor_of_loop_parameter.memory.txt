@@ -37,27 +37,27 @@ Function: joinAll
     items: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_9]
+  perceus [lambda_11]
     dup:                  3
     drop:                 11
     uniqueness checks:    3
-  perceus [lambda_9$env_normalize]
+  perceus [lambda_11$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_8]
+  perceus [lambda_10]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_9__scalarenv0]
+  perceus [lambda_11__scalarenv0]
     dup:                  3
     drop:                 11
     uniqueness checks:    3
-  representation [lambda_9]
+  representation [lambda_11]
     conservative unknown: 3
     region:               1
     runtime rc:           17
-  representation [lambda_8]
+  representation [lambda_10]
     conservative unknown: 1
     region:               3
     runtime rc:           3
@@ -71,8 +71,16 @@ Function: scan
     dup:                  18
     drop:                 34
     uniqueness checks:    9
+  perceus [lambda_7$env_normalize]
+    dup:                  2
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_6]
     dup:                  0
+    drop:                 0
+    uniqueness checks:    0
+  perceus [lambda_6$env_normalize]
+    dup:                  1
     drop:                 0
     uniqueness checks:    0
   representation [lambda_7]
@@ -83,4 +91,5 @@ Function: scan
   representation [lambda_6]
     conservative unknown: 2
     region:               3
+    runtime rc:           6
 

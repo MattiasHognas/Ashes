@@ -332,6 +332,7 @@ public sealed partial class Lowering
         int transferTemp = tco?.TmcExitTransfer is { } transfer && transfer.ClosedResult == bodyTemp
             ? transfer.Base
             : bodyTemp;
+        InsertProcessExitLoopParameterReleases(tco);
         LowerLambdaCoreEmitRuntimeManagedTcoExitDrops(lam, tco, transferTemp);
         EmitExitParameterOwnFieldReleases(tco, bodyTemp, bodyType, bodyRuntimeManaged);
     }

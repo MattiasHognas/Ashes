@@ -918,7 +918,7 @@ public static partial class IrOptimizer
         instructions = ElideTrivialOwnershipCopies(instructions);
         instructions = SinkRuntimeRcDupsIntoDiamonds(instructions);
         instructions = FuseAdjacentRuntimeRcPairs(instructions);
-        instructions = DevirtualizeKnownClosureCalls(instructions);
+        instructions = DevirtualizeKnownClosureCalls(instructions, function.HasEnvAndArgParams);
         instructions = FoldConstants(instructions);
         instructions = ReduceIdentitiesAndStrength(instructions);
 
@@ -1402,7 +1402,12 @@ public static partial class IrOptimizer
     // closure at construction. Closures whose target is also stored/escapes elsewhere keep
     // their MakeClosure (dead-code elimination removes it only when no use remains).
 
-    private static List<IrInst> DevirtualizeKnownClosureCalls(List<IrInst> instructions)
+    // A lambda's environment and argument slots hold the caller's values at entry, so a single
+    // StoreLocal to one of them (a tail-call loop's back edge) is not the only value a load sees.
+    private static bool ParameterSlotEntryValueEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PARAMETERSLOTENTRYVALUE") is null;
+
+    private static List<IrInst> DevirtualizeKnownClosureCalls(List<IrInst> instructions, bool hasEnvAndArgParams)
     {
         // Count definitions per temp; remember the defining instruction of single-def temps. Local
         // slots are tracked the same way: a slot written by exactly one StoreLocal in the whole
@@ -1411,7 +1416,7 @@ public static partial class IrOptimizer
         // let-bound local helper (`let step = given x -> ... in step(1)`), whose call always goes
         // through a StoreLocal/LoadLocal round trip, resolve to its MakeClosure like an
         // immediately-applied lambda does.
-        ClosureDefinitionFacts facts = ClosureDefinitionFacts.Collect(instructions);
+        ClosureDefinitionFacts facts = ClosureDefinitionFacts.Collect(instructions, hasEnvAndArgParams);
 
         bool changed = false;
         var result = new List<IrInst>(instructions.Count);
@@ -1498,9 +1503,18 @@ public static partial class IrOptimizer
         private readonly Dictionary<int, int> _storeCountBySlot = new();
         private readonly Dictionary<int, int> _singleStoreSourceBySlot = new();
 
-        public static ClosureDefinitionFacts Collect(List<IrInst> instructions)
+        public static ClosureDefinitionFacts Collect(List<IrInst> instructions, bool hasEnvAndArgParams)
         {
             var facts = new ClosureDefinitionFacts();
+            // A lambda's environment and argument slots (0 and 1) hold the caller's values at entry:
+            // a tail-call loop's single back-edge store to its parameter slot is not the only value
+            // a load of it can see (GRC_NO_PARAMETERSLOTENTRYVALUE turns this off).
+            if (hasEnvAndArgParams && ParameterSlotEntryValueEnabled)
+            {
+                facts._storeCountBySlot[0] = 1;
+                facts._storeCountBySlot[1] = 1;
+            }
+
             foreach (var inst in instructions)
             {
                 foreach (var d in StateMachineTransform.GetDefinedTemps(inst))

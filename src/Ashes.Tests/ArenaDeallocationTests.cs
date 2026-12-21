@@ -1631,15 +1631,27 @@ public sealed class ArenaDeallocationTests
             .Where(instruction => instruction.Value == 0)
             .Select(instruction => instruction.Target)
             .ToHashSet();
+        // The slot starts inactive, or adopts the closure its caller handed over: the caller's
+        // ownership bit for the argument.
+        HashSet<int> argumentOwnershipTemps = instructions
+            .OfType<IrInst.LoadArgumentOwnership>()
+            .Select(instruction => instruction.Target)
+            .ToHashSet();
+        HashSet<int> entryStateTemps = instructions
+            .OfType<IrInst.AndInt>()
+            .Where(instruction => argumentOwnershipTemps.Contains(instruction.Left))
+            .Select(instruction => instruction.Target)
+            .Concat(zeroTemps)
+            .ToHashSet();
         int activeInitializationIndex = instructions.FindIndex(instruction =>
             instruction is IrInst.StoreLocal store
             && store.Slot == closureActiveSlot
-            && zeroTemps.Contains(store.Source));
+            && entryStateTemps.Contains(store.Source));
         activeInitializationIndex.ShouldBeGreaterThanOrEqualTo(0);
         instructions.Count(instruction => instruction is IrInst.StoreLocal store
             && store.Slot == closureActiveSlot
-            && zeroTemps.Contains(store.Source)).ShouldBe(1,
-                "Late promotion must splice exactly one inactive initialization into the entry prologue.");
+            && entryStateTemps.Contains(store.Source)).ShouldBe(1,
+                "Late promotion must splice exactly one entry initialization into the entry prologue.");
         int loopBodyIndex = instructions.FindIndex(instruction => instruction is IrInst.Label label
             && label.Name.Contains("_body", StringComparison.Ordinal));
         activeInitializationIndex.ShouldBeLessThan(loopBodyIndex,

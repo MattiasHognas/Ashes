@@ -1300,7 +1300,7 @@ public sealed partial class Lowering
 
         if (!_typeSymbols.TryGetValue(name, out var sym))
         {
-            ReportDiagnostic(0, $"Unknown type name '{name}'.");
+            ReportUnknownTypeName(name);
             return new TypeRef.TNever();
         }
 
@@ -1314,6 +1314,21 @@ public sealed partial class Lowering
         }
 
         return new TypeRef.TNamedType(sym, typeArgs);
+    }
+
+    // An unknown name with no enclosing diagnostic position (a constructor field of a type
+    // declaration naming a type declared after it) is reported where the annotation naming it is
+    // written, not at the start of the first source the compilation reads.
+    private void ReportUnknownTypeName(string name)
+    {
+        string message = $"Unknown type name '{name}'.";
+        if (_diagnosticSpans.Count == 0 && _typeReferenceSpan is TextSpan referenceSpan)
+        {
+            ReportDiagnostic(referenceSpan, message);
+            return;
+        }
+
+        ReportDiagnostic(0, message);
     }
 
     private TypeRef ResolveTypeAlias(string name, IReadOnlyList<TypeRef> typeArgs)
@@ -1566,6 +1581,7 @@ public sealed partial class Lowering
         {
             return (argTemps[0], resultType);
         }
+        stackAllocate = stackAllocate && !StackCellWouldHoldFreshCountedField(args, argTemps, argTypes);
         runtimeManagedCandidate = runtimeManagedCandidate || PlacesCellOwningFreshChildren(args, argTemps, argTypes, resultType, stackAllocate);
         KeepLoopResultPartDuplicatesOfArenaCell(partDuplicates, runtimeManagedCandidate);
         PrepareConstructorArgumentOwnership(
@@ -1589,6 +1605,7 @@ public sealed partial class Lowering
             location,
             out bool reuseNode,
             out int consumedTokenTemp);
+        EndArenaCellRetains(ptrTemp, argTemps);
         for (int i = 0; i < argTemps.Count; i++)
         {
             bool tagless = IsTaglessConstructor(ctor);
@@ -1705,7 +1722,7 @@ public sealed partial class Lowering
 
     private int EmitArenaCopyOfFreshAggregate(int sourceTemp, TypeRef type)
     {
-        int copiedTemp = EmitDeepCopy(sourceTemp, type);
+        int copiedTemp = EmitDeepCopyBehindRelease(sourceTemp, type);
         EmitRuntimeManagedChildDrop(sourceTemp, type);
         _tempOwnershipFacts[sourceTemp] = _tempOwnershipFacts[sourceTemp] with
         {
@@ -1721,6 +1738,7 @@ public sealed partial class Lowering
         bool runtimeManagedCandidate,
         IReadOnlyDictionary<string, bool>? childBindings)
     {
+        BeginArenaCellRetains(runtimeManagedCandidate);
         RetainRuntimeManagedTcoConstructorArguments(arguments, argumentTypes, argumentTemps, runtimeManagedCandidate);
         if (!runtimeManagedCandidate)
         {
@@ -1820,9 +1838,10 @@ public sealed partial class Lowering
                 if (!releasedAfterCall)
                 {
                     NoteOwnFieldParameterRetain(arguments[index], retained: true);
-                    if (!runtimeManagedCandidate)
+                    if (!runtimeManagedCandidate
+                        && !KeepLoopResultConstructorFieldRetainOwned(argumentTemps[index], argumentTypes[index]))
                     {
-                        KeepLoopResultConstructorFieldRetainOwned(argumentTemps[index], argumentTypes[index]);
+                        NoteUnbalancedArenaCellRetain(readTemp, argumentTemps[index], argumentTypes[index]);
                     }
                 }
             }
@@ -1853,6 +1872,12 @@ public sealed partial class Lowering
     // reference-counted one.
     private int EmitRetainOrArenaCopyForDestination(int sourceTemp, TypeRef type, int destinationSlot)
     {
+        // A part the deep copy would share keeps the retain either way (GRC_NO_ARENACELLPARTCOMPLETE).
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACELLPARTCOMPLETE") is null && !EmitDeepCopyIsComplete(type))
+        {
+            return EmitRuntimeManagedConstructorFieldRetain(sourceTemp, MayUseEmptyListRepresentation(type));
+        }
+
         int destinationFlagTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(destinationFlagTemp, 1));
         _pendingRuntimeArgumentFlags[destinationFlagTemp] = destinationSlot;
@@ -2139,6 +2164,7 @@ public sealed partial class Lowering
             argumentTemp = DuplicateRuntimeManagedOwnedValueForTransfer(argument, argumentTemp, argumentType);
             RecordTransferDuplicatedChild(fieldIndex, borrowedTemp, argumentTemp, argumentType);
             NoteLateCopiedCellHeadPartRetain(argument, borrowedTemp, argumentTemp, argumentType, runtimeManagedCandidate);
+            NoteConstructorTransferDuplicate(borrowedTemp, argumentTemp, argumentType);
         }
 
         return argumentTemp;
@@ -2200,7 +2226,7 @@ public sealed partial class Lowering
     // type) settles the part's duplicate by those rules, so the slot is withdrawn there; only a result
     // nothing else copies keeps it, which makes the return copy the result and release it behind.
     // Returns whether the result is of the contract's types, as passed in.
-    private bool DropPartDuplicateSlotsWhenTheResultCopiesAnyway(int bodyTemp, bool contractResult)
+    private bool DropPartDuplicateSlotsWhenTheResultCopiesAnyway(int bodyTemp, TypeRef resultType, bool contractResult)
     {
         if (!_generalRcOwnedSlots.Any(owned => owned.PartDuplicate))
         {
@@ -2209,7 +2235,7 @@ public sealed partial class Lowering
 
         bool copiesAnyway = contractResult
             || IsRuntimeManagedResultTemp(bodyTemp)
-            || _generalRcOwnedSlots.Any(owned => !owned.PartDuplicate);
+            || _generalRcOwnedSlots.Any(owned => !owned.PartDuplicate) && !KeepsResultInPlaceWithoutPartDuplicates(bodyTemp, resultType);
         if (copiesAnyway)
         {
             foreach (GeneralRcOwnedSlot owned in _generalRcOwnedSlots)
@@ -2289,8 +2315,9 @@ public sealed partial class Lowering
 
     // A constructor argument lowered as the field it becomes: a cell built as the argument itself
     // knows it is a field of the value (KeepLoopResultFieldCellHeadDuplicateOwned).
-    private LoweredValue LowerConstructorFieldElement(Expr argument, LoweredValueRequest request, bool escapesArenaParent, bool tailTransparent = false)
+    private LoweredValue LowerConstructorFieldElement(Expr argument, LoweredValueRequest request, bool escapesArenaParent, bool tailTransparent, bool runtimeManagedParent)
     {
+        Expr? savedLoopResultConstructorField = EnterLoopResultConstructorField(argument, runtimeManagedParent || tailTransparent);
         // The parent still has to construct its cell after evaluating this field.
         // A recursive call here must return rather than jump past that construction.
         // Only an erased zero-cost constructor has no remaining construction.
@@ -2304,6 +2331,7 @@ public sealed partial class Lowering
         finally
         {
             _constructorFieldArgument = savedConstructorFieldArgument;
+            _loopResultConstructorField = savedLoopResultConstructorField;
         }
     }
 
@@ -2319,10 +2347,8 @@ public sealed partial class Lowering
             fieldType,
             runtimeManagedParent,
             parentRequest);
-        LoweredValue loweredValue = LowerConstructorFieldElement(
-            argument,
-            request,
-            !runtimeManagedParent && EscapesArenaParent(parentRequest), tailTransparent);
+        LoweredValue LowerField() => LowerConstructorFieldElement(argument, request, !runtimeManagedParent && EscapesArenaParent(parentRequest), tailTransparent, runtimeManagedParent);
+        LoweredValue loweredValue = runtimeManagedParent ? LowerField() : LowerElementReadingEvidence(argument, LowerField);
         if (runtimeManagedParent && fieldType is TypeRef.TBytes)
         {
             loweredValue = NormalizeRuntimeManagedBytesValue(loweredValue);

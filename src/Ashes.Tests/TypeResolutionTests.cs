@@ -70,6 +70,16 @@ public sealed class TypeResolutionTests
     }
 
     [Test]
+    public void Unknown_type_in_constructor_field_is_reported_at_the_constructor()
+    {
+        const string source = "type A =\n    | A0\n    | A1(B)\n\ntype B =\n    | B0\n    | B1(A)\n\nAshes.IO.print(1)";
+        var (_, diag) = LowerProgram(source);
+
+        DiagnosticEntry unknown = diag.StructuredErrors.First(entry => entry.Message.Contains("Unknown type name 'B'", StringComparison.Ordinal));
+        unknown.Pos.ShouldBe(source.IndexOf("| A1(B)", StringComparison.Ordinal));
+    }
+
+    [Test]
     public void Inline_parameter_annotation_type_variable_is_shared_across_curried_parameters()
     {
         var (_, generic) = LowerProgram("let recursive reverseOnto (items: List(a)) (acc: List(a)) =\n    match items with\n        | [] -> acc\n        | head :: rest -> reverseOnto(rest)(head :: acc)\n\nlet first items =\n    match items with\n        | [] -> 0\n        | head :: _ -> head\n\nlet empty items =\n    match items with\n        | [] -> 0\n        | _ -> 1\n\nAshes.IO.print(first(reverseOnto([1, 2])([])) + empty(reverseOnto([\"a\"])([])))");

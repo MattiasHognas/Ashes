@@ -121,25 +121,20 @@ public sealed partial class Lowering
                 BranchJoinsRuntimeManagedResult(cases[index].Body, resultType),
                 cases[index].Body)).ToList()
             : null;
-        if (joinArms is not null)
-        {
-            RecordNeutralJoin(resultTemp, joinArms);
-            if (CompletedTaskResultMatchOf(cases) is { } resultJoin)
-            {
-                RecordTaskResultJoinOwnership(resultJoin, resultTemp, joinArms, resultType);
-            }
+        bool besideBorrowed = joinArms is not null && RecordMatchJoinArms(resultTemp, resultType, cases, joinArms, ref uniform);
 
-            uniform &= !OwnedArmBesideBorrowedParameter(joinArms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList());
-            uniform |= ReachingArmsAllReferenceCounted(joinArms);
-        }
-
-        if (!uniform && joinArms is not null && DemoteArenaSuccessorJoinArms(IsArenaSuccessorMatch(cases), joinArms, resultType))
+        if (!uniform && !besideBorrowed && joinArms is not null && DemoteArenaSuccessorJoinArms(IsArenaSuccessorMatch(cases), joinArms, resultType))
         {
             RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: false);
             return joinArms;
         }
 
-        bool normalized = !uniform && joinArms is not null && NormalizeMixedJoinArms(joinArms, resultType);
+        bool normalized = besideBorrowed || (!uniform && joinArms is not null && NormalizeMixedJoinArms(joinArms, resultType));
+        if (!uniform && !normalized && joinArms is not null && DemoteOwnedArmsBesideArenaJoin(resultTemp, joinArms, resultType))
+        {
+            return joinArms;
+        }
+
         if (normalized)
         {
             RecordNormalizedJoinTemp(resultTemp);
@@ -161,6 +156,23 @@ public sealed partial class Lowering
             || (uniform && runtimeManagedResultArms is not null && NilBesideNewlyProducedArms(cases, runtimeManagedResultArms));
         RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged, allNewlyProduced);
         return joinArms;
+    }
+
+    // Records a match join's arms and settles whether the join is reference-counted as it is
+    // (`uniform`). Returns true when its arms were normalized instead, an owned arm beside one
+    // borrowing a loop parameter among the arms that reach the join.
+    private bool RecordMatchJoinArms(int resultTemp, TypeRef resultType, IReadOnlyList<MatchCase> cases, List<JoinArm> joinArms, ref bool uniform)
+    {
+        RecordNeutralJoin(resultTemp, joinArms);
+        if (CompletedTaskResultMatchOf(cases) is { } resultJoin)
+        {
+            RecordTaskResultJoinOwnership(resultJoin, resultTemp, joinArms, resultType);
+        }
+
+        uniform &= !OwnedArmBesideBorrowedParameter(joinArms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList());
+        bool besideBorrowed = !uniform && NormalizesOwnedArmBesideBorrowedReaching(joinArms, resultType);
+        uniform |= !besideBorrowed && ReachingArmsAllReferenceCounted(joinArms);
+        return besideBorrowed;
     }
 
     // A match whose every arm is the empty list or a value the arm just produced (`| [] -> []` beside

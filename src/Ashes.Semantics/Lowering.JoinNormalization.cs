@@ -34,7 +34,7 @@ public sealed partial class Lowering
             || reaching.Any(arm => arm.Store is null)
             || CanArenaReset(pruned)
             || ContainsUnresolvedLayoutType(pruned, [])
-            || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned) || IsNormalizableBytesJoin(pruned)))
+            || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsProducerChainJoin(reaching, pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned) || IsNormalizableBytesJoin(pruned)))
         {
             return false;
         }
@@ -285,6 +285,18 @@ public sealed partial class Lowering
             && reaching.Any(IsOwnedJoinArm)
             && reaching.Any(BorrowsLoopParameter);
 
+    // A match some arms of which never reach its join (a tail self-call jumps back), where the rest
+    // are all reference-counted but one owns its value (a nested match already normalized) beside one
+    // borrowing a loop parameter, is normalized rather than taken as reference-counted as it is: the
+    // borrowing arm is retained, so the join owns its value on every path and the function's result
+    // keeps it. Taken as it is, the join counted as borrowed and the result retained it again, so the
+    // nested join's own reference was never released (`GRC_NO_OWNEDBESIDEBORROWEDREACHING`).
+    private bool NormalizesOwnedArmBesideBorrowedReaching(IReadOnlyList<JoinArm> arms, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDBESIDEBORROWEDREACHING") is null
+            && ReachingArmsAllReferenceCounted(arms)
+            && OwnedArmBesideBorrowedParameter(arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList())
+            && NormalizeMixedJoinArms(arms, resultType);
+
     // An arm that hands the join a reference-counted value: one it owns, or one a loop parameter owns.
     private bool IsReferenceCountedJoinArm(JoinArm arm) => IsOwnedValueArm(arm) || BorrowsLoopParameter(arm);
 
@@ -330,7 +342,7 @@ public sealed partial class Lowering
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
         if (RetainedArmJoinRuleEnabled
             && reaching.Count > 0
-            && reaching.All(arm => arm.Store is { } retained && IsRuntimeRetainTemp(retained.Source)))
+            && reaching.All(arm => arm.Store is { } retained && (IsRuntimeRetainTemp(retained.Source) || HandsOverRetainedOwnerReference(arm, retained.Source))))
         {
             RecordRetainedArmJoinTemp(resultTemp);
         }
@@ -659,6 +671,31 @@ public sealed partial class Lowering
             && resultType is TypeRef.TNamedType placedType
             && (PlaceRecursiveCellOwningFreshChildren(arguments, argumentTemps, argumentTypes, placedType)
                 || PlaceConstructorOwningFreshChild(arguments, argumentTemps, argumentTypes, placedType));
+
+    // A stack cell (an immediately destructured constructor) is never released, so a fresh
+    // reference-counted field stored in it would have no owner once the match binds it borrowed:
+    // such a cell is built on the heap instead, where the match and the cell's drop own the field.
+    private bool StackCellWouldHoldFreshCountedField(
+        IReadOnlyList<Ashes.Frontend.Expr> arguments,
+        List<int> argumentTemps,
+        IReadOnlyList<TypeRef> argumentTypes)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_STACKCELLFRESHFIELD") is not null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < arguments.Count; i++)
+        {
+            if (!CanArenaReset(Prune(argumentTypes[i]))
+                && IsFreshOwnedConstructorArgument(arguments[i], argumentTemps[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static bool RecursiveCellFreshChildRuleEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_RECURSIVECELLFRESHCHILD") is null;
@@ -995,6 +1032,9 @@ public sealed partial class Lowering
     // An arena copy of a value that may be reference-counted, releasing the original when the
     // caller owned it; a value already outside the reference-counted heap is used as it is.
     // With an owned flag slot, the source is released behind its copy when the flag is set.
+    // A type the deep copy does not copy completely is not copied: the arena holder keeps the
+    // counted value with a reference of its own, the caller's when it owned one, a retain otherwise
+    // (GRC_NO_ARENACOPYCOMPLETENESS).
     private int EmitArenaCopyOfReferenceCounted(int sourceTemp, TypeRef type, bool releasesSource, int ownedFlagSlot = -1)
     {
         int resultSlot = NewLocal();
@@ -1003,23 +1043,54 @@ public sealed partial class Lowering
         Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, sourceTemp));
         string doneLabel = NewLabel("rc_arena_demote_done");
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, doneLabel));
-        Emit(new IrInst.StoreLocal(resultSlot, EmitDeepCopy(sourceTemp, type)));
-        if (releasesSource)
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACOPYCOMPLETENESS") is null && !EmitDeepCopyIsComplete(type))
         {
-            EmitRuntimeManagedChildDrop(sourceTemp, type);
+            KeepReferenceCountedValueInArenaHolder(sourceTemp, resultSlot, releasesSource, ownedFlagSlot, doneLabel);
         }
-        else if (ownedFlagSlot >= 0)
+        else
         {
-            int flagTemp = NewTemp();
-            Emit(new IrInst.LoadLocal(flagTemp, ownedFlagSlot));
-            Emit(new IrInst.JumpIfFalse(flagTemp, doneLabel));
-            EmitRuntimeManagedChildDrop(sourceTemp, type);
+            Emit(new IrInst.StoreLocal(resultSlot, EmitDeepCopy(sourceTemp, type)));
+            if (releasesSource)
+            {
+                EmitRuntimeManagedChildDrop(sourceTemp, type);
+            }
+            else if (ownedFlagSlot >= 0)
+            {
+                int flagTemp = NewTemp();
+                Emit(new IrInst.LoadLocal(flagTemp, ownedFlagSlot));
+                Emit(new IrInst.JumpIfFalse(flagTemp, doneLabel));
+                EmitRuntimeManagedChildDrop(sourceTemp, type);
+            }
         }
 
         Emit(new IrInst.Label(doneLabel));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         return resultTemp;
+    }
+
+    // The holder takes over the reference an owning caller hands it (the owned flag says whether it
+    // does) and retains the value otherwise.
+    private void KeepReferenceCountedValueInArenaHolder(int sourceTemp, int resultSlot, bool releasesSource, int ownedFlagSlot, string doneLabel)
+    {
+        if (releasesSource)
+        {
+            return;
+        }
+
+        if (ownedFlagSlot >= 0)
+        {
+            int flagTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(flagTemp, ownedFlagSlot));
+            string retainLabel = NewLabel("rc_arena_demote_retain");
+            Emit(new IrInst.JumpIfFalse(flagTemp, retainLabel));
+            Emit(new IrInst.Jump(doneLabel));
+            Emit(new IrInst.Label(retainLabel));
+        }
+
+        int retainedTemp = NewTemp();
+        Emit(new IrInst.RcDup(retainedTemp, sourceTemp, RuntimeManaged: true));
+        Emit(new IrInst.StoreLocal(resultSlot, retainedTemp));
     }
 
     // Whether a tuple is a reference-counted one: it was requested, or it holds a reference-counted
@@ -1138,6 +1209,7 @@ public sealed partial class Lowering
         RecordRetainedArmJoin(resultTemp, arms);
         RecordNeutralJoin(resultTemp, arms);
         RecordOwnedScopeIfJoin(resultTemp, arms);
+        RecordDeferredOwnerJoin(resultTemp, arms);
         RecordTaskResultJoinOwnership(iff, resultTemp, arms, resultType);
 
         if (ReachingArmsAllReferenceCounted(arms))
@@ -1156,6 +1228,11 @@ public sealed partial class Lowering
         {
             RecordNormalizedJoinTemp(resultTemp);
             RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: true, allBranchesNewlyProduced: NormalizedIfJoinFreshEnabled && NormalizedArmsAllOwnTheirReference(arms));
+            return arms;
+        }
+
+        if (DemoteOwnedArmsBesideArenaJoin(resultTemp, arms, resultType))
+        {
             return arms;
         }
 

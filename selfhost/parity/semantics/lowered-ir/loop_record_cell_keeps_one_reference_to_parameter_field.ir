@@ -157,46 +157,46 @@ function lambda_1  [ClosureHelper from countCloses]
     StoreLocal            Slot=2 Source=15   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:15:24)
     StoreLocal            Slot=1 Source=14   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:15:24)
     LoadLocal             Target=56 Slot=8
-    JumpIfFalse           CondTemp=56 Target=rc_tco_drop_inactive_84
+    JumpIfFalse           CondTemp=56 Target=rc_tco_drop_inactive_116
     StoreLocal            Slot=29 Source=18
-  rcdrop_list_85:
+  rcdrop_list_117:
     LoadLocal             Target=57 Slot=29
     LoadConstInt          Target=58 Value=0
     CmpIntNe              Target=59 Left=57 Right=58
-    JumpIfFalse           CondTemp=59 Target=rcdrop_list_end_87
+    JumpIfFalse           CondTemp=59 Target=rcdrop_list_end_119
     RcIsUnique            Target=60 SourceTemp=57
-    JumpIfFalse           CondTemp=60 Target=rcdrop_list_shared_86
+    JumpIfFalse           CondTemp=60 Target=rcdrop_list_shared_118
     LoadMemOffset         Target=61 BasePtr=57 OffsetBytes=0
     LoadConstInt          Target=62 Value=0
     CallKnown             Target=63 FuncLabel=__rcdrop_record_3 EnvTemp=62 ArgTemp=61
     LoadMemOffset         Target=64 BasePtr=57 OffsetBytes=8
     RcDrop                SourceTemp=57 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=29 Source=64
-    Jump                  Target=rcdrop_list_85
-  rcdrop_list_shared_86:
+    Jump                  Target=rcdrop_list_117
+  rcdrop_list_shared_118:
     RcDrop                SourceTemp=57 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_87
-  rcdrop_list_end_87:
-  rc_tco_drop_inactive_84:
+    Jump                  Target=rcdrop_list_end_119
+  rcdrop_list_end_119:
+  rc_tco_drop_inactive_116:
     StoreLocal            Slot=30 Source=16
-  rcdrop_list_88:
+  rcdrop_list_120:
     LoadLocal             Target=65 Slot=30
     LoadConstInt          Target=66 Value=0
     CmpIntNe              Target=67 Left=65 Right=66
-    JumpIfFalse           CondTemp=67 Target=rcdrop_list_end_90
+    JumpIfFalse           CondTemp=67 Target=rcdrop_list_end_122
     RcIsUnique            Target=68 SourceTemp=65
-    JumpIfFalse           CondTemp=68 Target=rcdrop_list_shared_89
+    JumpIfFalse           CondTemp=68 Target=rcdrop_list_shared_121
     LoadMemOffset         Target=69 BasePtr=65 OffsetBytes=0
     LoadConstInt          Target=70 Value=0
     CallKnown             Target=71 FuncLabel=__rcdrop_record_3 EnvTemp=70 ArgTemp=69
     LoadMemOffset         Target=72 BasePtr=65 OffsetBytes=8
     RcDrop                SourceTemp=65 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=30 Source=72
-    Jump                  Target=rcdrop_list_88
-  rcdrop_list_shared_89:
+    Jump                  Target=rcdrop_list_120
+  rcdrop_list_shared_121:
     RcDrop                SourceTemp=65 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_90
-  rcdrop_list_end_90:
+    Jump                  Target=rcdrop_list_end_122
+  rcdrop_list_end_122:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=28
     LoadConstInt          Target=73 Value=0
     StoreLocal            Slot=6 Source=73
@@ -626,30 +626,30 @@ function lambda_7  [ClosureHelper from lowerItems]
     StoreLocal            Slot=3 Source=51   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:20:29)
     StoreLocal            Slot=1 Source=59   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:20:29)
     IsReferenceCounted    Target=116 SourceTemp=59
-    JumpIfFalse           CondTemp=116 Target=rc_representation_copy_91
+    JumpIfFalse           CondTemp=116 Target=rc_representation_copy_123
     RcDup                 Target=117 SourceTemp=59 RuntimeManaged=true
     StoreLocal            Slot=41 Source=117
-    Jump                  Target=rc_representation_done_92
-  rc_representation_copy_91:
+    Jump                  Target=rc_representation_done_124
+  rc_representation_copy_123:
     IsReferenceCounted    Target=119 SourceTemp=59
-    JumpIfFalse           CondTemp=119 Target=rc_representation_copy_93
+    JumpIfFalse           CondTemp=119 Target=rc_representation_copy_125
     RcDup                 Target=120 SourceTemp=59 RuntimeManaged=true
     StoreLocal            Slot=42 Source=120
-    Jump                  Target=rc_representation_done_94
-  rc_representation_copy_93:
+    Jump                  Target=rc_representation_done_126
+  rc_representation_copy_125:
     LoadConstInt          Target=122 Value=0
     CallKnown             Target=123 FuncLabel=__rcnorm_8 EnvTemp=122 ArgTemp=59
     StoreLocal            Slot=42 Source=123
-  rc_representation_done_94:
+  rc_representation_done_126:
     LoadLocal             Target=124 Slot=42
     StoreLocal            Slot=41 Source=124
-  rc_representation_done_92:
+  rc_representation_done_124:
     LoadLocal             Target=125 Slot=41
     LoadLocal             Target=126 Slot=8
-    JumpIfFalse           CondTemp=126 Target=rc_tco_drop_inactive_95
+    JumpIfFalse           CondTemp=126 Target=rc_tco_drop_inactive_127
     LoadConstInt          Target=127 Value=0
     CallKnown             Target=128 FuncLabel=__rcdrop_record_9 EnvTemp=127 ArgTemp=62
-  rc_tco_drop_inactive_95:
+  rc_tco_drop_inactive_127:
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=40
     StoreLocal            Slot=3 Source=51
     LoadConstInt          Target=129 Value=1
@@ -705,6 +705,155 @@ function lambda_7  [ClosureHelper from lowerItems]
   rc_tco_exit_drop_inactive_76:
     Return                Source=66   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
 
+function __rc_cdrop_10  [RuntimeManagedClosureDropper]
+  locals=4 temps=18
+    LoadLocal             Target=0 Slot=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=2 Source=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rcdrop_list_81:
+    LoadLocal             Target=2 Slot=2   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadConstInt          Target=3 Value=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    CmpIntNe              Target=4 Left=2 Right=3   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_83   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcIsUnique            Target=5 SourceTemp=2
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_82   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=6   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rcdrop_list_81   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rcdrop_list_shared_82:
+    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_83   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rcdrop_list_end_83:
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDrop                SourceTemp=7 TypeName=Function RuntimeManaged=true
+    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=16   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=3 Source=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rcdrop_list_84:
+    LoadLocal             Target=9 Slot=3   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadConstInt          Target=10 Value=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    CmpIntNe              Target=11 Left=9 Right=10   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    JumpIfFalse           CondTemp=11 Target=rcdrop_list_end_86   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcIsUnique            Target=12 SourceTemp=9
+    JumpIfFalse           CondTemp=12 Target=rcdrop_list_shared_85   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadMemOffset         Target=13 BasePtr=9 OffsetBytes=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadConstInt          Target=14 Value=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    CallKnown             Target=15 FuncLabel=__rcdrop_record_3 EnvTemp=14 ArgTemp=13   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadMemOffset         Target=16 BasePtr=9 OffsetBytes=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDrop                SourceTemp=9 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=3 Source=16   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rcdrop_list_84   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rcdrop_list_shared_85:
+    RcDrop                SourceTemp=9 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_86   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rcdrop_list_end_86:
+    LoadConstInt          Target=17 Value=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Return                Source=17   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+
+function lambda_7$env_normalize  [ClosureEnvironmentNormalizer from lowerItems]
+  locals=10 temps=42
+    LoadLocal             Target=0 Slot=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadLocal             Target=1 Slot=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_87   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rc_representation_done_88   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_copy_87:
+    CopyOutList           DestTemp=5 SrcTemp=2 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=2 Source=5   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_done_88:
+    LoadLocal             Target=6 Slot=2   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    IsReferenceCounted    Target=8 SourceTemp=7
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_89   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=9   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rc_representation_done_90   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_copy_89:
+    CopyOutClosure        DestTemp=10 SrcTemp=7 RuntimeManaged=true Purpose=RcNormalization   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=3 Source=10   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_done_90:
+    LoadLocal             Target=11 Slot=3   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=11   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadMemOffset         Target=12 BasePtr=0 OffsetBytes=16   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    IsReferenceCounted    Target=13 SourceTemp=12
+    JumpIfFalse           CondTemp=13 Target=rc_representation_copy_91   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDup                 Target=14 SourceTemp=12 RuntimeManaged=true
+    StoreLocal            Slot=4 Source=14   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rc_representation_done_92   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_copy_91:
+    IsReferenceCounted    Target=16 SourceTemp=12
+    JumpIfFalse           CondTemp=16 Target=rc_representation_copy_93   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDup                 Target=17 SourceTemp=12 RuntimeManaged=true
+    StoreLocal            Slot=5 Source=17   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rc_representation_done_94   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_copy_93:
+    LoadConstInt          Target=18 Value=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=6 Source=12   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=7 Source=18   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=8 Source=18   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_normalize_list_95:
+    LoadLocal             Target=19 Slot=6   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    CmpIntNe              Target=20 Left=19 Right=18   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    JumpIfFalse           CondTemp=20 Target=rc_normalize_list_end_96   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    IsReferenceCounted    Target=21 SourceTemp=19
+    JumpIfFalse           CondTemp=21 Target=rc_normalize_list_cell_97   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDup                 Target=22 SourceTemp=19 RuntimeManaged=true
+    LoadLocal             Target=23 Slot=7   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    CmpIntNe              Target=24 Left=23 Right=18   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    JumpIfFalse           CondTemp=24 Target=rc_normalize_list_first_98   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadLocal             Target=25 Slot=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreMemOffset        BasePtr=25 OffsetBytes=8 Source=22   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rc_normalize_list_linked_99   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_normalize_list_first_98:
+    StoreLocal            Slot=7 Source=22   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_normalize_list_linked_99:
+    StoreLocal            Slot=8 Source=22   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rc_normalize_list_end_96   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_normalize_list_cell_97:
+    LoadMemOffset         Target=26 BasePtr=19 OffsetBytes=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadMemOffset         Target=27 BasePtr=19 OffsetBytes=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    IsReferenceCounted    Target=28 SourceTemp=26
+    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_100   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDup                 Target=29 SourceTemp=26 RuntimeManaged=true
+    StoreLocal            Slot=9 Source=29   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rc_representation_done_101   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_copy_100:
+    LoadConstInt          Target=31 Value=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    CallKnown             Target=32 FuncLabel=__rcnorm_2 EnvTemp=31 ArgTemp=26   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=9 Source=32   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_done_101:
+    LoadLocal             Target=33 Slot=9   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Alloc                 Target=34 SizeBytes=16 RuntimeManaged=true   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreMemOffset        BasePtr=34 OffsetBytes=0 Source=33   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreMemOffset        BasePtr=34 OffsetBytes=8 Source=18   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadLocal             Target=35 Slot=7   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    CmpIntNe              Target=36 Left=35 Right=18   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    JumpIfFalse           CondTemp=36 Target=rc_normalize_list_first_102   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadLocal             Target=37 Slot=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreMemOffset        BasePtr=37 OffsetBytes=8 Source=34   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rc_normalize_list_linked_103   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_normalize_list_first_102:
+    StoreLocal            Slot=7 Source=34   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_normalize_list_linked_103:
+    StoreLocal            Slot=8 Source=34   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=6 Source=27   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rc_normalize_list_95   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_normalize_list_end_96:
+    LoadLocal             Target=38 Slot=7   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=5 Source=38   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_done_94:
+    LoadLocal             Target=39 Slot=5   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=4 Source=39   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_done_92:
+    LoadLocal             Target=40 Slot=4   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=40   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadFuncAddr          Target=41 FuncLabel=__rc_cdrop_10   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Return                Source=41   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+
 function lambda_6  [ClosureHelper from lowerItems]
   locals=2 temps=6
     Alloc                 Target=0 SizeBytes=24   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
@@ -717,6 +866,62 @@ function lambda_6  [ClosureHelper from lowerItems]
     MakeClosure           Target=5 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=24 AcceptsRuntimeManagedArgument=true   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
     Return                Source=5   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
 
+function __rc_cdrop_11  [RuntimeManagedClosureDropper]
+  locals=3 temps=9
+    LoadLocal             Target=0 Slot=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=2 Source=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rcdrop_list_104:
+    LoadLocal             Target=2 Slot=2   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadConstInt          Target=3 Value=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    CmpIntNe              Target=4 Left=2 Right=3   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_106   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcIsUnique            Target=5 SourceTemp=2
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_105   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=6   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rcdrop_list_104   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rcdrop_list_shared_105:
+    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_106   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rcdrop_list_end_106:
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDrop                SourceTemp=7 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=8 Value=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Return                Source=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+
+function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from lowerItems]
+  locals=4 temps=13
+    LoadLocal             Target=0 Slot=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadLocal             Target=1 Slot=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_107   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rc_representation_done_108   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_copy_107:
+    CopyOutList           DestTemp=5 SrcTemp=2 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=2 Source=5   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_done_108:
+    LoadLocal             Target=6 Slot=2   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    IsReferenceCounted    Target=8 SourceTemp=7
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_109   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=9   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rc_representation_done_110   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_copy_109:
+    CopyOutClosure        DestTemp=10 SrcTemp=7 RuntimeManaged=true Purpose=RcNormalization   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=3 Source=10   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_done_110:
+    LoadLocal             Target=11 Slot=3   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=11   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadFuncAddr          Target=12 FuncLabel=__rc_cdrop_11   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Return                Source=12   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+
 function lambda_5  [SourceFunction from lowerItems]
   locals=2 temps=6
     Alloc                 Target=0 SizeBytes=16   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
@@ -727,7 +932,34 @@ function lambda_5  [SourceFunction from lowerItems]
     MakeClosure           Target=5 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=16   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
     Return                Source=5   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
 
-function lambda_11  [ClosureHelper from rounds]
+function __rc_cdrop_12  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Return                Source=2   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+
+function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from lowerItems]
+  locals=3 temps=8
+    LoadLocal             Target=0 Slot=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadLocal             Target=1 Slot=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_111   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Jump                  Target=rc_representation_done_112   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_copy_111:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreLocal            Slot=2 Source=5   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+  rc_representation_done_112:
+    LoadLocal             Target=6 Slot=2   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_12   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+    Return                Source=7   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:17:1)
+
+function lambda_14  [ClosureHelper from rounds]
   locals=17 temps=35
     LoadEnv               Target=0 Index=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
     StoreLocal            Slot=2 Source=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
@@ -736,17 +968,17 @@ function lambda_11  [ClosureHelper from rounds]
     StoreLocal            Slot=5 Source=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
     StoreLocal            Slot=6 Source=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
     StoreLocal            Slot=7 Source=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
-  lambda_11_body:
+  lambda_14_body:
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
     SaveStackPointer      Slot=10   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
     LoadLocal             Target=2 Slot=2   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:23:8)
     LoadConstInt          Target=3 Value=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:23:13)
     CmpIntEq              Target=4 Left=2 Right=3   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:23:8)
-    JumpIfFalse           CondTemp=4 Target=else_81   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:23:5)
+    JumpIfFalse           CondTemp=4 Target=else_113   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:23:5)
     LoadLocal             Target=5 Slot=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:24:10)
     StoreLocal            Slot=11 Source=5   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:23:5)
-    Jump                  Target=endif_82   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:23:5)
-  else_81:
+    Jump                  Target=endif_114   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:23:5)
+  else_113:
     LoadLocal             Target=6 Slot=2   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:17)
     LoadConstInt          Target=7 Value=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:21)
     SubInt                Target=8 Left=6 Right=7   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:17)
@@ -777,10 +1009,10 @@ function lambda_11  [ClosureHelper from rounds]
     LoadLocal             Target=24 Slot=2   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:101)
     LoadConstInt          Target=25 Value=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:55)
     StoreLocal            Slot=14 Source=24   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:55)
-    JumpIfFalse           CondTemp=25 Target=rc_constructor_field_not_retained_83   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:55)
+    JumpIfFalse           CondTemp=25 Target=rc_constructor_field_not_retained_115   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:55)
     RcDup                 Target=26 SourceTemp=24 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=14 Source=26   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:55)
-  rc_constructor_field_not_retained_83:
+  rc_constructor_field_not_retained_115:
     LoadLocal             Target=27 Slot=14   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:55)
     AllocAdt              Target=28 Tag=0 FieldCount=2 Tagless=true   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:55)
     SetAdtField           Ptr=28 FieldIndex=0 Source=23 Tagless=true   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:55)
@@ -796,21 +1028,21 @@ function lambda_11  [ClosureHelper from rounds]
     RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=16
     RestoreStackPointer   Slot=10   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:10)
-    Jump                  Target=lambda_11_body   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:10)
+    Jump                  Target=lambda_14_body   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:10)
     LoadConstInt          Target=33 Value=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:25:10)
     StoreLocal            Slot=11 Source=33   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:23:5)
-  endif_82:
+  endif_114:
     LoadLocal             Target=34 Slot=11   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:23:5)
     Return                Source=34   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
 
-function lambda_10  [SourceFunction from rounds]
+function lambda_13  [SourceFunction from rounds]
   locals=2 temps=6
     Alloc                 Target=0 SizeBytes=16   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
     LoadLocal             Target=1 Slot=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
     LoadEnv               Target=4 Index=0   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=4   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
-    MakeClosure           Target=5 FuncLabel=lambda_11 EnvPtrTemp=0 EnvSizeBytes=16   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
+    MakeClosure           Target=5 FuncLabel=lambda_14 EnvPtrTemp=0 EnvSizeBytes=16   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
     Return                Source=5   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
 
 function _start_main  [ProgramEntry]
@@ -826,7 +1058,7 @@ function _start_main  [ProgramEntry]
     Alloc                 Target=5 SizeBytes=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
     LoadLocal             Target=6 Slot=1   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
     StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=6   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
-    MakeClosure           Target=7 FuncLabel=lambda_10 EnvPtrTemp=5 EnvSizeBytes=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
+    MakeClosure           Target=7 FuncLabel=lambda_13 EnvPtrTemp=5 EnvSizeBytes=8   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
     StoreLocal            Slot=2 Source=7   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:22:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadLocal             Target=8 Slot=2   (loop_record_cell_keeps_one_reference_to_parameter_field.ash:28:4)

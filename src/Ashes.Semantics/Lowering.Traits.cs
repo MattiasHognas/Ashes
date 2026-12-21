@@ -88,6 +88,37 @@ public sealed partial class Lowering
             : null;
     }
 
+    private static bool PinnedBeforeActiveFallbackEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PINNEDBEFOREACTIVEFALLBACK") is null;
+
+    /// <summary>
+    /// In the emitting pass, the plan the discovery pass proved for a site whose type is still a
+    /// variable here, taken before the sole active dictionary of the trait would be guessed for it.
+    /// That guess unifies the site's type with the dictionary's, so a body calling the method once at
+    /// a type learned later (`fromInt(Seed.first(u))`) and once at its own parameter's
+    /// (`Seed.first(u)` as `initial`) fixed the parameter's type to Int and lost the requirement the
+    /// discovery pass had elaborated. Null when the site has an exact active dictionary, none at all
+    /// (the caller pins it itself then), or no proven type.
+    /// </summary>
+    private TraitEvidencePlan? PinnedPlanBeforeActiveFallback(
+        TraitEvidencePlan plan,
+        TraitConstraint constraint,
+        TraitConstraint prunedConstraint,
+        TextSpan span,
+        string method)
+    {
+        if (!PinnedBeforeActiveFallbackEnabled
+            || !_emitTraitDictionaries
+            || plan is not TraitEvidencePlan.Parameter && !HasMissingTraitParameter(plan)
+            || FindActiveTraitDictionaryParameter(prunedConstraint, exactOnly: true) is not null
+            || FindActiveTraitDictionaryParameter(prunedConstraint) is null)
+        {
+            return null;
+        }
+
+        return ResolvePinnedTraitEvidence(constraint, prunedConstraint, span, method);
+    }
+
     /// <summary>
     /// The plan for an operator's goal whose type is still a variable at this site: the discovery pass
     /// records the goal for later proof, and the emitting pass pins whatever that proof settled on. Null
@@ -764,6 +795,7 @@ public sealed partial class Lowering
         {
             return ReturnNeverWithDummyTemp();
         }
+        plan = PinnedPlanBeforeActiveFallback(plan, constraint, prunedConstraint, span, method.Name) ?? plan;
         if (plan is TraitEvidencePlan.Parameter || HasMissingTraitParameter(plan))
         {
             (int Temp, TypeRef Type)? active = TryLowerActiveTraitMethod(
@@ -828,19 +860,36 @@ public sealed partial class Lowering
     {
         List<int> arguments = [.. argumentTemps];
         int applied = methodTemp;
+        bool requestsArena = RequestsArenaTraitMethodResult(resultType);
+        DictionaryCallWindow window = !requestsArena && TraitMethodOwnedResultEnabled && arguments.Count > 0
+            ? OpenDictionaryCallWindow(resultType)
+            : new DictionaryCallWindow(-1, -1);
         for (int i = 0; i < arguments.Count; i++)
         {
             int next = NewTemp();
-            int ownershipWordTemp = i == arguments.Count - 1 && RequestsArenaTraitMethodResult(resultType)
+            int ownershipWordTemp = i == arguments.Count - 1 && requestsArena
                 ? EmitArenaResultRequestWord(-1)
                 : -1;
             Emit(new IrInst.CallClosure(next, applied, arguments[i], ownershipWordTemp));
             applied = next;
         }
 
+        if (window.CursorSlot >= 0)
+        {
+            applied = LowerGeneralRcCallResult(window.CursorSlot, window.EndSlot, applied, resultType, calleeReturnsOwned: false);
+        }
+
         ReleaseFreshStringArgumentsOfTraitMethod(arguments, applied, resultType);
         return applied;
     }
+
+    // A method result of the contract's types (a list of a recursive type, which no arena copy
+    // covers, so no request is made) was handed over owned by the implementation's closure and read
+    // as a bare value: nothing released it. It is taken as a dictionary call's result is, kept in an
+    // owned slot when the closure's header reports it owned and normalized into one otherwise
+    // (GRC_NO_TRAITMETHODOWNEDRESULT).
+    private static bool TraitMethodOwnedResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODOWNEDRESULT") is null;
 
     private static bool TraitMethodStringArgumentReleaseEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODSTRINGARGUMENTRELEASE") is null;
@@ -944,13 +993,21 @@ public sealed partial class Lowering
         }
     }
 
+    // A trait method's result outside the contract's types is asked for as an arena copy, and so
+    // is a result of a type variable in a body shared by every instance: no caller can take that
+    // over, and an instance method of a heap type returns it on the reference-counted heap unless
+    // asked (GRC_NO_GENERICTRAITMETHODARENA).
     private bool RequestsArenaTraitMethodResult(TypeRef resultType)
         => Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODARENARESULT") is null
-            && Prune(resultType) is not TypeRef.TFun
-            && !CanArenaReset(Prune(resultType))
-            && !ContainsUnresolvedLayoutType(Prune(resultType), [])
-            && !IsGeneralRcValueType(resultType)
-            && HasCompleteCopyOut(resultType);
+            && ((Prune(resultType) is not TypeRef.TFun
+                    && !CanArenaReset(Prune(resultType))
+                    && !ContainsUnresolvedLayoutType(Prune(resultType), [])
+                    && !IsGeneralRcValueType(resultType)
+                    && HasCompleteCopyOut(resultType))
+                || (Environment.GetEnvironmentVariable("GRC_NO_GENERICTRAITMETHODARENA") is null
+                    && Prune(resultType) is TypeRef.TVar or TypeRef.TTypeParam
+                    && GeneralRcEnabled
+                    && !_inCoroutineBody));
 
     private bool TraitDispatchTypeListsCompatible(
         IReadOnlyList<TypeRef> left,

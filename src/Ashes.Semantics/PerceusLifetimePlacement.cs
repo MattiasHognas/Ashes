@@ -15,22 +15,22 @@ internal sealed record LifetimePlacementResult(List<IrInst> Instructions, int Te
 /// </summary>
 internal static partial class PerceusLifetimePlacement
 {
-    public static IrProgram Place(IrProgram program, IReadOnlySet<IrInst>? borrowedArgumentCalls = null)
+    public static IrProgram Place(IrProgram program, IReadOnlySet<IrInst>? borrowedArgumentCalls = null, IReadOnlySet<IrInst>? resultIndependentCalls = null)
     {
-        IrFunction entry = Ashes.Frontend.CompilePhaseTiming.Measure("lower.placement.entry", () => Place(program.EntryFunction, borrowedArgumentCalls));
+        IrFunction entry = Ashes.Frontend.CompilePhaseTiming.Measure("lower.placement.entry", () => Place(program.EntryFunction, borrowedArgumentCalls, resultIndependentCalls));
         var functions = new List<IrFunction>(program.Functions.Count);
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.placement.functions", () =>
         {
             foreach (IrFunction function in program.Functions)
             {
-                functions.Add(Place(function, borrowedArgumentCalls));
+                functions.Add(Place(function, borrowedArgumentCalls, resultIndependentCalls));
             }
         });
 
         return program with { EntryFunction = entry, Functions = functions };
     }
 
-    public static IrFunction Place(IrFunction function, IReadOnlySet<IrInst>? borrowedArgumentCalls = null)
+    public static IrFunction Place(IrFunction function, IReadOnlySet<IrInst>? borrowedArgumentCalls = null, IReadOnlySet<IrInst>? resultIndependentCalls = null)
     {
         // A coroutine's markers are placed on its linear pre-transform body, where the await
         // boundary is still an ordinary CFG edge. Its split state-dispatch form is not a second
@@ -40,7 +40,7 @@ internal static partial class PerceusLifetimePlacement
             return function;
         }
 
-        LifetimePlacementResult placed = Place([.. function.Instructions], function.TempCount, function.Label, borrowedArgumentCalls, function.LocalCount);
+        LifetimePlacementResult placed = Place([.. function.Instructions], function.TempCount, function.Label, borrowedArgumentCalls, function.LocalCount, resultIndependentCalls);
         return function with
         {
             Instructions = placed.Instructions,
@@ -60,7 +60,8 @@ internal static partial class PerceusLifetimePlacement
         int bodyTempCount,
         string functionLabel,
         IReadOnlySet<IrInst>? borrowedArgumentCalls = null,
-        int localCount = -1)
+        int localCount = -1,
+        IReadOnlySet<IrInst>? resultIndependentCalls = null)
     {
         List<IrInst> instructions = [.. body];
         int tempCount = bodyTempCount;
@@ -85,7 +86,7 @@ internal static partial class PerceusLifetimePlacement
             PlaceOwner(
                 instructions, ownerSlot, anchor, anchorIndex,
                 ref tempCount, ref localCount, ref dominators, usedTempsByInstruction,
-                functionLabel, borrowedArgumentCalls, arenaAdtCells);
+                functionLabel, borrowedArgumentCalls, arenaAdtCells, resultIndependentCalls);
         }
 
         return new LifetimePlacementResult(instructions, tempCount, localCount);
@@ -153,7 +154,8 @@ internal static partial class PerceusLifetimePlacement
         Dictionary<IrInst, int[]> usedTempsByInstruction,
         string functionLabel,
         IReadOnlySet<IrInst>? borrowedArgumentCalls,
-        HashSet<int> arenaAdtCells)
+        HashSet<int> arenaAdtCells,
+        IReadOnlySet<IrInst>? resultIndependentCalls = null)
     {
         if (!TryRemoveLexicalAnchor(instructions, ownerSlot, anchor, anchorIndex, out OwnerRegion owner))
         {
@@ -176,7 +178,7 @@ internal static partial class PerceusLifetimePlacement
             return;
         }
 
-        HashSet<int> ownerAliases = CollectOwnerAliases(instructions, blocks, region, ownerSlot, arenaAdtCells);
+        HashSet<int> ownerAliases = CollectOwnerAliases(instructions, blocks, region, ownerSlot, arenaAdtCells, resultIndependentCalls);
 
         // An arena cell the owner is stored into borrows the owner's reference, unless an alias
         // carries the cell to a tail-call back edge: the back edge's copy of a by-name arena
@@ -511,7 +513,8 @@ internal static partial class PerceusLifetimePlacement
         List<Block> blocks,
         HashSet<int> region,
         int ownerSlot,
-        HashSet<int> arenaAdtCells)
+        HashSet<int> arenaAdtCells,
+        IReadOnlySet<IrInst>? resultIndependentCalls = null)
     {
         var aliases = new HashSet<int>();
         foreach (int blockIndex in region)
@@ -549,7 +552,7 @@ internal static partial class PerceusLifetimePlacement
                 Block block = blocks[blockIndex];
                 for (int i = block.Start; i < block.End; i++)
                 {
-                    changed |= PropagateAlias(instructions[i], i, block, aliases, viewAliases, viewSlots, aliasStores, arenaAdtCells);
+                    changed |= PropagateAlias(instructions[i], i, block, aliases, viewAliases, viewSlots, aliasStores, arenaAdtCells, resultIndependentCalls);
                 }
             }
         }
@@ -593,7 +596,8 @@ internal static partial class PerceusLifetimePlacement
         HashSet<int> viewAliases,
         HashSet<int> viewSlots,
         Dictionary<int, List<AliasStore>> aliasStores,
-        HashSet<int> arenaAdtCells)
+        HashSet<int> arenaAdtCells,
+        IReadOnlySet<IrInst>? resultIndependentCalls = null)
     {
         switch (instruction)
         {
@@ -626,8 +630,8 @@ internal static partial class PerceusLifetimePlacement
                 return aliases.Add(mc.Target);
             case IrInst.MakeClosureStack mcs when aliases.Contains(mcs.EnvPtrTemp):
                 return aliases.Add(mcs.Target);
-            case IrInst.CallClosure call when aliases.Contains(call.ArgTemp) || aliases.Contains(call.ClosureTemp):
-                return aliases.Add(call.Target);
+            case IrInst.CallClosure call:
+                return PropagateCallClosureAlias(call, aliases, resultIndependentCalls);
             case IrInst.CallKnown known when aliases.Contains(known.ArgTemp) || aliases.Contains(known.EnvTemp):
                 return aliases.Add(known.Target);
             // A view names its backing value's bytes instead of copying them, so the result holds
@@ -654,6 +658,22 @@ internal static partial class PerceusLifetimePlacement
             default:
                 return false;
         }
+    }
+
+    // A call's result is an alias when it receives one as its argument or closure, unless lowering
+    // proved the result holds nothing of the argument (a callee building its result from other
+    // values, a closure it returns capturing none of the argument); its closure still carries one
+    // (`GRC_NO_RESULTHOLDSNOTHINGCALL` keeps every such result an alias).
+    private static bool PropagateCallClosureAlias(IrInst.CallClosure call, HashSet<int> aliases, IReadOnlySet<IrInst>? resultIndependentCalls)
+    {
+        if (aliases.Contains(call.ClosureTemp))
+        {
+            return aliases.Add(call.Target);
+        }
+
+        return aliases.Contains(call.ArgTemp)
+            && resultIndependentCalls?.Contains(call) != true
+            && aliases.Add(call.Target);
     }
 
     // A load reads an alias out of its slot only past a store of one: a store later in the load's

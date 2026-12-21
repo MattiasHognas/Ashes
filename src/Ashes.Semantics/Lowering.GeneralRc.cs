@@ -77,7 +77,8 @@ public sealed partial class Lowering
         if (symbol.Constructors.Count == 0
             || BuiltinRegistry.IsResourceTypeName(symbol.Name)
             || string.Equals(symbol.Name, "Task", StringComparison.Ordinal)
-            || named.TypeArgs.Count != symbol.TypeParameters.Count)
+            || named.TypeArgs.Count != symbol.TypeParameters.Count
+            || IsNonRegularRecursiveType(named))
         {
             return false;
         }
@@ -147,7 +148,9 @@ public sealed partial class Lowering
     // pattern bindings of a match on it), shared between the slot and its predecessor slot.
     // Origin, on a predecessor, is the owned slot whose earlier value it holds. AliasTemp, on the
     // reference an escaping arena alias keeps of an owner it borrows, is the alias as it was stored.
-    private sealed record GeneralRcOwnedSlot(int Slot, TypeRef Type, TcoContext? Loop, int FreshSlot = -1, bool Predecessor = false, GeneralRcBranch[]? Branches = null, HashSet<string>? Binders = null, int Origin = -1, bool HandedOverParts = false, bool PartDuplicate = false, int AliasTemp = -1);
+    // KeptOf, on the list keeping a call's results until the function returns, is the slot each of
+    // them was stored in.
+    private sealed record GeneralRcOwnedSlot(int Slot, TypeRef Type, TcoContext? Loop, int FreshSlot = -1, bool Predecessor = false, GeneralRcBranch[]? Branches = null, HashSet<string>? Binders = null, int Origin = -1, bool HandedOverParts = false, bool PartDuplicate = false, int AliasTemp = -1, int KeptOf = -1);
 
     // One arm of a match or branch of an if, by the join it belongs to.
     private readonly record struct GeneralRcBranch(string Join, int Arm);
@@ -1109,11 +1112,11 @@ public sealed partial class Lowering
     {
         TypeRef.TList list => ReachesGeneralRcNamedType(list.Element, path),
         TypeRef.TTuple tuple => tuple.Elements.Any(element => ReachesGeneralRcNamedType(element, path)),
-        TypeRef.TNamedType named => IsGeneralRcNamedType(named)
+        TypeRef.TNamedType named => !IsNonRegularRecursiveType(named) && (IsGeneralRcNamedType(named)
             || (path.Add(Pretty(named))
                 && named.Symbol.Constructors.Any(constructor =>
                     Enumerable.Range(0, constructor.Arity).Any(index =>
-                        ReachesGeneralRcNamedType(InstantiateConstructorParameterType(constructor, index, named), path)))),
+                        ReachesGeneralRcNamedType(InstantiateConstructorParameterType(constructor, index, named), path))))),
         _ => false,
     };
 
@@ -1254,7 +1257,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreMemOffset(cellTemp, 8, previousTemp));
         Emit(new IrInst.StoreLocal(keptSlot, cellTemp));
         Emit(new IrInst.Label(skipLabel));
-        _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(keptSlot, new TypeRef.TList(Prune(callResultType)), Loop: null, Branches: []));
+        _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(keptSlot, new TypeRef.TList(Prune(callResultType)), Loop: null, Branches: [], KeptOf: ownedSlot));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, ownedSlot));
         return resultTemp;
@@ -1334,7 +1337,7 @@ public sealed partial class Lowering
             return bodyTemp;
         }
 
-        bool contractResult = DropPartDuplicateSlotsWhenTheResultCopiesAnyway(bodyTemp, IsGeneralRcValueType(pruned));
+        bool contractResult = DropPartDuplicateSlotsWhenTheResultCopiesAnyway(bodyTemp, pruned, IsGeneralRcValueType(pruned));
         bool normalizesOwnedResult = !contractResult
             && _generalRcOwnedSlots.Count > 0
             && !CanArenaReset(pruned)
@@ -1364,19 +1367,33 @@ public sealed partial class Lowering
             resultTemp = ownedCopyTemp;
             _generalRcIndependentResultTemp = resultTemp;
         }
-        AnchorLetSettlesBehindResultCopy(label, _generalRcIndependentResultTemp, pruned, loopTco is not null);
+        if (_generalRcIndependentResultTemp < 0)
+        {
+            DemoteOwnedValuesOfReturnedResult(bodyTemp, pruned, loopTco is not null);
+        }
+
+        AnchorLetSettlesBehindResultCopy(label, (bodyTemp, _generalRcIndependentResultTemp), pruned, loopTco is not null);
         if (contractResult)
         {
             NoteOwnedContractResult(label, pruned);
         }
 
         bool resultIndependent = contractResult || normalizesOwnedResult || CanArenaReset(pruned) || IsRuntimeManagedResultTemp(resultTemp);
-        if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, pruned, loopTco is not null))
+        return HandOverListBuilderHeads(label, ReleaseOwnedSlotsHandingOverResult(label, resultTemp, pruned, resultIndependent, loopTco is not null), pruned);
+    }
+
+    private int ReleaseOwnedSlotsHandingOverResult(string label, int resultTemp, TypeRef resultType, bool resultIndependent, bool inLoop)
+    {
+        int unreleasedResultTemp = resultTemp;
+        SettleParkedClosurePredecessorsAtReturn(resultTemp, resultType);
+        if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, resultType, inLoop))
         {
-            resultTemp = ReleaseOwnedSlotsBehindResult(label, resultTemp, pruned, resultIndependent, loopTco is not null);
+            resultTemp = ReleaseOwnedSlotsBehindResult(label, resultTemp, resultType, resultIndependent, inLoop);
         }
 
-        return HandOverListBuilderHeads(label, resultTemp, pruned);
+        return resultTemp == unreleasedResultTemp && !inLoop
+            ? HandOverFreshClosureResult(resultTemp, resultType)
+            : resultTemp;
     }
 
     // A result the arena has no copy for, that no owned value reaches, stays where it is: normalized
@@ -1408,6 +1425,7 @@ public sealed partial class Lowering
 
         List<GeneralRcOwnedSlot> releasable = OwnedSlotsOutOfResultReach(resultTemp, resultType, _generalRcOwnedSlots);
         ReleaseOwnedSlotsBehindIndependentForwardedResult(resultTemp, resultType, releasable, inLoop);
+        NoteOwnedSlotsKeptBehindAbstractResult(resultType, _generalRcOwnedSlots.Count - releasable.Count);
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         int handedTemp = TryHandOverOwnedResultWhole(label, resultTemp, resultType, releasable, inLoop);
@@ -1532,7 +1550,7 @@ public sealed partial class Lowering
         TypeRef pruned = Prune(resultType);
         if (!PhantomResultRuleEnabled
             || pruned is TypeRef.TFun
-            || !_letBoundFunctionLabels.Contains(label)
+            || !ResultPhantomsAreUnreachable(label)
             || !ContainsUnresolvedLayoutType(pruned, []))
         {
             return pruned;
@@ -1554,7 +1572,7 @@ public sealed partial class Lowering
     {
         if (!PhantomNormalizedResultRuleEnabled
             || layout is TypeRef.TFun
-            || !_letBoundFunctionLabels.Contains(label)
+            || !ResultPhantomsAreUnreachable(label)
             || !ContainsUnresolvedLayoutType(layout, [])
             || SubstitutePhantomResultVariables(label, layout) is not TypeRef substituted
             || ContainsUnresolvedLayoutType(substituted, []))
@@ -1765,6 +1783,8 @@ public sealed partial class Lowering
             Binding.Scheme scheme => SubstituteSchemePhantoms(scheme.S, argumentCount, callResultType),
             Binding.EnvScheme environmentScheme => SubstituteSchemePhantoms(environmentScheme.S, argumentCount, callResultType),
             Binding.Self self => ResolvePhantomResultLayout(self.FuncLabel, callResultType),
+            null when AppliedInPlaceLambdaLabel(rootExpr) is string appliedLabel
+                => ResolvePhantomNormalizedResultLayout(appliedLabel, ResolvePhantomResultLayout(appliedLabel, callResultType)),
             Binding.Env captured when RecursivePhantomRuleEnabled && _selfCaptureLabels.TryGetValue(captured, out string? capturedLabel)
                 => ResolvePhantomResultLayout(capturedLabel, callResultType),
             _ => callResultType,
@@ -1841,7 +1861,7 @@ public sealed partial class Lowering
             WithdrawLoopParameterRetainsOfCopiedCells(bodyTemp, LoopParametersOf(loopTco));
         }
 
-        bool keeps = contractResult && Environment.GetEnvironmentVariable("GRC_NO_KEEP") is null && (closesProducerChain || IsNewlyProducedRcTemp(bodyTemp) || IsNormalizedJoinTemp(bodyTemp));
+        bool keeps = contractResult && Environment.GetEnvironmentVariable("GRC_NO_KEEP") is null && (closesProducerChain || IsNewlyProducedRcTemp(bodyTemp) || IsNormalizedJoinTemp(bodyTemp) || KeepsRetainedArmJoinResult(bodyTemp));
         int resultTemp = keeps
             ? EmitOwnedResultOrCopy(bodyTemp, pruned)
             : contractResult
@@ -2048,7 +2068,12 @@ public sealed partial class Lowering
         int[] argumentSlots = _generalRcBackEdgeArgumentPartSlots.GetValueOrDefault(_generalRcBackEdgeId, []);
         foreach (GeneralRcOwnedSlot predecessor in predecessors)
         {
-            List<TypeRef> parts = PredecessorPartTypes(predecessor.Type);
+            if (TryEmitParkedClosurePredecessorDrop(info, predecessor, successorsNormalized))
+            {
+                continue;
+            }
+
+            List<TypeRef>? parts = PredecessorPartTypes(predecessor.Type);
             HashSet<int> handedOn = _generalRcBackEdgeHandedOnPredecessors.GetValueOrDefault(_generalRcBackEdgeId, []);
             bool[] unnamed = SuccessorsNamingNoPartOf(info, predecessor, successorsNormalized);
             bool unreachable = handedOn.Contains(predecessor.Slot) || Enumerable.Range(0, info.ArgTypes.Length).All(index =>
@@ -2057,7 +2082,7 @@ public sealed partial class Lowering
                 || SuccessorPredatesTheLoop(info, index)
                 || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc)
                 || (index < unnamed.Length && unnamed[index])
-                || parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))))
+                || parts is not null && parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))))
                 || (predecessor.Origin >= 0 && SuccessorsHoldNoParameterPartBare(info, successorsNormalized));
             if (unreachable)
             {
@@ -2156,10 +2181,10 @@ public sealed partial class Lowering
     // The parts of an earlier iteration's value a successor could hold without a reference of its
     // own. A string inside the value is retained wherever it is kept, so a successor holding one of
     // the value's strings keeps it alive by itself; a value that is itself a string stays a part.
-    private List<TypeRef> PredecessorPartTypes(TypeRef type)
+    private List<TypeRef>? PredecessorPartTypes(TypeRef type)
     {
-        List<TypeRef> parts = HeapPartTypes(type);
-        return Environment.GetEnvironmentVariable("GRC_NO_STRINGPARTS") is null && Prune(type) is not TypeRef.TStr
+        List<TypeRef>? parts = HeapPartTypes(type);
+        return Environment.GetEnvironmentVariable("GRC_NO_STRINGPARTS") is null && parts is not null && Prune(type) is not TypeRef.TStr
             ? parts.Where(part => Prune(part) is not TypeRef.TStr).ToList()
             : parts;
     }
@@ -2326,7 +2351,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        List<TypeRef> parts = HeapPartTypes(owned.Type);
+        List<TypeRef>? parts = HeapPartTypes(owned.Type);
         bool[] strictParts = _generalRcBackEdgeStrictParameterParts.GetValueOrDefault(_generalRcBackEdgeId, []);
         return Enumerable.Range(0, info.ArgTypes.Length).All(index =>
             unnamed[index]
@@ -2334,7 +2359,7 @@ public sealed partial class Lowering
             || info.PassThrough[index]
             || (index < strictParts.Length && strictParts[index])
             || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc)
-            || parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))));
+            || parts is not null && parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))));
     }
 
     // A string a successor keeps of this iteration's value holds a reference of its own, as one of an
@@ -2348,7 +2373,7 @@ public sealed partial class Lowering
     // iteration's reference to such a value is released whatever the other successors borrow.
     private bool NoSuccessorCanHoldPartOf(PendingTcoReset info, TypeRef ownedType, bool[] parameterParts, bool successorsNormalized, bool useParameterParts)
     {
-        List<TypeRef> parts = useParameterParts && IterationStringPartsRuleEnabled ? PredecessorPartTypes(ownedType) : HeapPartTypes(ownedType);
+        List<TypeRef>? parts = useParameterParts && IterationStringPartsRuleEnabled ? PredecessorPartTypes(ownedType) : HeapPartTypes(ownedType);
         bool[] strictParts = _generalRcBackEdgeStrictParameterParts.GetValueOrDefault(_generalRcBackEdgeId, []);
         return Enumerable.Range(0, info.ArgTypes.Length).All(index =>
             CanArenaReset(Prune(info.ArgTypes[index]))
@@ -2356,12 +2381,13 @@ public sealed partial class Lowering
             || (info.Tco.TmcShapePresent && index < parameterParts.Length && parameterParts[index])
             || (useParameterParts && index < strictParts.Length && strictParts[index])
             || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc)
-            || parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))));
+            || parts is not null && parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))));
     }
 
     // The heap types reachable inside a value of this type, itself included: every part a successor
-    // could have been handed. Named types are expanded once each.
-    private List<TypeRef> HeapPartTypes(TypeRef type)
+    // could have been handed. Named types are expanded once each. Null when a non-regular type makes
+    // the parts unbounded: any successor may then hold one.
+    private List<TypeRef>? HeapPartTypes(TypeRef type)
     {
         var parts = new List<TypeRef>();
         var expanded = new HashSet<string>(StringComparer.Ordinal);
@@ -2388,6 +2414,8 @@ public sealed partial class Lowering
                     }
 
                     break;
+                case TypeRef.TNamedType named when IsNonRegularRecursiveType(named):
+                    return null;
                 case TypeRef.TNamedType named when expanded.Add(Pretty(named)):
                     foreach (ConstructorSymbol constructor in named.Symbol.Constructors)
                     {
@@ -2530,6 +2558,7 @@ public sealed partial class Lowering
     /// </summary>
     private void EmitGeneralRuntimeManagedAdtDrop(int valueTemp, TypeRef.TNamedType named)
     {
+        RequireRegularType(named, "reference-counted helper");
         string key = Pretty(named);
         if (!_generalRcDropperLabels.TryGetValue(key, out string? label))
         {
@@ -2627,6 +2656,7 @@ public sealed partial class Lowering
 
     private string SynthesizeRuntimeManagedAdtNormalizer(TypeRef.TNamedType named)
     {
+        RequireRegularType(named, "reference-counted helper");
         string key = Pretty(named);
         if (_runtimeManagedAdtNormalizerLabels.TryGetValue(key, out string? existing))
         {

@@ -40,6 +40,8 @@ internal enum TcoRcEligibilityReason
     UnsupportedLayout,
     ClosureRecordString,
     ArenaAggregateList,
+    NonRegularAggregate,
+    CountedClosureCallResult,
 }
 
 internal enum TcoPlacementReason
@@ -227,6 +229,10 @@ public sealed partial class Lowering
         public Dictionary<int, TypeRef> ParamTypes { get; } = [];
         public Dictionary<int, SourceLocation?> ParamLocations { get; } = [];
         public List<int> ParamSlots { get; init; } = [];
+
+        // The labels marking each `Ashes.IO.exit` in the loop body, where the parameters the loop owns
+        // are released once their representation is settled at the function's end.
+        public List<string> ProcessExitLabels { get; } = [];
 
         // Immutable ownership facts and mutable placement orchestration use the same positional slot
         // identity but are separate authorities.
@@ -911,6 +917,27 @@ public sealed partial class Lowering
         public List<OwnershipInfo>? BorrowedRuntimeOwners { get; set; }
 
         /// <summary>
+        /// The references an arena cell bound here retained of loop parameters, which
+        /// the drop of this binding releases (a move hands them on with the cell).
+        /// </summary>
+        public List<(int Temp, TypeRef Type)>? ArenaCellRetains { get; set; }
+
+        /// <summary>
+        /// The arena cell retains of a binding a closure captured: released only at a back edge
+        /// whose every capturing closure is copied into its reference-counted successor.
+        /// </summary>
+        public List<(int Temp, TypeRef Type)>? ParkedArenaCellRetains { get; set; }
+
+        /// <summary>Environment fills of the binding not yet matched by their closure's creation.</summary>
+        public int PendingArenaCellCaptures { get; set; }
+
+        /// <summary>The closures (label, closure temp, creating body) capturing the binding.</summary>
+        public List<(string Label, int ClosureTemp, List<IrInst> Body)>? ArenaCellCapturingClosures { get; set; }
+
+        /// <summary>A capture no closure creation accounts for: the cell keeps its retains.</summary>
+        public bool ArenaCellRetainsKeptForever { get; set; }
+
+        /// <summary>
         /// Constructor field indices transferred to independent bindings. This value's recursive
         /// drop excludes them when <see cref="ExcludedDropFieldsTransferFlagSlot"/> is negative or
         /// its stored flag is true. A false flag keeps the wrapper's original child references.
@@ -944,6 +971,12 @@ public sealed partial class Lowering
         /// <see cref="SkipDropsForResourcesEscapingViaResult"/> and keeps its deterministic dropper.
         /// </summary>
         public bool CapturedByClosure { get; set; }
+
+        /// <summary>
+        /// True once an arena closure may read this reference-counted value: a closure literal captured
+        /// it without taking it over, or a call returned a closure-bearing value it was an argument of.
+        /// </summary>
+        public bool BorrowedByArenaClosure { get; set; }
 
         /// <summary>
         /// Why this owned value stopped being usable by this binding, and the single source of truth

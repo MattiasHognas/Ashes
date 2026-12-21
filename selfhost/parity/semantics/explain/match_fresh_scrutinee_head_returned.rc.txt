@@ -21,6 +21,26 @@ Function: pair
     reuse tokens:         0
     copies:               1
 
+Function: __rc_cdrop_2
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: pair [lambda_1$env_normalize]
+  Operations
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: rebuilt
   Operations
     dup:                  0
@@ -31,7 +51,7 @@ Function: rebuilt
     reuse tokens:         0
     copies:               0
 
-Function: __rcdrop_structural_4
+Function: __rcdrop_structural_5
   Operations
     dup:                  0
     drop:                 3

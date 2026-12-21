@@ -395,6 +395,11 @@ public sealed partial class Lowering
 
         if (parameterType is TypeRef.TFun)
         {
+            if (includeFreshClosures && !facts.FreshClosureRebuild && IsCountedClosureCallResultPosition(tco, facts.ParameterOrdinal))
+            {
+                return new TcoRcEligibility(true, true, TcoRuntimeManagedKind.Closure, TcoRcEligibilityReason.CountedClosureCallResult);
+            }
+
             TcoRcEligibilityReason reason = facts.FreshClosureRebuild
                 ? includeFreshClosures
                     ? TcoRcEligibilityReason.FreshClosureRebuild
@@ -721,7 +726,8 @@ public sealed partial class Lowering
             && parameterTypes[candidateOrdinal] is { } candidateType
             && (Prune(candidateType) is TypeRef.TList { Element: var element } && IsUnblockedListAccumulatorElement(element)
                 || (tco.SelfCallParameterFlow is not null && IsGeneralRcValueType(Prune(candidateType)))
-                || (tco.SelfCallParameterFlow is not null && ScalarFieldAccumulatorUnblockEnabled && IsScalarFieldVariant(Prune(candidateType))))
+                || (tco.SelfCallParameterFlow is not null && ScalarFieldAccumulatorUnblockEnabled && IsScalarFieldVariant(Prune(candidateType)))
+                || (Prune(candidateType) is TypeRef.TStr && SelfCallPassesCallResultAt(tco, parameterTypes, requestedRuntime, candidateOrdinal)))
                 ? Prune(candidateType)
                 : null;
 
@@ -750,6 +756,191 @@ public sealed partial class Lowering
     // value itself still blocks it.
     private static bool ScalarFieldAccumulatorUnblockEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_SCALARFIELDACCUMULATOR") is null;
+
+    // A string parameter some self-call hands a call's result: under the general contract that
+    // result is an owned string on the reference-counted heap, and a slot kept in the arena for a
+    // sibling's sake overwrites it at the next back edge without releasing it. Mutual recursion
+    // merged into one dispatch loop is the common shape: the member with fewer parameters fills the
+    // slot with its padding value. A string some self-call hands on to another parameter position
+    // is counted only together with that position: a sibling kept in the arena would hold it
+    // without a reference of its own once the back edge releases the predecessor. So the decision
+    // is made for every string position at once (CountedStringPositions), never one by one.
+    private bool SelfCallPassesCallResultAt(TcoContext tco, TypeRef?[] parameterTypes, bool[] requestedRuntime, int ordinal)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_STRCALLRESULTACCUMULATOR") is not null
+            || tco.SelfCallParameterFlow is not { } flow
+            || tco.Body is not { } body)
+        {
+            return false;
+        }
+
+        if (!StringFlowSetEnabled)
+        {
+            return !flow.Any(entry => entry.Key != ordinal && entry.Value.Contains(ordinal))
+                && SelfCallPassesForeignCallResult(tco, body, ordinal)
+                && !LambdaMayCaptureParameter(tco, body, ordinal);
+        }
+
+        return CountedStringPositions(tco, parameterTypes, requestedRuntime, flow, body).Contains(ordinal);
+    }
+
+    private static bool StringFlowSetEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_STRFLOWSET") is null;
+
+    // The string positions counted together: the greatest set of positions each asking for runtime
+    // placement, captured by no lambda, received by no sibling that blocks it, and every position
+    // receiving one of them a member too; of it, the groups linked by the flow that some self-call
+    // hands a call's result. A member's own decision reads the same set, so a receiving sibling
+    // is never left in the arena beside a counted string it holds.
+    private HashSet<int> CountedStringPositions(
+        TcoContext tco,
+        TypeRef?[] parameterTypes,
+        bool[] requestedRuntime,
+        Dictionary<int, HashSet<int>> flow,
+        Expr body)
+    {
+        int count = Math.Min(Math.Min(parameterTypes.Length, tco.ParamSlots.Count), requestedRuntime.Length);
+        HashSet<int> members = [];
+        for (int ordinal = 0; ordinal < count; ordinal++)
+        {
+            if (parameterTypes[ordinal] is { } type
+                && Prune(type) is TypeRef.TStr
+                && requestedRuntime[ordinal]
+                && !LambdaMayCaptureParameter(tco, body, ordinal)
+                && !HasStringBlockingSibling(tco, parameterTypes, requestedRuntime, ordinal, count))
+            {
+                members.Add(ordinal);
+            }
+        }
+
+        bool removed = true;
+        while (removed)
+        {
+            removed = members.RemoveWhere(member => flow.Any(entry =>
+                entry.Key != member && entry.Value.Contains(member) && !members.Contains(entry.Key))) > 0;
+        }
+
+        HashSet<int> counted = [];
+        foreach (int member in members)
+        {
+            if (counted.Contains(member))
+            {
+                continue;
+            }
+
+            HashSet<int> group = FlowLinkedGroup(flow, members, member);
+            if (group.Any(position => SelfCallPassesForeignCallResult(tco, body, position)))
+            {
+                counted.UnionWith(group);
+            }
+        }
+
+        return counted;
+    }
+
+    private bool HasStringBlockingSibling(TcoContext tco, TypeRef?[] parameterTypes, bool[] requestedRuntime, int ordinal, int count)
+    {
+        for (int sibling = 0; sibling < count; sibling++)
+        {
+            if (sibling != ordinal
+                && IsPermanentlyBlockingTcoParam(tco, parameterTypes, requestedRuntime, sibling)
+                && SiblingMayReceiveAccumulator(tco, parameterTypes[sibling]!, sibling, ordinal, new TypeRef.TStr()))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The members reachable from one along the flow in either direction.
+    private static HashSet<int> FlowLinkedGroup(Dictionary<int, HashSet<int>> flow, HashSet<int> members, int start)
+    {
+        HashSet<int> group = [start];
+        Stack<int> pending = new([start]);
+        while (pending.Count > 0)
+        {
+            int current = pending.Pop();
+            foreach (int other in members)
+            {
+                bool linked = (flow.TryGetValue(other, out HashSet<int>? intoOther) && intoOther.Contains(current))
+                    || (flow.TryGetValue(current, out HashSet<int>? intoCurrent) && intoCurrent.Contains(other));
+                if (linked && group.Add(other))
+                {
+                    pending.Push(other);
+                }
+            }
+        }
+
+        return group;
+    }
+
+    private static bool SelfCallPassesForeignCallResult(TcoContext tco, Expr body, int ordinal)
+    {
+        foreach (Expr? node in EnumerateFlowNodes(body))
+        {
+            if (node is not null
+                && TryUnwindSelfCall(node, tco.SelfName, tco.ParamNames.Count, out List<Expr> arguments)
+                && ordinal < arguments.Count
+                && IsForeignCallResult(arguments[ordinal], tco.SelfName))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // A closure the body builds over the parameter (or a name bound from it) is kept in the arena
+    // and holds the string without a reference of its own, so the loop's exit may not release it;
+    // such a parameter keeps its arena placement. A closure over the parameter itself, or over a
+    // name bound to it alone, stores an arena copy of the counted string
+    // (ArenaClosureLoopParameterCopyType); one over any other name bound from it still holds that
+    // name's string uncopied.
+    private static bool LambdaMayCaptureParameter(TcoContext tco, Expr body, int ordinal)
+    {
+        if (ordinal >= tco.ParamNames.Count)
+        {
+            return true;
+        }
+
+        HashSet<string> names = CollectDerivedNames(body, [tco.ParamNames[ordinal]], tco.ParamNames, tco.FlowPolicy);
+        if (ArenaClosureLoopParameterCopyEnabled)
+        {
+            names.Remove(tco.ParamNames[ordinal]);
+            names.ExceptWith(LoopParameterAliasNames(body, tco.ParamNames[ordinal]));
+        }
+
+        foreach (Expr? node in EnumerateFlowNodes(body))
+        {
+            if (node is not Expr.Lambda lambda)
+            {
+                continue;
+            }
+
+            foreach (Expr? inner in EnumerateFlowNodes(lambda.Body))
+            {
+                if (inner is null || (inner is Expr.Var { Name: var name } && names.Contains(name)))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsForeignCallResult(Expr argument, string selfName)
+    {
+        Expr root = argument;
+        while (root is Expr.Call call)
+        {
+            root = call.Func;
+        }
+
+        return argument is Expr.Call
+            && !(root is Expr.Var { Name: var name } && string.Equals(name, selfName, StringComparison.Ordinal));
+    }
 
     // A list accumulator a sibling blocks only when it may receive part of it. One of strings, or of
     // any element that owns heap parts, has its cells built on the reference-counted heap whatever its

@@ -144,7 +144,7 @@ public sealed partial class Lowering
             || binding is not Binding.Local local
             || !tco.IsRuntimeManagedSlot(local.Slot)
             || Lookup(rewriter) is not { } rewriterBinding
-            || !_specializableFunctions.TryGetValue(rewriter, out (Expr.Lambda Lambda, string LinearParam, int ArgCount) specialization)
+            || !TryGetSpecializableFunction(rewriter, out (Expr.Lambda Lambda, string LinearParam, int ArgCount) specialization)
             || NthCurriedArgType(Prune(rewriterBinding.Type), specialization.ArgCount - 1) is not { } accumulatorType
             || !IsSpecializationAccumulatorShape(accumulatorType)
             || !HasOwnedSpecializationAccumulatorShape(lambda, tco, accumulator, rewriter))

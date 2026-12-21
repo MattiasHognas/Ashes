@@ -57,11 +57,12 @@ public sealed partial class Lowering
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, resultTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, arenaLabel));
+        EmitOwningEvidenceCopyHandOvers(resultTemp, candidates, releasable, doneLabel);
         foreach (GeneralRcOwnedSlot candidate in candidates)
         {
             int valueTemp = NewTemp();
             Emit(new IrInst.LoadLocal(valueTemp, candidate.Slot));
-            EmitHandOverIfSame(resultTemp, valueTemp, releasable, doneLabel, () => { });
+            EmitHandOverIfSame(resultTemp, valueTemp, releasable, doneLabel, () => { }, () => EmitOtherClosureCandidateDrops(resultTemp, resultType, candidate, candidates));
         }
 
         EmitOwnedPartResultHandOvers(label, resultTemp, resultType, candidates, releasable, doneLabel);
@@ -165,7 +166,7 @@ public sealed partial class Lowering
 
     // When `heldTemp` is the value `candidateTemp`: the copy `moveInto` makes, the mask, the
     // releasable slots' release, and the jump to `doneLabel`.
-    private void EmitHandOverIfSame(int heldTemp, int candidateTemp, List<GeneralRcOwnedSlot> releasable, string doneLabel, Action moveInto)
+    private void EmitHandOverIfSame(int heldTemp, int candidateTemp, List<GeneralRcOwnedSlot> releasable, string doneLabel, Action moveInto, Action? releaseOthers = null)
     {
         string nextLabel = NewLabel("whole_result_other_value");
         int sameTemp = NewTemp();
@@ -174,8 +175,62 @@ public sealed partial class Lowering
         moveInto();
         EmitResultHandOverMask(WholeResultHandedOverBit);
         EmitGeneralRcOwnedSlotDrops(releasable);
+        releaseOthers?.Invoke();
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(nextLabel));
+    }
+
+    private static bool OtherClosureCandidateReleaseEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_OTHERCLOSURECANDIDATERELEASE") is null;
+
+    // A closure result handed over as one owned slot's value (`if b then f else g`, both closures
+    // kept in owned slots) left every other owned closure unreleased. A counted closure that owns
+    // its captures (it has a dropper, or captures nothing) holds a reference of its own to whatever
+    // it captured, so the other owned closures are released behind it; one that holds the very
+    // value handed over is left alone (`GRC_NO_OTHERCLOSURECANDIDATERELEASE`).
+    private void EmitOtherClosureCandidateDrops(int resultTemp, TypeRef resultType, GeneralRcOwnedSlot handed, List<GeneralRcOwnedSlot> candidates)
+    {
+        List<GeneralRcOwnedSlot> others = [.. candidates.Where(other => !ReferenceEquals(other, handed) && other.Slot != handed.Slot && Prune(other.Type) is TypeRef.TFun)];
+        if (!OtherClosureCandidateReleaseEnabled || Prune(resultType) is not TypeRef.TFun || others.Count == 0)
+        {
+            return;
+        }
+
+        string skipLabel = NewLabel("whole_result_closure_shares_captures");
+        string ownsLabel = NewLabel("whole_result_closure_owns_captures");
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int dropperTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(dropperTemp, resultTemp, 24));
+        int hasDropperTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(hasDropperTemp, dropperTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(hasDropperTemp, skipLabel));
+        Emit(new IrInst.Jump(ownsLabel));
+        Emit(new IrInst.Label(skipLabel));
+        int packedTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(packedTemp, resultTemp, 16));
+        int maskTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(maskTemp, ClosureEnvironmentSizeMask));
+        int sizeTemp = NewTemp();
+        Emit(new IrInst.AndInt(sizeTemp, packedTemp, maskTemp));
+        int emptyTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(emptyTemp, sizeTemp, zeroTemp));
+        string doneLabel = NewLabel("whole_result_other_closures_done");
+        Emit(new IrInst.JumpIfFalse(emptyTemp, doneLabel));
+        Emit(new IrInst.Label(ownsLabel));
+        foreach (GeneralRcOwnedSlot other in others)
+        {
+            int valueTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(valueTemp, other.Slot));
+            string keptLabel = NewLabel("whole_result_other_closure_kept");
+            int differsTemp = NewTemp();
+            Emit(new IrInst.CmpIntNe(differsTemp, valueTemp, resultTemp));
+            Emit(new IrInst.JumpIfFalse(differsTemp, keptLabel));
+            EmitGeneralRcOwnedSlotDrops([other]);
+            Emit(new IrInst.Label(keptLabel));
+        }
+
+        Emit(new IrInst.Label(doneLabel));
     }
 
     // An arena result of the wrapper's constructor whose contract field holds an owned slot's
@@ -335,26 +390,55 @@ public sealed partial class Lowering
     // The parts the application of argument `index` asks its callee for: the last application asks
     // for the call's result; an earlier one asks only for the closure stage a known callee may hand
     // over whole, which the caller then keeps in an owned slot.
-    private int[]? AppliedArgumentTupleResultParts(Expr rootExpr, int argumentCount, int index, TypeRef resultType)
+    private int[]? AppliedArgumentTupleResultParts(Expr rootExpr, List<Expr> arguments, int index, TypeRef resultType)
     {
+        int argumentCount = arguments.Count;
         if (index == argumentCount - 1)
         {
             return CalleeTupleResultParts(rootExpr, argumentCount, resultType);
         }
 
-        return IntermediateStageClosureRequestEnabled
-            && RequestsWholeClosureResult(resultType)
-            && TryResolveKnownFunctionLabel(rootExpr, out _)
-                ? CalleeTupleResultParts(rootExpr, index + 1, resultType)
-                : null;
+        if (!IntermediateStageClosureRequestEnabled || !RequestsWholeClosureResult(resultType))
+        {
+            return null;
+        }
+
+        int[]? parts = TryResolveKnownFunctionLabel(rootExpr, out _)
+            ? CalleeTupleResultParts(rootExpr, index + 1, resultType)
+            : null;
+        return parts ?? (ThreadsEvidenceIntoStages(arguments) ? [] : null);
     }
 
+    private static bool ThreadedEvidenceStageRequestEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_THREADEDEVIDENCESTAGEREQUEST") is null;
+
+    // A call applying its enclosing function's threaded evidence (`worker(__trait_evidence_0)(u)(x)`)
+    // whose callee this lowering cannot follow to its stages: a recursive sibling lowered later, or
+    // one read through a closure's capture. Its stages are asked for whole all the same: the stage
+    // that normalized a constrained call's closure result keeps that copy in an owned slot and,
+    // unasked, returned it to a call taking it as an arena value, leaving it behind on every call.
+    // A stage that hands nothing over leaves the mask clear and stays the value it was.
+    private static bool ThreadsEvidenceIntoStages(List<Expr> arguments)
+        => ThreadedEvidenceStageRequestEnabled
+            && arguments.Count > 0
+            && arguments[0] is Expr.Var evidence
+            && evidence.Name.StartsWith("__trait_evidence_", StringComparison.Ordinal);
+
     // An intermediate stage the callee handed over whole is kept in an owned slot released at the
-    // function's exit, as a closure result is.
-    private int KeepHandedOverStageClosure(int argumentCount, int index, int stageTemp, TypeRef resultType)
-        => index < argumentCount - 1 && IntermediateStageClosureRequestEnabled
-            ? KeepHandedOverClosureResult(stageTemp, resultType, TakeWholeClosureResultRequest(stageTemp, resultType))
-            : stageTemp;
+    // function's exit, as a closure result is; so is a routed call's stage the callee always gives
+    // its caller (RoutedStageClosureIsOwned).
+    private int KeepHandedOverStageClosure(Expr rootExpr, List<Expr> arguments, int index, int stageTemp, TypeRef resultType)
+    {
+        if (index >= arguments.Count - 1)
+        {
+            return stageTemp;
+        }
+
+        TupleResultPartsRequest? request = IntermediateStageClosureRequestEnabled ? TakeWholeClosureResultRequest(stageTemp, resultType) : null;
+        return RoutedStageClosureIsOwned(rootExpr, arguments, index)
+            ? KeepRoutedStageClosure(stageTemp, resultType)
+            : KeepHandedOverClosureResult(stageTemp, resultType, request);
+    }
 
     private static bool WholeClosureResultRequestEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_WHOLECLOSURERESULTREQUEST") is null;

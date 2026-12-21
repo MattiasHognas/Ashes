@@ -21,25 +21,7 @@ public static partial class IrOptimizer
     {
         List<IrInst> instructions = entry.Instructions;
         var analysis = BindingAnalysis.Build(instructions);
-
-        // Assume every closure construction is dead, then disqualify until the set is stable. A
-        // binding captured only by bindings that themselves fall out is dead with them, so the
-        // fixed point has to shrink rather than grow.
-        var dead = new HashSet<int>(analysis.ClosureConstructions);
-        bool changed = true;
-        while (changed)
-        {
-            changed = false;
-            foreach (int index in dead.ToList())
-            {
-                if (!IsDeadClosureBinding(index, instructions, analysis, dead))
-                {
-                    dead.Remove(index);
-                    changed = true;
-                }
-            }
-        }
-
+        HashSet<int> dead = DeadClosureConstructions(instructions, analysis, throughAliases: false);
         if (dead.Count == 0)
         {
             return entry;
@@ -59,6 +41,48 @@ public static partial class IrOptimizer
     }
 
     /// <summary>
+    /// The entry point without the closure constructions of the top-level bindings nothing reads, an
+    /// alias of such a binding (a borrow stored into a slot of its own) read no more than the binding
+    /// itself. Only the constructions go: the result is scanned for the closures and functions that
+    /// can run, never emitted, so the lowered program's alias copies need no removal.
+    /// </summary>
+    internal static IrFunction WithoutUnreadTopLevelClosures(IrFunction entry)
+    {
+        List<IrInst> instructions = entry.Instructions;
+        HashSet<int> dead = DeadClosureConstructions(instructions, BindingAnalysis.Build(instructions), throughAliases: true);
+        if (dead.Count == 0)
+        {
+            return entry;
+        }
+
+        List<IrInst> kept = [.. instructions.Where((_, index) => !dead.Contains(index))];
+        return entry with { Instructions = kept };
+    }
+
+    private static HashSet<int> DeadClosureConstructions(List<IrInst> instructions, BindingAnalysis analysis, bool throughAliases)
+    {
+        // Assume every closure construction is dead, then disqualify until the set is stable. A
+        // binding captured only by bindings that themselves fall out is dead with them, so the
+        // fixed point has to shrink rather than grow.
+        var dead = new HashSet<int>(analysis.ClosureConstructions);
+        bool changed = true;
+        while (changed)
+        {
+            changed = false;
+            foreach (int index in dead.ToList())
+            {
+                if (!IsDeadClosureBinding(index, instructions, analysis, dead, throughAliases))
+                {
+                    dead.Remove(index);
+                    changed = true;
+                }
+            }
+        }
+
+        return dead;
+    }
+
+    /// <summary>
     /// Checks that a closure construction flows into exactly one binding slot whose every reader
     /// either cleans the closure up or captures it into another dead binding's environment, and that
     /// its own environment holds nothing but such bindings.
@@ -67,11 +91,27 @@ public static partial class IrOptimizer
         int index,
         List<IrInst> instructions,
         BindingAnalysis analysis,
-        HashSet<int> dead)
+        HashSet<int> dead,
+        bool throughAliases)
     {
         (int target, int environmentPointer, int environmentSize) = DescribeClosure(instructions[index]);
+        return IsDeadBindingStore(target, instructions, analysis, dead, throughAliases ? MaxAliasDepth : 0)
+            && (environmentSize == 0 || IsDeadClosureEnvironment(environmentPointer, index, instructions, analysis));
+    }
 
-        // The construction must reach exactly one store, and that store must own its slot outright.
+    // How many borrow-to-slot aliases deep a binding is followed when aliases count.
+    private const int MaxAliasDepth = 8;
+
+    // The temp must reach exactly one store, which owns its slot outright, and every reader of that
+    // slot loads the value only to release it, capture it into a dead environment or, with alias
+    // depth left, borrow it into another such slot.
+    private static bool IsDeadBindingStore(
+        int target,
+        List<IrInst> instructions,
+        BindingAnalysis analysis,
+        HashSet<int> dead,
+        int aliasDepth)
+    {
         if (analysis.TempReaders(target) is not [int storeIndex]
             || instructions[storeIndex] is not IrInst.StoreLocal store
             || store.Source != target
@@ -92,14 +132,18 @@ public static partial class IrOptimizer
 
             foreach (int useIndex in analysis.TempReaders(load.Target))
             {
-                if (!IsDeadBindingUse(instructions[useIndex], load.Target, instructions, analysis, dead))
+                if (!IsDeadBindingUse(instructions[useIndex], load.Target, instructions, analysis, dead)
+                    && !(aliasDepth > 0
+                        && instructions[useIndex] is IrInst.Borrow borrow
+                        && borrow.SourceTemp == load.Target
+                        && IsDeadBindingStore(borrow.Target, instructions, analysis, dead, aliasDepth - 1)))
                 {
                     return false;
                 }
             }
         }
 
-        return environmentSize == 0 || IsDeadClosureEnvironment(environmentPointer, index, instructions, analysis);
+        return true;
     }
 
     // A dead binding may only be released, or captured into an environment that is itself dead:

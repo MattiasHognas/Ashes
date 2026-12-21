@@ -133,6 +133,7 @@ public sealed partial class Lowering
         using var diagnosticSpan = PushDiagnosticSpan(arg);
         var (codeTemp, codeType) = LowerExpr(arg);
         Unify(codeType, new TypeRef.TInt());
+        EmitProcessExitReleases();
         Emit(new IrInst.ExitProcess(codeTemp));
         return (codeTemp, new TypeRef.TNever());
     }
@@ -419,8 +420,10 @@ public sealed partial class Lowering
     // owned result) is released once it is copied: nothing else holds it.
     private void ReleaseDeepCopiedFreshValue(int temp, TypeRef type)
     {
+        // A copy that is the value itself, or shares part of it, is the value's owner now.
         if (Environment.GetEnvironmentVariable("GRC_NO_DEEPCOPYRELEASE") is null
-            && IsNewlyProducedRcTemp(temp))
+            && IsNewlyProducedRcTemp(temp)
+            && EmitDeepCopyIsComplete(type))
         {
             EmitRuntimeManagedResultDrop(temp, type);
         }
@@ -516,13 +519,16 @@ public sealed partial class Lowering
     // with no owner once the tuple was read. The call asks for an arena result instead, which the
     // thunk deep-copies before releasing its own, as a call that cannot own its result does.
     private int ParallelThunkResultRequest(TypeRef resultType)
+        => ParallelThunkRequestsArenaResult(resultType)
+            ? EmitArenaResultRequestWord(-1)
+            : -1;
+
+    private bool ParallelThunkRequestsArenaResult(TypeRef resultType)
         => ParallelThunkArenaResultEnabled
             && GeneralRcEnabled
             && !CanArenaReset(Prune(resultType))
             && !ContainsUnresolvedLayoutType(resultType, [])
-            && CanNormalizeRuntimeManagedResultIntoArena(resultType)
-            ? EmitArenaResultRequestWord(-1)
-            : -1;
+            && CanNormalizeRuntimeManagedResultIntoArena(resultType);
 
     private (int, TypeRef) LowerParallelBoth(Expr leftThunk, Expr rightThunk)
     {
@@ -533,6 +539,18 @@ public sealed partial class Lowering
         var (rightTemp, rightType) = LowerExpr(rightThunk);
         var aType = Prune(leftType) is TypeRef.TFun leftFn ? Prune(leftFn.Ret) : NewTypeVar();
         var bType = Prune(rightType) is TypeRef.TFun rightFn ? Prune(rightFn.Ret) : NewTypeVar();
+
+        if (!CanRunRightOnWorker(bType) && SequentialBothAsTupleLiteral(aType, bType))
+        {
+            if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
+            return LowerSequentialBothAsTupleLiteral((leftTemp, leftType, leftThunk), (rightTemp, rightType, rightThunk));
+        }
+
+        if (CanRunRightOnWorker(bType) && SequentialBothAsTupleLiteral(aType, new TypeRef.TInt()))
+        {
+            if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
+            return LowerForkedBothAsTupleLiteral((leftTemp, leftType, leftThunk), (rightTemp, bType));
+        }
 
         int aTemp = NewTemp();
         int bTemp;
@@ -551,7 +569,7 @@ public sealed partial class Lowering
             Emit(new IrInst.CallClosure(aTemp, leftTemp, leftUnit, ParallelThunkResultRequest(aType)));
             int bRawTemp = NewTemp();
             Emit(new IrInst.ParallelJoin(bRawTemp, descTemp));
-            bTemp = EmitDeepCopy(bRawTemp, bType);
+            bTemp = ParallelBothCompleteCopyEnabled ? EmitDeepCopyBehindRelease(bRawTemp, bType) : EmitDeepCopy(bRawTemp, bType);
             Emit(new IrInst.ParallelCleanup(descTemp));
         }
         else
@@ -590,9 +608,83 @@ public sealed partial class Lowering
                 || (Prune(list.Element) is TypeRef.TList inner && CanArenaReset(Prune(inner.Element))),
             TypeRef.TTuple tuple => tuple.Elements.All(CanRunRightOnWorker),
             TypeRef.TNamedType named when !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
-                => TrySynthesizeAdtCopier(named) is not null,
+                => (!ParallelBothCompleteCopyEnabled || EmitDeepCopyIsComplete(named))
+                    && TrySynthesizeAdtCopier(named) is not null,
             _ => false,
         };
+    }
+
+    // A named type's copier shares a field its deep copy cannot copy (a list of a recursive type, a
+    // closure's environment, a big integer) with the worker's arena, which the join frees; only a
+    // type whose deep copy is complete runs on the worker (GRC_NO_PARALLELBOTHCOMPLETE).
+    private static bool ParallelBothCompleteCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELBOTHCOMPLETE") is null;
+
+    // A thunk result the pair's arena request cannot cover (a value whose arena copy would be
+    // partial, a list of a recursive type say) came back reference counted into an arena pair that
+    // releases nothing. Run sequentially, `both` is the pair of the two applications, so it is
+    // lowered as that tuple literal and owns its results as a hand-written pair does
+    // (GRC_NO_SEQUENTIALBOTHTUPLE).
+    private bool SequentialBothAsTupleLiteral(TypeRef aType, TypeRef bType)
+        => Environment.GetEnvironmentVariable("GRC_NO_SEQUENTIALBOTHTUPLE") is null
+            && GeneralRcEnabled
+            && (ThunkResultEscapesArenaRequest(aType) || ThunkResultEscapesArenaRequest(bType));
+
+    private bool ThunkResultEscapesArenaRequest(TypeRef resultType)
+        => !CanArenaReset(Prune(resultType))
+            && !ContainsUnresolvedLayoutType(resultType, [])
+            && IsGeneralRcValueType(resultType)
+            && !ParallelThunkRequestsArenaResult(resultType);
+
+    private (int, TypeRef) LowerSequentialBothAsTupleLiteral(
+        (int Temp, TypeRef Type, Expr Source) left,
+        (int Temp, TypeRef Type, Expr Source) right)
+    {
+        int id = _nextLambdaId++;
+        string leftName = $"$both_left_{id}";
+        string rightName = $"$both_right_{id}";
+        BindLoweredValueToFreshLocal(leftName, left.Temp, left.Type);
+        BindLoweredValueToFreshLocal(rightName, right.Temp, right.Type);
+        Expr pair = CopySpan(right.Source, new Expr.TupleLit(
+        [
+            CopySpan(left.Source, new Expr.Call(new Expr.Var(leftName), new Expr.Var("Unit"))),
+            CopySpan(right.Source, new Expr.Call(new Expr.Var(rightName), new Expr.Var("Unit"))),
+        ]));
+        (int temp, TypeRef type) = LowerExpr(pair);
+        _scopes.Pop();
+        _scopes.Pop();
+        return (temp, type);
+    }
+
+    // The right thunk on a worker, the left one applied as source between the fork and the join, so
+    // its result is owned as a call's is; the pair is then the tuple literal of the two values.
+    private (int, TypeRef) LowerForkedBothAsTupleLiteral(
+        (int Temp, TypeRef Type, Expr Source) left,
+        (int Temp, TypeRef ResultType) right)
+    {
+        int id = _nextLambdaId++;
+        string leftName = $"$both_left_{id}";
+        string leftValueName = $"$both_left_value_{id}";
+        string rightValueName = $"$both_right_value_{id}";
+        int descTemp = NewTemp();
+        Emit(new IrInst.ParallelFork(descTemp, right.Temp));
+        BindLoweredValueToFreshLocal(leftName, left.Temp, left.Type);
+        (int aTemp, TypeRef aType) = LowerExpr(CopySpan(left.Source, new Expr.Call(new Expr.Var(leftName), new Expr.Var("Unit"))));
+        int bRawTemp = NewTemp();
+        Emit(new IrInst.ParallelJoin(bRawTemp, descTemp));
+        int bTemp = EmitDeepCopyBehindRelease(bRawTemp, right.ResultType);
+        Emit(new IrInst.ParallelCleanup(descTemp));
+        BindLoweredValueToFreshLocal(leftValueName, aTemp, aType);
+        BindLoweredValueToFreshLocal(rightValueName, bTemp, right.ResultType);
+        (int temp, TypeRef type) = LowerExpr(CopySpan(left.Source, new Expr.TupleLit(
+        [
+            new Expr.Var(leftValueName),
+            new Expr.Var(rightValueName),
+        ])));
+        _scopes.Pop();
+        _scopes.Pop();
+        _scopes.Pop();
+        return (temp, type);
     }
 
     private (int, TypeRef) LowerFileWriteText(Expr pathArg, Expr textArg)
@@ -1470,7 +1562,7 @@ public sealed partial class Lowering
         // later invocation, so the state-dispatch form has no edge from suspend to resume and
         // control-flow-precise placement would be reading a CFG the coroutine does not have.
         LifetimePlacementResult placementResult = PerceusLifetimePlacement.Place(
-            _inst, _nextTempSlot, coroutineLabel, _borrowedArgumentCalls);
+            _inst, _nextTempSlot, coroutineLabel, _borrowedArgumentCalls, resultIndependentCalls: _resultIndependentArgumentCalls);
         _nextTempSlot = placementResult.TempCount;
 
         var transformResult = StateMachineTransform.Transform(placementResult.Instructions, captureTemps.Count);
@@ -2441,7 +2533,7 @@ public sealed partial class Lowering
             return valueTemp;
         }
 
-        int copyTemp = EmitDeepCopy(valueTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
+        int copyTemp = EmitDeepCopyBehindRelease(valueTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
         if (TaskResultOwnedFlagSlot(valueTemp) is int flagSlot)
         {
             EmitTaskResultJoinRelease(valueTemp, resultType, flagSlot);

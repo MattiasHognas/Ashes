@@ -49,6 +49,10 @@ Function: loop
     dup:                  0
     drop:                 0
     uniqueness checks:    0
+  perceus [lambda_3$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_4__scalarenv0]
     dup:                  0
     drop:                 0

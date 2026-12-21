@@ -114,6 +114,9 @@ public sealed partial class Lowering
             case TypeRef.TNamedType named when BuiltinRegistry.IsResourceTypeName(named.Symbol.Name):
                 return true;
 
+            case TypeRef.TNamedType named when IsNonRegularReentry(named, visiting):
+                return named.TypeArgs.Any(argument => IsResourceBearing(argument, visiting));
+
             case TypeRef.TNamedType named:
                 {
                     var key = Pretty(named);
@@ -121,6 +124,8 @@ public sealed partial class Lowering
                     {
                         return false; // recursive ADT cycle — no resource found on this path
                     }
+
+                    string? nonRegularKey = EnterNonRegularPath(named, visiting);
 
                     Dictionary<TypeParameterSymbol, TypeRef>? typeParamMap = null;
                     if (named.Symbol.TypeParameters.Count > 0 && named.TypeArgs.Count == named.Symbol.TypeParameters.Count)
@@ -145,6 +150,7 @@ public sealed partial class Lowering
                     }
 
                     visiting.Remove(key);
+                    LeaveNonRegularPath(nonRegularKey, visiting);
                     return found;
                 }
 
@@ -758,7 +764,7 @@ public sealed partial class Lowering
     // A returned arena constructor never walks its retained parameter fields. Track the
     // concrete retain just like a result record-update field, so result normalization
     // establishes independent ownership before the temporary field reference is released.
-    private void KeepLoopResultConstructorFieldRetainOwned(int retainedTemp, TypeRef fieldType)
+    private bool KeepLoopResultConstructorFieldRetainOwned(int retainedTemp, TypeRef fieldType)
     {
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTCTORFIELDRETAIN") is not null
@@ -767,12 +773,13 @@ public sealed partial class Lowering
             || _tcoArgumentDestination is not null
             || ContainsUnresolvedLayoutType(Prune(fieldType), []))
         {
-            return;
+            return false;
         }
 
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(fieldType));
+        return true;
     }
 
     /// <summary>
@@ -781,7 +788,7 @@ public sealed partial class Lowering
     /// <see cref="DemoteElementsBesideAbstractSibling"/> makes of a resolved reference-counted element
     /// waits for TCO finalization, where it replaces the retain once the retain is a real one.
     /// </summary>
-    private readonly record struct PendingArenaParameterCopy(TcoContext Tco, int DupTemp, int SourceTemp, TypeRef Type);
+    private readonly record struct PendingArenaParameterCopy(TcoContext Tco, int DupTemp, int SourceTemp, TypeRef Type, bool PatternPart = false, bool NeedsCompleteCopy = false);
 
     private readonly List<PendingArenaParameterCopy> _pendingArenaParameterCopies = [];
 
@@ -844,6 +851,8 @@ public sealed partial class Lowering
             int instIndex = _inst.FindIndex(instruction => instruction is IrInst.RcDup { RuntimeManaged: true } duplicate
                 && duplicate.Target == pending.DupTemp);
             if (instIndex < 0
+                || IsPatternPartDuplicateUsedElsewhere(pending)
+                || (pending.NeedsCompleteCopy && !DeepCopyIsComplete(type))
                 || CanArenaReset(type)
                 || type is TypeRef.TFun
                 || ContainsUnresolvedLayoutType(type, [])
@@ -1098,7 +1107,8 @@ public sealed partial class Lowering
         var resolved = ResolveOwnershipAlias(name);
         if (_ownedValuesByName.TryGetValue(resolved, out List<OwnershipInfo>? resolvedValues)
             && resolvedValues.Count > 0
-            && !OwnerOfShadowingFrame(name, resolvedValues[^1]))
+            && !OwnerOfShadowingFrame(name, resolvedValues[^1])
+            && !IsArenaCopiedCaptureView(resolvedValues[^1]))
         {
             return resolvedValues[^1];
         }
@@ -1221,7 +1231,9 @@ public sealed partial class Lowering
                 if ((info.RuntimeManaged
                         || info.IsResource
                         || info.IsResourceBearing
-                        || IsFunctionOwnership(info))
+                        || IsFunctionOwnership(info)
+                        || IsArenaCellRetainOwner(info)
+                        || IsParkedArenaCellRetainOwner(info) && info.PendingArenaCellCaptures == 0 && info.ArenaCellCapturingClosures is { Count: > 0 })
                     && !info.IsDropped)
                 {
                     drops.Add(info);
@@ -1243,6 +1255,7 @@ public sealed partial class Lowering
     /// </summary>
     private void EmitOwnedValueDrop(OwnershipInfo info)
     {
+        EmitArenaCellRetainReleases(info);
         int loadTemp = NewTemp();
         Emit(new IrInst.LoadLocal(loadTemp, info.Slot));
         if (info.PlacedPatternOwnerRelease is { } placedRelease)
@@ -1521,7 +1534,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (HeapPartTypes(child.Type).TrueForAll(part => !ResultMayContainPart(resultType, part)))
+            if (HeapPartTypes(child.Type) is { } childParts && childParts.TrueForAll(part => !ResultMayContainPart(resultType, part)))
             {
                 unreachable.Add((child, false));
             }
@@ -2071,6 +2084,7 @@ public sealed partial class Lowering
 
     private string SynthesizeRuntimeManagedAdtDropper(TypeRef.TNamedType named)
     {
+        RequireRegularType(named, "reference-counted dropper");
         string key = Pretty(named);
         if (_runtimeRcDropperLabels.TryGetValue(key, out string? existing))
         {
@@ -2222,12 +2236,22 @@ public sealed partial class Lowering
             return;
         }
 
+        // A non-regular type re-entered at another instantiation unfolds without end: its deeper
+        // levels are left to program exit, as the mutual-recursion tail is.
+        if (IsNonRegularReentry(named, visiting))
+        {
+            visiting.Remove(key);
+            return;
+        }
+
+        string? nonRegularKey = EnterNonRegularPath(named, visiting);
         var (cases, blocks) = CollectAdtResourceDropCases(named, out var typeParamMap);
 
         string endLabel = NewLabel("rdrop_end");
         if (cases.Count == 0)
         {
             visiting.Remove(key);
+            LeaveNonRegularPath(nonRegularKey, visiting);
             return; // no constructor carries a resource (shouldn't happen for a resource-bearing ADT)
         }
 
@@ -2253,6 +2277,7 @@ public sealed partial class Lowering
 
         Emit(new IrInst.Label(endLabel));
         visiting.Remove(key);
+        LeaveNonRegularPath(nonRegularKey, visiting);
     }
 
     /// <summary>
@@ -2319,6 +2344,9 @@ public sealed partial class Lowering
         {
             case TypeRef.TNamedType n when BuiltinRegistry.IsResourceTypeName(n.Symbol.Name):
                 return false;
+
+            case TypeRef.TNamedType n when IsNonRegularRecursiveType(n):
+                return true; // reaches itself at ever-growing instantiations: no inline unfold ends
 
             case TypeRef.TNamedType n:
                 var key = Pretty(n);
@@ -2398,6 +2426,11 @@ public sealed partial class Lowering
     /// </summary>
     private string? SynthesizeAdtResourceDropper(TypeRef.TNamedType named)
     {
+        if (IsNonRegularRecursiveType(named))
+        {
+            return null; // one dropper per instantiation would never end; the caller unfolds a bounded walk
+        }
+
         var key = Pretty(named);
         if (_adtDropperLabels.TryGetValue(key, out var existing))
         {
@@ -2732,7 +2765,7 @@ public sealed partial class Lowering
             {
                 if (CapabilityGlobalCount == 0)
                 {
-                    ReleaseCopiedRetainedPatternOwnerResult(resultTemp, resultType);
+                    ReleaseCopiedOwnerResults(resultTemp, resultType);
                 }
 
                 return copiedResultTemp;
@@ -2820,7 +2853,7 @@ public sealed partial class Lowering
         PopTrackedOwnershipScope();
         if (guardResultSlot >= 0)
         {
-            ReleaseCopiedRetainedPatternOwnerResult(resultTemp, resultType, guardedCopyPath: true);
+            ReleaseCopiedOwnerResults(resultTemp, resultType, guardedCopyPath: true);
             Emit(new IrInst.StoreLocal(guardResultSlot, copyDest));
             EndLivePostsGuard(copySkipLabel);
             int guardedResultTemp = NewTemp();
@@ -3873,7 +3906,7 @@ public sealed partial class Lowering
         TypeRef type,
         IrInst.CopyOutPurpose purpose = IrInst.CopyOutPurpose.IndependentClone)
     {
-        var pruned = Prune(type);
+        TypeRef pruned = DeepCopyRepresentation(type);
         switch (pruned)
         {
             case TypeRef.TStr:
@@ -3937,7 +3970,7 @@ public sealed partial class Lowering
         TypeRef.TList list,
         IrInst.CopyOutPurpose purpose = IrInst.CopyOutPurpose.IndependentClone)
     {
-        var elemPruned = Prune(list.Element);
+        TypeRef elemPruned = DeepCopyRepresentation(list.Element);
         if (CanArenaReset(elemPruned))
         {
             int dest = NewTemp();
@@ -4152,7 +4185,7 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.NormalizedClosure;
         }
 
-        if (!capturesSelf && (CanRuntimeNormalizeClosureCapture(type) || IsStaticGenericFunctionCapture(name, binding, type)))
+        if (!capturesSelf && (CanRuntimeNormalizeClosureCapture(type) || IsContractClosureCapture(type) || IsStaticFunctionCapture(name, binding, type)))
         {
             return ClosureNormalizerCapture.Normalized;
         }
@@ -4526,7 +4559,8 @@ public sealed partial class Lowering
         }
 
         var sym = named.Symbol;
-        if (sym.Constructors.Count == 0)
+        // A non-regular type would need one copier per instantiation, without end.
+        if (sym.Constructors.Count == 0 || IsNonRegularRecursiveType(named))
         {
             return null;
         }
@@ -4830,8 +4864,31 @@ public sealed partial class Lowering
             return copied;
         }
 
+        if (IsListOfSelfField(pruned, selfType))
+        {
+            // The list copier's head copy finds this type's copier registered before its body.
+            string listLabel = SynthesizeListDeepCopier(Prune(((TypeRef.TList)pruned).Element));
+            int environmentTemp = NewTemp();
+            Emit(new IrInst.Alloc(environmentTemp, 8));
+            int copierTemp = NewTemp();
+            Emit(new IrInst.MakeClosure(copierTemp, listLabel, environmentTemp, 8));
+            Emit(new IrInst.StoreMemOffset(environmentTemp, 0, copierTemp));
+            int copiedList = NewTemp();
+            Emit(new IrInst.CallClosure(copiedList, copierTemp, fieldTemp));
+            return copiedList;
+        }
+
         return EmitDeepCopy(fieldTemp, pruned);
     }
+
+    // A field holding a list of the copier's own type (`Node(List(Tree))`): copied cell by cell,
+    // each head through the copier itself, so the copy shares nothing with the source
+    // (GRC_NO_LISTOFSELFCOPY). ArenaCopySharesNothing admits exactly this field shape.
+    private bool IsListOfSelfField(TypeRef field, TypeRef.TNamedType selfType)
+        => Environment.GetEnvironmentVariable("GRC_NO_LISTOFSELFCOPY") is null
+            && field is TypeRef.TList list
+            && Prune(list.Element) is TypeRef.TNamedType element
+            && string.Equals(Pretty(element), Pretty(selfType), StringComparison.Ordinal);
 
     // True when EmitDeepCopyToSpace can relocate every heap pointer inside a value of this type into
     // the persistent blob region: copy types (nothing to relocate), Str/Bytes, a tuple of only
@@ -4865,7 +4922,7 @@ public sealed partial class Lowering
     private bool IsAdtToSpaceCopySafe(TypeRef.TNamedType named, HashSet<string> path)
     {
         TypeSymbol sym = named.Symbol;
-        if (sym.Constructors.Count == 0 || IsResourceBearing(named))
+        if (sym.Constructors.Count == 0 || IsResourceBearing(named) || IsNonRegularRecursiveType(named))
         {
             return false;
         }
@@ -4982,6 +5039,11 @@ public sealed partial class Lowering
     // SynthesizeListToSpaceCopier's "build in arena scratch, then blob-copy the whole cell" pattern.
     private string? TrySynthesizeAdtToSpaceCopier(TypeRef.TNamedType named)
     {
+        if (IsNonRegularRecursiveType(named))
+        {
+            return null; // one copier per instantiation would never end
+        }
+
         string key = Pretty(named);
         if (_adtToSpaceCopierLabels.TryGetValue(key, out string? existing))
         {
@@ -5250,7 +5312,7 @@ public sealed partial class Lowering
             return resultTemp;
         }
 
-        int copyTemp = EmitDeepCopy(resultTemp, Prune(resultType), IrInst.CopyOutPurpose.ArenaResultBoundary);
+        int copyTemp = EmitDeepCopyBehindRelease(resultTemp, Prune(resultType), IrInst.CopyOutPurpose.ArenaResultBoundary);
         if (OwnsReferenceCountedScopeResult(resultTemp))
         {
             EmitRuntimeManagedResultDrop(resultTemp, resultType);

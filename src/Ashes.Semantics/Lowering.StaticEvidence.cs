@@ -35,11 +35,62 @@ public sealed partial class Lowering
 
     // A function value applied to its static evidence: the last application asks for the closure
     // whole, which is then taken as it is when its callee hands it over.
-    private int ApplyStaticEvidenceValue(int functionTemp, List<int> evidenceTemps, TypeRef resultType)
+    private int ApplyStaticEvidenceValue(int functionTemp, List<int> evidenceTemps, TypeRef resultType, Expr? source = null)
     {
+        if (source is not null && IsElementEvidenceRead(source))
+        {
+            return ApplyStaticEvidenceArguments(functionTemp, evidenceTemps);
+        }
+
         bool requests = evidenceTemps.Count > 0 && ThreadedEvidenceHandOverEnabled && RequestsStaticEvidenceResultHandOver(resultType);
         int applied = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps, requests, out int handOverMaskCellTemp);
         return NormalizeStaticEvidenceResult(applied, resultType, handOverMaskCellTemp);
+    }
+
+    // A function generalized over a trait, read at its evidence as an element of an aggregate (a
+    // tuple's `(double, 1)`, a list literal's `[double]`, an arena constructor's field), is the
+    // closure its evidence application built, as any closure such an aggregate stores is. Copied
+    // onto the reference-counted heap into an owned slot, it was held by an aggregate of no
+    // contract type, which stays in the arena: the slot was never released, as the result reached
+    // it, and the aggregate released nothing (GRC_NO_ARENAELEMENTEVIDENCEVALUE).
+    private Expr? _elementEvidenceRead;
+
+    private bool IsElementEvidenceRead(Expr root)
+        => ReferenceEquals(root, _elementEvidenceRead)
+            && Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTEVIDENCEVALUE") is null;
+
+    // The function an element reads: itself, or the root of its explicit evidence application
+    // (`double(__trait_evidence_0)` in a body threading its dictionary).
+    private static Expr? EvidenceValueReadRoot(Expr element)
+    {
+        Expr current = element;
+        while (current is Expr.Call { Arg: Expr.Var evidence } call
+            && evidence.Name.StartsWith("__trait_evidence_", StringComparison.Ordinal))
+        {
+            current = call.Func;
+        }
+
+        return current is Expr.Var or Expr.QualifiedVar ? current : null;
+    }
+
+    // Lowers an aggregate's element (a tuple's, a list literal's, a constructor's field).
+    private T LowerElementReadingEvidence<T>(Expr element, Func<T> lower)
+    {
+        if (EvidenceValueReadRoot(element) is not { } root)
+        {
+            return lower();
+        }
+
+        Expr? saved = _elementEvidenceRead;
+        _elementEvidenceRead = root;
+        try
+        {
+            return lower();
+        }
+        finally
+        {
+            _elementEvidenceRead = saved;
+        }
     }
 
     // The closure the last evidence application returned, released once the call's function result
@@ -78,6 +129,45 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(handedTemp, keptLabel));
         Emit(new IrInst.RcDrop(stageTemp, "Function", RuntimeManaged: true));
         Emit(new IrInst.Label(keptLabel));
+    }
+
+    private static bool CountedArenaStringResultCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDARENASTRINGRESULTCOPY") is null;
+
+    // The requested stages' releases behind a chain's result; returns the result, copied into the
+    // arena first when it is a string a stage may hold.
+    private int ReleaseRequestedEvidenceStages(List<(int Stage, int MaskCell)> requestedStages, bool stringResult, int resultTemp)
+    {
+        bool copiesCountedString = stringResult && requestedStages.Count > 0 && CountedArenaStringResultCopyEnabled;
+        if (copiesCountedString)
+        {
+            resultTemp = CopyCountedArenaRequestedString(resultTemp);
+        }
+        foreach ((int stage, int maskCell) in requestedStages)
+        {
+            ReleaseHandedOverEvidenceStage(stage, maskCell, stringResult && !copiesCountedString ? resultTemp : -1);
+        }
+        return resultTemp;
+    }
+
+    // A chain's string result asked for as an arena copy but still on the reference-counted heap
+    // is a string a handed-over stage captured, returned without a reference of its own: it is
+    // copied into the arena, where the caller takes it, so the stages are released behind it.
+    // Kept instead, the stages and their environments were never released.
+    private int CopyCountedArenaRequestedString(int resultTemp)
+    {
+        int resultSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(resultSlot, resultTemp));
+        string doneLabel = NewLabel("evidence_string_result_in_arena");
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, resultTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
+        int copyTemp = EmitDeepCopy(resultTemp, new TypeRef.TStr(), IrInst.CopyOutPurpose.ArenaResultBoundary);
+        Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        Emit(new IrInst.Label(doneLabel));
+        int copiedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(copiedTemp, resultSlot));
+        return copiedTemp;
     }
 
     // Whether the closure call whose result NormalizeStaticEvidenceResult takes asks its callee to
@@ -183,6 +273,21 @@ public sealed partial class Lowering
         return request.MaskCellTemp;
     }
 
+    // A dictionary call taking a result of the contract's types over asks its callee whether the
+    // result holds references of its own. A constrained body shared by every instance forwards the
+    // question with its own arena request to a method call whose result it returns as it is; an
+    // instance that cannot make the arena copy returns its owned counted result and answers yes, so
+    // the call keeps that value instead of copying it and leaving the original to leak
+    // (GRC_NO_DICTIONARYCALLINDEPENDENTRESULT).
+    private bool AsksDictionaryCallResultIndependence(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCALLINDEPENDENTRESULT") is null
+            && IndependentResultSignalEnabled
+            && IndependentCountedResultEnabled
+            && TupleResultPartsEnabled
+            && !_inCoroutineBody
+            && Prune(resultType) is TypeRef.TList or TypeRef.TNamedType
+            && IsGeneralRcValueType(resultType);
+
     // A closure call producing a static-evidence chain's result: one asking for the whole result
     // when the result is a function. Returns the mask cell's temp, -1 when nothing was asked.
     private static bool DictionaryChainArenaResultEnabled
@@ -206,8 +311,19 @@ public sealed partial class Lowering
             && CanNormalizeRuntimeManagedResultIntoArena(pruned);
     }
 
-    private int EmitStaticEvidenceResultCall(int target, int closureTemp, int argumentTemp, TypeRef resultType)
+    private int EmitStaticEvidenceResultCall(int target, int closureTemp, int argumentTemp, TypeRef resultType, bool takesOwnedResult = false)
     {
+        if (takesOwnedResult && AsksDictionaryCallResultIndependence(resultType))
+        {
+            EmitClosureCall(target, closureTemp, argumentTemp, borrowsArgument: false, tupleResultParts: []);
+            if (_inst[^1] is IrInst.CallClosure call && _tupleResultPartsRequests.TryGetValue(call, out TupleResultPartsRequest? request))
+            {
+                _tupleResultPartsRequests[call] = request with { AsksIndependence = true };
+            }
+
+            return -1;
+        }
+
         if (!RequestsStaticEvidenceResultHandOver(resultType))
         {
             EmitClosureCall(target, closureTemp, argumentTemp, borrowsArgument: false, requestsArenaResult: DictionaryChainRequestsArenaResult(resultType));
@@ -224,7 +340,8 @@ public sealed partial class Lowering
             return resultTemp;
         }
 
-        int normalizedTemp = EmitStaticEvidenceResultCopy(resultTemp, handOverMaskCellTemp);
+        int copiedFlagSlot = OwningEvidenceCopyHandOverEnabled && GeneralRcEnabled && StaticEvidenceClosureSlotEnabled ? NewLocal() : -1;
+        int normalizedTemp = EmitStaticEvidenceResultCopy(resultTemp, handOverMaskCellTemp, copiedFlagSlot);
         if (!GeneralRcEnabled || !StaticEvidenceClosureSlotEnabled)
         {
             MarkRuntimeManagedTemp(normalizedTemp, type: Prune(resultType));
@@ -240,6 +357,7 @@ public sealed partial class Lowering
         int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot);
         Emit(new IrInst.StoreLocal(ownedSlot, normalizedTemp));
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
+        NoteEvidenceResultCopySlot(owned, copiedFlagSlot);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
         int keptTemp = NewTemp();
         Emit(new IrInst.LoadLocal(keptTemp, ownedSlot));
@@ -249,12 +367,13 @@ public sealed partial class Lowering
     // The reference-counted copy of a static-evidence chain's closure result. A callee that handed
     // its result over whole returned its own reference-counted copy, which no one else holds, so
     // the result is taken as it is: copied, it was left behind.
-    private int EmitStaticEvidenceResultCopy(int resultTemp, int handOverMaskCellTemp)
+    private int EmitStaticEvidenceResultCopy(int resultTemp, int handOverMaskCellTemp, int copiedFlagSlot)
     {
         int normalizedTemp = NewTemp();
         if (handOverMaskCellTemp < 0)
         {
             Emit(new IrInst.CopyOutClosure(normalizedTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+            StoreEvidenceCopiedFlag(copiedFlagSlot, copied: true);
             return normalizedTemp;
         }
 
@@ -273,11 +392,13 @@ public sealed partial class Lowering
         Emit(new IrInst.CmpIntNe(handedTemp, wholeTemp, zeroTemp));
         Emit(new IrInst.JumpIfFalse(handedTemp, copyLabel));
         Emit(new IrInst.StoreLocal(resultSlot, resultTemp));
+        StoreEvidenceCopiedFlag(copiedFlagSlot, copied: false);
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));
         int copyTemp = NewTemp();
         Emit(new IrInst.CopyOutClosure(copyTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        StoreEvidenceCopiedFlag(copiedFlagSlot, copied: true);
         Emit(new IrInst.Label(doneLabel));
         Emit(new IrInst.LoadLocal(normalizedTemp, resultSlot));
         return normalizedTemp;

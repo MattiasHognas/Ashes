@@ -18,7 +18,7 @@ Function: count
   ownership
     items: consumed, move-safe yes
     result fresh: yes
-  representation [lambda_2]
+  representation [lambda_3]
     conservative unknown: 1
     copy value:           3
 
@@ -30,6 +30,10 @@ Function: stamp
     dup:                  3
     drop:                 12
     uniqueness checks:    4
+  perceus [lambda_1$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
   representation [lambda_1]
     conservative unknown: 6
     region:               1
