@@ -23,13 +23,50 @@ public sealed partial class Lowering
 
         if (IsFunctionOwnership(owned))
         {
-            return EscapingClosureTakesClosureOwner(owned);
+            return EscapingClosureTakesClosureOwner(owned) || IsArenaClosureOfCoveredLabel(owned);
         }
 
         TypeRef captureType = Prune(type);
         return !owned.RuntimeManaged
             && !CanArenaReset(captureType)
             && CanRuntimeNormalizeClosureCapture(captureType);
+    }
+
+    // A `let` bound to an arena closure whose label's normalizer copies every capture whatever is
+    // admitted (its captures are scalars, strings or other copyable data, no closure): a counted
+    // environment takes a complete copy of it onto the counted heap, released by the environment's
+    // dropper, though its function type may not be admitted to reference-counted data
+    // (GRC_NO_COVEREDARENACLOSURECAPTURE).
+    private bool IsArenaClosureOfCoveredLabel(OwnershipInfo owned)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_COVEREDARENACLOSURECAPTURE") is not null
+            || !GeneralRcEnabled
+            || owned is not { RuntimeManaged: false, IsResource: false, IsResourceBearing: false, IsDropped: false, Type: { } type }
+            || Prune(type) is not TypeRef.TFun function
+            || ContainsUnresolvedLayoutType(function, []))
+        {
+            return false;
+        }
+
+        bool stored = false;
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is not IrInst.StoreLocal store || store.Slot != owned.Slot)
+            {
+                continue;
+            }
+
+            if (DefinitionOf(store.Source) is not IrInst.MakeClosure make
+                || !_closureLabelCoverage.TryGetValue(make.FuncLabel, out List<TypeRef>? dependencies)
+                || dependencies is not { Count: 0 })
+            {
+                return false;
+            }
+
+            stored = true;
+        }
+
+        return stored;
     }
 
     // A reference-counted closure slot whose successor was left in the arena (a closure literal the
