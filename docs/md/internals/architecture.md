@@ -1812,17 +1812,21 @@ blocks up to 1 KB on per-size free lists and larger ones in whole pages it hands
 back to the kernel on release, and falls back to libc when the reservation is
 refused.
 
-Two debugging aids check the model; both are read by the compiler, so the
+Four debugging aids check the model; all are read by the compiler, so the
 program has to be recompiled with the variable set:
 
 | Variable | Effect on the compiled program |
 |---|---|
 | `ASHES_RC_POISON=1` | On final release, a cached RC cell’s payload is overwritten with `0xDD` before the allocator links the cell into its free list. The self-hosted backend applies this to its own small-block cache. Shared references and cells taken for immediate reuse keep their payloads. |
+| `ASHES_ARENA_POISON=1` | Every region release overwrites the bytes it gives back with `0xA5`: `RestoreArenaState` records the cursor it abandons, and the `ReclaimArenaChunks` that follows it, behind the copy-outs that still read the abandoned range, fills from the cursor those copy-outs left up to the recorded one (to the end of the saved chunk when the released range ran on into later chunks, which the reclaim unmaps). A value read after its region was reset then shows an invalid pointer, an implausible length or an unknown tag instead of the bytes that happened to survive until a later allocation. Stage 0 only, all four targets. The fill costs one pass over the bytes released, so a loop that resets its region every iteration pays for what the iteration allocated. |
 | `ASHES_RC_VERIFY=1` | Every lowered store into an RC cell checks that the stored value does not point at arena or stack memory, raising `SIGABRT` at the first violating store (linux-x64). |
 | `ASHES_RC_LEAKCHECK=1` | The program counts the RC cells it allocates and releases and, when it ends normally or through `Ashes.IO.exit`, writes `ashes-rc-live N` (the cells still live) to standard error (Linux). A value kept to the end counts as live, so a leak shows as the difference between one round of the same work and two. The count is not synchronized: only single-threaded programs report an exact figure. The self-hosted compiler honours the same variable, counting in its region allocator (`__ashes_rc_alloc` up, `__ashes_rc_free` down), so a C string it builds for a system call counts as live where stage 0's arena copy does not. |
 
 Running the end-to-end suite with `ASHES_RC_POISON=1` set is the quickest way
-to surface a latent use-after-free.
+to surface a latent use-after-free of a counted cell, and with
+`ASHES_ARENA_POISON=1` a stale read of region memory; the two can be set
+together. The test runner has no per-test directive for either: the variable
+is set for the whole `ashes test` run (`ASHES_ARENA_POISON=1 ashes test tests`).
 
 ### Complete graphs and copy boundaries
 

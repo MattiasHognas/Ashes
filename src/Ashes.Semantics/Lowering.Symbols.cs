@@ -2324,6 +2324,7 @@ public sealed partial class Lowering
 
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, duplicatedTemp));
+        NoteLoopResultOwnerDuplicateMarker(duplicatedTemp, ownedSlot);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(argumentType));
         if (partDuplicate)
         {

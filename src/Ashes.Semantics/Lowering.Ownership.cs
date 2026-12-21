@@ -250,10 +250,11 @@ public sealed partial class Lowering
 
     private HashSet<int> PatternOwnerDuplicateSet(Dictionary<object, HashSet<int>> byFunction)
     {
-        if (!byFunction.TryGetValue(_tempOwnershipFacts, out HashSet<int>? temps))
+        object key = PatternOwnerDuplicateScopeKey;
+        if (!byFunction.TryGetValue(key, out HashSet<int>? temps))
         {
             temps = [];
-            byFunction[_tempOwnershipFacts] = temps;
+            byFunction[key] = temps;
         }
 
         return temps;
