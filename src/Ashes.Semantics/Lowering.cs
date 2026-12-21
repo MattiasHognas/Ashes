@@ -16154,6 +16154,7 @@ public sealed partial class Lowering
         _callArgumentCell = outerArgumentCell;
         _arenaKeptSuccessorLetLoop = outerKeptSuccessorLetLoop;
         EndCallArgumentRetains(previousRetainCollection);
+        NoteUnreachedArgumentCellRetains(rootExpr, SummaryParameterIndex(collectedArgs, i), argTemp, argumentRequest.TransfersRuntimeManagedChildren);
         if (argumentRequest.TransfersRuntimeManagedChildren)
         {
             RetainBorrowedRuntimeOwnersOfAlias(collectedArgs[i], argTemp);

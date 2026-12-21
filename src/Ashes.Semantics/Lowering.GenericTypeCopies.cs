@@ -225,7 +225,7 @@ public sealed partial class Lowering
     // same bindings and its environment layout is the generic closure's.
     private void EnterTypeCopyScope(ElementSpecializationCandidate candidate, string label, string cacheKey)
     {
-        if (candidate.TypeCopy && TypeCopyPinScopeEnabled)
+        if ((candidate.TypeCopy || ScopesAccumulatorCopyPins(candidate)) && TypeCopyPinScopeEnabled)
         {
             _typeCopyPinScope += "|" + cacheKey;
         }

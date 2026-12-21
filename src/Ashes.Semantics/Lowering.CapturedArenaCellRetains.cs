@@ -183,7 +183,7 @@ public sealed partial class Lowering
             return;
         }
 
-        EmitArenaCellRetainReleases(retains);
+        EmitRealRetainReleases(retains, "let_arena_cell_retain_absent");
     }
 
     private bool SuccessorPositionsCopyClosure(PendingTcoReset info, int closureTemp)

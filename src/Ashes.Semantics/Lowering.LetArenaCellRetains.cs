@@ -119,11 +119,13 @@ public sealed partial class Lowering
     {
         if (info.ArenaCellRetains is { } retains)
         {
-            EmitArenaCellRetainReleases(retains);
+            EmitRealRetainReleases(retains, "let_arena_cell_retain_absent");
         }
     }
 
-    private void EmitArenaCellRetainReleases(List<(int Temp, TypeRef Type)> retains)
+    // Releases each retain that is still a real retain in this body (a back edge may have withdrawn
+    // one, making it a plain read).
+    private void EmitRealRetainReleases(List<(int Temp, TypeRef Type)> retains, string labelPrefix)
     {
         foreach ((int temp, TypeRef type) in retains)
         {
@@ -137,7 +139,7 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadConstInt(zeroTemp, 0));
             int presentTemp = NewTemp();
             Emit(new IrInst.CmpIntNe(presentTemp, temp, zeroTemp));
-            string skipLabel = NewLabel("let_arena_cell_retain_absent");
+            string skipLabel = NewLabel(labelPrefix);
             Emit(new IrInst.JumpIfFalse(presentTemp, skipLabel));
             EmitRuntimeManagedChildDrop(temp, type);
             Emit(new IrInst.Label(skipLabel));
