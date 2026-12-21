@@ -5730,6 +5730,11 @@ public sealed partial class Lowering
             return normalizedParameterCopyTemp;
         }
 
+        if (TryCopyArenaSuccessorLetCapture(lambda, capture, captureTemp, request, out int successorCopyTemp))
+        {
+            return successorCopyTemp;
+        }
+
         bool copiesIntoArena = _arenaElementClosures.Contains(lambda)
             && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             && LookupOwnedValue(capture) is { RuntimeManaged: true };
@@ -13724,11 +13729,11 @@ public sealed partial class Lowering
             && (IsConsChainOverParameter(tco, argument, index) || IsFreshListConstructionExpressionCore(argument))
             && IsReleasableAffineConsElement(tco, index)
             && BuildsRuntimeCellsOutsideHandlerContext;
-        bool freshClosure = index < tco.ParamNames.Count
+        bool freshClosure = NoteArenaSuccessorClosureLambdas(argument, index < tco.ParamNames.Count
             && index < tco.ParamSlots.Count
             && tco.ParamFacts[tco.ParamSlots[index]].FreshClosureRebuild
             && IsRuntimeRcCopyClosureProducer(argument, escapes: SuccessorClosureOwnsLetCapturesEnabled)
-            && ClosureCapturesOnlyRuntimeManagedOrCopyValues(argument);
+            && ClosureCapturesOnlyRuntimeManagedOrCopyValues(argument));
         bool freshAdt = LowerCallTcoTryGetAdtArguments(argument, out List<Expr>? constructorArguments);
         LowerCallTcoArmAffineStringArg(tco, argument, index);
         try
