@@ -2822,6 +2822,10 @@ internal static partial class LlvmCodegen
 
         public bool UsesStructuredConcurrency { get; init; }
 
+        // Arena poisoning: the stack slot holding each restore's abandoned cursor, by function and
+        // pre-restore-end local.
+        public Dictionary<(nint Function, int PreRestoreEndSlot), LlvmValueHandle> ArenaPoisonCursorSlots { get; init; } = [];
+
         public LlvmBasicBlockHandle GetLabelBlock(string name) => LabelBlocks[name];
 
         public LlvmBasicBlockHandle GetOrCreateFallthroughBlock(int instructionIndex)
