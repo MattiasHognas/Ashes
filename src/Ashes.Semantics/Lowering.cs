@@ -14373,12 +14373,14 @@ public sealed partial class Lowering
         }
 
         Expr.Cons? outerLetBoundExitCell = _letBoundExitCell;
+        Expr.ListLit? outerLetBoundLiteral = EnterLetBoundLiteral(let);
         _letBoundExitCell = LetBoundExitCellOf(let, inTailPosition);
         (int Temp, TypeRef Type) value = LowerTraitValidationAwareLetValue(
             let,
             request,
             out writtenRequirements);
         _letBoundExitCell = outerLetBoundExitCell;
+        _letBoundLiteral = outerLetBoundLiteral;
         _affineAppendCtx = savedAffineCtx;
         return value;
     }
@@ -19552,6 +19554,7 @@ public sealed partial class Lowering
         }
         RecordTupleElementProvenance(tupleTemp, elements);
         SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (savedTailPos || IsLoopResultLiteralElementTuple(tuple), copiedSuccessor));
+        DeferArenaCopiesOfLetBoundLiteralTupleParts(tuple, duplicates, runtimeManaged, copiedSuccessor);
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
