@@ -15247,7 +15247,7 @@ public sealed partial class Lowering
     {
         if (stageTemps.Count == 0
             || !GeneralRcEnabled
-            || Prune(resultType) is TypeRef.TFun
+            || (Prune(resultType) is TypeRef.TFun && !OverAppliedCallReturnsOwnedStageClosure(rootExpr, stageTemps.Count + 1, resultType))
             || Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURERELEASE") is not null
             || !CalleeBuildsRuntimeManagedStages(rootExpr, stageTemps.Count, dictionaryEntry)
             || !LocalStageReleaseIsSound(rootExpr, stageTemps.Count, dictionaryEntry))
@@ -15439,8 +15439,7 @@ public sealed partial class Lowering
         UnifyExpectedType(currentType, request);
         RecordOrPinCallResultType(rootExpr, collectedArgs.Count, currentType);
         TypeRef callResultType = NoteScalarResultCall(currentTemp, ResolveCallPhantomResultLayout(rootExpr, collectedArgs.Count, Prune(currentType)));
-        bool runtimeManagedResult = IsDirectRuntimeManagedFunctionCall(rootExpr, collectedArgs.Count, callResultType)
-            || AppliedLambdaResultRuntimeManaged(rootExpr, collectedArgs.Count, callResultType);
+        bool runtimeManagedResult = CallResultIsRuntimeManaged(rootExpr, collectedArgs.Count, callResultType);
         bool stableReuseResult = IsSpecializationSelfReuseCall(rootExpr);
         TrackStableReuseCallResult(currentTemp, stableReuseResult);
         CopyOutKind callResultCopyKind = GetCallCopyOutKind(callResultType, out _, out IrInst.ListHeadCopyKind callResultHeadCopy);
