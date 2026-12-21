@@ -992,7 +992,7 @@ public sealed partial class Lowering
         for (int i = 0; i < elements.Count; i++)
         {
             TypeRef type = Prune(elements[i].Type);
-            if ((besideArenaOnly && elements[i].Ownership.Representation != LoweredTempRepresentation.RuntimeRc)
+            if ((besideArenaOnly && !IsDemotedBesideArenaOnlySibling(elements[i].Ownership.Representation))
                 || CanArenaReset(type)
                 || type is TypeRef.TFun
                 || ContainsUnresolvedLayoutType(type, [])
@@ -1013,6 +1013,17 @@ public sealed partial class Lowering
 
     private static bool DemotesBesideArenaOnlySibling
         => Environment.GetEnvironmentVariable("GRC_NO_DEMOTEBESIDEARENA") is null;
+
+    // Beside an arena-only sibling, an element whose representation is not known when the tuple is
+    // built (a field read of a counted parameter, or a choice between that read and a literal) may
+    // be a borrowed reference-counted value. Retained, the arena tuple keeps a reference nothing
+    // releases; stored as it is, the tuple outlives the owner that frees it. It is copied like a
+    // reference-counted element instead: the copy tests the representation at runtime, takes no
+    // reference, and uses an arena value as it is (GRC_NO_DEMOTEUNKNOWNBESIDEARENA).
+    private static bool IsDemotedBesideArenaOnlySibling(LoweredTempRepresentation representation)
+        => representation == LoweredTempRepresentation.RuntimeRc
+            || (representation == LoweredTempRepresentation.Unknown
+                && Environment.GetEnvironmentVariable("GRC_NO_DEMOTEUNKNOWNBESIDEARENA") is null);
 
     // The duplicate a pattern-owner read took for the aggregate is not needed once the aggregate
     // holds a copy; left as a marker, it could still be upgraded to a retain nothing releases.
