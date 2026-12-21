@@ -2027,6 +2027,7 @@ public sealed partial class Lowering
     private int TcoBackEdgeNormalizeSuccessor(PendingTcoReset info, int index, TypeRef argType)
     {
         List<(int Temp, TypeRef Type)> heldPastCopy = [];
+        List<(int Cell, int Temp, TypeRef Type)> consHeadHeld = [];
         if (BackEdgeCopyBorrowsSuccessorChildren(info, index, argType))
         {
             WithdrawLoopParameterRetainsOfCopiedCells(info.ArgTemps[index], BackEdgeLoopParameters(info));
@@ -2041,6 +2042,7 @@ public sealed partial class Lowering
             _consHeadWithdrawLoop = info.Tco;
             WithdrawLoopParameterRetainsOfCopiedConsHead(info.ArgTemps[index], BackEdgeLoopParameters(info));
             _consHeadWithdrawLoop = null;
+            consHeadHeld = ConsHeadRetainsHeldPastTheCopy(info.ArgTemps[index], argType, info.ArgExpressions[index], BackEdgeLoopParameters(info));
         }
 
         if (IsIdentityClosureSuccessorReference(info, index, argType))
@@ -2057,6 +2059,7 @@ public sealed partial class Lowering
             EmitRuntimeManagedChildDrop(temp, type);
         }
 
+        ReleaseConsHeadRetainsHeldPastTheCopy(consHeadHeld);
         return normalizedTemp;
     }
 
@@ -3448,12 +3451,14 @@ public sealed partial class Lowering
         _activeFunctionOrigin = f.Origin;
         _nextTempSlot = f.TempCount;
         _nextLocalSlot = f.LocalCount;
+        object? savedOwnerDuplicateScope = EnterPatternOwnerDuplicateScope(f.Label);
         SpliceDeferredPlaceholders(f.Instructions, inst =>
         {
             RecordEmittedTempOwnership(inst);
             _inst.Add(inst);
         });
 
+        _patternOwnerDuplicateScope = savedOwnerDuplicateScope;
         _funcs[fi] = f with { Instructions = _inst, TempCount = _nextTempSlot, LocalCount = _nextLocalSlot };
         _inst = savedInst;
         _tempOwnershipFacts = savedTempOwnershipFacts;
@@ -9683,6 +9688,7 @@ public sealed partial class Lowering
         LowerLambdaCoreRecordAccStableFold(lam, tco, specElidedAccs);
         LowerLambdaCoreRefreshRuntimeManagedTcoResult(tco, bodyTemp);
         SettleHandedOverMarkerSlots();
+        SettleLoopResultOwnerDuplicateMarkers();
     }
 
     private void FinalizePerceusPatternBindingOwners(TcoContext? tco)
@@ -14083,6 +14089,7 @@ public sealed partial class Lowering
         foreach (LateCopiedHeadTupleDuplicate duplicate in info.LateCopiedHeadTupleDuplicates)
         {
             if (duplicate.Retains
+                && !WithdrawnByBackEdgeCopy(duplicate.Temp)
                 && (BackEdgeCopiesListSuccessor(info.Tco, duplicate.Index)
                     || (duplicate.CellHead && BackEdgeNormalizesListParameter(info.Tco, duplicate.Index))
                     || ArenaSuccessorCopiedOntoAffineList(info, duplicate)
@@ -15213,7 +15220,7 @@ public sealed partial class Lowering
                 return earlyResult;
             }
             tailPosition.Restore();
-            result = LowerCallFinish(
+            result = WithFinishingCall(call, () => LowerCallFinish(
                 rootExpr,
                 collectedArgs,
                 request,
@@ -15223,7 +15230,7 @@ public sealed partial class Lowering
                 currentType,
                 consumedRuntimeArguments,
                 runtimeManagedResultFlagTemp,
-                _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call)));
+                _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call))));
             FinishCallStageClosures(rootExpr, stageClosures, collectedArgs.Count, result.Value);
             return result.Value;
         }

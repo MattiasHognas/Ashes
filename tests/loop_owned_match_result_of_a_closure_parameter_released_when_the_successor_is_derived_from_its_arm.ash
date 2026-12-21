@@ -1,0 +1,56 @@
+// expect: 5 y1,y1,y1,y1,x7 0 4 y2,y2,y2,x5
+// A loop matches the counted result of its closure parameter applied to its own parameter, binds a let to a
+// match whose arms are `Some(next)` or a second call on `next`, and hands the let's part to its self call. The
+// successor is a part of the newer result, so the back edge releases the older one. The results are read
+// after 1,000 further allocations.
+type Pin =
+    | Pin(Int, Str)
+
+let shape (formal: Int) (actual: Int) (substitution: List(Pin)) =
+    if formal == actual
+    then Some(substitution)
+    else None
+
+let recursive walkWith (pin: Int -> Int -> List(Pin) -> Maybe(List(Pin))) (formals: List(Int)) (arguments: List(Int)) (row: Maybe(Int)) (substitution: List(Pin)) =
+    match arguments with
+        | [] -> Some(substitution)
+        | argument :: rest ->
+            match formals with
+                | formal :: restFormals ->
+                    match pin(formal)(argument)(substitution) with
+                        | None -> None
+                        | Some(next) ->
+                            let rowPinned =
+                                match row with
+                                    | None -> Some(next)
+                                    | Some(r) -> shape(r)(r)(Pin(argument)("y" + Ashes.Text.fromInt(argument)) :: next)
+                            in
+                                match rowPinned with
+                                    | None -> None
+                                    | Some(withRow) -> walkWith(pin)(restFormals)(rest)(row)(withRow)
+                | _ -> None
+
+let recursive churn n acc =
+    if n == 0
+    then acc
+    else churn(n - 1)("c" + Ashes.Text.fromInt(n) :: acc)
+
+let recursive render pins =
+    match pins with
+        | [] -> ""
+        | Pin(_n, s) :: [] -> s
+        | Pin(_n, s) :: tail -> s + "," + render(tail)
+
+let show result =
+    match result with
+        | Some(pins) ->
+            Ashes.Text.fromInt(Ashes.Collection.List.length(pins)) + " " + render(pins)
+        | None -> "none"
+
+let first = walkWith(shape)([1, 1, 1, 1])([1, 1, 1, 1])(Some(1))([Pin(7)("x" + Ashes.Text.fromInt(7))])
+
+let second = walkWith(shape)([2, 2, 2])([2, 2, 2])(Some(2))([Pin(5)("x" + Ashes.Text.fromInt(5))])
+
+let noise = churn(1000)([])
+
+Ashes.IO.print(show(first) + " " + Ashes.Text.fromInt(Ashes.Collection.List.length(noise) - 1000) + " " + show(second))
