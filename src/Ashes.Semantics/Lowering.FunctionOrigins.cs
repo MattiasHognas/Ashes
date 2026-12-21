@@ -210,6 +210,7 @@ public sealed partial class Lowering
         else
         {
             CaptureValuePlacements(origin);
+            RecordPatternOwnerDuplicateScope(function.Label);
         }
         _funcs.Add(function with { Origin = origin });
     }

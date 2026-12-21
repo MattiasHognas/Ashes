@@ -3448,12 +3448,14 @@ public sealed partial class Lowering
         _activeFunctionOrigin = f.Origin;
         _nextTempSlot = f.TempCount;
         _nextLocalSlot = f.LocalCount;
+        object? savedOwnerDuplicateScope = EnterPatternOwnerDuplicateScope(f.Label);
         SpliceDeferredPlaceholders(f.Instructions, inst =>
         {
             RecordEmittedTempOwnership(inst);
             _inst.Add(inst);
         });
 
+        _patternOwnerDuplicateScope = savedOwnerDuplicateScope;
         _funcs[fi] = f with { Instructions = _inst, TempCount = _nextTempSlot, LocalCount = _nextLocalSlot };
         _inst = savedInst;
         _tempOwnershipFacts = savedTempOwnershipFacts;
@@ -14059,6 +14061,7 @@ public sealed partial class Lowering
         foreach (LateCopiedHeadTupleDuplicate duplicate in info.LateCopiedHeadTupleDuplicates)
         {
             if (duplicate.Retains
+                && !WithdrawnByBackEdgeCopy(duplicate.Temp)
                 && (BackEdgeCopiesListSuccessor(info.Tco, duplicate.Index)
                     || (duplicate.CellHead && BackEdgeNormalizesListParameter(info.Tco, duplicate.Index))
                     || ArenaSuccessorCopiedOntoAffineList(info, duplicate)
