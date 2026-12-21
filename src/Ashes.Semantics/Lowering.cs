@@ -3448,12 +3448,14 @@ public sealed partial class Lowering
         _activeFunctionOrigin = f.Origin;
         _nextTempSlot = f.TempCount;
         _nextLocalSlot = f.LocalCount;
+        object? savedOwnerDuplicateScope = EnterPatternOwnerDuplicateScope(f.Label);
         SpliceDeferredPlaceholders(f.Instructions, inst =>
         {
             RecordEmittedTempOwnership(inst);
             _inst.Add(inst);
         });
 
+        _patternOwnerDuplicateScope = savedOwnerDuplicateScope;
         _funcs[fi] = f with { Instructions = _inst, TempCount = _nextTempSlot, LocalCount = _nextLocalSlot };
         _inst = savedInst;
         _tempOwnershipFacts = savedTempOwnershipFacts;
@@ -14059,6 +14061,7 @@ public sealed partial class Lowering
         foreach (LateCopiedHeadTupleDuplicate duplicate in info.LateCopiedHeadTupleDuplicates)
         {
             if (duplicate.Retains
+                && !WithdrawnByBackEdgeCopy(duplicate.Temp)
                 && (BackEdgeCopiesListSuccessor(info.Tco, duplicate.Index)
                     || (duplicate.CellHead && BackEdgeNormalizesListParameter(info.Tco, duplicate.Index))
                     || ArenaSuccessorCopiedOntoAffineList(info, duplicate)
@@ -15412,7 +15415,7 @@ public sealed partial class Lowering
     {
         UnifyExpectedType(currentType, request);
         RecordOrPinCallResultType(rootExpr, collectedArgs.Count, currentType);
-        TypeRef callResultType = ResolveCallPhantomResultLayout(rootExpr, collectedArgs.Count, Prune(currentType));
+        TypeRef callResultType = NoteScalarResultCall(currentTemp, ResolveCallPhantomResultLayout(rootExpr, collectedArgs.Count, Prune(currentType)));
         bool runtimeManagedResult = IsDirectRuntimeManagedFunctionCall(rootExpr, collectedArgs.Count, callResultType)
             || AppliedLambdaResultRuntimeManaged(rootExpr, collectedArgs.Count, callResultType);
         bool stableReuseResult = IsSpecializationSelfReuseCall(rootExpr);
@@ -18476,6 +18479,11 @@ public sealed partial class Lowering
         if (_resultIndependentArgumentCalls.Remove(original))
         {
             _resultIndependentArgumentCalls.Add(renamed);
+        }
+
+        if (_resultIndependentArgumentCalls.ScalarResults.Remove(original))
+        {
+            _resultIndependentArgumentCalls.ScalarResults.Add(renamed);
         }
 
         if (_arenaResultRequestingCalls.Remove(original))
