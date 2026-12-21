@@ -25,7 +25,7 @@ public sealed partial class Lowering
     /// </summary>
     private bool NormalizeMixedJoinArms(IReadOnlyList<JoinArm> arms, TypeRef resultType)
     {
-        TypeRef pruned = Prune(resultType);
+        TypeRef pruned = ResolveJoinPhantomLayout(Prune(resultType));
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
         if (!GeneralRcEnabled
             || reaching.Count < 2

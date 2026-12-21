@@ -3558,6 +3558,11 @@ public sealed partial class Lowering
         }
 
         RecordExprHoverType(e, lowered.Type);
+        if (_collectInferredTraitElaboration)
+        {
+            NoteLetBoundViewArgumentType(e, lowered.Type);
+        }
+
         LoweredValue value = CreateLoweredValue(lowered.Temp, lowered.Type);
         _currentSourceExpr = previousExpr;
         return value;
@@ -6894,7 +6899,7 @@ public sealed partial class Lowering
 
     private bool TrackLetOwnership(Expr.Let let, int slot, int valueTemp, TypeRef valueType)
     {
-        if (_collectInferredTraitElaboration
+        if (LetOwnershipSkippedInDiscovery(let, valueType)
             || _borrowedTraitDictionaryBindings.Contains(let.Name))
         {
             return false;
@@ -7087,7 +7092,8 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDVIEW") is null
             && let.Value is Expr.Call
             && FreeVars(let.Value, new HashSet<string>(StringComparer.Ordinal)).Contains(ownerName)
-            && FreeVars(let.Body, new HashSet<string>(StringComparer.Ordinal)).Contains(let.Name);
+            && FreeVars(let.Body, new HashSet<string>(StringComparer.Ordinal)).Contains(let.Name)
+            && !CallReachesOwnerOnlyThroughBytelessArguments((Expr.Call)let.Value, ownerName);
 
     // Whether this body can return something a callee read out of the binding's own bytes. A callee
     // is free to hand an argument's bytes back inside its result rather than copy them — a string
@@ -9130,7 +9136,9 @@ public sealed partial class Lowering
         _normalizedParameterMovedIntoAggregate = false;
         bool outerParameterCloned = _normalizedParameterClonedIntoArenaTuple;
         _normalizedParameterClonedIntoArenaTuple = false;
+        int outerMoveNest = SuspendNormalizedParameterMoveNest();
         (int, TypeRef) body = LowerLambdaCoreLowerBody(lam, rowTy, resultType, selfName);
+        ResumeNormalizedParameterMoveNest(outerMoveNest);
         if (_normalizedParameterMovedIntoAggregate)
         {
             _normalizedParameterMovedLabels.Add(label);
@@ -19442,7 +19450,9 @@ public sealed partial class Lowering
         Expr.TupleLit tuple,
         LoweredValueRequest request)
     {
+        int savedMoveNest = EnterNormalizedParameterMoveNest();
         (int temp, TypeRef type) = LowerTupleLitElements(tuple, request.WithoutExpectedType(), request);
+        LeaveNormalizedParameterMoveNest(savedMoveNest);
         UnifyExpectedType(type, request);
         return (temp, type);
     }
@@ -19792,6 +19802,11 @@ public sealed partial class Lowering
         if (IsNormalizedAlwaysReturnedParameterRead(element) && IsRuntimeManageableTupleElement(lowered))
         {
             _normalizedParameterMovedIntoAggregate = true;
+            int retainedTemp = RetainRepeatedNormalizedParameterMove(lowered.Temp, lowered.Type);
+            if (retainedTemp != lowered.Temp)
+            {
+                lowered = CreateLoweredValue(retainedTemp, lowered.Type);
+            }
         }
 
         return lowered;

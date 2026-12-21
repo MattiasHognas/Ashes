@@ -192,6 +192,7 @@ public sealed partial class Lowering
     // Carries the call-site types the discovery pass settled over to this, the emitting, pass.
     private void CopyProvenCallSiteTypes(Lowering discovery)
     {
+        CopyBytelessLetBoundViewArguments(discovery);
         foreach ((string key, TypeRef type) in discovery.ResolveProvenCallResultTypes())
         {
             _provenCallResultTypes[key] = type;
