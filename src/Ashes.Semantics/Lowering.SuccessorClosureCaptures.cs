@@ -89,7 +89,7 @@ public sealed partial class Lowering
     // A parameter every self-call rebuilds as a closure literal takes a counted slot on the promise
     // that each literal is built counted. A literal the counted request declined (one capturing a
     // tuple or record that holds a closure, which no environment normalizer copies) stays in the
-    // arena, and when its type is not admitted to reference-counted data the back edge cannot copy
+    // arena, and when it has no normalizer and its type is not admitted the back edge cannot copy
     // it either: the raw arena closure sat in the counted slot and the loop returned it as counted,
     // so its caller released a cell nobody retained and reclaimed the arena under it. Such a
     // position keeps the arena placement, as a chain of closures does
@@ -108,7 +108,9 @@ public sealed partial class Lowering
             if (ReferenceEquals(reset.Tco, tco)
                 && ordinal < reset.ArgTemps.Length
                 && !reset.PassThrough[ordinal]
-                && !reset.RuntimeManagedArgResults[ordinal])
+                && !reset.RuntimeManagedArgResults[ordinal]
+                && DefinitionOf(reset.ArgTemps[ordinal]) is IrInst.MakeClosure make
+                && !_runtimeManagedClosureNormalizerLabels.ContainsKey(make.FuncLabel))
             {
                 declined = true;
                 break;
