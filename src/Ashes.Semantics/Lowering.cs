@@ -10312,6 +10312,7 @@ public sealed partial class Lowering
         }
         else
         {
+            RecordCopiedReturnedClosureLabel(label, bodyTemp);
             RecordReturnedCallClosureLabel(label, bodyTemp);
         }
     }
@@ -15172,6 +15173,11 @@ public sealed partial class Lowering
         List<string>? stageLabels = StageClosureLabels(rootExpr, stageTemps.Count, dictionaryEntry);
         for (int i = 0; i < stageTemps.Count; i++)
         {
+            if (StageHeldByOwnedSlot(stageTemps[i]))
+            {
+                continue;
+            }
+
             bool keepsDropper = (i == 0 && dictionaryEntry)
                 || (stageLabels is not null && StageOwnsRetainedOuterCaptures(stageLabels[i]));
             string stageReleaser = keepsDropper ? SynthesizeStageClosureReleaser(keepsDropper: true) : releaser;
@@ -15257,7 +15263,7 @@ public sealed partial class Lowering
 
         for (int applied = 0; applied < origin.Applied; applied++)
         {
-            if (!_functionReturnedClosureLabels.TryGetValue(label, out string? returned))
+            if (!TryGetAppliedOriginReturnedLabel(label, out string returned))
             {
                 return false;
             }

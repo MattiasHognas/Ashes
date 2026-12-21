@@ -20,14 +20,14 @@ public sealed partial class Lowering
             return;
         }
 
-        int resultTemp = ReturnedSingleStoreTemp(bodyTemp);
+        int resultTemp = ReturnedCallSourceTemp(ReturnedSingleStoreTemp(bodyTemp));
         string? callee = DefinitionOf(resultTemp) switch
         {
             IrInst.CallKnown call => call.FuncLabel,
             IrInst.CallClosure call => KnownClosureLabelOf(call.ClosureTemp),
             _ => null,
         };
-        if (callee is not null && _functionReturnedClosureLabels.TryGetValue(callee, out string? returned))
+        if (callee is not null && TryGetReturnedOrCopiedClosureLabel(callee, out string returned))
         {
             _callReturnedClosureLabels[label] = returned;
         }
@@ -67,7 +67,8 @@ public sealed partial class Lowering
     private bool TryGetStageReturnedClosureLabel(string label, out string returned)
     {
         if (_functionReturnedClosureLabels.TryGetValue(label, out string? found)
-            || (ReturnedCallClosureLabelEnabled && _callReturnedClosureLabels.TryGetValue(label, out found)))
+            || (ReturnedCallClosureLabelEnabled && _callReturnedClosureLabels.TryGetValue(label, out found))
+            || (ReturnedClosureCopyLabelEnabled && _copiedReturnedClosureLabels.TryGetValue(label, out found)))
         {
             returned = found;
             return true;
