@@ -1153,6 +1153,9 @@ internal static partial class LlvmCodegen
 
         // Allocate a string with room for `count` bytes; the actual length is set after the read.
         LlvmValueHandle stringRef = EmitArenaValueAllocDynamic(state, LlvmApi.BuildAdd(builder, countVal, LlvmApi.ConstInt(state.I64, 8, 0), "fchunk_total"));
+        // The length word is read for the view flag before the read fills it in: recycled arena
+        // memory holds whatever the previous value left there.
+        StoreMemory(state, stringRef, 0, LlvmApi.ConstInt(state.I64, 0, 0), "fchunk_len_init");
         LlvmValueHandle destPtr = GetStringBytesPointer(state, stringRef, "fchunk_dest");
 
         LlvmValueHandle nRead;
