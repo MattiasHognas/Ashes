@@ -8789,7 +8789,7 @@ public sealed partial class Lowering
         if (IsRuntimeManagedResultTemp(bodyTemp))
         {
             bool aggregatesRetain = !_normalizedParameterMovedLabels.Contains(label);
-            if ((Prune(parameterType) is TypeRef.TStr && !StringParameterOnlyCopiedByLiterals(lambda))
+            if ((Prune(parameterType) is TypeRef.TStr && StringParameterMayBeTakenOver(lambda, label))
                 || !ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: true, aggregatesRetain))
             {
                 return bodyTemp;
@@ -9119,7 +9119,9 @@ public sealed partial class Lowering
         bool outerParameterCloned = _normalizedParameterClonedIntoArenaTuple;
         _normalizedParameterClonedIntoArenaTuple = false;
         int outerMoveNest = SuspendNormalizedParameterMoveNest();
+        bool outerStringTakeOver = BeginNormalizedStringParameterTakeOverScope();
         (int, TypeRef) body = LowerLambdaCoreLowerBody(lam, rowTy, resultType, selfName);
+        EndNormalizedStringParameterTakeOverScope(label, outerStringTakeOver);
         ResumeNormalizedParameterMoveNest(outerMoveNest);
         if (_normalizedParameterMovedIntoAggregate)
         {
@@ -12363,6 +12365,7 @@ public sealed partial class Lowering
             {
                 // The entry-normalized parameter is an owned string with no scope owner of its own:
                 // the capture moved it into this environment, so the closure's dropper releases it.
+                NoteNormalizedStringParameterTakenOver();
                 runtimeManagedCaptures.Add((ci * 8, new TypeRef.TStr()));
             }
         }
@@ -19786,6 +19789,7 @@ public sealed partial class Lowering
         if (IsNormalizedAlwaysReturnedParameterRead(element) && IsRuntimeManageableTupleElement(lowered))
         {
             _normalizedParameterMovedIntoAggregate = true;
+            NoteNormalizedStringParameterTakenOver();
             int retainedTemp = RetainRepeatedNormalizedParameterMove(lowered.Temp, lowered.Type);
             if (retainedTemp != lowered.Temp)
             {

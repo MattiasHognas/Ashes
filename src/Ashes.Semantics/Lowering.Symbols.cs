@@ -2380,6 +2380,13 @@ public sealed partial class Lowering
             _normalizedParameterMovedIntoAggregate = true;
         }
 
+        if (runtimeManagedParent && IsNormalizedAlwaysReturnedParameterRead(argument))
+        {
+            // Whichever way the field is stored below, the reference-counted parent may keep the
+            // owned parameter as it is.
+            NoteNormalizedStringParameterTakenOver();
+        }
+
         if (runtimeManagedParent
             && Prune(fieldType) is TypeRef.TStr
             && !IsRuntimeManagedResultTemp(lowered.Temp)
