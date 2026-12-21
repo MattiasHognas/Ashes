@@ -176,6 +176,18 @@ public sealed partial class Lowering
             && argument.Id == result.Id
             && scheme.Quantified.Any(variable => variable.Id == argument.Id);
 
+    // An identity successor (the parked closure, or a closure parameter) that is already counted is
+    // retained rather than copied: the parked slot and the predecessor are released right after the
+    // successors are normalized, and a copy of a closure whose label has no environment normalizer
+    // (one mapping its captured list, say) shares the original's captures without a reference of
+    // its own, so the original's dropper freed what the copy still read.
+    private bool IsIdentityClosureSuccessorReference(PendingTcoReset info, int index, TypeRef argType)
+        => IdentityClosureLoopParameterEnabled
+            && argType is TypeRef.TFun
+            && !info.RuntimeManagedArgResults[index]
+            && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc
+            && IsIdentityClosureLoopArgument(info, index, [index]);
+
     // At the back edge, once the successors are normalized: a function successor in a
     // reference-counted position holds a reference of its own, whatever closure it is.
     private static bool SuccessorHoldsOwnClosureReference(PendingTcoReset info, int index, bool successorsNormalized)
