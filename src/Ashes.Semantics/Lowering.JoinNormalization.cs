@@ -929,9 +929,21 @@ public sealed partial class Lowering
     // owned value the cell keeps), outside a loop's successor: an arena cell would hold it with
     // nothing to release it. A successor's back edge, written in place or bound by a `let` the self
     // call passes on, balances the retains its own cells hold.
+    // A cell built as the argument of a call inside a successor (`step(tail)(add(Cell(parts))(acc))`)
+    // is not one of the successor's cells: the call's result is, holding references of its own to
+    // whatever of the cell it keeps. The back edge balances nothing the cell holds, so a retain
+    // taken for it places it on the reference-counted heap, where the call takes it over or the
+    // caller releases it after the call, as it does outside a loop (GRC_NO_NESTEDCALLCELLRETAIN).
+    private bool _loweringCallArgumentInsideSuccessor;
+
+    private bool IsCellOfNestedCallArgument
+        => _loweringCallArgumentInsideSuccessor
+            && Environment.GetEnvironmentVariable("GRC_NO_NESTEDCALLCELLRETAIN") is null;
+
     private bool IsRetainTakenForCell(int temp)
         => Environment.GetEnvironmentVariable("GRC_NO_CTORRETAIN") is null
             && !(_tcoCtx is { } loop
+                && !IsCellOfNestedCallArgument
                 && (_tcoArgumentDestination is { } destination && ReferenceEquals(destination.Loop, loop)
                     || ReferenceEquals(_arenaSuccessorLetLoop, loop)))
             && FindLastInstruction(instruction => instruction switch
