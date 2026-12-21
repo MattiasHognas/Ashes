@@ -500,9 +500,18 @@ public sealed partial class Lowering
             || !TupleResultPartsSignalEnabled
             || !GeneralRcEnabled
             || _inCoroutineBody
-            || !IsGenericResultForwardedAsIs(resultType)
-            || (SoleCallThroughLocals(resultTemp) ?? CallThroughScratchAggregate(resultTemp)) is not { } call
-            || _tupleResultPartsRequests.ContainsKey(call))
+            || !IsGenericResultForwardedAsIs(resultType))
+        {
+            return;
+        }
+
+        if ((SoleCallThroughLocals(resultTemp) ?? CallThroughScratchAggregate(resultTemp)) is not { } call)
+        {
+            ForwardCallerArenaRequestIntoJoinedCalls(resultTemp);
+            return;
+        }
+
+        if (_tupleResultPartsRequests.ContainsKey(call))
         {
             return;
         }
@@ -545,6 +554,14 @@ public sealed partial class Lowering
             forwarded.Add(new IrInst.OrInt(wordTemp, requestTemp, callWordTemp));
         }
 
+        ReplaceCallWord(call, callIndex, wordTemp, forwarded);
+        return true;
+    }
+
+    // The call re-emitted with another ownership word, computed by the instructions inserted
+    // before it, and the facts recorded about the call moved to the new instruction.
+    private void ReplaceCallWord(IrInst.CallClosure call, int callIndex, int wordTemp, List<IrInst> forwarded)
+    {
         IrInst.CallClosure forwardingCall = call with { RuntimeManagedArgumentFlagTemp = wordTemp };
         _inst[callIndex] = forwardingCall;
         if (_curryStageCallLabels.Remove(call, out string? stageLabel))
@@ -569,7 +586,6 @@ public sealed partial class Lowering
 
         _inst.InsertRange(callIndex, forwarded);
         ShiftRecordedInstructionIndices(callIndex - 1, forwarded.Count);
-        return true;
     }
 
     // The call's own word without its arena request (bit 1), which is kept when the forwarded caller
