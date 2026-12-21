@@ -1329,6 +1329,7 @@ public sealed partial class Lowering
             ResolveDeferredTcoResets();
             ResolveDeferredTupleMaterializations();
         }
+        SynthesizeSharedNormalizerHelpers();
         CheckUnhandledCapabilities();
         LastLoweredType = Prune(resultType);
     }
@@ -1388,6 +1389,10 @@ public sealed partial class Lowering
         // Successors retained for the transfer out of an iteration-local owner: the reference the
         // parameter takes over.
         public bool[] TransferRetainedArgs { get; init; } = [];
+
+        // Successors that are their own parameter or one of its pattern bindings: the cells the
+        // parameter held stay where a sharing copy found them (Lowering.SharedNormalizer.cs).
+        public bool[] SharedNormalizerStableParts { get; init; } = [];
 
         // Children an arena constructor successor stored as references retained for the transfer out of
         // an iteration-local owner, per argument: the field and the retained reference.
@@ -10343,6 +10348,7 @@ public sealed partial class Lowering
     {
         LowerLambdaCoreSpliceReuseCopies(reuseEntryCopies, insertIndex);
         LowerLambdaCoreSpliceRuntimeManagedTcoParams(tco, insertIndex);
+        SpliceSharedNormalizerTableEntry(tco, insertIndex);
     }
 
     // A function returning its local recursive worker (`let recursive go xs = ... in go`) returns
@@ -14590,6 +14596,7 @@ public sealed partial class Lowering
             LateCopiedHeadTupleDuplicates = TakeLateCopiedHeadTupleDuplicates(tco),
             ReleasableCapturedArenaCellOwners = ReleasableCapturedArenaCellOwners(iterationOwnedDrops, newArgTemps, tco),
             IdentityClosureSources = IdentityClosureArgumentSources(tco, collectedArgs),
+            SharedNormalizerStableParts = SharedNormalizerStableParts(tco, collectedArgs),
         };
 
         // Every reset is resolved after the complete lambda body has been lowered. A later sibling
@@ -18554,7 +18561,9 @@ public sealed partial class Lowering
             if (inst is IrInst.TcoResetPending p && _pendingTcoResets.TryGetValue(p.Id, out var info))
             {
                 _generalRcBackEdgeId = p.Id;
+                int backEdgeBlockStart = _inst.Count;
                 EmitTcoBackEdgeArenaBlock(info);
+                FlushSharedNormalizerTableBehindBackEdge(info, backEdgeBlockStart);
             }
             else if (inst is IrInst.CallResultCopyOutPending c
                 && _pendingCallResultCopyOuts.TryGetValue(c.Id, out var copyOut))
@@ -19573,7 +19582,7 @@ public sealed partial class Lowering
         int tupleTemp = NewTemp();
         CopyFreshElementsIntoArenaTuple(elements, request);
         int[] elementTemps = [.. elements.Select(element => element.Temp)];
-        bool runtimeManaged = PlaceRuntimeManagedTuple(elements, request, out bool[] normalized);
+        bool runtimeManaged = PlaceRuntimeManagedTuple(elements, request, out bool[] normalized, tuple.Elements);
         ReleaseFieldsOfCopiedConstructorElements(tuple, elementTemps, elements, normalized);
         RecordLateCopiedHeadTupleDuplicates(tuple, duplicates, runtimeManaged);
         RecordCallArgumentTupleOwnerDuplicates(tuple, duplicates, runtimeManaged, copiedSuccessor);

@@ -1140,7 +1140,7 @@ public sealed partial class Lowering
     // Whether a tuple is a reference-counted one: it was requested, or it holds a reference-counted
     // element; and every element is manageable, one of the contract's types included, and those are
     // made the tuple's own. An element normalized here already holds the reference the tuple stores.
-    private bool PlaceRuntimeManagedTuple(List<LoweredValue> elements, LoweredValueRequest request, out bool[] normalized)
+    private bool PlaceRuntimeManagedTuple(List<LoweredValue> elements, LoweredValueRequest request, out bool[] normalized, IReadOnlyList<Ashes.Frontend.Expr>? sources = null)
     {
         bool holdsReferenceCounted = HoldsReferenceCountedElement(elements);
         bool runtimeManaged = request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple)
@@ -1153,7 +1153,7 @@ public sealed partial class Lowering
                 || (holdsReferenceCounted && IsEmptyListLiteralElement(elements[i]));
         }
 
-        normalized = NormalizeGeneralRcTupleElements(elements, runtimeManaged, holdsReferenceCounted);
+        normalized = NormalizeGeneralRcTupleElements(elements, runtimeManaged, holdsReferenceCounted, sources);
         return runtimeManaged;
     }
 
@@ -1216,7 +1216,7 @@ public sealed partial class Lowering
     // A reference-counted tuple owns its children: an element of the contract's types (borrowed, or
     // held by an owned slot the function releases) is retained or copied into it.
     // Returns the elements normalized, which the tuple stores without a further retain.
-    private bool[] NormalizeGeneralRcTupleElements(List<LoweredValue> elements, bool runtimeManaged, bool holdsReferenceCounted)
+    private bool[] NormalizeGeneralRcTupleElements(List<LoweredValue> elements, bool runtimeManaged, bool holdsReferenceCounted, IReadOnlyList<Ashes.Frontend.Expr>? sources)
     {
         bool[] normalized = new bool[elements.Count];
         if (!runtimeManaged)
@@ -1229,7 +1229,10 @@ public sealed partial class Lowering
             if (!IsRuntimeManageableTupleElement(elements[i])
                 && (IsGeneralRcValueType(elements[i].Type) || (holdsReferenceCounted && IsNormalizableSiblingElement(elements[i]))))
             {
+                Func<int>? savedSharedEnv = _sharedNormalizerEnv;
+                _sharedNormalizerEnv = SharedNormalizerSiteEnv(sources is not null && i < sources.Count ? sources[i] : null, elements[i]);
                 int normalizedTemp = EmitRuntimeManagedTcoDeepCopy(elements[i].Temp, Prune(elements[i].Type));
+                _sharedNormalizerEnv = savedSharedEnv;
                 ReleaseNormalizedPatternOwnerDuplicate(elements[i].Temp, elements[i].Type);
                 MarkRuntimeManagedTemp(normalizedTemp);
                 elements[i] = CreateLoweredValue(normalizedTemp, elements[i].Type);

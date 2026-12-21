@@ -638,7 +638,7 @@ public sealed partial class Lowering
         }
 
         LetCellScan scan = ScanLetCells();
-        HashSet<string> normalizers = [.. _runtimeManagedAdtNormalizerLabels.Values];
+        HashSet<string> normalizers = [.. _runtimeManagedAdtNormalizerLabels.Values, .. _sharedNormalizerLabels.Values];
         foreach ((int slot, List<int> sources) in scan.SlotStores)
         {
             if (sources.Count != 1

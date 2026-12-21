@@ -4479,7 +4479,8 @@ public sealed partial class Lowering
         Dictionary<int, LoweredTempOwnershipFact> TempOwnershipFacts,
         Dictionary<int, Dictionary<int, (int Slot, int TotalRefs)>> ReuseTokenFieldBindings,
         Dictionary<int, int> ReuseBindingSeenBySlot,
-        Dictionary<int, string> ReuseTrackedSlotNames);
+        Dictionary<int, string> ReuseTrackedSlotNames,
+        Func<int>? SharedNormalizerEnv);
 
     /// <summary>
     /// Saves the enclosing function's build state and resets it so a synthesized function
@@ -4496,7 +4497,9 @@ public sealed partial class Lowering
             SnapshotTempOwnershipFacts(),
             new Dictionary<int, Dictionary<int, (int Slot, int TotalRefs)>>(_reuseTokenFieldBindings),
             new Dictionary<int, int>(_reuseBindingSeenBySlot),
-            new Dictionary<int, string>(_reuseTrackedSlotNames));
+            new Dictionary<int, string>(_reuseTrackedSlotNames),
+            _sharedNormalizerEnv);
+        _sharedNormalizerEnv = null;
         _inst.Clear();
         _tempOwnershipFacts.Clear();
         _nextTempSlot = 0;
@@ -4516,6 +4519,7 @@ public sealed partial class Lowering
     {
         _inst.Clear();
         _inst.AddRange(saved.Instructions);
+        _sharedNormalizerEnv = saved.SharedNormalizerEnv;
         RestoreTempOwnershipFacts(saved.TempOwnershipFacts);
         _nextTempSlot = saved.NextTempSlot;
         _reuseTokenFieldBindings.Clear();
