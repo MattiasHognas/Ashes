@@ -1152,7 +1152,21 @@ public sealed partial class Lowering
             && !ContainsUnresolvedLayoutType(Prune(element.Type), [])
             && (CanNormalizeIntoOwnedRuntimeValue(element.Type)
                 || (PromotesOverStringSiblings && Prune(element.Type) is TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt)
-                || (Prune(element.Type) is TypeRef.TList list && CanRuntimeManageTcoListElement(list.Element)));
+                || (Prune(element.Type) is TypeRef.TList list && CanRuntimeManageTcoListElement(list.Element))
+                || IsNormalizerCopiedSiblingVariant(Prune(element.Type)));
+
+    // A recursive variant only the synthesized normalizer copies (a type read out of an arena
+    // pattern binding, say): the normalizer retains a reference-counted value and copies an arena
+    // one cell by cell, so with a complete deep copy the tuple owns it once and is reference
+    // counted, and its own drop releases what it shares with its siblings' owners. Kept in the
+    // arena instead, the tuple stores those siblings borrowed or with a retain nothing releases.
+    // The copy costs the variant's size per tuple: arena variants that share a subtree each copy
+    // it (GRC_NO_NORMALIZERSIBLINGVARIANT).
+    private bool IsNormalizerCopiedSiblingVariant(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZERSIBLINGVARIANT") is null
+            && type is TypeRef.TNamedType named
+            && NeedsRuntimeManagedAdtNormalizer(named)
+            && EmitDeepCopyIsComplete(named);
 
     // Stage 2 of the arena-aggregate ownership design: an aggregate holding an
     // owned element is promoted over string-like siblings, which are retained or copied like a string.
