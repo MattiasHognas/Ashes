@@ -52,18 +52,19 @@ Measured at round 20: main with the first leak batches.
 
 | Measure | Value |
 | --- | --- |
-| Stage 1 built by stage 0 | 27 min, 20 GiB |
+| Stage 1 built by stage 0 | 33 min, 23 GiB |
 | Stage-1 behaviour against stage 0 (1,309 programs) | 1,199 same, 110 differ only in live cells at exit, 0 other |
 | The same under `ASHES_RC_POISON=1` | 1,199 same, 110 live cells only, 0 wrong output or crash |
 | Stage 2 built by stage 1, defaults (16 partitions, 6 processes) | 505 s, 16.8 GiB |
 | Stage 2 as a single module (`ASHES_LLVM_JOBS=1`) | 875 s, 14.7 GiB |
 | Stage 3 built by stage 2 | 520 s, byte-identical to stage 2 |
+| The compiler built by stage 0 compiling itself | 13 min, 7.4 GiB (about 40 min and 39 GiB before stage-0 batch 13) |
 | Stage 3 memory, resident plus swap | 21.2 GiB (40.4 GiB before step 8 stopped arena requests and copy-outs from pinning the caller's arena window) |
-| Live cells when the compiler finishes compiling the compiler (exit census, `selfhost/tests/behaviour/census`) | built by stage 1: 85.1 million (124.3 million before the leak work); built by stage 0: 33.7 million, of which 35 thousand unreachable (66.2 million and 22.9 million before the stage-0 batches) |
+| Live cells when the compiler finishes compiling the compiler (exit census, `selfhost/tests/behaviour/census`) | built by stage 1: 85.1 million (124.3 million before the leak work); built by stage 0: 49 thousand, none of them reachable from a live root (33.7 million before stage-0 batch 13; the census dumps the whole counted region, where an earlier dump of its first gibibyte reported 35 thousand of those as unreachable) |
 | The same on the frontend test project: stage-1-built against stage-0-built | 20.6 million cells, 2.28 GB against 5.5 million, 1.21 GB |
 | Semantics suite | 98 of 99 groups (whole-program IR parity 32 of 95 differing) |
 | Backend suite | 497 of 499 (one live-cell count case, twice) |
-| C# tests | 3,099 passed, 2 skipped, 0 failed; language-server tests 88 of 88 |
+| C# tests | 3,108 passed, 2 skipped, 0 failed; language-server tests 88 of 88 |
 
 - Typed lowering is the only lowering the shipped compiler reaches, with no switch and no fallback.
   The raw lowering survives as a test-only path in `CoreLowering.Raw` until step 9.

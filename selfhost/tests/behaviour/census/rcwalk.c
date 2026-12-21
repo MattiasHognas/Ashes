@@ -10,6 +10,7 @@
 // A zero prefix is a gap (a page rounding, a stretch remainder or a returned paged block) and is
 // skipped 16 bytes at a time. A block whose header is not a plausible RC header (a scratch buffer
 // sharing the allocator, or a freed cell) is skipped by its prefix size.
+#define _GNU_SOURCE
 #include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -53,7 +54,8 @@ int main(int argc, char **argv) {
     while (o + 32 <= len) {
         const uint64_t *w = (const uint64_t *)(d + o);
         uint64_t bytes = w[0];
-        if (bytes == 0) { o += 16; continue; }
+        // A sparse dump is mostly holes: a zero prefix at a page boundary steps to the next data.
+        if (bytes == 0) { off_t n = (o & 4095) == 0 ? lseek(fd, (off_t)o, SEEK_DATA) : (off_t)o; o = n < 0 ? len : (uint64_t)n > o ? (uint64_t)n & ~15ULL : o + 16; continue; }
         if (bytes < 32 || (bytes & 15) != 0 || o + bytes > len + 4096) { o += 16; skipped++; continue; }
         uint64_t site = w[1], count = w[2], size = w[3];
         int liveCount = ((count >= 1 && count < (1ULL << 32)) || count == (1ULL << 62)) && !releasedBlock(site, base);
