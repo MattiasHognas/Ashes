@@ -11359,10 +11359,10 @@ public sealed partial class Lowering
                 && !BuiltinRegistry.IsResourceTypeName(accNamed.Symbol.Name)
                 && !IsResourceBearing(accNamed)
                 && !(GeneralRcEnabled && IsGeneralRcValueType(accNamed))
-                // Only pointer-bearing/recursive ADTs benefit: copy-type ADTs are already bounded
-                // by the existing shallow copy-out, so reuse there is redundant and the entry deep
-                // copy would be wasted.
+                // Only pointer-bearing/recursive ADTs benefit: copy-type ADTs are already bounded by
+                // the shallow copy-out, so reuse there is redundant and the entry deep copy wasted.
                 && !CanCopyOutAdt(accNamed, out _)
+                && DirectReuseHasFieldedDeadArm(lam.Body, accName)
                 && TrySynthesizeAdtCopier(accNamed) is not null)
             {
                 _linearReuseNames.Add(accName);
