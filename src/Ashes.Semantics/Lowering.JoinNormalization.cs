@@ -972,7 +972,10 @@ public sealed partial class Lowering
     // A tuple kept in the arena by a sibling the reference-counted heap cannot take (a borrowed
     // tuple parameter) is in the same place beside a reference-counted element: that element alone
     // is copied, so the sibling is not.
-    private bool[] DemoteElementsBesideAbstractSibling(List<LoweredValue> elements, bool runtimeManaged)
+    private bool[] DemoteElementsBesideAbstractSibling(
+        List<LoweredValue> elements,
+        bool runtimeManaged,
+        List<(int Temp, TypeRef Type)>? deferredReleases = null)
     {
         bool[] demoted = new bool[elements.Count];
         if (runtimeManaged
@@ -1003,7 +1006,14 @@ public sealed partial class Lowering
             }
 
             int sourceTemp = NeutralizeAggregateDuplicate(elements[i].Temp);
-            int copiedTemp = EmitArenaCopyOfReferenceCounted(sourceTemp, type, IsNewlyProducedRcTemp(sourceTemp));
+            bool releasesSource = IsNewlyProducedRcTemp(sourceTemp);
+            bool defersRelease = releasesSource && deferredReleases is not null && EmitDeepCopyIsComplete(type);
+            int copiedTemp = EmitArenaCopyOfReferenceCounted(sourceTemp, type, releasesSource && !defersRelease);
+            if (defersRelease)
+            {
+                deferredReleases!.Add((sourceTemp, type));
+            }
+
             elements[i] = CreateLoweredValue(copiedTemp, type);
             demoted[i] = true;
         }

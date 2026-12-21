@@ -5714,6 +5714,11 @@ public sealed partial class Lowering
             return EmitDeepCopyBehindRelease(captureTemp, loopParameterType);
         }
 
+        if (TryCopyNormalizedParameterArenaCapture(capture, captureTemp, request, out int normalizedParameterCopyTemp))
+        {
+            return normalizedParameterCopyTemp;
+        }
+
         bool copiesIntoArena = _arenaElementClosures.Contains(lambda)
             && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             && LookupOwnedValue(capture) is { RuntimeManaged: true };
@@ -19513,17 +19518,7 @@ public sealed partial class Lowering
         {
             DuplicatePatternOwnerElements(tuple, elements);
         }
-        bool[] demoted = DemoteElementsBesideAbstractSibling(elements, runtimeManaged);
-        MaterializeEscapingArenaTupleElements(
-            tuple,
-            elements,
-            request,
-            runtimeManaged);
-        if (!runtimeManaged)
-        {
-            CopyFreshElementsIntoArenaTuple(elements, LoweredValueRequest.None);
-            MoveMaterializedStringsIntoArenaTuple(elements);
-        }
+        bool[] demoted = DemoteAndMaterializeTupleElements(tuple, elements, request, runtimeManaged);
 
         RetainRuntimeManagedTupleChildren(tuple, elements, elementRequest, runtimeManaged, demoted, normalized);
         Emit(new IrInst.Alloc(tupleTemp, tuple.Elements.Count * 8, runtimeManaged));
