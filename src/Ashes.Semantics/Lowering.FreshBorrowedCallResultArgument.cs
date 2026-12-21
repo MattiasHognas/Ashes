@@ -1,0 +1,69 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+/// <summary>
+/// A call's counted result passed straight on, borrowed, to a call whose result is no function
+/// (`value |> emitAdd(name)(rtOf(runtime))` with `rtOf` returning a record of scalars): a result of
+/// the general contract is kept in an owned slot of the caller, but a record or constructor the call
+/// copy-out treats as shallow gets none, and the borrowing callee takes no reference of its own. The
+/// curry stage that stores it keeps it only in an arena environment, so its one reference outlived
+/// the program. The caller releases it once the call's result is settled, as it does a fresh
+/// borrowed literal argument. Taken only where the callee's result cannot reach the argument and
+/// its reach account is complete (GRC_NO_FRESHBORROWEDCALLRESULTARG).
+/// </summary>
+public sealed partial class Lowering
+{
+    private static bool FreshBorrowedCallResultArgumentReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_FRESHBORROWEDCALLRESULTARG") is null;
+
+    // The result type of the whole call whose argument is being lowered, after every collected argument.
+    private TypeRef? _appliedCallFinalResultType;
+
+    private void NoteAppliedCall(Expr.Call call, TypeRef finalResultType)
+    {
+        _declinedCopyCall = call;
+        _appliedCallFinalResultType = finalResultType;
+    }
+
+    private void ReleaseFreshBorrowedArgument(
+        Expr rootExpr,
+        Expr argument,
+        int argumentTemp,
+        TypeRef argumentType,
+        (bool FreshBorrowed, bool ResultMayReach) placement,
+        List<ConsumedRuntimeArgument> consumedRuntimeArguments)
+    {
+        ReleaseFreshBorrowedLiteralArgument(argument, argumentTemp, argumentType, placement, consumedRuntimeArguments);
+        if (!placement.FreshBorrowed
+            || placement.ResultMayReach
+            || !FreshBorrowedCallResultArgumentReleaseEnabled
+            || !GeneralRcEnabled
+            || !IsUnownedShallowCallResultArgument(argument, argumentTemp, argumentType)
+            || GetOwnershipSummaryForCallRoot(rootExpr) is not { ResultPoisoned: false }
+            || _appliedCallFinalResultType is null
+            || Prune(_appliedCallFinalResultType) is TypeRef.TFun or TypeRef.TVar
+            || consumedRuntimeArguments.Exists(consumed => consumed.Temp == argumentTemp))
+        {
+            return;
+        }
+
+        consumedRuntimeArguments.Add(new ConsumedRuntimeArgument(argumentTemp, Prune(argumentType), PreserveEscapedChildren: false));
+    }
+
+    // A call's newly produced counted result that no owned slot of the caller keeps: a record or
+    // constructor outside the general contract, not an inlined call's result (released by its own rule).
+    private bool IsUnownedShallowCallResultArgument(Expr argument, int argumentTemp, TypeRef argumentType)
+        => StripOrSelf(argument) is Expr.Call
+            && Prune(argumentType) is TypeRef.TNamedType
+            && !IsGeneralRcValueType(argumentType)
+            && GetCallCopyOutKind(argumentType, out _, out _) == CopyOutKind.Shallow
+            && !_inlinedCallResultTemps.Contains(argumentTemp)
+            && _tempOwnershipFacts.TryGetValue(argumentTemp, out LoweredTempOwnershipFact? fact)
+            && fact is
+            {
+                Representation: LoweredTempRepresentation.RuntimeRc,
+                Ownership: LoweredTempOwnershipKind.NewlyProduced,
+                Reason: LoweredTempOwnershipReason.KnownCallResult or LoweredTempOwnershipReason.UnknownCallResult,
+            };
+}
