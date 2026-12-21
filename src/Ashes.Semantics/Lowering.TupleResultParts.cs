@@ -30,6 +30,16 @@ public sealed partial class Lowering
     private static bool ForwardsArenaResultRequest =>
         Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDARENARESULTREQUEST") is null;
 
+    private const long ArenaResultRequestBit = 2;
+
+    // A call whose result is returned as it is asks for what this function's own caller asked:
+    // the arena request the call made for itself (its result type is unresolved here) is dropped
+    // from its word, or a caller able to own the result got an arena copy made in a region it
+    // reclaims before reading it (a top-level `"a" + thunk(0)` read a string the concatenation
+    // had just overwritten).
+    private static bool ForwardedRequestReplacesOwnRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDREQUESTREPLACESOWN") is null;
+
     // The bits of the ownership word that address the caller's mask.
     private const long TupleResultPartsMaskAddressBits = -8;
 
@@ -530,8 +540,9 @@ public sealed partial class Lowering
         int wordTemp = requestTemp;
         if (call.RuntimeManagedArgumentFlagTemp >= 0)
         {
+            int callWordTemp = WithoutOwnArenaRequest(call.RuntimeManagedArgumentFlagTemp, requestTemp, forwarded);
             wordTemp = NewTemp();
-            forwarded.Add(new IrInst.OrInt(wordTemp, requestTemp, call.RuntimeManagedArgumentFlagTemp));
+            forwarded.Add(new IrInst.OrInt(wordTemp, requestTemp, callWordTemp));
         }
 
         IrInst.CallClosure forwardingCall = call with { RuntimeManagedArgumentFlagTemp = wordTemp };
@@ -559,6 +570,32 @@ public sealed partial class Lowering
         _inst.InsertRange(callIndex, forwarded);
         ShiftRecordedInstructionIndices(callIndex - 1, forwarded.Count);
         return true;
+    }
+
+    // The call's own word without its arena request (bit 1), which is kept when the forwarded caller
+    // asks for a tuple's parts (bit 2): that hand-over is answered on an arena result.
+    private int WithoutOwnArenaRequest(int callWordTemp, int requestTemp, List<IrInst> forwarded)
+    {
+        if (!ForwardsArenaResultRequest || !ForwardedRequestReplacesOwnRuleEnabled)
+        {
+            return callWordTemp;
+        }
+
+        int oneTemp = NewTemp();
+        forwarded.Add(new IrInst.LoadConstInt(oneTemp, 1));
+        int shiftedTemp = NewTemp();
+        forwarded.Add(new IrInst.ShrInt(shiftedTemp, requestTemp, oneTemp));
+        int bitTemp = NewTemp();
+        forwarded.Add(new IrInst.LoadConstInt(bitTemp, ArenaResultRequestBit));
+        int keptBitTemp = NewTemp();
+        forwarded.Add(new IrInst.AndInt(keptBitTemp, shiftedTemp, bitTemp));
+        int maskTemp = NewTemp();
+        forwarded.Add(new IrInst.LoadConstInt(maskTemp, ~ArenaResultRequestBit));
+        int keptMaskTemp = NewTemp();
+        forwarded.Add(new IrInst.OrInt(keptMaskTemp, maskTemp, keptBitTemp));
+        int maskedTemp = NewTemp();
+        forwarded.Add(new IrInst.AndInt(maskedTemp, callWordTemp, keptMaskTemp));
+        return maskedTemp;
     }
 
     // A result of unresolved type, or of a generic named type outside the contract's types (a
