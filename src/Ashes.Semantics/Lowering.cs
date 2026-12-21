@@ -19160,6 +19160,7 @@ public sealed partial class Lowering
             {
                 KeepArenaListLiteralFreshHeadOwned(head);
                 KeepLoopResultLiteralParameterRetainOwned(list.Elements[i], head, savedTailPos);
+                KeepLoopResultLiteralBindingRetainOwned(list.Elements[i], head, savedTailPos);
             }
         }
 
