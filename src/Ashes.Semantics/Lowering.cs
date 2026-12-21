@@ -6951,6 +6951,7 @@ public sealed partial class Lowering
                 else if (!runtimeManaged && LookupOwnedValue(let.Name) is { } arenaOwner)
                 {
                     arenaOwner.BorrowedRuntimeOwners = CollectBorrowedRuntimeOwners(let.Value);
+                    NoteScalarBuiltLetOwner(let, arenaOwner);
                     HandArenaCellRetainsToLetOwner(valueTemp, arenaOwner);
                 }
             }
@@ -8807,7 +8808,7 @@ public sealed partial class Lowering
         if (IsRuntimeManagedResultTemp(bodyTemp))
         {
             bool aggregatesRetain = !_normalizedParameterMovedLabels.Contains(label);
-            if ((Prune(parameterType) is TypeRef.TStr && !StringParameterOnlyCopiedByLiterals(lambda))
+            if ((Prune(parameterType) is TypeRef.TStr && StringParameterMayBeTakenOver(lambda, label))
                 || !ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: true, aggregatesRetain))
             {
                 return bodyTemp;
@@ -9137,7 +9138,9 @@ public sealed partial class Lowering
         bool outerParameterCloned = _normalizedParameterClonedIntoArenaTuple;
         _normalizedParameterClonedIntoArenaTuple = false;
         int outerMoveNest = SuspendNormalizedParameterMoveNest();
+        bool outerStringTakeOver = BeginNormalizedStringParameterTakeOverScope();
         (int, TypeRef) body = LowerLambdaCoreLowerBody(lam, rowTy, resultType, selfName);
+        EndNormalizedStringParameterTakeOverScope(label, outerStringTakeOver);
         ResumeNormalizedParameterMoveNest(outerMoveNest);
         if (_normalizedParameterMovedIntoAggregate)
         {
@@ -10332,6 +10335,7 @@ public sealed partial class Lowering
         }
         else
         {
+            RecordCopiedReturnedClosureLabel(label, bodyTemp);
             RecordReturnedCallClosureLabel(label, bodyTemp);
         }
     }
@@ -10662,7 +10666,7 @@ public sealed partial class Lowering
                     _suppressTraitConstraintCollection = wasSuppressingTraitConstraints;
                 }
                 // store capTemp into [envPtr + i*8]
-                Emit(new IrInst.StoreMemOffset(envPtrTemp, i * 8, NormalizeLambdaCapture(lam, captures[i], capture.capTemp, capture.capTy, request)));
+                Emit(new IrInst.StoreMemOffset(envPtrTemp, i * 8, NoteScalarCaptureTemp(NormalizeLambdaCapture(lam, captures[i], capture.capTemp, capture.capTy, request), capture.capTy)));
                 // Constrain types: the captured binding type should match capTy; already does.
                 fillRanges.Add(new CaptureFillRange(rangeStart, _inst.Count));
             }
@@ -12380,6 +12384,7 @@ public sealed partial class Lowering
             {
                 // The entry-normalized parameter is an owned string with no scope owner of its own:
                 // the capture moved it into this environment, so the closure's dropper releases it.
+                NoteNormalizedStringParameterTakenOver();
                 runtimeManagedCaptures.Add((ci * 8, new TypeRef.TStr()));
             }
         }
@@ -15195,6 +15200,11 @@ public sealed partial class Lowering
         List<string>? stageLabels = StageClosureLabels(rootExpr, stageTemps.Count, dictionaryEntry);
         for (int i = 0; i < stageTemps.Count; i++)
         {
+            if (StageHeldByOwnedSlot(stageTemps[i]))
+            {
+                continue;
+            }
+
             bool keepsDropper = (i == 0 && dictionaryEntry)
                 || (stageLabels is not null && StageOwnsRetainedOuterCaptures(stageLabels[i]));
             string stageReleaser = keepsDropper ? SynthesizeStageClosureReleaser(keepsDropper: true) : releaser;
@@ -15280,7 +15290,7 @@ public sealed partial class Lowering
 
         for (int applied = 0; applied < origin.Applied; applied++)
         {
-            if (!_functionReturnedClosureLabels.TryGetValue(label, out string? returned))
+            if (!TryGetAppliedOriginReturnedLabel(label, out string returned))
             {
                 return false;
             }
@@ -16228,6 +16238,7 @@ public sealed partial class Lowering
             return;
         }
 
+        _declinedCopyCall = call;
         argTemp = CopyArgumentKeptByDeclinedClosureResult(
             collectedArgs[i], argTemp, argType,
             FinalCallResultType(funType, collectedArgs.Count - 1 - i),
@@ -19803,6 +19814,7 @@ public sealed partial class Lowering
         if (IsNormalizedAlwaysReturnedParameterRead(element) && IsRuntimeManageableTupleElement(lowered))
         {
             _normalizedParameterMovedIntoAggregate = true;
+            NoteNormalizedStringParameterTakenOver();
             int retainedTemp = RetainRepeatedNormalizedParameterMove(lowered.Temp, lowered.Type);
             if (retainedTemp != lowered.Temp)
             {

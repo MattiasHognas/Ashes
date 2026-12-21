@@ -9,12 +9,26 @@ public sealed partial class Lowering
     /// hold: the flow walk follows only those into the result. A call with no entry passes every
     /// argument on, which is what every walk assumed before callees were consulted.
     /// </summary>
-    private sealed class FlowCallPolicy(Dictionary<Expr, bool[]>? flowing)
+    private sealed class FlowCallPolicy(Dictionary<Expr, bool[]>? flowing, HashSet<Expr>? copiedArguments = null)
     {
         public static readonly FlowCallPolicy All = new(null);
 
         public bool[]? FlowingArguments(Expr.Call call)
             => flowing is not null && flowing.TryGetValue(call, out bool[]? arguments) ? arguments : null;
+
+        // An argument the call was handed as an arena copy: its result holds nothing of the value
+        // the argument names (Lowering.ScalarBuiltLoopLetArgumentCopy.cs).
+        public bool IsCopiedArgument(Expr argument)
+            => copiedArguments is not null && copiedArguments.Contains(argument);
+
+        public FlowCallPolicy WithCopiedArgument(Expr argument)
+        {
+            HashSet<Expr> copied = copiedArguments is null
+                ? new HashSet<Expr>(ReferenceEqualityComparer.Instance)
+                : new HashSet<Expr>(copiedArguments, ReferenceEqualityComparer.Instance);
+            copied.Add(argument);
+            return new FlowCallPolicy(flowing, copied);
+        }
     }
 
     /// <summary>
@@ -294,7 +308,7 @@ public sealed partial class Lowering
         if (flowing is null)
         {
             return FlowMentionsName(call.Func, name, parameters, policy, depth + 1)
-                || FlowMentionsName(call.Arg, name, parameters, policy, depth + 1);
+                || (!policy.IsCopiedArgument(call.Arg) && FlowMentionsName(call.Arg, name, parameters, policy, depth + 1));
         }
 
         List<Expr> arguments = [];
@@ -312,7 +326,7 @@ public sealed partial class Lowering
 
         for (int position = 0; position < arguments.Count && position < flowing.Length; position++)
         {
-            if (flowing[position] && FlowMentionsName(arguments[position], name, parameters, policy, depth + 1))
+            if (flowing[position] && !policy.IsCopiedArgument(arguments[position]) && FlowMentionsName(arguments[position], name, parameters, policy, depth + 1))
             {
                 return true;
             }

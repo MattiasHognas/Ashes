@@ -491,6 +491,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(keptLabel));
         HandedOverClosureResults().Temps.Add(resultTemp);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
+        NoteHandedOverClosureResultSlot(owned);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
         return resultTemp;
     }

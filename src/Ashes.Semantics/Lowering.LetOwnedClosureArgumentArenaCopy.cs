@@ -21,7 +21,11 @@ public sealed partial class Lowering
     private bool IsMarkerReleasedLetArgument(string name, TypeRef type)
         => LetOwnedClosureArgumentArenaCopyEnabled
             && _tcoCtx is null
-            && type is not TypeRef.TFun
+            && IsMarkerReleasedLetOwner(name, type);
+
+    // The let owner shape the copy rule accepts, in or out of a loop body.
+    private bool IsMarkerReleasedLetOwner(string name, TypeRef type)
+        => type is not TypeRef.TFun
             && LookupOwnedValue(name) is
             {
                 RuntimeManaged: false,

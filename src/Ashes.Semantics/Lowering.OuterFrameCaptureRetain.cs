@@ -58,7 +58,7 @@ public sealed partial class Lowering
             if (owned is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, Type: not null }
                 || owned.FrameDepth >= _lambdaDepth)
             {
-                retainsOrCopiesEveryCapture &= IsScalarCapture(capture) || IsTakenOverStringCapture(owned);
+                retainsOrCopiesEveryCapture &= IsScalarCapture(capture) || IsTakenOverStringCapture(owned) || IsArenaCaptureCopiedIntoEnvironment(capture, request);
                 continue;
             }
 

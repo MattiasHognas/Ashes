@@ -1391,9 +1391,14 @@ public sealed partial class Lowering
             resultTemp = ReleaseOwnedSlotsBehindResult(label, resultTemp, resultType, resultIndependent, inLoop);
         }
 
-        return resultTemp == unreleasedResultTemp && !inLoop
-            ? HandOverFreshClosureResult(resultTemp, resultType)
-            : resultTemp;
+        if (resultTemp != unreleasedResultTemp || inLoop)
+        {
+            return resultTemp;
+        }
+
+        int handedTemp = HandOverFreshClosureResult(resultTemp, resultType);
+        NoteFreshClosureHandOverLabel(label, handedTemp, resultTemp);
+        return handedTemp;
     }
 
     // A result the arena has no copy for, that no owned value reaches, stays where it is: normalized

@@ -49,7 +49,7 @@ public sealed partial class Lowering
             _ => null,
         };
         return callee is not null
-            && _functionReturnedClosureLabels.TryGetValue(callee, out string? returned)
+            && TryGetReturnedOrCopiedClosureLabel(callee, out string returned)
             && _retainsOrCopiesEveryCaptureLabels.Contains(returned)
             && !_sharesSomeCaptureLabels.Contains(returned)
             && BuildsOnlyCountedClosuresOf(callee, returned);

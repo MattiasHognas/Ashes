@@ -77,7 +77,8 @@ public sealed partial class Lowering
         bool listHeads = IsListHeadHandOverType(resultType);
         if (!TryResolveKnownFunctionLabel(rootExpr, out string label))
         {
-            return UnknownCalleeTupleResultParts(candidates, listHeads);
+            return LocalStageCalleeResultParts(rootExpr, argumentCount, resultType)
+                ?? UnknownCalleeTupleResultParts(candidates, listHeads);
         }
 
         for (int i = 1; i < argumentCount; i++)
