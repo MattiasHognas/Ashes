@@ -15549,7 +15549,7 @@ public sealed partial class Lowering
         => Prune(resultType) is TypeRef.TTuple tuple
             ? Environment.GetEnvironmentVariable("GRC_NO_TUPLEOWNRESULT") is null
                 && tuple.Elements.Any(element => !CanArenaReset(Prune(element)))
-                && tuple.Elements.All(element => CanArenaReset(Prune(element)) || CanNormalizeIntoOwnedRuntimeValue(element))
+                && tuple.Elements.All(element => CanArenaReset(Prune(element)) || CanNormalizeIntoOwnedRuntimeValue(element) || IsOwnableBytesTupleElement(element))
             : CanNormalizeIntoOwnedRuntimeValue(resultType);
 
     /// <summary>
