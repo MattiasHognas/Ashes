@@ -12960,7 +12960,7 @@ public sealed partial class Lowering
         {
             return reuse;
         }
-        return TryLowerTraitDictionaryFunctionCall(rootExpression, arguments, GetSpan(call), request.ExpectedType);
+        return WithDictionaryCallNode(call, rootExpression, () => TryLowerTraitDictionaryFunctionCall(rootExpression, arguments, GetSpan(call), request.ExpectedType));
     }
 
     // A reuse specialization rebuilds its accumulator in place as arena cells: an accumulator a call
