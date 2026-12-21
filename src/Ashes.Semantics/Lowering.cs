@@ -2382,7 +2382,7 @@ public sealed partial class Lowering
                         || info.FreshListRebuild[index]
                         || info.ConsumedListTail[index]
                         || info.MovesPredecessorIntoTail(index) && info.RuntimeManagedArgResults[index]),
-                TypeRef.TFun => info.RuntimeManagedArgResults[index],
+                TypeRef.TFun => info.RuntimeManagedArgResults[index] || IdentityClosureSuccessorResets(info, index, type),
                 _ => false,
             };
     }
@@ -11375,7 +11375,7 @@ public sealed partial class Lowering
                 // Only pointer-bearing/recursive ADTs benefit: copy-type ADTs are already bounded by
                 // the shallow copy-out, so reuse there is redundant and the entry deep copy wasted.
                 && !CanCopyOutAdt(accNamed, out _)
-                && DirectReuseHasFieldedDeadArm(lam.Body, accName)
+                && DirectReuseKeepsArenaPlacement(lam.Body, tco, accLocal, accName)
                 && TrySynthesizeAdtCopier(accNamed) is not null)
             {
                 _linearReuseNames.Add(accName);
