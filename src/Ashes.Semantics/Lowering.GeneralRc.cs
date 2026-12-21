@@ -2085,6 +2085,7 @@ public sealed partial class Lowering
                 CanArenaReset(Prune(info.ArgTypes[index]))
                 || (index < argumentSlots.Length && argumentSlots[index] >= 0)
                 || SuccessorPredatesTheLoop(info, index)
+                || (WalkedPredecessorRuleEnabled && SuccessorWalksItsParameter(info, index))
                 || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc)
                 || (index < unnamed.Length && unnamed[index])
                 || parts is not null && parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))))

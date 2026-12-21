@@ -8,8 +8,15 @@ public sealed partial class Lowering
     private static bool WalkedParameterSuccessorRuleEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_WALKEDPARAMETERSUCCESSOR") is null;
 
+    private static bool WalkedMatchLetRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_WALKEDMATCHLET") is null;
+
+    private static bool WalkedPredecessorRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_WALKEDPREDECESSOR") is null;
+
     // Whether every self call of the loop hands the parameter at `index` the parameter itself or a
-    // name a match binds out of it (or out of such a name, or a plain `let` alias of one), as that
+    // name a match binds out of it (or out of such a name, or a `let` whose value is one on every
+    // path, see IsPartValue), as that
     // name is bound where the call is written: the parameter then only ever holds the loop's entry
     // value or a part of it, which predates every value an iteration produces. Every reference to
     // the loop must be a full self call outside any lambda.
@@ -69,7 +76,7 @@ public sealed partial class Lowering
                 case Expr.Lambda lambda:
                     return !ExprMentionsName(lambda, selfName, 0);
                 case Expr.Let let:
-                    ImmutableHashSet<string> afterLet = let.Value is Expr.Var source && parts.Contains(source.Name)
+                    ImmutableHashSet<string> afterLet = IsPartValue(lowering, let.Value, parts, depth)
                         ? parts.Add(let.Name)
                         : parts.Remove(let.Name);
                     return Walk(lowering, let.Value, parts, depth + 1) && Walk(lowering, let.Body, afterLet, depth + 1);
@@ -94,6 +101,32 @@ public sealed partial class Lowering
                     ImmutableHashSet<string> inner = parts.Except(lowering.BoundNames(expression));
                     return BinderScanChildren(expression).All(child => Walk(lowering, child, inner, depth + 1));
             }
+        }
+
+        // Whether a `let`'s value is, on every path, a part of the parameter or the empty list, which
+        // holds nothing (`let rest = match names with | _ :: tail -> tail | [] -> []`): a name read
+        // out of a part where the arm is written, or such a value chosen by a match or a conditional.
+        private static bool IsPartValue(Lowering lowering, Expr value, ImmutableHashSet<string> parts, int depth)
+        {
+            if (value is Expr.Var source)
+            {
+                return parts.Contains(source.Name);
+            }
+
+            if (!WalkedMatchLetRuleEnabled || depth > 512)
+            {
+                return false;
+            }
+
+            return value switch
+            {
+                Expr.ListLit { Elements.Count: 0 } => true,
+                Expr.If conditional => IsPartValue(lowering, conditional.Then, parts, depth + 1)
+                    && IsPartValue(lowering, conditional.Else, parts, depth + 1),
+                Expr.Match match => match.Cases.Count > 0 && match.Cases.All(matchCase =>
+                    IsPartValue(lowering, matchCase.Body, CaseParts(lowering, match.Value, matchCase.Pattern, parts), depth + 1)),
+                _ => false,
+            };
         }
 
         // The names that are parts of the parameter inside an arm: the pattern's binders shadow what they
