@@ -56,6 +56,39 @@ public sealed partial class Lowering
     private bool IsLoopResultConstructorFieldCell(Expr.Cons cons)
         => _loopResultConstructorField is { } field && ReferenceEquals(StripOrSelf(field), cons);
 
+    private static bool LoopResultLiteralTupleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTLITERALTUPLE") is null;
+
+    // A tuple written as an element of a list literal the loop returns (`else [(name, name)]`) is
+    // part of the loop's result as the literal's arena cell is, though the literal lowers its
+    // elements out of tail position: the duplicates it took of pattern owners wait for placement
+    // and become arena copies like a tail-position tuple's. Left as retains, the arena tuple
+    // released nothing and every call left the part behind.
+    private Expr? _loopResultLiteralElement;
+
+    private LoweredValue LowerLoopResultLiteralElement(Expr.ListLit list, int index, bool tailPosition, LoweredValueRequest request, Func<LoweredValue> lower)
+    {
+        Expr? saved = _loopResultLiteralElement;
+        _loopResultLiteralElement = LoopResultLiteralTupleEnabled
+            && StripOrSelf(list.Elements[index]) is Expr.TupleLit
+            && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
+            && !IsBackEdgeCopiedCell(list)
+            && BuildsLoopResultAggregate(tailPosition)
+                ? list.Elements[index]
+                : null;
+        try
+        {
+            return lower();
+        }
+        finally
+        {
+            _loopResultLiteralElement = saved;
+        }
+    }
+
+    private bool IsLoopResultLiteralElementTuple(Expr.TupleLit tuple)
+        => _loopResultLiteralElement is { } element && ReferenceEquals(StripOrSelf(element), tuple);
+
     private void DeferArenaCopiesOfLoopResultTupleParts(
         Expr.TupleLit tuple,
         List<LoweredValue> elements,
