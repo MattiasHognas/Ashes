@@ -5611,9 +5611,14 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (owned.IsResource || owned.IsResourceBearing
-                || IsFunctionOwnership(owned)
-                || !owned.RuntimeManaged && owned.Type is not null && !CanArenaReset(owned.Type))
+            if (owned.IsResource || owned.IsResourceBearing)
+            {
+                return false;
+            }
+
+            if (IsFunctionOwnership(owned)
+                ? !SuccessorClosureTakesCapture(owned)
+                : !owned.RuntimeManaged && owned.Type is not null && !CanArenaReset(owned.Type) && !SuccessorClosureTakesCapture(owned))
             {
                 return false;
             }
