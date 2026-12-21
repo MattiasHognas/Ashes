@@ -2382,7 +2382,7 @@ public sealed partial class Lowering
                         || info.FreshListRebuild[index]
                         || info.ConsumedListTail[index]
                         || info.MovesPredecessorIntoTail(index) && info.RuntimeManagedArgResults[index]),
-                TypeRef.TFun => info.RuntimeManagedArgResults[index] || IdentityClosureSuccessorResets(info, index, type),
+                TypeRef.TFun => info.RuntimeManagedArgResults[index] || IdentityClosureSuccessorResets(info, index, type) || BackEdgeCopiesArenaSuccessorClosure(info, index),
                 _ => false,
             };
     }
@@ -5611,9 +5611,14 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (owned.IsResource || owned.IsResourceBearing
-                || IsFunctionOwnership(owned)
-                || !owned.RuntimeManaged && owned.Type is not null && !CanArenaReset(owned.Type))
+            if (owned.IsResource || owned.IsResourceBearing)
+            {
+                return false;
+            }
+
+            if (IsFunctionOwnership(owned)
+                ? !SuccessorClosureTakesCapture(owned)
+                : !owned.RuntimeManaged && owned.Type is not null && !CanArenaReset(owned.Type) && !SuccessorClosureTakesCapture(owned))
             {
                 return false;
             }
@@ -5642,7 +5647,7 @@ public sealed partial class Lowering
 
             if (owned.IsResource
                 || owned.IsResourceBearing
-                || IsFunctionOwnership(owned) && !(escapes && EscapingClosureTakesClosureOwner(owned)))
+                || IsFunctionOwnership(owned) && !(escapes && (EscapingClosureTakesClosureOwner(owned) || IsArenaClosureOfCoveredLabel(owned))))
             {
                 return false;
             }
@@ -5659,7 +5664,8 @@ public sealed partial class Lowering
             }
             capturesOwnedValue = true;
             capturesOnlyRuntimeManagedOwners &= owned.RuntimeManaged
-                || owned.Type is { } ownedType && CanRuntimeNormalizeClosureCapture(ownedType);
+                || owned.Type is { } ownedType && CanRuntimeNormalizeClosureCapture(ownedType)
+                || IsArenaClosureOfCoveredLabel(owned);
         }
 
         return !capturesOwnedValue
@@ -5723,6 +5729,11 @@ public sealed partial class Lowering
         if (TryCopyNormalizedParameterArenaCapture(capture, captureTemp, request, out int normalizedParameterCopyTemp))
         {
             return normalizedParameterCopyTemp;
+        }
+
+        if (TryCopyArenaSuccessorLetCapture(lambda, capture, captureTemp, request, out int successorCopyTemp))
+        {
+            return successorCopyTemp;
         }
 
         bool copiesIntoArena = _arenaElementClosures.Contains(lambda)
@@ -5918,6 +5929,11 @@ public sealed partial class Lowering
         }
 
         TypeRef captureType = Prune(type);
+        if (captureType is TypeRef.TFun)
+        {
+            return IsArenaClosureOfCoveredLabel(LookupOwnedValue(capture)!) ? captureType : null;
+        }
+
         return !CanArenaReset(captureType) && CanRuntimeNormalizeClosureCapture(captureType) ? captureType : null;
     }
 
@@ -13720,11 +13736,11 @@ public sealed partial class Lowering
             && (IsConsChainOverParameter(tco, argument, index) || IsFreshListConstructionExpressionCore(argument))
             && IsReleasableAffineConsElement(tco, index)
             && BuildsRuntimeCellsOutsideHandlerContext;
-        bool freshClosure = index < tco.ParamNames.Count
+        bool freshClosure = NoteArenaSuccessorClosureLambdas(argument, index < tco.ParamNames.Count
             && index < tco.ParamSlots.Count
             && tco.ParamFacts[tco.ParamSlots[index]].FreshClosureRebuild
             && IsRuntimeRcCopyClosureProducer(argument, escapes: SuccessorClosureOwnsLetCapturesEnabled)
-            && ClosureCapturesOnlyRuntimeManagedOrCopyValues(argument);
+            && ClosureCapturesOnlyRuntimeManagedOrCopyValues(argument));
         bool freshAdt = LowerCallTcoTryGetAdtArguments(argument, out List<Expr>? constructorArguments);
         LowerCallTcoArmAffineStringArg(tco, argument, index);
         try
