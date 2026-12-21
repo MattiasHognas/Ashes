@@ -540,7 +540,7 @@ public sealed partial class Lowering
         var aType = Prune(leftType) is TypeRef.TFun leftFn ? Prune(leftFn.Ret) : NewTypeVar();
         var bType = Prune(rightType) is TypeRef.TFun rightFn ? Prune(rightFn.Ret) : NewTypeVar();
 
-        if (!CanRunRightOnWorker(bType) && SequentialBothAsTupleLiteral(aType, bType))
+        if ((!CanRunRightOnWorker(bType) || ThunkClosureResultEscapesArenaPair(aType)) && SequentialBothAsTupleLiteral(aType, bType))
         {
             if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
             return LowerSequentialBothAsTupleLiteral((leftTemp, leftType, leftThunk), (rightTemp, rightType, rightThunk));
@@ -631,10 +631,11 @@ public sealed partial class Lowering
             && (ThunkResultEscapesArenaRequest(aType) || ThunkResultEscapesArenaRequest(bType));
 
     private bool ThunkResultEscapesArenaRequest(TypeRef resultType)
-        => !CanArenaReset(Prune(resultType))
+        => ThunkClosureResultEscapesArenaPair(resultType)
+            || (!CanArenaReset(Prune(resultType))
             && !ContainsUnresolvedLayoutType(resultType, [])
             && IsGeneralRcValueType(resultType)
-            && !ParallelThunkRequestsArenaResult(resultType);
+            && !ParallelThunkRequestsArenaResult(resultType));
 
     private (int, TypeRef) LowerSequentialBothAsTupleLiteral(
         (int Temp, TypeRef Type, Expr Source) left,
@@ -643,8 +644,8 @@ public sealed partial class Lowering
         int id = _nextLambdaId++;
         string leftName = $"$both_left_{id}";
         string rightName = $"$both_right_{id}";
-        BindLoweredValueToFreshLocal(leftName, left.Temp, left.Type);
-        BindLoweredValueToFreshLocal(rightName, right.Temp, right.Type);
+        BindBothThunkToFreshLocal(leftName, left.Temp, left.Type);
+        BindBothThunkToFreshLocal(rightName, right.Temp, right.Type);
         Expr pair = CopySpan(right.Source, new Expr.TupleLit(
         [
             CopySpan(left.Source, new Expr.Call(new Expr.Var(leftName), new Expr.Var("Unit"))),
@@ -668,7 +669,7 @@ public sealed partial class Lowering
         string rightValueName = $"$both_right_value_{id}";
         int descTemp = NewTemp();
         Emit(new IrInst.ParallelFork(descTemp, right.Temp));
-        BindLoweredValueToFreshLocal(leftName, left.Temp, left.Type);
+        BindBothThunkToFreshLocal(leftName, left.Temp, left.Type);
         (int aTemp, TypeRef aType) = LowerExpr(CopySpan(left.Source, new Expr.Call(new Expr.Var(leftName), new Expr.Var("Unit"))));
         int bRawTemp = NewTemp();
         Emit(new IrInst.ParallelJoin(bRawTemp, descTemp));
