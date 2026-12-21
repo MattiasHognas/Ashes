@@ -1213,6 +1213,7 @@ public sealed partial class Lowering
     {
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(callResultType));
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(callResultType), owned.Binders, ownedSlot);
+        NoteLoopOwnedSlotCall();
         if (predecessorSlot >= 0)
         {
             TakeRefreshLet(ownedSlot);
@@ -2082,6 +2083,7 @@ public sealed partial class Lowering
             List<TypeRef>? parts = PredecessorPartTypes(predecessor.Type);
             HashSet<int> handedOn = _generalRcBackEdgeHandedOnPredecessors.GetValueOrDefault(_generalRcBackEdgeId, []);
             bool[] unnamed = SuccessorsNamingNoPartOf(info, predecessor, successorsNormalized);
+            Lazy<bool[]> bare = new(() => predecessor.Origin >= 0 ? SuccessorsNamingNoOwnedResultFreeParameterPart(info, successorsNormalized) : []);
             bool unreachable = handedOn.Contains(predecessor.Slot) || Enumerable.Range(0, info.ArgTypes.Length).All(index =>
                 CanArenaReset(Prune(info.ArgTypes[index]))
                 || (index < argumentSlots.Length && argumentSlots[index] >= 0)
@@ -2089,7 +2091,8 @@ public sealed partial class Lowering
                 || (WalkedPredecessorRuleEnabled && SuccessorWalksItsParameter(info, index))
                 || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc)
                 || (index < unnamed.Length && unnamed[index])
-                || parts is not null && parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))))
+                || (parts is not null && parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))))
+                || (index < bare.Value.Length && bare.Value[index]))
                 || (predecessor.Origin >= 0 && SuccessorsHoldNoParameterPartBare(info, successorsNormalized));
             if (unreachable)
             {

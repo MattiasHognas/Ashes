@@ -2027,6 +2027,7 @@ public sealed partial class Lowering
     private int TcoBackEdgeNormalizeSuccessor(PendingTcoReset info, int index, TypeRef argType)
     {
         List<(int Temp, TypeRef Type)> heldPastCopy = [];
+        List<(int Cell, int Temp, TypeRef Type)> consHeadHeld = [];
         if (BackEdgeCopyBorrowsSuccessorChildren(info, index, argType))
         {
             WithdrawLoopParameterRetainsOfCopiedCells(info.ArgTemps[index], BackEdgeLoopParameters(info));
@@ -2041,6 +2042,7 @@ public sealed partial class Lowering
             _consHeadWithdrawLoop = info.Tco;
             WithdrawLoopParameterRetainsOfCopiedConsHead(info.ArgTemps[index], BackEdgeLoopParameters(info));
             _consHeadWithdrawLoop = null;
+            consHeadHeld = ConsHeadRetainsHeldPastTheCopy(info.ArgTemps[index], argType, info.ArgExpressions[index], BackEdgeLoopParameters(info));
         }
 
         if (IsIdentityClosureSuccessorReference(info, index, argType))
@@ -2057,6 +2059,7 @@ public sealed partial class Lowering
             EmitRuntimeManagedChildDrop(temp, type);
         }
 
+        ReleaseConsHeadRetainsHeldPastTheCopy(consHeadHeld);
         return normalizedTemp;
     }
 
@@ -15210,7 +15213,7 @@ public sealed partial class Lowering
                 return earlyResult;
             }
             tailPosition.Restore();
-            result = LowerCallFinish(
+            result = WithFinishingCall(call, () => LowerCallFinish(
                 rootExpr,
                 collectedArgs,
                 request,
@@ -15220,7 +15223,7 @@ public sealed partial class Lowering
                 currentType,
                 consumedRuntimeArguments,
                 runtimeManagedResultFlagTemp,
-                _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call)));
+                _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call))));
             FinishCallStageClosures(rootExpr, stageClosures, collectedArgs.Count, result.Value);
             return result.Value;
         }
