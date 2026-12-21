@@ -1017,10 +1017,11 @@ public sealed partial class Lowering
                 continue;
             }
 
+            bool keepsReference = besideArenaOnly && elements[i].Ownership.Representation == LoweredTempRepresentation.Unknown;
             int sourceTemp = NeutralizeAggregateDuplicate(elements[i].Temp);
             bool releasesSource = IsNewlyProducedRcTemp(sourceTemp);
-            bool defersRelease = releasesSource && deferredReleases is not null && EmitDeepCopyIsComplete(type);
-            int copiedTemp = EmitArenaCopyOfReferenceCounted(sourceTemp, type, releasesSource && !defersRelease);
+            bool defersRelease = releasesSource && deferredReleases is not null && !keepsReference && EmitDeepCopyIsComplete(type);
+            int copiedTemp = EmitArenaCopyOfReferenceCounted(sourceTemp, type, releasesSource && !defersRelease, keepsReference: keepsReference);
             if (defersRelease)
             {
                 deferredReleases!.Add((sourceTemp, type));
@@ -1038,10 +1039,11 @@ public sealed partial class Lowering
 
     // Beside an arena-only sibling, an element whose representation is not known when the tuple is
     // built (a field read of a counted parameter, or a choice between that read and a literal) may
-    // be a borrowed reference-counted value. Retained, the arena tuple keeps a reference nothing
-    // releases; stored as it is, the tuple outlives the owner that frees it. It is copied like a
-    // reference-counted element instead: the copy tests the representation at runtime, takes no
-    // reference, and uses an arena value as it is (GRC_NO_DEMOTEUNKNOWNBESIDEARENA).
+    // be a borrowed reference-counted value: stored as it is, the tuple outlives the owner that
+    // frees it. The tuple takes a reference of its own when the value is reference counted, tested
+    // at runtime, and uses an arena value as it is. Nothing releases that reference, but a copy
+    // instead costs the value's whole size per tuple, quadratic when the value grows with the loop
+    // (GRC_NO_DEMOTEUNKNOWNBESIDEARENA).
     private static bool IsDemotedBesideArenaOnlySibling(LoweredTempRepresentation representation)
         => representation == LoweredTempRepresentation.RuntimeRc
             || (representation == LoweredTempRepresentation.Unknown
@@ -1067,8 +1069,8 @@ public sealed partial class Lowering
     // With an owned flag slot, the source is released behind its copy when the flag is set.
     // A type the deep copy does not copy completely is not copied: the arena holder keeps the
     // counted value with a reference of its own, the caller's when it owned one, a retain otherwise
-    // (GRC_NO_ARENACOPYCOMPLETENESS).
-    private int EmitArenaCopyOfReferenceCounted(int sourceTemp, TypeRef type, bool releasesSource, int ownedFlagSlot = -1)
+    // (GRC_NO_ARENACOPYCOMPLETENESS); so is a value the caller asks the holder to keep by reference.
+    private int EmitArenaCopyOfReferenceCounted(int sourceTemp, TypeRef type, bool releasesSource, int ownedFlagSlot = -1, bool keepsReference = false)
     {
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, sourceTemp));
@@ -1076,7 +1078,8 @@ public sealed partial class Lowering
         Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, sourceTemp));
         string doneLabel = NewLabel("rc_arena_demote_done");
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, doneLabel));
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACOPYCOMPLETENESS") is null && !EmitDeepCopyIsComplete(type))
+        if (keepsReference
+            || (Environment.GetEnvironmentVariable("GRC_NO_ARENACOPYCOMPLETENESS") is null && !EmitDeepCopyIsComplete(type)))
         {
             KeepReferenceCountedValueInArenaHolder(sourceTemp, resultSlot, releasesSource, ownedFlagSlot, doneLabel);
         }
