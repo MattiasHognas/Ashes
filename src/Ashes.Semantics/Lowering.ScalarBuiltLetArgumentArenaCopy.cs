@@ -74,7 +74,7 @@ public sealed partial class Lowering
             || argument is not Expr.Var letArgument
             || Prune(finalResultType) is not TypeRef.TFun resultFunction
             || IsClosureDataAdmissible(resultFunction)
-            || !IsMarkerReleasedLetArgument(letArgument.Name, type)
+            || !(IsMarkerReleasedLetArgument(letArgument.Name, type) || IsScalarBuiltLoopLetArgument(letArgument.Name, type))
             || LookupOwnedValue(letArgument.Name) is not { } owner
             || !_scalarBuiltLetOwners.Contains(owner)
             || !ArgumentArenaCopySharesNothing(type))
@@ -83,6 +83,7 @@ public sealed partial class Lowering
         }
 
         copyTemp = EmitMarkerReleasedLetArgumentCopy(argument, argumentTemp, type);
+        NoteLoopArgumentCopied(argument);
         return true;
     }
 }

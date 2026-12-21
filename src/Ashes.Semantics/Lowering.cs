@@ -16216,6 +16216,7 @@ public sealed partial class Lowering
             return;
         }
 
+        _declinedCopyCall = call;
         argTemp = CopyArgumentKeptByDeclinedClosureResult(
             collectedArgs[i], argTemp, argType,
             FinalCallResultType(funType, collectedArgs.Count - 1 - i));
