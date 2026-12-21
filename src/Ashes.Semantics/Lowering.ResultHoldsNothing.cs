@@ -15,7 +15,7 @@ public sealed partial class Lowering
     // Calls whose result holds nothing of their argument (see CallResultHoldsNothingOfArgument):
     // lifetime placement does not count such a call's result as an alias of an owner it was given
     // (`GRC_NO_RESULTHOLDSNOTHINGCALL`).
-    private readonly HashSet<IrInst> _resultIndependentArgumentCalls = new(ReferenceEqualityComparer.Instance);
+    private readonly ResultIndependentCallSet _resultIndependentArgumentCalls = new();
 
     private static bool ResultHoldsNothingCallRuleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_RESULTHOLDSNOTHINGCALL") is null;

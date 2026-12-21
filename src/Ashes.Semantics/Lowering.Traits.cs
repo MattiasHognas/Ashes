@@ -1101,6 +1101,7 @@ public sealed partial class Lowering
         MarkComparisonOperandBorrowed(returnsBool);
         if (returnsBool)
         {
+            _ = NoteScalarResultCall(result, new TypeRef.TBool());
             ReleaseFreshComparisonOperand(leftTemp, operandType);
             ReleaseFreshComparisonOperand(rightTemp, operandType);
         }
