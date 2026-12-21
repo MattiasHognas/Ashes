@@ -26,13 +26,21 @@ public sealed partial class Lowering
 
             foreach (string name in ClosureLiteralCaptures(arguments[i]))
             {
-                if (LookupOwnedValue(name) is { } owner)
+                if (LookupOwnedValue(name) is { } owner && !IsCapturedArenaCellRetainSettled(owner))
                 {
                     _ = drops.Remove(owner);
                 }
             }
         }
     }
+
+    // A let-bound arena cell whose constructor retains were parked for its capturing closures: the
+    // back edge releases them only once every capturing closure was copied into its successor by a
+    // normalizer owning every capture, and keeps them otherwise, so its drop stays in the list for
+    // that rule to decide (GRC_NO_SETTLEDCAPTUREDCELL).
+    private bool IsCapturedArenaCellRetainSettled(OwnershipInfo owner)
+        => Environment.GetEnvironmentVariable("GRC_NO_SETTLEDCAPTUREDCELL") is null
+            && IsParkedArenaCellRetainOwner(owner);
 
     private bool IsRuntimeRcTemp(int temp)
         => _tempOwnershipFacts.TryGetValue(temp, out LoweredTempOwnershipFact? fact)
