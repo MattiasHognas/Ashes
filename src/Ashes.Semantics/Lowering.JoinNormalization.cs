@@ -1141,12 +1141,22 @@ public sealed partial class Lowering
         {
             runtimeManaged = IsRuntimeManageableTupleElement(elements[i])
                 || (Environment.GetEnvironmentVariable("GRC_NO_TUPLE") is null && IsGeneralRcValueType(elements[i].Type))
-                || (holdsReferenceCounted && IsNormalizableSiblingElement(elements[i]));
+                || (holdsReferenceCounted && IsNormalizableSiblingElement(elements[i]))
+                || (holdsReferenceCounted && IsEmptyListLiteralElement(elements[i]));
         }
 
         normalized = NormalizeGeneralRcTupleElements(elements, runtimeManaged, holdsReferenceCounted);
         return runtimeManaged;
     }
+
+    // An empty list literal holds nothing, whatever its element type. Lowered before the tuple's
+    // type reaches it, its element type is still a variable, which kept the tuple in the arena and
+    // its reference-counted siblings with a retain nothing releases (GRC_NO_EMPTYLISTTUPLEELEMENT).
+    private bool IsEmptyListLiteralElement(LoweredValue element)
+        => Environment.GetEnvironmentVariable("GRC_NO_EMPTYLISTTUPLEELEMENT") is null
+            && Prune(element.Type) is TypeRef.TList
+            && _inst.FindLast(instruction => instruction is IrInst.LoadConstInt load && load.Target == element.Temp)
+                is IrInst.LoadConstInt { Value: 0 };
 
     // An arena element beside a reference-counted one: copied onto the reference-counted heap, it
     // lets the tuple own both instead of stranding the reference-counted sibling in the arena.
