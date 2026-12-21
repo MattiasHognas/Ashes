@@ -2043,6 +2043,12 @@ public sealed partial class Lowering
             _consHeadWithdrawLoop = null;
         }
 
+        if (IsIdentityClosureSuccessorReference(info, index, argType))
+        {
+            return EmitReferenceOrCopy(info.ArgTemps[index], () => TcoBackEdgeNormalizeRuntimeManagedArgByCopy(
+                info.ArgTemps[index], argType, alreadyRuntimeManaged: false, info.RuntimeManagedPredecessorAliases[index], consumedListTail: false));
+        }
+
         int normalizedTemp = TcoBackEdgeNormalizeRuntimeManagedArg(
             info.ArgTemps[index], argType, info.RuntimeManagedArgResults[index],
             info.RuntimeManagedPredecessorAliases[index], info.ConsumedListTail[index], info.ArgExpressions[index]);
