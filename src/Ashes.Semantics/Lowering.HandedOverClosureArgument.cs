@@ -44,28 +44,16 @@ public sealed partial class Lowering
     // time, is not the predecessor and is the closure this iteration parked, a counted closure
     // owning its captures (it has a dropper), so it holds a reference of its own to whatever it
     // captured. Any other successor that may hold a closure leaves the predecessor unreleased.
-    private bool TryEmitParkedClosurePredecessorDrop(PendingTcoReset info, GeneralRcOwnedSlot predecessor)
+    private bool TryEmitParkedClosurePredecessorDrop(PendingTcoReset info, GeneralRcOwnedSlot predecessor, bool successorsNormalized)
     {
         if (!_parkedClosurePredecessors.Contains(predecessor))
         {
             return false;
         }
 
-        List<int> successors = [];
-        for (int index = 0; index < info.ArgTypes.Length && index < info.ArgTemps.Length; index++)
+        if (ParkedClosureSuccessorsToCompare(info, successorsNormalized) is not { } successors)
         {
-            TypeRef argumentType = Prune(info.ArgTypes[index]);
-            if (!TypeMayHoldClosure(argumentType))
-            {
-                continue;
-            }
-
-            if (argumentType is not TypeRef.TFun || info.ArgTemps[index] < 0)
-            {
-                return true;
-            }
-
-            successors.Add(info.ArgTemps[index]);
+            return true;
         }
 
         string keptLabel = NewLabel("rc_parked_closure_predecessor_kept");
@@ -105,6 +93,32 @@ public sealed partial class Lowering
         return true;
     }
 
+
+    // The function successors the guard compares with the predecessor at run time, or null when a
+    // successor may hold a closure without being a function value. A function successor in a
+    // normalized reference-counted position holds a reference of its own and needs no comparison.
+    private List<int>? ParkedClosureSuccessorsToCompare(PendingTcoReset info, bool successorsNormalized)
+    {
+        List<int> successors = [];
+        for (int index = 0; index < info.ArgTypes.Length && index < info.ArgTemps.Length; index++)
+        {
+            TypeRef argumentType = Prune(info.ArgTypes[index]);
+            if (!TypeMayHoldClosure(argumentType)
+                || argumentType is TypeRef.TFun && SuccessorHoldsOwnClosureReference(info, index, successorsNormalized))
+            {
+                continue;
+            }
+
+            if (argumentType is not TypeRef.TFun || info.ArgTemps[index] < 0)
+            {
+                return null;
+            }
+
+            successors.Add(info.ArgTemps[index]);
+        }
+
+        return successors;
+    }
     private void NoteParkedClosureArgumentSlot(GeneralRcOwnedSlot owned)
     {
         if (owned.Type is TypeRef.TFun)

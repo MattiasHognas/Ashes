@@ -1411,6 +1411,9 @@ public sealed partial class Lowering
         // Parked arena cell owners whose capturing closures only reach this back edge's successors.
         public OwnershipInfo[] ReleasableCapturedArenaCellOwners { get; init; } = [];
 
+        // Per argument, the identity results and parameters it may be (IdentityClosureArgumentSources).
+        public int[]?[] IdentityClosureSources { get; init; } = [];
+
         public bool MovesPredecessorIntoTail(int index)
             => SingleFreshCons[index] || (index < ConsChainOverParameter.Length && ConsChainOverParameter[index]);
     }
@@ -14511,6 +14514,7 @@ public sealed partial class Lowering
             TransferredRootDrops = [.. _transferredRootDrops],
             LateCopiedHeadTupleDuplicates = TakeLateCopiedHeadTupleDuplicates(tco),
             ReleasableCapturedArenaCellOwners = ReleasableCapturedArenaCellOwners(iterationOwnedDrops, newArgTemps, tco),
+            IdentityClosureSources = IdentityClosureArgumentSources(tco, collectedArgs),
         };
 
         // Every reset is resolved after the complete lambda body has been lowered. A later sibling
