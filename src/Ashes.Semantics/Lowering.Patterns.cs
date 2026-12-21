@@ -122,6 +122,8 @@ public sealed partial class Lowering
                 cases[index].Body)).ToList()
             : null;
         bool besideBorrowed = joinArms is not null && RecordMatchJoinArms(resultTemp, resultType, cases, joinArms, ref uniform);
+        bool retainedBesideFresh = joinArms is not null && !besideBorrowed && RetainedOwnerBesideFreshArms(joinArms);
+        uniform |= retainedBesideFresh;
 
         if (!uniform && !besideBorrowed && joinArms is not null && DemoteArenaSuccessorJoinArms(IsArenaSuccessorMatch(cases), joinArms, resultType))
         {
@@ -150,6 +152,7 @@ public sealed partial class Lowering
         bool allNewlyProduced = (runtimeManagedResultArms is not null
             && runtimeManagedResultArms.Count == cases.Count
             && runtimeManagedResultArms.All(arm => arm.NewlyProduced))
+            || retainedBesideFresh
             || (joinArms is not null && ReachingArmsAllNewlyProduced(joinArms))
             || (normalized && NormalizedArmsAllOwnTheirReference(joinArms!))
             || (uniform && joinArms is not null && TryTakeOverNilBesideFreshCells(joinArms))
