@@ -2382,7 +2382,9 @@ public sealed partial class Lowering
                         || info.FreshListRebuild[index]
                         || info.ConsumedListTail[index]
                         || info.MovesPredecessorIntoTail(index) && info.RuntimeManagedArgResults[index]),
-                TypeRef.TFun => info.RuntimeManagedArgResults[index] || IdentityClosureSuccessorResets(info, index, type),
+                TypeRef.TFun => info.RuntimeManagedArgResults[index]
+                    || IdentityClosureSuccessorResets(info, index, type)
+                    || BackEdgeCopiesArenaSuccessorClosure(info, index),
                 _ => false,
             };
     }
@@ -5649,7 +5651,7 @@ public sealed partial class Lowering
 
             if (owned.IsResource
                 || owned.IsResourceBearing
-                || IsFunctionOwnership(owned) && !(escapes && EscapingClosureTakesClosureOwner(owned)))
+                || IsFunctionOwnership(owned) && !(escapes && (EscapingClosureTakesClosureOwner(owned) || IsArenaClosureOfCoveredLabel(owned))))
             {
                 return false;
             }
@@ -5666,7 +5668,8 @@ public sealed partial class Lowering
             }
             capturesOwnedValue = true;
             capturesOnlyRuntimeManagedOwners &= owned.RuntimeManaged
-                || owned.Type is { } ownedType && CanRuntimeNormalizeClosureCapture(ownedType);
+                || owned.Type is { } ownedType && CanRuntimeNormalizeClosureCapture(ownedType)
+                || IsArenaClosureOfCoveredLabel(owned);
         }
 
         return !capturesOwnedValue
@@ -5930,6 +5933,11 @@ public sealed partial class Lowering
         }
 
         TypeRef captureType = Prune(type);
+        if (captureType is TypeRef.TFun)
+        {
+            return IsArenaClosureOfCoveredLabel(LookupOwnedValue(capture)!) ? captureType : null;
+        }
+
         return !CanArenaReset(captureType) && CanRuntimeNormalizeClosureCapture(captureType) ? captureType : null;
     }
 
