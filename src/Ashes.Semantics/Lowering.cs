@@ -10648,7 +10648,7 @@ public sealed partial class Lowering
                     _suppressTraitConstraintCollection = wasSuppressingTraitConstraints;
                 }
                 // store capTemp into [envPtr + i*8]
-                Emit(new IrInst.StoreMemOffset(envPtrTemp, i * 8, NormalizeLambdaCapture(lam, captures[i], capture.capTemp, capture.capTy, request)));
+                Emit(new IrInst.StoreMemOffset(envPtrTemp, i * 8, NoteScalarCaptureTemp(NormalizeLambdaCapture(lam, captures[i], capture.capTemp, capture.capTy, request), capture.capTy)));
                 // Constrain types: the captured binding type should match capTy; already does.
                 fillRanges.Add(new CaptureFillRange(rangeStart, _inst.Count));
             }
