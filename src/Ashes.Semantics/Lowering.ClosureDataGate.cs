@@ -57,7 +57,7 @@ public sealed partial class Lowering
             }
 
             TypeRef type = Prune(binding.Type);
-            if (IsStaticGenericFunctionCapture(name, binding, type))
+            if (IsStaticFunctionCapture(name, binding, type))
             {
                 continue;
             }

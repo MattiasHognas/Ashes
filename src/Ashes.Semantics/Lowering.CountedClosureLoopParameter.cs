@@ -14,12 +14,10 @@ public sealed partial class Lowering
     // does. Known only once the body is lowered: every self-call's argument temp at the position
     // must be a counted result, and at least one self-call must hand a new closure.
     private bool IsCountedClosureCallResultPosition(TcoContext tco, int ordinal)
-    {
-        if (!CountedClosureLoopParameterEnabled)
-        {
-            return false;
-        }
+        => CountedClosureLoopParameterEnabled && IsClosureLoopPositionAccepted(tco, ordinal, [ordinal]);
 
+    private bool IsClosureLoopPositionAccepted(TcoContext tco, int ordinal, HashSet<int> visiting)
+    {
         bool sawCountedResult = false;
         foreach (PendingTcoReset reset in _pendingTcoResets.Values)
         {
@@ -46,6 +44,13 @@ public sealed partial class Lowering
 
             if (!reset.RuntimeManagedArgResults[ordinal] || reset.ArgExpressions[ordinal] is Expr.Lambda)
             {
+                if (IdentityClosureLoopParameterEnabled
+                    && IsIdentityClosureLoopArgument(reset, ordinal, visiting))
+                {
+                    sawCountedResult = true;
+                    continue;
+                }
+
                 return false;
             }
 

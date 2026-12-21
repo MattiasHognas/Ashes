@@ -80,6 +80,9 @@ public sealed partial class Lowering
         if (owned is not null)
         {
             owned.ArenaCellRetains = null;
+            owned.ParkedArenaCellRetains = null;
+            owned.ArenaCellCapturingClosures = null;
+            owned.ArenaCellRetainsKeptForever = true;
         }
     }
 
@@ -102,17 +105,26 @@ public sealed partial class Lowering
             return;
         }
 
+        // A captured cell's retains are released only after the successors are normalized.
+        if (IsParkedArenaCellRetainOwner(info))
+        {
+            return;
+        }
+
         EmitOwnedValueDrop(info);
     }
 
     // Releases the retains an arena cell's let owner took that are still real retains in this body.
     private void EmitArenaCellRetainReleases(OwnershipInfo info)
     {
-        if (info.ArenaCellRetains is not { } retains)
+        if (info.ArenaCellRetains is { } retains)
         {
-            return;
+            EmitArenaCellRetainReleases(retains);
         }
+    }
 
+    private void EmitArenaCellRetainReleases(List<(int Temp, TypeRef Type)> retains)
+    {
         foreach ((int temp, TypeRef type) in retains)
         {
             int index = _inst.FindLastIndex(instruction => instruction is IrInst.RcDup duplicate && duplicate.Target == temp);

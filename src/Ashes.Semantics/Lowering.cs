@@ -1408,6 +1408,12 @@ public sealed partial class Lowering
         // reference-counted heap, with the argument position they belong to.
         public LateCopiedHeadTupleDuplicate[] LateCopiedHeadTupleDuplicates { get; init; } = [];
 
+        // Parked arena cell owners whose capturing closures only reach this back edge's successors.
+        public OwnershipInfo[] ReleasableCapturedArenaCellOwners { get; init; } = [];
+
+        // Per argument, the identity results and parameters it may be (IdentityClosureArgumentSources).
+        public int[]?[] IdentityClosureSources { get; init; } = [];
+
         public bool MovesPredecessorIntoTail(int index)
             => SingleFreshCons[index] || (index < ConsChainOverParameter.Length && ConsChainOverParameter[index]);
     }
@@ -1711,6 +1717,12 @@ public sealed partial class Lowering
         HashSet<int>? reachedSlots = null;
         foreach (OwnershipInfo owned in info.IterationOwnedDrops)
         {
+            if (IsParkedArenaCellRetainOwner(owned))
+            {
+                EmitParkedArenaCellRetainReleases(info, owned, successorsNormalized);
+                continue;
+            }
+
             if (ArenaSuccessorMayHoldPartOf(info, owned, successorsNormalized, ref reachedSlots))
             {
                 continue;
@@ -5660,7 +5672,7 @@ public sealed partial class Lowering
 
     private int NormalizeArenaCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request)
     {
-        KeepArenaCellRetainsWithCapture(LookupOwnedValue(capture));
+        ParkArenaCellRetainsForClosureCapture(LookupOwnedValue(capture));
         if (LookupOwnedValue(capture) is { Type: { } outerType } outerOwner && RetainsOuterFrameCapture(outerOwner, request))
         {
             return RetainOuterFrameCapture(captureTemp, outerType);
@@ -12292,6 +12304,7 @@ public sealed partial class Lowering
         (List<(int EnvOffset, string Name, TypeRef Type)> resourceCaptures,
             List<(int EnvOffset, TypeRef Type)> runtimeManagedCaptures) =
             ClassifyLambdaClosureCaptures(captures, request);
+        BindArenaCellRetainsToClosure(captures, label, closureTemp);
         NoteOuterFrameCaptureOwnership(label, captures, request);
 
         if (resourceCaptures.Count > 0)
@@ -12327,7 +12340,6 @@ public sealed partial class Lowering
         for (int ci = 0; ci < captures.Count; ci++)
         {
             var owned = LookupOwnedValue(captures[ci]);
-            KeepArenaCellRetainsWithCapture(owned);
             if (owned is not null && (owned.IsResource || owned.IsResourceBearing))
             {
                 // The resource now lives inside this closure's environment. If the closure outlives
@@ -14501,6 +14513,8 @@ public sealed partial class Lowering
             TailOwnedByExitCell = LetBoundExitCellArguments(collectedArgs),
             TransferredRootDrops = [.. _transferredRootDrops],
             LateCopiedHeadTupleDuplicates = TakeLateCopiedHeadTupleDuplicates(tco),
+            ReleasableCapturedArenaCellOwners = ReleasableCapturedArenaCellOwners(iterationOwnedDrops, newArgTemps, tco),
+            IdentityClosureSources = IdentityClosureArgumentSources(tco, collectedArgs),
         };
 
         // Every reset is resolved after the complete lambda body has been lowered. A later sibling
@@ -14519,6 +14533,7 @@ public sealed partial class Lowering
     private static int[] PendingTcoResetUsedTemps(PendingTcoReset info)
         => [.. info.ArgTemps, .. info.OldRuntimeParamTemps,
             .. info.IterationOwnedDrops.SelectMany(owned => owned.ArenaCellRetains?.Select(retain => retain.Temp) ?? []),
+            .. info.ReleasableCapturedArenaCellOwners.SelectMany(owned => owned.ParkedArenaCellRetains?.Select(retain => retain.Temp) ?? []),
             .. info.TransferredRootDrops.Select(drop => drop.Temp),
             .. info.LateCopiedHeadTupleDuplicates.Select(duplicate => duplicate.Temp)];
 
