@@ -5699,6 +5699,7 @@ public sealed partial class Lowering
 
     private int NormalizeArenaCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request)
     {
+        ForgetParameterArenaCopy(lambda, capture);
         ParkArenaCellRetainsForClosureCapture(LookupOwnedValue(capture));
         if (LookupOwnedValue(capture) is { Type: { } outerType } outerOwner && RetainsOuterFrameCapture(outerOwner, request))
         {
@@ -5732,7 +5733,7 @@ public sealed partial class Lowering
 
         if (TryCopyNormalizedParameterArenaCapture(capture, captureTemp, request, out int normalizedParameterCopyTemp))
         {
-            return normalizedParameterCopyTemp;
+            return NoteParameterArenaCopy(lambda, normalizedParameterCopyTemp);
         }
 
         if (TryCopyArenaSuccessorLetCapture(lambda, capture, captureTemp, request, out int successorCopyTemp))
@@ -8932,7 +8933,7 @@ public sealed partial class Lowering
         }
 
         return body is Expr.TupleLit tuple
-            && tuple.Elements.All(element => IsVariableNamed(element, name) || !ExprMentionsName(element, name, 0));
+            && tuple.Elements.All(element => IsVariableNamed(element, name) || !ExprMentionsName(element, name, 0) || IsClosureElementHoldingParameterCopy(element));
     }
 
     // The same for an arena constructor cell of a type with no layout yet, which stores an arena copy
