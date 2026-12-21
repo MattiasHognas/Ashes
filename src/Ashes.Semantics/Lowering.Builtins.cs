@@ -2841,8 +2841,8 @@ public sealed partial class Lowering
         // Static safety gate for the per-iteration arena reset: no spawn in the loop body (a detached
         // task's captures could point at iteration allocations the reset would free). The remaining
         // hazards are covered elsewhere: escaping via the loop-carried arguments is blocked by the
-        // copy-out type gate at the back-edge, and a composite ancestor sharing the arena clears the
-        // task's LoopResetOk flag at suspend time (see the scheduler's suspend path).
+        // copy-out type gate at the back-edge, and the scheduler marks a task interleaved (which vetoes the
+        // reset) when a composite or forked task shares its arena (see the composite enqueue and suspend paths).
         bool loopResetEligible = !ContainsAsyncSpawn(body);
 
         return LowerCapturedStringTask(

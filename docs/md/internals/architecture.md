@@ -499,9 +499,45 @@ arguments are copied out to the watermark (the loop retains only the live
 loop-carried state per iteration). The reset is gated twice for soundness: it is
 emitted only when the loop body contains no `spawn` (a detached task's captures
 could reference iteration allocations), and at runtime it runs only while the
-task's `LoopResetOk` header flag is set — the scheduler clears the flag at
-suspend time when a composite (`all`/`race`) ancestor shares the arena, where
-interleaved siblings could allocate above a stale watermark.
+task is not *interleaved* (see below), where siblings could allocate above a
+stale watermark.
+
+#### Interleaved tasks and region scopes
+
+A region scope is a stack discipline: `RestoreArenaState` gives back everything
+allocated since the scope's `SaveArenaState`. Inside one task that holds across
+an `await`, because the awaited sub-task runs to completion on the same arena
+before the awaiter resumes. It does not hold between tasks that share an arena
+and run **interleaved**: while one is parked, another allocates above the parked
+task's saved watermark, and a rewind to that watermark would release the other
+task's live values (and its parked leaf tasks).
+
+The scheduler therefore marks interleaved tasks in the task header (bit 1 of the
+flag word at offset 144; bit 0 is the loop-reset eligibility above). The bit is
+set on every child of an `all` / `race` composite when the composite enqueues
+it, on a forked task and on the task that forked it, and it is inherited from
+the top down: an awaited task takes its awaiter's bit when the awaiter suspends,
+and a `Task.scope` composite passes its own to the task it runs. It is never
+cleared. A spawned root starts unmarked: it has a private region.
+
+`StateMachineTransform` marks every scope release that a suspension may separate
+from its save (`AcrossSuspend` on `RestoreArenaState` / `ReclaimArenaChunks`; a
+forward must-analysis in which a save makes its slots current and an `await`
+makes every saved slot stale). The backend emits such a release behind a test of
+the bit and **declines it for an interleaved task**; a copy-out that follows a
+declined restore lands above the scope's values instead of over them. A release
+whose save ran in the same scheduler step is never declined, and neither is any
+release in a task that is not interleaved, so a program without `all`, `race`
+or `fork` releases exactly what it did before. An async loop's restart reset
+runs only while the flag word shows the loop eligible and not interleaved.
+
+What a declined release costs: the range stays allocated until a scope of the
+task awaiting the whole group ends (that task is outside the group, so its own
+releases across the `await` still run), or, under a spawned root, until the
+root's region is reaped. A child of `all` that loops over many awaits keeps
+each iteration's region scratch for as long as the `all` runs; reference-counted
+values are unaffected. `GRC_NO_ASYNCSCOPEGATE=1` at compile time restores the
+unconditional releases.
 
 #### Task frames and memory
 

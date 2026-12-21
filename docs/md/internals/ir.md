@@ -167,8 +167,8 @@ metadata attached before the instruction enters a function and does not affect e
 | `LoadMemOffset` | `Target`, `BasePtr`, `OffsetBytes` | Load value from `[base + offset]` |
 | `Alloc` | `Target`, `SizeBytes`, `RuntimeManaged` | Allocate a raw payload in the scoped arena or, when runtime-managed, behind an RC header |
 | `SaveArenaState` | cursor/end slots | Record a scoped-region watermark |
-| `RestoreArenaState` | cursor/end/pre-restore slots | Reset to a saved watermark |
-| `ReclaimArenaChunks` | saved/pre-restore end slots | Return abandoned region chunks |
+| `RestoreArenaState` | cursor/end/pre-restore slots; `AcrossSuspend` | Reset to a saved watermark. `AcrossSuspend` (set by the state machine transform when an await may lie between the save and this release) makes the reset conditional on the task not being interleaved |
+| `ReclaimArenaChunks` | saved/pre-restore end slots; `AcrossSuspend` | Return abandoned region chunks, under the same condition as its restore |
 
 ### Ownership and Lifetime
 
@@ -508,7 +508,7 @@ enters the transform's save/restore set.
 | 96 | `FrameSizeBytes` | Full frame size including captures and live slots |
 | 104-112 | private arena | Detached root cursor and end |
 | 120-136 | scheduler links | Ready-next, waiter, and arena owner |
-| 144 | `LoopResetOk` | Whether an async TCO restart may reset its region |
+| 144 | `LoopResetOk` | Scheduler flag word: bit 0, an async TCO restart was created eligible to reset its region; bit 1, the task runs interleaved with others on its arena (it resets nothing at a restart and releases no scope across a suspension) |
 | 152 | `FrameDropper` | Frame teardown helper, or 0 when the frame owns nothing |
 | 160+ | captures/live vars | Captures followed by variables live across suspension |
 
