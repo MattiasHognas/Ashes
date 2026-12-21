@@ -1385,6 +1385,7 @@ public sealed partial class Lowering
     private int ReleaseOwnedSlotsHandingOverResult(string label, int resultTemp, TypeRef resultType, bool resultIndependent, bool inLoop)
     {
         int unreleasedResultTemp = resultTemp;
+        SettleParkedClosurePredecessorsAtReturn(resultTemp, resultType);
         if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, resultType, inLoop))
         {
             resultTemp = ReleaseOwnedSlotsBehindResult(label, resultTemp, resultType, resultIndependent, inLoop);

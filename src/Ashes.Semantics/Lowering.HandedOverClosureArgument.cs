@@ -43,7 +43,8 @@ public sealed partial class Lowering
     // can name it: every successor whose type may hold a closure is a function value that, at run
     // time, is not the predecessor and is the closure this iteration parked, a counted closure
     // owning its captures (it has a dropper), so it holds a reference of its own to whatever it
-    // captured. Any other successor that may hold a closure leaves the predecessor unreleased.
+    // captured. Any other successor that may hold a closure leaves the predecessor unreleased, and
+    // so does a predecessor this iteration parked again (`same(a)` with `a` the earlier closure).
     private bool TryEmitParkedClosurePredecessorDrop(PendingTcoReset info, GeneralRcOwnedSlot predecessor, bool successorsNormalized)
     {
         if (!_parkedClosurePredecessors.Contains(predecessor))
@@ -63,6 +64,9 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(parkedTemp, predecessor.Origin));
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int reparkedTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(reparkedTemp, parkedTemp, predecessorTemp));
+        Emit(new IrInst.JumpIfFalse(reparkedTemp, keptLabel));
         foreach (int successorTemp in successors)
         {
             int differsTemp = NewTemp();
@@ -93,7 +97,6 @@ public sealed partial class Lowering
         return true;
     }
 
-
     // The function successors the guard compares with the predecessor at run time, or null when a
     // successor may hold a closure without being a function value. A function successor in a
     // normalized reference-counted position holds a reference of its own and needs no comparison.
@@ -119,6 +122,58 @@ public sealed partial class Lowering
 
         return successors;
     }
+
+    // At the return the earlier iteration's parked closure may still be live: a loop exit returns
+    // a closure parameter (`then b`, the closure parked two iterations back) or a value built from
+    // one. The predecessor is released by the return only behind a function result that, at run
+    // time, is a counted closure owning its captures (it has a dropper) and is not the predecessor;
+    // the predecessor itself as the result takes the slot's reference over, and any other result
+    // that may hold a closure leaves the slot unreleased (emptied, a leak at worst).
+    private void SettleParkedClosurePredecessorsAtReturn(int resultTemp, TypeRef resultType)
+    {
+        TypeRef pruned = Prune(resultType);
+        if (!TypeMayHoldClosure(pruned))
+        {
+            return;
+        }
+
+        foreach (GeneralRcOwnedSlot predecessor in _generalRcOwnedSlots)
+        {
+            if (!_parkedClosurePredecessors.Contains(predecessor))
+            {
+                continue;
+            }
+
+            string releasedLabel = NewLabel("rc_parked_closure_predecessor_released_at_return");
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            if (pruned is TypeRef.TFun)
+            {
+                string emptiedLabel = NewLabel("rc_parked_closure_predecessor_emptied_at_return");
+                int predecessorTemp = NewTemp();
+                Emit(new IrInst.LoadLocal(predecessorTemp, predecessor.Slot));
+                int differsTemp = NewTemp();
+                Emit(new IrInst.CmpIntNe(differsTemp, resultTemp, predecessorTemp));
+                Emit(new IrInst.JumpIfFalse(differsTemp, emptiedLabel));
+                int presentTemp = NewTemp();
+                Emit(new IrInst.CmpIntNe(presentTemp, resultTemp, zeroTemp));
+                Emit(new IrInst.JumpIfFalse(presentTemp, emptiedLabel));
+                int countedTemp = NewTemp();
+                Emit(new IrInst.IsReferenceCounted(countedTemp, resultTemp));
+                Emit(new IrInst.JumpIfFalse(countedTemp, emptiedLabel));
+                int dropperTemp = NewTemp();
+                Emit(new IrInst.LoadMemOffset(dropperTemp, resultTemp, 24));
+                int noDropperTemp = NewTemp();
+                Emit(new IrInst.CmpIntEq(noDropperTemp, dropperTemp, zeroTemp));
+                Emit(new IrInst.JumpIfFalse(noDropperTemp, releasedLabel));
+                Emit(new IrInst.Label(emptiedLabel));
+            }
+
+            Emit(new IrInst.StoreLocal(predecessor.Slot, zeroTemp));
+            Emit(new IrInst.Label(releasedLabel));
+        }
+    }
+
     private void NoteParkedClosureArgumentSlot(GeneralRcOwnedSlot owned)
     {
         if (owned.Type is TypeRef.TFun)
