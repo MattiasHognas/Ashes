@@ -58,8 +58,16 @@ Function: loop
     dup:                  0
     drop:                 2
     uniqueness checks:    1
+  perceus [lambda_5$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_4]
     dup:                  0
+    drop:                 0
+    uniqueness checks:    0
+  perceus [lambda_4$env_normalize]
+    dup:                  2
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_5__scalarenv0]
@@ -74,5 +82,6 @@ Function: loop
   representation [lambda_4]
     conservative unknown: 2
     region:               3
+    runtime rc:           3
     copy value:           1
 

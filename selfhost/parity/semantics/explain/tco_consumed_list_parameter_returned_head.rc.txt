@@ -71,12 +71,52 @@ Function: run [lambda_6]
     reuse tokens:         0
     copies:               0
 
+Function: __rc_cdrop_7
+  Operations
+    dup:                  0
+    drop:                 2
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: run [lambda_6$env_normalize]
+  Operations
+    dup:                  2
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: run
   Operations
     dup:                  0
     drop:                 0
     uniqueness checks:    0
     allocations:          1
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: __rc_cdrop_8
+  Operations
+    dup:                  0
+    drop:                 2
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: run [lambda_5$env_normalize]
+  Operations
+    dup:                  2
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0

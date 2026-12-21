@@ -65,8 +65,16 @@ Function: run
     dup:                  1
     drop:                 4
     uniqueness checks:    1
+  perceus [lambda_6$env_normalize]
+    dup:                  2
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_5]
     dup:                  0
+    drop:                 0
+    uniqueness checks:    0
+  perceus [lambda_5$env_normalize]
+    dup:                  2
     drop:                 0
     uniqueness checks:    0
   representation [lambda_6]
@@ -75,5 +83,6 @@ Function: run
     copy value:           18
   representation [lambda_5]
     region:               3
+    runtime rc:           6
     copy value:           1
 

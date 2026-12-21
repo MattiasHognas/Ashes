@@ -24,8 +24,16 @@ Function: bumpIf
     dup:                  3
     drop:                 2
     uniqueness checks:    1
+  perceus [lambda_5$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_4]
     dup:                  0
+    drop:                 0
+    uniqueness checks:    0
+  perceus [lambda_4$env_normalize]
+    dup:                  1
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_4__scalarenv0]
@@ -40,6 +48,7 @@ Function: bumpIf
     copy value:           3
   representation [lambda_4]
     region:               2
+    runtime rc:           3
     copy value:           1
 
 Function: bumpTimes
@@ -47,25 +56,29 @@ Function: bumpTimes
     p: consumed, move-safe yes
     insts: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_8]
+  perceus [lambda_10]
     dup:                  3
     drop:                 2
     uniqueness checks:    1
-  perceus [lambda_8$env_normalize]
+  perceus [lambda_10$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_7]
+  perceus [lambda_9]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
+  perceus [lambda_9$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
   reuse: specialization candidate qualification rejected
-  representation [lambda_8]
+  representation [lambda_10]
     conservative unknown: 7
     region:               2
     runtime rc:           15
     copy value:           6
-  representation [lambda_7]
+  representation [lambda_9]
     region:               3
     runtime rc:           3
     copy value:           1
@@ -75,27 +88,27 @@ Function: count
     insts: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_11]
+  perceus [lambda_13]
     dup:                  4
     drop:                 6
     uniqueness checks:    3
-  perceus [lambda_11$env_normalize]
+  perceus [lambda_13$env_normalize]
     dup:                  5
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_10]
+  perceus [lambda_12]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_11__scalarenv1]
+  perceus [lambda_13__scalarenv1]
     dup:                  4
     drop:                 6
     uniqueness checks:    3
-  representation [lambda_11]
+  representation [lambda_13]
     conservative unknown: 1
     runtime rc:           16
     copy value:           6
-  representation [lambda_10]
+  representation [lambda_12]
     conservative unknown: 2
     region:               3
     runtime rc:           15
@@ -104,12 +117,16 @@ Function: keepOrBump
   ownership
     insts: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_6]
+  perceus [lambda_8]
     dup:                  6
     drop:                 2
     uniqueness checks:    1
+  perceus [lambda_8$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
   reuse: specialization candidate qualification rejected
-  representation [lambda_6]
+  representation [lambda_8]
     conservative unknown: 7
     region:               2
     runtime rc:           26

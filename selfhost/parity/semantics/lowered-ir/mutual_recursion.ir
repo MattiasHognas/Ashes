@@ -176,7 +176,34 @@ function lambda_4  [MutualRecursionWrapper from isEven]
     ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=4
     Return                Source=4   (mutual_recursion.ash:1:1)
 
-function lambda_5  [MutualRecursionWrapper from isOdd]
+function __rc_cdrop_5  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (mutual_recursion.ash:1:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (mutual_recursion.ash:1:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (mutual_recursion.ash:1:1)
+    Return                Source=2   (mutual_recursion.ash:1:1)
+
+function lambda_4$env_normalize  [ClosureEnvironmentNormalizer from isEven]
+  locals=3 temps=8
+    LoadLocal             Target=0 Slot=0   (mutual_recursion.ash:1:1)
+    LoadLocal             Target=1 Slot=1   (mutual_recursion.ash:1:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (mutual_recursion.ash:1:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_13   (mutual_recursion.ash:1:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (mutual_recursion.ash:1:1)
+    Jump                  Target=rc_representation_done_14   (mutual_recursion.ash:1:1)
+  rc_representation_copy_13:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (mutual_recursion.ash:1:1)
+    StoreLocal            Slot=2 Source=5   (mutual_recursion.ash:1:1)
+  rc_representation_done_14:
+    LoadLocal             Target=6 Slot=2   (mutual_recursion.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (mutual_recursion.ash:1:1)
+    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_5   (mutual_recursion.ash:1:1)
+    Return                Source=7   (mutual_recursion.ash:1:1)
+
+function lambda_6  [MutualRecursionWrapper from isOdd]
   locals=5 temps=5
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadEnv               Target=0 Index=0
@@ -187,6 +214,25 @@ function lambda_5  [MutualRecursionWrapper from isOdd]
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=4
     ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=4
     Return                Source=4   (mutual_recursion.ash:1:1)
+
+function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from isOdd]
+  locals=3 temps=8
+    LoadLocal             Target=0 Slot=0   (mutual_recursion.ash:1:1)
+    LoadLocal             Target=1 Slot=1   (mutual_recursion.ash:1:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (mutual_recursion.ash:1:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_15   (mutual_recursion.ash:1:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (mutual_recursion.ash:1:1)
+    Jump                  Target=rc_representation_done_16   (mutual_recursion.ash:1:1)
+  rc_representation_copy_15:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (mutual_recursion.ash:1:1)
+    StoreLocal            Slot=2 Source=5   (mutual_recursion.ash:1:1)
+  rc_representation_done_16:
+    LoadLocal             Target=6 Slot=2   (mutual_recursion.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (mutual_recursion.ash:1:1)
+    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_5   (mutual_recursion.ash:1:1)
+    Return                Source=7   (mutual_recursion.ash:1:1)
 
 function _start_main  [ProgramEntry]
   locals=8 temps=14
@@ -206,7 +252,7 @@ function _start_main  [ProgramEntry]
     Alloc                 Target=8 SizeBytes=8   (mutual_recursion.ash:1:1)
     LoadLocal             Target=9 Slot=2   (mutual_recursion.ash:1:1)
     StoreMemOffset        BasePtr=8 OffsetBytes=0 Source=9   (mutual_recursion.ash:1:1)
-    MakeClosure           Target=10 FuncLabel=lambda_5 EnvPtrTemp=8 EnvSizeBytes=8   (mutual_recursion.ash:1:1)
+    MakeClosure           Target=10 FuncLabel=lambda_6 EnvPtrTemp=8 EnvSizeBytes=8   (mutual_recursion.ash:1:1)
     StoreLocal            Slot=4 Source=10   (mutual_recursion.ash:1:1)
     SaveArenaState        CursorLocalSlot=5 EndLocalSlot=6
     LoadLocal             Target=11 Slot=3   (mutual_recursion.ash:10:1)

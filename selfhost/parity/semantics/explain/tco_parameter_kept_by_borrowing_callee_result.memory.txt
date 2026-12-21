@@ -5,11 +5,11 @@ Function: build
   ownership
     n: consumed, move-safe yes
     result fresh: yes
-  perceus [lambda_14]
+  perceus [lambda_17]
     dup:                  3
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_14]
+  representation [lambda_17]
     conservative unknown: 5
     region:               10
     runtime rc:           14
@@ -25,12 +25,24 @@ Function: collect
     dup:                  19
     drop:                 6
     uniqueness checks:    4
+  perceus [lambda_9$env_normalize]
+    dup:                  3
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_8]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
+  perceus [lambda_8$env_normalize]
+    dup:                  2
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_7]
     dup:                  0
+    drop:                 0
+    uniqueness checks:    0
+  perceus [lambda_7$env_normalize]
+    dup:                  1
     drop:                 0
     uniqueness checks:    0
   representation [lambda_9]
@@ -39,21 +51,23 @@ Function: collect
     runtime rc:           78
     copy value:           5
   representation [lambda_8]
-    conservative unknown: 2
+    conservative unknown: 3
     region:               2
+    runtime rc:           9
   representation [lambda_7]
-    conservative unknown: 2
+    conservative unknown: 3
     region:               3
+    runtime rc:           6
 
 Function: describe
   ownership
     entry: consumed, move-safe yes
     result fresh: yes
-  perceus [lambda_13]
+  perceus [lambda_16]
     dup:                  0
     drop:                 1
     uniqueness checks:    0
-  representation [lambda_13]
+  representation [lambda_16]
     conservative unknown: 10
     region:               7
     runtime rc:           3
@@ -64,28 +78,32 @@ Function: joinAll
     entries: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_17]
+  perceus [lambda_20]
     dup:                  5
     drop:                 12
     uniqueness checks:    6
-  perceus [lambda_17$env_normalize]
+  perceus [lambda_20$env_normalize]
     dup:                  5
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_16]
+  perceus [lambda_19]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_17__scalarenv0]
+  perceus [lambda_19$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
+  perceus [lambda_20__scalarenv0]
     dup:                  5
     drop:                 12
     uniqueness checks:    6
-  representation [lambda_17]
+  representation [lambda_20]
     conservative unknown: 15
     region:               7
     runtime rc:           27
     copy value:           2
-  representation [lambda_16]
+  representation [lambda_19]
     conservative unknown: 3
     region:               3
     runtime rc:           13

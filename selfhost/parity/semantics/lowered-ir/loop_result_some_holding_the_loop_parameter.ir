@@ -213,58 +213,58 @@ function lambda_1  [ClosureHelper from lookupReturned]
     StoreLocal            Slot=2 Source=24   (loop_result_some_holding_the_loop_parameter.ash:7:18)
     StoreLocal            Slot=1 Source=27   (loop_result_some_holding_the_loop_parameter.ash:7:18)
     LoadLocal             Target=104 Slot=7
-    JumpIfFalse           CondTemp=104 Target=rc_tco_drop_inactive_88
+    JumpIfFalse           CondTemp=104 Target=rc_tco_drop_inactive_96
     StoreLocal            Slot=37 Source=31
-  rcdrop_list_89:
+  rcdrop_list_97:
     LoadLocal             Target=105 Slot=37
     LoadConstInt          Target=106 Value=0
     CmpIntNe              Target=107 Left=105 Right=106
-    JumpIfFalse           CondTemp=107 Target=rcdrop_list_end_91
+    JumpIfFalse           CondTemp=107 Target=rcdrop_list_end_99
     RcIsUnique            Target=108 SourceTemp=105
-    JumpIfFalse           CondTemp=108 Target=rcdrop_list_shared_90
+    JumpIfFalse           CondTemp=108 Target=rcdrop_list_shared_98
     LoadMemOffset         Target=109 BasePtr=105 OffsetBytes=0
     RcIsUnique            Target=110 SourceTemp=109
-    JumpIfFalse           CondTemp=110 Target=rc_drop_tuple_shared_92
+    JumpIfFalse           CondTemp=110 Target=rc_drop_tuple_shared_100
     LoadMemOffset         Target=111 BasePtr=109 OffsetBytes=0
     RcDrop                SourceTemp=111 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=112 BasePtr=109 OffsetBytes=8
     RcDrop                SourceTemp=112 TypeName=String RuntimeManaged=true
-  rc_drop_tuple_shared_92:
+  rc_drop_tuple_shared_100:
     RcDrop                SourceTemp=109 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=113 BasePtr=105 OffsetBytes=8
     RcDrop                SourceTemp=105 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=37 Source=113
-    Jump                  Target=rcdrop_list_89
-  rcdrop_list_shared_90:
+    Jump                  Target=rcdrop_list_97
+  rcdrop_list_shared_98:
     RcDrop                SourceTemp=105 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_91
-  rcdrop_list_end_91:
-  rc_tco_drop_inactive_88:
+    Jump                  Target=rcdrop_list_end_99
+  rcdrop_list_end_99:
+  rc_tco_drop_inactive_96:
     StoreLocal            Slot=38 Source=28
-  rcdrop_list_93:
+  rcdrop_list_101:
     LoadLocal             Target=114 Slot=38
     LoadConstInt          Target=115 Value=0
     CmpIntNe              Target=116 Left=114 Right=115
-    JumpIfFalse           CondTemp=116 Target=rcdrop_list_end_95
+    JumpIfFalse           CondTemp=116 Target=rcdrop_list_end_103
     RcIsUnique            Target=117 SourceTemp=114
-    JumpIfFalse           CondTemp=117 Target=rcdrop_list_shared_94
+    JumpIfFalse           CondTemp=117 Target=rcdrop_list_shared_102
     LoadMemOffset         Target=118 BasePtr=114 OffsetBytes=0
     RcIsUnique            Target=119 SourceTemp=118
-    JumpIfFalse           CondTemp=119 Target=rc_drop_tuple_shared_96
+    JumpIfFalse           CondTemp=119 Target=rc_drop_tuple_shared_104
     LoadMemOffset         Target=120 BasePtr=118 OffsetBytes=0
     RcDrop                SourceTemp=120 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=121 BasePtr=118 OffsetBytes=8
     RcDrop                SourceTemp=121 TypeName=String RuntimeManaged=true
-  rc_drop_tuple_shared_96:
+  rc_drop_tuple_shared_104:
     RcDrop                SourceTemp=118 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=122 BasePtr=114 OffsetBytes=8
     RcDrop                SourceTemp=114 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=38 Source=122
-    Jump                  Target=rcdrop_list_93
-  rcdrop_list_shared_94:
+    Jump                  Target=rcdrop_list_101
+  rcdrop_list_shared_102:
     RcDrop                SourceTemp=114 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_95
-  rcdrop_list_end_95:
+    Jump                  Target=rcdrop_list_end_103
+  rcdrop_list_end_103:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=36
     StoreLocal            Slot=1 Source=27
     LoadConstInt          Target=123 Value=1
@@ -557,20 +557,20 @@ function lambda_7  [ClosureHelper from innermostStage]
     StoreLocal            Slot=3 Source=60   (loop_result_some_holding_the_loop_parameter.ash:14:29)
     StoreLocal            Slot=1 Source=61   (loop_result_some_holding_the_loop_parameter.ash:14:29)
     LoadLocal             Target=118 Slot=7
-    JumpIfFalse           CondTemp=118 Target=rc_tco_drop_inactive_97
+    JumpIfFalse           CondTemp=118 Target=rc_tco_drop_inactive_105
     RcDrop                SourceTemp=63 TypeName=String RuntimeManaged=true
-  rc_tco_drop_inactive_97:
+  rc_tco_drop_inactive_105:
     LoadLocal             Target=119 Slot=23
     RcDrop                SourceTemp=119 TypeName=String OwnerSlot=23 RuntimeManaged=true
     LoadLocal             Target=120 Slot=24
     LoadLocal             Target=121 Slot=25
-    JumpIfFalse           CondTemp=121 Target=rc_match_fields_retained_98
+    JumpIfFalse           CondTemp=121 Target=rc_match_fields_retained_106
     RcDrop                SourceTemp=120 TypeName=Maybe RuntimeManaged=true
-    Jump                  Target=rc_match_wrapper_released_99
-  rc_match_fields_retained_98:
+    Jump                  Target=rc_match_wrapper_released_107
+  rc_match_fields_retained_106:
     LoadConstInt          Target=122 Value=0
     CallKnown             Target=123 FuncLabel=__rcdrop_3 EnvTemp=122 ArgTemp=120
-  rc_match_wrapper_released_99:
+  rc_match_wrapper_released_107:
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=39
     StoreLocal            Slot=3 Source=60
     LoadConstInt          Target=124 Value=1
@@ -659,6 +659,49 @@ function lambda_7  [ClosureHelper from innermostStage]
     LoadLocal             Target=117 Slot=38   (loop_result_some_holding_the_loop_parameter.ash:9:1)
     Return                Source=117   (loop_result_some_holding_the_loop_parameter.ash:9:1)
 
+function __rc_cdrop_8  [RuntimeManagedClosureDropper]
+  locals=2 temps=4
+    LoadLocal             Target=0 Slot=1   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    RcDrop                SourceTemp=1 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=16   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    RcDrop                SourceTemp=2 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=3 Value=0   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    Return                Source=3   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+
+function lambda_7$env_normalize  [ClosureEnvironmentNormalizer from innermostStage]
+  locals=4 temps=14
+    LoadLocal             Target=0 Slot=0   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadLocal             Target=1 Slot=1   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    IsReferenceCounted    Target=4 SourceTemp=3
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_72   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    RcDup                 Target=5 SourceTemp=3 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    Jump                  Target=rc_representation_done_73   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+  rc_representation_copy_72:
+    CopyOutArena          DestTemp=6 SrcTemp=3 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=2 Source=6   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+  rc_representation_done_73:
+    LoadLocal             Target=7 Slot=2   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=16   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    IsReferenceCounted    Target=9 SourceTemp=8
+    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_74   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    RcDup                 Target=10 SourceTemp=8 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=10   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    Jump                  Target=rc_representation_done_75   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+  rc_representation_copy_74:
+    CopyOutClosure        DestTemp=11 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    StoreLocal            Slot=3 Source=11   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+  rc_representation_done_75:
+    LoadLocal             Target=12 Slot=3   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=12   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadFuncAddr          Target=13 FuncLabel=__rc_cdrop_8   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    Return                Source=13   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+
 function lambda_6  [ClosureHelper from innermostStage]
   locals=2 temps=6
     Alloc                 Target=0 SizeBytes=24   (loop_result_some_holding_the_loop_parameter.ash:9:1)
@@ -671,6 +714,35 @@ function lambda_6  [ClosureHelper from innermostStage]
     MakeClosure           Target=5 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true   (loop_result_some_holding_the_loop_parameter.ash:9:1)
     Return                Source=5   (loop_result_some_holding_the_loop_parameter.ash:9:1)
 
+function __rc_cdrop_9  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    Return                Source=2   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+
+function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from innermostStage]
+  locals=3 temps=9
+    LoadLocal             Target=0 Slot=0   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadLocal             Target=1 Slot=1   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    IsReferenceCounted    Target=4 SourceTemp=3
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_76   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    RcDup                 Target=5 SourceTemp=3 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    Jump                  Target=rc_representation_done_77   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+  rc_representation_copy_76:
+    CopyOutClosure        DestTemp=6 SrcTemp=3 RuntimeManaged=true Purpose=RcNormalization   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    StoreLocal            Slot=2 Source=6   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+  rc_representation_done_77:
+    LoadLocal             Target=7 Slot=2   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_9   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    Return                Source=8   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+
 function lambda_5  [SourceFunction from innermostStage]
   locals=2 temps=6
     Alloc                 Target=0 SizeBytes=16   (loop_result_some_holding_the_loop_parameter.ash:9:1)
@@ -681,7 +753,34 @@ function lambda_5  [SourceFunction from innermostStage]
     MakeClosure           Target=5 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=16   (loop_result_some_holding_the_loop_parameter.ash:9:1)
     Return                Source=5   (loop_result_some_holding_the_loop_parameter.ash:9:1)
 
-function lambda_10  [ClosureHelper from stageLength]
+function __rc_cdrop_10  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    Return                Source=2   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+
+function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from innermostStage]
+  locals=3 temps=8
+    LoadLocal             Target=0 Slot=0   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadLocal             Target=1 Slot=1   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_78   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    Jump                  Target=rc_representation_done_79   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+  rc_representation_copy_78:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    StoreLocal            Slot=2 Source=5   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+  rc_representation_done_79:
+    LoadLocal             Target=6 Slot=2   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_10   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+    Return                Source=7   (loop_result_some_holding_the_loop_parameter.ash:9:1)
+
+function lambda_13  [ClosureHelper from stageLength]
   locals=20 temps=51
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadEnv               Target=0 Index=0   (loop_result_some_holding_the_loop_parameter.ash:18:11)
@@ -696,73 +795,73 @@ function lambda_10  [ClosureHelper from stageLength]
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
     LoadConstInt          Target=7 Value=0   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     CmpIntNe              Target=8 Left=6 Right=7   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-    JumpIfFalse           CondTemp=8 Target=match_arm_cleanup_75   (loop_result_some_holding_the_loop_parameter.ash:18:5)
+    JumpIfFalse           CondTemp=8 Target=match_arm_cleanup_83   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     GetAdtTag             Target=9 Ptr=6   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     LoadConstInt          Target=11 Value=1   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     CmpIntEq              Target=10 Left=9 Right=11   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-    JumpIfFalse           CondTemp=10 Target=match_arm_cleanup_75   (loop_result_some_holding_the_loop_parameter.ash:18:5)
+    JumpIfFalse           CondTemp=10 Target=match_arm_cleanup_83   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     GetAdtField           Target=12 Ptr=6 FieldIndex=0   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     StoreLocal            Slot=8 Source=12   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     StoreLocal            Slot=9 Source=6   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     RcIsUnique            Target=13 SourceTemp=6
     StoreLocal            Slot=10 Source=13   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     LoadLocal             Target=14 Slot=10   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-    JumpIfFalse           CondTemp=14 Target=rc_match_field_shared_76   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-    Jump                  Target=rc_match_field_owned_77   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-  rc_match_field_shared_76:
+    JumpIfFalse           CondTemp=14 Target=rc_match_field_shared_84   (loop_result_some_holding_the_loop_parameter.ash:18:5)
+    Jump                  Target=rc_match_field_owned_85   (loop_result_some_holding_the_loop_parameter.ash:18:5)
+  rc_match_field_shared_84:
     LoadLocal             Target=15 Slot=8   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     IsReferenceCounted    Target=16 SourceTemp=15
-    JumpIfFalse           CondTemp=16 Target=rc_representation_copy_78   (loop_result_some_holding_the_loop_parameter.ash:18:5)
+    JumpIfFalse           CondTemp=16 Target=rc_representation_copy_86   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     RcDup                 Target=17 SourceTemp=15 RuntimeManaged=true
     StoreLocal            Slot=11 Source=17   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-    Jump                  Target=rc_representation_done_79   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-  rc_representation_copy_78:
+    Jump                  Target=rc_representation_done_87   (loop_result_some_holding_the_loop_parameter.ash:18:5)
+  rc_representation_copy_86:
     CopyOutArena          DestTemp=18 SrcTemp=15 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=11 Source=18   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-  rc_representation_done_79:
+  rc_representation_done_87:
     LoadLocal             Target=19 Slot=11   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     StoreLocal            Slot=8 Source=19   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-  rc_match_field_owned_77:
+  rc_match_field_owned_85:
     LoadLocal             Target=20 Slot=8   (loop_result_some_holding_the_loop_parameter.ash:20:16)
     Borrow                Target=21 SourceTemp=20
     LoadConstStr          Target=22 StrLabel=str_0   (loop_result_some_holding_the_loop_parameter.ash:20:25)
     CmpStrEq              Target=23 Left=21 Right=22   (loop_result_some_holding_the_loop_parameter.ash:20:16)
     RcDrop                SourceTemp=12 TypeName=String OwnerSlot=8 RuntimeManaged=true
-    JumpIfFalse           CondTemp=23 Target=else_80   (loop_result_some_holding_the_loop_parameter.ash:20:13)
+    JumpIfFalse           CondTemp=23 Target=else_88   (loop_result_some_holding_the_loop_parameter.ash:20:13)
     LoadConstInt          Target=24 Value=3   (loop_result_some_holding_the_loop_parameter.ash:21:18)
     StoreLocal            Slot=12 Source=24   (loop_result_some_holding_the_loop_parameter.ash:20:13)
-    Jump                  Target=endif_81   (loop_result_some_holding_the_loop_parameter.ash:20:13)
-  else_80:
+    Jump                  Target=endif_89   (loop_result_some_holding_the_loop_parameter.ash:20:13)
+  else_88:
     LoadConstInt          Target=25 Value=1   (loop_result_some_holding_the_loop_parameter.ash:22:18)
     StoreLocal            Slot=12 Source=25   (loop_result_some_holding_the_loop_parameter.ash:20:13)
-  endif_81:
+  endif_89:
     LoadLocal             Target=26 Slot=12   (loop_result_some_holding_the_loop_parameter.ash:20:13)
     StoreLocal            Slot=5 Source=26   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     LoadLocal             Target=28 Slot=9   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     LoadLocal             Target=29 Slot=10   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-    JumpIfFalse           CondTemp=29 Target=rc_match_fields_retained_82   (loop_result_some_holding_the_loop_parameter.ash:18:5)
+    JumpIfFalse           CondTemp=29 Target=rc_match_fields_retained_90   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     RcDrop                SourceTemp=28 TypeName=Maybe RuntimeManaged=true
-    Jump                  Target=rc_match_wrapper_released_83   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-  rc_match_fields_retained_82:
+    Jump                  Target=rc_match_wrapper_released_91   (loop_result_some_holding_the_loop_parameter.ash:18:5)
+  rc_match_fields_retained_90:
     LoadConstInt          Target=30 Value=0   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     CallKnown             Target=31 FuncLabel=__rcdrop_3 EnvTemp=30 ArgTemp=28   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-  rc_match_wrapper_released_83:
+  rc_match_wrapper_released_91:
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=13
-    Jump                  Target=match_end_72   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-  match_arm_cleanup_75:
+    Jump                  Target=match_end_80   (loop_result_some_holding_the_loop_parameter.ash:18:5)
+  match_arm_cleanup_83:
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=14
-    Jump                  Target=match_next_74   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-  match_next_74:
+    Jump                  Target=match_next_82   (loop_result_some_holding_the_loop_parameter.ash:18:5)
+  match_next_82:
     SaveArenaState        CursorLocalSlot=15 EndLocalSlot=16
     LoadConstInt          Target=32 Value=0   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     CmpIntNe              Target=33 Left=6 Right=32   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-    JumpIfFalse           CondTemp=33 Target=match_arm_cleanup_84   (loop_result_some_holding_the_loop_parameter.ash:18:5)
+    JumpIfFalse           CondTemp=33 Target=match_arm_cleanup_92   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     GetAdtTag             Target=34 Ptr=6   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     LoadConstInt          Target=36 Value=0   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     CmpIntEq              Target=35 Left=34 Right=36   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-    JumpIfFalse           CondTemp=35 Target=match_arm_cleanup_84   (loop_result_some_holding_the_loop_parameter.ash:18:5)
+    JumpIfFalse           CondTemp=35 Target=match_arm_cleanup_92   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     StoreLocal            Slot=17 Source=6   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     LoadConstInt          Target=37 Value=0   (loop_result_some_holding_the_loop_parameter.ash:23:19)
     StoreLocal            Slot=5 Source=37   (loop_result_some_holding_the_loop_parameter.ash:18:5)
@@ -771,41 +870,41 @@ function lambda_10  [ClosureHelper from stageLength]
     CallKnown             Target=40 FuncLabel=__rcdrop_3 EnvTemp=39 ArgTemp=38   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=18
     ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=18
-    Jump                  Target=match_end_72   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-  match_arm_cleanup_84:
+    Jump                  Target=match_end_80   (loop_result_some_holding_the_loop_parameter.ash:18:5)
+  match_arm_cleanup_92:
     RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=19
-    Jump                  Target=match_none_73   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-  match_none_73:
+    Jump                  Target=match_none_81   (loop_result_some_holding_the_loop_parameter.ash:18:5)
+  match_none_81:
     LoadConstInt          Target=41 Value=0   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     StoreLocal            Slot=5 Source=41   (loop_result_some_holding_the_loop_parameter.ash:18:5)
-  match_end_72:
+  match_end_80:
     LoadLocal             Target=42 Slot=5   (loop_result_some_holding_the_loop_parameter.ash:18:5)
     LoadConstInt          Target=43 Value=0
     CmpIntNe              Target=44 Left=6 Right=43
-    JumpIfFalse           CondTemp=44 Target=own_field_done_100
+    JumpIfFalse           CondTemp=44 Target=own_field_done_108
     IsReferenceCounted    Target=45 SourceTemp=6
-    JumpIfFalse           CondTemp=45 Target=own_field_arena_cell_101
-    Jump                  Target=own_field_done_100
-  own_field_arena_cell_101:
+    JumpIfFalse           CondTemp=45 Target=own_field_arena_cell_109
+    Jump                  Target=own_field_done_108
+  own_field_arena_cell_109:
     GetAdtTag             Target=46 Ptr=6
-    SwitchTag             TagTemp=46 Cases=[2] DefaultLabel=own_field_done_100
-  own_field_ctor_102:
-    Jump                  Target=own_field_done_100
-  own_field_ctor_103:
+    SwitchTag             TagTemp=46 Cases=[2] DefaultLabel=own_field_done_108
+  own_field_ctor_110:
+    Jump                  Target=own_field_done_108
+  own_field_ctor_111:
     GetAdtField           Target=47 Ptr=6 FieldIndex=0
     LoadConstInt          Target=48 Value=0
     CmpIntNe              Target=49 Left=47 Right=48
-    JumpIfFalse           CondTemp=49 Target=own_field_next_104
+    JumpIfFalse           CondTemp=49 Target=own_field_next_112
     IsReferenceCounted    Target=50 SourceTemp=47
-    JumpIfFalse           CondTemp=50 Target=own_field_next_104
+    JumpIfFalse           CondTemp=50 Target=own_field_next_112
     RcDrop                SourceTemp=47 TypeName=String RuntimeManaged=true
-  own_field_next_104:
-    Jump                  Target=own_field_done_100
-  own_field_done_100:
+  own_field_next_112:
+    Jump                  Target=own_field_done_108
+  own_field_done_108:
     Return                Source=42   (loop_result_some_holding_the_loop_parameter.ash:17:1)
 
-function lambda_9  [ClosureHelper from stageLength]
+function lambda_12  [ClosureHelper from stageLength]
   locals=2 temps=5
     Alloc                 Target=0 SizeBytes=24   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     LoadEnv               Target=1 Index=0   (loop_result_some_holding_the_loop_parameter.ash:17:1)
@@ -814,20 +913,20 @@ function lambda_9  [ClosureHelper from stageLength]
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     LoadEnv               Target=3 Index=1   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=3   (loop_result_some_holding_the_loop_parameter.ash:17:1)
-    MakeClosure           Target=4 FuncLabel=lambda_10 EnvPtrTemp=0 EnvSizeBytes=24   (loop_result_some_holding_the_loop_parameter.ash:17:1)
+    MakeClosure           Target=4 FuncLabel=lambda_13 EnvPtrTemp=0 EnvSizeBytes=24   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     Return                Source=4   (loop_result_some_holding_the_loop_parameter.ash:17:1)
 
-function lambda_8  [SourceFunction from stageLength]
+function lambda_11  [SourceFunction from stageLength]
   locals=2 temps=4
     Alloc                 Target=0 SizeBytes=16   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     LoadEnv               Target=1 Index=0   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     LoadLocal             Target=2 Slot=1   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (loop_result_some_holding_the_loop_parameter.ash:17:1)
-    MakeClosure           Target=3 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=16   (loop_result_some_holding_the_loop_parameter.ash:17:1)
+    MakeClosure           Target=3 FuncLabel=lambda_12 EnvPtrTemp=0 EnvSizeBytes=16   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     Return                Source=3   (loop_result_some_holding_the_loop_parameter.ash:17:1)
 
-function lambda_13  [ClosureHelper from loop]
+function lambda_16  [ClosureHelper from loop]
   locals=18 temps=33
     LoadEnv               Target=0 Index=0   (loop_result_some_holding_the_loop_parameter.ash:25:1)
     StoreLocal            Slot=2 Source=0   (loop_result_some_holding_the_loop_parameter.ash:25:1)
@@ -838,17 +937,17 @@ function lambda_13  [ClosureHelper from loop]
     StoreLocal            Slot=6 Source=2   (loop_result_some_holding_the_loop_parameter.ash:25:1)
     StoreLocal            Slot=7 Source=2   (loop_result_some_holding_the_loop_parameter.ash:25:1)
     StoreLocal            Slot=8 Source=2   (loop_result_some_holding_the_loop_parameter.ash:25:1)
-  lambda_13_body:
+  lambda_16_body:
     SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
     SaveStackPointer      Slot=11   (loop_result_some_holding_the_loop_parameter.ash:25:1)
     LoadLocal             Target=3 Slot=2   (loop_result_some_holding_the_loop_parameter.ash:26:8)
     LoadConstInt          Target=4 Value=0   (loop_result_some_holding_the_loop_parameter.ash:26:13)
     CmpIntEq              Target=5 Left=3 Right=4   (loop_result_some_holding_the_loop_parameter.ash:26:8)
-    JumpIfFalse           CondTemp=5 Target=else_85   (loop_result_some_holding_the_loop_parameter.ash:26:5)
+    JumpIfFalse           CondTemp=5 Target=else_93   (loop_result_some_holding_the_loop_parameter.ash:26:5)
     LoadLocal             Target=6 Slot=1   (loop_result_some_holding_the_loop_parameter.ash:27:10)
     StoreLocal            Slot=12 Source=6   (loop_result_some_holding_the_loop_parameter.ash:26:5)
-    Jump                  Target=endif_86   (loop_result_some_holding_the_loop_parameter.ash:26:5)
-  else_85:
+    Jump                  Target=endif_94   (loop_result_some_holding_the_loop_parameter.ash:26:5)
+  else_93:
     LoadLocal             Target=7 Slot=2   (loop_result_some_holding_the_loop_parameter.ash:28:15)
     LoadConstInt          Target=8 Value=1   (loop_result_some_holding_the_loop_parameter.ash:28:19)
     SubInt                Target=9 Left=7 Right=8   (loop_result_some_holding_the_loop_parameter.ash:28:15)
@@ -864,10 +963,10 @@ function lambda_13  [ClosureHelper from loop]
     LoadConstInt          Target=18 Value=1   (loop_result_some_holding_the_loop_parameter.ash:28:36)
     LoadConstInt          Target=19 Value=0   (loop_result_some_holding_the_loop_parameter.ash:28:36)
     StoreLocal            Slot=15 Source=14   (loop_result_some_holding_the_loop_parameter.ash:28:36)
-    JumpIfFalse           CondTemp=19 Target=rc_call_argument_not_retained_87   (loop_result_some_holding_the_loop_parameter.ash:28:36)
+    JumpIfFalse           CondTemp=19 Target=rc_call_argument_not_retained_95   (loop_result_some_holding_the_loop_parameter.ash:28:36)
     RcDup                 Target=20 SourceTemp=14 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=15 Source=20   (loop_result_some_holding_the_loop_parameter.ash:28:36)
-  rc_call_argument_not_retained_87:
+  rc_call_argument_not_retained_95:
     LoadLocal             Target=21 Slot=15   (loop_result_some_holding_the_loop_parameter.ash:28:36)
     CallClosure           Target=22 ClosureTemp=13 ArgTemp=21 RuntimeManagedArgumentFlagTemp=19   (loop_result_some_holding_the_loop_parameter.ash:28:36)
     LoadConstStr          Target=23 StrLabel=str_1   (loop_result_some_holding_the_loop_parameter.ash:28:56)
@@ -886,14 +985,14 @@ function lambda_13  [ClosureHelper from loop]
     RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=17
     ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=17
     RestoreStackPointer   Slot=11   (loop_result_some_holding_the_loop_parameter.ash:28:10)
-    Jump                  Target=lambda_13_body   (loop_result_some_holding_the_loop_parameter.ash:28:10)
+    Jump                  Target=lambda_16_body   (loop_result_some_holding_the_loop_parameter.ash:28:10)
     LoadConstInt          Target=31 Value=0   (loop_result_some_holding_the_loop_parameter.ash:28:10)
     StoreLocal            Slot=12 Source=31   (loop_result_some_holding_the_loop_parameter.ash:26:5)
-  endif_86:
+  endif_94:
     LoadLocal             Target=32 Slot=12   (loop_result_some_holding_the_loop_parameter.ash:26:5)
     Return                Source=32   (loop_result_some_holding_the_loop_parameter.ash:25:1)
 
-function lambda_12  [ClosureHelper from loop]
+function lambda_15  [ClosureHelper from loop]
   locals=2 temps=7
     Alloc                 Target=0 SizeBytes=24   (loop_result_some_holding_the_loop_parameter.ash:25:1)
     LoadEnv               Target=1 Index=0   (loop_result_some_holding_the_loop_parameter.ash:25:1)
@@ -903,10 +1002,10 @@ function lambda_12  [ClosureHelper from loop]
     LoadEnv               Target=4 Index=1   (loop_result_some_holding_the_loop_parameter.ash:25:1)
     Borrow                Target=5 SourceTemp=4
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=5   (loop_result_some_holding_the_loop_parameter.ash:25:1)
-    MakeClosure           Target=6 FuncLabel=lambda_13 EnvPtrTemp=0 EnvSizeBytes=24   (loop_result_some_holding_the_loop_parameter.ash:25:1)
+    MakeClosure           Target=6 FuncLabel=lambda_16 EnvPtrTemp=0 EnvSizeBytes=24   (loop_result_some_holding_the_loop_parameter.ash:25:1)
     Return                Source=6   (loop_result_some_holding_the_loop_parameter.ash:25:1)
 
-function lambda_11  [SourceFunction from loop]
+function lambda_14  [SourceFunction from loop]
   locals=2 temps=7
     Alloc                 Target=0 SizeBytes=16   (loop_result_some_holding_the_loop_parameter.ash:25:1)
     LoadLocal             Target=1 Slot=1   (loop_result_some_holding_the_loop_parameter.ash:25:1)
@@ -914,7 +1013,7 @@ function lambda_11  [SourceFunction from loop]
     LoadEnv               Target=4 Index=0   (loop_result_some_holding_the_loop_parameter.ash:25:1)
     Borrow                Target=5 SourceTemp=4
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=5   (loop_result_some_holding_the_loop_parameter.ash:25:1)
-    MakeClosure           Target=6 FuncLabel=lambda_12 EnvPtrTemp=0 EnvSizeBytes=16   (loop_result_some_holding_the_loop_parameter.ash:25:1)
+    MakeClosure           Target=6 FuncLabel=lambda_15 EnvPtrTemp=0 EnvSizeBytes=16   (loop_result_some_holding_the_loop_parameter.ash:25:1)
     Return                Source=6   (loop_result_some_holding_the_loop_parameter.ash:25:1)
 
 function _start_main  [ProgramEntry]
@@ -931,13 +1030,13 @@ function _start_main  [ProgramEntry]
     AllocStack            Target=5 SizeBytes=8   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     LoadLocal             Target=6 Slot=1   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=6   (loop_result_some_holding_the_loop_parameter.ash:17:1)
-    MakeClosureStack      Target=7 FuncLabel=lambda_8 EnvPtrTemp=5 EnvSizeBytes=8   (loop_result_some_holding_the_loop_parameter.ash:17:1)
+    MakeClosureStack      Target=7 FuncLabel=lambda_11 EnvPtrTemp=5 EnvSizeBytes=8   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     StoreLocal            Slot=4 Source=7   (loop_result_some_holding_the_loop_parameter.ash:17:1)
     Alloc                 Target=8 SizeBytes=8   (loop_result_some_holding_the_loop_parameter.ash:25:1)
     LoadLocal             Target=9 Slot=4   (loop_result_some_holding_the_loop_parameter.ash:25:1)
     Borrow                Target=10 SourceTemp=9
     StoreMemOffset        BasePtr=8 OffsetBytes=0 Source=10   (loop_result_some_holding_the_loop_parameter.ash:25:1)
-    MakeClosure           Target=11 FuncLabel=lambda_11 EnvPtrTemp=8 EnvSizeBytes=8   (loop_result_some_holding_the_loop_parameter.ash:25:1)
+    MakeClosure           Target=11 FuncLabel=lambda_14 EnvPtrTemp=8 EnvSizeBytes=8   (loop_result_some_holding_the_loop_parameter.ash:25:1)
     StoreLocal            Slot=5 Source=11   (loop_result_some_holding_the_loop_parameter.ash:25:1)
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
     LoadLocal             Target=12 Slot=5   (loop_result_some_holding_the_loop_parameter.ash:30:16)

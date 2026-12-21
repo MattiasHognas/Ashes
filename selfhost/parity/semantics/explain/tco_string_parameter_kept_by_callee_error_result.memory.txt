@@ -5,11 +5,11 @@ Function: describe
   ownership
     result: consumed, move-safe yes
     result fresh: yes
-  perceus [lambda_13]
+  perceus [lambda_16]
     dup:                  0
     drop:                 1
     uniqueness checks:    0
-  representation [lambda_13]
+  representation [lambda_16]
     conservative unknown: 21
     region:               11
     runtime rc:           4
@@ -18,15 +18,15 @@ Function: run
   ownership
     dependency: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_14]
+  perceus [lambda_17]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_14__scalarenv0]
+  perceus [lambda_17__scalarenv0]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_14]
+  representation [lambda_17]
     conservative unknown: 11
     region:               6
     runtime rc:           1
@@ -41,12 +41,24 @@ Function: validateAll
     dup:                  16
     drop:                 17
     uniqueness checks:    3
+  perceus [lambda_7$env_normalize]
+    dup:                  3
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_6]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
+  perceus [lambda_6$env_normalize]
+    dup:                  2
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_5]
     dup:                  0
+    drop:                 0
+    uniqueness checks:    0
+  perceus [lambda_5$env_normalize]
+    dup:                  1
     drop:                 0
     uniqueness checks:    0
   representation [lambda_7]
@@ -56,9 +68,11 @@ Function: validateAll
   representation [lambda_6]
     conservative unknown: 2
     region:               2
+    runtime rc:           9
   representation [lambda_5]
     conservative unknown: 2
     region:               3
+    runtime rc:           6
 
 Function: validateName
   ownership

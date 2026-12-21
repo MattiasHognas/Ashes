@@ -268,6 +268,33 @@ function lambda_3  [SourceFunction from loop]
     MakeClosure           Target=6 FuncLabel=lambda_4 EnvPtrTemp=0 EnvSizeBytes=8   (inlined_entry_helper_under_back_edge.ash:8:1)
     Return                Source=6   (inlined_entry_helper_under_back_edge.ash:8:1)
 
+function __rc_cdrop_7  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (inlined_entry_helper_under_back_edge.ash:8:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (inlined_entry_helper_under_back_edge.ash:8:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (inlined_entry_helper_under_back_edge.ash:8:1)
+    Return                Source=2   (inlined_entry_helper_under_back_edge.ash:8:1)
+
+function lambda_3$env_normalize  [ClosureEnvironmentNormalizer from loop]
+  locals=3 temps=8
+    LoadLocal             Target=0 Slot=0   (inlined_entry_helper_under_back_edge.ash:8:1)
+    LoadLocal             Target=1 Slot=1   (inlined_entry_helper_under_back_edge.ash:8:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (inlined_entry_helper_under_back_edge.ash:8:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_12   (inlined_entry_helper_under_back_edge.ash:8:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (inlined_entry_helper_under_back_edge.ash:8:1)
+    Jump                  Target=rc_representation_done_13   (inlined_entry_helper_under_back_edge.ash:8:1)
+  rc_representation_copy_12:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (inlined_entry_helper_under_back_edge.ash:8:1)
+    StoreLocal            Slot=2 Source=5   (inlined_entry_helper_under_back_edge.ash:8:1)
+  rc_representation_done_13:
+    LoadLocal             Target=6 Slot=2   (inlined_entry_helper_under_back_edge.ash:8:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (inlined_entry_helper_under_back_edge.ash:8:1)
+    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_7   (inlined_entry_helper_under_back_edge.ash:8:1)
+    Return                Source=7   (inlined_entry_helper_under_back_edge.ash:8:1)
+
 function _start_main  [ProgramEntry]
   locals=9 temps=15
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1

@@ -243,44 +243,44 @@ function lambda_3  [ClosureHelper from findLong]
     StoreLocal            Slot=2 Source=22   (tco_consumed_list_parameter_returned_head.ash:17:18)
     StoreLocal            Slot=1 Source=21   (tco_consumed_list_parameter_returned_head.ash:17:18)
     LoadLocal             Target=55 Slot=6
-    JumpIfFalse           CondTemp=55 Target=rc_tco_drop_inactive_50
+    JumpIfFalse           CondTemp=55 Target=rc_tco_drop_inactive_58
     StoreLocal            Slot=26 Source=25
-  rcdrop_list_51:
+  rcdrop_list_59:
     LoadLocal             Target=56 Slot=26
     LoadConstInt          Target=57 Value=0
     CmpIntNe              Target=58 Left=56 Right=57
-    JumpIfFalse           CondTemp=58 Target=rcdrop_list_end_53
+    JumpIfFalse           CondTemp=58 Target=rcdrop_list_end_61
     RcIsUnique            Target=59 SourceTemp=56
-    JumpIfFalse           CondTemp=59 Target=rcdrop_list_shared_52
+    JumpIfFalse           CondTemp=59 Target=rcdrop_list_shared_60
     LoadMemOffset         Target=60 BasePtr=56 OffsetBytes=0
     RcDrop                SourceTemp=60 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=61 BasePtr=56 OffsetBytes=8
     RcDrop                SourceTemp=56 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=26 Source=61
-    Jump                  Target=rcdrop_list_51
-  rcdrop_list_shared_52:
+    Jump                  Target=rcdrop_list_59
+  rcdrop_list_shared_60:
     RcDrop                SourceTemp=56 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_53
-  rcdrop_list_end_53:
-  rc_tco_drop_inactive_50:
+    Jump                  Target=rcdrop_list_end_61
+  rcdrop_list_end_61:
+  rc_tco_drop_inactive_58:
     StoreLocal            Slot=27 Source=23
-  rcdrop_list_54:
+  rcdrop_list_62:
     LoadLocal             Target=62 Slot=27
     LoadConstInt          Target=63 Value=0
     CmpIntNe              Target=64 Left=62 Right=63
-    JumpIfFalse           CondTemp=64 Target=rcdrop_list_end_56
+    JumpIfFalse           CondTemp=64 Target=rcdrop_list_end_64
     RcIsUnique            Target=65 SourceTemp=62
-    JumpIfFalse           CondTemp=65 Target=rcdrop_list_shared_55
+    JumpIfFalse           CondTemp=65 Target=rcdrop_list_shared_63
     LoadMemOffset         Target=66 BasePtr=62 OffsetBytes=0
     RcDrop                SourceTemp=66 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=67 BasePtr=62 OffsetBytes=8
     RcDrop                SourceTemp=62 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=27 Source=67
-    Jump                  Target=rcdrop_list_54
-  rcdrop_list_shared_55:
+    Jump                  Target=rcdrop_list_62
+  rcdrop_list_shared_63:
     RcDrop                SourceTemp=62 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_56
-  rcdrop_list_end_56:
+    Jump                  Target=rcdrop_list_end_64
+  rcdrop_list_end_64:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=25
     StoreLocal            Slot=2 Source=22
     LoadConstInt          Target=68 Value=1
@@ -514,6 +514,49 @@ function lambda_6  [ClosureHelper from run]
     LoadLocal             Target=53 Slot=9   (tco_consumed_list_parameter_returned_head.ash:20:5)
     Return                Source=53   (tco_consumed_list_parameter_returned_head.ash:19:1)
 
+function __rc_cdrop_7  [RuntimeManagedClosureDropper]
+  locals=2 temps=4
+    LoadLocal             Target=0 Slot=1   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=16   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    RcDrop                SourceTemp=2 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=3 Value=0   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    Return                Source=3   (tco_consumed_list_parameter_returned_head.ash:19:1)
+
+function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from run]
+  locals=4 temps=14
+    LoadLocal             Target=0 Slot=0   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    LoadLocal             Target=1 Slot=1   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    IsReferenceCounted    Target=4 SourceTemp=3
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_50   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    RcDup                 Target=5 SourceTemp=3 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    Jump                  Target=rc_representation_done_51   (tco_consumed_list_parameter_returned_head.ash:19:1)
+  rc_representation_copy_50:
+    CopyOutClosure        DestTemp=6 SrcTemp=3 RuntimeManaged=true Purpose=RcNormalization   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    StoreLocal            Slot=2 Source=6   (tco_consumed_list_parameter_returned_head.ash:19:1)
+  rc_representation_done_51:
+    LoadLocal             Target=7 Slot=2   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=16   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    IsReferenceCounted    Target=9 SourceTemp=8
+    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_52   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    RcDup                 Target=10 SourceTemp=8 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=10   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    Jump                  Target=rc_representation_done_53   (tco_consumed_list_parameter_returned_head.ash:19:1)
+  rc_representation_copy_52:
+    CopyOutClosure        DestTemp=11 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    StoreLocal            Slot=3 Source=11   (tco_consumed_list_parameter_returned_head.ash:19:1)
+  rc_representation_done_53:
+    LoadLocal             Target=12 Slot=3   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=12   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    LoadFuncAddr          Target=13 FuncLabel=__rc_cdrop_7   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    Return                Source=13   (tco_consumed_list_parameter_returned_head.ash:19:1)
+
 function lambda_5  [SourceFunction from run]
   locals=2 temps=7
     Alloc                 Target=0 SizeBytes=24   (tco_consumed_list_parameter_returned_head.ash:19:1)
@@ -525,6 +568,47 @@ function lambda_5  [SourceFunction from run]
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=3   (tco_consumed_list_parameter_returned_head.ash:19:1)
     MakeClosure           Target=6 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=24   (tco_consumed_list_parameter_returned_head.ash:19:1)
     Return                Source=6   (tco_consumed_list_parameter_returned_head.ash:19:1)
+
+function __rc_cdrop_8  [RuntimeManagedClosureDropper]
+  locals=2 temps=4
+    LoadLocal             Target=0 Slot=1   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    RcDrop                SourceTemp=2 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=3 Value=0   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    Return                Source=3   (tco_consumed_list_parameter_returned_head.ash:19:1)
+
+function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from run]
+  locals=4 temps=13
+    LoadLocal             Target=0 Slot=0   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    LoadLocal             Target=1 Slot=1   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_54   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    Jump                  Target=rc_representation_done_55   (tco_consumed_list_parameter_returned_head.ash:19:1)
+  rc_representation_copy_54:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    StoreLocal            Slot=2 Source=5   (tco_consumed_list_parameter_returned_head.ash:19:1)
+  rc_representation_done_55:
+    LoadLocal             Target=6 Slot=2   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    IsReferenceCounted    Target=8 SourceTemp=7
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_56   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=9   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    Jump                  Target=rc_representation_done_57   (tco_consumed_list_parameter_returned_head.ash:19:1)
+  rc_representation_copy_56:
+    CopyOutClosure        DestTemp=10 SrcTemp=7 RuntimeManaged=true Purpose=RcNormalization   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    StoreLocal            Slot=3 Source=10   (tco_consumed_list_parameter_returned_head.ash:19:1)
+  rc_representation_done_57:
+    LoadLocal             Target=11 Slot=3   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=11   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    LoadFuncAddr          Target=12 FuncLabel=__rc_cdrop_8   (tco_consumed_list_parameter_returned_head.ash:19:1)
+    Return                Source=12   (tco_consumed_list_parameter_returned_head.ash:19:1)
 
 function _start_main  [ProgramEntry]
   locals=6 temps=15

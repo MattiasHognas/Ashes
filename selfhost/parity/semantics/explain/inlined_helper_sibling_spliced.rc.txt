@@ -21,12 +21,22 @@ Function: wrap
     reuse tokens:         0
     copies:               1
 
-Function: go
+Function: __rc_cdrop_2
   Operations
     dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: wrap [lambda_1$env_normalize]
+  Operations
+    dup:                  1
     drop:                 0
     uniqueness checks:    0
-    allocations:          1
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0
@@ -41,7 +51,17 @@ Function: go
     reuse tokens:         0
     copies:               0
 
-Function: loop [lambda_6]
+Function: go
+  Operations
+    dup:                  0
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          1
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: loop [lambda_7]
   Operations
     dup:                  0
     drop:                 2
@@ -61,7 +81,7 @@ Function: loop
     reuse tokens:         0
     copies:               0
 
-Function: loop [lambda_6__scalarenv0]
+Function: loop [lambda_7__scalarenv0]
   Operations
     dup:                  0
     drop:                 2
