@@ -16275,7 +16275,7 @@ public sealed partial class Lowering
             return;
         }
 
-        _declinedCopyCall = call;
+        NoteAppliedCall(call, FinalCallResultType(funType, collectedArgs.Count - 1 - i));
         argTemp = CopyArgumentKeptByDeclinedClosureResult(
             collectedArgs[i], argTemp, argType,
             FinalCallResultType(funType, collectedArgs.Count - 1 - i),
@@ -16874,7 +16874,7 @@ public sealed partial class Lowering
                 retainedForCalleeResult, retainedAdoptionFlagTemp, runtimeManagedArgumentFlagTemp, consumedRuntimeArguments,
                 keptWholeUnderOwnedResult);
         }
-        ReleaseFreshBorrowedLiteralArgument(argument, originalArgumentTemp, argumentType, (borrowsOnly && freshRuntimeArgument, calleeResultMayReachThisParameter), consumedRuntimeArguments);
+        ReleaseFreshBorrowedArgument(rootExpr, argument, originalArgumentTemp, argumentType, (borrowsOnly && freshRuntimeArgument, calleeResultMayReachThisParameter), consumedRuntimeArguments);
 
         (AccessorArgumentRcStatus rcStatus, int pendingSlot) =
             IsTrivialAccessorCall(rootExpr, argumentIndex, needsResultOwnership)
