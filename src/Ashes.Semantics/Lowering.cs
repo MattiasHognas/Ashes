@@ -9124,7 +9124,9 @@ public sealed partial class Lowering
         _normalizedParameterMovedIntoAggregate = false;
         bool outerParameterCloned = _normalizedParameterClonedIntoArenaTuple;
         _normalizedParameterClonedIntoArenaTuple = false;
+        int outerMoveNest = SuspendNormalizedParameterMoveNest();
         (int, TypeRef) body = LowerLambdaCoreLowerBody(lam, rowTy, resultType, selfName);
+        ResumeNormalizedParameterMoveNest(outerMoveNest);
         if (_normalizedParameterMovedIntoAggregate)
         {
             _normalizedParameterMovedLabels.Add(label);
@@ -19432,7 +19434,9 @@ public sealed partial class Lowering
         Expr.TupleLit tuple,
         LoweredValueRequest request)
     {
+        int savedMoveNest = EnterNormalizedParameterMoveNest();
         (int temp, TypeRef type) = LowerTupleLitElements(tuple, request.WithoutExpectedType(), request);
+        LeaveNormalizedParameterMoveNest(savedMoveNest);
         UnifyExpectedType(type, request);
         return (temp, type);
     }
@@ -19782,6 +19786,11 @@ public sealed partial class Lowering
         if (IsNormalizedAlwaysReturnedParameterRead(element) && IsRuntimeManageableTupleElement(lowered))
         {
             _normalizedParameterMovedIntoAggregate = true;
+            int retainedTemp = RetainRepeatedNormalizedParameterMove(lowered.Temp, lowered.Type);
+            if (retainedTemp != lowered.Temp)
+            {
+                lowered = CreateLoweredValue(retainedTemp, lowered.Type);
+            }
         }
 
         return lowered;
