@@ -2026,6 +2026,7 @@ public sealed partial class Lowering
 
     private int TcoBackEdgeNormalizeSuccessor(PendingTcoReset info, int index, TypeRef argType)
     {
+        NoteSuccessorCopyLoop(BackEdgeLoopParameters(info));
         List<(int Temp, TypeRef Type)> heldPastCopy = [];
         List<(int Cell, int Temp, TypeRef Type)> consHeadHeld = [];
         if (BackEdgeCopyBorrowsSuccessorChildren(info, index, argType))
@@ -2712,7 +2713,10 @@ public sealed partial class Lowering
             IReadOnlyList<Expr>? fieldExpressions = ConstructorFieldExpressions(sourceExpression, constructor);
             foreach ((int childTemp, TypeRef childType, int index) in originalChildren)
             {
-                EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index));
+                if (!TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null))
+                {
+                    EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index));
+                }
             }
         }
 
