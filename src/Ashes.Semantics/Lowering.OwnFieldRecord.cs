@@ -242,7 +242,7 @@ public sealed partial class Lowering
 
     // Releases the reference each reference-counted direct field of an arena result cell holds; a
     // cell on the reference-counted heap owns its fields already.
-    private void EmitOwnFieldWalk(int resultTemp, TypeRef.TNamedType named)
+    private void EmitOwnFieldWalk(int resultTemp, TypeRef.TNamedType named, HashSet<ConstructorSymbol>? only = null)
     {
         string doneLabel = NewLabel("own_field_done");
         EmitSkipUnlessPresent(resultTemp, doneLabel);
@@ -262,6 +262,12 @@ public sealed partial class Lowering
         {
             ConstructorSymbol constructor = symbol.Constructors[i];
             Emit(new IrInst.Label(cases[i].Label));
+            if (only is not null && !only.Contains(constructor))
+            {
+                Emit(new IrInst.Jump(doneLabel));
+                continue;
+            }
+
             bool tagless = IsTaglessConstructor(constructor);
             for (int index = 0; index < constructor.Arity; index++)
             {
@@ -307,7 +313,11 @@ public sealed partial class Lowering
         }
 
         TypeRef resultType = Prune(matchType);
-        if (HeapFieldTypes(named).Any(fieldType => ContainsResolvedType(resultType, fieldType, [])))
+        bool holdsField = HeapFieldTypes(named).Any(fieldType => ContainsResolvedType(resultType, fieldType, []));
+        HashSet<ConstructorSymbol> clear = ContainsUnresolvedLayoutType(resultType, [])
+            ? new HashSet<ConstructorSymbol>(ReferenceEqualityComparer.Instance)
+            : ConstructorsOutOfMatchResultReach(named, resultType);
+        if (holdsField && clear.Count == 0)
         {
             DeclineTakenOver("match-result-holds-field", SourceNameOfLabel(_loweringFunctionLabels.TryPeek(out string? l) ? l : "?"));
             return;
@@ -317,7 +327,7 @@ public sealed partial class Lowering
         if (TryNewTakenOverSettle(call, heldType, out PendingTakenOverSettle? settle))
         {
             int id = _nextTakenOverSettleId++;
-            _pendingTakenOverSettles[id] = settle!;
+            _pendingTakenOverSettles[id] = settle! with { MatchSiteHoldsField = holdsField, MatchSiteConstructors = clear };
             AnchorTakenOverSettle(_inst.Count > 0 ? _inst[^1] : null, id, temp);
         }
     }
