@@ -15186,7 +15186,7 @@ public sealed partial class Lowering
                 return earlyResult;
             }
             tailPosition.Restore();
-            result = LowerCallFinish(
+            result = WithFinishingCall(call, () => LowerCallFinish(
                 rootExpr,
                 collectedArgs,
                 request,
@@ -15196,7 +15196,7 @@ public sealed partial class Lowering
                 currentType,
                 consumedRuntimeArguments,
                 runtimeManagedResultFlagTemp,
-                _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call)));
+                _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call))));
             FinishCallStageClosures(rootExpr, stageClosures, collectedArgs.Count, result.Value);
             return result.Value;
         }
