@@ -989,7 +989,7 @@ public sealed partial class Lowering
         return (resultTemp, Prune(resultType));
     }
 
-    private (int, TypeRef) LowerEqualityOp(Expr left, Expr right, bool negate)
+    private (int, TypeRef) LowerEqualityOpCore(Expr left, Expr right, bool negate)
     {
         using var diagnosticSpan = PushDiagnosticSpan(CombineSpans(left, right));
         var (leftTemp, leftType) = LowerExpr(left);

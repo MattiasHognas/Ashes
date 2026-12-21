@@ -666,6 +666,12 @@ internal static partial class PerceusLifetimePlacement
     // (`GRC_NO_RESULTHOLDSNOTHINGCALL` keeps every such result an alias).
     private static bool PropagateCallClosureAlias(IrInst.CallClosure call, HashSet<int> aliases, IReadOnlySet<IrInst>? resultIndependentCalls)
     {
+        if (resultIndependentCalls is ResultIndependentCallSet { ScalarResults: { } scalarResults }
+            && scalarResults.Contains(call))
+        {
+            return false;
+        }
+
         if (aliases.Contains(call.ClosureTemp))
         {
             return aliases.Add(call.Target);
