@@ -51,7 +51,7 @@ public sealed partial class Lowering
             TypeRef.TTuple tuple => tuple.Elements.Any(element => ResultTypeMayHoldClosure(element, visiting)),
             TypeRef.TNamedType named => !ContainsUnresolvedLayoutType(named, [])
                 && visiting.Add(Pretty(named))
-                && !ResultCopyHoldsNoClosure(named, new HashSet<string>(StringComparer.Ordinal)),
+                && !ResultKeepsNoArgumentThroughClosure(named),
             _ => false,
         };
 }

@@ -16206,7 +16206,8 @@ public sealed partial class Lowering
 
         argTemp = CopyArgumentKeptByDeclinedClosureResult(
             collectedArgs[i], argTemp, argType,
-            FinalCallResultType(funType, collectedArgs.Count - 1 - i));
+            FinalCallResultType(funType, collectedArgs.Count - 1 - i),
+            IsPartialApplicationOfKnownFunction(rootExpr, collectedArgs.Count));
         currentTemp = LowerAppliedClosureCall(
             rootExpr, collectedArgs[i], SummaryParameterIndex(collectedArgs, i),
             needsResultOwnership,

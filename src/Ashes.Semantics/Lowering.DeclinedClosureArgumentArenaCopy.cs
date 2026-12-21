@@ -32,6 +32,37 @@ public sealed partial class Lowering
     private static bool ClosureResultArgumentArenaCopyEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CLOSURERESULTARGUMENTARENACOPY") is null;
 
+    // A result that can hold no closure keeps the argument only as data, which the hand-over already
+    // settles: closure-free values, and foreign handles, which are words no Ashes closure hides in
+    // (HoldsNoArenaClosure). Taking a map of handles for a possible closure holder copied the whole
+    // map into the arena at every insertion, and the next constructor copied it back
+    // (GRC_NO_HANDLERESULTKEEPSNOARGUMENT).
+    private bool ResultKeepsNoArgumentThroughClosure(TypeRef resultType)
+        => ResultCopyHoldsNoClosure(resultType, new HashSet<string>(StringComparer.Ordinal))
+            || (Environment.GetEnvironmentVariable("GRC_NO_HANDLERESULTKEEPSNOARGUMENT") is null
+                && HoldsNoArenaClosure(resultType, new HashSet<string>(StringComparer.Ordinal)));
+
+    // The copy costs the argument's whole size at every call, so it is made only for a result known
+    // to hold a closure: the closure result itself, or a resolved type with a closure part. A result
+    // type not known yet (a call inside a recursive group still being inferred, where every loop
+    // step is one) is no evidence of a closure: the argument keeps the hand-over or its owner, as
+    // for a closure-free result. Copying the list still to walk and the loop state of such a group
+    // at every step was quadratic in time and arena memory (GRC_NO_ARGUMENTCOPYNEEDSKNOWNCLOSURERESULT).
+    private bool ResultIsKnownToHoldClosure(TypeRef finalResultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTCOPYNEEDSKNOWNCLOSURERESULT") is not null
+            || ResultTypeMayHoldClosure(finalResultType, new HashSet<string>(StringComparer.Ordinal));
+
+    // A call that gives a known function fewer arguments than it declares runs no body: its closure
+    // result is the partial application, whose captures the closure machinery owns, not a closure
+    // of unknown reach made by the callee. A piped loop step (`state |> step(context)(rest)`) is such
+    // a call at every iteration; copying its arguments made each step cost the size of the context
+    // and of the list still to walk (GRC_NO_PARTIALAPPLICATIONKEEPSARGUMENTS).
+    private bool IsPartialApplicationOfKnownFunction(Expr rootExpr, int argumentCount)
+        => Environment.GetEnvironmentVariable("GRC_NO_PARTIALAPPLICATIONKEEPSARGUMENTS") is null
+            && TryResolveKnownFunctionLabel(rootExpr, out string label)
+            && GetOwnershipSummaryForLabel(label) is { } summary
+            && argumentCount < summary.Parameters.Count;
+
     // The request of the call whose arguments are being applied.
     private LoweredValueRequest? _appliedCallRequest;
 
@@ -53,7 +84,8 @@ public sealed partial class Lowering
         Expr argument,
         int argumentTemp,
         TypeRef argumentType,
-        TypeRef finalResultType)
+        TypeRef finalResultType,
+        bool partialApplication)
     {
         _arenaCopiedClosureArguments.Remove(argument);
         GeneralRcOwnedSlot? ownedSlot = OwnedSlotOfCallArgument(argument, argumentTemp);
@@ -61,8 +93,9 @@ public sealed partial class Lowering
             || !GeneralRcEnabled
             || _appliedCallRequest is not { TransfersRuntimeManagedChildren: true } callRequest
             || !ArgumentArenaCopySharesNothing(Prune(argumentType))
-            || (Prune(finalResultType) is TypeRef.TFun && !ClosureResultArgumentArenaCopyEnabled)
-            || ResultCopyHoldsNoClosure(finalResultType, new HashSet<string>(StringComparer.Ordinal))
+            || !ResultIsKnownToHoldClosure(finalResultType)
+            || (Prune(finalResultType) is TypeRef.TFun && (!ClosureResultArgumentArenaCopyEnabled || partialApplication))
+            || ResultKeepsNoArgumentThroughClosure(finalResultType)
             || (CountedResultOwnsItsClosures(finalResultType, new HashSet<string>(StringComparer.Ordinal))
                 && (!AdmittedClosureArgumentArenaCopyEnabled || callRequest.RuntimeRepresentation != LoweredValueRuntimeRepresentation.None)))
         {
@@ -123,13 +156,18 @@ public sealed partial class Lowering
     private bool ArgumentArenaCopySharesNothing(TypeRef type)
         => ArenaDeepCopyCoversValue(type) || (ClosureResultArgumentArenaCopyEnabled && ArenaCopySharesNothingValue(type));
 
-    // The result type left once every remaining argument of the call is applied.
-    private static TypeRef FinalCallResultType(TypeRef.TFun applied, int remainingArguments)
+    // The result type left once every remaining argument of the call is applied. Each step reads
+    // through the inference variable standing for the rest of the arrow: inside a recursive group
+    // the callee's type is still `argument -> t` with `t` bound to the remaining arrow, and stopping
+    // there took the intermediate function for the call's result, a closure
+    // (GRC_NO_FINALRESULTTYPERESOLVED).
+    private TypeRef FinalCallResultType(TypeRef.TFun applied, int remainingArguments)
     {
-        TypeRef result = applied.Ret;
+        bool resolve = Environment.GetEnvironmentVariable("GRC_NO_FINALRESULTTYPERESOLVED") is null;
+        TypeRef result = resolve ? Prune(applied.Ret) : applied.Ret;
         for (int index = 0; index < remainingArguments && result is TypeRef.TFun next; index++)
         {
-            result = next.Ret;
+            result = resolve ? Prune(next.Ret) : next.Ret;
         }
 
         return result;
