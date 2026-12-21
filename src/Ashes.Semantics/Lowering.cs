@@ -16304,10 +16304,12 @@ public sealed partial class Lowering
         }
 
         NoteAppliedCall(call, FinalCallResultType(funType, collectedArgs.Count - 1 - i));
+        int uncopiedArgTemp = argTemp;
         argTemp = CopyArgumentKeptByDeclinedClosureResult(
             collectedArgs[i], argTemp, argType,
             FinalCallResultType(funType, collectedArgs.Count - 1 - i),
             IsPartialApplicationOfKnownFunction(rootExpr, collectedArgs.Count));
+        NoteArenaCopiedArgument(uncopiedArgTemp, argTemp);
         currentTemp = LowerAppliedClosureCall(
             rootExpr, collectedArgs[i], SummaryParameterIndex(collectedArgs, i),
             needsResultOwnership,
@@ -17379,6 +17381,11 @@ public sealed partial class Lowering
         out int pendingParameterSlot)
     {
         pendingParameterSlot = -1;
+        if (IsArenaCopiedArgument(argumentTemp))
+        {
+            return false;
+        }
+
         if (IsRuntimeManagedResultTemp(argumentTemp)
             || argument is Expr.Var variable
                 && LookupOwnedValue(variable.Name) is { RuntimeManaged: true, IsDropped: false })
