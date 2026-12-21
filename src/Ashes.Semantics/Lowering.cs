@@ -9685,6 +9685,7 @@ public sealed partial class Lowering
             reuseEntryCopies,
             tco,
             reuseInsertIndex);
+        SpliceStoredClosureLoopParameterEntryReferences(lam, tco);
         LowerLambdaCoreRecordAccStableFold(lam, tco, specElidedAccs);
         LowerLambdaCoreRefreshRuntimeManagedTcoResult(tco, bodyTemp);
         SettleHandedOverMarkerSlots();
