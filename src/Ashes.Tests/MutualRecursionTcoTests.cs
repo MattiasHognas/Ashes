@@ -161,7 +161,7 @@ public sealed class MutualRecursionTcoTests
     private static List<IrFunction> DispatchFunctions(IrProgram program)
     {
         return program.Functions
-            .Where(f => f.Label.StartsWith("__recgroup_dispatch", StringComparison.Ordinal))
+            .Where(f => f.Label.StartsWith("__recgroup_dispatch", StringComparison.Ordinal) && !f.Label.Contains('$', StringComparison.Ordinal))
             .ToList();
     }
 
