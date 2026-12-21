@@ -1017,7 +1017,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            bool keepsReference = besideArenaOnly && elements[i].Ownership.Representation == LoweredTempRepresentation.Unknown;
+            bool keepsReference = besideArenaOnly && KeepsUnknownElementByReference(elements[i].Ownership.Representation, type);
             int sourceTemp = NeutralizeAggregateDuplicate(elements[i].Temp);
             bool releasesSource = IsNewlyProducedRcTemp(sourceTemp);
             bool defersRelease = releasesSource && deferredReleases is not null && !keepsReference && EmitDeepCopyIsComplete(type);
@@ -1044,10 +1044,18 @@ public sealed partial class Lowering
     // at runtime, and uses an arena value as it is. Nothing releases that reference, but a copy
     // instead costs the value's whole size per tuple, quadratic when the value grows with the loop
     // (GRC_NO_DEMOTEUNKNOWNBESIDEARENA).
+    //
+    // A string or a byte block is one cell, copied at once and no larger for the loop walking a
+    // list: it is copied into the arena, where the tuple owns nothing (GRC_NO_DEMOTEFLATUNKNOWNCOPY).
     private static bool IsDemotedBesideArenaOnlySibling(LoweredTempRepresentation representation)
         => representation == LoweredTempRepresentation.RuntimeRc
             || (representation == LoweredTempRepresentation.Unknown
                 && Environment.GetEnvironmentVariable("GRC_NO_DEMOTEUNKNOWNBESIDEARENA") is null);
+
+    private static bool KeepsUnknownElementByReference(LoweredTempRepresentation representation, TypeRef type)
+        => representation == LoweredTempRepresentation.Unknown
+            && (type is not (TypeRef.TStr or TypeRef.TBytes)
+                || Environment.GetEnvironmentVariable("GRC_NO_DEMOTEFLATUNKNOWNCOPY") is not null);
 
     // The duplicate a pattern-owner read took for the aggregate is not needed once the aggregate
     // holds a copy; left as a marker, it could still be upgraded to a retain nothing releases.
