@@ -31,6 +31,16 @@ public sealed partial class Lowering
         }
     }
 
+    // A changing generic variant the loop can own on the reference-counted heap is reserved for
+    // that placement, as region specialization is: rewritten in the arena, its cells would hold the
+    // iteration's counted parts without a reference of their own, and every earlier iteration's
+    // value they came out of would have to stay alive. The result type is not known yet when the
+    // scan runs, so the reservation leaves the exit contract to the placement itself.
+    private bool DirectReuseKeepsArenaPlacement(Expr body, TcoContext tco, Binding.Local accumulator, string name)
+        => DirectReuseHasFieldedDeadArm(body, name)
+            && (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_GENERICVARIANTDIRECTREUSE"))
+                || !ReserveGenericVariantLoopRoot(tco, accumulator));
+
     private static bool MatchHasFieldedDeadArm(Expr.Match match, string accumulator)
     {
         bool onAccumulator = match.Value is Expr.Var v
