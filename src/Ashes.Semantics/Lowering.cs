@@ -8467,7 +8467,7 @@ public sealed partial class Lowering
         if (isChainLambda) _tcoCtx!.DescendingChain = isChainLambda;
 
         bodyTemp = savedTcoCtx is { TmcActivated: true } tmc ? LowerLambdaCoreCloseTmcChain(tmc, bodyTemp) : bodyTemp;
-        bodyTemp = FinishLoopFunctionResult(label, ReleaseNormalizedParameterBehindResult(lam, label, argSlot, paramTy, KeepPredictedRuntimeManagedResult(label, FinalizeLambdaBodyOwnership(lam.Body, bodyTemp, bodyType, retTy), bodyType), bodyType, savedTcoCtx is null && !isChainLambda), bodyType, savedTcoCtx is { TmcActivated: true }, savedTcoCtx);
+        bodyTemp = WithBorrowedResultFunction(lam, savedTcoCtx, () => FinishLoopFunctionResult(label, ReleaseNormalizedParameterBehindResult(lam, label, argSlot, paramTy, KeepPredictedRuntimeManagedResult(label, FinalizeLambdaBodyOwnership(lam.Body, bodyTemp, bodyType, retTy), bodyType), bodyType, savedTcoCtx is null && !isChainLambda), bodyType, savedTcoCtx is { TmcActivated: true }, savedTcoCtx));
         RecordReturnedClosureLabel(label, bodyTemp);
         // Accurate regardless of *why* the result is RuntimeManaged (fresh construction, TCO accumulator
         // representation, closure capture — see _bodyRuntimeManagedByLabel's own doc). Threaded to this
@@ -12115,6 +12115,7 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreLocal(transferSelectedSlot, oneTemp));
             Emit(new IrInst.Jump(doneLabel));
             Emit(new IrInst.Label(dropLabel));
+            EmitBorrowedClosureParameterExitRetain(tco, slot, sourceTemp, activeSlot, matchesResultTemp, transferSelectedSlot);
             EmitRuntimeManagedTcoExitParamDrop(tco, slot, sourceTemp, activeSlot);
             Emit(new IrInst.Label(doneLabel));
         }
