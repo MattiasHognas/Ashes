@@ -15410,7 +15410,7 @@ public sealed partial class Lowering
     {
         UnifyExpectedType(currentType, request);
         RecordOrPinCallResultType(rootExpr, collectedArgs.Count, currentType);
-        TypeRef callResultType = ResolveCallPhantomResultLayout(rootExpr, collectedArgs.Count, Prune(currentType));
+        TypeRef callResultType = NoteScalarResultCall(currentTemp, ResolveCallPhantomResultLayout(rootExpr, collectedArgs.Count, Prune(currentType)));
         bool runtimeManagedResult = IsDirectRuntimeManagedFunctionCall(rootExpr, collectedArgs.Count, callResultType)
             || AppliedLambdaResultRuntimeManaged(rootExpr, collectedArgs.Count, callResultType);
         bool stableReuseResult = IsSpecializationSelfReuseCall(rootExpr);
@@ -18474,6 +18474,11 @@ public sealed partial class Lowering
         if (_resultIndependentArgumentCalls.Remove(original))
         {
             _resultIndependentArgumentCalls.Add(renamed);
+        }
+
+        if (_resultIndependentArgumentCalls.ScalarResults.Remove(original))
+        {
+            _resultIndependentArgumentCalls.ScalarResults.Add(renamed);
         }
 
         if (_arenaResultRequestingCalls.Remove(original))
