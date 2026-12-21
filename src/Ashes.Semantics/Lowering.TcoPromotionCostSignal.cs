@@ -730,6 +730,9 @@ public sealed partial class Lowering
                 || (Prune(candidateType) is TypeRef.TStr && SelfCallPassesCallResultAt(tco, parameterTypes, requestedRuntime, candidateOrdinal)))
                 ? Prune(candidateType)
                 : null;
+        Dictionary<int, HashSet<int>>? variantFlow = unblockedAccumulator is null
+            ? CopiedVariantAccumulatorFlow(tco, parameterTypes, candidateOrdinal)
+            : null;
 
         int count = Math.Min(parameterTypes.Length, tco.ParamSlots.Count);
         for (int ordinal = 0; ordinal < count; ordinal++)
@@ -740,8 +743,10 @@ public sealed partial class Lowering
                     parameterTypes,
                     requestedRuntime,
                     ordinal)
-                && (unblockedAccumulator is null
-                    || SiblingMayReceiveAccumulator(tco, parameterTypes[ordinal]!, ordinal, candidateOrdinal, unblockedAccumulator)))
+                && (variantFlow is not null
+                    ? variantFlow.TryGetValue(ordinal, out HashSet<int>? sources) && sources.Contains(candidateOrdinal)
+                    : unblockedAccumulator is null
+                        || SiblingMayReceiveAccumulator(tco, parameterTypes[ordinal]!, ordinal, candidateOrdinal, unblockedAccumulator)))
             {
                 return ordinal;
             }
@@ -749,6 +754,26 @@ public sealed partial class Lowering
 
         return null;
     }
+
+    // A variant with a fixed copy-out threaded through the loop (an optional setup a loop computes
+    // once and hands on) is built on the reference-counted heap by its producers: kept in the arena
+    // for a sibling's sake, the arena cell a successor builds retains the counted parts it holds and
+    // nothing releases them. With the body's parameter flow followed, only a sibling the flow says
+    // may receive the value or a part of it still blocks it; the flow of a variant with such a
+    // sibling is not returned.
+    private Dictionary<int, HashSet<int>>? CopiedVariantAccumulatorFlow(
+        TcoContext tco,
+        TypeRef?[] parameterTypes,
+        int candidateOrdinal)
+        => GeneralRcEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_COPIEDVARIANTACCUMULATOR") is null
+            && candidateOrdinal < parameterTypes.Length
+            && candidateOrdinal < tco.ParamSlots.Count
+            && parameterTypes[candidateOrdinal] is { } candidateType
+            && Prune(candidateType) is TypeRef.TNamedType
+            && tco.SelfCallParameterFlow is { } flow
+                ? flow
+                : null;
 
     // A value whose fields are all scalars (a record of flags folded over a program) owns no heap
     // part, and its producers hand it back on the reference-counted heap: kept in the arena for a
