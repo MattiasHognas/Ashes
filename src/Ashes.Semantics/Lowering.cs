@@ -2027,7 +2027,6 @@ public sealed partial class Lowering
     private int TcoBackEdgeNormalizeSuccessor(PendingTcoReset info, int index, TypeRef argType)
     {
         List<(int Temp, TypeRef Type)> heldPastCopy = [];
-        List<(int Cell, int Temp, TypeRef Type)> consHeadHeld = [];
         if (BackEdgeCopyBorrowsSuccessorChildren(info, index, argType))
         {
             WithdrawLoopParameterRetainsOfCopiedCells(info.ArgTemps[index], BackEdgeLoopParameters(info));
@@ -2042,7 +2041,6 @@ public sealed partial class Lowering
             _consHeadWithdrawLoop = info.Tco;
             WithdrawLoopParameterRetainsOfCopiedConsHead(info.ArgTemps[index], BackEdgeLoopParameters(info));
             _consHeadWithdrawLoop = null;
-            consHeadHeld = ConsHeadRetainsHeldPastTheCopy(info.ArgTemps[index], argType, info.ArgExpressions[index], BackEdgeLoopParameters(info));
         }
 
         if (IsIdentityClosureSuccessorReference(info, index, argType))
@@ -2059,7 +2057,6 @@ public sealed partial class Lowering
             EmitRuntimeManagedChildDrop(temp, type);
         }
 
-        ReleaseConsHeadRetainsHeldPastTheCopy(consHeadHeld);
         return normalizedTemp;
     }
 
@@ -2385,7 +2382,7 @@ public sealed partial class Lowering
                         || info.FreshListRebuild[index]
                         || info.ConsumedListTail[index]
                         || info.MovesPredecessorIntoTail(index) && info.RuntimeManagedArgResults[index]),
-                TypeRef.TFun => info.RuntimeManagedArgResults[index] || BackEdgeCopiesArenaSuccessorClosure(info, index),
+                TypeRef.TFun => info.RuntimeManagedArgResults[index] || BackEdgeCopiesArenaSuccessorClosure(info, index) || IdentityClosureSuccessorResets(info, index, type),
                 _ => false,
             };
     }
@@ -11385,7 +11382,7 @@ public sealed partial class Lowering
                 // Only pointer-bearing/recursive ADTs benefit: copy-type ADTs are already bounded by
                 // the shallow copy-out, so reuse there is redundant and the entry deep copy wasted.
                 && !CanCopyOutAdt(accNamed, out _)
-                && DirectReuseHasFieldedDeadArm(lam.Body, accName)
+                && DirectReuseKeepsArenaPlacement(lam.Body, tco, accLocal, accName)
                 && TrySynthesizeAdtCopier(accNamed) is not null)
             {
                 _linearReuseNames.Add(accName);
@@ -16313,7 +16310,7 @@ public sealed partial class Lowering
             return;
         }
 
-        _declinedCopyCall = call;
+        NoteAppliedCall(call, FinalCallResultType(funType, collectedArgs.Count - 1 - i));
         argTemp = CopyArgumentKeptByDeclinedClosureResult(
             collectedArgs[i], argTemp, argType,
             FinalCallResultType(funType, collectedArgs.Count - 1 - i),
@@ -16912,7 +16909,7 @@ public sealed partial class Lowering
                 retainedForCalleeResult, retainedAdoptionFlagTemp, runtimeManagedArgumentFlagTemp, consumedRuntimeArguments,
                 keptWholeUnderOwnedResult);
         }
-        ReleaseFreshBorrowedLiteralArgument(argument, originalArgumentTemp, argumentType, (borrowsOnly && freshRuntimeArgument, calleeResultMayReachThisParameter), consumedRuntimeArguments);
+        ReleaseFreshBorrowedArgument(rootExpr, argument, originalArgumentTemp, argumentType, (borrowsOnly && freshRuntimeArgument, calleeResultMayReachThisParameter), consumedRuntimeArguments);
 
         (AccessorArgumentRcStatus rcStatus, int pendingSlot) =
             IsTrivialAccessorCall(rootExpr, argumentIndex, needsResultOwnership)
