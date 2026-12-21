@@ -1890,7 +1890,8 @@ public sealed partial class Lowering
     private int EmitFreshArmResultCopy(List<IrInst> body, int sourceTemp, TypeRef type)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_ARENACELLARMCOPY") is not null
-            || !body.Exists(instruction => instruction is IrInst.AllocAdt { RuntimeManaged: false } cell && cell.Target == sourceTemp))
+            || !(body.Exists(instruction => instruction is IrInst.AllocAdt { RuntimeManaged: false } cell && cell.Target == sourceTemp)
+                || IsLetBoundFreshArenaCell(body, sourceTemp)))
         {
             return EmitOwnedResultOrCopy(sourceTemp, type);
         }
