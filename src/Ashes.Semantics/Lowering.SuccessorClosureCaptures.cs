@@ -85,4 +85,59 @@ public sealed partial class Lowering
             && Prune(info.ArgTypes[index]) is TypeRef.TFun function
             && !ContainsUnresolvedLayoutType(function, [])
             && IsClosureDataAdmissible(function);
+
+    // A parameter every self-call rebuilds as a closure literal takes a counted slot on the promise
+    // that each literal is built counted. A literal the counted request declined (one capturing a
+    // tuple or record that holds a closure, which no environment normalizer copies) stays in the
+    // arena, and when its type is not admitted to reference-counted data the back edge cannot copy
+    // it either: the raw arena closure sat in the counted slot and the loop returned it as counted,
+    // so its caller released a cell nobody retained and reclaimed the arena under it. Such a
+    // position keeps the arena placement, as a chain of closures does
+    // (GRC_NO_DECLINEDSUCCESSORSLOT).
+    private bool SuccessorClosureStaysInArena(TcoContext tco, int ordinal, TypeRef parameterType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_DECLINEDSUCCESSORSLOT") is not null
+            || !GeneralRcEnabled)
+        {
+            return false;
+        }
+
+        bool declined = false;
+        foreach (PendingTcoReset reset in _pendingTcoResets.Values)
+        {
+            if (ReferenceEquals(reset.Tco, tco)
+                && ordinal < reset.ArgTemps.Length
+                && !reset.PassThrough[ordinal]
+                && !reset.RuntimeManagedArgResults[ordinal])
+            {
+                declined = true;
+                break;
+            }
+        }
+
+        bool stays = declined
+            && !(Prune(parameterType) is TypeRef.TFun function
+                && !ContainsUnresolvedLayoutType(function, [])
+                && IsClosureDataAdmissible(function));
+        if (stays)
+        {
+            _ = _declinedSuccessorLoops.Add(tco);
+        }
+
+        return stays;
+    }
+
+    // The loops whose rebuilt closure parameter lost its counted slot to a declined successor: the
+    // result read out of that slot is an arena closure, so the function returns an arena result.
+    private readonly HashSet<TcoContext> _declinedSuccessorLoops = new(ReferenceEqualityComparer.Instance);
+
+    private bool ForgetCountedResultOfDeclinedSuccessorLoop(TcoContext? tco, int bodyTemp, TypeRef bodyType)
+    {
+        if (tco is null || !_declinedSuccessorLoops.Contains(tco) || Prune(bodyType) is not TypeRef.TFun)
+        {
+            return false;
+        }
+        _ = _tempOwnershipFacts.Remove(bodyTemp);
+        return true;
+    }
 }

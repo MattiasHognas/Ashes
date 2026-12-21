@@ -8477,7 +8477,7 @@ public sealed partial class Lowering
         // lambda's own MakeClosure call below (read before RestoreFrame restores the enclosing temp facts)
         // and persisted by label for LowerVarUnbound/Binding.Self, which reconstruct a reference to this
         // same already-compiled function from a different scope later.
-        bool bodyRuntimeManaged = LambdaBodyResultRuntimeManaged(label, argSlot, bodyTemp, savedTcoCtx is null && !isChainLambda);
+        bool bodyRuntimeManaged = !ForgetCountedResultOfDeclinedSuccessorLoop(savedTcoCtx, bodyTemp, bodyType) && LambdaBodyResultRuntimeManaged(label, argSlot, bodyTemp, savedTcoCtx is null && !isChainLambda);
         _bodyRuntimeManagedByLabel[label] = bodyRuntimeManaged;
         BackfillSelfClosureResultOwnership(label, bodyRuntimeManaged);
         RecordTrivialParameterFieldAccessorLabel(label, argSlot, bodyTemp, bodyType);

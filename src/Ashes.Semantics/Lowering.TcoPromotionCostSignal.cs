@@ -184,7 +184,8 @@ public sealed partial class Lowering
                 continue;
             }
 
-            bool alreadyRuntime = tco.IsRuntimeManagedSlot(slot);
+            bool alreadyRuntime = tco.IsRuntimeManagedSlot(slot)
+                && !(includeFreshClosures && type is TypeRef.TFun && facts.FreshClosureRebuild && SuccessorClosureStaysInArena(tco, ordinal, type));
             bool newlyEligible = restriction == TcoPlacementReason.Eligible
                 && eligibility[ordinal].OwnershipShapeEligible
                 && eligibility[ordinal].ResolvedLayoutEligible;
@@ -406,7 +407,7 @@ public sealed partial class Lowering
                     : TcoRcEligibilityReason.LateClosureDeferred
                 : TcoRcEligibilityReason.FreshClosureNotProven;
             return new TcoRcEligibility(
-                facts.FreshClosureRebuild && includeFreshClosures,
+                facts.FreshClosureRebuild && includeFreshClosures && !SuccessorClosureStaysInArena(tco, facts.ParameterOrdinal, parameterType),
                 ResolvedLayoutEligible: true,
                 TcoRuntimeManagedKind.Closure,
                 reason);
