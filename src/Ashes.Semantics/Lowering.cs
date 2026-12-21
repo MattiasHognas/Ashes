@@ -5613,9 +5613,14 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (owned.IsResource || owned.IsResourceBearing
-                || IsFunctionOwnership(owned)
-                || !owned.RuntimeManaged && owned.Type is not null && !CanArenaReset(owned.Type))
+            if (owned.IsResource || owned.IsResourceBearing)
+            {
+                return false;
+            }
+
+            if (IsFunctionOwnership(owned)
+                ? !SuccessorClosureTakesCapture(owned)
+                : !owned.RuntimeManaged && owned.Type is not null && !CanArenaReset(owned.Type) && !SuccessorClosureTakesCapture(owned))
             {
                 return false;
             }
@@ -5672,6 +5677,12 @@ public sealed partial class Lowering
     private static bool EscapingClosureOwnsCapturesEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCLOSUREOWNS") is null;
 
+    // A closure handed to the next iteration escapes the iteration's `let` scopes as a function
+    // result escapes its callee: it is reference-counted and takes the owners it captures over,
+    // instead of an arena closure borrowing an owner the back edge releases.
+    private static bool SuccessorClosureOwnsLetCapturesEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCLOSUREOWNS") is null;
+
     // An arena-owned capture of a reference-counted closure: the arena it lives in is reclaimed
     // before the closure runs, so the environment holds a reference-counted copy its dropper
     // releases. Null for a capture the closure borrows or takes over as it is.
@@ -5719,6 +5730,11 @@ public sealed partial class Lowering
         if (TryCopyNormalizedParameterArenaCapture(capture, captureTemp, request, out int normalizedParameterCopyTemp))
         {
             return normalizedParameterCopyTemp;
+        }
+
+        if (TryCopyArenaSuccessorLetCapture(lambda, capture, captureTemp, request, out int successorCopyTemp))
+        {
+            return successorCopyTemp;
         }
 
         bool copiesIntoArena = _arenaElementClosures.Contains(lambda)
@@ -9663,6 +9679,7 @@ public sealed partial class Lowering
         LowerLambdaCoreRecordAccStableFold(lam, tco, specElidedAccs);
         LowerLambdaCoreRefreshRuntimeManagedTcoResult(tco, bodyTemp);
         SettleHandedOverMarkerSlots();
+        SettleLoopResultOwnerDuplicateMarkers();
     }
 
     private void FinalizePerceusPatternBindingOwners(TcoContext? tco)
@@ -11355,10 +11372,10 @@ public sealed partial class Lowering
                 && !BuiltinRegistry.IsResourceTypeName(accNamed.Symbol.Name)
                 && !IsResourceBearing(accNamed)
                 && !(GeneralRcEnabled && IsGeneralRcValueType(accNamed))
-                // Only pointer-bearing/recursive ADTs benefit: copy-type ADTs are already bounded
-                // by the existing shallow copy-out, so reuse there is redundant and the entry deep
-                // copy would be wasted.
+                // Only pointer-bearing/recursive ADTs benefit: copy-type ADTs are already bounded by
+                // the shallow copy-out, so reuse there is redundant and the entry deep copy wasted.
                 && !CanCopyOutAdt(accNamed, out _)
+                && DirectReuseHasFieldedDeadArm(lam.Body, accName)
                 && TrySynthesizeAdtCopier(accNamed) is not null)
             {
                 _linearReuseNames.Add(accName);
@@ -13187,7 +13204,7 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreLocal(tco.ParamSlots[i], newArgTemps[i]));
         }
 
-        List<OwnershipInfo> iterationOwnedDrops = LowerCallTcoPrepareOwnedDrops(tco, collectedArgs);
+        List<OwnershipInfo> iterationOwnedDrops = LowerCallTcoPrepareOwnedDrops(tco, collectedArgs, newArgTemps);
 
         // Arena reset: restore heap state to loop-iteration watermark before
         // jumping back.
@@ -13454,10 +13471,12 @@ public sealed partial class Lowering
         }
     }
 
-    private List<OwnershipInfo> LowerCallTcoPrepareOwnedDrops(TcoContext tco, List<Expr> collectedArgs)
+    private List<OwnershipInfo> LowerCallTcoPrepareOwnedDrops(TcoContext tco, List<Expr> collectedArgs, int[] newArgTemps)
     {
         LowerCallTcoMarkMovedArgs(collectedArgs);
-        return CollectTcoBackEdgeOwnedDrops(tco);
+        List<OwnershipInfo> drops = CollectTcoBackEdgeOwnedDrops(tco);
+        KeepOwnersCapturedByArenaSuccessorClosures(collectedArgs, newArgTemps, drops);
+        return drops;
     }
 
     private List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)> SnapshotOwnershipReleaseKinds()
@@ -13713,11 +13732,11 @@ public sealed partial class Lowering
             && (IsConsChainOverParameter(tco, argument, index) || IsFreshListConstructionExpressionCore(argument))
             && IsReleasableAffineConsElement(tco, index)
             && BuildsRuntimeCellsOutsideHandlerContext;
-        bool freshClosure = index < tco.ParamNames.Count
+        bool freshClosure = NoteArenaSuccessorClosureLambdas(argument, index < tco.ParamNames.Count
             && index < tco.ParamSlots.Count
             && tco.ParamFacts[tco.ParamSlots[index]].FreshClosureRebuild
-            && IsRuntimeRcCopyClosureProducer(argument)
-            && ClosureCapturesOnlyRuntimeManagedOrCopyValues(argument);
+            && IsRuntimeRcCopyClosureProducer(argument, escapes: SuccessorClosureOwnsLetCapturesEnabled)
+            && ClosureCapturesOnlyRuntimeManagedOrCopyValues(argument));
         bool freshAdt = LowerCallTcoTryGetAdtArguments(argument, out List<Expr>? constructorArguments);
         LowerCallTcoArmAffineStringArg(tco, argument, index);
         try
@@ -14166,6 +14185,8 @@ public sealed partial class Lowering
         _tcoArgumentExpression = argument;
         Expr? outerSuccessorJoin = _arenaSuccessorJoin;
         _arenaSuccessorJoin = index < tco.ParamSlots.Count && !tco.IsRuntimeManagedSlot(tco.ParamSlots[index]) ? SuccessorJoinOf(argument) : null;
+        bool outerCallArgumentInsideSuccessor = _loweringCallArgumentInsideSuccessor;
+        _loweringCallArgumentInsideSuccessor = false;
         try
         {
             NoteExitParameterReplacingArgument(tco, index, argument);
@@ -14179,6 +14200,7 @@ public sealed partial class Lowering
             _tcoArgumentCallLiterals = savedCallLiterals;
             _tcoArgumentExpression = savedArgumentExpression;
             _arenaSuccessorJoin = outerSuccessorJoin;
+            _loweringCallArgumentInsideSuccessor = outerCallArgumentInsideSuccessor;
         }
     }
 
@@ -16197,16 +16219,22 @@ public sealed partial class Lowering
             || (Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTCELLANYCALL") is null && MayHoldListCell(funType.Ret))
             ? collectedArgs[i] as Expr.Cons
             : null;
+        bool outerCallArgumentInsideSuccessor = _loweringCallArgumentInsideSuccessor;
+        _loweringCallArgumentInsideSuccessor = _tcoArgumentDestination is not null || _arenaSuccessorLetLoop is not null;
         (int argTemp, TypeRef argType) =
             TryLowerTraitDictionaryFunctionValue(collectedArgs[i], funType.Arg)
             ?? LowerExpr(collectedArgs[i], argumentRequest).AsPair();
+        _loweringCallArgumentInsideSuccessor = outerCallArgumentInsideSuccessor;
         _callArgumentCell = outerArgumentCell;
         _arenaKeptSuccessorLetLoop = outerKeptSuccessorLetLoop;
         EndCallArgumentRetains(previousRetainCollection);
         NoteUnreachedArgumentCellRetains(rootExpr, SummaryParameterIndex(collectedArgs, i), argTemp, argumentRequest.TransfersRuntimeManagedChildren);
         if (argumentRequest.TransfersRuntimeManagedChildren)
         {
-            RetainBorrowedRuntimeOwnersOfAlias(collectedArgs[i], argTemp);
+            // The reference an arena alias passed to the call takes of each owner it borrows is
+            // kept for the call, or in an owned slot released once nothing the function keeps
+            // reaches the alias; the arena alias itself never releases it (GRC_NO_CALLALIASOWNERSLOT).
+            RetainBorrowedRuntimeOwnersOfAlias(collectedArgs[i], argTemp, keepOwned: Environment.GetEnvironmentVariable("GRC_NO_CALLALIASOWNERSLOT") is null);
         }
 
         var calleeName = TryGetCalleeDisplayName(rootExpr);

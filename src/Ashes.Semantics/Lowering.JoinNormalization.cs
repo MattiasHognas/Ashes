@@ -929,9 +929,21 @@ public sealed partial class Lowering
     // owned value the cell keeps), outside a loop's successor: an arena cell would hold it with
     // nothing to release it. A successor's back edge, written in place or bound by a `let` the self
     // call passes on, balances the retains its own cells hold.
+    // A cell built as the argument of a call inside a successor (`step(tail)(add(Cell(parts))(acc))`)
+    // is not one of the successor's cells: the call's result is, holding references of its own to
+    // whatever of the cell it keeps. The back edge balances nothing the cell holds, so a retain
+    // taken for it places it on the reference-counted heap, where the call takes it over or the
+    // caller releases it after the call, as it does outside a loop (GRC_NO_NESTEDCALLCELLRETAIN).
+    private bool _loweringCallArgumentInsideSuccessor;
+
+    private bool IsCellOfNestedCallArgument
+        => _loweringCallArgumentInsideSuccessor
+            && Environment.GetEnvironmentVariable("GRC_NO_NESTEDCALLCELLRETAIN") is null;
+
     private bool IsRetainTakenForCell(int temp)
         => Environment.GetEnvironmentVariable("GRC_NO_CTORRETAIN") is null
             && !(_tcoCtx is { } loop
+                && !IsCellOfNestedCallArgument
                 && (_tcoArgumentDestination is { } destination && ReferenceEquals(destination.Loop, loop)
                     || ReferenceEquals(_arenaSuccessorLetLoop, loop)))
             && FindLastInstruction(instruction => instruction switch
@@ -995,7 +1007,7 @@ public sealed partial class Lowering
         for (int i = 0; i < elements.Count; i++)
         {
             TypeRef type = Prune(elements[i].Type);
-            if ((besideArenaOnly && elements[i].Ownership.Representation != LoweredTempRepresentation.RuntimeRc)
+            if ((besideArenaOnly && !IsDemotedBesideArenaOnlySibling(elements[i].Ownership.Representation))
                 || CanArenaReset(type)
                 || type is TypeRef.TFun
                 || ContainsUnresolvedLayoutType(type, [])
@@ -1005,10 +1017,11 @@ public sealed partial class Lowering
                 continue;
             }
 
+            bool keepsReference = besideArenaOnly && elements[i].Ownership.Representation == LoweredTempRepresentation.Unknown;
             int sourceTemp = NeutralizeAggregateDuplicate(elements[i].Temp);
             bool releasesSource = IsNewlyProducedRcTemp(sourceTemp);
-            bool defersRelease = releasesSource && deferredReleases is not null && EmitDeepCopyIsComplete(type);
-            int copiedTemp = EmitArenaCopyOfReferenceCounted(sourceTemp, type, releasesSource && !defersRelease);
+            bool defersRelease = releasesSource && deferredReleases is not null && !keepsReference && EmitDeepCopyIsComplete(type);
+            int copiedTemp = EmitArenaCopyOfReferenceCounted(sourceTemp, type, releasesSource && !defersRelease, keepsReference: keepsReference);
             if (defersRelease)
             {
                 deferredReleases!.Add((sourceTemp, type));
@@ -1023,6 +1036,18 @@ public sealed partial class Lowering
 
     private static bool DemotesBesideArenaOnlySibling
         => Environment.GetEnvironmentVariable("GRC_NO_DEMOTEBESIDEARENA") is null;
+
+    // Beside an arena-only sibling, an element whose representation is not known when the tuple is
+    // built (a field read of a counted parameter, or a choice between that read and a literal) may
+    // be a borrowed reference-counted value: stored as it is, the tuple outlives the owner that
+    // frees it. The tuple takes a reference of its own when the value is reference counted, tested
+    // at runtime, and uses an arena value as it is. Nothing releases that reference, but a copy
+    // instead costs the value's whole size per tuple, quadratic when the value grows with the loop
+    // (GRC_NO_DEMOTEUNKNOWNBESIDEARENA).
+    private static bool IsDemotedBesideArenaOnlySibling(LoweredTempRepresentation representation)
+        => representation == LoweredTempRepresentation.RuntimeRc
+            || (representation == LoweredTempRepresentation.Unknown
+                && Environment.GetEnvironmentVariable("GRC_NO_DEMOTEUNKNOWNBESIDEARENA") is null);
 
     // The duplicate a pattern-owner read took for the aggregate is not needed once the aggregate
     // holds a copy; left as a marker, it could still be upgraded to a retain nothing releases.
@@ -1044,8 +1069,8 @@ public sealed partial class Lowering
     // With an owned flag slot, the source is released behind its copy when the flag is set.
     // A type the deep copy does not copy completely is not copied: the arena holder keeps the
     // counted value with a reference of its own, the caller's when it owned one, a retain otherwise
-    // (GRC_NO_ARENACOPYCOMPLETENESS).
-    private int EmitArenaCopyOfReferenceCounted(int sourceTemp, TypeRef type, bool releasesSource, int ownedFlagSlot = -1)
+    // (GRC_NO_ARENACOPYCOMPLETENESS); so is a value the caller asks the holder to keep by reference.
+    private int EmitArenaCopyOfReferenceCounted(int sourceTemp, TypeRef type, bool releasesSource, int ownedFlagSlot = -1, bool keepsReference = false)
     {
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, sourceTemp));
@@ -1053,7 +1078,8 @@ public sealed partial class Lowering
         Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, sourceTemp));
         string doneLabel = NewLabel("rc_arena_demote_done");
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, doneLabel));
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACOPYCOMPLETENESS") is null && !EmitDeepCopyIsComplete(type))
+        if (keepsReference
+            || (Environment.GetEnvironmentVariable("GRC_NO_ARENACOPYCOMPLETENESS") is null && !EmitDeepCopyIsComplete(type)))
         {
             KeepReferenceCountedValueInArenaHolder(sourceTemp, resultSlot, releasesSource, ownedFlagSlot, doneLabel);
         }
@@ -1115,12 +1141,22 @@ public sealed partial class Lowering
         {
             runtimeManaged = IsRuntimeManageableTupleElement(elements[i])
                 || (Environment.GetEnvironmentVariable("GRC_NO_TUPLE") is null && IsGeneralRcValueType(elements[i].Type))
-                || (holdsReferenceCounted && IsNormalizableSiblingElement(elements[i]));
+                || (holdsReferenceCounted && IsNormalizableSiblingElement(elements[i]))
+                || (holdsReferenceCounted && IsEmptyListLiteralElement(elements[i]));
         }
 
         normalized = NormalizeGeneralRcTupleElements(elements, runtimeManaged, holdsReferenceCounted);
         return runtimeManaged;
     }
+
+    // An empty list literal holds nothing, whatever its element type. Lowered before the tuple's
+    // type reaches it, its element type is still a variable, which kept the tuple in the arena and
+    // its reference-counted siblings with a retain nothing releases (GRC_NO_EMPTYLISTTUPLEELEMENT).
+    private bool IsEmptyListLiteralElement(LoweredValue element)
+        => Environment.GetEnvironmentVariable("GRC_NO_EMPTYLISTTUPLEELEMENT") is null
+            && Prune(element.Type) is TypeRef.TList
+            && _inst.FindLast(instruction => instruction is IrInst.LoadConstInt load && load.Target == element.Temp)
+                is IrInst.LoadConstInt { Value: 0 };
 
     // An arena element beside a reference-counted one: copied onto the reference-counted heap, it
     // lets the tuple own both instead of stranding the reference-counted sibling in the arena.
@@ -1129,7 +1165,21 @@ public sealed partial class Lowering
             && !ContainsUnresolvedLayoutType(Prune(element.Type), [])
             && (CanNormalizeIntoOwnedRuntimeValue(element.Type)
                 || (PromotesOverStringSiblings && Prune(element.Type) is TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt)
-                || (Prune(element.Type) is TypeRef.TList list && CanRuntimeManageTcoListElement(list.Element)));
+                || (Prune(element.Type) is TypeRef.TList list && CanRuntimeManageTcoListElement(list.Element))
+                || IsNormalizerCopiedSiblingVariant(Prune(element.Type)));
+
+    // A recursive variant only the synthesized normalizer copies (a type read out of an arena
+    // pattern binding, say): the normalizer retains a reference-counted value and copies an arena
+    // one cell by cell, so with a complete deep copy the tuple owns it once and is reference
+    // counted, and its own drop releases what it shares with its siblings' owners. Kept in the
+    // arena instead, the tuple stores those siblings borrowed or with a retain nothing releases.
+    // The copy costs the variant's size per tuple: arena variants that share a subtree each copy
+    // it (GRC_NO_NORMALIZERSIBLINGVARIANT).
+    private bool IsNormalizerCopiedSiblingVariant(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZERSIBLINGVARIANT") is null
+            && type is TypeRef.TNamedType named
+            && NeedsRuntimeManagedAdtNormalizer(named)
+            && EmitDeepCopyIsComplete(named);
 
     // Stage 2 of the arena-aggregate ownership design: an aggregate holding an
     // owned element is promoted over string-like siblings, which are retained or copied like a string.

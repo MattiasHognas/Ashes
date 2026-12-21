@@ -1594,6 +1594,7 @@ internal static partial class LlvmCodegen
         // Save the current heap end before resetting — needed by ReclaimArenaChunks.
         LlvmValueHandle currentEnd = LlvmApi.BuildLoad2(builder, state.I64, state.HeapEndSlot, "arena_pre_restore_end");
         LlvmApi.BuildStore(builder, currentEnd, state.LocalSlots[preRestoreEndSlot]);
+        EmitArenaPoisonRecordCursor(state, preRestoreEndSlot);
 
         // Reset cursor and end globals to the saved watermark.
         LlvmValueHandle savedCursor = LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[cursorLocalSlot], "arena_restore_cursor");
@@ -1640,6 +1641,8 @@ internal static partial class LlvmCodegen
 
         LlvmValueHandle savedEnd = LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[savedEndSlot], "reclaim_saved_end");
         LlvmValueHandle preRestoreEnd = LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[preRestoreEndSlot], "reclaim_pre_restore_end");
+
+        EmitArenaPoisonReleasedRange(state, preRestoreEndSlot, savedEnd, preRestoreEnd);
 
         // Fast path: same chunk — nothing to free.
         LlvmValueHandle sameChunk = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, preRestoreEnd, savedEnd, "reclaim_same_chunk");
