@@ -8986,7 +8986,8 @@ public sealed partial class Lowering
             return bodyTemp;
         }
 
-        if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType))
+        if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
+            || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
         {
             EmitNormalizedParameterRelease(argumentSlot, parameterType);
             return bodyTemp;
