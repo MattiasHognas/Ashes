@@ -540,7 +540,7 @@ public sealed partial class Lowering
         var aType = Prune(leftType) is TypeRef.TFun leftFn ? Prune(leftFn.Ret) : NewTypeVar();
         var bType = Prune(rightType) is TypeRef.TFun rightFn ? Prune(rightFn.Ret) : NewTypeVar();
 
-        if ((!CanRunRightOnWorker(bType) || ThunkClosureResultEscapesArenaPair(aType)) && SequentialBothAsTupleLiteral(aType, bType))
+        if ((!CanRunRightOnWorker(bType) || ThunkClosureResultEscapesArenaPair(aType) || ThunkClosureListResultEscapesArenaPair(aType)) && SequentialBothAsTupleLiteral(aType, bType))
         {
             if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
             return LowerSequentialBothAsTupleLiteral((leftTemp, leftType, leftThunk), (rightTemp, rightType, rightThunk));
@@ -632,6 +632,7 @@ public sealed partial class Lowering
 
     private bool ThunkResultEscapesArenaRequest(TypeRef resultType)
         => ThunkClosureResultEscapesArenaPair(resultType)
+            || ThunkClosureListResultEscapesArenaPair(resultType)
             || (!CanArenaReset(Prune(resultType))
             && !ContainsUnresolvedLayoutType(resultType, [])
             && IsGeneralRcValueType(resultType)
