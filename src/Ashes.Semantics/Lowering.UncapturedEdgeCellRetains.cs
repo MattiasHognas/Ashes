@@ -170,6 +170,9 @@ public sealed partial class Lowering
         Dictionary<OwnershipInfo, (int Temp, TypeRef Type)[]> UncapturedRetains,
         Dictionary<OwnershipInfo, List<(string Label, int ClosureTemp, List<IrInst> Body)>> Closures)
     {
+        // The capturing closures settled at this back edge's tail call (NoteCellClosureSettledInBody).
+        public HashSet<(List<IrInst> Body, int ClosureTemp)> Settled { get; init; } = [];
+
         public static ArenaCellEdgeCaptures None { get; } = new(
             new(ReferenceEqualityComparer.Instance),
             new(ReferenceEqualityComparer.Instance));
