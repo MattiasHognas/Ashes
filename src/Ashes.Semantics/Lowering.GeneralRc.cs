@@ -2149,7 +2149,8 @@ public sealed partial class Lowering
         int[] argumentSlots = _generalRcBackEdgeArgumentPartSlots.GetValueOrDefault(_generalRcBackEdgeId, []);
         foreach (GeneralRcOwnedSlot predecessor in predecessors)
         {
-            if (TryEmitParkedClosurePredecessorDrop(info, predecessor, successorsNormalized))
+            if (TryEmitParkedClosurePredecessorDrop(info, predecessor, successorsNormalized)
+                || KeepsParkedStageArgument(info, predecessor))
             {
                 continue;
             }
