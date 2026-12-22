@@ -39,9 +39,18 @@ public sealed partial class Lowering
     {
         if (source is not null && IsElementEvidenceRead(source))
         {
-            return _elementEvidenceThunkElement.Literal is { } literal && evidenceTemps.Count > 0 && RequestsStaticEvidenceResultHandOver(resultType)
-                ? ApplyHandingOverEvidenceThunkElement(functionTemp, evidenceTemps, literal, _elementEvidenceThunkElement.Index)
-                : ApplyStaticEvidenceArguments(functionTemp, evidenceTemps);
+            if (_elementEvidenceThunkElement.Literal is { } literal && evidenceTemps.Count > 0 && RequestsStaticEvidenceResultHandOver(resultType))
+            {
+                return ApplyHandingOverEvidenceThunkElement(functionTemp, evidenceTemps, literal, _elementEvidenceThunkElement.Index);
+            }
+
+            int appliedElement = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps);
+            if (evidenceTemps.Count > 0)
+            {
+                NoteElementEvidenceClosureResult(appliedElement, resultType);
+            }
+
+            return appliedElement;
         }
 
         if (evidenceTemps.Count > 0 && EvidenceThunkLiteralParts(info, resultType) is { } thunk)
@@ -97,7 +106,9 @@ public sealed partial class Lowering
 
     // Lowers an aggregate's element (a tuple's, a list literal's, a constructor's field); the
     // aggregate and the element's index name it when the aggregate is a constrained value's literal.
-    private T LowerElementReadingEvidence<T>(Expr element, Func<T> lower, Expr? aggregate = null, int index = -1)
+    // With arenaCell, the element goes into an arena constructor or a list literal's cell, which
+    // takes the closure an evidence read applies (Lowering.ArenaElementEvidenceClosure.cs).
+    private T LowerElementReadingEvidence<T>(Expr element, Func<T> lower, Expr? aggregate = null, int index = -1, bool arenaCell = false)
     {
         if (EvidenceValueReadRoot(element) is not { } root)
         {
@@ -106,8 +117,10 @@ public sealed partial class Lowering
 
         Expr? saved = _elementEvidenceRead;
         (Expr? Literal, int Index) savedThunkElement = _elementEvidenceThunkElement;
+        bool savedArenaCell = _elementEvidenceArenaCell;
         _elementEvidenceRead = root;
         _elementEvidenceThunkElement = EvidenceThunkElement(aggregate, index);
+        _elementEvidenceArenaCell = arenaCell;
         try
         {
             return lower();
@@ -116,6 +129,7 @@ public sealed partial class Lowering
         {
             _elementEvidenceRead = saved;
             _elementEvidenceThunkElement = savedThunkElement;
+            _elementEvidenceArenaCell = savedArenaCell;
         }
     }
 

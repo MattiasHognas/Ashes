@@ -1,0 +1,230 @@
+namespace Ashes.Semantics;
+
+// A constrained function read at its evidence as an element of an arena aggregate (`Some(pairUp)`,
+// `[pairUp]` with `pairUp x = (x + x, tag)` over Add) is the closure its dictionary stage built, on
+// the counted heap with references of its own to its captures. The arena constructor or cons cell
+// that stores it releases nothing, and no owner kept it: the closure, its environment and the
+// captured string leaked. Stored into an arena cell, the closure is replaced by its arena copy
+// running the twin of its label (Lowering.ArenaClosureTwin.cs), made in the same arena window as the
+// cell, and the counted closure is released. A label without a copy keeps the counted closure as
+// before. The closure's label is lowered inside the dictionary-taking body, so it keeps that body's
+// type variables and captures its dictionary's methods: its twin is lowered with the dictionary
+// parameters that were active where the label was defined, a dispatcher of an instance of its type
+// meets it, and a captured method closure of a type with those variables is copied through the
+// dispatcher of that type, which meets every label of an instance of it (each dispatcher matches a
+// closure by its code, so the type only narrows the candidates)
+// (GRC_NO_ARENAELEMENTEVIDENCECLOSURECOPY).
+public sealed partial class Lowering
+{
+    private static bool ArenaElementEvidenceClosureCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTEVIDENCECLOSURECOPY") is null;
+
+    // The temps an element evidence read applied to its evidence, with the closure type they hold.
+    // Taken by the arena cell right after the element is lowered; cleared there.
+    private readonly Dictionary<int, TypeRef> _elementEvidenceClosureResults = [];
+
+    private bool _elementEvidenceArenaCell;
+
+    private void NoteElementEvidenceClosureResult(int appliedTemp, TypeRef resultType)
+    {
+        if (_elementEvidenceArenaCell
+            && ArenaElementEvidenceClosureCopyEnabled
+            && ArenaClosureTwinEnabled
+            && GeneralRcEnabled
+            && !_collectInferredTraitElaboration
+            && Prune(resultType) is TypeRef.TFun function
+            && !HasFreeTypeVariables(function)
+            && !ContainsUnresolvedLayoutType(function, []))
+        {
+            _elementEvidenceClosureResults[appliedTemp] = function;
+        }
+    }
+
+    // The applied closure an element temp holds: itself, or the closure it borrows.
+    private int AppliedElementTemp(int elementTemp)
+        => DefinitionOf(elementTemp) is IrInst.Borrow borrow && _elementEvidenceClosureResults.ContainsKey(borrow.SourceTemp)
+            ? borrow.SourceTemp
+            : elementTemp;
+
+    // The value an arena cell stores for an element: the arena copy of the closure an element
+    // evidence read applied, the counted original released; the element itself otherwise.
+    private int CopyElementEvidenceClosureIntoArena(int elementTemp)
+    {
+        bool applied = _elementEvidenceClosureResults.Remove(AppliedElementTemp(elementTemp), out TypeRef? type);
+        _elementEvidenceClosureResults.Clear();
+        if (!applied)
+        {
+            return elementTemp;
+        }
+
+        int resultSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(resultSlot, elementTemp));
+        string doneLabel = NewLabel("arena_element_evidence_closure_kept");
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int presentTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(presentTemp, elementTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, elementTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
+        int copyTemp = NewTemp();
+        Emit(new IrInst.CallKnown(copyTemp, ArenaClosureCopyDispatcherLabel(type!), zeroTemp, elementTemp));
+        _resultIndependentArgumentCalls.Add(_inst[^1]);
+        int copiedTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(copiedTemp, copyTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(copiedTemp, doneLabel));
+        Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        Emit(new IrInst.RcDrop(elementTemp, "Function", RuntimeManaged: true));
+        Emit(new IrInst.Label(doneLabel));
+        int resultTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        return resultTemp;
+    }
+
+    // An arena constructor's field: the copy is the value the constructor stores.
+    private LoweredValue ArenaFieldElementReadingEvidence(Ashes.Frontend.Expr argument, Func<LoweredValue> lowerField)
+    {
+        LoweredValue field = LowerElementReadingEvidence(argument, lowerField, arenaCell: true);
+        int stored = CopyElementEvidenceClosureIntoArena(field.Temp);
+        return stored == field.Temp ? field : CreateLoweredValue(stored, field.Type);
+    }
+
+    // A closure label lowered inside a dictionary-taking body captures that body's evidence and keeps
+    // the body's type variables; its twin is lowered at the same type, its captures in the same
+    // environment layout, and a dispatcher of an instance of that type meets it (its code decides).
+    private bool IsEvidenceBodyTwinLabel(string closureLabel)
+        => ArenaElementEvidenceClosureCopyEnabled
+            && _closureLayoutsByLabel.TryGetValue(closureLabel, out (IReadOnlyList<string> Captures, int Records) layout)
+            && layout.Captures.Any(capture => capture.StartsWith("__trait_", StringComparison.Ordinal));
+
+    // The dictionary parameters active where an evidence body label was defined, by label: its twin
+    // resolves its trait requirements through them, as its label did.
+    private readonly Dictionary<string, Dictionary<string, List<ActiveTraitDictionaryParameter>>> _evidenceBodyTwinDictionaries = new(StringComparer.Ordinal);
+
+    private void RecordEvidenceBodyTwinDictionaries(string label, IReadOnlyList<string> captures)
+    {
+        if (ArenaElementEvidenceClosureCopyEnabled
+            && _activeTraitDictionaryParameters.Count > 0
+            && captures.Any(capture => capture.StartsWith("__trait_", StringComparison.Ordinal)))
+        {
+            _evidenceBodyTwinDictionaries[label] = _activeTraitDictionaryParameters.ToDictionary(
+                entry => entry.Key,
+                entry => new List<ActiveTraitDictionaryParameter>(entry.Value),
+                StringComparer.Ordinal);
+        }
+    }
+
+    private Dictionary<string, List<ActiveTraitDictionaryParameter>>? EnterEvidenceBodyTwinDictionaries(string closureLabel)
+    {
+        if (!_evidenceBodyTwinDictionaries.TryGetValue(closureLabel, out Dictionary<string, List<ActiveTraitDictionaryParameter>>? recorded))
+        {
+            return null;
+        }
+
+        Dictionary<string, List<ActiveTraitDictionaryParameter>> saved = new(_activeTraitDictionaryParameters, StringComparer.Ordinal);
+        ReplaceActiveTraitDictionaryParameters(recorded);
+        return saved;
+    }
+
+    private void LeaveEvidenceBodyTwinDictionaries(Dictionary<string, List<ActiveTraitDictionaryParameter>>? saved)
+    {
+        if (saved is not null)
+        {
+            ReplaceActiveTraitDictionaryParameters(saved);
+        }
+    }
+
+    private void ReplaceActiveTraitDictionaryParameters(Dictionary<string, List<ActiveTraitDictionaryParameter>> parameters)
+    {
+        _activeTraitDictionaryParameters.Clear();
+        foreach ((string trait, List<ActiveTraitDictionaryParameter> list) in parameters)
+        {
+            _activeTraitDictionaryParameters[trait] = new List<ActiveTraitDictionaryParameter>(list);
+        }
+    }
+
+    // While an evidence body label's environment copier is made: a captured closure of a type with
+    // the body's variables (a dictionary's method, `a -> a -> a`) is copied through the dispatcher
+    // of that type, which meets every label of an instance of it; the code decides which one.
+    private bool _evidenceBodyCopierActive;
+
+    // The types whose dispatchers an evidence body copier asked for.
+    private readonly HashSet<string> _evidenceCaptureDispatcherTypes = new(StringComparer.Ordinal);
+
+    private void SynthesizeEvidenceAwareEnvironmentCopier(string closureLabel, string label, string twin, List<TypeRef> plan)
+    {
+        bool saved = _evidenceBodyCopierActive;
+        _evidenceBodyCopierActive = IsEvidenceBodyTwinLabel(closureLabel);
+        try
+        {
+            if (_evidenceBodyCopierActive)
+            {
+                foreach (TypeRef type in plan.Where(type => type is TypeRef.TFun && HasFreeTypeVariables(type)))
+                {
+                    _evidenceCaptureDispatcherTypes.Add(Pretty(ResolveTypeDeep(type)));
+                }
+            }
+
+            SynthesizeArenaEnvironmentCopier(label, twin, plan);
+        }
+        finally
+        {
+            _evidenceBodyCopierActive = saved;
+        }
+    }
+
+    private bool EvidenceCaptureTypeAnswersLabel(TypeRef dispatcherType, TypeRef labelType)
+        => _evidenceCaptureDispatcherTypes.Contains(Pretty(dispatcherType))
+            && TypeInstanceMatches(dispatcherType, ResolveTypeDeep(labelType), []);
+
+    private bool EvidenceBodyLabelAnswersType(string closureLabel, TypeRef labelType, TypeRef type)
+        => IsEvidenceBodyTwinLabel(closureLabel)
+            && TypeInstanceMatches(ResolveTypeDeep(labelType), type, []);
+
+    // Whether a type with variables has the concrete type as an instance, each variable standing for
+    // one type throughout.
+    private bool TypeInstanceMatches(TypeRef general, TypeRef concrete, Dictionary<int, TypeRef> bound)
+    {
+        general = Prune(general);
+        concrete = Prune(concrete);
+        if (general is TypeRef.TVar variable)
+        {
+            if (bound.TryGetValue(variable.Id, out TypeRef? earlier))
+            {
+                return TypesStructurallyEqual(earlier, concrete);
+            }
+
+            bound[variable.Id] = concrete;
+            return true;
+        }
+
+        return (general, concrete) switch
+        {
+            (TypeRef.TFun generalFunction, TypeRef.TFun concreteFunction)
+                => TypeInstanceMatches(generalFunction.Arg, concreteFunction.Arg, bound) && TypeInstanceMatches(generalFunction.Ret, concreteFunction.Ret, bound),
+            (TypeRef.TList generalList, TypeRef.TList concreteList) => TypeInstanceMatches(generalList.Element, concreteList.Element, bound),
+            (TypeRef.TTuple generalTuple, TypeRef.TTuple concreteTuple) => generalTuple.Elements.Count == concreteTuple.Elements.Count
+                && generalTuple.Elements.Zip(concreteTuple.Elements).All(pair => TypeInstanceMatches(pair.First, pair.Second, bound)),
+            (TypeRef.TNamedType generalNamed, TypeRef.TNamedType concreteNamed)
+                => string.Equals(generalNamed.Symbol.Name, concreteNamed.Symbol.Name, StringComparison.Ordinal)
+                    && generalNamed.TypeArgs.Count == concreteNamed.TypeArgs.Count
+                    && generalNamed.TypeArgs.Zip(concreteNamed.TypeArgs).All(pair => TypeInstanceMatches(pair.First, pair.Second, bound)),
+            _ => TypesStructurallyEqual(general, concrete),
+        };
+    }
+
+    // A list literal's arena cell already stores the head: the copy is written over it.
+    private bool CopyArenaCellEvidenceClosureHead(int cellTemp, int headTemp, bool cellCounted)
+    {
+        if (cellCounted || !_elementEvidenceClosureResults.ContainsKey(AppliedElementTemp(headTemp)))
+        {
+            _elementEvidenceClosureResults.Clear();
+            return false;
+        }
+
+        int copyTemp = CopyElementEvidenceClosureIntoArena(headTemp);
+        Emit(new IrInst.StoreMemOffset(cellTemp, 0, copyTemp));
+        return true;
+    }
+}

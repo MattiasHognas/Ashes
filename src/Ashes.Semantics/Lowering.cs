@@ -19365,7 +19365,7 @@ public sealed partial class Lowering
         bool tailIsFreshCell = false;
         for (int i = list.Elements.Count - 1; i >= 0; i--)
         {
-            LoweredValue head = LowerLoopResultLiteralElement(list, i, savedTailPos, request, () => LowerElementReadingEvidence(list.Elements[i], () => LowerRuntimeManagedListElement(list.Elements[i], elementRequest, elemType), list, i));
+            LoweredValue head = LowerLoopResultLiteralElement(list, i, savedTailPos, request, () => LowerElementReadingEvidence(list.Elements[i], () => LowerRuntimeManagedListElement(list.Elements[i], elementRequest, elemType), list, i, arenaCell: true));
             if (IsBackEdgeCopiedCell(list))
             {
                 KeepCopiedCellFreshHeadOwned(list.Elements[i], head);
@@ -19388,9 +19388,10 @@ public sealed partial class Lowering
                 request,
                 ownTail: !tailIsReferenceCounted);
             tailIsReferenceCounted = IsFreshReferenceCountedCell(tailTemp);
+            bool evidenceClosureCopied = CopyArenaCellEvidenceClosureHead(tailTemp, head.Temp, tailIsReferenceCounted || storedTemp != head.Temp);
             SettleLoopResultLiteralPatternPart(headTemp, storedTemp, tailTemp, elemType);
             tailIsFreshCell = tailIsReferenceCounted;
-            if (!tailIsReferenceCounted && headTemp == head.Temp && (_tcoArgumentDestination is null || _tcoArgumentCallLiterals.Contains(list)))
+            if (!tailIsReferenceCounted && !evidenceClosureCopied && headTemp == head.Temp && (_tcoArgumentDestination is null || _tcoArgumentCallLiterals.Contains(list)))
             {
                 KeepArenaListLiteralFreshHeadOwned(head);
                 KeepLoopResultLiteralParameterRetainOwned(list.Elements[i], head, savedTailPos);

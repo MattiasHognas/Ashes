@@ -83,6 +83,7 @@ public sealed partial class Lowering
         }
 
         _arenaClosureTwinSources[label] = new ArenaClosureTwinSource(lambda, enclosing.Scopes, known, enclosing.KnownFunctionLabelsBySlot);
+        RecordEvidenceBodyTwinDictionaries(label, captures);
     }
 
     // A counted closure owner an arena closure may store an arena copy of.
@@ -168,7 +169,7 @@ public sealed partial class Lowering
             .Order(StringComparer.Ordinal).ToList())
         {
             if (_closureLabelTypes.TryGetValue(closureLabel, out TypeRef? closureType)
-                && TypesStructurallyEqual(ResolveTypeDeep(closureType), type)
+                && (TypesStructurallyEqual(ResolveTypeDeep(closureType), type) || EvidenceBodyLabelAnswersType(closureLabel, closureType, type) || EvidenceCaptureTypeAnswersLabel(type, closureType))
                 && ArenaEnvironmentCopierLabel(closureLabel) is { } copier)
             {
                 candidates.Add((closureLabel, copier));
@@ -269,7 +270,7 @@ public sealed partial class Lowering
         _arenaEnvironmentCopierLabels.Add(closureLabel, label);
         if (label is not null)
         {
-            SynthesizeArenaEnvironmentCopier(label, twin!, plan!);
+            SynthesizeEvidenceAwareEnvironmentCopier(closureLabel, label, twin!, plan!);
         }
 
         return label;
@@ -390,7 +391,7 @@ public sealed partial class Lowering
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, fieldTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, storedLabel));
-        if (ContainsUnresolvedLayoutType(type, []) || HasFreeTypeVariables(type))
+        if (!_evidenceBodyCopierActive && (ContainsUnresolvedLayoutType(type, []) || HasFreeTypeVariables(type)))
         {
             Emit(new IrInst.Jump(noCopyLabel));
         }
@@ -443,7 +444,7 @@ public sealed partial class Lowering
             || !_closureLayoutsByLabel.TryGetValue(closureLabel, out (IReadOnlyList<string> Captures, int Records) layout)
             || !_closureLabelTypes.TryGetValue(closureLabel, out TypeRef? labelType)
             || ResolveTypeDeep(labelType) is not TypeRef.TFun functionType
-            || HasFreeTypeVariables(functionType))
+            || (HasFreeTypeVariables(functionType) && !IsEvidenceBodyTwinLabel(closureLabel)))
         {
             return null;
         }
@@ -463,6 +464,7 @@ public sealed partial class Lowering
         _forcedCopyKnownCaptureLabels = source.KnownCaptureLabels;
         _definitionScopeKnownLabels = source.DefinitionKnownLabels;
         _forcedCaptureLabels.Add(twin);
+        Dictionary<string, List<ActiveTraitDictionaryParameter>>? savedDictionaries = EnterEvidenceBodyTwinDictionaries(closureLabel);
         try
         {
             LowerLambdaCore(
@@ -488,6 +490,7 @@ public sealed partial class Lowering
             _forcedCopyCaptures = null;
             _forcedCopyKnownCaptureLabels = null;
             _definitionScopeKnownLabels = null;
+            LeaveEvidenceBodyTwinDictionaries(savedDictionaries);
             LeaveSpecializationOwnershipScope(ownership);
             LeaveElementSpecializationContext(saved);
             _appliedLambdaLabels.Clear();
