@@ -39,6 +39,10 @@ public sealed partial class Lowering
                 CollectArenaSuccessorsNamingLetValue(matchLet, tco, ordinals);
             }
         }
+        else
+        {
+            CollectArenaSuccessorsNamingLetBoundCall(body, call, tco, ordinals);
+        }
 
         return ordinals.Count > 0 ? ordinals : null;
     }
@@ -281,7 +285,7 @@ public sealed partial class Lowering
             }
 
             HashSet<string> named = FreeVars(arguments[index], new HashSet<string>(StringComparer.Ordinal));
-            if (named.Overlaps(binders) && (AccumulatesOntoOwnParameter(named, tco, index) || (sources is not null && AccumulatesOntoOwnParameter(sources, tco, index))))
+            if (named.Overlaps(binders) && (AccumulatesOntoOwnParameter(NamedThroughLoopLets(named, tco), tco, index) || (sources is not null && AccumulatesOntoOwnParameter(sources, tco, index))))
             {
                 ordinals.Add(index);
             }
