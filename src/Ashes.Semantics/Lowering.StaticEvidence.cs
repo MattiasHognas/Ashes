@@ -130,7 +130,7 @@ public sealed partial class Lowering
     {
         if (EvidenceValueReadRoot(element) is not { } root)
         {
-            return lower();
+            return AsAggregateElement(element, lower);
         }
 
         Expr? saved = _elementEvidenceRead;
