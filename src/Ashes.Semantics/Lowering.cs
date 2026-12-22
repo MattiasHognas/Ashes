@@ -1058,6 +1058,7 @@ public sealed partial class Lowering
         RegisterProviderDeclarations(program.Items);
         program = Ashes.Frontend.CompilePhaseTiming.Measure("lower.deriving", () => ExpandDerivedImplementations(program));
         program = DesugarShortCircuitOperators(program, RewriteInferredTraitBindingItem);
+        program = DistributeTailSelfCallsOverIf(program);
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.register-traits", () => RegisterTraitAndImplementationDeclarations(program.Items));
         if (_includeTraitValidationBindings)
         {
