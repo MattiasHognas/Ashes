@@ -12427,6 +12427,7 @@ public sealed partial class Lowering
         EmitLambdaClosureObject(
             closureTemp, label, envPtrTemp, envSizeBytes, stackAllocateClosure,
             returnsRuntimeManaged, acceptsRuntimeManagedArgument, request);
+        InheritForwardedClosureResultBits(label, closureTemp, envPtrTemp, returnsRuntimeManaged);
 
         (List<(int EnvOffset, string Name, TypeRef Type)> resourceCaptures,
             List<(int EnvOffset, TypeRef Type)> runtimeManagedCaptures) =
@@ -16593,7 +16594,8 @@ public sealed partial class Lowering
                 || IsSpecializedListResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
                 || CapturedSelfListResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
                 || LoopSelfCallAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
-                || UnknownCalleeDeepCopiedAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType),
+                || UnknownCalleeDeepCopiedAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
+                || ForwardedListResultOwnedAtRunTime(rootExpr, argumentCount, resultType),
             _ => false,
         } || CapturedSelfTupleResultOwnedAtRunTime(rootExpr, argumentCount, resultType);
 
