@@ -19421,7 +19421,7 @@ public sealed partial class Lowering
             || Environment.GetEnvironmentVariable("GRC_NO_ARENALISTFRESHHEAD") is not null
             || !IsNewlyProducedRcTemp(head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
-            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsLiteralFreshStringHead(head.Type)))
+            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsLiteralFreshStringHead(head.Type) || IsLiteralFreshClosureHead(head.Type)))
         {
             return;
         }
