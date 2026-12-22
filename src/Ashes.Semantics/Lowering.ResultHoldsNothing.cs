@@ -189,9 +189,9 @@ public sealed partial class Lowering
         int[]? tupleResultParts)
     {
         int target = NewTemp();
-        (KeptOwnerContract Contract, TypeRef ResultType)? keptOwners = _appliedKeptOwnerContract;
+        (KeptOwnerContract Contract, TypeRef ResultType, bool IsLastApplication)? keptOwners = _appliedKeptOwnerContract;
         _appliedKeptOwnerContract = null;
-        if (keptOwners is var (contract, resultType) && !requestsArenaResult && AsksForKeptOwnersInsteadOfParts(tupleResultParts, resultType))
+        if (keptOwners is var (contract, resultType, _) && !requestsArenaResult && AsksForKeptOwnersInsteadOfParts(tupleResultParts, resultType))
         {
             runtimeManagedArgumentFlagTemp = EmitKeptOwnerRequestWord(runtimeManagedArgumentFlagTemp, contract, out int cellTemp);
             _keptOwnerRequest = new KeptOwnerRequest(cellTemp, target, contract, resultType, tupleResultParts ?? []);
@@ -199,6 +199,7 @@ public sealed partial class Lowering
         }
 
         EmitClosureCall(target, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp, requestsArenaResult, tupleResultParts);
+        ReceiveOwnersOfIntermediateClosure(keptOwners?.IsLastApplication ?? true);
         NoteResultIndependentArgumentCall(rootExpr, argumentIndex, target, borrowsOnly);
         return target;
     }
