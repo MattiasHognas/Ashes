@@ -28,7 +28,7 @@ public sealed partial class Lowering
         if (EscapingLetClosureArgumentArenaCopyEnabled
             && GeneralRcEnabled
             && _tcoCtx is null
-            && TerminalReturnsBinding(let.Body, let.Name, 0))
+            && (TerminalReturnsBinding(let.Body, let.Name, 0) || TerminalHoldsBindingInAggregate(let.Body, let.Name, 0)))
         {
             CollectEscapingValueCalls(let.Value, added, 0);
         }
@@ -156,6 +156,17 @@ public sealed partial class Lowering
                 CollectEscapingValueCalls(let.Body, added, depth + 1);
                 break;
         }
+    }
+
+    private int CopyEscapingLetArgument(Expr.Var argument, int argumentTemp, TypeRef argumentType)
+    {
+        int copyTemp = CopyBorrowedArgumentKeptByDeclinedClosureResult(argument, argumentTemp, argumentType);
+        if (copyTemp != argumentTemp)
+        {
+            _escapingLetCopiedArguments.Add(argument);
+        }
+
+        return copyTemp;
     }
 
     private bool IsEscapingLetDeclinedClosureCall(Expr.Call call, Expr argument, int argumentTemp, TypeRef argumentType, TypeRef finalResultType)

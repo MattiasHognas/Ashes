@@ -130,7 +130,7 @@ public sealed partial class Lowering
     {
         if (EvidenceValueReadRoot(element) is not { } root)
         {
-            return lower();
+            return AsAggregateElement(element, lower);
         }
 
         Expr? saved = _elementEvidenceRead;
@@ -355,10 +355,21 @@ public sealed partial class Lowering
     // tuple of a string list and a count) would hand over a reference nothing releases, so the
     // final application asks for an arena result, which such a callee deep-copies into the arena
     // before releasing its own. A string's request and a function's hand-over are asked for apart.
+    // A result still abstract (`dbl(y)` inside a function generic over y's type) is kept as an arena
+    // value whatever it turns out to be, so it is asked for too, as an ordinary call's is: `dbl` at
+    // Str returned a counted string nothing released (GRC_NO_DICTIONARYCHAINABSTRACTRESULT).
+    private bool DictionaryChainRequestsAbstractArenaResult(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCHAINABSTRACTRESULT") is null
+            && DictionaryChainArenaResultEnabled
+            && GeneralRcEnabled
+            && !_inCoroutineBody
+            && RequestsArenaResult(resultType);
+
     private bool DictionaryChainRequestsArenaResult(TypeRef resultType)
     {
         TypeRef pruned = Prune(resultType);
-        return DictionaryChainArenaResultEnabled
+        return DictionaryChainRequestsAbstractArenaResult(pruned)
+            || DictionaryChainArenaResultEnabled
             && GeneralRcEnabled
             && !_inCoroutineBody
             && pruned is not (TypeRef.TFun or TypeRef.TStr)
