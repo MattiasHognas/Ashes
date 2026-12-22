@@ -333,6 +333,7 @@ public sealed partial class Lowering
             ? transfer.Base
             : bodyTemp;
         InsertProcessExitLoopParameterReleases(tco);
+        EmitSharedNormalizerTableRelease(tco);
         LowerLambdaCoreEmitRuntimeManagedTcoExitDrops(lam, tco, transferTemp);
         EmitExitParameterOwnFieldReleases(tco, bodyTemp, bodyType, bodyRuntimeManaged);
     }

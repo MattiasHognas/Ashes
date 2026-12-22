@@ -2655,9 +2655,20 @@ public sealed partial class Lowering
             throw new InvalidOperationException($"Unsupported runtime-managed TCO aggregate: {Pretty(valueType)}.");
         }
 
-        string label = SynthesizeRuntimeManagedAdtNormalizer(named);
-        int envTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(envTemp, 0));
+        string label;
+        int envTemp;
+        if (_sharedNormalizerEnv is { } sharedEnv && SharesNormalizerCopies(named))
+        {
+            label = SynthesizeSharedNormalizer(named);
+            envTemp = sharedEnv();
+        }
+        else
+        {
+            label = SynthesizeRuntimeManagedAdtNormalizer(named);
+            envTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(envTemp, 0));
+        }
+
         int resultTemp = NewTemp();
         Emit(new IrInst.CallKnown(resultTemp, label, envTemp, sourceTemp));
         MarkRuntimeManagedTemp(resultTemp);

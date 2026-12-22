@@ -377,6 +377,12 @@ public sealed partial class Lowering
         // cell, which becomes the function's result.
         public bool TmcShapePresent { get; set; }
         public bool TmcActivated { get; set; }
+
+        // The local holding the loop's table of counted copies of arena cells, once a copy asked for
+        // one, and the ordinals of the parameters those copies read their cells from
+        // (Lowering.SharedNormalizer.cs).
+        public int SharedNormalizerSlot { get; set; } = -1;
+        public HashSet<int> SharedNormalizerRoots { get; } = [];
         public (int ClosedResult, int Base)? TmcExitTransfer { get; set; }
         public int TmcDestSlot { get; set; } = -1;
         public int TmcResultSlot { get; set; } = -1;
