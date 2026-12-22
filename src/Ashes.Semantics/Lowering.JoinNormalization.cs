@@ -147,6 +147,7 @@ public sealed partial class Lowering
         ReplaceJoinArmStore(store, source =>
         {
             int copied = EmitRuntimeManagedTcoListDeepCopyByCopy(source, list.Element, shareReferenceCountedSuffix: true, moveSharedSuffix: ownedSlot != -2, takenOverSlot: ownedSlot);
+            NoteMovedTailJoinCopy(body, copied);
             WriteArmCellHeadSlot(headSlot, store.Source, body);
             return copied;
         });

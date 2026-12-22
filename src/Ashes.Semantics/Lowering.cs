@@ -20192,11 +20192,13 @@ public sealed partial class Lowering
         _loopExitCell = exitCell ? cons : null;
         try
         {
+            _closureListConsTails.Push((cons.Tail, listType));
             (int, TypeRef) cell = LowerConsTail(cons, head, listType, transfersChildren, savedTailPos, request);
             return exitCell && escapesThroughCall ? KeepArgumentExitCellOwned(cell) : cell;
         }
         finally
         {
+            _ = _closureListConsTails.TryPop(out _);
             _loopExitCell = outerExitCell;
         }
     }

@@ -83,6 +83,11 @@ public sealed partial class Lowering
             return null;
         }
 
+        if (IsClosureListSelfCall(rootExpr, resultType))
+        {
+            return [];
+        }
+
         int[] candidates = ContractElementParts(resultType);
         bool listHeads = IsListHeadHandOverType(resultType);
         if (!TryResolveKnownFunctionLabel(rootExpr, out string label))

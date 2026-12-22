@@ -1,3 +1,5 @@
+using Ashes.Frontend;
+
 namespace Ashes.Semantics;
 
 /// <summary>
@@ -50,6 +52,11 @@ public sealed partial class Lowering
     {
         int headOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListHeadIndex);
         int tailOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex);
+        if (HandOverOwnedClosureListResultCopy(label, resultTemp, resultType))
+        {
+            return resultTemp;
+        }
+
         if (!IsClosureListCellHandOverType(resultType)
             || DefinitionOf(resultTemp) is not IrInst.Alloc { RuntimeManaged: false }
             || SoleCellFieldSource(resultTemp, tailOffset) is not int tailTemp
@@ -80,6 +87,102 @@ public sealed partial class Lowering
         int handedTemp = NewTemp();
         Emit(new IrInst.LoadLocal(handedTemp, resultSlot));
         return handedTemp;
+    }
+
+    private static bool ClosureListResultCopyHandOverEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTRESULTCOPYHANDOVER") is null;
+
+    // The function's result made its own on the reference-counted heap at the return (an arena
+    // list normalized there, its counted tail's reference moved into the copy): a recursive
+    // producer consing a closure onto its own call's result returns such a copy, and its caller,
+    // the producer itself among them, retained the copy's counted cells again and left the
+    // reference it was handed behind (GRC_NO_CLOSURELISTRESULTCOPYHANDOVER).
+    private bool IsOwnedClosureListResultCopy(int resultTemp)
+        => ClosureListResultCopyHandOverEnabled
+            && resultTemp >= 0
+            && ((resultTemp == _generalRcIndependentResultTemp && IsRuntimeManagedResultTemp(resultTemp))
+                || IsJoinOfMovedTailCopies(resultTemp));
+
+    // The cons tails being lowered, innermost last, with the list type of their cells.
+    private readonly Stack<(Expr Tail, TypeRef ListType)> _closureListConsTails = new();
+
+    // The copies the join normalization made of arms consing onto the function's own call's
+    // result, taking over the reference the last arena cell held, by function body.
+    private readonly Dictionary<List<IrInst>, HashSet<int>> _movedTailJoinCopies = new(ReferenceEqualityComparer.Instance);
+
+    private void NoteMovedTailJoinCopy(List<IrInst> body, int copiedTemp)
+    {
+        if (!_movedTailJoinCopies.TryGetValue(body, out HashSet<int>? copies))
+        {
+            copies = [];
+            _movedTailJoinCopies[body] = copies;
+        }
+
+        copies.Add(copiedTemp);
+    }
+
+    // A result read from a join every arm of which stores such a copy or the empty list.
+    private bool IsJoinOfMovedTailCopies(int resultTemp)
+    {
+        if (DefinitionOf(resultTemp) is not IrInst.LoadLocal { Slot: int slot }
+            || !_movedTailJoinCopies.TryGetValue(_inst, out HashSet<int>? copies))
+        {
+            return false;
+        }
+
+        List<int> sources = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot).Select(store => store.Source)];
+        return sources.Any(copies.Contains)
+            && sources.All(source => copies.Contains(source) || DefinitionOf(source) is IrInst.LoadConstInt { Value: 0 });
+    }
+
+    // Asked, such a copy is handed over as it is. Whether the result was one.
+    private bool HandOverOwnedClosureListResultCopy(string label, int resultTemp, TypeRef resultType)
+    {
+        if (!IsClosureListCellHandOverType(resultType) || !IsOwnedClosureListResultCopy(resultTemp))
+        {
+            return false;
+        }
+
+        string keepLabel = NewLabel("closure_list_result_copy_not_requested");
+        EmitJumpUnlessTuplePartsRequested(keepLabel);
+        EmitResultHandOverMask(WholeResultHandedOverBit);
+        Emit(new IrInst.Label(keepLabel));
+        _closureListCellHandOverLabels.Add(label);
+        _tupleResultPartLabels.TryAdd(label, []);
+        return true;
+    }
+
+    // The callee a call's root names: the variable under its applications.
+    private static Expr CallRoot(Expr expression)
+    {
+        while (expression is Expr.Call call)
+        {
+            expression = call.Func;
+        }
+
+        return expression;
+    }
+
+    // A self-call of a function whose result is such a list: the function being lowered may hand
+    // its result over, and its caller reads only the whole-result bit, so it is asked before its
+    // own returns are lowered.
+    private bool IsClosureListSelfCall(Expr rootExpr, TypeRef resultType)
+    {
+        // The tail of a cons whose head is lowered has the cell's list type before the call's own
+        // result type, still the function's, is unified with it.
+        Expr root = CallRoot(rootExpr);
+        TypeRef type = Prune(resultType) is not TypeRef.TFun
+            && _closureListConsTails.TryPeek(out (Expr Tail, TypeRef ListType) consTail)
+            && ReferenceEquals(CallRoot(consTail.Tail), root)
+            ? consTail.ListType
+            : resultType;
+        // A curried function's inner stage reaches itself through its environment: the callee is
+        // then a function whose body is still being lowered.
+        return ClosureListResultCopyHandOverEnabled
+            && IsClosureListCellHandOverType(type)
+            && root is Expr.Var callee
+            && (Lookup(callee.Name) is Binding.Self
+                || (TryResolveKnownFunctionLabel(root, out string label) && _loweringFunctionLabels.Contains(label)));
     }
 
     // A reference of the counted cell's own to the head: a retain of a counted closure, a counted
