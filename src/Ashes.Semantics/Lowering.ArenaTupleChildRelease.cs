@@ -76,7 +76,8 @@ public sealed partial class Lowering
                 || !(IsDefinedByRealizedRetain(stored)
                     || IsPendingRetainOfExitRelease(stored)
                     || FindLastInstruction(instruction => instruction is IrInst.ConcatStr concat && concat.Target == stored) >= 0
-                    || IsStaticLiteralWord(stored)))
+                    || IsStaticLiteralWord(stored)
+                    || AcceptsParameterFieldRetainCandidate(tupleTemp, index * 8, stored)))
             {
                 return false;
             }
