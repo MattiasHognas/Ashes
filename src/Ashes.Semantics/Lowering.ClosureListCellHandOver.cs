@@ -107,6 +107,16 @@ public sealed partial class Lowering
     private static bool ClosureListOwnedHeadEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTOWNEDHEAD") is null;
 
+    // A counted closure a literal's arena cell holds as it was produced there (`[mk(n)]`, a call
+    // returning a closure on the reference-counted heap) has no other holder, and the arena cell
+    // releases nothing: it is kept in an owned slot like a fresh string head. A callee keeping it
+    // retains it, and a copy of the list out of the arena copies or retains it, since reference-
+    // counted data may hold closures of a type the gate admits (GRC_NO_LITERALFRESHCLOSUREHEAD).
+    private bool IsLiteralFreshClosureHead(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_LITERALFRESHCLOSUREHEAD") is null
+            && Prune(type) is TypeRef.TFun
+            && IsClosureDataAdmissible(type);
+
     private static bool ClosureListResultCopyHandOverEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTRESULTCOPYHANDOVER") is null;
 

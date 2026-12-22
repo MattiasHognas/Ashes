@@ -8590,7 +8590,8 @@ public sealed partial class Lowering
             LowerLambdaCoreEnterFunctionPlacement(lam, label, originSeed);
         LowerLambdaCoreFrame savedFrame = LowerLambdaCoreSaveFrame(label, captures);
         _enclosingScopesByLabel[label] = savedFrame.Scopes;
-        RecordArenaClosureTwinSource(label, lam, selfName is not null || recursiveGroup is not null || _claimedSharedTraitMethodLambda || _elementSpecializationDepth > 0, captures, knownCaptureLabels, savedFrame);
+        string? twinSelfName = TwinSelfName(lam, selfName, selfAliases);
+        RecordArenaClosureTwinSource(label, lam, twinSelfName, !string.Equals(selfName, twinSelfName, StringComparison.Ordinal) || recursiveGroup is not null || _claimedSharedTraitMethodLambda || _elementSpecializationDepth > 0, captures, knownCaptureLabels, savedFrame);
         NoteLetBoundFunction(label);
         int argSlot = LowerLambdaCoreResetFrame();
         RecordLocalDebugInfo(argSlot, lam.ParamName, paramTy);
@@ -19426,7 +19427,7 @@ public sealed partial class Lowering
             || Environment.GetEnvironmentVariable("GRC_NO_ARENALISTFRESHHEAD") is not null
             || !IsNewlyProducedRcTemp(head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
-            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsLiteralFreshStringHead(head.Type)))
+            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsLiteralFreshStringHead(head.Type) || IsLiteralFreshClosureHead(head.Type)))
         {
             return;
         }
