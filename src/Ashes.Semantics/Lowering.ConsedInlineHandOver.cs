@@ -52,7 +52,7 @@ public sealed partial class Lowering
                 Emit(new IrInst.StoreLocal(headSlot, head.Temp));
             }
 
-            EmitKeptHandOverArenaCopy(owned, named, constructors, new KeptResultNames([headSlot], []), kept.CopyTemps);
+            EmitKeptHandOverArenaCopy(owned, named, constructors, new KeptResultNames([headSlot], [], []), kept.CopyTemps);
         }
 
         if (headSlot < 0)
