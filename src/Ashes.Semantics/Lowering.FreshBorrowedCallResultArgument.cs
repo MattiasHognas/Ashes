@@ -29,13 +29,19 @@ public sealed partial class Lowering
     // Returns the temp the call passes: the argument itself, or a read of the owned slot it was
     // stored in (Lowering.CurryStageCallResultOwner).
     private int ReleaseFreshBorrowedArgument(
-        Expr rootExpr,
+        (Expr Root, int Index) call,
         Expr argument,
         (int Original, int Passed) argumentTemps,
         TypeRef argumentType,
         (bool FreshBorrowed, bool ResultMayReach) placement,
         List<ConsumedRuntimeArgument> consumedRuntimeArguments)
     {
+        Expr rootExpr = call.Root;
+        if (placement.FreshBorrowed)
+        {
+            ReleaseFreshArgumentOfUnusedParameter(rootExpr, call.Index, argument, argumentTemps.Original, argumentType, consumedRuntimeArguments);
+        }
+
         ReleaseFreshBorrowedLiteralArgument(argument, argumentTemps.Original, argumentType, placement, consumedRuntimeArguments);
         ReleaseFreshBorrowedCallResultArgument(rootExpr, argument, argumentTemps.Original, argumentType, placement, consumedRuntimeArguments);
         return OwnCurryStageCallResultArgument(argument, argumentTemps, argumentType, placement.FreshBorrowed, consumedRuntimeArguments);

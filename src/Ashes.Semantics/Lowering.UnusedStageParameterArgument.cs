@@ -1,0 +1,72 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+/// <summary>
+/// A fresh counted argument passed to a top-level function's parameter that its body never names
+/// (`deep(0)(mk(5))(mk(5))` where `deep` replaces `a` at every back edge and never reads it): the
+/// parameter borrows, so the caller keeps the reference, yet no rule released it, since a borrowed
+/// stage argument is normally held by the stage's closure environment. A parameter the body never
+/// names is held by nothing, not even that environment, so the caller settles the argument as any
+/// consumed one: released after a saturated call, parked when the call is still a function
+/// (GRC_NO_UNUSEDSTAGEPARAMETERARGUMENT).
+/// </summary>
+public sealed partial class Lowering
+{
+    private static bool UnusedStageParameterArgumentReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_UNUSEDSTAGEPARAMETERARGUMENT") is null;
+
+    private void ReleaseFreshArgumentOfUnusedParameter(
+        Expr rootExpr,
+        int argumentIndex,
+        Expr argument,
+        int argumentTemp,
+        TypeRef argumentType,
+        List<ConsumedRuntimeArgument> consumedRuntimeArguments)
+    {
+        if (!UnusedStageParameterArgumentReleaseEnabled
+            || !GeneralRcEnabled
+            || _inCoroutineBody
+            || !IsFreshRuntimeArgument(argument, argumentTemp)
+            || GetOwnedTypeName(Prune(argumentType)) is null
+            || ContainsUnresolvedLayoutType(Prune(argumentType), [])
+            || consumedRuntimeArguments.Exists(consumed => consumed.Temp == argumentTemp)
+            || !CalleeNeverNamesParameter(rootExpr, argumentIndex))
+        {
+            return;
+        }
+
+        consumedRuntimeArguments.Add(new ConsumedRuntimeArgument(argumentTemp, Prune(argumentType), PreserveEscapedChildren: false));
+    }
+
+    // The callee is the top-level function whose ownership summary the call uses, no other of its
+    // parameters takes the name of the one at this position, and its body does not read it.
+    private bool CalleeNeverNamesParameter(Expr rootExpr, int argumentIndex)
+    {
+        if (rootExpr is not Expr.Var callee
+            || GetOwnershipSummaryForCallRoot(rootExpr) is not { } summary
+            || TopLevelFunctionLambda(callee.Name) is not { } lambda
+            || !_maFunctionKeyByLambda.TryGetValue(lambda, out FuncKey key)
+            || !ReferenceEquals(GetOwnershipSummary(key), summary))
+        {
+            return false;
+        }
+
+        List<string> parameters = CollectLambdaParams(lambda);
+        if (argumentIndex < 0
+            || argumentIndex >= parameters.Count
+            || !parameters.SequenceEqual(summary.Parameters, StringComparer.Ordinal))
+        {
+            return false;
+        }
+
+        string parameter = parameters[argumentIndex];
+        return parameters.Count(name => string.Equals(name, parameter, StringComparison.Ordinal)) == 1
+            && !FreeVars(GetInnermostBody(lambda), []).Contains(parameter);
+    }
+
+    private Expr.Lambda? TopLevelFunctionLambda(string name)
+        => _specializableFunctions.TryGetValue(name, out (Expr.Lambda Lambda, string LinearParam, int ArgCount) recursive)
+            ? recursive.Lambda
+            : _totalityLambdasByName.GetValueOrDefault(name);
+}
