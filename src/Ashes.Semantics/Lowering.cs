@@ -16589,7 +16589,8 @@ public sealed partial class Lowering
                 || IsSpecializedListResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
                 || CapturedSelfListResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
                 || LoopSelfCallAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
-                || UnknownCalleeDeepCopiedAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType),
+                || UnknownCalleeDeepCopiedAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
+                || IsCountedClosureTupleCallResult(resultType),
             _ => false,
         } || CapturedSelfTupleResultOwnedAtRunTime(rootExpr, argumentCount, resultType);
 
@@ -18124,9 +18125,13 @@ public sealed partial class Lowering
         if (runtimeManagedResultFlagTemp >= 0
             && (Prune(callResultType) is TypeRef.TNamedType
                 && (CanNormalizeIntoOwnedRuntimeValue(callResultType) || IsDeepCopiedOnlyCallResultAdt(callResultType))
-                || IsRunTimeOwnedTupleResult(callResultType)))
+                || IsRunTimeOwnedTupleResult(callResultType)
+                || IsCountedClosureTupleCallResult(callResultType)))
         {
             resultNormalized = true;
+            // A counted tuple of closures holds its own reference to each, and the copy of an
+            // arena one retains or copies every closure: the consumed argument is released whole.
+            resultDeepCopied = IsCountedClosureTupleCallResult(callResultType);
             return LowerCallConditionalNormalizeResult(
                 callWmCursorSlot,
                 callWmEndSlot,
