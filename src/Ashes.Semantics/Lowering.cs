@@ -20426,7 +20426,7 @@ public sealed partial class Lowering
             };
         }
 
-        head = CopyFreshStringHeadIntoArenaCell(cons, head, request, lateHeadDuplicate >= 0);
+        head = KeepRetainedHeadOfNonRegularLoopCell(cons, CopyFreshStringHeadIntoArenaCell(cons, head, request, lateHeadDuplicate >= 0), request, lateHeadDuplicate >= 0);
         (int cellTemp, TypeRef cellType) = LowerConsCell(
             head.Temp,
             tailTemp,
@@ -20539,6 +20539,11 @@ public sealed partial class Lowering
             return false;
         }
 
+        if (KeepsReferenceOfNonRegularLoopAccumulator(retainedTemp, Prune(tailType), retainedTemp))
+        {
+            return true;
+        }
+
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(tailType));
@@ -20566,7 +20571,7 @@ public sealed partial class Lowering
             // An arena cell that escapes carries a runtime-managed tail (an owned binding or a loop
             // parameter) out of the scope that owns it, exactly like an escaping arena tuple element.
             tailTemp = RetainEscapingArenaCellTail(cons.Tail, tailTemp, tailType);
-            if (!headCopiedIntoArena)
+            if (!headCopiedIntoArena && !KeepsFreshHeadOfNonRegularLoopAccumulator(head))
             {
                 KeepEscapingArenaCellFreshHeadOwned(head);
             }
