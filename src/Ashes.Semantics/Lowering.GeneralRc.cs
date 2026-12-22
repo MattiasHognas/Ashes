@@ -1331,7 +1331,7 @@ public sealed partial class Lowering
             Unify(bodyType, committed);
         }
 
-        TypeRef pruned = ResolvePhantomNormalizedResultLayout(label, ResolvePhantomResultLayout(label, bodyType));
+        TypeRef pruned = SettleFunctionKeptTupleParts(ResolvePhantomNormalizedResultLayout(label, ResolvePhantomResultLayout(label, bodyType)));
         _enclosingScopesByLabel.Remove(label);
         if (!GeneralRcEnabled)
         {

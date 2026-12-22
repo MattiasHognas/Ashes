@@ -16,7 +16,7 @@ public sealed partial class Lowering
     {
         if (!EntryKeptTuplePartsRuleEnabled
             || !GeneralRcEnabled
-            || _lambdaDepth != 0
+            || !KeepsTuplePartsInThisBody()
             || _inCoroutineBody
             || (_tcoCtx ?? _generalRcBackEdgeLoop) is not null
             || Prune(resultType) is not TypeRef.TTuple tuple
@@ -45,6 +45,7 @@ public sealed partial class Lowering
 
         if (request.Parts.Length > 0 && Array.TrueForAll(request.Parts, part => part < tuple.Elements.Count && IsGeneralRcValueType(tuple.Elements[part])))
         {
+            WithdrawUntilTheReturn(resultTemp, request);
             return request;
         }
 
@@ -66,13 +67,14 @@ public sealed partial class Lowering
 
     // Each part the callee's mask names holds a reference the callee handed over: it is kept in an
     // owned slot of the entry code, released where the entry code releases its owned values.
-    private void KeepHandedOverTuplePartsInEntry(TypeRef resultType, TupleResultPartsRequest? request, (int MaskTemp, int[] PartTemps) loaded)
+    private List<GeneralRcOwnedSlot> KeepHandedOverTuplePartsInEntry(TypeRef resultType, TupleResultPartsRequest? request, (int MaskTemp, int[] PartTemps) loaded)
     {
         if (request is null || Prune(resultType) is not TypeRef.TTuple tuple)
         {
-            return;
+            return [];
         }
 
+        List<GeneralRcOwnedSlot> slots = [];
         for (int i = 0; i < request.Parts.Length; i++)
         {
             int part = request.Parts[i];
@@ -93,7 +95,9 @@ public sealed partial class Lowering
             EmitSkipUnlessReferenceCounted(loaded.PartTemps[i], skipLabel);
             Emit(new IrInst.StoreLocal(ownedSlot, loaded.PartTemps[i]));
             Emit(new IrInst.Label(skipLabel));
-            RegisterGeneralRcOwnedSlot(ownedSlot, Prune(tuple.Elements[part]));
+            slots.Add(RegisterGeneralRcOwnedSlot(ownedSlot, Prune(tuple.Elements[part])));
         }
+
+        return slots;
     }
 }

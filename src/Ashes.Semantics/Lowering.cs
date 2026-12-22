@@ -15564,7 +15564,7 @@ public sealed partial class Lowering
             IsCalleeResultListElementQuantifiedInScheme(rootExpr, argumentCount),
             out bool resultNormalized,
             out bool resultDeepCopied);
-        KeepHandedOverTuplePartsInEntry(callResultType, keptParts, keptPartTemps);
+        NoteFunctionKeptTupleParts(currentTemp, callResultType, keptParts, KeepHandedOverTuplePartsInEntry(callResultType, keptParts, keptPartTemps));
         return (resultTemp, resultNormalized, resultDeepCopied);
     }
 
