@@ -46,7 +46,7 @@ public sealed partial class Lowering
         string doneLabel = NewLabel("returned_aggregate_closures_kept");
         EmitSkipUnlessAnyOwnedClosure(slots, doneLabel);
         Emit(new IrInst.StoreLocal(resultSlot, EmitReturnedAggregateCopy(resultTemp, result, slots.Count, doneLabel)));
-        EmitGeneralRcOwnedSlotDrops(slots);
+        EmitGeneralRcOwnedSlotDrops([.. slots, .. CopiedStringSlots(kept)]);
         Emit(new IrInst.Label(doneLabel));
         int returnedTemp = NewTemp();
         Emit(new IrInst.LoadLocal(returnedTemp, resultSlot));
