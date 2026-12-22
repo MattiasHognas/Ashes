@@ -832,6 +832,7 @@ public sealed partial class Lowering
                 info = info with { Dictionaries = dictionaries };
             }
             _traitDictionaryFunctionsByScheme[scheme] = info;
+            _traitDictionarySchemeByDefinition[EvidenceThunkKey(info)] = scheme;
         }
     }
 
@@ -1679,7 +1680,8 @@ public sealed partial class Lowering
         if (concreteParameterTypes.Count != arguments.Count
             || concreteParameterTypes.Any(ValueTypeRemainsAbstract)
             || constraints.Count == 0
-            || constraints.Any(constraint => !CanPrimitiveSpecializeConstraint(constraint, span)))
+            || constraints.Any(constraint => !CanPrimitiveSpecializeConstraint(constraint, span))
+            || !ParametersFixOperatorCopyConstraints(functionName, concreteParameterTypes, constraints))
         {
             return null;
         }
