@@ -1,0 +1,180 @@
+namespace Ashes.Semantics;
+
+public sealed partial class Lowering
+{
+    private static bool ArenaTupleChildElementReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLECHILDELEMENTS") is null;
+
+    // A named successor (`let next = match .. | Full((s, k)) -> Full((s, k + 1))`) is copied without
+    // a literal to release through, and its tuple field is an arena tuple with no reference count:
+    // the copy retained each element, and the references the arena tuple's construction took (a
+    // retain of a pattern child, a fresh string) were never released. They are released element by
+    // element when every value reaching the successor is a cell this function built whose tuple
+    // stores, for each heap element, a retain or a fresh concatenation
+    // (GRC_NO_ARENATUPLECHILDELEMENTS).
+    // The parameter slots of the loop whose back edge is copying a successor, and the body they belong to.
+    private HashSet<int>? _successorCopyParameterSlots;
+
+    private List<IrInst>? _successorCopyBody;
+
+    private void NoteSuccessorCopyLoop(IReadOnlyCollection<(int Slot, int ActiveSlot)> parameters)
+    {
+        _successorCopyParameterSlots = [.. parameters.Select(parameter => parameter.Slot)];
+        _successorCopyBody = _inst;
+    }
+
+    private bool ArenaTupleChildOwnsElements(int successorTemp, ConstructorSymbol constructor, int fieldIndex, TypeRef childType)
+    {
+        if (!ArenaTupleChildElementReleaseEnabled
+            || _successorCopyParameterSlots is not { } parameterSlots
+            || !ReferenceEquals(_successorCopyBody, _inst)
+            || Prune(childType) is not TypeRef.TTuple tuple
+            || !TryCollectSuccessorCells(successorTemp, parameterSlots, out List<int> cells))
+        {
+            return false;
+        }
+
+        bool found = false;
+        foreach (int cell in cells)
+        {
+            int allocation = FindLastInstruction(instruction => instruction is IrInst.AllocAdt { RuntimeManaged: false } adt && adt.Target == cell);
+            if (allocation < 0)
+            {
+                return false;
+            }
+
+            if (((IrInst.AllocAdt)_inst[allocation]).Tag != GetConstructorTag(constructor))
+            {
+                continue;
+            }
+
+            if (ConstructionFieldSource(cell, fieldIndex) is not int tupleTemp
+                || FindLastInstruction(instruction => instruction is IrInst.Alloc { RuntimeManaged: false } built && built.Target == tupleTemp) < 0
+                || !ArenaTupleStoresOwnedElements(tupleTemp, tuple))
+            {
+                return false;
+            }
+
+            found = true;
+        }
+
+        return found;
+    }
+
+    private bool ArenaTupleStoresOwnedElements(int tupleTemp, TypeRef.TTuple tuple)
+    {
+        for (int index = 0; index < tuple.Elements.Count; index++)
+        {
+            if (CanArenaReset(Prune(tuple.Elements[index])))
+            {
+                continue;
+            }
+
+            if (Prune(tuple.Elements[index]) is not TypeRef.TStr
+                || ConstructionWordSource(tupleTemp, index * 8) is not int stored
+                || !(IsDefinedByRealizedRetain(stored)
+                    || FindLastInstruction(instruction => instruction is IrInst.ConcatStr concat && concat.Target == stored) >= 0))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Every value reaching the temp through borrows, local slots and joins, when each is an arena
+    // cell this function built; false when any other value (a parameter, a call result) reaches it.
+    private bool TryCollectSuccessorCells(int valueTemp, HashSet<int> parameterSlots, out List<int> cells)
+    {
+        cells = [];
+        var visited = new HashSet<int>();
+        var pending = new Stack<int>();
+        pending.Push(valueTemp);
+        while (pending.Count > 0)
+        {
+            int temp = pending.Pop();
+            if (!visited.Add(temp))
+            {
+                continue;
+            }
+
+            if (IsArenaCell(temp))
+            {
+                cells.Add(temp);
+                continue;
+            }
+
+            int index = FindLastInstruction(instruction =>
+                instruction is IrInst.Borrow borrow && borrow.Target == temp
+                    || instruction is IrInst.LoadLocal load && load.Target == temp);
+            switch (index >= 0 ? _inst[index] : null)
+            {
+                case IrInst.Borrow borrow:
+                    pending.Push(borrow.SourceTemp);
+                    break;
+                case IrInst.LoadLocal load when !parameterSlots.Contains(load.Slot):
+                    foreach (IrInst instruction in _inst)
+                    {
+                        if (instruction is IrInst.StoreLocal store && store.Slot == load.Slot)
+                        {
+                            pending.Push(store.Source);
+                        }
+                    }
+
+                    break;
+                case null when FindLastInstruction(instruction => instruction is IrInst.LoadConstInt { Value: 0 } zero && zero.Target == temp) >= 0:
+                    break;
+                default:
+                    return false;
+            }
+        }
+
+        return cells.Count > 0;
+    }
+
+    private bool TryEmitArenaTupleChildRelease(int successorTemp, ConstructorSymbol constructor, int fieldIndex, int childTemp, TypeRef childType, bool namedSuccessor)
+    {
+        if (!namedSuccessor
+            || _sourceChildReleaseNeedsRetain
+            || !CanTestRepresentation
+            || !ArenaTupleChildOwnsElements(successorTemp, constructor, fieldIndex, childType))
+        {
+            return false;
+        }
+
+        EmitArenaTupleChildRelease(childTemp, (TypeRef.TTuple)Prune(childType));
+        return true;
+    }
+
+    // Releases a tuple child of the dying successor: whole when it is reference counted, and
+    // element by element when it is an arena tuple that owns its string elements.
+    private void EmitArenaTupleChildRelease(int childTemp, TypeRef.TTuple tuple)
+    {
+        int referenceCountedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, childTemp));
+        string arenaLabel = NewLabel("rc_source_tuple_in_arena");
+        string doneLabel = NewLabel("rc_source_tuple_done");
+        Emit(new IrInst.JumpIfFalse(referenceCountedTemp, arenaLabel));
+        EmitRuntimeManagedTcoSourceChildDrop(childTemp, tuple);
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(arenaLabel));
+        for (int index = 0; index < tuple.Elements.Count; index++)
+        {
+            if (Prune(tuple.Elements[index]) is not TypeRef.TStr)
+            {
+                continue;
+            }
+
+            int elementTemp = NewTemp();
+            Emit(new IrInst.LoadMemOffset(elementTemp, childTemp, index * 8));
+            int elementCountedTemp = NewTemp();
+            Emit(new IrInst.IsReferenceCounted(elementCountedTemp, elementTemp));
+            string skipLabel = NewLabel("rc_source_tuple_element_in_arena");
+            Emit(new IrInst.JumpIfFalse(elementCountedTemp, skipLabel));
+            EmitRuntimeManagedTcoSourceChildDrop(elementTemp, Prune(tuple.Elements[index]));
+            Emit(new IrInst.Label(skipLabel));
+        }
+
+        Emit(new IrInst.Label(doneLabel));
+    }
+}

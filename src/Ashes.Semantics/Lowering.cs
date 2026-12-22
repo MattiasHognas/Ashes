@@ -2031,6 +2031,7 @@ public sealed partial class Lowering
 
     private int TcoBackEdgeNormalizeSuccessor(PendingTcoReset info, int index, TypeRef argType)
     {
+        NoteSuccessorCopyLoop(BackEdgeLoopParameters(info));
         List<(int Temp, TypeRef Type)> heldPastCopy = [];
         if (BackEdgeCopyBorrowsSuccessorChildren(info, index, argType))
         {
@@ -2720,7 +2721,10 @@ public sealed partial class Lowering
             IReadOnlyList<Expr>? fieldExpressions = ConstructorFieldExpressions(sourceExpression, constructor);
             foreach ((int childTemp, TypeRef childType, int index) in originalChildren)
             {
-                EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index));
+                if (!TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null))
+                {
+                    EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index));
+                }
             }
         }
 
@@ -4257,7 +4261,7 @@ public sealed partial class Lowering
         PushTraitConstraintScope();
         (int valueTemp, TypeRef valueType) value = LowerSequentialLetValueWithAffineArming(
             let,
-            LetValueRequest(request),
+            SequentialLetValueRequest(let, request),
             affineArm, savedTailPos,
             out IReadOnlyList<TraitConstraint> writtenRequirements);
         IReadOnlyList<TraitConstraint> inferredRequirements = PopTraitConstraintScope(
@@ -4330,6 +4334,7 @@ public sealed partial class Lowering
         RecordLocalBytesProvenance(slot, valueTemp);
         RecordLocalDebugInfo(slot, let.Name, valueType);
         NoteUnresolvedLayoutLet(valueType);
+        NoteSuccessorOwnedLetSlot(let, slot);
         return slot;
     }
 
@@ -16923,6 +16928,7 @@ public sealed partial class Lowering
             out bool retainedForCalleeResult,
             out int retainedAdoptionFlagTemp,
             ref argumentTemp);
+        AdoptHandedOverGenericArgumentUnderPassedFlag(originalArgumentTemp, argumentTemp, runtimeManagedArgumentFlagTemp, retainedAdoptionFlagTemp, consumedRuntimeArguments);
         if (!borrowsOnly)
         {
             MarkResourceArgMoved(argument);
