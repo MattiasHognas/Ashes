@@ -64,7 +64,7 @@ public sealed partial class Lowering
 
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
-        return CompleteMatchResult(resultTemp, resultType, runtimeManagedResultArms, match.Cases);
+        return CompleteMatchResult(resultTemp, resultType, PromoteCapturelessClosureMatchArms(runtimeManagedResultArms, match.Cases, resultType), match.Cases);
     }
 
     /// <summary>
