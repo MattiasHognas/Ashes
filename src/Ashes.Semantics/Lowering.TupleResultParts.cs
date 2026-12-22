@@ -88,14 +88,16 @@ public sealed partial class Lowering
         if (!TryResolveKnownFunctionLabel(rootExpr, out string label))
         {
             return LocalStageCalleeResultParts(rootExpr, argumentCount, resultType)
-                ?? UnknownCalleeTupleResultParts(candidates, listHeads);
+                ?? UnknownCalleeTupleResultParts(candidates, listHeads)
+                ?? WrappedOwnFieldOnlyRequest(TupleResultPartsSignalEnabled && TakesWrappedOwnFieldResult(resultType));
         }
 
         for (int i = 1; i < argumentCount; i++)
         {
             if (!_functionReturnedClosureLabels.TryGetValue(label, out string? nextLabel))
             {
-                return UnknownCalleeTupleResultParts(candidates, listHeads);
+                return UnknownCalleeTupleResultParts(candidates, listHeads)
+                    ?? WrappedOwnFieldOnlyRequest(TupleResultPartsSignalEnabled && TakesWrappedOwnFieldResult(resultType));
             }
 
             label = nextLabel;
@@ -113,7 +115,7 @@ public sealed partial class Lowering
             || RequestsOwnedPartResult(label, resultType)
             || (listHeads && _listHeadHandOverLabels.Contains(label))
             ? parts
-            : null;
+            : WrappedOwnFieldOnlyRequest(RequestsWrappedOwnFieldResult(label, resultType));
     }
 
     private static int[]? UnknownCalleeTupleResultParts(int[] candidates, bool listHeads)
@@ -511,6 +513,7 @@ public sealed partial class Lowering
             return;
         }
 
+        WithdrawWrappedOwnFieldRequestOfForwardedCall(call);
         if (_tupleResultPartsRequests.ContainsKey(call))
         {
             return;
