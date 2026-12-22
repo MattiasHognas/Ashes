@@ -5782,6 +5782,8 @@ public sealed partial class Lowering
                 ? cellCopyTemp
                 : CountedClosurePartCaptureType(capture, request) is { } partType
                     ? RetainCountedClosurePart(captureTemp, partType)
+                    : TryCopyClosurePositionCapture(lambda, capture, captureTemp, request, out int positionCopyTemp)
+                    ? positionCopyTemp
                     : NormalizeArenaCapture(lambda, capture, captureTemp, request);
         return _viewCopyingClosures.Contains(lambda)
             ? CopyViewCapture(lambda, capture, captureTemp, storedTemp, captureType, request)
@@ -12574,12 +12576,7 @@ public sealed partial class Lowering
             }
             else if (runtimeManagedClosure && owned is { RuntimeManaged: true, Type: not null })
             {
-                if (!RetainsOuterFrameCapture(owned, request))
-                {
-                    owned.CapturedByClosure = true;
-                    owned.ReleaseKind = ResourceReleaseKind.Moved;
-                }
-
+                TakeOverOrRetainOwnedCapture(owned, ci * 8, request);
                 runtimeManagedCaptures.Add((ci * 8, owned.Type));
             }
             else if (SuccessorClosureParameterCaptureType(captures[ci], request) is { } parameterClosureType)
