@@ -169,7 +169,8 @@ public sealed partial class Lowering
         int FlagTemp,
         int CellTemp,
         TypeRef Type,
-        List<(int Temp, TypeRef.TTuple Type)> Tuples);
+        List<(int Temp, TypeRef.TTuple Type)> Tuples,
+        List<(int Temp, TypeRef.TList Type)> Lists);
 
     private readonly List<PendingSuccessorLetCellRelease> _pendingSuccessorLetCellReleases = [];
 
@@ -222,7 +223,7 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadConstInt(flagTemp, 1));
             int cellTemp = NewTemp();
             Emit(new IrInst.LoadLocal(cellTemp, cell.Slot));
-            PendingSuccessorLetCellRelease pending = new(loop, flagTemp, cellTemp, cell.Type, []);
+            PendingSuccessorLetCellRelease pending = new(loop, flagTemp, cellTemp, cell.Type, [], []);
             _emittingSuccessorLetCellRelease = pending;
             EmitSuccessorLetCellRelease(cellTemp, Prune(cell.Type), loop, [], flagTemp);
             _emittingSuccessorLetCellRelease = null;
@@ -268,6 +269,7 @@ public sealed partial class Lowering
 
             _pendingSuccessorLetCellReleases.RemoveAt(index);
             if (pending.Tuples.TrueForAll(tuple => ArenaTupleStoresOwnedElements(tuple.Temp, tuple.Type))
+                && pending.Lists.TrueForAll(list => ArenaConsStoresOwnedWords(list.Temp, list.Type, [.. pending.Tco.ParamSlots]))
                 && SuccessorLetCellsOwnTheirChildren(pending.CellTemp, pending.Type, pending.Tco))
             {
                 continue;
@@ -286,6 +288,9 @@ public sealed partial class Lowering
     private bool IsPendingRetainOfExitRelease(int storedTemp)
         => _emittingSuccessorLetCellRelease is not null
             && FindLastInstruction(instruction => instruction is IrInst.RcDup { RuntimeManaged: false } marker && marker.Target == storedTemp) >= 0;
+
+    private void NoteExitReleaseList(int consTemp, TypeRef.TList list)
+        => _emittingSuccessorLetCellRelease?.Lists.Add((consTemp, list));
 
     private void NoteExitReleaseTuple(int tupleTemp, TypeRef.TTuple tuple)
         => _emittingSuccessorLetCellRelease?.Tuples.Add((tupleTemp, tuple));
@@ -428,7 +433,8 @@ public sealed partial class Lowering
         {
             int childTemp = NewTemp();
             Emit(new IrInst.GetAdtField(childTemp, cellTemp, child.Index, IsTaglessConstructor(constructor)));
-            if (!TryEmitArenaTupleChildRelease(cellTemp, constructor, child.Index, childTemp, child.Type, namedSuccessor: true))
+            if (!TryEmitArenaTupleChildRelease(cellTemp, constructor, child.Index, childTemp, child.Type, namedSuccessor: true)
+                && !TryEmitArenaListChildRelease(cellTemp, constructor, child.Index, childTemp, child.Type, namedSuccessor: true))
             {
                 EmitRuntimeManagedTcoSourceChildRelease(childTemp, child.Type);
             }

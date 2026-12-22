@@ -32,10 +32,30 @@ public sealed partial class Lowering
                 && !ContainsUnresolvedLayoutType(list, [])
                 && IsArenaListCellAllocation(elementTemps[i]))
             {
+                NoteCopiedConsCellWithReleasedRetains(elementTemps[i]);
                 ReleaseCopiedConsCellRetain(elementTemps[i], HeapLayouts.ListHeadIndex, list.Element);
                 ReleaseCopiedConsCellRetain(elementTemps[i], HeapLayouts.ListTailIndex, list);
             }
         }
+    }
+
+    // The allocations of the arena cons cells whose retains were released behind their copy: no
+    // other rule releases them again.
+    private readonly HashSet<IrInst> _copiedConsCellsWithReleasedRetains = new(ReferenceEqualityComparer.Instance);
+
+    private void NoteCopiedConsCellWithReleasedRetains(int cellTemp)
+    {
+        int allocation = FindLastInstruction(instruction => instruction is IrInst.Alloc alloc && alloc.Target == cellTemp);
+        if (allocation >= 0)
+        {
+            _copiedConsCellsWithReleasedRetains.Add(_inst[allocation]);
+        }
+    }
+
+    private bool IsCopiedConsCellWithReleasedRetains(int cellTemp)
+    {
+        int allocation = FindLastInstruction(instruction => instruction is IrInst.Alloc alloc && alloc.Target == cellTemp);
+        return allocation >= 0 && _copiedConsCellsWithReleasedRetains.Contains(_inst[allocation]);
     }
 
     // A two-word cell this function allocated in the arena, stored into nothing but the copy.

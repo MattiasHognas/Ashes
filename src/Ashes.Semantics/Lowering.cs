@@ -2731,7 +2731,8 @@ public sealed partial class Lowering
                     continue;
                 }
 
-                if (!TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null))
+                if (!TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null)
+                    && !TryEmitArenaListChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null))
                 {
                     EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index));
                 }
