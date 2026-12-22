@@ -191,7 +191,7 @@ public sealed partial class Lowering
         int target = NewTemp();
         (KeptOwnerContract Contract, TypeRef ResultType, bool IsLastApplication)? keptOwners = _appliedKeptOwnerContract;
         _appliedKeptOwnerContract = null;
-        bool asksForClosureToo = !requestsArenaResult && tupleResultParts is not { Length: > 0 } && AsksForClosureBesideKeptOwners(keptOwners?.ResultType);
+        bool asksForClosureToo = !requestsArenaResult && tupleResultParts is not { Length: > 0 } && AsksForClosureBesideKeptOwners(keptOwners?.ResultType, tupleResultParts);
         if (asksForClosureToo)
         {
             _closureRequestIdentity = keptOwners?.Contract.Identity;
