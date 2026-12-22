@@ -332,6 +332,7 @@ public sealed partial class Lowering
         int heldTemp = NewTemp();
         Emit(new IrInst.LoadLocal(heldTemp, owned.Slot));
         EmitSkipUnlessReferenceCounted(heldTemp, doneLabel);
+        EmitSkipUnlessSoleOwner(heldTemp, owned.Type, doneLabel);
         int copyTemp = EmitDeepCopyBehindRelease(heldTemp, Prune(owned.Type));
         RebuildSource source = new([], tco.ParamSlots, valueTemp, copyTemp);
         foreach ((int slot, int temp) in built)

@@ -49,15 +49,21 @@ public sealed partial class Lowering
         }
     }
 
+    // The value itself when it is not the sole owner of its cells (Lowering.SoleOwnerCopy.cs).
     private int EmitArenaCopyReleasingFreshValue(int valueTemp, TypeRef type)
     {
-        int copiedTemp = EmitDeepCopyBehindRelease(valueTemp, type);
-        string releasedLabel = NewLabel("accumulated_cell_field_released");
-        EmitSkipUnlessReferenceCounted(valueTemp, releasedLabel);
+        int storedSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(storedSlot, valueTemp));
+        string keptLabel = NewLabel("accumulated_cell_field_kept");
+        EmitSkipUnlessReferenceCounted(valueTemp, keptLabel);
+        EmitSkipUnlessSoleOwner(valueTemp, type, keptLabel);
+        Emit(new IrInst.StoreLocal(storedSlot, EmitDeepCopyBehindRelease(valueTemp, type)));
         EmitRuntimeManagedChildDrop(valueTemp, type);
-        Emit(new IrInst.Label(releasedLabel));
+        Emit(new IrInst.Label(keptLabel));
         _tempOwnershipFacts[valueTemp] = _tempOwnershipFacts[valueTemp] with { Ownership = LoweredTempOwnershipKind.Transferred };
-        return copiedTemp;
+        int storedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(storedTemp, storedSlot));
+        return storedTemp;
     }
 
     private static bool AccumulatedCallCellFreshFieldEnabled =>
