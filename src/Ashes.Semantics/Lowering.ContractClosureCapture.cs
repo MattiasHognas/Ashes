@@ -36,18 +36,20 @@ public sealed partial class Lowering
 
     private int OwnAdmittedClosureResult(int bodyTemp, TypeRef resultType)
     {
+        bool keptOwners = HasKeptOwnersAwaitingResultCopy;
         if (!GeneralRcEnabled
             || !AdmittedClosureResultCopyEnabled
-            || _generalRcOwnedSlots.Count == 0
+            || (_generalRcOwnedSlots.Count == 0 && !keptOwners)
             || IsRuntimeManagedResultTemp(bodyTemp)
             || ContainsUnresolvedLayoutType(resultType, [])
             || !(resultType is TypeRef.TFun ? IsClosureDataAdmissible(resultType) : !ResultCopyHoldsNoClosure(resultType, []) && IsGeneralRcAdmissible(resultType))
-            || OwnedSlotsOutOfResultReach(bodyTemp, resultType, _generalRcOwnedSlots).Count == _generalRcOwnedSlots.Count)
+            || (!keptOwners && OwnedSlotsOutOfResultReach(bodyTemp, resultType, _generalRcOwnedSlots).Count == _generalRcOwnedSlots.Count))
         {
             return -1;
         }
 
         _resultCopyOwnsClosureCaptures = true;
+        _admittedClosureResultCopied = true;
         return resultType is TypeRef.TFun
             ? EmitStageClosureResultCopy(bodyTemp, resultType)
             : EmitAdmittedClosureDataResultCopy(bodyTemp, resultType);
