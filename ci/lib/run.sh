@@ -58,11 +58,10 @@ run_in() {
 
   mkdir -p "${CI_CACHE_DIR}/nuget" "${CI_CACHE_DIR}/pnpm"
 
-  # LD_LIBRARY_PATH points the native loader at the mounted runtimes/ so
-  # framework-dependent `dotnet run` (tests/coverage, no RID) can resolve
-  # libLLVM.so. On a host it comes from system packages; in the container it
-  # only exists under runtimes/linux-x64. Self-contained publishes
-  # (matrix/ext/release) bundle their own copies, so this is harmless for them.
+  # LD_LIBRARY_PATH points the native loader at the mounted runtimes/. The
+  # compiler itself never uses it: it loads libLLVM.so only from beside its own
+  # executable, where the build and every publish put it. It serves the
+  # programs the jobs run that are not the compiler.
   "$CI_ENGINE" run --rm \
     "${userns_args[@]}" \
     --pids-limit "$CI_PIDS_LIMIT" \
