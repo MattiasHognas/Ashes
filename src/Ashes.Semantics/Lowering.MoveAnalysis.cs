@@ -1256,6 +1256,9 @@ public sealed partial class Lowering
         // self-call argument: such a binding is not resolved to the parameter it aliases.
         public HashSet<Expr> StoredParameterAliasValues { get; } = new(ReferenceEqualityComparer.Instance);
 
+        // In a match arm over a let-bound tuple literal: the element each tuple pattern binder names.
+        public IReadOnlyDictionary<string, Expr> TuplePatternElementValues { get; set; } = new Dictionary<string, Expr>(StringComparer.Ordinal);
+
         public required TcoSelfCallArgumentShape?[] Observed { get; init; }
         public required bool?[] ArenaSelfContainedListRebuild { get; init; }
         public required bool?[] FreshOrHandedOnListRebuild { get; init; }
@@ -2568,6 +2571,7 @@ public sealed partial class Lowering
                 binders,
                 InnerListTailBinders(match.Value, matchCase.Pattern, parameterScope));
             List<(string Name, int? Previous)> changedOwnBinders = MarkArmOwnTupleBinders(state, match.Value, matchCase.Pattern, binders, parameterScope);
+            IReadOnlyDictionary<string, Expr> outerTupleElements = EnterTuplePatternElements(state, match.Value, matchCase.Pattern, binders, letValues);
             TcoParamFactsWalk(
                 matchCase.Body,
                 armTailOwners,
@@ -2582,6 +2586,7 @@ public sealed partial class Lowering
             RestoreArmTupleScrutineeTails(state.TupleScrutineeTails, changedTupleTails);
             RestoreArmTupleScrutineeTails(state.InnerListTails, changedInnerTails);
             RestoreArmOwnTupleBinders(state, changedOwnBinders);
+            state.TuplePatternElementValues = outerTupleElements;
         }
     }
 
@@ -3026,7 +3031,8 @@ public sealed partial class Lowering
                 && letValues.TryGetValue(letVar.Name, out Expr? boundValue)
                     ? ResolveLetAliasChain(boundValue, parameterScope, tailOwners, letValues)
                     : argument;
-            bool freshClosureRebuild = IsFreshClosureRebuildOrJoin(structural, i, parameterScope);
+            bool freshClosureRebuild = IsFreshClosureRebuildOrJoin(
+                TuplePatternElementValue(state, structural, parameterScope, tailOwners, letValues), i, parameterScope);
             bool bytesProvenanceSafeListRebuild = IsBytesProvenanceSafeListRebuildExpr(structural, scope);
             TcoSelfCallArgumentShape local = ClassifyTcoSelfCallArgument(
                 argument, structural, i, parameterScope, tailOwners, expressionFreshness);

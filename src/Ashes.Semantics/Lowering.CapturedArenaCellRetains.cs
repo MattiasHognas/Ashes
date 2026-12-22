@@ -214,10 +214,11 @@ public sealed partial class Lowering
             }
         }
 
-        return _inst.Any(instruction => instruction is IrInst.CopyOutClosure
-        {
-            Purpose: IrInst.CopyOutPurpose.RcNormalization,
-            RuntimeManaged: true,
-        } copy && (copy.SrcTemp == closureTemp || closureTemps.Contains(copy.SrcTemp) && info.ArgTemps.Contains(copy.SrcTemp)));
+        return info.ArgTemps.Any(argTemp => IsStageCopiedSuccessorArgument(closureTemps, argTemp))
+            || _inst.Any(instruction => instruction is IrInst.CopyOutClosure
+            {
+                Purpose: IrInst.CopyOutPurpose.RcNormalization,
+                RuntimeManaged: true,
+            } copy && (copy.SrcTemp == closureTemp || closureTemps.Contains(copy.SrcTemp) && info.ArgTemps.Contains(copy.SrcTemp)));
     }
 }
