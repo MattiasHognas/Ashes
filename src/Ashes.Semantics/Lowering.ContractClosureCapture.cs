@@ -53,8 +53,13 @@ public sealed partial class Lowering
             : EmitAdmittedClosureDataResultCopy(bodyTemp, resultType);
     }
 
-    // The data is copied only when it is in the arena: a reference-counted result already holds
-    // references of its own.
+    // A reference-counted result may be a value the function only borrows (a parameter, a capture)
+    // or one an owned slot released behind the copy holds: it is retained, so the result handed to
+    // the caller as owned holds a reference of its own (`GRC_NO_ADMITTEDCLOSURERESULTCOUNTEDDUP`).
+    private static bool AdmittedClosureResultCountedDupEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCLOSURERESULTCOUNTEDDUP") is null;
+
+    // The data is copied only when it is in the arena; a reference-counted result is retained.
     private int EmitAdmittedClosureDataResultCopy(int bodyTemp, TypeRef resultType)
     {
         int resultSlot = NewLocal();
@@ -69,6 +74,13 @@ public sealed partial class Lowering
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, bodyTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
+        if (AdmittedClosureResultCountedDupEnabled)
+        {
+            int dupTemp = NewTemp();
+            Emit(new IrInst.RcDup(dupTemp, bodyTemp, RuntimeManaged: true));
+            Emit(new IrInst.StoreLocal(resultSlot, dupTemp));
+        }
+
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));
         int copyTemp = EmitRuntimeManagedTcoDeepCopyByCopy(bodyTemp, resultType, releaseAdtSourceChildren: false, sourceExpression: null);
