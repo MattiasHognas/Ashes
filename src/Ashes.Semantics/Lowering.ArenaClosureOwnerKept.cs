@@ -37,7 +37,7 @@ public sealed partial class Lowering
             if (argument is Expr.Var variable && !_arenaCopiedClosureArguments.Remove(argument))
             {
                 KeepArenaCellRetainsWithCapture(LookupOwnedValue(variable.Name));
-                NoteArenaClosureBorrow(LookupOwnedValue(variable.Name));
+                NoteUnlistedArenaClosureBorrow(LookupOwnedValue(variable.Name));
             }
             else if (argument is Expr.TupleLit tuple && TupleArgumentClosureBorrowEnabled)
             {
@@ -62,7 +62,8 @@ public sealed partial class Lowering
             || ProgramEntryPlacesOwnerRelease(owner)
             || ResultIsRetainingClosureOfLocalCall(result.Temp, result.Type)
             || ResultIsRetainingClosureJoin(result.Temp, result.Type)
-            || ResultIsTupleOfRetainingClosures(result.Temp, result.Type))
+            || ResultIsTupleOfRetainingClosures(result.Temp, result.Type)
+            || BorrowersAllApplyTheirEvidence(owner))
         {
             return;
         }

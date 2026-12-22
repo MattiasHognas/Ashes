@@ -3891,6 +3891,7 @@ public sealed partial class Lowering
         {
             return traitReference;
         }
+        NoteRawDictionaryFunctionRead(v, b);
         int temp = NewTemp();
         (int Temp, TypeRef Type) result;
         switch (b)
@@ -4748,6 +4749,7 @@ public sealed partial class Lowering
             : valueLet.Value;
         if (usesTraitDictionary)
         {
+            RegisterDictionaryFunctionLetLambda(loweredValue, traitDictionaryInfo!);
             BindTraitDictionaryParameterConstraints(
                 traitDictionaryInfo!,
                 signature.SourceOrderedRequirements);
@@ -5794,7 +5796,7 @@ public sealed partial class Lowering
         }
         else if (!request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure))
         {
-            NoteArenaClosureBorrow(LookupOwnedValue(capture));
+            NoteArenaClosureBorrowBy(LookupOwnedValue(capture), lambda);
         }
 
         return _arenaElementClosures.Contains(lambda)
@@ -15823,7 +15825,9 @@ public sealed partial class Lowering
 
             return rootExpr is Expr.Lambda lambda
                 ? LowerLambda(lambda, stackAllocateClosure: true)
-                : LowerExpr(rootExpr).AsPair();
+                : hasExplicitTraitEvidence
+                    ? WithEvidenceApplicationRoot(rootExpr, () => LowerExpr(rootExpr).AsPair())
+                    : LowerExpr(rootExpr).AsPair();
         }
         finally
         {

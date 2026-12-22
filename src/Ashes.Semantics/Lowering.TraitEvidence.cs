@@ -2083,7 +2083,7 @@ public sealed partial class Lowering
         _suppressActiveTraitDictionaryReferenceDepth++;
         try
         {
-            (int Temp, TypeRef Type) function = LowerExpr(rootExpression).AsPair();
+            (int Temp, TypeRef Type) function = WithEvidenceApplicationRoot(rootExpression, () => LowerExpr(rootExpression).AsPair());
             _suppressTraitConstraintCollection = savedSuppressTraitConstraintCollection;
             IReadOnlyList<TraitConstraint> constraints = PopTraitConstraintScope();
             return (function, constraints);
