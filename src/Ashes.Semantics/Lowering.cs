@@ -16779,13 +16779,16 @@ public sealed partial class Lowering
             && rootExpr is not Expr.Lambda
             && (Prune(resultType) is TypeRef.TNamedType
                 || (Prune(resultType) is TypeRef.TList && !TryResolveKnownFunctionLabel(rootExpr, out _))
-                || (UnknownCalleeTupleArenaEnabled && Prune(resultType) is TypeRef.TTuple && !TryResolveKnownFunctionLabel(rootExpr, out _)))
+                || (UnknownCalleeTupleArenaEnabled && Prune(resultType) is TypeRef.TTuple && !TryResolveKnownFunctionLabel(rootExpr, out _))
+                || AppliesReturnedClosureForTuple(rootExpr, argumentCount, resultType))
             && !CanArenaReset(Prune(resultType))
             && !ContainsUnresolvedLayoutType(resultType, [])
             && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.None
             && !IsGeneralRcValueType(resultType)
             && CanNormalizeRuntimeManagedResultIntoArena(resultType)
-            && (!TryResolveKnownFunctionLabel(rootExpr, out string label) || CalleeResultUnsettled(label, argumentCount))
+            && (!TryResolveKnownFunctionLabel(rootExpr, out string label)
+                || CalleeResultUnsettled(label, argumentCount)
+                || AppliesReturnedClosureForTuple(rootExpr, argumentCount, resultType))
         || RequestsArenaScalarTupleResultFromUnknownCallee(rootExpr, argumentCount, resultType, needsResultOwnership);
 
     // A tuple of scalars from a callee no compiled result answers for is kept as an arena value: the
