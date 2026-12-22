@@ -9307,7 +9307,7 @@ public sealed partial class Lowering
         _normalizedParameterClonedIntoArenaTuple = false;
         int outerMoveNest = SuspendNormalizedParameterMoveNest();
         bool outerStringTakeOver = BeginNormalizedStringParameterTakeOverScope();
-        (int, TypeRef) body = WithFunctionBody(lam.Body, () => LowerLambdaCoreLowerBody(lam, rowTy, resultType, selfName));
+        (int, TypeRef) body = WithFunctionBody(lam.Body, resultType, () => LowerLambdaCoreLowerBody(lam, rowTy, resultType, selfName));
         EndNormalizedStringParameterTakeOverScope(label, outerStringTakeOver);
         ResumeNormalizedParameterMoveNest(outerMoveNest);
         if (_normalizedParameterMovedIntoAggregate)
