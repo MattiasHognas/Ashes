@@ -85,10 +85,13 @@ public sealed partial class Lowering
         => ReferenceEquals(_registeredLetLiteral, let) ? LetLiteralKeyOf(let) : null;
 
     // Whether no capture of the label holds a closure: every one is a value whose type holds no
-    // function, or a known function without an environment.
+    // function, or a known function without an environment. A captured closure bound to a let of
+    // a lambda literal is one too when that let is sound (GRC_NO_LETLITERALFIXPOINT): the label then
+    // depends on the let.
     private void RecordClosureCapturesHoldNoClosure(string closureLabel, IReadOnlyList<string> captures)
     {
         bool none = true;
+        HashSet<LetLiteralKey> captured = [];
         foreach (string name in captures)
         {
             if (Lookup(name) is not { } binding || binding is Binding.Self)
@@ -98,15 +101,43 @@ public sealed partial class Lowering
             }
 
             TypeRef type = Prune(binding.Type);
-            if (!IsStaticFunctionCapture(name, binding, type) && !ResultCopyHoldsNoClosure(type, []))
+            if (IsStaticFunctionCapture(name, binding, type) || ResultCopyHoldsNoClosure(type, []))
             {
-                none = false;
-                break;
+                continue;
             }
+
+            if (LetLiteralFixpointEnabled && LetLiteralCaptureDefinition(binding, type) is { } definition)
+            {
+                captured.Add(definition);
+                continue;
+            }
+
+            none = false;
+            break;
         }
 
         _closureLabelCapturesNoClosure[closureLabel] = none && _closureLabelCapturesNoClosure.GetValueOrDefault(closureLabel, true);
+        if (captured.Count > 0)
+        {
+            if (!_closureLabelCapturedLetLiterals.TryGetValue(closureLabel, out HashSet<LetLiteralKey>? existing))
+            {
+                existing = [];
+                _closureLabelCapturedLetLiterals[closureLabel] = existing;
+            }
+
+            existing.UnionWith(captured);
+        }
     }
+
+    // The lets of lambda literals whose closures a label captures, by label.
+    private readonly Dictionary<string, HashSet<LetLiteralKey>> _closureLabelCapturedLetLiterals = new(StringComparer.Ordinal);
+
+    private static bool LetLiteralFixpointEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_LETLITERALFIXPOINT") is null;
+
+    // A second lowering finds the lets whose literals capture a let it relied on sound only by its
+    // own labels; each further lowering relies on those too, as long as some are new.
+    private const int MaxLetLiteralLowerings = 4;
 
     // The let of a lambda literal a captured closure is bound to, when the capture is one.
     private LetLiteralKey? LetLiteralCaptureDefinition(Binding binding, TypeRef type)
@@ -151,27 +182,26 @@ public sealed partial class Lowering
     // Whether every closure the let can hold has a complete counted copy by itself, by this
     // lowering's labels.
     private bool IsSoundLetLiteral(LetLiteralKey definition)
+        => IsSoundLetLiteral(definition, []);
+
+    // A let reached again while its soundness is being decided is taken as unsound.
+    private bool IsSoundLetLiteral(LetLiteralKey definition, HashSet<LetLiteralKey> deciding)
     {
         if (_letLiteralUnknownLets.Contains(definition)
             || !_letLiteralClosureLabels.TryGetValue(definition, out HashSet<string>? labels)
-            || labels.Count == 0)
+            || labels.Count == 0
+            || !deciding.Add(definition))
         {
             return false;
         }
 
-        foreach (string label in labels)
-        {
-            if (!IsSelfContainedClosureLabel(label)
-                || _arenaClosureTwinLabels.TryGetValue(label, out string? twin) && twin is not null && !IsSelfContainedClosureLabel(twin))
-            {
-                return false;
-            }
-        }
-
-        return true;
+        bool sound = labels.All(label => IsSelfContainedClosureLabel(label, deciding)
+            && (!_arenaClosureTwinLabels.TryGetValue(label, out string? twin) || twin is null || IsSelfContainedClosureLabel(twin, deciding)));
+        deciding.Remove(definition);
+        return sound;
     }
 
-    private bool IsSelfContainedClosureLabel(string label)
+    private bool IsSelfContainedClosureLabel(string label, HashSet<LetLiteralKey> deciding)
     {
         if (!_closureLayoutsByLabel.TryGetValue(label, out (IReadOnlyList<string> Captures, int Records) layout) || layout.Records != 0)
         {
@@ -181,7 +211,9 @@ public sealed partial class Lowering
         return layout.Captures.Count == 0
             || (IsEnvironmentOwnedWhenCopiedLabel(label)
                 && _closureLabelCapturesNoClosure.GetValueOrDefault(label)
-                && !AppliedResultMayBorrowEnvironment(label));
+                && !AppliedResultMayBorrowEnvironment(label)
+                && (!_closureLabelCapturedLetLiterals.TryGetValue(label, out HashSet<LetLiteralKey>? captured)
+                    || captured.All(let => IsSoundLetLiteral(let, deciding))));
     }
 
     private HashSet<LetLiteralKey> SoundLetLiterals()

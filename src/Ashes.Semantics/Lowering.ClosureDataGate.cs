@@ -205,8 +205,41 @@ public sealed partial class Lowering
             return first;
         }
 
+        List<ClosureLabelFact> facts = CollectClosureLabelFacts(first);
+        if (Relower(program, facts, soundLetLiterals, createRelowering) is not { } accepted)
+        {
+            return first;
+        }
+
+        // A let whose literal captures a let the accepted lowering relied on may be sound by that
+        // lowering's labels; a further lowering relies on it too, and is kept when its own labels
+        // agree, the accepted one otherwise.
+        for (int lowering = 2; LetLiteralFixpointEnabled && lowering < MaxLetLiteralLowerings; lowering++)
+        {
+            HashSet<LetLiteralKey> grown = accepted.Lowering.SoundLetLiterals();
+            if (!accepted.Lowering._queriedLetLiterals.Any(let => grown.Contains(let) && !accepted.Lowering._reliedLetLiterals.Contains(let))
+                || Relower(program, facts, grown, createRelowering) is not { } next)
+            {
+                break;
+            }
+
+            accepted = next;
+        }
+
+        _closureDataRelowering = accepted.Lowering;
+        return accepted.Program;
+    }
+
+    // A lowering with the first lowering's label facts and the lets found sound, when its labels
+    // agree with the admissions and the lets it relied on.
+    private (Lowering Lowering, IrProgram Program)? Relower(
+        Program program,
+        List<ClosureLabelFact> facts,
+        HashSet<LetLiteralKey> soundLetLiterals,
+        Func<Lowering> createRelowering)
+    {
         Lowering relowering = createRelowering();
-        relowering._closureLabelFacts = CollectClosureLabelFacts(first);
+        relowering._closureLabelFacts = facts;
         relowering._soundLetLiterals = soundLetLiterals;
         IrProgram second = relowering.Lower(program);
         if (Environment.GetEnvironmentVariable("ASHES_CLOSURE_DATA_TRACE") is not null)
@@ -214,16 +247,13 @@ public sealed partial class Lowering
             Console.Error.WriteLine($"closure-data admitted: {string.Join("; ", relowering._closureDataAdmittedTypes.Select(Pretty))}");
             Console.Error.WriteLine($"closure-data let literals: relied {string.Join(" ", relowering._reliedLetLiterals.Select(let => let.Name))}; unsound {string.Join(" ", _letLiteralClosureLabels.Keys.Where(let => !soundLetLiterals.Contains(let) && !let.Name.StartsWith("Ashes_", StringComparison.Ordinal)).Select(let => let.Name))}");
         }
-        if (relowering._diag.StructuredErrors.Count > 0
+
+        return relowering._diag.StructuredErrors.Count > 0
             || (relowering._closureDataAdmittedTypes.Count == 0 && relowering._reliedLetLiterals.Count == 0)
             || !relowering.AgreesWithLetLiteralCaptures()
-            || !relowering.AgreesWithClosureDataAdmissions(second))
-        {
-            return first;
-        }
-
-        _closureDataRelowering = relowering;
-        return second;
+            || !relowering.AgreesWithClosureDataAdmissions(second)
+                ? null
+                : (relowering, second);
     }
 
     // A label this lowering made without the bit, of a type it admitted, would put an arena pointer
