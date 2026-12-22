@@ -2,6 +2,18 @@ namespace Ashes.Semantics;
 
 public sealed partial class Lowering
 {
+    // A closure position the placement left in the arena (`fold(step + 1)(rest)(given (_) -> first)`
+    // beside a sibling that blocks it: the popped stack stays in the arena since a closure captures
+    // its head) is not a counted slot: nothing releases the slot's predecessor at the back edge, and
+    // the loop's caller does not release the closure it returns. A literal built counted for it was
+    // never released, with its environment and the counted copy of the head it took, so such a
+    // literal stays in the arena with the stack it reads (GRC_NO_ARENACLOSUREPOSITIONLITERAL).
+    private static bool ClosurePositionKeptInArena(TcoContext tco, int index)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSUREPOSITIONLITERAL") is null
+            && index < tco.ParamSlots.Count
+            && tco.ParamPlacements.TryGetValue(tco.ParamSlots[index], out TcoParamPlacementState? placement)
+            && placement.Current is { Representation: TcoPlacementRepresentation.Arena };
+
     // A closure literal handed to the next iteration through a parameter rebuilt as a fresh closure
     // on every self-call: that parameter's slot holds a counted closure, and the closure is returned
     // by the loop as counted. A closure left in the arena there (one capturing an arena `let` value

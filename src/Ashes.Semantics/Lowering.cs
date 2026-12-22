@@ -13852,7 +13852,7 @@ public sealed partial class Lowering
             && BuildsRuntimeCellsOutsideHandlerContext;
         bool freshClosure = NoteArenaSuccessorClosureLambdas(argument, index < tco.ParamNames.Count
             && index < tco.ParamSlots.Count
-            && tco.ParamFacts[tco.ParamSlots[index]].FreshClosureRebuild && !CountedClosurePositionDeclined(tco, index)
+            && tco.ParamFacts[tco.ParamSlots[index]].FreshClosureRebuild && !CountedClosurePositionDeclined(tco, index) && !ClosurePositionKeptInArena(tco, index)
             && IsRuntimeRcCopyClosureProducer(argument, escapes: SuccessorClosureOwnsLetCapturesEnabled)
             && ClosureCapturesOnlyRuntimeManagedOrCopyValues(argument));
         bool freshAdt = LowerCallTcoTryGetAdtArguments(argument, out List<Expr>? constructorArguments);
