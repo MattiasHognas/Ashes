@@ -233,7 +233,7 @@ public sealed partial class Lowering
             // bits of the closure it forwards to) stores no closure anywhere
             // (GRC_NO_CALLEEONLYHEADERWRITE).
             case IrInst.StoreMemOffset { OffsetBytes: 16 } header when header.BasePtr == temp && header.Source != temp && CalleeOnlyHeaderWriteEnabled:
-                return true;
+                return IsInheritedResultBitsWrite(state.Index.Functions[value.Function].Instructions, temp, header.Source);
             case IrInst.RcDup dup:
                 state.Pending.Push((value.Function, dup.Target));
                 return true;
@@ -249,6 +249,54 @@ public sealed partial class Lowering
             default:
                 return false;
         }
+    }
+
+    // A header write is accepted only as the forwarder writes it: the closure's own word OR-ed with
+    // a word masked by a constant holding no bit but 63 and 60. Those two bits only tell a caller how
+    // to take a call's result; the closure's own fate is read from bit 61 (counted or arena, at copy
+    // and at drop), bit 58 (environment owned when copied), the size bits and the dropper word, so a
+    // write that could reach them keeps the label in the facts (GRC_NO_CALLEEONLYHEADERWRITESHAPE
+    // accepts every header write).
+    private static bool IsInheritedResultBitsWrite(List<IrInst> instructions, int closure, int source)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CALLEEONLYHEADERWRITESHAPE") is not null)
+        {
+            return true;
+        }
+
+        return SoleDefinitionOf(instructions, source) is IrInst.OrInt or
+            && (IsOwnHeaderRead(instructions, closure, or.Left) && IsResultBitsMask(instructions, or.Right)
+                || IsOwnHeaderRead(instructions, closure, or.Right) && IsResultBitsMask(instructions, or.Left));
+    }
+
+    private static bool IsOwnHeaderRead(List<IrInst> instructions, int closure, int temp)
+        => SoleDefinitionOf(instructions, temp) is IrInst.LoadMemOffset { OffsetBytes: 16 } load && load.BasePtr == closure;
+
+    private static bool IsResultBitsMask(List<IrInst> instructions, int temp)
+        => SoleDefinitionOf(instructions, temp) is IrInst.AndInt and
+            && (IsResultBitsConstant(instructions, and.Left) || IsResultBitsConstant(instructions, and.Right));
+
+    private static bool IsResultBitsConstant(List<IrInst> instructions, int temp)
+        => SoleDefinitionOf(instructions, temp) is IrInst.LoadConstInt constant
+            && (constant.Value & ~ForwardedResultOwnershipBits) == 0;
+
+    private static IrInst? SoleDefinitionOf(List<IrInst> instructions, int temp)
+    {
+        IrInst? definition = null;
+        foreach (IrInst instruction in instructions)
+        {
+            if (StateMachineTransform.GetDefinedTemps(instruction).Contains(temp))
+            {
+                if (definition is not null)
+                {
+                    return null;
+                }
+
+                definition = instruction;
+            }
+        }
+
+        return definition;
     }
 
     private static bool FollowCalleeOnlySlot(CalleeOnlyState state, (int Function, int Slot) slot)
