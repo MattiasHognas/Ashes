@@ -79,9 +79,51 @@ public sealed partial class Lowering
             && Prune(resultType) is TypeRef.TList list
             && !CanArenaReset(Prune(list.Element))
             && CanEmitRuntimeManagedListElementDeepCopy(list.Element)
-            && (!FinalStageLabelResolves(rootExpr, argumentCount)
+            && (!FinalStageLabelResolves(rootExpr, argumentCount) && !IsGenericResultSchemeRoot(rootExpr, argumentCount)
                 || TryGetFinalStageLabel(rootExpr, argumentCount, out string finalLabel)
                     && _forwardedClosureEnvIndexByLabel.ContainsKey(finalLabel));
+
+    // An unresolved root whose scheme gives the saturated call a quantified type variable as its
+    // result (`foldLeft(prepend)([])(map)`, `foldLeft` captured into an element specialization):
+    // its final stage is generic code, whose closure carries no result bits even when it hands its
+    // result over owned, so clear bits do not say the result is borrowed. Reading them retained the
+    // owned list a second time (GRC_NO_GENERICSCHEMEFORWARDEDREAD keeps the run-time read).
+    private bool IsGenericResultSchemeRoot(Expr rootExpr, int argumentCount)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_GENERICSCHEMEFORWARDEDREAD") is not null)
+        {
+            return false;
+        }
+
+        TypeScheme? scheme = (rootExpr switch
+        {
+            Expr.Var variable => Lookup(variable.Name),
+            Expr.QualifiedVar qualified => LookupQualifiedValue(qualified),
+            _ => null,
+        }) switch
+        {
+            Binding.Scheme bound => bound.S,
+            Binding.EnvScheme bound => bound.S,
+            _ => null,
+        };
+        if (scheme is null)
+        {
+            return false;
+        }
+
+        TypeRef cursor = scheme.Body;
+        for (int index = 0; index < argumentCount; index++)
+        {
+            if (Prune(cursor) is not TypeRef.TFun fun)
+            {
+                return false;
+            }
+
+            cursor = fun.Ret;
+        }
+
+        return Prune(cursor) is TypeRef.TVar result && scheme.Quantified.Any(variable => variable.Id == result.Id);
+    }
 
     private bool TryGetFinalStageLabel(Expr rootExpr, int argumentCount, out string label)
     {
