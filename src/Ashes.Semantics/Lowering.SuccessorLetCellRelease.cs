@@ -34,6 +34,9 @@ public sealed partial class Lowering
     private TcoContext? _resolvingBackEdgeLoop;
 
     private bool IsSuccessorLetCellType(TypeRef type)
+        => IsSuccessorLetTupleType(type) || IsSuccessorLetNamedType(type);
+
+    private bool IsSuccessorLetNamedType(TypeRef type)
         => Prune(type) is TypeRef.TNamedType named
             && !CanArenaReset(named)
             && !CanCopyOutAdt(named, out _)
@@ -221,7 +224,7 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadLocal(cellTemp, cell.Slot));
             PendingSuccessorLetCellRelease pending = new(loop, flagTemp, cellTemp, cell.Type, []);
             _emittingSuccessorLetCellRelease = pending;
-            EmitSuccessorLetCellRelease(cellTemp, (TypeRef.TNamedType)Prune(cell.Type), loop, [], flagTemp);
+            EmitSuccessorLetCellRelease(cellTemp, Prune(cell.Type), loop, [], flagTemp);
             _emittingSuccessorLetCellRelease = null;
             _pendingSuccessorLetCellReleases.Add(pending);
         }
@@ -292,6 +295,11 @@ public sealed partial class Lowering
     // read of another value's field, or a borrow.
     private bool SuccessorLetCellsOwnTheirChildren(int cellTemp, TypeRef type, TcoContext loop)
     {
+        if (Prune(type) is TypeRef.TTuple tuple)
+        {
+            return SuccessorTuplesOwnTheirElements(cellTemp, tuple, [.. loop.ParamSlots]);
+        }
+
         if (Prune(type) is not TypeRef.TNamedType named
             || !TryCollectSuccessorCells(cellTemp, [.. loop.ParamSlots], out List<int> cells))
         {
@@ -333,7 +341,7 @@ public sealed partial class Lowering
         List<int> consumed = [];
         for (int index = 0; index < info.ArgTemps.Length; index++)
         {
-            if (Prune(info.ArgTypes[index]) is TypeRef.TNamedType)
+            if (Prune(info.ArgTypes[index]) is TypeRef.TNamedType or TypeRef.TTuple)
             {
                 consumed.Add(info.ArgTemps[index]);
             }
@@ -350,12 +358,12 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadLocal(cellTemp, cell.Slot));
             if (SuccessorLetCellsOwnTheirChildren(cellTemp, cell.Type, info.Tco))
             {
-                EmitSuccessorLetCellRelease(cellTemp, (TypeRef.TNamedType)Prune(cell.Type), info.Tco, consumed, flagTemp: null);
+                EmitSuccessorLetCellRelease(cellTemp, Prune(cell.Type), info.Tco, consumed, flagTemp: null);
             }
         }
     }
 
-    private void EmitSuccessorLetCellRelease(int cellTemp, TypeRef.TNamedType named, TcoContext loop, List<int> consumedTemps, int? flagTemp)
+    private void EmitSuccessorLetCellRelease(int cellTemp, TypeRef type, TcoContext loop, List<int> consumedTemps, int? flagTemp)
     {
         NoteSuccessorCopyLoop(LoopParametersOf(loop));
         string doneLabel = NewLabel("rc_let_cell_release_done");
@@ -379,6 +387,20 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(countedTemp, arenaLabel));
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(arenaLabel));
+        if (type is TypeRef.TTuple tuple)
+        {
+            EmitArenaTupleElementsRelease(cellTemp, tuple);
+        }
+        else if (type is TypeRef.TNamedType named)
+        {
+            EmitSuccessorLetNamedCellRelease(cellTemp, named, doneLabel);
+        }
+
+        Emit(new IrInst.Label(doneLabel));
+    }
+
+    private void EmitSuccessorLetNamedCellRelease(int cellTemp, TypeRef.TNamedType named, string doneLabel)
+    {
         if (named.Symbol.Constructors.Count == 1)
         {
             EmitSuccessorLetCellChildrenRelease(cellTemp, named, named.Symbol.Constructors[0]);
@@ -398,8 +420,6 @@ public sealed partial class Lowering
                 Emit(new IrInst.Jump(doneLabel));
             }
         }
-
-        Emit(new IrInst.Label(doneLabel));
     }
 
     private void EmitSuccessorLetCellChildrenRelease(int cellTemp, TypeRef.TNamedType named, ConstructorSymbol constructor)

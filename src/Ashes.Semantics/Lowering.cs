@@ -2155,9 +2155,7 @@ public sealed partial class Lowering
         else if (argType is TypeRef.TTuple tuple
             && !tuple.Elements.All(element => CanArenaReset(Prune(element))))
         {
-            return ArenaTupleLiteralSuccessor(sourceTemp, tuple, sourceExpression) is { } literal
-                ? EmitRuntimeManagedTcoTupleSuccessorCopy(sourceTemp, tuple, literal)
-                : EmitRuntimeManagedTcoDeepCopy(sourceTemp, tuple);
+            return EmitTupleSuccessorCopy(sourceTemp, tuple, sourceExpression);
         }
         else if (argType is TypeRef.TNamedType named && !CanCopyOutAdt(named, out _))
         {
@@ -2728,6 +2726,11 @@ public sealed partial class Lowering
             string? sharedCellLabel = BeginSharedSuccessorCellGuard(sourceTemp, fieldExpressions is null);
             foreach ((int childTemp, TypeRef childType, int index) in originalChildren)
             {
+                if (fieldExpressions is null && NamedSuccessorBorrowsChild(sourceTemp, constructor, index))
+                {
+                    continue;
+                }
+
                 if (!TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null))
                 {
                     EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index));
