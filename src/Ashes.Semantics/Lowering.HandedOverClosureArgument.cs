@@ -186,11 +186,16 @@ public sealed partial class Lowering
     // is the very closure a parked slot holds has no reference of its own: the slot's reference
     // moves to it, so the slot is emptied and its release at the return skips it. Left in the slot,
     // the release freed the closure the caller was handed.
+    // So does any owned slot holding a closure: RetainBorrowedClosureStageResult takes no reference
+    // for a result an owned slot holds, and the slot is released behind the copy (`let h : Int ->
+    // (Int, Str) = pairUp in h`, the slot holding the constrained function's applied counted copy,
+    // GRC_NO_OWNEDCLOSURESLOTMOVEDTORESULT).
     private void MoveParkedClosureSlotsHeldByResult(int resultTemp)
     {
+        bool everyClosureSlot = Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURESLOTMOVEDTORESULT") is null;
         foreach (GeneralRcOwnedSlot owned in _generalRcOwnedSlots)
         {
-            if (!_parkedClosureArgumentSlots.Contains(owned))
+            if (!_parkedClosureArgumentSlots.Contains(owned) && !(everyClosureSlot && Prune(owned.Type) is TypeRef.TFun))
             {
                 continue;
             }

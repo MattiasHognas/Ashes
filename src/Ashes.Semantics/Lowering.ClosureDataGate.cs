@@ -201,6 +201,28 @@ public sealed partial class Lowering
             && !ValueTypeRemainsAbstract(resolved)
             && IsAdmittedByFacts(resolved, facts);
 
+    // The admission of a closure another closure captures, whose own copy then owns it: the
+    // dictionary a constrained function's applied closure captures has its function's open type
+    // (`a -> a -> a`), judged like a closed one by MayJudgeClosureTypeByFacts.
+    private bool IsCapturedClosureTypeAdmitted(TypeRef type)
+        => ClosureDataGateEnabled
+            && _closureLabelFacts is { } facts
+            && ResolveTypeDeep(type) is TypeRef.TFun resolved
+            && MayJudgeClosureTypeByFacts(resolved)
+            && IsAdmittedByFacts(resolved, facts);
+
+    // The counted closures it admits reach a stage result copy that takes an owned slot's reference
+    // only by the slot move (MoveParkedClosureSlotsHeldByResult), so switching that off switches this off.
+    private static bool AbstractClosureTypeAdmissionEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ABSTRACTCAPTUREDCLOSUREADMISSION") is null
+            && Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURESLOTMOVEDTORESULT") is null;
+
+    // A captured function type whose variables are still open is judged like a closed one:
+    // ClosureTypeMayBe lets each variable stand for any type, so the type is admitted only when
+    // every label that could be any of its instances carries the bit.
+    private bool MayJudgeClosureTypeByFacts(TypeRef.TFun resolved)
+        => AbstractClosureTypeAdmissionEnabled || !ValueTypeRemainsAbstract(resolved);
+
     private bool IsAdmittedByFacts(TypeRef.TFun resolved, IReadOnlyList<ClosureLabelFact> facts)
     {
         string key = Pretty(resolved);
@@ -216,7 +238,7 @@ public sealed partial class Lowering
 
         bool admissible = facts.All(fact => fact.Type is { } labelType && !ClosureTypeMayBe(labelType, resolved)
             || fact.CoveredIf is { } dependencies
-                && dependencies.All(dependency => dependency is TypeRef.TFun function && !ValueTypeRemainsAbstract(function) && IsAdmittedByFacts(function, facts)));
+                && dependencies.All(dependency => dependency is TypeRef.TFun function && MayJudgeClosureTypeByFacts(function) && IsAdmittedByFacts(function, facts)));
         _closureDataAdmissionInProgress.Remove(key);
         if (_closureDataAdmissionInProgress.Count == 0)
         {

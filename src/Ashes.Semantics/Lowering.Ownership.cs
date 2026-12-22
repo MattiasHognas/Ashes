@@ -4282,7 +4282,7 @@ public sealed partial class Lowering
     private bool IsEnvironmentOwnedWhenCopiedLabel(string label)
         => _environmentOwnedWhenCopiedLabels.Contains(label)
             && (!_closureLabelCapturedFunctionTypes.TryGetValue(label, out List<TypeRef>? functions)
-                || functions.All(IsClosureTypeAdmitted));
+                || functions.All(IsCapturedClosureTypeAdmitted));
 
     // A label whose normalizer an existing reference-counted copy rule may run: one that copies no
     // captured closure the captured-closure rule added, or whose captured closures are admitted.
