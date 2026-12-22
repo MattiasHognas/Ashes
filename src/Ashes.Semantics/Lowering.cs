@@ -198,7 +198,7 @@ public sealed partial class Lowering
     // such a closure is a scope's result the captured resources escape with it; the scope moves them
     // into the closure (a synthesized dropper stored at closure+24 closes them when the closure is
     // dropped) instead of closing them at scope exit, which would be a use-after-close.
-    private readonly Dictionary<int, List<(int EnvOffset, string Name, TypeRef Type)>> _closureResourceCaptures = new();
+    private readonly Dictionary<(object Function, int Temp), List<(int EnvOffset, string Name, TypeRef Type)>> _closureResourceCaptures = new();
 
     // In-place reuse. Names of TCO accumulator params that have been made uniquely-owned (deep-copied
     // once at loop entry) and are therefore safe to reuse in place.
@@ -216,9 +216,9 @@ public sealed partial class Lowering
     private IrFunctionOrigin? _activeReuseArmOrigin;
 
     // In-place-overwrite guard: see ReuseTokenFieldIsDead in Lowering.Symbols.cs.
-    private readonly Dictionary<int, Dictionary<int, (int Slot, int TotalRefs)>> _reuseTokenFieldBindings = new();
-    private readonly Dictionary<int, int> _reuseBindingSeenBySlot = new();
-    private readonly Dictionary<int, string> _reuseTrackedSlotNames = new();
+    private Dictionary<int, Dictionary<int, (int Slot, int TotalRefs)>> _reuseTokenFieldBindings = new();
+    private Dictionary<int, int> _reuseBindingSeenBySlot = new();
+    private Dictionary<int, string> _reuseTrackedSlotNames = new();
 
     private static Dictionary<string, int> CountNameOccurrences(
         IEnumerable<Expr> expressions,
@@ -4221,7 +4221,7 @@ public sealed partial class Lowering
             _currentSourceExpr = current;
             if (current is Expr.Let binding)
             {
-                frames.Add((PushDispatchParameterAlias(binding) ?? PushSequentialLet(binding, request)) with { Binding = binding });
+                frames.Add(PushChainLet(binding, request) with { Binding = binding });
                 current = binding.Body;
             }
             else if (current is Expr.LetRecursive recursive)
@@ -4268,6 +4268,12 @@ public sealed partial class Lowering
         }
         _currentSourceExpr = enclosingSourceExpr;
         return result;
+    }
+
+    private SequentialBindingFrame PushChainLet(Expr.Let let, LoweredValueRequest request)
+    {
+        CopyKeptHandOversReadBySuccessorLet(let);
+        return PushDispatchParameterAlias(let) ?? PushSequentialLet(let, request);
     }
 
     private (int Temp, TypeRef Type) PopRecursiveLetScope((int Temp, TypeRef Type) result)
@@ -4792,7 +4798,7 @@ public sealed partial class Lowering
             : ApplyInferenceSeedType(request, inferenceSeedType);
         (int valueTemp, TypeRef runtimeValueType) = usesTraitDictionary
             ? LowerExpr(loweredValue, valueRequest).AsPair()
-            : LowerAnnotatedEvidenceValue(let, valueLet, annotatedLetType) ?? LowerLetValue(valueLet, valueRequest);
+            : LowerAnnotatedEvidenceValue(let, valueLet, annotatedLetType) ?? WithAliasLetValue(valueLet, () => LowerLetValue(valueLet, valueRequest));
         RestoreLetRecursiveAnnotationSeed(savedAnnotationSeed);
 
         TypeRef valueType = runtimeValueType;
@@ -5745,9 +5751,10 @@ public sealed partial class Lowering
                 || IsArenaClosureOfCoveredLabel(owned);
         }
 
-        return !capturesOwnedValue
+        return (!capturesOwnedValue
             || IsKnownCopyClosureResult(lambda.Body)
-            || escapes && capturesOnlyRuntimeManagedOwners && EscapingClosureOwnsCapturesEnabled;
+            || escapes && capturesOnlyRuntimeManagedOwners && EscapingClosureOwnsCapturesEnabled)
+            && (!escapes || EscapingClosureCanOwnUnownedCaptures(lambda, free));
     }
 
     private static bool EscapingClosureOwnsCapturesEnabled
@@ -6005,6 +6012,11 @@ public sealed partial class Lowering
 
     private TypeRef? NormalizedArenaCaptureType(string capture, LoweredValueRequest request)
     {
+        if (EscapingClosureOwnedCaptureType(capture, request) is { } unownedType)
+        {
+            return unownedType;
+        }
+
         if (!EscapingClosureOwnsCapturesEnabled
             || !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             || LookupOwnedValue(capture) is not { RuntimeManaged: false, IsResource: false, IsResourceBearing: false, Type: { } type })
@@ -8492,7 +8504,7 @@ public sealed partial class Lowering
             null,
             null,
             stackAllocateClosure,
-            request: request);
+            request: WithEscapingOwnedCaptures(lam, request));
     }
 
     private (int, TypeRef) LowerLambdaRecursive(
@@ -10905,7 +10917,8 @@ public sealed partial class Lowering
         Dictionary<int, Expr> LetBindingValues,
         HashSet<int> RecursiveProducerResultSlots,
         Dictionary<int, BuiltinRegistry.BytesOwnershipProvenance> LocalBytesProvenance,
-        TcoContext? GeneralRcBackEdgeLoop);
+        TcoContext? GeneralRcBackEdgeLoop,
+        FunctionScopedState? ScopedState);
 
     // The enclosing function's per-frame collections move into the frame as they are and fresh
     // empty ones take their place, since the new function starts from empty state anyway;
@@ -11000,7 +11013,8 @@ public sealed partial class Lowering
             savedKnownFunctionLabelsByEnvIndex, savedLetBindingValues,
             savedRecursiveProducerResultSlots,
             savedLocalBytesProvenance,
-            EnterNestedFunctionBackEdgeLoop());
+            EnterNestedFunctionBackEdgeLoop(),
+            EnterFunctionScopedState());
     }
 
 
@@ -12462,6 +12476,7 @@ public sealed partial class Lowering
         _recursiveProducerResultSlots = frame.RecursiveProducerResultSlots;
         _localBytesProvenance = frame.LocalBytesProvenance;
         _generalRcBackEdgeLoop = frame.GeneralRcBackEdgeLoop;
+        LeaveFunctionScopedState(frame.ScopedState);
     }
 
 
@@ -12495,7 +12510,7 @@ public sealed partial class Lowering
 
         if (resourceCaptures.Count > 0)
         {
-            _closureResourceCaptures[closureTemp] = resourceCaptures;
+            _closureResourceCaptures[(TempNoteScopeKey, closureTemp)] = resourceCaptures;
         }
         if (runtimeManagedCaptures.Count > 0)
         {
@@ -15618,7 +15633,7 @@ public sealed partial class Lowering
             ? (LowerGeneralRcCallResult(callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, calleeReturnsOwned,
                 ArenaSuccessorKeepsPartOfCallResult(arenaSuccessorParameters, callResultType)), true, true)
             : LowerCallRestoreArenaFor(rootExpr, collectedArgs.Count, callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, runtimeManagedResult || stableReuseResult, runtimeManagedResultFlagTemp);
-        currentTemp = KeepHandedOverClosureResult(currentTemp, callResultType, RequestLeftByNormalization(closureResultRequest), runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp);
+        currentTemp = KeepHandedOverClosureResult(currentTemp, callResultType, RequestLeftByStaticOwner(RequestLeftByNormalization(closureResultRequest), callResultType, runtimeManagedResult), runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp);
         // An owned result of the general contract holds its own reference to every part it keeps.
         (resultCopySeversArgumentReferences, resultCopyFlagTemp) = DeepCopiedResultSevers(
             resultDeepCopied, generalRcResult ? -1 : runtimeManagedResultFlagTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);
@@ -15870,8 +15885,9 @@ public sealed partial class Lowering
         bool severs,
         int flagTemp)
     {
-        bool normalizedOwned = currentTemp == _normalizedOwnedCallResultTemp;
-        _normalizedOwnedCallResultTemp = -1;
+        bool normalizedOwned = currentTemp == _normalizedOwnedCallResult.Temp
+            && ReferenceEquals(_normalizedOwnedCallResult.Function, TempNoteScopeKey);
+        _normalizedOwnedCallResult = (null, -1);
         return normalizedOwned ? (true, -1, _normalizedResultComparedWithArguments) : (severs, flagTemp, -1);
     }
 
@@ -18483,17 +18499,17 @@ public sealed partial class Lowering
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         MarkRuntimeManagedTemp(resultTemp);
-        _normalizedOwnedCallResultTemp = resultTemp;
+        _normalizedOwnedCallResult = (TempNoteScopeKey, resultTemp);
         NoteNormalizedOwnedCallResult(resultTemp);
         NoteResultComparedWithArguments(comparedSlot, resultTemp);
         _lastNormalizedOwnedCallResult = (_inst, resultTemp);
         return resultTemp;
     }
 
-    // The temp the last conditional normalization produced (temps are numbered per function, so
-    // only the current one is kept): a result owned on both of its branches, which holds a
-    // handed-over argument only as itself.
-    private int _normalizedOwnedCallResultTemp = -1;
+    // The temp the last conditional normalization produced, with its function (temps are numbered per
+    // function): a result owned on both of its branches, which holds a handed-over argument only as
+    // itself.
+    private (object? Function, int Temp) _normalizedOwnedCallResult = (null, -1);
 
     // Normalizes an arena-placed call result into an independently owned reference-counted graph,
     // copying list heads according to the resolved head kind.
@@ -20274,7 +20290,7 @@ public sealed partial class Lowering
         LoweredValueRequest cellRequest = transfersChildren
             ? request with { TransfersRuntimeManagedChildren = true }
             : request;
-        LoweredValue head = LowerSuccessorCellHead(
+        LoweredValue head = LowerConsHead(
             cons,
             cellRequest,
             expectedElementType);

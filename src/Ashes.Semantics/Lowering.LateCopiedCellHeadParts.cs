@@ -39,6 +39,11 @@ public sealed partial class Lowering
             {
                 _lateCopiedCellHeadPartRetains[cons] = _lateCopiedCellHeadPartRetainsInProgress ?? [];
             }
+            else if (FunctionScopedStateEnabled)
+            {
+                // The same cell lowered before, in a body lowered again as another function.
+                _lateCopiedCellHeadPartRetains.Remove(cons);
+            }
 
             return head;
         }

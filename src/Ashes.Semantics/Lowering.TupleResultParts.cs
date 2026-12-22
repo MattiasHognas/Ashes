@@ -153,10 +153,9 @@ public sealed partial class Lowering
     // follows the right operand to its own constant.
     private int EmitTupleResultPartsRequestWord(int ownershipWordTemp, int[] parts, out TupleResultPartsRequest request)
     {
-        int maskCellTemp = EmitKeptOwnerCellBesideClosureResult();
-        if (maskCellTemp < 0)
+        int maskCellTemp = NewTemp();
+        if (!EmitOwnersRequestCellBesideClosure(maskCellTemp))
         {
-            maskCellTemp = NewTemp();
             Emit(new IrInst.Alloc(maskCellTemp, 8));
             int zeroTemp = NewTemp();
             Emit(new IrInst.LoadConstInt(zeroTemp, 0));

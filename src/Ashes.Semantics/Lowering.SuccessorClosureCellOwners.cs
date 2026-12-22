@@ -10,7 +10,8 @@ namespace Ashes.Semantics;
 // that does not reach the cell, and handed to the caller when it returns the chain, as the
 // owners behind an arena result of a non-regular type are (Lowering.KeptOwnerHandOver.cs). The caller
 // releases them at its own return, unless its result reaches the chain and it hands them on. A
-// caller that does not name the loop leaves them unreleased, as before (GRC_NO_SUCCESSORCLOSURECELLOWNERS).
+// caller that calls it through a function value receives them behind a closure owning them
+// (Lowering.ErasedKeptOwner.cs) (GRC_NO_SUCCESSORCLOSURECELLOWNERS).
 public sealed partial class Lowering
 {
     private static bool SuccessorClosureCellOwnersEnabled
@@ -31,31 +32,6 @@ public sealed partial class Lowering
             && !HasFreeTypeVariables(function)
             && !ContainsUnresolvedLayoutType(function, [])
             && !IsClosureTypeAdmitted(function);
-
-    // The call being emitted that asks for its closure result whole and for the owners behind it.
-    private (int CallTemp, KeptOwnerContract Contract, TypeRef ResultType)? _keptOwnersBesideClosureResult;
-
-    // A call asking whether its closure result is handed over whole passes a cell of its own, and the
-    // ownership word has room for one. The owners' cell serves both: the callee reads the accept
-    // word and writes the owners first, then its whole-result mask over the accept word, a bit no
-    // mask sets.
-    private void AskForKeptOwnersBesideClosureResult(int callTemp, (KeptOwnerContract Contract, TypeRef ResultType)? asked)
-        => _keptOwnersBesideClosureResult = asked is { } owners && IsDeclinedClosureResultType(owners.ResultType)
-            ? (callTemp, owners.Contract, owners.ResultType)
-            : null;
-
-    private int EmitKeptOwnerCellBesideClosureResult()
-    {
-        if (_keptOwnersBesideClosureResult is not { } asked)
-        {
-            return -1;
-        }
-
-        _keptOwnersBesideClosureResult = null;
-        int cellTemp = EmitKeptOwnerCell(asked.Contract);
-        _keptOwnerRequest = new KeptOwnerRequest(cellTemp, asked.CallTemp, asked.Contract, asked.ResultType, []);
-        return cellTemp;
-    }
 
     // At the tail call, before the function's return is lowered: a list slot for each reference of a
     // cell only this back edge's successor closures capture. The list stays empty when the back edge,

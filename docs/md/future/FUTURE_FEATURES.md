@@ -245,11 +245,11 @@ analysis is not repeated.
   (`GRC_NO_ABSTRACTCAPTUREDCLOSUREADMISSION`), and an arena cell, constructor or returned aggregate
   at a concrete type stores the closure's arena copy (`GRC_NO_ARENAELEMENTEVIDENCECLOSURECOPY`,
   `GRC_NO_EVIDENCERESULTSLOTDEMOTE`). A list a generic dictionary-passing loop conses it onto is
-  still arena, and nothing releases the closure: three cells per element (300,001 at 100,000 when
-  last measured, `r41-s0-oldred` worktree `work/ad22/v01.ash`). Admitting the open element type as
-  a counted list element made the cells counted but owned by nobody (400,001); needs the caller side
-  of the loop's result at the concrete type, or the evidence result stored into the arena cell as an
-  arena copy inside the generic loop.
+  still arena, and its cells store the arena copy too (`GRC_NO_LOOPCELLEVIDENCECLOSUREHEAD`): 0 live,
+  at about 320 bytes of arena per element where the counted closure took about 190 bytes. Counted
+  cells would avoid the copy, but admitting the open element type as a counted list element left
+  them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
+  result at the concrete type.
 - **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
   function field (an `Action` holding a closure) stays in the arena inside an arena constructor; the
   whole-result path finds an arena result and both owners it reads stay (about 23 cells per call).
@@ -262,11 +262,6 @@ analysis is not repeated.
   which is declined inside a loop, in coroutines and in async or parallel workers. A result chosen
   on one branch (`if n % 2 == 0 then viaField(n) else Name(..)`, `r41-s0-shapes` worktree
   `work/s12/t1.ash`) still keeps the owner: 3 cells at the top level, 628,567 in a loop of 100,000.
-- **Literal retains along single-use results.** A call reading a let-bound literal whose result does
-  not own itself (an arena closure over the literal, an arena tuple holding it) keeps the literal's
-  retains, since releasing them at that call frees what the result reads. Needs the retains carried
-  along a chain of results each read exactly once and not stored, to the first call whose result
-  owns itself, and released after it.
 - **Tuple parts from calls that are never asked.** A function asked for the parts of a tuple whose
   element is the result of calling a closure parameter (`store f = (f(0), 1)`) does not ask that
   call, since unknown callees are never asked, and the part keeps its reference. Asking is safe
@@ -274,10 +269,6 @@ analysis is not repeated.
   bit taken from the callee's answer. A call matched as a scrutinee is not asked either: a function
   returning a closure derived from such a call keeps the call's parts (201 cells in one program),
   though the closure's counted copy owns its captures.
-- **Constrained curried calls.** A curried function specialized for its trait evidence whose stage
-  environment retains a list it reads keeps both intermediate stages when applied twice, and with
-  them the whole list (2,004 cells); which condition of the intermediate stage release declines is
-  not found.
 - **A constructor cell over a prepended element as a loop accumulator.** `boxes(rest)(box(head) :: acc)`
   is rejected with "Unsupported runtime-managed TCO aggregate" instead of falling back to the arena.
 - **A sequential `both` of closure lists.** A `Parallel.both` whose thunk returns a list of closures
@@ -305,8 +296,8 @@ analysis is not repeated.
   `GRC_NO_ARENASUCCESSORCELLCOPY` would be quadratic, so the record's references are kept on a list
   and handed to the caller with the chain (`GRC_NO_SUCCESSORCLOSURECELLOWNERS`): one more counted
   cell per iteration, 138 MB at 400,000 iterations where the leaking build took 123 MB. A caller
-  that does not name the loop does not receive the list, and the references stay unreleased. A
-  chain built and dropped in every iteration of a caller's loop is released when that loop returns.
+  that applies a function value asks for the list only when a function handing one on was lowered
+  before it, and otherwise the references stay unreleased. A chain built and dropped in every iteration of a caller's loop is released when that loop returns.
 - **Cost of the arena copy of a closure in a returned or consed pair.** A counted closure a call
   returned into a pair that a function returns or a loop conses onto its accumulator is copied into
   the arena and released (`GRC_NO_TRANSFERREDTUPLEFRESHCLOSURECOPY`): at 400,000 pairs about 0.2 s

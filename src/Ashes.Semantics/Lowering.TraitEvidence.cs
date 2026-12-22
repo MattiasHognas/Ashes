@@ -1704,24 +1704,21 @@ public sealed partial class Lowering
             Emit(new IrInst.SaveArenaState(windowCursorSlot, windowEndSlot));
         }
 
-        int applied = LowerTraitOperatorSpecializationClosure(label);
         bool arenaStringResult = !takesOwnedResult && OperatorCopyArenaStringEnabled && resultType is TypeRef.TStr;
         bool arenaValueResult = !takesOwnedResult && DictionaryChainRequestsArenaResult(resultType);
-        for (int i = 0; i < loweredArguments.Temps.Count; i++)
-        {
-            int next = NewTemp();
-            // The copy returns a string on the reference-counted heap unless asked for an arena
-            // copy, and this call takes the result as an arena value.
-            bool requestsArenaResult = i == loweredArguments.Temps.Count - 1 && (arenaStringResult || arenaValueResult);
-            EmitClosureCall(next, applied, loweredArguments.Temps[i], borrowsArgument: false, requestsArenaResult: requestsArenaResult);
-            applied = next;
-        }
+        // The copy returns a string on the reference-counted heap unless asked for an arena copy,
+        // and this call takes the result as an arena value.
+        List<int> stageTemps = [];
+        int applied = ApplyOperatorCopyArguments(label, loweredArguments.Temps, requestsArenaResult: arenaStringResult || arenaValueResult, stageTemps);
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
         if (takesOwnedResult)
         {
-            return (LowerGeneralRcCallResult(windowCursorSlot, windowEndSlot, applied, resultType, calleeReturnsOwned: true), resultType);
+            int ownedTemp = LowerGeneralRcCallResult(windowCursorSlot, windowEndSlot, applied, resultType, calleeReturnsOwned: true);
+            ReleaseOperatorCopyStages(label, stageTemps, ownedTemp, resultType, takesOwnedResult: true, arenaStringResult: false);
+            return (ownedTemp, resultType);
         }
 
+        ReleaseOperatorCopyStages(label, stageTemps, applied, resultType, takesOwnedResult: false, arenaStringResult);
         RecordTraitOperatorCopyRuntimeManagedResult(label, arguments.Count, applied, resultType, arenaValueResult && loweredArguments.Temps.Count > 0);
         return (NormalizeStaticEvidenceResult(applied, resultType), resultType);
     }
@@ -2283,6 +2280,7 @@ public sealed partial class Lowering
         // their type arguments.
         UnifyExpectedType(instantiated.Body, request);
         if (instantiated.Constraints.Count != info!.Dictionaries.Count
+            || HasRequirementSettledElsewhere(reference, instantiated.Constraints)
             || instantiated.Constraints.Any(constraint =>
                 FindActiveTraitDictionaryParameter(constraint) is null))
         {
