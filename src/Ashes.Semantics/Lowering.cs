@@ -4740,11 +4740,12 @@ public sealed partial class Lowering
         var savedAnnotationSeed = (_annotationParamTypes, _annotationParamCursor, _annotationTargetLambda);
         (bool usesTraitDictionary, _, TraitDictionaryFunctionInfo? traitDictionaryInfo) =
             GetLetTraitEvidence(let);
+        Expr.Let valueLet = usesTraitDictionary ? let : AnnotatedDictionaryFunctionLet(let, annotatedLetType, writtenRequirements.Count);
         Expr loweredValue = usesTraitDictionary
             ? TransformTraitDictionaryLetValue(
                 let,
                 traitDictionaryInfo!)
-            : let.Value;
+            : valueLet.Value;
         if (usesTraitDictionary)
         {
             BindTraitDictionaryParameterConstraints(
@@ -4754,14 +4755,14 @@ public sealed partial class Lowering
         SeedLetAnnotationParameterTypes(
             inferenceSeedType,
             loweredValue,
-            CountSourceLambdaParameters(let.Value),
+            CountSourceLambdaParameters(valueLet.Value),
             usesTraitDictionary ? traitDictionaryInfo!.Dictionaries.Count : 0);
         LoweredValueRequest valueRequest = usesTraitDictionary
             ? WithTraitDictionaryValueType(request, let.Value, inferenceSeedType, traitDictionaryInfo!)
             : ApplyInferenceSeedType(request, inferenceSeedType);
         (int valueTemp, TypeRef runtimeValueType) = usesTraitDictionary
             ? LowerExpr(loweredValue, valueRequest).AsPair()
-            : LowerLetValue(let, valueRequest);
+            : LowerLetValue(valueLet, valueRequest);
         RestoreLetRecursiveAnnotationSeed(savedAnnotationSeed);
 
         TypeRef valueType = runtimeValueType;
@@ -19706,6 +19707,7 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreMemOffset(tupleTemp, i * 8, elements[i].Temp));
         }
         RecordTupleElementProvenance(tupleTemp, elements);
+        RecordArenaSuccessorTupleElementDuplicates(tuple, tupleTemp, duplicates, elements);
         SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (loopResult, copiedSuccessor));
         DeferArenaCopiesOfLetBoundLiteralTupleParts(tuple, duplicates, runtimeManaged, copiedSuccessor);
 
