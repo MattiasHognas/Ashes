@@ -40,7 +40,7 @@ public sealed partial class Lowering
     // what the function hands over.
     private KeptOwnerContract? KeptOwnerContractOf(Expr rootExpr, int argumentCount, TypeRef resultType)
     {
-        return ReachesNonRegularType(resultType) ? KeptOwnerContractAfter(rootExpr, argumentCount) : null;
+        return ResultHandsKeptOwnersOver(resultType) ? KeptOwnerContractAfter(rootExpr, argumentCount) : null;
     }
 
     // The contract of the function reached once a named function is applied to its first arguments.
@@ -165,7 +165,8 @@ public sealed partial class Lowering
             keptType,
             Loop: null,
             Branches: [],
-            HandedOwnersOf: request.CallTemp));
+            HandedOwnersOf: request.CallTemp,
+            BehindHolderTuple: request.CallTemp >= 0 && !ReachesNonRegularType(request.ResultType)));
     }
 
     /// <summary>
@@ -178,7 +179,7 @@ public sealed partial class Lowering
         if (!KeptOwnerHandOverEnabled
             || !GeneralRcEnabled
             || _inCoroutineBody
-            || !(ReachesNonRegularType(resultType) || HandsKeptOwnersOnWithClosure(resultType, kept)))
+            || !(ResultHandsKeptOwnersOver(resultType) || HandsKeptOwnersOnWithClosure(resultType, kept)))
         {
             return;
         }
@@ -189,7 +190,7 @@ public sealed partial class Lowering
             kept = [.. kept.Where(owned => owned.HandedOwnersOf >= 0)];
         }
 
-        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsGeneralRcValueType(owned.Type) || IsOwnerListBehindArenaValue(owned)))];
+        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned)))];
         if (lists.Count == 0)
         {
             return;

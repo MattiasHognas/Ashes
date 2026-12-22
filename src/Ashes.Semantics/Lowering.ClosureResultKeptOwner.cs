@@ -15,7 +15,7 @@ public sealed partial class Lowering
     private bool HandsKeptOwnersOnWithClosure(TypeRef resultType, List<GeneralRcOwnedSlot> kept)
         => ClosureResultKeptOwnerEnabled
             && Prune(resultType) is TypeRef.TFun
-            && kept.Exists(owned => owned.HandedOwnersOf >= 0);
+            && kept.Exists(owned => owned.HandedOwnersOf >= 0 && HandsOwnerOnWithClosure(owned));
 
     // The contract of the function the application of argument `index` calls, when that function
     // returns a closure with owners to hand on. An application that is not the call's last can ask

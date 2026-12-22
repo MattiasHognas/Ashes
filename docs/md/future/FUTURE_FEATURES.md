@@ -262,10 +262,6 @@ analysis is not repeated.
   which is declined inside a loop, in coroutines and in async or parallel workers. A result chosen
   on one branch (`if n % 2 == 0 then viaField(n) else Name(..)`, `r41-s0-shapes` worktree
   `work/s12/t1.ash`) still keeps the owner: 3 cells at the top level, 628,567 in a loop of 100,000.
-- **Tuple parts holding a closure inside a cell.** A function returning a tuple whose element is a
-  constructor cell holding a closure (`store f = (f(0), 1)` with `f` returning `Action(Int -> Int)`)
-  owns that cell but has no way to hand it over with the tuple, and it is kept (13 cells in one
-  program). An element that is the closure itself is handed over.
 - **A closure derived from a matched call's parts.** A function matching a call's tuple result and
   returning a closure over its parts keeps the parts when one of them is a list whose element type
   is never fixed (`drive(n)(Map.empty)([])` consing `[]`: 201 cells in one program), or when the
