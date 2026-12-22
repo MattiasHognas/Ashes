@@ -155,6 +155,12 @@ public sealed partial class Lowering
         return null;
     }
 
+    // A loop's parameter types are recorded by the parameter's position, not by the slot it lives in.
+    // Asked by slot, a successor is judged by another parameter's type: a state record handed on
+    // beside a list of integers counts as one that cannot hold a part of the result.
+    private static int KeepRuleParameterTypeKey(TcoContext tco, int ordinal)
+        => Environment.GetEnvironmentVariable("GRC_NO_KEEPRULEPARAMETERTYPE") is null ? ordinal : tco.ParamSlots[ordinal];
+
     // Whether one of those parameters is of a type that can hold a heap part of the result.
     private bool ArenaSuccessorKeepsPartOfCallResult(IReadOnlyList<int>? ordinals, TypeRef resultType)
     {
@@ -166,7 +172,7 @@ public sealed partial class Lowering
         List<TypeRef>? parts = HeapPartTypes(resultType);
         foreach (int ordinal in ordinals)
         {
-            if (!tco.ParamTypes.TryGetValue(tco.ParamSlots[ordinal], out TypeRef? parameterType))
+            if (!tco.ParamTypes.TryGetValue(KeepRuleParameterTypeKey(tco, ordinal), out TypeRef? parameterType))
             {
                 return true;
             }
@@ -279,7 +285,7 @@ public sealed partial class Lowering
             int slot = tco.ParamSlots[index];
             if (ordinals.Contains(index)
                 || tco.IsRuntimeManagedSlot(slot)
-                || (tco.ParamTypes.TryGetValue(slot, out TypeRef? parameterType) && CanArenaReset(Prune(parameterType))))
+                || (tco.ParamTypes.TryGetValue(KeepRuleParameterTypeKey(tco, index), out TypeRef? parameterType) && CanArenaReset(Prune(parameterType))))
             {
                 continue;
             }
