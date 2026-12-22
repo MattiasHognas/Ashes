@@ -9,6 +9,10 @@
          cannot silently rot. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
 
+    <!-- The LLVM the compiler loads, on every host RID. scripts/download-llvm-native.sh holds the
+         checksummed sources of exactly this version and writes it to runtimes/<rid>/llvm.version,
+         which the Ashes.Backend build compares with this value. -->
+    <LlvmVersion>23.1.7</LlvmVersion>
     <MbedTlsVersion>3.6.7</MbedTlsVersion>
     <OpenlibmVersion>0.8.8</OpenlibmVersion>
     <Pcre2Version>10.48</Pcre2Version>

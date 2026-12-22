@@ -14,7 +14,7 @@
 
     The bitcode payloads are target-specific but tiny (~5 MB for all three RIDs together), so every
     RID's payloads are staged — that is what lets a released compiler honour a foreign compilation
-    target. libLLVM (~144 MB) and its own shared-library dependencies (see LLVM_DEPENDENCY_PACKAGES
+    target. libLLVM (~144 MB) and its own shared-library dependencies (see the sources table
     in scripts/download-llvm-native.sh — libedit, libz3, libxml2 and its own further transitive
     deps, etc.) are host-only and staged for the publish RID alone: a released `ashes` must never
     fall back to whatever (if anything) is installed system-wide for any of these, on any target,

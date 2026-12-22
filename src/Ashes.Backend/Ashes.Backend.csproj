@@ -72,16 +72,11 @@
     <_ExpectedOpenlibmProvisionHint>bash scripts/download-openlibm.sh --$(_ExpectedNativeRuntimeIdentifier)</_ExpectedOpenlibmProvisionHint>
     <_ExpectedMbedTlsProvisionHint>bash scripts/download-mbedtls.sh --$(_ExpectedNativeRuntimeIdentifier)</_ExpectedMbedTlsProvisionHint>
     <_ExpectedPcre2ProvisionHint>bash scripts/download-pcre2.sh --$(_ExpectedNativeRuntimeIdentifier)</_ExpectedPcre2ProvisionHint>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(_ExpectedNativeRuntimeIdentifier)' != '' and !$(_ExpectedNativeRuntimeIdentifier.StartsWith('win-'))">
-    <_ExpectedLlvmLinuxArch>$([System.String]::Copy('$(_ExpectedNativeRuntimeIdentifier)').Replace('linux-', ''))</_ExpectedLlvmLinuxArch>
-    <_ExpectedLlvmProvisionHint>bash scripts/download-llvm-native.sh [LLVM_MAJOR] $(_ExpectedLlvmLinuxArch)</_ExpectedLlvmProvisionHint>
+    <_ExpectedLlvmProvisionHint>bash scripts/download-llvm-native.sh --$(_ExpectedNativeRuntimeIdentifier)</_ExpectedLlvmProvisionHint>
   </PropertyGroup>
 
   <PropertyGroup Condition="$(_ExpectedNativeRuntimeIdentifier.StartsWith('win-'))">
     <_ExpectedNativeLibraryExtension>.dll</_ExpectedNativeLibraryExtension>
-    <_ExpectedLlvmProvisionHint>bash scripts/download-llvm-native.sh --$(_ExpectedNativeRuntimeIdentifier) [LLVM_FULL_VERSION]</_ExpectedLlvmProvisionHint>
     <_ExpectedOpenlibmLibraryFileName>libopenlibm.bc</_ExpectedOpenlibmLibraryFileName>
     <_ExpectedMbedTlsLibraryFileName>libmbedtls.bc</_ExpectedMbedTlsLibraryFileName>
     <_ExpectedPcre2LibraryFileName>libpcre2.bc</_ExpectedPcre2LibraryFileName>
@@ -93,6 +88,7 @@
   <PropertyGroup Condition="'$(_ExpectedNativeRuntimeIdentifier)' != ''">
     <_ExpectedLlvmAssetPath>..\..\runtimes\$(_ExpectedNativeRuntimeIdentifier)\libLLVM$(_ExpectedNativeLibraryExtension)</_ExpectedLlvmAssetPath>
     <_ExpectedLlvmLinkFileName>libLLVM$(_ExpectedNativeLibraryExtension)</_ExpectedLlvmLinkFileName>
+    <_ExpectedLlvmVersionPath>..\..\runtimes\$(_ExpectedNativeRuntimeIdentifier)\llvm.version</_ExpectedLlvmVersionPath>
     <_ExpectedLlvmDependencyAssetPattern>..\..\runtimes\$(_ExpectedNativeRuntimeIdentifier)\lib*.so*</_ExpectedLlvmDependencyAssetPattern>
     <_ExpectedOpenlibmAssetPath>..\..\runtimes\$(_ExpectedNativeRuntimeIdentifier)\$(_ExpectedOpenlibmLibraryFileName)</_ExpectedOpenlibmAssetPath>
     <_ExpectedOpenlibmVersionPath>..\..\runtimes\$(_ExpectedNativeRuntimeIdentifier)\openlibm.version</_ExpectedOpenlibmVersionPath>
@@ -123,7 +119,7 @@
       CopyToPublishDirectory="PreserveNewest"
       Link="$(_ExpectedLlvmLinkFileName)" />
     <!--
-      libLLVM.so's own shared-library dependencies (see LLVM_DEPENDENCY_PACKAGES in
+      libLLVM.so's own shared-library dependencies (see the sources table in
       scripts/download-llvm-native.sh): vendored next to it in runtimes/<rid>/ with a matching
       $ORIGIN RPATH, so the loader resolves them from here and never falls back to whatever (if
       anything) is installed system-wide. A bare wildcard rather than one entry per file, so this
@@ -225,6 +221,16 @@
     Condition="'$(_ExpectedLlvmAssetPath)' != ''">
     <Error Condition="!Exists('$(_ExpectedLlvmAssetPath)')"
       Text="Missing LLVM native library '$(_ExpectedLlvmAssetPath)'. Run '$(_ExpectedLlvmProvisionHint)' to provision the expected runtime payload." />
+    <Error Condition="!Exists('$(_ExpectedLlvmVersionPath)')"
+      Text="Missing LLVM version marker '$(_ExpectedLlvmVersionPath)': the LLVM native library in that directory was not provisioned by the current script, so its version is unknown. Re-run '$(_ExpectedLlvmProvisionHint)'." />
+    <ReadLinesFromFile File="$(_ExpectedLlvmVersionPath)">
+      <Output TaskParameter="Lines" ItemName="_ProvisionedLlvmVersionLine" />
+    </ReadLinesFromFile>
+    <PropertyGroup>
+      <_ProvisionedLlvmVersion>@(_ProvisionedLlvmVersionLine)</_ProvisionedLlvmVersion>
+    </PropertyGroup>
+    <Error Condition="'$(_ProvisionedLlvmVersion)' != '$(LlvmVersion)'"
+      Text="Provisioned LLVM version '$(_ProvisionedLlvmVersion)' does not match expected version '$(LlvmVersion)' for '$(_ExpectedNativeRuntimeIdentifier)'. Re-run '$(_ExpectedLlvmProvisionHint)'." />
   </Target>
 
 </Project>

@@ -38,13 +38,15 @@ images-arm64:
     {{engine}} build -t ashes-ci-arm64:latest --platform=linux/arm64 -f ci/images/Containerfile.arm64 ci/images
 
 # Populate runtimes/ with LLVM native libs (run after `just images`; re-run on LLVM bump).
-# Caches the downloaded apt archives (incl. the large libLLVM .deb) in
-# .ci-cache/apt so re-running provision reuses them instead of re-downloading.
+# Keeps the downloaded archives (each checked against its sha256) in
+# .ci-cache/llvm so re-running provision reuses them instead of re-downloading;
+# .ci-cache/apt caches the packages of any tool the script has to install.
 provision:
-    mkdir -p {{justfile_directory()}}/.ci-cache/apt/archives/partial
+    mkdir -p {{justfile_directory()}}/.ci-cache/apt/archives/partial {{justfile_directory()}}/.ci-cache/llvm
     {{engine}} run --rm --user root \
         -v {{justfile_directory()}}:/work:Z -w /work \
         -v {{justfile_directory()}}/.ci-cache/apt:/var/cache/apt:Z \
+        -e ASHES_LLVM_CACHE_DIR=/work/.ci-cache/llvm \
         ashes-ci-base:latest \
         bash -lc "scripts/download-llvm-native.sh --all"
 
