@@ -107,14 +107,21 @@ public sealed partial class Lowering
             return;
         }
 
+        // A successor that is a part of the let's value needs no kept reference: the drop does not
+        // wait on the kept successor's flag for it (GRC_NO_PROJECTIONBEFOREKEPTFLAG). A flag set
+        // for good by an arena value on an earlier iteration otherwise kept every later
+        // predecessor, and the predecessor slot was overwritten from the third call on.
+        bool projectionFirst = Environment.GetEnvironmentVariable("GRC_NO_PROJECTIONBEFOREKEPTFLAG") is null;
         List<int> keptFlagSlots = [];
         for (int index = 0; index < info.ArgTypes.Length; index++)
         {
+            bool projected = info.ArgExpressions[index] is Expr.Var variable && projections.Contains(variable.Name);
             if (!CanArenaReset(Prune(info.ArgTypes[index]))
                 && !SuccessorPredatesTheLoop(info, index)
                 && !SuccessorWalksItsParameter(info, index)
+                && !(projectionFirst && projected)
                 && !IsKeptNamedSuccessor(info.Tco, index, keptFlagSlots)
-                && !(info.ArgExpressions[index] is Expr.Var variable && projections.Contains(variable.Name)))
+                && !projected)
             {
                 return;
             }
