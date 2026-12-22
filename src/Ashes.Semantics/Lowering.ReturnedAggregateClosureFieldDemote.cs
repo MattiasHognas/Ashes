@@ -43,8 +43,13 @@ public sealed partial class Lowering
         List<ArenaLiteralField> fields = [];
         if (closureSlots.Count == 0
             || ArenaLiteralTemp(bodyTemp, 0) is not int literalTemp
-            || !CollectArenaLiteralFields(literalTemp, fields, 0)
-            || DropEvidenceSlotIndependentFields(fields, closureSlots) == 0)
+            || !CollectArenaLiteralFields(literalTemp, fields, 0))
+        {
+            return;
+        }
+
+        List<ArenaLiteralField> strings = TakeScalarAndStringFields(literalTemp, resultType, fields);
+        if (DropEvidenceSlotIndependentFields(fields, closureSlots) == 0)
         {
             return;
         }
@@ -66,6 +71,7 @@ public sealed partial class Lowering
             }
         }
 
+        CopyArenaLiteralStringFields(strings);
         for (int slot = 0; slot < closureSlots.Count; slot++)
         {
             EmitReleaseCopiedOwnedClosure(closureSlots[slot], copySlots[slot]);
