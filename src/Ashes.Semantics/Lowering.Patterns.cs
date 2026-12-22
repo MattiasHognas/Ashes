@@ -946,11 +946,8 @@ public sealed partial class Lowering
             RegisterArmResultBranches(cases[i].Body, _ownershipScopes.Peek(), registeredArmResultBranches);
         }
 
-        var (bodyTemp, bodyType) = LowerMatchArmExpressionWithReuseContext(
-            cases[i].Body,
-            reuseContext.TokensBefore,
-            normalizeStaticStringArms,
-            request);
+        var (bodyTemp, bodyType) = WithMatchArmResultClosures(cases[i].Body, () => LowerMatchArmExpressionWithReuseContext(
+            cases[i].Body, reuseContext.TokensBefore, normalizeStaticStringArms, request));
         UnregisterArmResultBranches(registeredArmResultBranches);
         LeaveGeneralRcBranch();
         foreach (string name in reuseContext.AddedLinearNames)
@@ -974,6 +971,7 @@ public sealed partial class Lowering
         bodyTemp = NormalizeArmResultBorrowingArmOwner(cases[i].Body, bodyTemp, bodyType, savedTailPos, request, endLabel, i);
         Emit(new IrInst.StoreLocal(resultSlot, bodyTemp));
         IrInst.StoreLocal armStore = (IrInst.StoreLocal)_inst[^1];
+        KeepArmOwnersBorrowedByResultClosure((bodyTemp, bodyType));
         int armFinalTemp = PopOwnershipScope(bodyType, bodyTemp);
         if (armFinalTemp != bodyTemp)
         {
@@ -1798,6 +1796,7 @@ public sealed partial class Lowering
             if (!CanArenaReset(Prune(bindingType)) && !hasIndependentPatternOwner)
             {
                 SetScopedOwnershipAlias(bindingName, ownerName);
+                NoteMatchedPart(bindingName, ownerName);
             }
         }
     }
