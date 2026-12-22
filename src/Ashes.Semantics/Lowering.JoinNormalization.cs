@@ -1191,7 +1191,18 @@ public sealed partial class Lowering
             && (CanNormalizeIntoOwnedRuntimeValue(element.Type)
                 || (PromotesOverStringSiblings && Prune(element.Type) is TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt)
                 || (Prune(element.Type) is TypeRef.TList list && CanRuntimeManageTcoListElement(list.Element))
-                || IsNormalizerCopiedSiblingVariant(Prune(element.Type)));
+                || IsNormalizerCopiedSiblingVariant(Prune(element.Type))
+                || IsAdmittedClosureSibling(Prune(element.Type)));
+
+    // An arena closure of a type admitted to reference-counted data (`(mk(2), given (u) -> "M")`
+    // beside a counted closure): every closure of the type has a complete counted copy, so the
+    // tuple copies it and owns both. Kept in the arena, the tuple stored the counted sibling with a
+    // reference nothing released (GRC_NO_CLOSURETUPLESIBLING).
+    private bool IsAdmittedClosureSibling(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURETUPLESIBLING") is null
+            && ClosureTupleElementEnabled
+            && type is TypeRef.TFun
+            && IsClosureDataAdmissible(type);
 
     // A recursive variant only the synthesized normalizer copies (a type read out of an arena
     // pattern binding, say): the normalizer retains a reference-counted value and copies an arena
