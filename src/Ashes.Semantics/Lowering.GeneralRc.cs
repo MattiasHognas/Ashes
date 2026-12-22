@@ -1398,6 +1398,7 @@ public sealed partial class Lowering
         }
 
         int handedTemp = HandOverFreshClosureResult(resultTemp, resultType);
+        HandOverFreshClosureHolderResult(handedTemp, resultType);
         NoteFreshClosureHandOverLabel(label, handedTemp, resultTemp);
         return handedTemp;
     }
