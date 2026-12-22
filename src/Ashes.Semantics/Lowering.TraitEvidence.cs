@@ -456,6 +456,7 @@ public sealed partial class Lowering
 
     private void CopyInferredTraitElaborations(Lowering source)
     {
+        CopyDiscoveredEvidenceVariables(source);
         _inferredTraitBindingElaborations.Clear();
         foreach (((string name, int position) key, InferredTraitBindingElaboration value) in
                  source._inferredTraitBindingElaborations)
@@ -735,6 +736,7 @@ public sealed partial class Lowering
                 constraint.TypeArgs.Select(argument =>
                     ConvertInferredTypeToSyntax(argument, variableNames)).ToArray()))
             .ToArray();
+        _discoveredBindingConstraints[key] = scheme.Constraints;
         _inferredTraitBindingElaborations[key] =
             new InferredTraitBindingElaboration(annotation, requirements);
     }
@@ -860,9 +862,9 @@ public sealed partial class Lowering
         // scheme must retain the original dictionary ABI. Do not copy the ABI inside an active
         // dictionary scope: there LowerVar has already applied the ambient evidence and the stored
         // value is an ordinary source-level function.
-        if (_activeTraitDictionaryParameters.Count == 0
+        if ((_activeTraitDictionaryParameters.Count == 0 || _unappliedConstrainedAliases.ContainsKey(binding.Value))
             && !_annotatedDictionaryFunctionLets.ContainsKey(binding)
-            && ResolveSpecializableCalleeName(binding.Value) is { } aliasTarget
+            && ResolveSpecializableCalleeName(ConstrainedAliasValue(binding)) is { } aliasTarget
             && TryGetTraitDictionaryInfo(
                 aliasTarget,
                 Lookup(aliasTarget),
@@ -995,7 +997,7 @@ public sealed partial class Lowering
         }
 
         TraitDictionaryShape[] shapes = requirements
-            .Select((requirement, ordinal) => CreateTraitDictionaryShape(requirement, ordinal, span))
+            .Select((requirement, ordinal) => CreateTraitDictionaryShape(requirement, ordinal, span, overwriteGlobal ? RootEvidencePath : NestedEvidencePath(span)))
             .Where(shape => shape is not null)
             .Cast<TraitDictionaryShape>()
             .OrderBy(shape => shape.Trait.QualifiedName, StringComparer.Ordinal)
@@ -1028,7 +1030,8 @@ public sealed partial class Lowering
     private TraitDictionaryShape? CreateTraitDictionaryShape(
         TraitConstraintSyntax requirement,
         int ordinal,
-        TextSpan span)
+        TextSpan span,
+        string path)
     {
         TraitSymbol? trait = LookupTrait(requirement.TraitName, span);
         return trait is null
@@ -1037,7 +1040,7 @@ public sealed partial class Lowering
                 trait,
                 ordinal,
                 TraitConstraintSyntaxStableKey(requirement),
-                "root",
+                path,
                 new HashSet<string>(StringComparer.Ordinal));
     }
 
@@ -1114,7 +1117,7 @@ public sealed partial class Lowering
             body = RewriteTraitDictionaryFunctionReferences(body, info);
         }
         string[] parameterNames = info.Dictionaries
-            .Select((_, index) => StaticEvidenceParameterName("trait", index))
+            .Select((_, index) => TraitEvidenceParameterName(info, index))
             .ToArray();
         for (int index = 0; index < parameterNames.Length; index++)
         {
@@ -1168,7 +1171,7 @@ public sealed partial class Lowering
                 ? sourceOrderedRequirements[shape.SourceOrdinal]
                 : null;
             BindTraitDictionaryParameterConstraint(
-                StaticEvidenceParameterName("trait", index),
+                TraitEvidenceParameterName(info, index),
                 shape,
                 constraint);
         }
@@ -1182,7 +1185,7 @@ public sealed partial class Lowering
         {
             int constraintOrdinal = info.Dictionaries[index].ConstraintOrdinal;
             BindTraitDictionaryParameterConstraint(
-                StaticEvidenceParameterName("trait", index),
+                TraitEvidenceParameterName(info, index),
                 info.Dictionaries[index],
                 constraintOrdinal < requirements.Count ? requirements[constraintOrdinal] : null);
         }
@@ -1233,7 +1236,7 @@ public sealed partial class Lowering
                 Expr applied = reference;
                 for (int index = 0; index < info.Dictionaries.Count; index++)
                 {
-                    Expr.Var evidence = new(StaticEvidenceParameterName("trait", index));
+                    Expr.Var evidence = new(TraitEvidenceParameterName(info, index));
                     AstSpans.Set(evidence, AstSpans.GetOrDefault(reference));
                     applied = new Expr.Call(
                         applied,
@@ -1285,8 +1288,9 @@ public sealed partial class Lowering
         Expr expression,
         TraitDictionaryFunctionInfo enclosing)
     {
-        Expr Rewrite(Expr current)
+        Expr Rewrite(Expr reference)
         {
+            Expr current = WithoutThreadedEvidence(reference, enclosing);
             if (current is Expr.Var or Expr.QualifiedVar
                 && ResolveSpecializableCalleeName(current) is { } calleeName
                 && _traitDictionaryFunctions.TryGetValue(calleeName, out TraitDictionaryFunctionInfo? callee)
@@ -1295,7 +1299,7 @@ public sealed partial class Lowering
                 Expr applied = current;
                 foreach (int dictionaryIndex in dictionaryIndexes)
                 {
-                    Expr.Var evidence = new(StaticEvidenceParameterName("trait", dictionaryIndex));
+                    Expr.Var evidence = new(TraitEvidenceParameterName(enclosing, dictionaryIndex));
                     AstSpans.Set(evidence, AstSpans.GetOrDefault(current));
                     applied = new Expr.Call(
                         applied,
@@ -2139,6 +2143,10 @@ public sealed partial class Lowering
         {
             return ReturnNeverWithDummyTemp();
         }
+        PinDictionaryEvidenceTypes(
+            rootExpression,
+            realArguments.Count == 0 ? DictionaryValueReadSiteCount : DictionaryCallConstraintSiteCount,
+            instantiatedConstraints);
         List<int> dictionaries = [];
         for (int index = 0; index < info.Dictionaries.Count; index++)
         {
@@ -2160,7 +2168,14 @@ public sealed partial class Lowering
     {
         if (loweredArguments.Temps.Count == 0 && IsElementEvidenceRead(rootExpression))
         {
-            return (ApplyStaticEvidenceArguments(functionTemp, dictionaries), Prune(loweredArguments.Result));
+            // A function read this way with its evidence threaded syntactically (`clear` in `let h =
+            // (clear, 1)`) goes into the aggregate as one whose evidence is resolved here does: its
+            // counted closure was left to an arena aggregate that releases nothing
+            // (GRC_NO_THREADEDELEMENTEVIDENCEREAD).
+            TypeRef elementType = Prune(loweredArguments.Result);
+            return (Environment.GetEnvironmentVariable("GRC_NO_THREADEDELEMENTEVIDENCEREAD") is null && elementType is TypeRef.TFun
+                ? ApplyStaticEvidenceValue(functionTemp, dictionaries, elementType, rootExpression)
+                : ApplyStaticEvidenceArguments(functionTemp, dictionaries), elementType);
         }
         if (ThreadedEvidenceHandOverEnabled)
         {
@@ -2200,6 +2215,11 @@ public sealed partial class Lowering
         TraitConstraint? constraint = shape.ConstraintOrdinal < instantiatedConstraints.Count
             ? PruneTraitConstraint(instantiatedConstraints[shape.ConstraintOrdinal])
             : null;
+        if (constraint is not null && ExactlySuppliedThreadedEvidence(threadedEvidence, constraint) is { } supplied)
+        {
+            return LowerExpr(supplied).Temp;
+        }
+
         if (constraint is null
             || !string.Equals(constraint.Trait.QualifiedName, shape.Trait.QualifiedName, StringComparison.Ordinal)
             || constraint.TypeArgs.All(argument => Prune(argument) is TypeRef.TVar))
@@ -2298,6 +2318,7 @@ public sealed partial class Lowering
         ((int functionTemp, TypeRef functionType) function, IReadOnlyList<TraitConstraint> constraints) =
             LowerTraitDictionaryCallRoot(expression);
         Unify(expectedType, function.functionType);
+        PinDictionaryEvidenceTypes(expression, DictionaryValueReadSiteCount, constraints);
         List<int> dictionaries = BuildResolvedTraitDictionaryArguments(
             functionName,
             info!,

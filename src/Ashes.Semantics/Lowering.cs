@@ -3899,8 +3899,7 @@ public sealed partial class Lowering
 
     private (int Temp, TypeRef Type) LowerVarBound(Expr.Var v, Binding b, LoweredValueRequest request)
     {
-        LoweredValueRequest evidenceRequest = WithEvidenceReadExpectedType(v, request);
-        if ((TryLowerActiveTraitDictionaryReference(v, b, evidenceRequest) ?? TryLowerDictionaryValueRead(v.Name, v, b, evidenceRequest)) is { } traitReference)
+        if (TryLowerReadApplyingEvidence(v, b, WithEvidenceReadExpectedType(v, request)) is { } traitReference)
         {
             return traitReference;
         }
@@ -4759,6 +4758,7 @@ public sealed partial class Lowering
             let.TypeAnnotation,
             let.Requires,
             GetSpan(let));
+        let = ConstrainedAliasLet(let);
         TypeRef? annotatedLetType = signature.Type;
         TypeRef? inferenceSeedType = ResolveLetInferenceSeedType(let, annotatedLetType);
         writtenRequirements = signature.Requirements;
@@ -4777,6 +4777,7 @@ public sealed partial class Lowering
             BindTraitDictionaryParameterConstraints(
                 traitDictionaryInfo!,
                 signature.SourceOrderedRequirements);
+            NoteDiscoveredBindingVariables(TraitBindingKey(let), signature.SourceOrderedRequirements);
         }
         SeedLetAnnotationParameterTypes(
             inferenceSeedType,
@@ -7566,6 +7567,7 @@ public sealed partial class Lowering
         if (usesDictionary)
         {
             BindTraitDictionaryParameterConstraints(info!, signature.SourceOrderedRequirements);
+            NoteDiscoveredBindingVariables(TraitBindingKey(binding), signature.SourceOrderedRequirements);
         }
         return new RecursiveTraitEvidenceElaboration(runtimeBinding, signature, info, usesDictionary);
     }
@@ -15860,7 +15862,7 @@ public sealed partial class Lowering
     {
         bool normalizedOwned = currentTemp == _normalizedOwnedCallResultTemp;
         _normalizedOwnedCallResultTemp = -1;
-        return normalizedOwned ? (true, -1, currentTemp) : (severs, flagTemp, -1);
+        return normalizedOwned ? (true, -1, _normalizedResultComparedWithArguments) : (severs, flagTemp, -1);
     }
 
     private static (bool Severs, int FlagTemp) DeepCopiedResultSevers(
@@ -18448,13 +18450,14 @@ public sealed partial class Lowering
     {
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, currentTemp));
+        int comparedSlot = SaveResultComparedWithArguments(currentTemp);
 
         string copyLabel = NewLabel("call_normalize_arena_result");
         string ownedLabel = NewLabel("call_owned_result");
         Emit(new IrInst.JumpIfFalse(runtimeManagedResultFlagTemp, copyLabel));
         Emit(new IrInst.Jump(ownedLabel));
         Emit(new IrInst.Label(copyLabel));
-        EmitJumpIfNormalizedResultHandedOver(ownedLabel);
+        EmitJumpIfNormalizedResultHandedOver(ownedLabel, comparedSlot);
         TupleResultPartsRequest? handedParts = TakePendingClosureTupleExitParts(currentTemp);
         (int MaskTemp, int[] PartTemps) handedPartTemps = LoadHandedOverTupleParts(currentTemp, handedParts);
         int copiedTemp = CopyReleasingHandedOverClosureParts(currentTemp, callResultType, () => EmitRuntimeManagedTcoParamCopyByCopy(currentTemp, Prune(callResultType)));
@@ -18471,6 +18474,8 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         MarkRuntimeManagedTemp(resultTemp);
         _normalizedOwnedCallResultTemp = resultTemp;
+        NoteNormalizedOwnedCallResult(resultTemp);
+        NoteResultComparedWithArguments(comparedSlot, resultTemp);
         _lastNormalizedOwnedCallResult = (_inst, resultTemp);
         return resultTemp;
     }
