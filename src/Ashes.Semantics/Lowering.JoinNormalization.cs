@@ -1047,15 +1047,22 @@ public sealed partial class Lowering
     //
     // A string or a byte block is one cell, copied at once and no larger for the loop walking a
     // list: it is copied into the arena, where the tuple owns nothing (GRC_NO_DEMOTEFLATUNKNOWNCOPY).
+    //
+    // A value of a type with no list and no recursive type has a copy of bounded size, which no
+    // loop makes grow: it is copied too (a scrutinee tuple pairing a call result with a
+    // `(Bool, Bool)` parameter kept one reference to the parameter per match,
+    // GRC_NO_DEMOTEBOUNDEDUNKNOWNCOPY).
     private static bool IsDemotedBesideArenaOnlySibling(LoweredTempRepresentation representation)
         => representation == LoweredTempRepresentation.RuntimeRc
             || (representation == LoweredTempRepresentation.Unknown
                 && Environment.GetEnvironmentVariable("GRC_NO_DEMOTEUNKNOWNBESIDEARENA") is null);
 
-    private static bool KeepsUnknownElementByReference(LoweredTempRepresentation representation, TypeRef type)
+    private bool KeepsUnknownElementByReference(LoweredTempRepresentation representation, TypeRef type)
         => representation == LoweredTempRepresentation.Unknown
-            && (type is not (TypeRef.TStr or TypeRef.TBytes)
-                || Environment.GetEnvironmentVariable("GRC_NO_DEMOTEFLATUNKNOWNCOPY") is not null);
+            && !(type is TypeRef.TStr or TypeRef.TBytes
+                && Environment.GetEnvironmentVariable("GRC_NO_DEMOTEFLATUNKNOWNCOPY") is null)
+            && !(Environment.GetEnvironmentVariable("GRC_NO_DEMOTEBOUNDEDUNKNOWNCOPY") is null
+                && HasBoundedCopy(type, []));
 
     // The duplicate a pattern-owner read took for the aggregate is not needed once the aggregate
     // holds a copy; left as a marker, it could still be upgraded to a retain nothing releases.
