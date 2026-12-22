@@ -17839,7 +17839,10 @@ public sealed partial class Lowering
             return;
         }
 
-        KeepHandedOverArgumentInOwnedSlot(temp, valueType, adoptionFlagTemp);
+        if (!KeepsHandedOverArgumentBehindUncopiedArenaResult(temp, valueType, adoptionFlagTemp, resultType))
+        {
+            KeepHandedOverArgumentInOwnedSlot(temp, valueType, adoptionFlagTemp);
+        }
     }
 
     // The owned slot a handed-over reference waits in until the function's result or the loop's
