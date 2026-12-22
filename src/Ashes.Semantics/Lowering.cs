@@ -3899,8 +3899,7 @@ public sealed partial class Lowering
 
     private (int Temp, TypeRef Type) LowerVarBound(Expr.Var v, Binding b, LoweredValueRequest request)
     {
-        LoweredValueRequest evidenceRequest = WithEvidenceReadExpectedType(v, request);
-        if ((TryLowerActiveTraitDictionaryReference(v, b, evidenceRequest) ?? TryLowerDictionaryValueRead(v.Name, v, b, evidenceRequest)) is { } traitReference)
+        if (TryLowerReadApplyingEvidence(v, b, WithEvidenceReadExpectedType(v, request)) is { } traitReference)
         {
             return traitReference;
         }
@@ -4759,6 +4758,7 @@ public sealed partial class Lowering
             let.TypeAnnotation,
             let.Requires,
             GetSpan(let));
+        let = ConstrainedAliasLet(let);
         TypeRef? annotatedLetType = signature.Type;
         TypeRef? inferenceSeedType = ResolveLetInferenceSeedType(let, annotatedLetType);
         writtenRequirements = signature.Requirements;
@@ -4777,6 +4777,7 @@ public sealed partial class Lowering
             BindTraitDictionaryParameterConstraints(
                 traitDictionaryInfo!,
                 signature.SourceOrderedRequirements);
+            NoteDiscoveredBindingVariables(TraitBindingKey(let), signature.SourceOrderedRequirements);
         }
         SeedLetAnnotationParameterTypes(
             inferenceSeedType,
@@ -7566,6 +7567,7 @@ public sealed partial class Lowering
         if (usesDictionary)
         {
             BindTraitDictionaryParameterConstraints(info!, signature.SourceOrderedRequirements);
+            NoteDiscoveredBindingVariables(TraitBindingKey(binding), signature.SourceOrderedRequirements);
         }
         return new RecursiveTraitEvidenceElaboration(runtimeBinding, signature, info, usesDictionary);
     }
