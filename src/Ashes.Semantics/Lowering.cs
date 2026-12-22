@@ -16497,7 +16497,7 @@ public sealed partial class Lowering
         currentTemp = LowerAppliedClosureCall(
             rootExpr, collectedArgs[i], NotingKeptOwnerContract(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership,
-            RequestsArenaResult(funType.Ret)
+            RequestsArenaResult(funType.Ret) || RequestsArenaStageOfUnknownCallee(rootExpr, collectedArgs.Count, i, resultType)
                 || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
             AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership && IsNormalizableUncoveredRecord(resultType),
