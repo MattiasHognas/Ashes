@@ -102,7 +102,8 @@ public sealed partial class Lowering
                 && ArenaCellClosuresReachingBackEdge(owned) is { Count: > 0 } closures
                 && closures.All(closure => IsSuccessorOnlyArenaClosure(closure.ClosureTemp, closure.Body, newArgTemps, tco)
                     || IsLetBoundSuccessorArenaClosure(closure.ClosureTemp, closure.Body, newArgTemps, tco)
-                    || NoteCellClosureSettledInBody(closure.Label, closure.ClosureTemp, closure.Body)))
+                    || NoteCellClosureSettledInBody(closure.Label, closure.ClosureTemp, closure.Body)
+                    || SettleNestedCellClosure(closure.ClosureTemp, closure.Body, closures, newArgTemps, tco)))
             {
                 releasable.Add(owned);
             }
