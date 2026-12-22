@@ -14657,9 +14657,8 @@ public sealed partial class Lowering
             SuccessorLetCells = SuccessorLetCellsOfTailCall(collectedArgs),
         };
 
-        // Every reset is resolved after the complete lambda body has been lowered. A later sibling
-        // branch can promote additional parameters to runtime RC; emitting an earlier branch here
-        // would freeze an incomplete ownership set and let arena pointers escape across its reset.
+        // Every reset is resolved after the complete lambda body has been lowered: a later sibling branch can promote
+        // more parameters to runtime RC, and an earlier emit would freeze an incomplete ownership set across its reset.
         _transferredRootDrops.Clear();
         int pendingId = _nextTcoResetId++;
         _pendingTcoResets[pendingId] = resetInfo;
