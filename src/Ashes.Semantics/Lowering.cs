@@ -3899,7 +3899,8 @@ public sealed partial class Lowering
 
     private (int Temp, TypeRef Type) LowerVarBound(Expr.Var v, Binding b, LoweredValueRequest request)
     {
-        if ((TryLowerActiveTraitDictionaryReference(v, b, request) ?? TryLowerDictionaryValueRead(v.Name, v, b, request)) is { } traitReference)
+        LoweredValueRequest evidenceRequest = WithEvidenceReadExpectedType(v, request);
+        if ((TryLowerActiveTraitDictionaryReference(v, b, evidenceRequest) ?? TryLowerDictionaryValueRead(v.Name, v, b, evidenceRequest)) is { } traitReference)
         {
             return traitReference;
         }
@@ -4858,6 +4859,7 @@ public sealed partial class Lowering
             .ToArray();
         _annotationParamCursor = 0;
         _annotationTargetLambda = lambda;
+        SeedLetAnnotationResultType(annotatedType, sourceParameterCount, hiddenParameterCount);
     }
 
     private Expr TransformTraitDictionaryLetValue(
@@ -10492,6 +10494,7 @@ public sealed partial class Lowering
         {
             Unify(paramTy, annotationParamTypes[_annotationParamCursor]);
             _annotationParamCursor++;
+            NoteSeededLambdaResultType(lam, annotationParamTypes);
         }
 
         // An inline parameter annotation (`given (x: T) ->`, or the lambda a `let f (x: T) = ...`
@@ -15358,7 +15361,8 @@ public sealed partial class Lowering
             || (Prune(resultType) is TypeRef.TFun && !OverAppliedCallReturnsOwnedStageClosure(rootExpr, stageTemps.Count + 1, resultType))
             || Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURERELEASE") is not null
             || !CalleeBuildsRuntimeManagedStages(rootExpr, stageTemps.Count, dictionaryEntry)
-            || !LocalStageReleaseIsSound(rootExpr, stageTemps.Count, dictionaryEntry))
+            || !LocalStageReleaseIsSound(rootExpr, stageTemps.Count, dictionaryEntry)
+            || (dictionaryEntry && StageReleaseKeptForClosureResult(resultType)))
         {
             return;
         }
