@@ -64,5 +64,61 @@ public sealed partial class Lowering
     // Every arm is a call's result or hands the parameter on: an accumulator edge per arm.
     private static bool IsJoinedAccumulatorEdge(Expr structural, string parameterName, int ordinal, IReadOnlyDictionary<string, int> parameterScope)
         => IsJoinOfRebuildArms(structural, parameterName, (arm, shadowed) => arm is Expr.Call
-            || IsHandedOnParameter(arm, shadowed, ordinal, parameterScope));
+            || IsHandedOnParameter(arm, shadowed, ordinal, parameterScope))
+            || (JoinedMatchedTailRuleEnabled
+                && JoinedListRebuildRuleEnabled
+                && structural is Expr.If or Expr.Match
+                && JoinArmsHandOnCallsOrTails(structural, parameterName, ordinal, parameterScope, shadowed: false, new HashSet<string>(StringComparer.Ordinal), 0));
+
+    private static bool JoinedMatchedTailRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_JOINEDMATCHEDTAIL") is null;
+
+    // An arm may also hand on the tail a `_ :: tail` pattern matched out of the parameter: the join
+    // takes a reference of its own to the value every arm yields, so the back edge releases the
+    // predecessor whole and the tail survives in the successor.
+    private static bool JoinArmsHandOnCallsOrTails(
+        Expr expression,
+        string parameterName,
+        int ordinal,
+        IReadOnlyDictionary<string, int> parameterScope,
+        bool shadowed,
+        IReadOnlySet<string> tails,
+        int depth)
+        => depth <= 64
+            && expression switch
+            {
+                Expr.If conditional => JoinArmsHandOnCallsOrTails(conditional.Then, parameterName, ordinal, parameterScope, shadowed, tails, depth + 1)
+                    && JoinArmsHandOnCallsOrTails(conditional.Else, parameterName, ordinal, parameterScope, shadowed, tails, depth + 1),
+                Expr.Match match => match.Cases.All(matchCase => JoinArmsHandOnCallsOrTails(
+                    matchCase.Body,
+                    parameterName,
+                    ordinal,
+                    parameterScope,
+                    shadowed || PatternBinds(matchCase.Pattern, parameterName),
+                    ParameterTailsInArm(match, matchCase, parameterName, shadowed, tails),
+                    depth + 1)),
+                Expr.Var named when tails.Contains(named.Name) => true,
+                _ => expression is Expr.Call || IsHandedOnParameter(expression, shadowed, ordinal, parameterScope),
+            };
+
+    private static HashSet<string> ParameterTailsInArm(
+        Expr.Match match,
+        MatchCase matchCase,
+        string parameterName,
+        bool shadowed,
+        IReadOnlySet<string> tails)
+    {
+        var binders = new HashSet<string>(StringComparer.Ordinal);
+        CollectPatternBinders(matchCase.Pattern, binders);
+        var next = new HashSet<string>(tails.Where(name => !binders.Contains(name)), StringComparer.Ordinal);
+        if (!shadowed
+            && match.Value is Expr.Var scrutinee
+            && string.Equals(scrutinee.Name, parameterName, StringComparison.Ordinal)
+            && matchCase.Pattern is Pattern.Cons { Tail: Pattern.Var tail })
+        {
+            next.Add(tail.Name);
+        }
+
+        return next;
+    }
 }
