@@ -14719,9 +14719,7 @@ public sealed partial class Lowering
             newArgTypes,
             collectedArgs.ToArray(),
             newArgTemps.Select(IsRuntimeManagedResultTemp).ToArray(),
-            collectedArgs.Select(argument => argument is Expr.Var variable
-                && Lookup(variable.Name) is Binding.Local local
-                && tco.ParamSlots.Contains(local.Slot)).ToArray(),
+            collectedArgs.Select((argument, index) => SuccessorIsLoopParameter(argument, newArgTemps[index], tco)).ToArray(),
             facts.PassThrough,
             facts.SingleFreshCons,
             facts.FreshListRebuild,
