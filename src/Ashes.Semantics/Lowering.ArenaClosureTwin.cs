@@ -203,9 +203,13 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(sourceTemp, argumentSlot));
         Emit(new IrInst.StoreLocal(resultSlot, sourceTemp));
         string doneLabel = NewLabel("arena_closure_copy_dispatch_done");
-        int countedTemp = NewTemp();
-        Emit(new IrInst.IsReferenceCounted(countedTemp, sourceTemp));
-        Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
+        if (!_arenaAcceptingClosureCopyDispatchers.Contains(label))
+        {
+            int countedTemp = NewTemp();
+            Emit(new IrInst.IsReferenceCounted(countedTemp, sourceTemp));
+            Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
+        }
+
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         int environmentTemp = NewTemp();
