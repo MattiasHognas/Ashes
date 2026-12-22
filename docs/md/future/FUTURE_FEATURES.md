@@ -269,10 +269,6 @@ analysis is not repeated.
   bit taken from the callee's answer. A call matched as a scrutinee is not asked either: a function
   returning a closure derived from such a call keeps the call's parts (201 cells in one program),
   though the closure's counted copy owns its captures.
-- **Constrained curried calls.** A curried function specialized for its trait evidence whose stage
-  environment retains a list it reads keeps both intermediate stages when applied twice, and with
-  them the whole list (2,004 cells); which condition of the intermediate stage release declines is
-  not found.
 - **A constructor cell over a prepended element as a loop accumulator.** `boxes(rest)(box(head) :: acc)`
   is rejected with "Unsupported runtime-managed TCO aggregate" instead of falling back to the arena.
 - **A sequential `both` of closure lists.** A `Parallel.both` whose thunk returns a list of closures
@@ -299,11 +295,10 @@ analysis is not repeated.
   captured let record holds a parameter that grows every iteration (`registry` pushed onto), the
   arena copy of `GRC_NO_ARENASUCCESSORCELLCOPY` is declined, since it would be quadratic, and the
   record's retains are kept: 6,002 cells (`r41-s0-accreuse` worktree, `work/t23/d1.ash`).
-- **A fresh pair consed into a loop accumulator or returned.** A pair holding a counted closure a
-  call returned (`(mk(n), lit)`) is copied when an arena tuple is its only holder
-  (`GRC_NO_ARENATUPLEFRESHCLOSURECOPY`), but not when it is consed onto a loop accumulator or
-  returned by a function, where the tuple transfers its parts: 6 cells per iteration
-  (`r41-s0-accreuse` worktree, `work/t21/adv/b2_*.ash`, `b3_*.ash`).
+- **Cost of the arena copy of a closure in a returned or consed pair.** A counted closure a call
+  returned into a pair that a function returns or a loop conses onto its accumulator is copied into
+  the arena and released (`GRC_NO_TRANSFERREDTUPLEFRESHCLOSURECOPY`): at 400,000 pairs about 0.2 s
+  where the leaking build took 0.06 s (0.04 s against 0.02 s consed), with less memory.
 - **`both(xs)(xs)` with a later read.** A let owner passed twice to a two-argument stage of a
   declined closure type (`let g = both(xs)(xs)`, a local function, not `Parallel.both`) and read
   again after the stage call keeps the list: 300,010 cells at 100,000 calls (`r41-s0-accreuse`
