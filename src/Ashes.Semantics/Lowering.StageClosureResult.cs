@@ -13,7 +13,9 @@ public sealed partial class Lowering
 
     private void FinishCallStageClosures(Expr rootExpr, List<int> stageTemps, int argumentCount, (int Temp, TypeRef Type) result)
     {
+        int emittedBefore = _inst.Count;
         ReleaseIntermediateStageClosures(rootExpr, stageTemps, result.Type);
+        ReleaseLetBoundStageIntermediates(rootExpr, stageTemps, emittedBefore);
         NoteNormalizableStageClosureResult(rootExpr, argumentCount, result.Temp, result.Type);
     }
 
