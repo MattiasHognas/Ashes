@@ -19,7 +19,7 @@ public sealed partial class Lowering
 
     private void NoteBackEdgeScope(int pendingId)
     {
-        if (RefreshedPredecessorRuleEnabled && _scopes.Count > 0)
+        if ((RefreshedPredecessorRuleEnabled || SuccessorPartTypesRuleEnabled) && _scopes.Count > 0)
         {
             _backEdgeScopes[pendingId] = _scopes.Peek();
         }
