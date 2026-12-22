@@ -14598,6 +14598,7 @@ public sealed partial class Lowering
         int pendingId = _nextTcoResetId++;
         _pendingTcoResets[pendingId] = resetInfo;
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps);
+        KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
         Emit(new IrInst.TcoResetPending(
             pendingId,
             PendingTcoResetUsedTemps(resetInfo),
