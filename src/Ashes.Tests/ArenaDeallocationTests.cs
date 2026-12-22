@@ -1659,7 +1659,7 @@ public sealed class ArenaDeallocationTests
     }
 
     [Test]
-    public void TCO_loop_with_arena_capture_closure_declines_relocation()
+    public void TCO_loop_successor_closure_over_a_let_string_is_counted_and_owns_its_capture()
     {
         (Lowering lowering, IrProgram ir) = LowerProgramWithOwnership(
             """
@@ -1676,15 +1676,15 @@ public sealed class ArenaDeallocationTests
         summary.ShouldNotBeNull();
         summary.TcoParamFacts[1].FreshClosureRebuild.ShouldBeTrue();
         instructions.Any(instruction => instruction is IrInst.CopyOutClosure).ShouldBeFalse(
-            "An arena-backed capture graph has no licensed RC transfer at this back-edge.");
+            "The successor closure is built counted with its capture retained; no copy at the back edge.");
         instructions.Any(instruction => instruction is IrInst.MakeClosure
         {
             RuntimeManaged: true,
-        }).ShouldBeFalse();
+        }).ShouldBeTrue();
     }
 
     [Test]
-    public void TCO_mixed_closure_rebuild_and_passthrough_edges_do_not_enable_runtime_closure_ownership()
+    public void TCO_closure_handed_on_unchanged_by_one_edge_and_rebuilt_by_another_is_counted()
     {
         (Lowering lowering, IrProgram ir) = LowerProgramWithOwnership(
             """
@@ -1700,12 +1700,12 @@ public sealed class ArenaDeallocationTests
         List<IrInst> instructions = FindTcoFunction(ir).Instructions;
 
         summary.ShouldNotBeNull();
-        summary.TcoParamFacts[0].FreshClosureRebuild.ShouldBeFalse(
-            "Every exact self edge must rebuild the closure.");
+        summary.TcoParamFacts[0].FreshClosureRebuild.ShouldBeTrue(
+            "An edge handing the closure on unchanged leaves the rebuild fact as it is.");
         instructions.Any(instruction => instruction is IrInst.MakeClosure
         {
             RuntimeManaged: true,
-        }).ShouldBeFalse();
+        }).ShouldBeTrue();
     }
 
     [Test]
