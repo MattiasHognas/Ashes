@@ -1,0 +1,47 @@
+// expect: r27 3893
+// The loop's closure parameter is rebuilt over a let-bound record on odd iterations and handed on
+// unchanged on even ones; the loop returns it and it is called after 1,000 further allocations.
+type Registry =
+    | names: List(Str)
+
+type Context =
+    | registry: Registry
+    | depth: Int
+
+let nameOf (context: Context) =
+    match context.registry with
+        | Registry { names = names } ->
+            match names with
+                | [] -> "none"
+                | first :: _ -> first
+
+let fresh (i: Int) = Registry(names = ["r" + Ashes.Text.fromInt(i), "s" + Ashes.Text.fromInt(i)])
+
+let recursive build (n: Int) (acc: List(Str)) =
+    if n == 0
+    then acc
+    else build(n - 1)("j" + Ashes.Text.fromInt(n) :: acc)
+
+let recursive noise (n: Int) (acc: Int) =
+    if n == 0
+    then acc
+    else noise(n - 1)(acc + Ashes.Text.byteLength("n" + Ashes.Text.fromInt(n)))
+
+let recursive drive (registry: Registry) (f: Int -> Str) (i: Int) =
+    if i == 0
+    then f
+    else
+        let context = Context(registry = registry, depth = i)
+        in
+            if i % 2 == 1
+            then
+                drive(fresh(i))(given (k) -> nameOf(context) + Ashes.Text.fromInt(k))(i - 1)
+            else
+                drive(fresh(i))(f)(i - 1)
+
+let g =
+    drive(fresh(5000))(given (k) -> "start" + Ashes.Text.fromInt(k))(2001)
+
+let total = noise(1000)(0)
+
+Ashes.IO.print(g(7) + " " + Ashes.Text.fromInt(total))
