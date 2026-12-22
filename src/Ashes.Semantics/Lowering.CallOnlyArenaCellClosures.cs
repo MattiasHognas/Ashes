@@ -13,8 +13,21 @@ public sealed partial class Lowering
     private static bool CallOnlyCellClosureRuleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CALLONLYCELLCLOSURE") is null;
 
-    // Recorded at the tail call, while the loop body is the body being lowered, for the back edge.
-    private readonly HashSet<(List<IrInst> Body, int ClosureTemp)> _settledCellClosures = [];
+    // Recorded at the tail call, while the loop body is the body being lowered, for that back edge
+    // alone: a closure only called when an earlier edge was lowered can be a successor of a later one
+    // (GRC_NO_PEREDGESETTLEDCELLCLOSURE keeps one set for every edge).
+    private HashSet<(List<IrInst> Body, int ClosureTemp)> _settledCellClosures = [];
+
+    private HashSet<(List<IrInst> Body, int ClosureTemp)> TakeSettledCellClosures()
+    {
+        HashSet<(List<IrInst> Body, int ClosureTemp)> settled = _settledCellClosures;
+        if (Environment.GetEnvironmentVariable("GRC_NO_PEREDGESETTLEDCELLCLOSURE") is null)
+        {
+            _settledCellClosures = [];
+        }
+
+        return settled;
+    }
 
     private bool NoteCellClosureSettledInBody(string label, int closureTemp, List<IrInst> body)
     {

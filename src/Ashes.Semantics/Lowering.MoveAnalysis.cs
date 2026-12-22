@@ -3026,7 +3026,7 @@ public sealed partial class Lowering
                 && letValues.TryGetValue(letVar.Name, out Expr? boundValue)
                     ? ResolveLetAliasChain(boundValue, parameterScope, tailOwners, letValues)
                     : argument;
-            bool freshClosureRebuild = IsFreshClosureRebuildExpr(structural);
+            bool freshClosureRebuild = IsFreshClosureRebuildOrJoin(structural, i, parameterScope);
             bool bytesProvenanceSafeListRebuild = IsBytesProvenanceSafeListRebuildExpr(structural, scope);
             TcoSelfCallArgumentShape local = ClassifyTcoSelfCallArgument(
                 argument, structural, i, parameterScope, tailOwners, expressionFreshness);

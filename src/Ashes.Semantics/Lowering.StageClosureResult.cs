@@ -47,9 +47,18 @@ public sealed partial class Lowering
             label = next;
         }
 
-        if (HasSoundClosureNormalizer(label) && DefinitionOf(resultTemp) is { } definition)
+        if (DefinitionOf(resultTemp) is not { } definition)
+        {
+            return;
+        }
+
+        if (HasSoundClosureNormalizer(label))
         {
             _normalizableStageClosureResults.Add(definition);
+        }
+        else
+        {
+            NoteStageClosureResultAwaitingAdmission(definition, label);
         }
     }
 

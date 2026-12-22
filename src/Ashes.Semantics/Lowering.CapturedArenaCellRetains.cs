@@ -101,7 +101,9 @@ public sealed partial class Lowering
                 && owned.PendingArenaCellCaptures == 0
                 && ArenaCellClosuresReachingBackEdge(owned) is { Count: > 0 } closures
                 && closures.All(closure => IsSuccessorOnlyArenaClosure(closure.ClosureTemp, closure.Body, newArgTemps, tco)
-                    || NoteCellClosureSettledInBody(closure.Label, closure.ClosureTemp, closure.Body)))
+                    || IsLetBoundSuccessorArenaClosure(closure.ClosureTemp, closure.Body, newArgTemps, tco)
+                    || NoteCellClosureSettledInBody(closure.Label, closure.ClosureTemp, closure.Body)
+                    || SettleNestedCellClosure(closure.ClosureTemp, closure.Body, closures, newArgTemps, tco)))
             {
                 releasable.Add(owned);
             }
@@ -183,9 +185,9 @@ public sealed partial class Lowering
             || !info.ReleasableCapturedArenaCellOwners.Contains(owned)
             || owned.ParkedArenaCellRetains is not { } retains
             || (info.ArenaCellEdgeCaptures.Closures.GetValueOrDefault(owned) ?? owned.ArenaCellCapturingClosures) is not { } closures
-            || !closures.All(closure => _settledCellClosures.Contains((closure.Body, closure.ClosureTemp))
+            || !closures.All(closure => info.ArenaCellEdgeCaptures.Settled.Contains((closure.Body, closure.ClosureTemp))
                 || IsEnvironmentOwnedWhenCopiedLabel(closure.Label)
-                && SuccessorPositionsCopyClosure(info, closure.ClosureTemp)))
+                && SuccessorPositionsCopyClosure(info, closure.ClosureTemp, closure.Body)))
         {
             return;
         }
@@ -193,11 +195,12 @@ public sealed partial class Lowering
         EmitRealRetainReleases(retains, "let_arena_cell_retain_absent");
     }
 
-    private bool SuccessorPositionsCopyClosure(PendingTcoReset info, int closureTemp)
+    private bool SuccessorPositionsCopyClosure(PendingTcoReset info, int closureTemp, List<IrInst> body)
     {
+        HashSet<int> closureTemps = SuccessorClosureTemps(closureTemp, body);
         for (int index = 0; index < info.ArgTemps.Length; index++)
         {
-            if (info.ArgTemps[index] == closureTemp
+            if (closureTemps.Contains(info.ArgTemps[index])
                 && (info.ParamPlacements[index]?.Representation != TcoPlacementRepresentation.RuntimeRc
                     || info.PassThrough[index]
                     || Prune(info.ArgTypes[index]) is not TypeRef.TFun))
@@ -210,6 +213,6 @@ public sealed partial class Lowering
         {
             Purpose: IrInst.CopyOutPurpose.RcNormalization,
             RuntimeManaged: true,
-        } copy && copy.SrcTemp == closureTemp);
+        } copy && (copy.SrcTemp == closureTemp || closureTemps.Contains(copy.SrcTemp) && info.ArgTemps.Contains(copy.SrcTemp)));
     }
 }
