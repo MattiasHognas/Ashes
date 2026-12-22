@@ -39,13 +39,12 @@ public sealed partial class Lowering
         List<GeneralRcOwnedSlot> closureSlots = [.. _generalRcOwnedSlots.Where(owned => !owned.Predecessor
             && owned.Loop is null
             && Prune(owned.Type) is TypeRef.TFun function
-            && !HasFreeTypeVariables(function)
-            && !ContainsUnresolvedLayoutType(function, []))];
+            && ((!HasFreeTypeVariables(function) && !ContainsUnresolvedLayoutType(function, [])) || IsDemotableEvidenceResultSlot(owned.Slot, function)))];
         List<ArenaLiteralField> fields = [];
         if (closureSlots.Count == 0
             || ArenaLiteralTemp(bodyTemp, 0) is not int literalTemp
             || !CollectArenaLiteralFields(literalTemp, fields, 0)
-            || fields.Count == 0)
+            || DropEvidenceSlotIndependentFields(fields, closureSlots) == 0)
         {
             return;
         }

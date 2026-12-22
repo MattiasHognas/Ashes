@@ -266,6 +266,86 @@ public sealed partial class Lowering
         return loadedTemp;
     }
 
+    // The owned slots keeping the counted closure a constrained function's value read applied (`let
+    // p = pairUp` inside a constrained body). Its type keeps the body's variables; stored into a
+    // returned arena literal (`(p, x + x)`), the slot was never released. The returned aggregate's
+    // closure field demote takes such a slot too: its copy runs the twin of an evidence body label,
+    // through a dispatcher meeting the labels of an instance of the slot's type
+    // (GRC_NO_EVIDENCERESULTSLOTDEMOTE). Slots are numbered per function: they are kept by the
+    // instruction list of the function they are emitted into, as the owned slots are.
+    private readonly Dictionary<List<IrInst>, HashSet<int>> _evidenceResultClosureSlotsByBody = new(ReferenceEqualityComparer.Instance);
+
+    private HashSet<int> _evidenceResultClosureSlots
+    {
+        get
+        {
+            if (!_evidenceResultClosureSlotsByBody.TryGetValue(_inst, out HashSet<int>? slots))
+            {
+                slots = [];
+                _evidenceResultClosureSlotsByBody[_inst] = slots;
+            }
+
+            return slots;
+        }
+    }
+
+    private bool IsDemotableEvidenceResultSlot(int slot, TypeRef.TFun function)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_EVIDENCERESULTSLOTDEMOTE") is not null
+            || !ArenaElementEvidenceClosureCopyEnabled
+            || !_evidenceResultClosureSlots.Contains(slot))
+        {
+            return false;
+        }
+
+        _evidenceCaptureDispatcherTypes.Add(Pretty(ResolveTypeDeep(function)));
+        return true;
+    }
+
+    // With only evidence result slots to demote, a field whose value is made from constants, the
+    // function's parameter and its environment alone (`x + x` through the dictionary) cannot hold
+    // one of those closures, built in this body: it is no reason to keep the slots. Returns the
+    // number of fields left.
+    private int DropEvidenceSlotIndependentFields(List<ArenaLiteralField> fields, List<GeneralRcOwnedSlot> closureSlots)
+    {
+        if (fields.Count > 0 && closureSlots.TrueForAll(owned => _evidenceResultClosureSlots.Contains(owned.Slot)))
+        {
+            fields.RemoveAll(field => ArenaLiteralFieldSource(field) is int source && IsMadeWithoutLocalSlots(source, 0));
+            if (fields.Count == 0)
+            {
+                return 0;
+            }
+        }
+
+        return fields.Count;
+    }
+
+    private int? ArenaLiteralFieldSource(ArenaLiteralField field)
+    {
+        foreach (IrInst instruction in _inst)
+        {
+            switch (instruction)
+            {
+                case IrInst.SetAdtField set when field.Adt && set.Ptr == field.BaseTemp && set.FieldIndex == field.Index:
+                    return set.Source;
+                case IrInst.StoreMemOffset memory when !field.Adt && memory.BasePtr == field.BaseTemp && memory.OffsetBytes == field.Index:
+                    return memory.Source;
+            }
+        }
+
+        return null;
+    }
+
+    // A value made by calls of the environment's closures on the parameter and constants.
+    private bool IsMadeWithoutLocalSlots(int temp, int depth)
+        => depth <= 16 && DefinitionOf(temp) switch
+        {
+            IrInst.LoadConstInt or IrInst.LoadConstStr or IrInst.LoadConstFloat or IrInst.LoadEnv => true,
+            IrInst.LoadLocal { Slot: 1 } => true,
+            IrInst.CallClosure call => IsMadeWithoutLocalSlots(call.ClosureTemp, depth + 1) && IsMadeWithoutLocalSlots(call.ArgTemp, depth + 1),
+            _ => false,
+        };
+
     // An arena tuple's elements, right before the tuple is allocated: each closure an element
     // evidence read applied is replaced by its arena copy. A counted tuple owns them as they are.
     private void CopyElementEvidenceClosuresIntoArenaTuple(List<LoweredValue> elements, bool runtimeManaged)
