@@ -13,10 +13,17 @@ public sealed partial class Lowering
     private static bool ArenaTupleFreshClosureCopyEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLEFRESHCLOSURECOPY") is null;
 
+    // A tuple that transfers its counted children out of the scope that built it (a function's result, a
+    // cell consed onto a loop accumulator) hands them to a receiver, but no receiver releases a
+    // closure of a declined type, so such a tuple stores the arena copy as any other does. The copy
+    // is made right before the tuple and lives as long as it (GRC_NO_TRANSFERREDTUPLEFRESHCLOSURECOPY).
+    private static bool TransferredTupleFreshClosureCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_TRANSFERREDTUPLEFRESHCLOSURECOPY") is null;
+
     private void CopyFreshClosuresIntoArenaTuple(List<LoweredValue> elements, bool runtimeManaged, LoweredValueRequest elementRequest)
     {
         if (runtimeManaged
-            || elementRequest.TransfersRuntimeManagedChildren
+            || (elementRequest.TransfersRuntimeManagedChildren && !TransferredTupleFreshClosureCopyEnabled)
             || !ArenaTupleFreshClosureCopyEnabled
             || !ArenaClosureTwinEnabled
             || !GeneralRcEnabled

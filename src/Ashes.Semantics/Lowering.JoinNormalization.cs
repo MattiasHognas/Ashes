@@ -1346,6 +1346,11 @@ public sealed partial class Lowering
         }
 
         MarkUniformRuntimeManagedResult(resultTemp, iff.Then, then.Temp, iff.Else, otherwise.Temp, resultType);
+        if (!IsRuntimeManagedResultTemp(resultTemp))
+        {
+            KeepOwnedArmsOfMixedJoin(resultTemp, arms, resultType);
+        }
+
         return arms;
     }
 
