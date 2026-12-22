@@ -20,7 +20,7 @@ public sealed partial class Lowering
 
     // A closure, or a list of closures that stay in the arena.
     private bool IsClosureResultWithOwners(TypeRef resultType)
-        => Prune(resultType) is TypeRef.TFun || IsDeclinedClosureResultType(resultType);
+        => Prune(resultType) is TypeRef.TFun || IsDeclinedClosureResultType(resultType) || IsRecordHoldingClosure(resultType);
 
     // The contract of the function the application of argument `index` calls, when that function
     // returns a closure with owners to hand on. An application that is not the call's last can ask
@@ -74,7 +74,7 @@ public sealed partial class Lowering
         => UnnamedClosureKeptOwnerEnabled
             && resultType is not null
             && (RequestsWholeClosureResult(resultType)
-                || (ClosureLoopKeptOwnerEnabled && tupleResultParts is { Length: 0 } && HoldsClosuresInSight(resultType)));
+                || (tupleResultParts is { Length: 0 } && ((ClosureLoopKeptOwnerEnabled && HoldsClosuresInSight(resultType)) || IsRecordHoldingClosure(resultType))));
 
     // The request's cell when it asks for the owners too; false for any other request, whose cell
     // is one cleared word.

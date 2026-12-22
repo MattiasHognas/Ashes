@@ -191,6 +191,8 @@ public enum IrFunctionOriginKind
     ElementSpecialization,
     /// <summary>A recursive or generic ADT's reference-counted normalization helper.</summary>
     RuntimeManagedAdtNormalizer,
+    /// <summary>A test that a reference-counted value alone owns every cell it reaches.</summary>
+    SoleOwnerTest,
 }
 
 /// <summary>The non-source namespace that owns a shared generated function.</summary>
