@@ -16447,7 +16447,7 @@ public sealed partial class Lowering
         if (copiedToSpace && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_TOSPACEARGUMENTREPRESENTATION")))
         {
             currentTemp = ApplyToSpaceArgument(
-                rootExpr, currentTemp, argTemp, needsResultOwnership,
+                rootExpr, currentTemp, argTemp, (needsResultOwnership, needsResultOwnership && RequestsArenaShallowUnlessOwned(rootExpr, collectedArgs.Count, resultType)),
                 RequestsArenaResult(funType.Ret)
                     || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
                 AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType),
@@ -16470,8 +16470,23 @@ public sealed partial class Lowering
             AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership && IsNormalizableUncoveredRecord(resultType),
             currentTemp, argTemp, argType, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp,
-            needsResultOwnership && RequestsArenaStringUnlessOwned(rootExpr, collectedArgs.Count, resultType));
+            needsResultOwnership && RequestsArenaResultUnlessOwned(rootExpr, collectedArgs.Count, resultType));
     }
+
+    private bool RequestsArenaResultUnlessOwned(Expr rootExpr, int argumentCount, TypeRef resultType)
+        => RequestsArenaStringUnlessOwned(rootExpr, argumentCount, resultType)
+            || RequestsArenaShallowUnlessOwned(rootExpr, argumentCount, resultType);
+
+    // The same for a constructor the call copies out shallow (`Box(Int)`): a generic stage whose
+    // closure header says nothing of its result (`apply(clear)(Box(19))`, `clear` applying a trait
+    // method) handed the method's reference-counted result back as it was, and the caller, reading
+    // the header as an arena result, copied it and left the original (GRC_NO_ARENASHALLOWUNLESSOWNED).
+    private bool RequestsArenaShallowUnlessOwned(Expr rootExpr, int argumentCount, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENASHALLOWUNLESSOWNED") is null
+            && resultType is TypeRef.TNamedType
+            && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.Shallow
+            && !IsDirectRuntimeManagedFunctionCall(rootExpr, argumentCount, resultType)
+            && !AppliedLambdaResultRuntimeManaged(rootExpr, argumentCount, resultType);
 
     // Only a result the call settles by the closure's header at run time: one known at compile
     // time to come back on the reference-counted heap is taken owned and released, never copied.
