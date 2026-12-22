@@ -19687,6 +19687,7 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreMemOffset(tupleTemp, i * 8, elements[i].Temp));
         }
         RecordTupleElementProvenance(tupleTemp, elements);
+        RecordArenaSuccessorTupleElementDuplicates(tuple, tupleTemp, duplicates, elements);
         SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (loopResult, copiedSuccessor));
         DeferArenaCopiesOfLetBoundLiteralTupleParts(tuple, duplicates, runtimeManaged, copiedSuccessor);
 
