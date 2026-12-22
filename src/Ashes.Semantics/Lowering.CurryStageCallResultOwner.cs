@@ -52,6 +52,11 @@ public sealed partial class Lowering
             return argumentTemps.Passed;
         }
 
+        if (CopyResultStageArgumentIntoArena(argumentTemps.Original, argumentType) is int arenaCopy and >= 0)
+        {
+            return arenaCopy;
+        }
+
         int slot = NewLocal();
         Emit(new IrInst.StoreLocal(slot, argumentTemps.Original));
         int loaded = NewTemp();

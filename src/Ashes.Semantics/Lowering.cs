@@ -11804,10 +11804,12 @@ public sealed partial class Lowering
             ? default(LoweredValueRequest).WithExpectedType(resultType)
             : default;
         SelfProducerFrame? savedSelfProducer = EnterSelfProducerFrame(lam, selfName);
+        HashSet<Expr>? outerResultCalls = EnterFunctionResultCalls(lam);
         var (bodyTemp, bodyType) = AllowsAsyncIndependentRcPlacement
             && (AllowsOrdinaryRcPlacement || _loweringHandlerArmOwnResult)
             ? LowerEscapingResult(lam.Body, normalizeStaticString: true, request: bodyRequest)
             : LowerExpr(lam.Body, bodyRequest).AsPair();
+        LeaveFunctionResultCalls(outerResultCalls);
         ReleaseFunctionCurryStageArgumentOwners(lam, bodyTemp, bodyType);
         _selfProducer = savedSelfProducer;
         _ambientRow = savedAmbientRow;
