@@ -78,6 +78,7 @@ public sealed partial class Lowering
     // is a partial application of it as well: its closure keeps the argument all the same.
     private bool TryCopyFreshArgumentOfAggregateHeldClosure(Expr.Call call, Expr argument, int argumentTemp, TypeRef argumentType, TypeRef finalResultType, out int copyTemp)
     {
+        NoteOwnedStringArgumentOfEscapingLet(call, argument, argumentTemp, argumentType, finalResultType);
         copyTemp = argumentTemp;
         TypeRef type = Prune(argumentType);
         if (!_aggregateHeldClosureCalls.Contains(call)

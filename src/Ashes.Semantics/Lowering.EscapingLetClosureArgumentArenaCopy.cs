@@ -49,12 +49,12 @@ public sealed partial class Lowering
             _aggregateHeldClosureCalls.Remove(call);
         }
 
-        if (added.Count == 0 || _escapingLetCopiedArguments.Count == 0)
+        Dictionary<string, int> copied = TakeOwnedStringArgumentOccurrences(added);
+        if (added.Count == 0 || (_escapingLetCopiedArguments.Count == 0 && copied.Count == 0))
         {
             return;
         }
 
-        Dictionary<string, int> copied = new(StringComparer.Ordinal);
         foreach (Expr.Var argument in _escapingLetCopiedArguments.Where(argument => added.Exists(call => ReferenceEquals(call.Arg, argument))))
         {
             copied[argument.Name] = copied.GetValueOrDefault(argument.Name) + 1;
