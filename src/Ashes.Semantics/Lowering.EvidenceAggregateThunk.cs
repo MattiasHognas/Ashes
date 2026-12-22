@@ -66,8 +66,39 @@ public sealed partial class Lowering
     // more closure to an aggregate nothing releases.
     private int ApplyHandingOverEvidenceThunkElement(int functionTemp, List<int> evidenceTemps, Expr literal, int index)
     {
-        int applied = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps.Take(evidenceTemps.Count - 1));
-        int maskCellTemp = NewTemp();
+        List<(int StageTemp, int MaskCellTemp)> stages = [];
+        int applied = functionTemp;
+        foreach (int evidenceTemp in evidenceTemps.Take(evidenceTemps.Count - 1))
+        {
+            int stageTemp = NewTemp();
+            if (EvidenceThunkElementStageReleaseEnabled)
+            {
+                int stageWordTemp = EmitRequestWordWhenCallerAsked(out int stageMaskCellTemp);
+                Emit(new IrInst.CallClosure(stageTemp, applied, evidenceTemp, stageWordTemp));
+                stages.Add((stageTemp, stageMaskCellTemp));
+            }
+            else
+            {
+                Emit(new IrInst.CallClosure(stageTemp, applied, evidenceTemp));
+            }
+
+            applied = stageTemp;
+        }
+
+        int wordTemp = EmitRequestWordWhenCallerAsked(out int maskCellTemp);
+        int resultTemp = NewTemp();
+        Emit(new IrInst.CallClosure(resultTemp, applied, evidenceTemps[^1], wordTemp));
+        ReleaseHandedOverEvidenceThunkStages(stages, maskCellTemp);
+        EmitEvidenceThunkElementBit(maskCellTemp, index);
+        _evidenceThunkLiterals[literal].HandedParts.Add(index);
+        return resultTemp;
+    }
+
+    // The whole-result request with a mask cell of its own, when this function's own caller asked
+    // for the parts; the empty word otherwise.
+    private int EmitRequestWordWhenCallerAsked(out int maskCellTemp)
+    {
+        maskCellTemp = NewTemp();
         Emit(new IrInst.Alloc(maskCellTemp, 8));
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
@@ -88,11 +119,37 @@ public sealed partial class Lowering
         Emit(new IrInst.AndInt(askedTemp, shiftedTemp, oneTemp));
         int wordTemp = NewTemp();
         Emit(new IrInst.MulInt(wordTemp, requestWordTemp, askedTemp));
-        int resultTemp = NewTemp();
-        Emit(new IrInst.CallClosure(resultTemp, applied, evidenceTemps[^1], wordTemp));
-        EmitEvidenceThunkElementBit(maskCellTemp, index);
-        _evidenceThunkLiterals[literal].HandedParts.Add(index);
-        return resultTemp;
+        return wordTemp;
+    }
+
+    // An element applied to several dictionaries (`pairUp2 x y = (x + x, y + y, tag)`, one
+    // dictionary per constrained variable) went through a stage per dictionary but the last, each
+    // a fresh reference-counted closure nobody released. Such a stage is asked for its closure
+    // whole as the element is, and released once the element's own stage reports the element
+    // handed over: a closure handed over is a copy that owns every capture, so it reads nothing
+    // of the stage it was built by. With either mask clear nothing is released
+    // (GRC_NO_EVIDENCETHUNKELEMENTSTAGERELEASE).
+    private static bool EvidenceThunkElementStageReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCETHUNKELEMENTSTAGERELEASE") is null;
+
+    private void ReleaseHandedOverEvidenceThunkStages(List<(int StageTemp, int MaskCellTemp)> stages, int elementMaskCellTemp)
+    {
+        if (stages.Count == 0)
+        {
+            return;
+        }
+
+        string keptLabel = NewLabel("evidence_thunk_stages_kept");
+        EmitJumpUnlessMaskBit(EmitHandOverMaskLoad(elementMaskCellTemp), WholeResultHandedOverBit, keptLabel);
+        foreach ((int stageTemp, int maskCellTemp) in stages)
+        {
+            string nextLabel = NewLabel("evidence_thunk_stage_kept");
+            EmitJumpUnlessMaskBit(EmitHandOverMaskLoad(maskCellTemp), WholeResultHandedOverBit, nextLabel);
+            Emit(new IrInst.RcDrop(stageTemp, "Function", RuntimeManaged: true));
+            Emit(new IrInst.Label(nextLabel));
+        }
+
+        Emit(new IrInst.Label(keptLabel));
     }
 
     private void EmitEvidenceThunkElementBit(int maskCellTemp, int index)

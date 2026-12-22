@@ -465,7 +465,7 @@ public sealed partial class Lowering
         int[]? parts = TryResolveKnownFunctionLabel(rootExpr, out _)
             ? CalleeTupleResultParts(rootExpr, index + 1, resultType)
             : null;
-        return parts ?? (ThreadsEvidenceIntoStages(arguments) ? [] : null);
+        return parts ?? (ThreadsEvidenceIntoStages(arguments) || AsksClosureVariableStage(rootExpr, argumentCount, index, resultType) ? [] : null);
     }
 
     private static bool ThreadedEvidenceStageRequestEnabled =>
