@@ -75,6 +75,10 @@ public sealed partial class Lowering
             {
                 dependencies.Add(elementFunction);
             }
+            else if (type is TypeRef.TTuple tuple && TryAddClosureTupleCaptureDependencies(tuple, dependencies))
+            {
+                continue;
+            }
             else if (!CanRuntimeNormalizeClosureCapture(type) && !IsContractClosureCapture(type))
             {
                 return null;
@@ -82,6 +86,44 @@ public sealed partial class Lowering
         }
 
         return dependencies;
+    }
+
+    // A captured tuple holding closures (`given (u) -> run2(p)` over `p: (Unit -> Str, Unit -> Str)`):
+    // once its function types are admitted the tuple is counted data, so the normalizer copies it
+    // whole, each closure through its own normalizer. Its other elements must be copyable as they
+    // are (GRC_NO_CLOSURETUPLECAPTURE: such a capture declines the label, and with it its type).
+    private bool TryAddClosureTupleCaptureDependencies(TypeRef.TTuple tuple, List<TypeRef> dependencies)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSURETUPLECAPTURE") is not null
+            || !ClosureTupleElementEnabled
+            || !TupleHoldsClosure(tuple))
+        {
+            return false;
+        }
+
+        List<TypeRef> functions = [];
+        foreach (TypeRef element in tuple.Elements)
+        {
+            TypeRef pruned = Prune(element);
+            if (pruned is TypeRef.TFun)
+            {
+                functions.Add(pruned);
+            }
+            else if (pruned is TypeRef.TTuple inner && TupleHoldsClosure(inner))
+            {
+                if (!TryAddClosureTupleCaptureDependencies(inner, functions))
+                {
+                    return false;
+                }
+            }
+            else if (!CanArenaReset(pruned) && !CanRuntimeNormalizeClosureCapture(pruned))
+            {
+                return false;
+            }
+        }
+
+        dependencies.AddRange(functions);
+        return true;
     }
 
     private static bool ReachableClosureGateEnabled
