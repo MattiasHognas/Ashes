@@ -239,6 +239,13 @@ analysis is not repeated.
   cells would avoid the copy, but admitting the open element type as a counted list element left
   them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
   result at the concrete type.
+- **Accumulated values sharing a kept list.** A loop putting a counted value onto its arena
+  accumulator, inside a cell of a type with a function field, copies the value into the arena and
+  releases it, but only when the value alone owns its cells (`GRC_NO_SOLEOWNERCOPY`): copying one
+  new cell over a list the loop keeps (`Jobs(push("q")(big)) :: acc`) would copy that list every
+  iteration. Such a value is not released, two cells per iteration. Needs its owner kept on a list
+  beside the loop and handed to the caller with the accumulator; keeping it there today settles only
+  when the loop's result does not hold it, and a caller that takes the accumulator takes no owners.
 - **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
   function field (an `Action` holding a closure) is handed over inside its constructor as a counted
   copy (`GRC_NO_HOLDERCAPTURERESULT`), except when it also captures a function whose own environment
