@@ -29,10 +29,29 @@ public sealed partial class Lowering
         }
 
         CountBindings(body, bindings);
+        Dictionary<string, int> successorBindings = SuccessorBindings(info);
         parameterParts.RemoveWhere(name =>
-            bindings.GetValueOrDefault(name) == 1
+            (bindings.GetValueOrDefault(name) == 1 || (SuccessorScopeTypesRuleEnabled && !successorBindings.ContainsKey(name)))
             && scope.TryGetValue(name, out Binding? binding)
             && parts.TrueForAll(part => !CallResultMayContainArgumentType(binding.Type, part, new HashSet<string>(StringComparer.Ordinal))));
+    }
+
+    private static bool SuccessorScopeTypesRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORSCOPETYPES") is null;
+
+    // The names the back edge's successor expressions bind themselves. A name bound elsewhere in
+    // the body as well (`acc` of an exit arm `(_m, acc) -> acc` beside the arm that loops) is read
+    // by the successors through the binding in the back edge's scope unless a successor rebinds it,
+    // so that binding's type is the type of what they name (GRC_NO_SUCCESSORSCOPETYPES).
+    private Dictionary<string, int> SuccessorBindings(PendingTcoReset info)
+    {
+        Dictionary<string, int> bindings = new(StringComparer.Ordinal);
+        foreach (Expr argument in info.ArgExpressions)
+        {
+            CountBindings(argument, bindings);
+        }
+
+        return bindings;
     }
 
     // The part types a name must be unable to hold: a string inside the earlier value is retained

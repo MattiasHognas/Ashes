@@ -139,6 +139,26 @@ public sealed partial class Lowering
     // own labels; each further lowering relies on those too, as long as some are new.
     private const int MaxLetLiteralLowerings = 4;
 
+    // Each further lowering costs a whole lowering of the program in time and memory, so only a
+    // program of at most this many lowered instructions is lowered more than twice; a larger one
+    // keeps the lets its second lowering found sound.
+    private const int LetLiteralFixpointInstructionBudget = 1_000_000;
+
+    private static bool FitsLetLiteralFixpointBudget(IrProgram program)
+    {
+        int instructions = program.EntryFunction.Instructions.Count;
+        foreach (IrFunction function in program.Functions)
+        {
+            instructions += function.Instructions.Count;
+            if (instructions > LetLiteralFixpointInstructionBudget)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     // The let of a lambda literal a captured closure is bound to, when the capture is one.
     private LetLiteralKey? LetLiteralCaptureDefinition(Binding binding, TypeRef type)
         => LetLiteralCaptureEnabled

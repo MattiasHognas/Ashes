@@ -256,7 +256,7 @@ public sealed partial class Lowering
         // A let whose literal captures a let the accepted lowering relied on may be sound by that
         // lowering's labels; a further lowering relies on it too, and is kept when its own labels
         // agree, the accepted one otherwise.
-        for (int lowering = 2; LetLiteralFixpointEnabled && lowering < MaxLetLiteralLowerings; lowering++)
+        for (int lowering = 2; LetLiteralFixpointEnabled && lowering < MaxLetLiteralLowerings && FitsLetLiteralFixpointBudget(accepted.Program); lowering++)
         {
             HashSet<LetLiteralKey> grown = accepted.Lowering.SoundLetLiterals();
             if (!accepted.Lowering._queriedLetLiterals.Any(let => grown.Contains(let) && !accepted.Lowering._reliedLetLiterals.Contains(let))

@@ -1058,6 +1058,7 @@ public sealed partial class Lowering
         RegisterProviderDeclarations(program.Items);
         program = Ashes.Frontend.CompilePhaseTiming.Measure("lower.deriving", () => ExpandDerivedImplementations(program));
         program = DesugarShortCircuitOperators(program, RewriteInferredTraitBindingItem);
+        program = DistributeTailSelfCallsOverIf(program);
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.register-traits", () => RegisterTraitAndImplementationDeclarations(program.Items));
         if (_includeTraitValidationBindings)
         {
@@ -1389,6 +1390,9 @@ public sealed partial class Lowering
         // Successors retained for the transfer out of an iteration-local owner: the reference the
         // parameter takes over.
         public bool[] TransferRetainedArgs { get; init; } = [];
+
+        // Successors naming an arena closure value of the iteration (Lowering.LoopHandedStageClosureOwner.cs).
+        public bool[] HandsOnArenaClosure { get; init; } = [];
 
         // Successors that are their own parameter or one of its pattern bindings: the cells the
         // parameter held stay where a sharing copy found them (Lowering.SharedNormalizer.cs).
@@ -1732,12 +1736,13 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (ArenaSuccessorMayHoldPartOf(info, owned, successorsNormalized, ref reachedSlots))
+            if (ArenaSuccessorMayHoldPartOf(info, owned, successorsNormalized, ref reachedSlots)
+                || KeptForHandedOnArenaClosure(info, owned))
             {
                 continue;
             }
 
-            EmitIterationOwnedDrop(owned);
+            EmitIterationOwnedDropBesideKeepingBackEdge(info, owned);
         }
     }
 
@@ -4735,11 +4740,12 @@ public sealed partial class Lowering
         var savedAnnotationSeed = (_annotationParamTypes, _annotationParamCursor, _annotationTargetLambda);
         (bool usesTraitDictionary, _, TraitDictionaryFunctionInfo? traitDictionaryInfo) =
             GetLetTraitEvidence(let);
+        Expr.Let valueLet = usesTraitDictionary ? let : AnnotatedDictionaryFunctionLet(let, annotatedLetType, writtenRequirements.Count);
         Expr loweredValue = usesTraitDictionary
             ? TransformTraitDictionaryLetValue(
                 let,
                 traitDictionaryInfo!)
-            : let.Value;
+            : valueLet.Value;
         if (usesTraitDictionary)
         {
             BindTraitDictionaryParameterConstraints(
@@ -4749,14 +4755,14 @@ public sealed partial class Lowering
         SeedLetAnnotationParameterTypes(
             inferenceSeedType,
             loweredValue,
-            CountSourceLambdaParameters(let.Value),
+            CountSourceLambdaParameters(valueLet.Value),
             usesTraitDictionary ? traitDictionaryInfo!.Dictionaries.Count : 0);
         LoweredValueRequest valueRequest = usesTraitDictionary
             ? WithTraitDictionaryValueType(request, let.Value, inferenceSeedType, traitDictionaryInfo!)
             : ApplyInferenceSeedType(request, inferenceSeedType);
         (int valueTemp, TypeRef runtimeValueType) = usesTraitDictionary
             ? LowerExpr(loweredValue, valueRequest).AsPair()
-            : LowerLetValue(let, valueRequest);
+            : LowerLetValue(valueLet, valueRequest);
         RestoreLetRecursiveAnnotationSeed(savedAnnotationSeed);
 
         TypeRef valueType = runtimeValueType;
@@ -13337,7 +13343,10 @@ public sealed partial class Lowering
 
         foreach (OwnershipInfo owned in iterationOwnedDrops)
         {
-            EmitIterationOwnedDrop(owned);
+            if (!KeptForHandedOnArenaClosure(tco, collectedArgs, (newArgTemps, newArgTypes), owned))
+            {
+                EmitIterationOwnedDrop(owned);
+            }
         }
     }
 
@@ -14642,10 +14651,8 @@ public sealed partial class Lowering
             tco.ArenaEndSlot,
             tco.CoroutineLoopReset,
             tco.CompactionSizeSlot,
-            Enumerable.Range(0, collectedArgs.Count).Select(k =>
-                k < tco.ParamSlots.Count && tco.AffineResvSlots.TryGetValue(tco.ParamSlots[k], out var rp) ? rp.Start : -1).ToArray(),
-            Enumerable.Range(0, collectedArgs.Count).Select(k =>
-                k < tco.ParamSlots.Count && tco.AffineResvSlots.TryGetValue(tco.ParamSlots[k], out var rq) ? rq.End : -1).ToArray())
+            AffineReservationSlots(tco, collectedArgs.Count, start: true),
+            AffineReservationSlots(tco, collectedArgs.Count, start: false))
         {
             TransferRetainedArgs = newArgTemps.Select(IsTransferRetainedSuccessor).ToArray(),
             TransferDuplicatedChildren = newArgTemps.Select(TransferDuplicatedChildrenOf).ToArray(),
@@ -14657,10 +14664,11 @@ public sealed partial class Lowering
             TransferredRootDrops = [.. _transferredRootDrops],
             LateCopiedHeadTupleDuplicates = TakeLateCopiedHeadTupleDuplicates(tco),
             ReleasableCapturedArenaCellOwners = ReleasableCapturedArenaCellOwners(iterationOwnedDrops, newArgTemps, tco),
-            ArenaCellEdgeCaptures = new(UncapturedArenaCellRetainsAtBackEdge(iterationOwnedDrops), ArenaCellClosuresAtBackEdge(iterationOwnedDrops)),
+            ArenaCellEdgeCaptures = new(UncapturedArenaCellRetainsAtBackEdge(iterationOwnedDrops), ArenaCellClosuresAtBackEdge(iterationOwnedDrops)) { Settled = TakeSettledCellClosures() },
             IdentityClosureSources = IdentityClosureArgumentSources(tco, collectedArgs),
             SharedNormalizerStableParts = SharedNormalizerStableParts(tco, collectedArgs),
             SuccessorLetCells = SuccessorLetCellsOfTailCall(collectedArgs),
+            HandsOnArenaClosure = HandedOnArenaClosureArguments(tco, collectedArgs, (newArgTemps, newArgTypes)),
         };
 
         // Every reset is resolved after the complete lambda body has been lowered: a later sibling branch can promote
@@ -14675,6 +14683,12 @@ public sealed partial class Lowering
             PendingTcoResetUsedTemps(resetInfo),
             PendingTcoResetReadLocalSlots(resetInfo)));
     }
+
+    private static int[] AffineReservationSlots(TcoContext tco, int count, bool start)
+        => [.. Enumerable.Range(0, count).Select(k =>
+            k < tco.ParamSlots.Count && tco.AffineResvSlots.TryGetValue(tco.ParamSlots[k], out var reservation)
+                ? start ? reservation.Start : reservation.End
+                : -1)];
 
     private static int[] PendingTcoResetUsedTemps(PendingTcoReset info)
         => [.. info.ArgTemps, .. info.OldRuntimeParamTemps,
@@ -15683,8 +15697,14 @@ public sealed partial class Lowering
         => Prune(resultType) is TypeRef.TTuple tuple
             ? Environment.GetEnvironmentVariable("GRC_NO_TUPLEOWNRESULT") is null
                 && tuple.Elements.Any(element => !CanArenaReset(Prune(element)))
-                && tuple.Elements.All(element => CanArenaReset(Prune(element)) || CanNormalizeIntoOwnedRuntimeValue(element) || IsOwnableBytesTupleElement(element))
+                && tuple.Elements.All(IsOwnableResultTupleElement)
             : CanNormalizeIntoOwnedRuntimeValue(resultType);
+
+    private bool IsOwnableResultTupleElement(TypeRef element)
+        => CanArenaReset(Prune(element))
+            || CanNormalizeIntoOwnedRuntimeValue(element)
+            || IsOwnableBytesTupleElement(element)
+            || IsOwnableNestedResultTuple(element);
 
     /// <summary>
     /// Whether this call's result, once it reaches the caller, holds no reference to a consumed
@@ -16595,7 +16615,8 @@ public sealed partial class Lowering
                 || CapturedSelfListResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
                 || LoopSelfCallAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
                 || UnknownCalleeDeepCopiedAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
-                || ForwardedListResultOwnedAtRunTime(rootExpr, argumentCount, resultType),
+                || ForwardedListResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
+                || IsCountedClosureTupleCallResult(resultType),
             _ => false,
         } || CapturedSelfTupleResultOwnedAtRunTime(rootExpr, argumentCount, resultType);
 
@@ -18130,9 +18151,13 @@ public sealed partial class Lowering
         if (runtimeManagedResultFlagTemp >= 0
             && (Prune(callResultType) is TypeRef.TNamedType
                 && (CanNormalizeIntoOwnedRuntimeValue(callResultType) || IsDeepCopiedOnlyCallResultAdt(callResultType))
-                || IsRunTimeOwnedTupleResult(callResultType)))
+                || IsRunTimeOwnedTupleResult(callResultType)
+                || IsCountedClosureTupleCallResult(callResultType)))
         {
             resultNormalized = true;
+            // A counted tuple of closures holds its own reference to each, and the copy of an
+            // arena one retains or copies every closure: the consumed argument is released whole.
+            resultDeepCopied = IsCountedClosureTupleCallResult(callResultType);
             return LowerCallConditionalNormalizeResult(
                 callWmCursorSlot,
                 callWmEndSlot,
@@ -18142,10 +18167,7 @@ public sealed partial class Lowering
                 runtimeManagedResultFlagTemp);
         }
 
-        if ((calleeResultElementIsGeneric || runtimeManagedResultFlagTemp >= 0)
-            && Prune(callResultType) is TypeRef.TList deepCopyResultList
-            && !CanArenaReset(Prune(deepCopyResultList.Element))
-            && CanEmitRuntimeManagedListElementDeepCopy(deepCopyResultList.Element))
+        if (DeepCopiedCallResultList(callResultType, calleeResultElementIsGeneric, runtimeManagedResultFlagTemp, out bool shareCountedSuffix) is { } deepCopyResultList)
         {
             resultNormalized = true;
             resultDeepCopied = true;
@@ -18155,7 +18177,8 @@ public sealed partial class Lowering
                 callPreRestoreEndSlot,
                 currentTemp,
                 deepCopyResultList.Element,
-                runtimeManagedResultFlagTemp);
+                runtimeManagedResultFlagTemp,
+                shareCountedSuffix);
             GenericDeepCopiedListTemps.Add(deepCopiedTemp);
             return deepCopiedTemp;
         }
@@ -18414,12 +18437,15 @@ public sealed partial class Lowering
         int callPreRestoreEndSlot,
         int currentTemp,
         TypeRef elementType,
-        int runtimeManagedResultFlagTemp)
+        int runtimeManagedResultFlagTemp,
+        bool shareCountedSuffix = false)
     {
         if (runtimeManagedResultFlagTemp < 0)
         {
             EmitPostGuardedArenaRestore(callWmCursorSlot, callWmEndSlot, callPreRestoreEndSlot);
-            int unconditionallyCopiedTemp = EmitRuntimeManagedCallResultListDeepCopy(currentTemp, elementType);
+            int unconditionallyCopiedTemp = shareCountedSuffix
+                ? EmitRuntimeManagedTcoListDeepCopy(currentTemp, elementType)
+                : EmitRuntimeManagedCallResultListDeepCopy(currentTemp, elementType);
             EmitPostGuardedArenaReclaim(callWmEndSlot, callPreRestoreEndSlot);
             return unconditionallyCopiedTemp;
         }
@@ -19643,6 +19669,8 @@ public sealed partial class Lowering
     {
         var savedTailPos = _tcoCtx?.InTailPosition ?? false;
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
+        bool loopResult = TakeLoopResultTuple(tuple, savedTailPos);
+        RecordLoopResultNestedTuples(tuple, loopResult);
 
         // The tuple carries its children out of the scopes that own them when it is a function
         // result (the transfer flag, or the tail position of a TCO loop body, whose result request
@@ -19684,7 +19712,8 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreMemOffset(tupleTemp, i * 8, elements[i].Temp));
         }
         RecordTupleElementProvenance(tupleTemp, elements);
-        SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (savedTailPos || IsLoopResultLiteralElementTuple(tuple), copiedSuccessor));
+        RecordArenaSuccessorTupleElementDuplicates(tuple, tupleTemp, duplicates, elements);
+        SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (loopResult, copiedSuccessor));
         DeferArenaCopiesOfLetBoundLiteralTupleParts(tuple, duplicates, runtimeManaged, copiedSuccessor);
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
