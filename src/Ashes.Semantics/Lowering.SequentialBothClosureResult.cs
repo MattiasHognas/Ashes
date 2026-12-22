@@ -39,6 +39,20 @@ public sealed partial class Lowering
             && SequentialBothClosureResultEnabled
             && IsClosureListCellHandOverType(resultType)
             && !ParallelThunkRequestsArenaResult(resultType);
+
+    // A thunk whose result type is not known where `both` is lowered (`viaParam t = both(t)(t)`,
+    // the pair read only afterwards) was called with no request at all, and whatever it returned
+    // as a reference of its own went into the arena pair. Such a `both` runs sequentially in any
+    // case, so it is the tuple literal of the two applications, each of which asks its callee as
+    // a hand-written application does once the type is known (GRC_NO_SEQUENTIALBOTHUNRESOLVED).
+    private static bool SequentialBothUnresolvedEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_SEQUENTIALBOTHUNRESOLVED") is null;
+
+    private bool ThunkUnresolvedResultEscapesArenaPair(TypeRef resultType)
+        => SequentialBothUnresolvedEnabled
+            && SequentialBothClosureResultEnabled
+            && GeneralRcEnabled
+            && Prune(resultType) is TypeRef.TVar;
 }
 
 public sealed partial class Lowering
