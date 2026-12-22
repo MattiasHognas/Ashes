@@ -10801,7 +10801,7 @@ public sealed partial class Lowering
                 _elementSpecializationCaptureFillDepth++;
                 try
                 {
-                    capture = LowerVar(new Expr.Var(captures[i]));
+                    capture = LowerCaptureFillVar(lam, captures[i]);
                 }
                 finally
                 {
@@ -19793,7 +19793,7 @@ public sealed partial class Lowering
         {
             Expr element = tuple.Elements[i];
             LoweredValueRequest readRequest = EvidenceReadTupleElementRequest(element, elementRequest, expectedRequest, tuple.Elements.Count, i);
-            LoweredValue loweredElement = LowerElementReadingEvidence(element, () => LowerTupleElement(element, readRequest), tuple, i);
+            LoweredValue loweredElement = LowerElementReadingEvidence(element, () => LowerTupleElement(element, readRequest), tuple, i, arenaCell: true);
             UnifyTupleElementWithExpected(loweredElement.Type, expectedRequest, tuple.Elements.Count, i);
             if (request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple))
             {

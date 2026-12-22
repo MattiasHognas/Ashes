@@ -80,6 +80,7 @@ public sealed partial class Lowering
         LoweredValueRequest request,
         bool runtimeManaged)
     {
+        CopyElementEvidenceClosuresIntoArenaTuple(elements, runtimeManaged);
         List<(int Temp, TypeRef Type)>? deferredDemotionReleases = NewDeferredDemotionReleases();
         bool[] demoted = DemoteElementsBesideAbstractSibling(elements, runtimeManaged, deferredDemotionReleases, IsDestructuredScrutineeTuple(tuple));
         MaterializeEscapingArenaTupleElements(tuple, elements, request, runtimeManaged);
