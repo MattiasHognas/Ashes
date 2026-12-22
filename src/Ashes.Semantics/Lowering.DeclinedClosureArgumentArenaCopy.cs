@@ -89,20 +89,20 @@ public sealed partial class Lowering
         Expr.Call call)
     {
         _arenaCopiedClosureArguments.Remove(argument);
-        if (IsEscapingLetDeclinedClosureCall(call, argument, argumentTemp, argumentType, finalResultType))
+        if (PassesArgumentOfCopiedResultCall(call, argument))
         {
-            int copyTemp = CopyBorrowedArgumentKeptByDeclinedClosureResult(argument, argumentTemp, argumentType);
-            if (copyTemp != argumentTemp)
-            {
-                _escapingLetCopiedArguments.Add((Expr.Var)argument);
-            }
-
-            return copyTemp;
+            return argumentTemp;
         }
 
-        if (TryCopyEvidenceClosureArgument(argumentTemp, argumentType, finalResultType, out int evidenceCopy))
+        if (IsEscapingLetDeclinedClosureCall(call, argument, argumentTemp, argumentType, finalResultType))
         {
-            return evidenceCopy;
+            return CopyEscapingLetArgument((Expr.Var)argument, argumentTemp, argumentType);
+        }
+
+        if (TryCopyFreshArgumentOfAggregateHeldClosure(call, argument, argumentTemp, argumentType, finalResultType, out int freshCopy)
+            || TryCopyEvidenceClosureArgument(argumentTemp, argumentType, finalResultType, out freshCopy))
+        {
+            return freshCopy;
         }
 
         GeneralRcOwnedSlot? ownedSlot = OwnedSlotOfCallArgument(argument, argumentTemp);

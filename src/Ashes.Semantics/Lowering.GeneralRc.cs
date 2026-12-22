@@ -218,6 +218,7 @@ public sealed partial class Lowering
         List<GeneralRcOwnedSlot> loopSlots = _generalRcOwnedSlots
             .Where(owned => !owned.Predecessor && ReferenceEquals(owned.Loop, loop))
             .ToList();
+        NoteBindersOfJoinedHandOvers(valueTemp, loopSlots, names);
         int slot = OwnedSlotReadInto(valueTemp, loopSlots, parts: false);
         if (slot < 0)
         {
@@ -675,6 +676,7 @@ public sealed partial class Lowering
         }
 
         AddCallResultSuccessorPositions(predecessor.Origin, callTargets, info.ParamSlots, positions);
+        AddKeptResultSuccessorPositions(predecessor, predecessor.Origin, info.ParamSlots, positions);
         return positions;
     }
 
@@ -2147,7 +2149,13 @@ public sealed partial class Lowering
         int[] argumentSlots = _generalRcBackEdgeArgumentPartSlots.GetValueOrDefault(_generalRcBackEdgeId, []);
         foreach (GeneralRcOwnedSlot predecessor in predecessors)
         {
-            if (TryEmitParkedClosurePredecessorDrop(info, predecessor, successorsNormalized))
+            if (TryEmitParkedClosurePredecessorDrop(info, predecessor, successorsNormalized)
+                || KeepsParkedStageArgument(info, predecessor))
+            {
+                continue;
+            }
+
+            if (SettledReplacedCellPredecessor(info, predecessor))
             {
                 continue;
             }

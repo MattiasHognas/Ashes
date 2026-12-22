@@ -28,11 +28,12 @@ public sealed partial class Lowering
         if (EscapingLetClosureArgumentArenaCopyEnabled
             && GeneralRcEnabled
             && _tcoCtx is null
-            && TerminalReturnsBinding(let.Body, let.Name, 0))
+            && (TerminalReturnsBinding(let.Body, let.Name, 0) || TerminalHoldsBindingInAggregate(let.Body, let.Name, 0)))
         {
             CollectEscapingValueCalls(let.Value, added, 0);
         }
 
+        NoteAggregateHeldClosureCalls(let, added);
         _escapingLetCopiedArguments.RemoveWhere(argument => added.Exists(call => ReferenceEquals(call.Arg, argument)));
         _viewFreeEscapingLets.RemoveWhere(entry => ReferenceEquals(entry.Let, let));
         return added;
@@ -45,14 +46,15 @@ public sealed partial class Lowering
         foreach (Expr.Call call in added)
         {
             _escapingLetValueCalls.Remove(call);
+            _aggregateHeldClosureCalls.Remove(call);
         }
 
-        if (added.Count == 0 || _escapingLetCopiedArguments.Count == 0)
+        Dictionary<string, int> copied = TakeOwnedStringArgumentOccurrences(added);
+        if (added.Count == 0 || (_escapingLetCopiedArguments.Count == 0 && copied.Count == 0))
         {
             return;
         }
 
-        Dictionary<string, int> copied = new(StringComparer.Ordinal);
         foreach (Expr.Var argument in _escapingLetCopiedArguments.Where(argument => added.Exists(call => ReferenceEquals(call.Arg, argument))))
         {
             copied[argument.Name] = copied.GetValueOrDefault(argument.Name) + 1;
@@ -156,16 +158,23 @@ public sealed partial class Lowering
         }
     }
 
+    private int CopyEscapingLetArgument(Expr.Var argument, int argumentTemp, TypeRef argumentType)
+    {
+        int copyTemp = CopyBorrowedArgumentKeptByDeclinedClosureResult(argument, argumentTemp, argumentType);
+        if (copyTemp != argumentTemp)
+        {
+            _escapingLetCopiedArguments.Add(argument);
+        }
+
+        return copyTemp;
+    }
+
     private bool IsEscapingLetDeclinedClosureCall(Expr.Call call, Expr argument, int argumentTemp, TypeRef argumentType, TypeRef finalResultType)
         => _escapingLetValueCalls.Contains(call)
             && argument is Expr.Var
             && DeclinedClosureArgumentArenaCopyEnabled
-            && _closureLabelFacts is not null
             && _tcoCtx is null
-            && ResolveTypeDeep(finalResultType) is TypeRef.TFun function
-            && !HasFreeTypeVariables(function)
-            && !ContainsUnresolvedLayoutType(function, [])
-            && !IsClosureTypeAdmitted(function)
+            && IsDeclinedClosureResult(finalResultType)
             && ArgumentArenaCopySharesNothing(Prune(argumentType))
             && !IsFreshRuntimeArgument(argument, argumentTemp);
 }

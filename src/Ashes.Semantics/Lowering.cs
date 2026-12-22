@@ -3674,7 +3674,7 @@ public sealed partial class Lowering
             RecursiveGroupExpr group => LowerRecursiveGroup(group, request),
             Expr.If iff => LowerIf(iff, request),
             Expr.Lambda lam => LowerLambdaOrCountedExitLiteral(lam, request),
-            Expr.Call call => NoteTakenOverCallResult(call, LowerCall(call, request)),
+            Expr.Call call => NoteTakenOverCallResult(call, LowerCallOrRunTimeCountedArmCall(call, request)),
             Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(tuple, request)),
             Expr.ListLit list => SettleEvidenceThunkLiteral(list, LowerListLit(list, request)),
             Expr.Cons cons => LowerCons(cons, request),
@@ -4274,7 +4274,9 @@ public sealed partial class Lowering
     {
         CopyKeptHandOversReadBySuccessorLet(let);
         Expr? outerAccumulatedValue = EnterAccumulatedLetValue(let);
+        Expr.Let? outerCellLet = EnterLoopCellLet(let);
         SequentialBindingFrame frame = PushDispatchParameterAlias(let) ?? PushSequentialLet(let, request);
+        _loopCellLet = outerCellLet;
         _accumulatedLetValue = outerAccumulatedValue;
         return frame;
     }
@@ -8978,8 +8980,9 @@ public sealed partial class Lowering
         if (IsRuntimeManagedResultTemp(bodyTemp))
         {
             bool aggregatesRetain = !_normalizedParameterMovedLabels.Contains(label);
-            if ((Prune(parameterType) is TypeRef.TStr && StringParameterMayBeTakenOver(lambda, label))
-                || !ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: true, aggregatesRetain))
+            if (!TryRetainStringParameterStoredTwice(argumentSlot, parameterType)
+                && ((Prune(parameterType) is TypeRef.TStr && StringParameterMayBeTakenOver(lambda, label))
+                    || !ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: true, aggregatesRetain)))
             {
                 return bodyTemp;
             }
@@ -8988,7 +8991,8 @@ public sealed partial class Lowering
             return bodyTemp;
         }
 
-        if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType))
+        if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
+            || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
         {
             EmitNormalizedParameterRelease(argumentSlot, parameterType);
             return bodyTemp;
@@ -8996,7 +9000,7 @@ public sealed partial class Lowering
 
         if (!CanOwnResultBehindNormalizedParameter(resultType))
         {
-            ReleaseNormalizedParameterAfterContractResult(argumentSlot, parameterType, ResolvePhantomResultLayout(label, resultType));
+            ReleaseNormalizedParameterAfterContractResult(argumentSlot, parameterType, ResolvePhantomResultLayout(label, resultType), bodyTemp);
             return bodyTemp;
         }
 
@@ -9082,8 +9086,15 @@ public sealed partial class Lowering
     // `Ok(state with ...)`) is still normalized into an owned value at the function's return, which
     // retains whatever it keeps of the parameter: the parameter becomes an owned slot released
     // there, after that normalization.
-    private void ReleaseNormalizedParameterAfterContractResult(int argumentSlot, TypeRef parameterType, TypeRef resultType)
+    // Behind any other record holding a closure it is kept for the caller.
+    private void ReleaseNormalizedParameterAfterContractResult(int argumentSlot, TypeRef parameterType, TypeRef resultType, int bodyTemp)
     {
+        if (!IsGeneralRcValueType(resultType))
+        {
+            KeepStringParameterBehindClosureRecord(argumentSlot, parameterType, bodyTemp, resultType);
+            return;
+        }
+
         if (GeneralRcEnabled
             && Environment.GetEnvironmentVariable("GRC_NO_CONTRACTPARAMRESULT") is null
             && IsGeneralRcValueType(resultType))
@@ -15634,7 +15645,7 @@ public sealed partial class Lowering
             ? (LowerGeneralRcCallResult(callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, calleeReturnsOwned,
                 ArenaSuccessorKeepsPartOfCallResult(arenaSuccessorParameters, callResultType)), true, true)
             : LowerCallRestoreArenaFor(rootExpr, collectedArgs.Count, callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, runtimeManagedResult || stableReuseResult, runtimeManagedResultFlagTemp);
-        currentTemp = KeepHandedOverClosureResult(currentTemp, callResultType, RequestLeftByStaticOwner(RequestLeftByNormalization(closureResultRequest), callResultType, runtimeManagedResult), runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp);
+        currentTemp = KeepHandedOverClosureResult(currentTemp, callResultType, RequestLeftByStaticOwner(currentTemp, RequestLeftByNormalization(closureResultRequest), callResultType, runtimeManagedResult), runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp);
         // An owned result of the general contract holds its own reference to every part it keeps.
         (resultCopySeversArgumentReferences, resultCopyFlagTemp) = DeepCopiedResultSevers(
             resultDeepCopied, generalRcResult ? -1 : runtimeManagedResultFlagTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);
@@ -16414,9 +16425,11 @@ public sealed partial class Lowering
             : null;
         bool outerCallArgumentInsideSuccessor = _loweringCallArgumentInsideSuccessor;
         _loweringCallArgumentInsideSuccessor = _tcoArgumentDestination is not null || _arenaSuccessorLetLoop is not null;
+        TypeRef? outerSuccessorCallResult = EnterSuccessorCallArgument(funType, collectedArgs.Count - i);
         (int argTemp, TypeRef argType) =
             TryLowerTraitDictionaryFunctionValue(collectedArgs[i], funType.Arg)
             ?? LowerExpr(collectedArgs[i], argumentRequest).AsPair();
+        _successorCallResultType = outerSuccessorCallResult;
         _loweringCallArgumentInsideSuccessor = outerCallArgumentInsideSuccessor;
         _callArgumentCell = outerArgumentCell;
         _arenaKeptSuccessorLetLoop = outerKeptSuccessorLetLoop;
@@ -17844,6 +17857,7 @@ public sealed partial class Lowering
             NoteParkedClosureArgumentSlot(parkedSlot);
             RegisterGeneralRcOwnedPredecessor(predecessorSlot, valueType, parkedSlot.Binders, ownedSlot);
             NoteParkedClosurePredecessor(predecessorSlot);
+            NoteParkedStageArgumentPredecessor(predecessorSlot, _finishingCallResultTemp);
         }
     }
 
@@ -18248,6 +18262,7 @@ public sealed partial class Lowering
         if (tupleResultPartsRequest is not null && _inst[^1] is IrInst.CallClosure requestingCall)
         {
             _tupleResultPartsRequests[requestingCall] = tupleResultPartsRequest;
+            NoteCallMaskCell(requestingCall, tupleResultPartsRequest);
         }
     }
 
@@ -20678,6 +20693,11 @@ public sealed partial class Lowering
         if (TryCopyOwnedCallResultHeadIntoArenaCell(cons, head, request, lateDuplicate) is { } copiedCallResult)
         {
             return copiedCallResult;
+        }
+
+        if (TryCopyInlineHandOverIntoArenaCell(cons, head, request) is { } copiedHandOver)
+        {
+            return copiedHandOver;
         }
 
         LoweredValue copiedClosure = CopyFreshClosureHeadIntoArenaCell(cons, head, request, lateDuplicate);
