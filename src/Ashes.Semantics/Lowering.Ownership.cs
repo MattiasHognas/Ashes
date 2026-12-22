@@ -2668,8 +2668,17 @@ public sealed partial class Lowering
 
     // Points `name` at `target` for as long as the current ownership scope lasts; a null target
     // makes the name stand for itself again, which is what a binding with its own owner needs.
+    // A shadowing alias of the name itself (`let s = s`) is that same owner: the name stands for
+    // itself rather than pointing at itself, which no alias lookup would ever leave
+    // (GRC_NO_SELFOWNERSHIPALIAS).
     private void SetScopedOwnershipAlias(string name, string? target)
     {
+        if (string.Equals(name, target, StringComparison.Ordinal)
+            && Environment.GetEnvironmentVariable("GRC_NO_SELFOWNERSHIPALIAS") is null)
+        {
+            target = null;
+        }
+
         _ownershipAliases.TryGetValue(name, out string? previous);
         if (string.Equals(previous, target, StringComparison.Ordinal))
         {
