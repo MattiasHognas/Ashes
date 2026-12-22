@@ -95,7 +95,8 @@ public sealed partial class Lowering
             } owner
             || IsFunctionOwnership(owner)
             || !CanNormalizeRuntimeManagedResultIntoArena(Prune(type))
-            || !EmitDeepCopyIsComplete(Prune(type)))
+            || !EmitDeepCopyIsComplete(Prune(type))
+            || !ArenaSuccessorLetCopyIsBounded(lambda, capture, Prune(type)))
         {
             return false;
         }
