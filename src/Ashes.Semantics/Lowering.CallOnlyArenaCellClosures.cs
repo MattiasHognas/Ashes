@@ -121,7 +121,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (instruction is IrInst.StoreLocal store && slots.Contains(store.Slot) && !aliases.Contains(store.Source))
+            if (instruction is IrInst.StoreLocal store && slots.Contains(store.Slot) && !aliases.Contains(store.Source) && !IsOtherJoinArmValue(store.Source, aliases))
             {
                 return false;
             }
@@ -156,6 +156,16 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // Another arm of a join the closure is stored into (`let g = if .. then emit("p")(fresh(i)) else
+    // given (k) -> nameOf(context) ..`): the arm's value is a call or closure built from none of the
+    // closure's temps, so it is not the closure and holds nothing of it; the loads of the join slot
+    // stay aliases, and each of their uses is still checked (GRC_NO_JOINEDCALLONLYCELLCLOSURE).
+    private bool IsOtherJoinArmValue(int source, HashSet<int> aliases)
+        => Environment.GetEnvironmentVariable("GRC_NO_JOINEDCALLONLYCELLCLOSURE") is null
+            && DefinitionOf(source) is { } definition
+            && definition is IrInst.CallKnown or IrInst.CallClosure or IrInst.MakeClosure { RuntimeManaged: true }
+            && !StateMachineTransform.GetUsedTemps(definition).Any(aliases.Contains);
 
     // A retain of the arena closure runs only on the branch of a representation test of the same
     // temp that found it reference-counted, which the arena closure never takes.
