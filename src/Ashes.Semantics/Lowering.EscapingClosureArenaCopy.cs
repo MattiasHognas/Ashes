@@ -83,10 +83,47 @@ public sealed partial class Lowering
             {
                 closures.Add(closure);
             }
+            else if (ChainReachedBranchClosureArenaCopyEnabled)
+            {
+                CollectBranchLambdas(binding.Value, closures, 0);
+            }
         }
 
         CountUp(_escapingArenaCopyClosures, closures);
         return closures;
+    }
+
+    // A chain's let bound to a conditional or a match whose arms are closure literals
+    // (`let h = if flag then given (y) -> tag + y else given (y) -> y + tag`) holds whichever arm ran,
+    // and escapes as a let bound to a closure literal does: the arms' literals are registered
+    // alike (GRC_NO_CHAINREACHEDBRANCHCLOSUREARENACOPY).
+    private static bool ChainReachedBranchClosureArenaCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CHAINREACHEDBRANCHCLOSUREARENACOPY") is null;
+
+    private static void CollectBranchLambdas(Expr expression, List<Expr.Lambda> closures, int depth)
+    {
+        if (depth > 16)
+        {
+            return;
+        }
+
+        switch (expression)
+        {
+            case Expr.Lambda lambda when depth > 0:
+                closures.Add(lambda);
+                break;
+            case Expr.If conditional:
+                CollectBranchLambdas(conditional.Then, closures, depth + 1);
+                CollectBranchLambdas(conditional.Else, closures, depth + 1);
+                break;
+            case Expr.Match match:
+                foreach (MatchCase matchCase in match.Cases)
+                {
+                    CollectBranchLambdas(matchCase.Body, closures, depth + 1);
+                }
+
+                break;
+        }
     }
 
     private void UnregisterChainReachedArenaCopyClosures(List<Expr.Lambda>? closures)
