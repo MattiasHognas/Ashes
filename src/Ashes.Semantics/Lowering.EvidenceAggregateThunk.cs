@@ -98,8 +98,7 @@ public sealed partial class Lowering
     private void EmitEvidenceThunkElementBit(int maskCellTemp, int index)
     {
         string keptLabel = NewLabel("evidence_thunk_element_kept");
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, maskCellTemp, 0));
+        int maskTemp = EmitHandOverMaskLoad(maskCellTemp);
         EmitJumpUnlessMaskBit(maskTemp, WholeResultHandedOverBit, keptLabel);
         int wordTemp = NewTemp();
         Emit(new IrInst.LoadArgumentOwnership(wordTemp));
@@ -207,8 +206,7 @@ public sealed partial class Lowering
     private int ApplyEvidenceAggregateThunk(int functionTemp, List<int> evidenceTemps, TypeRef resultType, EvidenceThunkLiteral literal)
     {
         int applied = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps, requestLastHandOver: true, out int maskCellTemp);
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, maskCellTemp, 0));
+        int maskTemp = EmitHandOverMaskLoad(maskCellTemp);
         return Prune(resultType) is TypeRef.TTuple tuple
             ? RebuildEvidenceThunkTuple(applied, tuple, maskTemp, literal.HandedParts)
             : RebuildEvidenceThunkList(applied, Prune(((TypeRef.TList)Prune(resultType)).Element), literal, maskTemp);

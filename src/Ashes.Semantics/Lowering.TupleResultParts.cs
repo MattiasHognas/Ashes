@@ -211,8 +211,7 @@ public sealed partial class Lowering
             return (-1, []);
         }
 
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, request.MaskCellTemp, 0));
+        int maskTemp = EmitHandOverMaskLoad(request.MaskCellTemp);
         int[] partTemps = new int[request.Parts.Length];
         for (int i = 0; i < request.Parts.Length; i++)
         {

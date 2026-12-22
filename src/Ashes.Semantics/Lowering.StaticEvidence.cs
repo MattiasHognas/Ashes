@@ -127,8 +127,7 @@ public sealed partial class Lowering
             Emit(new IrInst.Label(arenaLabel));
         }
 
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, handOverMaskCellTemp, 0));
+        int maskTemp = EmitHandOverMaskLoad(handOverMaskCellTemp);
         int bitTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(bitTemp, WholeResultHandedOverBit));
         int wholeTemp = NewTemp();
@@ -408,8 +407,7 @@ public sealed partial class Lowering
         int resultSlot = NewLocal();
         string copyLabel = NewLabel("evidence_result_not_handed_over");
         string doneLabel = NewLabel("evidence_result_taken");
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, handOverMaskCellTemp, 0));
+        int maskTemp = EmitHandOverMaskLoad(handOverMaskCellTemp);
         int bitTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(bitTemp, WholeResultHandedOverBit));
         int wholeTemp = NewTemp();
