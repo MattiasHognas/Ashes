@@ -18240,7 +18240,7 @@ public sealed partial class Lowering
                 runtimeManagedResultFlagTemp);
         }
 
-        if (DeepCopiedCallResultList(callResultType, calleeResultElementIsGeneric, runtimeManagedResultFlagTemp, out bool shareCountedSuffix) is { } deepCopyResultList)
+        if (DeepCopiedCallResultList(callResultType, calleeResultElementIsGeneric, runtimeManagedResultFlagTemp, out bool shareCountedSuffix, currentTemp) is { } deepCopyResultList)
         {
             resultNormalized = true;
             resultDeepCopied = true;
