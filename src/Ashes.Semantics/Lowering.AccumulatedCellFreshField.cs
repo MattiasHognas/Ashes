@@ -1,0 +1,124 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+/// <summary>
+/// A fresh counted value stored into a cell of a type with a function field that a self call conses
+/// onto its arena accumulator (<c>loop(Jobs(churn(3)([])) :: acc)</c>). The type is no contract
+/// type, so the cell is an arena cell and releases nothing; an owned slot would hold one
+/// iteration's value while the accumulator keeps them all, so every iteration's value was left
+/// behind. The cell takes an arena deep copy of the field and the value is released right away, as
+/// a fresh head consed onto such an accumulator is (<c>GRC_NO_ACCUMULATEDCELLFRESHFIELD</c>).
+/// The value was built in this iteration, so the copy costs no more than building it did.
+/// </summary>
+public sealed partial class Lowering
+{
+    private static bool AccumulatedCellFreshFieldEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_ACCUMULATEDCELLFRESHFIELD") is null;
+
+    // The value of the let being lowered, when the lets from it to the self call put it into an
+    // arena accumulator.
+    private Expr? _accumulatedLetValue;
+
+    private void CopyFreshFieldsOfAccumulatedArenaCell(IReadOnlyList<Expr> arguments, List<int> argumentTemps, IReadOnlyList<TypeRef> argumentTypes, TypeRef resultType, bool counted)
+    {
+        if (!AccumulatedCellFreshFieldEnabled
+            || counted
+            || !RequestsClosureHolderResult(resultType)
+            || !(BuildsAccumulatedArenaSuccessor() || IsConstructionOf(_accumulatedLetValue, arguments)))
+        {
+            return;
+        }
+
+        for (int index = 0; index < arguments.Count; index++)
+        {
+            TypeRef fieldType = Prune(argumentTypes[index]);
+            if (CanArenaReset(fieldType)
+                || ContainsUnresolvedLayoutType(fieldType, [])
+                || !IsFreshOwnedConstructorArgument(arguments[index], argumentTemps[index])
+                || !IsNewlyProducedRcTemp(argumentTemps[index])
+                || !IsWrappedOwnFieldType(fieldType) && !IsGeneralRcValueType(fieldType)
+                || MayHoldHiddenReference(fieldType, new HashSet<string>(StringComparer.Ordinal))
+                || !EmitDeepCopyIsComplete(fieldType))
+            {
+                continue;
+            }
+
+            argumentTemps[index] = EmitArenaCopyReleasingFreshValue(argumentTemps[index], fieldType);
+        }
+    }
+
+    private int EmitArenaCopyReleasingFreshValue(int valueTemp, TypeRef type)
+    {
+        int copiedTemp = EmitDeepCopyBehindRelease(valueTemp, type);
+        string releasedLabel = NewLabel("accumulated_cell_field_released");
+        EmitSkipUnlessReferenceCounted(valueTemp, releasedLabel);
+        EmitRuntimeManagedChildDrop(valueTemp, type);
+        Emit(new IrInst.Label(releasedLabel));
+        _tempOwnershipFacts[valueTemp] = _tempOwnershipFacts[valueTemp] with { Ownership = LoweredTempOwnershipKind.Transferred };
+        return copiedTemp;
+    }
+
+    // The constructor stands in a self call's argument that keeps the parameter it replaces, not in
+    // the argument of another call there.
+    private bool BuildsAccumulatedArenaSuccessor()
+        => GeneralRcEnabled
+            && !_inCoroutineBody
+            && _loweringTcoBackEdgeArguments
+            && !_loweringCallArgumentInsideSuccessor
+            && _tcoCtx is { TmcShapePresent: false } tco
+            && _tcoArgumentExpression is { } argument
+            && _tcoArgumentDestination is { } destination
+            && ReferenceEquals(destination.Loop, tco)
+            && !tco.IsRuntimeManagedSlot(destination.Slot)
+            && IsAccumulatingArgument(argument, tco, tco.ParamSlots.IndexOf(destination.Slot));
+
+    private bool IsAccumulatingArgument(Expr argument, TcoContext tco, int position)
+        => position >= 0
+            && AccumulatesOntoOwnParameter(
+                NamedThroughLoopLets(FreeVars(argument, new HashSet<string>(StringComparer.Ordinal)), tco),
+                tco,
+                position);
+
+    // The arguments are the ones the expression applies its constructor to.
+    private static bool IsConstructionOf(Expr? expression, IReadOnlyList<Expr> arguments)
+        => arguments.Count > 0
+            && expression is Expr.Call call
+            && ReferenceEquals(call.Arg, arguments[^1]);
+
+    private Expr? EnterAccumulatedLetValue(Expr.Let let)
+    {
+        Expr? outer = _accumulatedLetValue;
+        _accumulatedLetValue = AccumulatedCellFreshFieldEnabled && IsAccumulatedByStraightSelfCall(let) ? let.Value : null;
+        return outer;
+    }
+
+    // Every argument of the self call the lets lead to that names the let's value, itself or through
+    // a later one of the lets, keeps the arena parameter it replaces.
+    private bool IsAccumulatedByStraightSelfCall(Expr.Let let)
+    {
+        if (!GeneralRcEnabled
+            || _inCoroutineBody
+            || !IsConstructorExpression(let.Value)
+            || _tcoCtx is not { InTailPosition: true, TmcShapePresent: false } tco
+            || SuccessorLetChain(let, tco) is not { } chain)
+        {
+            return false;
+        }
+
+        HashSet<string> names = new(StringComparer.Ordinal) { let.Name };
+        foreach (Expr.Let later in chain.Lets.Skip(1))
+        {
+            if (FreeVars(later.Value, new HashSet<string>(StringComparer.Ordinal)).Overlaps(names))
+            {
+                names.Add(later.Name);
+            }
+        }
+
+        List<int> positions = [.. Enumerable.Range(0, Math.Min(chain.Arguments.Count, tco.ParamSlots.Count)).Where(position =>
+            FreeVars(chain.Arguments[position], new HashSet<string>(StringComparer.Ordinal)).Overlaps(names))];
+        return positions.Count > 0
+            && positions.TrueForAll(position => !tco.IsRuntimeManagedSlot(tco.ParamSlots[position])
+                && IsAccumulatingArgument(chain.Arguments[position], tco, position));
+    }
+}
