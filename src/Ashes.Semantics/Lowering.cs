@@ -2508,11 +2508,17 @@ public sealed partial class Lowering
             || CanRuntimeManageTcoOwnedChildAdt(named)
             || CanRuntimeManagePositionalAdt(named);
 
-    // A call result's deep copy keeps copying a reference-counted source: whether the callee handed
-    // that list over or only lent it is not known there, and a retain is right for neither a
-    // handed-over list (its own reference is never released) nor a copy the caller then owns alone.
+    // A call result's deep copy, made where the callee says nothing about where it put its result.
+    // It stops at the first reference-counted cell and links it, retained, as the tail: a counted
+    // cell's tail is counted, and the retain is the copy's own reference, so the copy owns its
+    // suffix exactly as a cell-by-cell copy would own its cells. A list builder that conses a few
+    // arena cells onto a counted list it was handed (`append(entries)(rest)`) is copied in its new
+    // cells only; copying the whole shared suffix made a recursion over such results quadratic.
     private int EmitRuntimeManagedCallResultListDeepCopy(int sourceTemp, TypeRef elementType)
-        => EmitRuntimeManagedTcoListDeepCopyByCopy(sourceTemp, elementType);
+        => EmitRuntimeManagedTcoListDeepCopyByCopy(sourceTemp, elementType, shareReferenceCountedSuffix: CallResultCountedSuffixRuleEnabled);
+
+    private static bool CallResultCountedSuffixRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_CALLRESULTCOUNTEDSUFFIX") is null;
 
     private int EmitRuntimeManagedTcoListDeepCopy(int sourceTemp, TypeRef elementType)
         => CanTestRepresentation
