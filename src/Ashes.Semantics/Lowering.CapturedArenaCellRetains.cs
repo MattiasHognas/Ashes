@@ -194,6 +194,7 @@ public sealed partial class Lowering
                 || IsEnvironmentOwnedWhenCopiedLabel(closure.Label)
                 && SuccessorPositionsCopyClosure(info, closure.ClosureTemp, closure.Body)))
         {
+            EmitSuccessorClosureCellOwnerPushes(info, owned);
             return;
         }
 
