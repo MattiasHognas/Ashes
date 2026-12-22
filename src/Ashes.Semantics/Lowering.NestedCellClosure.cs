@@ -26,6 +26,12 @@ public sealed partial class Lowering
             return false;
         }
 
+        if (IsFrameBoundNestedClosure(closureTemp, body))
+        {
+            _settledCellClosures.Add((body, closureTemp));
+            return true;
+        }
+
         bool anyInBody = false;
         foreach ((string label, int temp, List<IrInst> closureBody) in closures)
         {
@@ -50,5 +56,35 @@ public sealed partial class Lowering
 
         _settledCellClosures.Add((body, closureTemp));
         return true;
+    }
+
+    // A nested closure created on its body's stack frame (`given (k) -> (given (j) -> nameOf(context))(k)`
+    // applied in place) ends with each run of the closure creating it, whose own capture of the cell
+    // is accounted for as a capturer of the loop body; its results are handed over as values of
+    // their own (GRC_NO_FRAMEBOUNDNESTEDCELLCLOSURE).
+    private static bool IsFrameBoundNestedClosure(int closureTemp, List<IrInst> body)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_FRAMEBOUNDNESTEDCELLCLOSURE") is not null)
+        {
+            return false;
+        }
+
+        int creations = 0;
+        foreach (IrInst instruction in body)
+        {
+            if (!StateMachineTransform.GetDefinedTemps(instruction).Contains(closureTemp))
+            {
+                continue;
+            }
+
+            if (instruction is not IrInst.MakeClosureStack { ReturnsRuntimeManaged: true })
+            {
+                return false;
+            }
+
+            creations++;
+        }
+
+        return creations == 1;
     }
 }
