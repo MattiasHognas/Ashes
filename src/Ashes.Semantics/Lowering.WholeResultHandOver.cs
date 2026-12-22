@@ -559,6 +559,7 @@ public sealed partial class Lowering
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
         NoteHandedOverClosureResultSlot(owned);
         NoteWrappedOwnFieldSlotRequest(owned, resultTemp, request);
+        NoteKeptClosureHolderResult(owned, resultTemp, resultType);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
         return resultTemp;
     }
