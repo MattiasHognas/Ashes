@@ -537,8 +537,7 @@ public sealed partial class Lowering
             return KeepProvisionalWrappedResult(resultTemp, resultType, request);
         }
 
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, request.MaskCellTemp, 0));
+        int maskTemp = EmitHandOverMaskLoad(request.MaskCellTemp);
         int ownedSlot = NewLocal();
         int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot);
         int zeroTemp = NewTemp();
