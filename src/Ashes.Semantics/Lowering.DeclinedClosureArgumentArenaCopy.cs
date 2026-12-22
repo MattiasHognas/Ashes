@@ -114,6 +114,7 @@ public sealed partial class Lowering
         }
 
         if (TryCopyClosureOwnersOfTupleArgument(argument, argumentTemp, finalResultType, out int tupleCopy)
+            || TryCopyCountedTupleOfClosures(argument, argumentTemp, argumentType, finalResultType, out tupleCopy)
             || TryCopyClosureArgumentOfArenaAggregateCall(argument, argumentTemp, argumentType, (finalResultType, partialApplication), out tupleCopy))
         {
             return tupleCopy;
