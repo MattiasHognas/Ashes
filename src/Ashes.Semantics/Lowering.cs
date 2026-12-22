@@ -15372,15 +15372,18 @@ public sealed partial class Lowering
     // the address alone, so it needs no bookkeeping while the window is open. Only a callee whose
     // closure object took over reference-counted captures builds such stages, so the release is
     // emitted for those callees alone.
-    private void ReleaseIntermediateStageClosures(Expr rootExpr, List<int> stageTemps, TypeRef resultType, bool dictionaryEntry = false)
+    private bool IntermediateStageReleaseApplies(Expr rootExpr, List<int> stageTemps, TypeRef resultType, bool dictionaryEntry, bool resultCopied)
+        => stageTemps.Count > 0
+            && GeneralRcEnabled
+            && (Prune(resultType) is not TypeRef.TFun || OverAppliedCallReturnsOwnedStageClosure(rootExpr, stageTemps.Count + 1, resultType))
+            && Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURERELEASE") is null
+            && CalleeBuildsRuntimeManagedStages(rootExpr, stageTemps.Count, dictionaryEntry)
+            && LocalStageReleaseIsSound(rootExpr, stageTemps.Count, dictionaryEntry)
+            && (resultCopied || !dictionaryEntry || !StageReleaseKeptForClosureResult(resultType));
+
+    private void ReleaseIntermediateStageClosures(Expr rootExpr, List<int> stageTemps, TypeRef resultType, bool dictionaryEntry = false, bool resultCopied = false)
     {
-        if (stageTemps.Count == 0
-            || !GeneralRcEnabled
-            || (Prune(resultType) is TypeRef.TFun && !OverAppliedCallReturnsOwnedStageClosure(rootExpr, stageTemps.Count + 1, resultType))
-            || Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURERELEASE") is not null
-            || !CalleeBuildsRuntimeManagedStages(rootExpr, stageTemps.Count, dictionaryEntry)
-            || !LocalStageReleaseIsSound(rootExpr, stageTemps.Count, dictionaryEntry)
-            || (dictionaryEntry && StageReleaseKeptForClosureResult(resultType)))
+        if (!IntermediateStageReleaseApplies(rootExpr, stageTemps, resultType, dictionaryEntry, resultCopied))
         {
             return;
         }

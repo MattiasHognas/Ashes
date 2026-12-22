@@ -1557,7 +1557,8 @@ public sealed partial class Lowering
             && RequestsStaticEvidenceStageHandOverForString(resultType);
         bool stagesAskedFor = dictionaries.Count > 1 || !releasesIntermediateStages || !IntermediateStageReleaseAnswers(rootExpression, loweredArguments.Temps.Count);
         bool stringResult = arenaStringResult && stagesAskedFor;
-        bool stringTupleResult = stagesAskedFor && loweredArguments.Temps.Count > 0 && RequestsStringTupleStageHandOver(resultType);
+        bool stringTupleResult = stagesAskedFor && loweredArguments.Temps.Count > 0
+            && (RequestsStringTupleStageHandOver(resultType) || RequestsClosureConstructorStageHandOver(resultType));
         bool requestsStageHandOver = loweredArguments.Temps.Count > 0
             && (RequestsStaticEvidenceResultHandOver(resultType)
                 || RequestsScalarChainStageHandOver(rootExpression, dictionaries.Count, loweredArguments.Temps.Count, releasesIntermediateStages, resultType)
@@ -1607,7 +1608,7 @@ public sealed partial class Lowering
         resultTemp = ReleaseRequestedChainStages(requestedStages, stringResult, stringTupleResult, resultTemp, resultType);
         if (releasesIntermediateStages)
         {
-            ReleaseIntermediateStageClosures(rootExpression, stageTemps, resultType, dictionaryEntry: true);
+            resultTemp = ReleaseIntermediateStagesOfDictionaryChain(rootExpression, stageTemps, resultTemp, resultType, stagesAskedFor);
         }
         return (resultTemp, resultType);
     }

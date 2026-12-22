@@ -55,7 +55,9 @@ public sealed partial class Lowering
 
     private int ReleaseRequestedChainStages(List<(int Stage, int MaskCell)> requestedStages, bool stringResult, bool tupleResult, int resultTemp, TypeRef resultType)
         => tupleResult && requestedStages.Count > 0
-            ? ReleaseRequestedStagesBehindTuple(requestedStages, resultTemp, resultType)
+            ? Prune(resultType) is TypeRef.TTuple
+                ? ReleaseRequestedStagesBehindTuple(requestedStages, resultTemp, resultType)
+                : ReleaseRequestedStagesBehindConstructor(requestedStages, resultTemp, resultType)
             : ReleaseRequestedEvidenceStages(requestedStages, stringResult, resultTemp);
 
     // The requested stages' releases behind a tuple result, copied into the arena first when it is
