@@ -107,10 +107,24 @@ public sealed partial class Lowering
         return true;
     }
 
+    // A program none of whose function types is admitted was given back as first lowered, before any
+    // type was known to be declined, so the rules for declined types never reached it. A lowering in
+    // which one of them applied is kept as one relying on an admission is; it admits nothing, so
+    // no label can disagree with it (GRC_NO_DECLINEDONLYLOWERINGKEPT).
+    private bool _reliedOnDeclinedClosureType;
+
     private bool IsDeclinedClosureResult(TypeRef finalResultType)
-        => _closureLabelFacts is not null
-            && ResolveTypeDeep(finalResultType) is TypeRef.TFun function
-            && !HasFreeTypeVariables(function)
-            && !ContainsUnresolvedLayoutType(function, [])
-            && !IsClosureTypeAdmitted(function);
+    {
+        if (_closureLabelFacts is null
+            || ResolveTypeDeep(finalResultType) is not TypeRef.TFun function
+            || HasFreeTypeVariables(function)
+            || ContainsUnresolvedLayoutType(function, [])
+            || IsClosureTypeAdmitted(function))
+        {
+            return false;
+        }
+
+        _reliedOnDeclinedClosureType |= Environment.GetEnvironmentVariable("GRC_NO_DECLINEDONLYLOWERINGKEPT") is null;
+        return true;
+    }
 }
