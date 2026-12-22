@@ -1032,6 +1032,7 @@ public sealed partial class Lowering
             bool releasesSource = IsNewlyProducedRcTemp(sourceTemp);
             bool defersRelease = releasesSource && deferredReleases is not null && !keepsReference && EmitDeepCopyIsComplete(type);
             int copiedTemp = EmitArenaCopyOfReferenceCounted(sourceTemp, type, releasesSource && !defersRelease, keepsReference: keepsReference);
+            HandArenaTupleReferenceToOwnedSlot(copiedTemp, type, keepsReference);
             if (defersRelease)
             {
                 deferredReleases!.Add((sourceTemp, type));
