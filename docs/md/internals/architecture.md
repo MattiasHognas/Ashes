@@ -382,6 +382,20 @@ The compiler talks to LLVM through a thin P/Invoke interop layer
 (`Ashes.Backend/Llvm/Interop/LlvmApi.cs`) — no managed wrapper packages
 are used.
 
+The compiler loads LLVM from one place only: `libLLVM.so` (Linux) or `libLLVM.dll` (Windows)
+beside its own executable (`AppContext.BaseDirectory`), where the build, `dotnet publish` and the
+release bundles put it. `LlvmLibraryResolver` (`Ashes.Backend/Llvm/Interop/`) is registered as the
+backend assembly's import resolver before the first call into LLVM, so the runtime's default
+probing, which ends in the operating system's own search and would take `/usr/lib/libLLVM.so` or
+whatever `LD_LIBRARY_PATH` or `PATH` offers, is never consulted. For a single-file application
+the directories its bundled native libraries are extracted to count as part of the deployment
+too. A missing library is a `DllNotFoundException` naming the expected path and
+`bash scripts/download-llvm-native.sh`. When the library is loaded its `LLVMGetVersion` is
+compared with `<LlvmVersion>`, stamped into the backend assembly as `LlvmVersion` metadata; a
+library of any other version is refused with both versions named. The self-hosted compiler makes
+the same refusal at start-up (`AshesCompiler.Backend.LlvmRuntime`, see
+[SELF_HOSTING.md](../future/SELF_HOSTING.md)).
+
 #### Updating native runtime libraries
 
 The native payloads live in `runtimes/{linux-x64,linux-arm64,win-x64,win-arm64}/`
@@ -439,9 +453,9 @@ pattern yields empty bytes (`GRC_NO_REGEXCODEVALUE` keeps the block in the regio
 reclaimed). The payload is linked into a program only when it uses `Ashes.Text.Regex`
 (gated on the regex IR intrinsics), after the program's own optimization passes.
 
-To bump the LLVM version, pass the new version to the download script —
-no source changes are needed because the LLVM C API is stable across
-releases. For Mbed TLS, update `MbedTlsVersion` in
+To bump the LLVM version, change `<LlvmVersion>` and the download script's sources table as
+described above; the interop layer needs no change while the LLVM C API entry points it binds
+stay stable. For Mbed TLS, update `MbedTlsVersion` in
 `Directory.Build.props` and re-run `scripts/download-mbedtls.sh` to
 provision matching payloads.
 

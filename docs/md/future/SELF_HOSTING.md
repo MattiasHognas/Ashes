@@ -164,9 +164,22 @@ Limits and rules:
   code generation changes with every system package revision. Before running a stage-1, stage-2
   or stage-3 binary, or a suite that links the self-hosted backend, call
   `stage_repo_llvm <binary>` (`scripts/selfhost-dev/llvm-runtime.sh`, sourced by `env.sh`): it
-  links the runtime beside the binary and stops, naming the library the loader would have used,
+  puts the runtime beside the binary and stops, naming the library the loader would have used,
   unless `libLLVM.so` resolves to the repository's copy at the pinned `<LlvmVersion>`. The
   scripts under `scripts/selfhost-dev/` and `selfhost/tests/` that take a stage binary do this.
+- The self-hosted compiler refuses on its own as well. Before a `compile` or `run` compiles
+  anything, `checkLlvmRuntime` (`AshesCompiler.Backend.LlvmRuntime`) reads `/proc/self/maps` for
+  the `libLLVM` the process loaded and stops with exit code 1, naming the loaded and the expected
+  path, unless it is `libLLVM.so` in the executable's own directory; it then compares the version
+  LLVM reports (`LLVMGetVersion`) with the `llvm.version` marker in that directory, and a missing
+  marker or another version stops it too. The kernel names a mapped file by its real path, so
+  `libLLVM.so` beside a stage binary must be a file of that directory, not a symbolic link:
+  `stage_repo_llvm` hard-links it (copies it across filesystems), links the libraries it needs,
+  and writes `llvm.version`. A stage binary copied elsewhere is staged again before it runs. The
+  focused fixture `llvm-runtime-check` (`suites.sh --focused llvm-runtime-check`) covers the
+  check. Linux only, as the self-hosted compiler is: it has no Windows host path. Stage 0 makes
+  the equivalent refusal in `LlvmLibraryResolver`
+  ([architecture.md](../internals/architecture.md#external-dependencies)).
 - A reference stage-2 binary is comparable only under the same LLVM build: the same
   `runtimes/<rid>/libLLVM.so` bytes, not merely the same version number. After `<LlvmVersion>`
   changes, rebuild the reference.

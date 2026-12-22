@@ -95,6 +95,13 @@ version for every target, checks each archive against a recorded sha256, and wri
 names another version, so after a version change every checkout and worktree is provisioned
 again. `ASHES_LLVM_CACHE_DIR=<dir>` keeps the downloaded archives for the next run.
 
+The build copies `runtimes/<rid>/libLLVM.so` (or `libLLVM.dll`) and the shared libraries it needs
+beside every executable that links the backend, and the compiler loads LLVM from there and nowhere
+else: an LLVM installed on the machine is never used, whatever `LD_LIBRARY_PATH` says. A compiler
+whose own directory has no `libLLVM` stops with the expected path and the provisioning command; one
+that finds a library of another version than `<LlvmVersion>` stops naming both versions. After
+provisioning a new version, rebuild so the output directories receive the new library.
+
 On Windows, run the bash scripts from WSL. A normal checkout already
 includes the Mbed TLS payloads; only LLVM must be downloaded for test
 setup unless you are intentionally refreshing the vendored bitcode:
