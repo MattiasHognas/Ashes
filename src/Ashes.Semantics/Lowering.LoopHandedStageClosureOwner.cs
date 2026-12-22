@@ -55,7 +55,8 @@ public sealed partial class Lowering
     // closure on as it is.
     private static bool KeptForHandedOnArenaClosure(PendingTcoReset info, OwnershipInfo owned)
     {
-        if (!owned.BorrowedByArenaClosure || !LoopHandedStageClosureOwnerEnabled)
+        if (!owned.BorrowedByArenaClosure || !LoopHandedStageClosureOwnerEnabled
+            || info.KeptOwnerEdge.Unreached.Contains(owned))
         {
             return false;
         }

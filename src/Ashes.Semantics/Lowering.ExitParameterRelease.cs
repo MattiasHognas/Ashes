@@ -336,6 +336,7 @@ public sealed partial class Lowering
         EmitSharedNormalizerTableRelease(tco);
         LowerLambdaCoreEmitRuntimeManagedTcoExitDrops(lam, tco, transferTemp);
         EmitExitParameterOwnFieldReleases(tco, bodyTemp, bodyType, bodyRuntimeManaged);
+        EmitKeptOwnerSlotExitReleases(tco);
     }
 
     // At the return, ahead of the result's normalization: a set flag releases the arena cell's own

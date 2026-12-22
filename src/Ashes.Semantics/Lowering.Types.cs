@@ -608,6 +608,18 @@ public sealed partial class Lowering
         // stack allocations in the loop body are freed instead of accumulating until the stack overflows.
         public int StackPtrSlot { get; set; } = -1;
 
+        // Per parameter ordinal: the local holding the owner a back edge kept for the arena closure
+        // it handed to that parameter (-1 for none), the names the body derives from the parameter,
+        // whether an exit may return such a name, and the owner whose release the slot repeats
+        // (Lowering.LoopKeptStageClosureOwnerSlot.cs).
+        public int[] KeptOwnerSlots { get; set; } = [];
+        public HashSet<string>[] KeptOwnerDerivedNames { get; set; } = [];
+        public bool[] KeptOwnerExitMayReturn { get; set; } = [];
+        public bool[] KeptOwnerExitReturnsParameter { get; set; } = [];
+        public int KeptOwnerExitResult { get; set; } = -1;
+        public List<(IReadOnlyList<string> Names, HashSet<string> Uses)> KeptOwnerBinders { get; set; } = [];
+        public OwnershipInfo?[] KeptOwnerPlans { get; set; } = [];
+
         // True for the restart loop of an async tail-recursive helper coroutine: the back-edge's arena
         // save/restore/reclaim are emitted with their CoroutineLoop flag set, so the backend can gate
         // them (no-op on the legacy driver; runtime LoopResetOk check under the scheduler). Stack
