@@ -1555,12 +1555,14 @@ public sealed partial class Lowering
         TypeRef resultType = Prune(loweredArguments.Result);
         bool arenaStringResult = loweredArguments.Temps.Count > 0
             && RequestsStaticEvidenceStageHandOverForString(resultType);
-        bool stringResult = arenaStringResult
-            && (dictionaries.Count > 1 || !releasesIntermediateStages || !IntermediateStageReleaseAnswers(rootExpression, loweredArguments.Temps.Count));
+        bool stagesAskedFor = dictionaries.Count > 1 || !releasesIntermediateStages || !IntermediateStageReleaseAnswers(rootExpression, loweredArguments.Temps.Count);
+        bool stringResult = arenaStringResult && stagesAskedFor;
+        bool stringTupleResult = stagesAskedFor && loweredArguments.Temps.Count > 0 && RequestsStringTupleStageHandOver(resultType);
         bool requestsStageHandOver = loweredArguments.Temps.Count > 0
             && (RequestsStaticEvidenceResultHandOver(resultType)
                 || RequestsScalarChainStageHandOver(rootExpression, dictionaries.Count, loweredArguments.Temps.Count, releasesIntermediateStages, resultType)
-                || stringResult);
+                || stringResult
+                || stringTupleResult);
         // Without real arguments the last evidence application's closure is the result itself.
         bool resultIsEvidenceStage = loweredArguments.Temps.Count == 0;
         bool requestsLastEvidence = requestsStageHandOver
@@ -1602,6 +1604,7 @@ public sealed partial class Lowering
 
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
         int resultTemp = FinishDictionaryCallResultOfCall(rootExpression, () => FinishDictionaryCallResult(window, applied, resultType, handOverMaskCellTemp));
+        resultTemp = CopyCountedStringPartsOfArenaTuple(resultTemp, resultType, stringTupleResult && requestedStages.Count > 0);
         resultTemp = ReleaseRequestedEvidenceStages(requestedStages, stringResult, resultTemp);
         if (releasesIntermediateStages)
         {
