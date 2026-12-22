@@ -5765,7 +5765,9 @@ public sealed partial class Lowering
             ? RetainSuccessorClosureParameterCapture(captureTemp, parameterClosure)
             : TryCopyArenaSuccessorCellCapture(lambda, capture, captureTemp, request, out int cellCopyTemp)
                 ? cellCopyTemp
-                : NormalizeArenaCapture(lambda, capture, captureTemp, request);
+                : CountedClosurePartCaptureType(capture, request) is { } partType
+                    ? RetainCountedClosurePart(captureTemp, partType)
+                    : NormalizeArenaCapture(lambda, capture, captureTemp, request);
         return _viewCopyingClosures.Contains(lambda)
             ? CopyViewCapture(lambda, capture, captureTemp, storedTemp, captureType, request)
             : storedTemp;
@@ -12533,6 +12535,10 @@ public sealed partial class Lowering
                 {
                     resourceCaptures.Add((ci * 8, ResolveOwnershipAlias(captures[ci]), owned.Type));
                 }
+            }
+            else if (CountedClosurePartCaptureType(captures[ci], request) is { } partType)
+            {
+                ClassifyCountedClosurePart(ci * 8, captures[ci], partType, runtimeManagedCaptures);
             }
             else if (runtimeManagedClosure && owned is { RuntimeManaged: true, Type: not null })
             {
