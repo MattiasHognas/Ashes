@@ -291,11 +291,6 @@ analysis is not repeated.
   again after the stage call keeps the list: 300,010 cells at 100,000 calls (`r41-s0-accreuse`
   worktree, `work/t22/c4.ash`). The escaping-let argument copy
   (`GRC_NO_ESCAPINGLETCLOSUREARGUMENTARENACOPY`) does not reach it.
-- **A closure chain beside parked closures.** A wrapper chain over a loop closure position beside a
-  position whose closure is parked keeps the parked closures (38 cells, `r41-s0-labelgate` worktree
-  `work/l1/deepchain.ash`). A counted closure handed to a loop closure parameter the body never
-  reads, only replaces, beside a chain position (`deep(0)(mk(5))(mk(5))`, `work/l1/t_d0.ash`) keeps
-  12; with a literal first argument it is 0.
 - **A stage bound first, then applied.** `let h = apply(clear)` followed by `h(Box(19))`, with `clear`
   constrained, keeps 3 cells per call (`r41-s0-oldred` worktree, `work/ad25/e2.ash`; 6 in
   `e3.ash`): the dictionary entry keeps the counted evidence closure in an owned slot and returns

@@ -8978,8 +8978,9 @@ public sealed partial class Lowering
         if (IsRuntimeManagedResultTemp(bodyTemp))
         {
             bool aggregatesRetain = !_normalizedParameterMovedLabels.Contains(label);
-            if ((Prune(parameterType) is TypeRef.TStr && StringParameterMayBeTakenOver(lambda, label))
-                || !ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: true, aggregatesRetain))
+            if (!TryRetainStringParameterStoredTwice(argumentSlot, parameterType)
+                && ((Prune(parameterType) is TypeRef.TStr && StringParameterMayBeTakenOver(lambda, label))
+                    || !ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: true, aggregatesRetain)))
             {
                 return bodyTemp;
             }
@@ -8988,7 +8989,8 @@ public sealed partial class Lowering
             return bodyTemp;
         }
 
-        if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType))
+        if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
+            || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
         {
             EmitNormalizedParameterRelease(argumentSlot, parameterType);
             return bodyTemp;
@@ -17851,6 +17853,7 @@ public sealed partial class Lowering
             NoteParkedClosureArgumentSlot(parkedSlot);
             RegisterGeneralRcOwnedPredecessor(predecessorSlot, valueType, parkedSlot.Binders, ownedSlot);
             NoteParkedClosurePredecessor(predecessorSlot);
+            NoteParkedStageArgumentPredecessor(predecessorSlot, _finishingCallResultTemp);
         }
     }
 
