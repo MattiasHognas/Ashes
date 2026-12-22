@@ -43,9 +43,10 @@ public sealed partial class Lowering
     // Whether the label's normalizer would copy every capture once the function types listed are
     // admitted: null when some capture can never be copied (a type variable, a resource, a capture
     // the closure shares with its own recursive self).
-    private List<TypeRef>? ClosureCoverageDependencies(IReadOnlyList<string> captures)
+    private List<TypeRef>? ClosureCoverageDependencies(string closureLabel, IReadOnlyList<string> captures)
     {
         List<TypeRef> dependencies = [];
+        _closureLabelLetLiteralCaptures.Remove(closureLabel);
         foreach (string name in captures)
         {
             if (Lookup(name) is not { } binding
@@ -62,7 +63,11 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (type is TypeRef.TFun)
+            if (LetLiteralCaptureDefinition(binding, type) is { } definition)
+            {
+                NoteLetLiteralCaptureDependency(closureLabel, definition, type);
+            }
+            else if (type is TypeRef.TFun)
             {
                 dependencies.Add(type);
             }
@@ -124,7 +129,7 @@ public sealed partial class Lowering
                 IReadOnlyList<TypeRef>? coveredIf = covered is not null
                     ? covered(label) ? [] : null
                     : _closureLabelCoverage.TryGetValue(label, out List<TypeRef>? dependencies) && dependencies is not null
-                        ? [.. dependencies.Select(ResolveTypeDeep)]
+                        ? [.. dependencies.Concat(UnsoundLetLiteralCaptureTypes(label)).Select(ResolveTypeDeep)]
                         : null;
                 facts.Add(new ClosureLabelFact(label, type, coveredIf));
             }
@@ -190,7 +195,8 @@ public sealed partial class Lowering
     // type and the second's labels agree with the admissions it used.
     private IrProgram LowerWithClosureDataAdmissions(Program program, IrProgram first, Func<Lowering> createRelowering)
     {
-        if (!_closureDataQueried
+        HashSet<LetLiteralKey> soundLetLiterals = _letLiteralCaptureQueried ? SoundLetLiterals() : [];
+        if ((!_closureDataQueried && soundLetLiterals.Count == 0)
             || _closureLabelFacts is not null
             || _diag.StructuredErrors.Count > 0
             || _collectInferredTraitElaboration
@@ -201,13 +207,16 @@ public sealed partial class Lowering
 
         Lowering relowering = createRelowering();
         relowering._closureLabelFacts = CollectClosureLabelFacts(first);
+        relowering._soundLetLiterals = soundLetLiterals;
         IrProgram second = relowering.Lower(program);
         if (Environment.GetEnvironmentVariable("ASHES_CLOSURE_DATA_TRACE") is not null)
         {
             Console.Error.WriteLine($"closure-data admitted: {string.Join("; ", relowering._closureDataAdmittedTypes.Select(Pretty))}");
+            Console.Error.WriteLine($"closure-data let literals: relied {string.Join(" ", relowering._reliedLetLiterals.Select(let => let.Name))}; unsound {string.Join(" ", _letLiteralClosureLabels.Keys.Where(let => !soundLetLiterals.Contains(let) && !let.Name.StartsWith("Ashes_", StringComparison.Ordinal)).Select(let => let.Name))}");
         }
         if (relowering._diag.StructuredErrors.Count > 0
-            || relowering._closureDataAdmittedTypes.Count == 0
+            || (relowering._closureDataAdmittedTypes.Count == 0 && relowering._reliedLetLiterals.Count == 0)
+            || !relowering.AgreesWithLetLiteralCaptures()
             || !relowering.AgreesWithClosureDataAdmissions(second))
         {
             return first;

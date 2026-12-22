@@ -4368,6 +4368,7 @@ public sealed partial class Lowering
         RecordSpecializableReferences(let.Name);
         RegisterLocalStageEntryLabel(let, slot, valueTemp);
         RegisterLetBoundCallStageLabel(let, slot);
+        RegisterLetLiteralClosureLabel(let, scheme, valueTemp);
         if (_lambdaDepth == 0 && _depth0LambdaCount == depth0Before + 1 && _lastLoweredLambdaEmptyEnv)
         {
             _topLevelFunctionRefs[let.Name] = (_lastLoweredLambdaLabel, scheme);
@@ -6897,7 +6898,7 @@ public sealed partial class Lowering
     {
         _scopes.Push(_scopes.Peek().SetItem(
             let.Name,
-            new Binding.Scheme(slot, scheme, AstSpans.GetLetNameOrDefault(let))));
+            new Binding.Scheme(slot, scheme, AstSpans.GetLetNameOrDefault(let)) { BoundLet = BoundLetLiteralKey(let) }));
     }
 
     private void SetCurrentScopeBinding(string name, Binding binding)
@@ -11045,6 +11046,11 @@ public sealed partial class Lowering
             captured = captured with { CoroutineHelperArity = binding.CoroutineHelperArity };
         }
 
+        if (binding.BoundLet is not null)
+        {
+            captured = captured with { BoundLet = binding.BoundLet };
+        }
+
         // A capture of a function's own name (its `let recursive` local or its self binding) is that
         // function too.
         if (binding is Binding.Self || _letRecursiveSelfLocals.Contains(binding))
@@ -11240,7 +11246,7 @@ public sealed partial class Lowering
                 // Override binding to use local slot
                 scope = scope.SetItem(
                     capName,
-                    new Binding.Local(localSlot, scope[capName].Type, scope[capName].DefinitionSpan));
+                    new Binding.Local(localSlot, scope[capName].Type, scope[capName].DefinitionSpan) { BoundLet = scope[capName].BoundLet });
             }
         }
 
