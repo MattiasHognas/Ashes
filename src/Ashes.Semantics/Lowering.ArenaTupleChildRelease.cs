@@ -160,6 +160,13 @@ public sealed partial class Lowering
         EmitRuntimeManagedTcoSourceChildDrop(childTemp, tuple);
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(arenaLabel));
+        EmitArenaTupleElementsRelease(childTemp, tuple);
+        Emit(new IrInst.Label(doneLabel));
+    }
+
+    // Releases the reference each string element of an arena tuple holds.
+    private void EmitArenaTupleElementsRelease(int childTemp, TypeRef.TTuple tuple)
+    {
         for (int index = 0; index < tuple.Elements.Count; index++)
         {
             if (Prune(tuple.Elements[index]) is not TypeRef.TStr)
@@ -176,7 +183,5 @@ public sealed partial class Lowering
             EmitRuntimeManagedTcoSourceChildDrop(elementTemp, Prune(tuple.Elements[index]));
             Emit(new IrInst.Label(skipLabel));
         }
-
-        Emit(new IrInst.Label(doneLabel));
     }
 }

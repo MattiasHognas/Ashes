@@ -24,7 +24,7 @@ public sealed partial class Lowering
         List<int> earlier = [];
         for (int other = 0; other < index; other++)
         {
-            if (Prune(info.ArgTypes[other]) is TypeRef.TNamedType
+            if (Prune(info.ArgTypes[other]) is TypeRef.TNamedType or TypeRef.TTuple
                 && info.ParamPlacements[other]?.Representation == TcoPlacementRepresentation.RuntimeRc
                 && !info.PassThrough[other])
             {
