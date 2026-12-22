@@ -361,7 +361,24 @@ public sealed partial class Lowering
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
         int keptTemp = NewTemp();
         Emit(new IrInst.LoadLocal(keptTemp, ownedSlot));
+        NoteOwnedEvidenceClosureResult(keptTemp);
         return keptTemp;
+    }
+
+    private static bool EvidenceClosureCaptureNormalizerEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCECLOSURECAPTURENORMALIZER") is null;
+
+    // The counted copy an owned slot keeps is the function's own reference, as a closure a callee
+    // handed over whole is: a let bound to it and captured by a closure that leaves the function
+    // gives that closure's copy a normalizer taking its own reference, so the slot is released
+    // behind the copy (GRC_NO_EVIDENCECLOSURECAPTURENORMALIZER). Without it the copy shared the
+    // capture, declined, and the slot was never released.
+    private void NoteOwnedEvidenceClosureResult(int keptTemp)
+    {
+        if (EvidenceClosureCaptureNormalizerEnabled)
+        {
+            HandedOverClosureResults().Temps.Add(keptTemp);
+        }
     }
 
     // The reference-counted copy of a static-evidence chain's closure result. A callee that handed
