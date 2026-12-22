@@ -221,12 +221,6 @@ analysis is not repeated.
   (`Some(given (y) -> pairUp(y + x))`, `r41-s0-oldred` worktree `work/ad27/a3.ash`, 13 cells) still
   keeps the stages, as does a loop capturing the top-level entry that runs no iteration
   (`work/ad27/v0.ash`, 4: the loop's copy of the entry).
-- **Closure captures of open types.** A list or tuple capture of reference-counted values is copied
-  by the contract normalizer, and a stage returning the counted copy of its single arena literal
-  returns an owned closure (`GRC_NO_CONTRACTCOMPOSITECAPTURE`, `GRC_NO_LETBOUNDSTAGELITERALCOPY`).
-  A capture whose type keeps a type variable is not reached: the staged renderer over such a list
-  keeps 15 cells per iteration (`r41-s0-labelgate` worktree, `work/ls/adv/pre.ash`, loops
-  `l_*.ash`). A named type with a function field is the closure-holder capture below.
 - **An intermediate stage of an over-application.** A curry stage a function returns as a counted
   copy and an unknown caller applies past it (`let nameOf g = g(1)(2)`), or a function returning a
   stage applied to more arguments than it declares (`wrapIn(1)(20)` with `let wrapIn x = pairUp`),

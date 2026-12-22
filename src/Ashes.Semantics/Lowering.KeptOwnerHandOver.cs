@@ -40,7 +40,7 @@ public sealed partial class Lowering
     // what the function hands over.
     private KeptOwnerContract? KeptOwnerContractOf(Expr rootExpr, int argumentCount, TypeRef resultType)
     {
-        return ReachesNonRegularType(resultType) ? KeptOwnerContractAfter(rootExpr, argumentCount) : null;
+        return ReachesNonRegularType(resultType) || HoldsClosuresInSight(resultType) ? KeptOwnerContractAfter(rootExpr, argumentCount) : null;
     }
 
     // The contract of the function reached once a named function is applied to its first arguments.
@@ -173,18 +173,18 @@ public sealed partial class Lowering
     /// from release: when the caller asked for them, they are written into its request cell and the
     /// slots cleared; any other caller leaves them where they were.
     /// </summary>
-    private void HandOverKeptOwners(string label, TypeRef resultType, List<GeneralRcOwnedSlot> kept)
+    private void HandOverKeptOwners(string label, TypeRef resultType, List<GeneralRcOwnedSlot> kept, bool inLoop = false)
     {
         if (!KeptOwnerHandOverEnabled
             || !GeneralRcEnabled
             || _inCoroutineBody
-            || !(ReachesNonRegularType(resultType) || HandsKeptOwnersOnWithClosure(resultType, kept)))
+            || !(ReachesNonRegularType(resultType) || HandsKeptOwnersOnWithClosure(resultType, kept) || HandsOwnersOnWithClosures(resultType, kept, inLoop)))
         {
             return;
         }
 
-        bool returnsClosure = Prune(resultType) is TypeRef.TFun;
-        if (returnsClosure)
+        bool returnsClosure = Prune(resultType) is TypeRef.TFun || (ClosureLoopKeptOwnerEnabled && !ReachesNonRegularType(resultType));
+        if (returnsClosure && !(inLoop && HoldsClosuresInSight(resultType)))
         {
             kept = [.. kept.Where(owned => owned.HandedOwnersOf >= 0)];
         }

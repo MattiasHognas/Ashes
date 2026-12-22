@@ -306,6 +306,7 @@ public sealed partial class Lowering
         if (type is not null)
         {
             KeepUnreleasedPredecessorOfNonRegularLoop(predecessorSlot, ownedSlot, type);
+            KeepUnreleasedPredecessorOfClosureLoop(predecessorSlot, ownedSlot, type);
         }
 
         int previousTemp = NewTemp();
@@ -1490,7 +1491,7 @@ public sealed partial class Lowering
         resultTemp = CopyOwnedClosurePartOfReturnedTuple(resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
-        HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
+        HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         int handedTemp = TryHandOverOwnedResultWhole(label, resultTemp, resultType, releasable, inLoop);
         if (handedTemp >= 0)
         {
