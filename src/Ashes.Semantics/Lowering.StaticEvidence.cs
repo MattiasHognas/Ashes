@@ -35,11 +35,18 @@ public sealed partial class Lowering
 
     // A function value applied to its static evidence: the last application asks for the closure
     // whole, which is then taken as it is when its callee hands it over.
-    private int ApplyStaticEvidenceValue(int functionTemp, List<int> evidenceTemps, TypeRef resultType, Expr? source = null)
+    private int ApplyStaticEvidenceValue(int functionTemp, List<int> evidenceTemps, TypeRef resultType, Expr? source = null, TraitDictionaryFunctionInfo? info = null)
     {
         if (source is not null && IsElementEvidenceRead(source))
         {
-            return ApplyStaticEvidenceArguments(functionTemp, evidenceTemps);
+            return _elementEvidenceThunkElement.Literal is { } literal && evidenceTemps.Count > 0 && RequestsStaticEvidenceResultHandOver(resultType)
+                ? ApplyHandingOverEvidenceThunkElement(functionTemp, evidenceTemps, literal, _elementEvidenceThunkElement.Index)
+                : ApplyStaticEvidenceArguments(functionTemp, evidenceTemps);
+        }
+
+        if (evidenceTemps.Count > 0 && EvidenceThunkLiteralParts(info, resultType) is { } thunk)
+        {
+            return ApplyEvidenceAggregateThunk(functionTemp, evidenceTemps, resultType, thunk);
         }
 
         bool requests = evidenceTemps.Count > 0 && ThreadedEvidenceHandOverEnabled && RequestsStaticEvidenceResultHandOver(resultType);
@@ -73,8 +80,9 @@ public sealed partial class Lowering
         return current is Expr.Var or Expr.QualifiedVar ? current : null;
     }
 
-    // Lowers an aggregate's element (a tuple's, a list literal's, a constructor's field).
-    private T LowerElementReadingEvidence<T>(Expr element, Func<T> lower)
+    // Lowers an aggregate's element (a tuple's, a list literal's, a constructor's field); the
+    // aggregate and the element's index name it when the aggregate is a constrained value's literal.
+    private T LowerElementReadingEvidence<T>(Expr element, Func<T> lower, Expr? aggregate = null, int index = -1)
     {
         if (EvidenceValueReadRoot(element) is not { } root)
         {
@@ -82,7 +90,9 @@ public sealed partial class Lowering
         }
 
         Expr? saved = _elementEvidenceRead;
+        (Expr? Literal, int Index) savedThunkElement = _elementEvidenceThunkElement;
         _elementEvidenceRead = root;
+        _elementEvidenceThunkElement = EvidenceThunkElement(aggregate, index);
         try
         {
             return lower();
@@ -90,6 +100,7 @@ public sealed partial class Lowering
         finally
         {
             _elementEvidenceRead = saved;
+            _elementEvidenceThunkElement = savedThunkElement;
         }
     }
 

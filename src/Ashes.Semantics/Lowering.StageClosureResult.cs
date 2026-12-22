@@ -231,7 +231,7 @@ public sealed partial class Lowering
     // The element a tuple pattern read out of an arena tuple literal (`let p = (countOf(xs), 1) in
     // match p with | (f, _) -> f`): the value the literal's only store at that offset wrote, when the
     // tuple is reached through borrows and slots stored once (GRC_NO_TUPLEPATTERNSTAGECLOSURE).
-    private int? ArenaTupleElementStore(IrInst.LoadMemOffset field)
+    private int? ArenaTupleElementStore(IrInst.LoadMemOffset field, HashSet<int>? tupleSlots = null)
     {
         if (!TuplePatternStageClosureEnabled || !BorrowedStageClosureReadEnabled || field.OffsetBytes < 0)
         {
@@ -253,6 +253,7 @@ public sealed partial class Lowering
                         return null;
                     }
 
+                    tupleSlots?.Add(slot);
                     baseTemp = stores[0].Source;
                     continue;
                 case IrInst.Alloc { RuntimeManaged: false }:
@@ -277,6 +278,63 @@ public sealed partial class Lowering
             && definition is IrInst.MakeClosure { RuntimeManaged: false } make
             && HasSoundClosureNormalizer(make.FuncLabel)
             && IsEnvironmentOwnedWhenCopiedLabel(make.FuncLabel);
+
+    // A closure read out of an arena tuple is no alias of the owners the tuple's closure reads to
+    // lifetime placement, which follows a field read only out of a view: an owner's release placed
+    // behind the tuple's last use came before the copy, whose normalizer then retained the freed
+    // owner (`let p = (pairUp, 1) in match p with | (f, _) -> f`, pairUp reading a let string). The
+    // tuple is read again behind the copy, so the release follows it (GRC_NO_TUPLEREADATSTAGECOPY).
+    private void KeepArenaTuplesReadAtTheCopy(int bodyTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_TUPLEREADATSTAGECOPY") is not null)
+        {
+            return;
+        }
+
+        HashSet<int> tupleSlots = [];
+        CollectArenaTupleSlots(bodyTemp, tupleSlots, 0);
+        foreach (int slot in tupleSlots)
+        {
+            int tupleTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(tupleTemp, slot));
+            Emit(new IrInst.Borrow(NewTemp(), tupleTemp));
+        }
+    }
+
+    // The slots holding the arena tuples a stage closure value is read out of, along the reads
+    // IsNormalizableStageClosureValue follows.
+    private void CollectArenaTupleSlots(int temp, HashSet<int> tupleSlots, int depth)
+    {
+        IrInst? definition = DefinitionOf(temp);
+        if (definition is null || depth > 8)
+        {
+            return;
+        }
+
+        switch (definition)
+        {
+            case IrInst.Borrow borrow:
+                CollectArenaTupleSlots(borrow.SourceTemp, tupleSlots, depth + 1);
+                break;
+            case IrInst.LoadMemOffset field when ArenaTupleElementStore(field, tupleSlots) is int source:
+                CollectArenaTupleSlots(source, tupleSlots, depth + 1);
+                break;
+            case IrInst.LoadLocal { Slot: int slot }:
+                foreach (IrInst.StoreLocal store in _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot).ToList())
+                {
+                    CollectArenaTupleSlots(store.Source, tupleSlots, depth + 1);
+                }
+
+                break;
+            default:
+                if (_identityCallsOfClosures.Contains(definition))
+                {
+                    CollectArenaTupleSlots(IdentityCallArgument(definition), tupleSlots, depth + 1);
+                }
+
+                break;
+        }
+    }
 
     private static bool JoinedClosureLiteralCopyEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_JOINEDCLOSURELITERALCOPY") is null;
@@ -306,6 +364,7 @@ public sealed partial class Lowering
         Emit(new IrInst.CopyOutClosure(copyTemp, bodyTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
         Emit(new IrInst.Label(doneLabel));
+        KeepArenaTuplesReadAtTheCopy(bodyTemp);
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         MarkRuntimeManagedTemp(resultTemp, type: resultType);

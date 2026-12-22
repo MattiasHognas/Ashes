@@ -3666,8 +3666,8 @@ public sealed partial class Lowering
             Expr.If iff => LowerIf(iff, request),
             Expr.Lambda lam => LowerLambda(lam, request: request),
             Expr.Call call => NoteTakenOverCallResult(call, LowerCall(call, request)),
-            Expr.TupleLit tuple => LowerTupleLit(tuple, request),
-            Expr.ListLit list => LowerListLit(list, request),
+            Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(tuple, request)),
+            Expr.ListLit list => SettleEvidenceThunkLiteral(list, LowerListLit(list, request)),
             Expr.Cons cons => LowerCons(cons, request),
             Expr.Match match => LowerMatchOrPerformScrutineeBinding(match, request),
             Expr.Await awaitExpr => LowerAwait(awaitExpr),
@@ -19325,7 +19325,7 @@ public sealed partial class Lowering
         bool tailIsFreshCell = false;
         for (int i = list.Elements.Count - 1; i >= 0; i--)
         {
-            LoweredValue head = LowerLoopResultLiteralElement(list, i, savedTailPos, request, () => LowerElementReadingEvidence(list.Elements[i], () => LowerRuntimeManagedListElement(list.Elements[i], elementRequest, elemType)));
+            LoweredValue head = LowerLoopResultLiteralElement(list, i, savedTailPos, request, () => LowerElementReadingEvidence(list.Elements[i], () => LowerRuntimeManagedListElement(list.Elements[i], elementRequest, elemType), list, i));
             if (IsBackEdgeCopiedCell(list))
             {
                 KeepCopiedCellFreshHeadOwned(list.Elements[i], head);
@@ -19750,7 +19750,7 @@ public sealed partial class Lowering
         for (int i = 0; i < tuple.Elements.Count; i++)
         {
             Expr element = tuple.Elements[i];
-            LoweredValue loweredElement = LowerElementReadingEvidence(element, () => LowerTupleElement(element, elementRequest));
+            LoweredValue loweredElement = LowerElementReadingEvidence(element, () => LowerTupleElement(element, elementRequest), tuple, i);
             UnifyTupleElementWithExpected(loweredElement.Type, expectedRequest, tuple.Elements.Count, i);
             if (request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple))
             {

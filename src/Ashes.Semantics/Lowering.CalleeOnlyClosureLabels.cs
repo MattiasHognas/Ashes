@@ -16,6 +16,9 @@ public sealed partial class Lowering
     private static bool CalleeOnlyClosureLabelsEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CALLEEONLYCLOSURELABEL") is null;
 
+    private static bool CalleeOnlyHeaderWriteEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CALLEEONLYHEADERWRITE") is null;
+
     private sealed class CalleeOnlyIndex(List<IrFunction> functions)
     {
         public List<IrFunction> Functions { get; } = functions;
@@ -225,6 +228,11 @@ public sealed partial class Lowering
                 state.ReadsEnvironment |= load.OffsetBytes == 8;
                 return true;
             case IrInst.RcDrop or IrInst.CleanupResource or IrInst.IsReferenceCounted or IrInst.RcIsUnique:
+                return true;
+            // A write of the closure's own header word (a forwarder inheriting the result-ownership
+            // bits of the closure it forwards to) stores no closure anywhere
+            // (GRC_NO_CALLEEONLYHEADERWRITE).
+            case IrInst.StoreMemOffset { OffsetBytes: 16 } header when header.BasePtr == temp && header.Source != temp && CalleeOnlyHeaderWriteEnabled:
                 return true;
             case IrInst.RcDup dup:
                 state.Pending.Push((value.Function, dup.Target));
