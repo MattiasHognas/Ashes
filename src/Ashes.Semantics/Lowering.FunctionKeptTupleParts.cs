@@ -51,7 +51,8 @@ public sealed partial class Lowering
 
     // At the function's return: a result whose type can hold no heap part of the parts asked for is
     // not the call's result and names none of its parts, so the request stands after all and the
-    // parts the callee hands over stay in the function's owned slots, released with them. Any other
+    // parts the callee hands over stay in the function's owned slots, released with them; so do they
+    // when the result is of the contract's types, which the return makes self-owning. Any other
     // result may be the call's own or name a part: the request stays withdrawn, the slots (never
     // stored, the callee's mask staying clear) are forgotten, and a result returned as it is
     // forwards the caller's request.
@@ -69,7 +70,7 @@ public sealed partial class Lowering
             if (constantIndex < 0
                 || call is null
                 || !_withdrawnTupleResultPartsRequests.ContainsKey(call)
-                || !ResultHoldsNoPartOf(resultType, entry))
+                || !(ResultHoldsNoPartOf(resultType, entry) || ContractResultOwnsItsParts(resultType)))
             {
                 foreach (GeneralRcOwnedSlot slot in entry.Slots)
                 {
@@ -85,6 +86,16 @@ public sealed partial class Lowering
 
         return resultType;
     }
+
+    // A result of the contract's types is made to hold references of its own at the return (kept
+    // when it is a fresh counted value, copied otherwise) before the function's owned slots are
+    // released behind it, so the parts the callee handed over into those slots may be named by the
+    // result as well: the copy retains them, and the slots release the call's references after it
+    // (GRC_NO_CONTRACTRESULTKEPTTUPLEPARTS).
+    private bool ContractResultOwnsItsParts(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_CONTRACTRESULTKEPTTUPLEPARTS") is null
+            && GeneralRcEnabled
+            && IsGeneralRcValueType(resultType);
 
     private bool ResultHoldsNoPartOf(TypeRef resultType, FunctionKeptTupleParts entry)
     {

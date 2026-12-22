@@ -3034,18 +3034,14 @@ public sealed partial class Lowering
             state.Observed[i] = state.Observed[i] is { } already && already != local
                 ? TcoSelfCallArgumentShape.Mixed
                 : state.Observed[i] ?? local;
-            RecordListRebuildEdge(
-                state,
-                i,
-                local,
-                IsArenaSelfContainedListRebuildExpr(structural),
-                IsCallResultPartRebuild(structural, passesParameterItself, state));
+            RecordJoinedListRebuildEdge(state, i, local, structural, passesParameterItself, paramNames[i], parameterScope);
             RecordResetSite(state, i, local, argument, parameterScope);
             state.FreshClosureRebuild[i] = FreshClosureRebuildAfter(state.FreshClosureRebuild[i], local, freshClosureRebuild);
             RecordFreshClosureCapturedParameters(state, i, structural, parameterScope);
             state.BytesProvenanceSafeListRebuild[i] =
                 (state.BytesProvenanceSafeListRebuild[i] ?? true) && bytesProvenanceSafeListRebuild;
-            bool accumulatorEdge = IsAccumulatorEdge(local, structural, passesParameterItself, state);
+            bool accumulatorEdge = IsAccumulatorEdge(local, structural, passesParameterItself, state)
+                || (!passesParameterItself && IsJoinedAccumulatorEdge(structural, paramNames[i], i, parameterScope));
             state.AccumulatorEdges[i] = (state.AccumulatorEdges[i] ?? true) && accumulatorEdge;
             state.AnyRebuildEdge[i] |= local != TcoSelfCallArgumentShape.UnchangedPassthrough;
             bool choiceEdge = local == TcoSelfCallArgumentShape.Mixed

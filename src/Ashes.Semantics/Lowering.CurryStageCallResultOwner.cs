@@ -94,7 +94,7 @@ public sealed partial class Lowering
             {
                 string name = $"$curry_stage_argument_{_curryStageArgumentOwnerCount++}";
                 TrackOwnedValue(name, owner.Slot, typeName, isResource: false, definitionSpan: null, type: owner.Type, runtimeManaged: true);
-                NoteArenaClosureBorrow(LookupOwnedValue(name));
+                NoteUnlistedArenaClosureBorrow(LookupOwnedValue(name));
                 LookupOwnedValue(name)!.ResultMayViewValue |= entryStage;
                 if (!_curryStageArgumentOwnerNames.TryGetValue(let, out List<string>? names))
                 {

@@ -1,0 +1,344 @@
+namespace Ashes.Semantics;
+
+// A closure label whose every closure is only ever the callee of a call (a curry intermediate such as
+// foldLeft's inner `go` stage after its first argument, made and called at once) is no value
+// reference-counted data can hold, so the closure data gate leaves it out of its facts, as it does
+// for the closures of functions that never run. The proof is over the whole lowered program: each
+// closure of the label is followed through borrows, retains, local slots, the returns of functions
+// whose own call results are followed in turn, and the captures of closures that are themselves
+// only called and whose environment only their own body reads; any use other than being called,
+// read for its packed word or environment, retained or released keeps the label in the facts
+// (GRC_NO_CALLEEONLYCLOSURELABEL).
+public sealed partial class Lowering
+{
+    private const int MaxCalleeOnlyClosureRounds = 64;
+
+    private static bool CalleeOnlyClosureLabelsEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CALLEEONLYCLOSURELABEL") is null;
+
+    private sealed class CalleeOnlyIndex(List<IrFunction> functions)
+    {
+        public List<IrFunction> Functions { get; } = functions;
+        public List<Dictionary<int, List<int>>> UsesByTemp { get; } = [];
+        public List<Dictionary<int, List<int>>> ReadsBySlot { get; } = [];
+        public List<Dictionary<int, List<int>>> EnvironmentReads { get; } = [];
+        public Dictionary<string, int> FunctionByLabel { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, List<(int Function, int Temp)>> Made { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, List<(int Function, int Temp)>> KnownCalls { get; } = new(StringComparer.Ordinal);
+        public HashSet<string> Addressed { get; } = new(StringComparer.Ordinal);
+    }
+
+    // A label's trace: the call results of its closures, and whether some use read their environment
+    // pointer (which keeps the label from holding a followed capture).
+    private sealed record CalleeOnlyTrace(HashSet<(int Function, int Temp)> CallResults, bool ReadsEnvironment);
+
+    private sealed class CalleeOnlyState(CalleeOnlyIndex index, HashSet<string> candidates, Dictionary<string, CalleeOnlyTrace> traces)
+    {
+        public CalleeOnlyIndex Index { get; } = index;
+        public HashSet<string> Candidates { get; } = candidates;
+        public Dictionary<string, CalleeOnlyTrace> Traces { get; } = traces;
+        public HashSet<(int Function, int Temp)> Results { get; } = [];
+        public HashSet<(int Function, int Slot)> Slots { get; } = [];
+        public Stack<(int Function, int Temp)> Pending { get; } = new();
+        public bool ReadsEnvironment { get; set; }
+    }
+
+    // The labels whose closures are callee-only, a greatest fixpoint: a label returned by a function,
+    // or captured by a closure, is callee-only only while that function's or closure's label is, and
+    // the call results grow as the labels returning into them are followed.
+    private static HashSet<string> CollectCalleeOnlyClosureLabels(IrProgram program)
+    {
+        HashSet<string> none = new(StringComparer.Ordinal);
+        if (!CalleeOnlyClosureLabelsEnabled)
+        {
+            return none;
+        }
+
+        CalleeOnlyIndex index = IndexCalleeOnlyUses([program.EntryFunction, .. program.Functions]);
+        HashSet<string> candidates = new(index.Made.Keys.Where(label => !index.Addressed.Contains(label)), StringComparer.Ordinal);
+        Dictionary<string, CalleeOnlyTrace> traces = new(StringComparer.Ordinal);
+        for (int round = 0; round < MaxCalleeOnlyClosureRounds; round++)
+        {
+            bool changed = false;
+            foreach (string label in candidates.Order(StringComparer.Ordinal).ToList())
+            {
+                CalleeOnlyTrace? trace = TraceCalleeOnlyClosures(new CalleeOnlyState(index, candidates, traces), label);
+                if (trace is null)
+                {
+                    candidates.Remove(label);
+                    traces.Remove(label);
+                    changed = true;
+                }
+                else if (!traces.TryGetValue(label, out CalleeOnlyTrace? previous)
+                    || previous.CallResults.Count != trace.CallResults.Count
+                    || previous.ReadsEnvironment != trace.ReadsEnvironment)
+                {
+                    traces[label] = trace;
+                    changed = true;
+                }
+            }
+
+            if (!changed)
+            {
+                TraceCalleeOnlyLabels(candidates);
+                return candidates;
+            }
+        }
+
+        return none;
+    }
+
+    private static void TraceCalleeOnlyLabels(HashSet<string> labels)
+    {
+        if (Environment.GetEnvironmentVariable("ASHES_CLOSURE_DATA_TRACE") is not null && labels.Count > 0)
+        {
+            Console.Error.WriteLine($"closure-data callee-only: {string.Join(" ", labels.Order(StringComparer.Ordinal))}");
+        }
+    }
+
+    private static CalleeOnlyIndex IndexCalleeOnlyUses(List<IrFunction> functions)
+    {
+        CalleeOnlyIndex index = new(functions);
+        HashSet<int> used = [];
+        for (int f = 0; f < functions.Count; f++)
+        {
+            Dictionary<int, List<int>> uses = [];
+            Dictionary<int, List<int>> reads = [];
+            Dictionary<int, List<int>> environment = [];
+            List<IrInst> instructions = functions[f].Instructions;
+            index.FunctionByLabel.TryAdd(functions[f].Label, f);
+            for (int i = 0; i < instructions.Count; i++)
+            {
+                IrInst instruction = instructions[i];
+                used.Clear();
+                IrOptimizer.CollectUsedTemps(instruction, used);
+                foreach (int temp in used)
+                {
+                    AddIndexEntry(uses, temp, i);
+                }
+
+                foreach (int slot in StateMachineTransform.GetReadLocalSlots(instruction))
+                {
+                    AddIndexEntry(reads, slot, i);
+                }
+
+                if (instruction is IrInst.LoadEnv load)
+                {
+                    AddIndexEntry(environment, load.Index, load.Target);
+                }
+
+                IndexCalleeOnlyLabelReference(index, f, instruction);
+            }
+
+            index.UsesByTemp.Add(uses);
+            index.ReadsBySlot.Add(reads);
+            index.EnvironmentReads.Add(environment);
+        }
+
+        return index;
+    }
+
+    private static void IndexCalleeOnlyLabelReference(CalleeOnlyIndex index, int function, IrInst instruction)
+    {
+        switch (instruction)
+        {
+            case IrInst.MakeClosure make:
+                AddLabelEntry(index.Made, make.FuncLabel, (function, make.Target));
+                break;
+            case IrInst.MakeClosureStack stack:
+                AddLabelEntry(index.Made, stack.FuncLabel, (function, stack.Target));
+                break;
+            case IrInst.CallKnown call:
+                AddLabelEntry(index.KnownCalls, call.FuncLabel, (function, call.Target));
+                break;
+            case IrInst.LoadFuncAddr address:
+                index.Addressed.Add(address.FuncLabel);
+                break;
+        }
+    }
+
+    private static void AddIndexEntry(Dictionary<int, List<int>> index, int key, int value)
+    {
+        if (!index.TryGetValue(key, out List<int>? entries))
+        {
+            entries = [];
+            index[key] = entries;
+        }
+
+        entries.Add(value);
+    }
+
+    private static void AddLabelEntry(Dictionary<string, List<(int Function, int Temp)>> index, string label, (int Function, int Temp) entry)
+    {
+        if (!index.TryGetValue(label, out List<(int Function, int Temp)>? entries))
+        {
+            entries = [];
+            index[label] = entries;
+        }
+
+        entries.Add(entry);
+    }
+
+    // The trace of the label's closures, or null when one of them has a use that is not a call of it.
+    private static CalleeOnlyTrace? TraceCalleeOnlyClosures(CalleeOnlyState state, string label)
+    {
+        HashSet<(int Function, int Temp)> seen = [];
+        foreach ((int Function, int Temp) made in state.Index.Made[label])
+        {
+            state.Pending.Push(made);
+        }
+
+        while (state.Pending.TryPop(out (int Function, int Temp) value))
+        {
+            if (!seen.Add(value))
+            {
+                continue;
+            }
+
+            IrFunction function = state.Index.Functions[value.Function];
+            if (function.Coroutine is not null)
+            {
+                return null;
+            }
+
+            foreach (int at in state.Index.UsesByTemp[value.Function].GetValueOrDefault(value.Temp) ?? [])
+            {
+                if (!FollowCalleeOnlyUse(state, value, function.Instructions[at]))
+                {
+                    return null;
+                }
+            }
+        }
+
+        return new CalleeOnlyTrace(state.Results, state.ReadsEnvironment);
+    }
+
+    private static bool FollowCalleeOnlyUse(CalleeOnlyState state, (int Function, int Temp) value, IrInst use)
+    {
+        int temp = value.Temp;
+        switch (use)
+        {
+            case IrInst.CallClosure call when call.ClosureTemp == temp && call.ArgTemp != temp && call.RuntimeManagedArgumentFlagTemp != temp:
+                state.Results.Add((value.Function, call.Target));
+                return true;
+            case IrInst.LoadMemOffset { OffsetBytes: 8 or 16 } load when load.BasePtr == temp:
+                state.ReadsEnvironment |= load.OffsetBytes == 8;
+                return true;
+            case IrInst.RcDrop or IrInst.CleanupResource or IrInst.IsReferenceCounted or IrInst.RcIsUnique:
+                return true;
+            case IrInst.RcDup dup:
+                state.Pending.Push((value.Function, dup.Target));
+                return true;
+            case IrInst.Borrow borrow:
+                state.Pending.Push((value.Function, borrow.Target));
+                return true;
+            case IrInst.StoreLocal store:
+                return FollowCalleeOnlySlot(state, (value.Function, store.Slot));
+            case IrInst.StoreMemOffset store when store.Source == temp && store.BasePtr != temp:
+                return FollowCalleeOnlyCapture(state, value.Function, store.BasePtr, store.OffsetBytes);
+            case IrInst.Return:
+                return FollowCalleeOnlyReturn(state, value.Function);
+            default:
+                return false;
+        }
+    }
+
+    private static bool FollowCalleeOnlySlot(CalleeOnlyState state, (int Function, int Slot) slot)
+    {
+        if (!state.Slots.Add(slot))
+        {
+            return true;
+        }
+
+        List<IrInst> instructions = state.Index.Functions[slot.Function].Instructions;
+        foreach (int at in state.Index.ReadsBySlot[slot.Function].GetValueOrDefault(slot.Slot) ?? [])
+        {
+            if (instructions[at] is not IrInst.LoadLocal load)
+            {
+                return false;
+            }
+
+            state.Pending.Push((slot.Function, load.Target));
+        }
+
+        return true;
+    }
+
+    // A closure returned by a function is each of that function's call results: known only when the
+    // function is no entry point and its own closures are callee-only, so every call of it is one the
+    // trace has seen (a known call by label or a call of one of its closures).
+    private static bool FollowCalleeOnlyReturn(CalleeOnlyState state, int function)
+    {
+        string returning = state.Index.Functions[function].Label;
+        if (function == 0 || !state.Candidates.Contains(returning))
+        {
+            return false;
+        }
+
+        foreach ((int Function, int Temp) result in state.Traces.GetValueOrDefault(returning)?.CallResults ?? [])
+        {
+            state.Pending.Push(result);
+        }
+
+        foreach ((int Function, int Temp) result in state.Index.KnownCalls.GetValueOrDefault(returning) ?? [])
+        {
+            state.Pending.Push(result);
+        }
+
+        return true;
+    }
+
+    // A closure stored into a fresh environment is each read of that word by the bodies of the
+    // closures made over it: known only when the environment is an allocation used for nothing but
+    // its stores and those closures, each holder's closures are callee-only (never copied, so no
+    // normalizer reads the environment), and no holder's body or call site reads the environment
+    // pointer itself.
+    private static bool FollowCalleeOnlyCapture(CalleeOnlyState state, int function, int environment, int offset)
+    {
+        List<IrInst> instructions = state.Index.Functions[function].Instructions;
+        if (offset % 8 != 0 || !instructions.Any(instruction => instruction is IrInst.Alloc alloc && alloc.Target == environment))
+        {
+            return false;
+        }
+
+        List<int> holders = [];
+        foreach (int at in state.Index.UsesByTemp[function].GetValueOrDefault(environment) ?? [])
+        {
+            string? holder = instructions[at] switch
+            {
+                IrInst.StoreMemOffset store when store.BasePtr == environment && store.Source != environment => "",
+                IrInst.MakeClosure make when make.EnvPtrTemp == environment => make.FuncLabel,
+                IrInst.MakeClosureStack stack when stack.EnvPtrTemp == environment => stack.FuncLabel,
+                _ => null,
+            };
+            if (holder is null || holder.Length > 0 && !IsCalleeOnlyCaptureHolder(state, holder, holders))
+            {
+                return false;
+            }
+        }
+
+        foreach (int body in holders)
+        {
+            foreach (int target in state.Index.EnvironmentReads[body].GetValueOrDefault(offset / 8) ?? [])
+            {
+                state.Pending.Push((body, target));
+            }
+        }
+
+        return true;
+    }
+
+    private static bool IsCalleeOnlyCaptureHolder(CalleeOnlyState state, string holder, List<int> holders)
+    {
+        if (!state.Candidates.Contains(holder)
+            || state.Traces.GetValueOrDefault(holder) is { ReadsEnvironment: true }
+            || !state.Index.FunctionByLabel.TryGetValue(holder, out int body)
+            || state.Index.ReadsBySlot[body].ContainsKey(0))
+        {
+            return false;
+        }
+
+        holders.Add(body);
+        return true;
+    }
+}

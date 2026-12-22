@@ -860,6 +860,7 @@ public sealed partial class Lowering
         // dictionary scope: there LowerVar has already applied the ambient evidence and the stored
         // value is an ordinary source-level function.
         if (_activeTraitDictionaryParameters.Count == 0
+            && !_annotatedDictionaryFunctionLets.ContainsKey(binding)
             && ResolveSpecializableCalleeName(binding.Value) is { } aliasTarget
             && TryGetTraitDictionaryInfo(
                 aliasTarget,
@@ -2082,7 +2083,7 @@ public sealed partial class Lowering
         _suppressActiveTraitDictionaryReferenceDepth++;
         try
         {
-            (int Temp, TypeRef Type) function = LowerExpr(rootExpression).AsPair();
+            (int Temp, TypeRef Type) function = WithEvidenceApplicationRoot(rootExpression, () => LowerExpr(rootExpression).AsPair());
             _suppressTraitConstraintCollection = savedSuppressTraitConstraintCollection;
             IReadOnlyList<TraitConstraint> constraints = PopTraitConstraintScope();
             return (function, constraints);

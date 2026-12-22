@@ -71,10 +71,75 @@ public sealed partial class Lowering
     // its elements in the arena as a list parameter holds its cells, and leaves the loop through
     // the same boundary copy (GRC_NO_ARENASUCCESSORTUPLECELLBORROW).
     private bool IsArenaSuccessorCell(Expr argument, Expr.Cons cons)
-        => ReferenceEquals(argument, cons)
+        => IsArenaSuccessorChainCell(argument, cons)
             || (ArenaSuccessorTupleCellBorrowEnabled
                 && argument is Expr.TupleLit tuple
-                && tuple.Elements.Any(element => ReferenceEquals(StripOrSelf(element), cons)));
+                && tuple.Elements.Any(element => IsArenaSuccessorChainCell(StripOrSelf(element), cons)));
+
+    private static bool ArenaSuccessorTupleElementBorrowEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORTUPLEELEMENTBORROW") is null;
+
+    // A tuple literal that is the tail self-call argument itself takes the pattern owners'
+    // duplicates of its bare elements (`drive(rest)((insert(k)(x)(m), x :: acc, first))`): it is an
+    // arena successor as a cell is, so an element read out of the arena parameter borrows from the
+    // same root and leaves the loop through the same boundary copy
+    // (GRC_NO_ARENASUCCESSORTUPLEELEMENTBORROW).
+    private void RecordArenaSuccessorTupleElementDuplicates(
+        Expr.TupleLit tuple,
+        int tupleTemp,
+        List<(int Temp, TypeRef Type)> duplicates,
+        IReadOnlyList<LoweredValue> elements)
+    {
+        if (duplicates.Count == 0
+            || !ArenaSuccessorTupleElementBorrowEnabled
+            || !ArenaSuccessorCellBorrowEnabled
+            || !GeneralRcEnabled
+            || _tcoArgumentDestination is not (TcoContext loop, int slot)
+            || !ReferenceEquals(_tcoCtx, loop)
+            || _tcoArgumentExpression is null
+            || !ReferenceEquals(StripOrSelf(_tcoArgumentExpression), tuple)
+            || _callArgumentRetainFrame is not null
+            || IsRuntimeManagedResultTemp(tupleTemp)
+            || DefinitionOf(tupleTemp) is not IrInst.Alloc { RuntimeManaged: false })
+        {
+            return;
+        }
+
+        foreach ((int temp, TypeRef _) in duplicates)
+        {
+            if (elements.Any(element => element.Temp == temp)
+                && DefinitionOf(temp) is IrInst.RcDup { RuntimeManaged: false })
+            {
+                ArenaSuccessorCellDuplicates[temp] = slot;
+            }
+        }
+    }
+
+    private static bool ArenaSuccessorChainCellBorrowEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCHAINCELLBORROW") is null;
+
+    // The cell is the successor expression itself, or an inner cell of a cons chain written in
+    // place as that successor (`x :: x :: acc`): every cell of the chain becomes part of the same
+    // arena parameter and leaves the loop through the same boundary copy
+    // (GRC_NO_ARENASUCCESSORCHAINCELLBORROW).
+    private bool IsArenaSuccessorChainCell(Expr successor, Expr.Cons cons)
+    {
+        Expr current = successor;
+        while (true)
+        {
+            if (ReferenceEquals(current, cons))
+            {
+                return true;
+            }
+
+            if (!ArenaSuccessorChainCellBorrowEnabled || current is not Expr.Cons outer)
+            {
+                return false;
+            }
+
+            current = StripOrSelf(outer.Tail);
+        }
+    }
 
     // True when a pattern owner's duplicate is an arena successor cell's head that stays a borrow:
     // the owner's root parameter and the cell's parameter both ended up in the arena.

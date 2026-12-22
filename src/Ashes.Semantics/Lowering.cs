@@ -3897,6 +3897,7 @@ public sealed partial class Lowering
         {
             return traitReference;
         }
+        NoteRawDictionaryFunctionRead(v, b);
         int temp = NewTemp();
         (int Temp, TypeRef Type) result;
         switch (b)
@@ -4746,13 +4747,15 @@ public sealed partial class Lowering
         var savedAnnotationSeed = (_annotationParamTypes, _annotationParamCursor, _annotationTargetLambda);
         (bool usesTraitDictionary, _, TraitDictionaryFunctionInfo? traitDictionaryInfo) =
             GetLetTraitEvidence(let);
+        Expr.Let valueLet = usesTraitDictionary ? let : AnnotatedDictionaryFunctionLet(let, annotatedLetType, writtenRequirements.Count);
         Expr loweredValue = usesTraitDictionary
             ? TransformTraitDictionaryLetValue(
                 let,
                 traitDictionaryInfo!)
-            : let.Value;
+            : valueLet.Value;
         if (usesTraitDictionary)
         {
+            RegisterDictionaryFunctionLetLambda(loweredValue, traitDictionaryInfo!);
             BindTraitDictionaryParameterConstraints(
                 traitDictionaryInfo!,
                 signature.SourceOrderedRequirements);
@@ -4760,14 +4763,14 @@ public sealed partial class Lowering
         SeedLetAnnotationParameterTypes(
             inferenceSeedType,
             loweredValue,
-            CountSourceLambdaParameters(let.Value),
+            CountSourceLambdaParameters(valueLet.Value),
             usesTraitDictionary ? traitDictionaryInfo!.Dictionaries.Count : 0);
         LoweredValueRequest valueRequest = usesTraitDictionary
             ? WithTraitDictionaryValueType(request, let.Value, inferenceSeedType, traitDictionaryInfo!)
             : ApplyInferenceSeedType(request, inferenceSeedType);
         (int valueTemp, TypeRef runtimeValueType) = usesTraitDictionary
             ? LowerExpr(loweredValue, valueRequest).AsPair()
-            : LowerLetValue(let, valueRequest);
+            : LowerLetValue(valueLet, valueRequest);
         RestoreLetRecursiveAnnotationSeed(savedAnnotationSeed);
 
         TypeRef valueType = runtimeValueType;
@@ -5799,7 +5802,7 @@ public sealed partial class Lowering
         }
         else if (!request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure))
         {
-            NoteArenaClosureBorrow(LookupOwnedValue(capture));
+            NoteArenaClosureBorrowBy(LookupOwnedValue(capture), lambda);
         }
 
         return _arenaElementClosures.Contains(lambda)
@@ -12440,6 +12443,7 @@ public sealed partial class Lowering
         EmitLambdaClosureObject(
             closureTemp, label, envPtrTemp, envSizeBytes, stackAllocateClosure,
             returnsRuntimeManaged, acceptsRuntimeManagedArgument, request);
+        InheritForwardedClosureResultBits(label, closureTemp, envPtrTemp, returnsRuntimeManaged);
 
         (List<(int EnvOffset, string Name, TypeRef Type)> resourceCaptures,
             List<(int EnvOffset, TypeRef Type)> runtimeManagedCaptures) =
@@ -14483,11 +14487,13 @@ public sealed partial class Lowering
 
         Expr.Cons? outerLetBoundExitCell = _letBoundExitCell;
         Expr.ListLit? outerLetBoundLiteral = EnterLetBoundLiteral(let);
+        LetBoundLiteralHeldRetains? outerHeldRetains = EnterLetBoundLiteralHeldRetains(let);
         _letBoundExitCell = LetBoundExitCellOf(let, inTailPosition);
         (int Temp, TypeRef Type) value = LowerTraitValidationAwareLetValue(
             let,
             request,
             out writtenRequirements);
+        LeaveLetBoundLiteralHeldRetains(outerHeldRetains, value.Temp);
         _letBoundExitCell = outerLetBoundExitCell;
         _letBoundLiteral = outerLetBoundLiteral;
         _affineAppendCtx = savedAffineCtx;
@@ -15831,7 +15837,9 @@ public sealed partial class Lowering
 
             return rootExpr is Expr.Lambda lambda
                 ? LowerLambda(lambda, stackAllocateClosure: true)
-                : LowerExpr(rootExpr).AsPair();
+                : hasExplicitTraitEvidence
+                    ? WithEvidenceApplicationRoot(rootExpr, () => LowerExpr(rootExpr).AsPair())
+                    : LowerExpr(rootExpr).AsPair();
         }
         finally
         {
@@ -16332,6 +16340,7 @@ public sealed partial class Lowering
         _callArgumentCell = outerArgumentCell;
         _arenaKeptSuccessorLetLoop = outerKeptSuccessorLetLoop;
         EndCallArgumentRetains(previousRetainCollection);
+        TakeLetBoundLiteralHeldRetains(rootExpr, collectedArgs[i], argTemp);
         NoteUnreachedArgumentCellRetains(rootExpr, SummaryParameterIndex(collectedArgs, i), argTemp, argumentRequest.TransfersRuntimeManagedChildren);
         if (argumentRequest.TransfersRuntimeManagedChildren)
         {
@@ -16619,6 +16628,7 @@ public sealed partial class Lowering
                 || CapturedSelfListResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
                 || LoopSelfCallAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
                 || UnknownCalleeDeepCopiedAdtResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
+                || ForwardedListResultOwnedAtRunTime(rootExpr, argumentCount, resultType)
                 || IsCountedClosureTupleCallResult(resultType),
             _ => false,
         } || CapturedSelfTupleResultOwnedAtRunTime(rootExpr, argumentCount, resultType);
@@ -18170,10 +18180,7 @@ public sealed partial class Lowering
                 runtimeManagedResultFlagTemp);
         }
 
-        if ((calleeResultElementIsGeneric || runtimeManagedResultFlagTemp >= 0)
-            && Prune(callResultType) is TypeRef.TList deepCopyResultList
-            && !CanArenaReset(Prune(deepCopyResultList.Element))
-            && CanEmitRuntimeManagedListElementDeepCopy(deepCopyResultList.Element))
+        if (DeepCopiedCallResultList(callResultType, calleeResultElementIsGeneric, runtimeManagedResultFlagTemp, out bool shareCountedSuffix) is { } deepCopyResultList)
         {
             resultNormalized = true;
             resultDeepCopied = true;
@@ -18183,7 +18190,8 @@ public sealed partial class Lowering
                 callPreRestoreEndSlot,
                 currentTemp,
                 deepCopyResultList.Element,
-                runtimeManagedResultFlagTemp);
+                runtimeManagedResultFlagTemp,
+                shareCountedSuffix);
             GenericDeepCopiedListTemps.Add(deepCopiedTemp);
             return deepCopiedTemp;
         }
@@ -18442,12 +18450,15 @@ public sealed partial class Lowering
         int callPreRestoreEndSlot,
         int currentTemp,
         TypeRef elementType,
-        int runtimeManagedResultFlagTemp)
+        int runtimeManagedResultFlagTemp,
+        bool shareCountedSuffix = false)
     {
         if (runtimeManagedResultFlagTemp < 0)
         {
             EmitPostGuardedArenaRestore(callWmCursorSlot, callWmEndSlot, callPreRestoreEndSlot);
-            int unconditionallyCopiedTemp = EmitRuntimeManagedCallResultListDeepCopy(currentTemp, elementType);
+            int unconditionallyCopiedTemp = shareCountedSuffix
+                ? EmitRuntimeManagedTcoListDeepCopy(currentTemp, elementType)
+                : EmitRuntimeManagedCallResultListDeepCopy(currentTemp, elementType);
             EmitPostGuardedArenaReclaim(callWmEndSlot, callPreRestoreEndSlot);
             return unconditionallyCopiedTemp;
         }
@@ -19714,6 +19725,7 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreMemOffset(tupleTemp, i * 8, elements[i].Temp));
         }
         RecordTupleElementProvenance(tupleTemp, elements);
+        RecordArenaSuccessorTupleElementDuplicates(tuple, tupleTemp, duplicates, elements);
         SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (loopResult, copiedSuccessor));
         DeferArenaCopiesOfLetBoundLiteralTupleParts(tuple, duplicates, runtimeManaged, copiedSuccessor);
 

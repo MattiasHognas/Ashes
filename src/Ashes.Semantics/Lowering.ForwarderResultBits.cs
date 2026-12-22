@@ -1,0 +1,117 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+/// <summary>
+/// A closure whose result is the result of a closure it captured, returned as it is with its
+/// caller's request forwarded (`let pick f xs = f(xs)`), returns exactly what that closure returns:
+/// a reference-counted result handed over owned when the captured closure hands one over. Its own
+/// body cannot say so (the result's type is a variable there), so the closure object takes the
+/// result-ownership bits of the captured closure when it is built. Without them a caller read the
+/// forwarder's clear bits, took the owned result for an arena or borrowed one, and copied or retained
+/// it, leaking the whole result.
+/// </summary>
+public sealed partial class Lowering
+{
+    private static bool ForwarderResultBitsEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_FORWARDERRESULTBITS") is null;
+
+    private const long ForwardedResultOwnershipBits = unchecked((long)((1UL << 63) | (1UL << 60)));
+
+    // Per forwarding closure label, the environment index of the captured closure it forwards to.
+    private readonly Dictionary<string, int> _forwardedClosureEnvIndexByLabel = new(StringComparer.Ordinal);
+
+    private void NoteForwardedClosureResultBits(string label, IrInst.CallClosure call, TypeRef resultType)
+    {
+        if (!ForwarderResultBitsEnabled || Prune(resultType) is not TypeRef.TVar)
+        {
+            return;
+        }
+
+        int temp = call.ClosureTemp;
+        for (int depth = 0; depth < 8; depth++)
+        {
+            switch (DefinitionOf(temp))
+            {
+                case IrInst.Borrow borrow:
+                    temp = borrow.SourceTemp;
+                    continue;
+                case IrInst.LoadEnv load:
+                    _forwardedClosureEnvIndexByLabel[label] = load.Index;
+                    return;
+                default:
+                    return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A list result whose elements only the generic deep copy rebuilds (a list of tuples), of a call
+    /// whose last stage is a forwarding closure or unknown: the closure's result-ownership bit says
+    /// whether the result is handed over owned, so it is read at run time and an owned result adopted
+    /// instead of being taken for a borrowed one.
+    /// </summary>
+    private bool ForwardedListResultOwnedAtRunTime(Expr rootExpr, int argumentCount, TypeRef resultType)
+        => ForwarderResultBitsEnabled
+            && GeneralRcEnabled
+            && rootExpr is not Expr.Lambda
+            && !(_tcoCtx is { } tco && IsTcoSelfCallRoot(rootExpr, tco))
+            && Prune(resultType) is TypeRef.TList list
+            && !CanArenaReset(Prune(list.Element))
+            && CanEmitRuntimeManagedListElementDeepCopy(list.Element)
+            && (!FinalStageLabelResolves(rootExpr, argumentCount)
+                || TryGetFinalStageLabel(rootExpr, argumentCount, out string finalLabel)
+                    && _forwardedClosureEnvIndexByLabel.ContainsKey(finalLabel));
+
+    private bool TryGetFinalStageLabel(Expr rootExpr, int argumentCount, out string label)
+    {
+        if (!TryResolveKnownFunctionLabel(rootExpr, out label))
+        {
+            return false;
+        }
+
+        for (int stage = 1; stage < argumentCount; stage++)
+        {
+            if (!_functionReturnedClosureLabels.TryGetValue(label, out string? nextLabel))
+            {
+                return false;
+            }
+
+            label = nextLabel;
+        }
+
+        return true;
+    }
+
+    // After the closure object of a forwarding closure is built: its header takes the captured
+    // closure's result-ownership bits, read from the value stored into the environment.
+    private void InheritForwardedClosureResultBits(string label, int closureTemp, int envPtrTemp, bool returnsRuntimeManaged)
+    {
+        if (returnsRuntimeManaged
+            || !_forwardedClosureEnvIndexByLabel.TryGetValue(label, out int index)
+            || envPtrTemp < 0)
+        {
+            return;
+        }
+
+        int storeIndex = _inst.FindLastIndex(instruction => instruction is IrInst.StoreMemOffset store
+            && store.BasePtr == envPtrTemp
+            && store.OffsetBytes == index * 8);
+        if (storeIndex < 0 || _inst[storeIndex] is not IrInst.StoreMemOffset stored)
+        {
+            return;
+        }
+
+        int forwardedHeader = NewTemp();
+        Emit(new IrInst.LoadMemOffset(forwardedHeader, stored.Source, 16));
+        int bitsTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(bitsTemp, ForwardedResultOwnershipBits));
+        int inheritedTemp = NewTemp();
+        Emit(new IrInst.AndInt(inheritedTemp, forwardedHeader, bitsTemp));
+        int ownHeader = NewTemp();
+        Emit(new IrInst.LoadMemOffset(ownHeader, closureTemp, 16));
+        int headerTemp = NewTemp();
+        Emit(new IrInst.OrInt(headerTemp, ownHeader, inheritedTemp));
+        Emit(new IrInst.StoreMemOffset(closureTemp, 16, headerTemp));
+    }
+}

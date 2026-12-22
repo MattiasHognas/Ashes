@@ -534,6 +534,7 @@ public sealed partial class Lowering
         if (ForwardCallerRequestIntoCall(call))
         {
             NoteResultRequestForwarder(label);
+            NoteForwardedClosureResultBits(label, call, resultType);
             _forwardedResultCallTemp = call.Target;
         }
     }
