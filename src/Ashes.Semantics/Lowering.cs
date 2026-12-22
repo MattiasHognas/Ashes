@@ -4242,7 +4242,7 @@ public sealed partial class Lowering
             if (frame.Kind == SequentialBindingKind.Ordinary && frame.Binding is Expr.Let settledLet)
             {
                 SettleLetScopedTakenOver(settledLet);
-                result = OwnStageClosureLetResult(settledLet.Name, result);
+                result = _ownedClosureJoinTerminals.Contains(current) ? result : OwnStageClosureLetResult(settledLet.Name, result);
                 KeepOwnerBorrowedByEscapingArenaClosure(settledLet.Name, result);
                 KeepCurryStageArgumentOwnersOfEscapingClosure(settledLet, result);
             }
@@ -9285,7 +9285,7 @@ public sealed partial class Lowering
         _normalizedParameterClonedIntoArenaTuple = false;
         int outerMoveNest = SuspendNormalizedParameterMoveNest();
         bool outerStringTakeOver = BeginNormalizedStringParameterTakeOverScope();
-        (int, TypeRef) body = LowerLambdaCoreLowerBody(lam, rowTy, resultType, selfName);
+        (int, TypeRef) body = WithFunctionBody(lam.Body, () => LowerLambdaCoreLowerBody(lam, rowTy, resultType, selfName));
         EndNormalizedStringParameterTakeOverScope(label, outerStringTakeOver);
         ResumeNormalizedParameterMoveNest(outerMoveNest);
         if (_normalizedParameterMovedIntoAggregate)

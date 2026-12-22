@@ -96,6 +96,80 @@ public sealed partial class Lowering
         };
     }
 
+    // A chain ending in `if c then f else g` over two let-bound closures of an admitted type joins
+    // references each branch already owns: a counted owner's branch retained it for the join, and an
+    // arena closure's branch hands the arena value the function's return copies onto the counted
+    // heap (OwnAdmittedClosureResult), releasing the owners kept for it behind the copy. The let's own
+    // admitted copy retained the counted join a second time, and since it settled the result early the
+    // owners kept for the arena closure were never released (GRC_NO_OWNEDCLOSUREJOINLETCOPY).
+    private readonly HashSet<Expr> _ownedClosureJoinTerminals = new(ReferenceEqualityComparer.Instance);
+
+    // Asked while the chain's bindings are still in scope: the chain's frames, unwound right after,
+    // ask by the terminal. Only the latest chain's terminal is held, so a lowering of the same
+    // expression elsewhere (another specialization) asks afresh.
+    private (int Temp, TypeRef Type) NoteOwnedClosureJoin(Expr terminal, (int Temp, TypeRef Type) result)
+    {
+        _ownedClosureJoinTerminals.Clear();
+        if (IsJoinOfOwnedClosureBranches(terminal, result.Type))
+        {
+            _ownedClosureJoinTerminals.Add(terminal);
+        }
+
+        return result;
+    }
+
+    private bool IsJoinOfOwnedClosureBranches(Expr terminal, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSUREJOINLETCOPY") is null
+            && GeneralRcEnabled
+            && _tcoCtx is null
+            && IsFunctionResultTerminal(terminal)
+            && terminal is Expr.If join
+            && ResolveTypeDeep(resultType) is TypeRef.TFun function
+            && !HasFreeTypeVariables(function)
+            && IsClosureDataAdmissible(function)
+            && IsOwnedClosureBranch(join.Then)
+            && IsOwnedClosureBranch(join.Else);
+
+    // The body of the function being lowered: only a chain the function returns has its result
+    // settled by the function's own result copy.
+    private Expr? _functionBodyExpr;
+
+    private (int, TypeRef) WithFunctionBody(Expr body, Func<(int, TypeRef)> lower)
+    {
+        Expr? outer = _functionBodyExpr;
+        _functionBodyExpr = body;
+        try
+        {
+            return lower();
+        }
+        finally
+        {
+            _functionBodyExpr = outer;
+        }
+    }
+
+    private bool IsFunctionResultTerminal(Expr terminal)
+    {
+        Expr? current = _functionBodyExpr;
+        while (current is Expr.Let let)
+        {
+            current = let.Body;
+        }
+
+        return ReferenceEquals(current, terminal);
+    }
+
+    private bool IsOwnedClosureBranch(Expr branch)
+        => branch is Expr.Var variable
+            && Lookup(variable.Name) is Binding.Local or Binding.Scheme
+            && LookupOwnedValue(variable.Name) is { IsResource: false, IsResourceBearing: false, PerceusPatternOwner: false } owner
+            && (Lookup(variable.Name) switch
+            {
+                Binding.Local local => local.Slot,
+                Binding.Scheme scheme => scheme.Slot,
+                _ => -1,
+            }) == owner.Slot;
+
     private void LeaveEscapingTerminalCalls(List<Expr.Call> added)
     {
         foreach (Expr.Call call in added)

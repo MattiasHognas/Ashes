@@ -2,8 +2,7 @@
 // A function returns, by a condition, a counted closure over a fresh list's head or an arena
 // closure a stage builds over the list; another returns a stage closure over a fresh list it also
 // passed twice to a two-argument stage and measured. A loop calls both 100,000 times and the
-// results are read after 1,000 further allocations. Beside a stored declining thunk (no used twin:
-// with the closure type admitted, the counted join keeps the list, a separate open shape).
+// results are read after 1,000 further allocations. Beside a stored declining thunk.
 let thunk f x =
     given (_u) -> f(x)
 

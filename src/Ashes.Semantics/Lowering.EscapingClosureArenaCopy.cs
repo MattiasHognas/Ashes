@@ -25,9 +25,9 @@ public sealed partial class Lowering
         List<Expr.Call> terminalCalls = EnterEscapingTerminalCalls(terminal);
         try
         {
-            return lastKind != SequentialBindingKind.Recursive
+            return NoteOwnedClosureJoin(terminal, lastKind != SequentialBindingKind.Recursive
                 ? LowerEscapingResult(terminal, request: request)
-                : LowerExpr(terminal, request).AsPair();
+                : LowerExpr(terminal, request).AsPair());
         }
         finally
         {
