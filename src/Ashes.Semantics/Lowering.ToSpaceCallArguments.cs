@@ -122,7 +122,7 @@ public sealed partial class Lowering
             // The copy-safety proof covers every child. The callee receives only the
             // independent copy; the fresh source reference remains ours to release.
             consumedRuntimeArguments.Add(new ConsumedRuntimeArgument(
-                argumentTemp, resolved, PreserveEscapedChildren: false));
+                argumentTemp, resolved, PreserveEscapedChildren: false, ToSpaceCopied: true));
         }
 
         return (copied, converted);

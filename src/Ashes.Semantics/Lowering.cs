@@ -17643,11 +17643,13 @@ public sealed partial class Lowering
     // argument, or the retain of a named argument the callee's result may alias — carries the
     // callee's argument-adoption flag: an adopting callee consumes the reference itself, and
     // otherwise it is released only where the result's normalization copied the result outright.
+    // `ToSpaceCopied` marks a fresh source the callee was handed only as its persistent copy.
     private readonly record struct ConsumedRuntimeArgument(
         int Temp,
         TypeRef Type,
         bool PreserveEscapedChildren,
-        int AdoptionFlagTemp = -1);
+        int AdoptionFlagTemp = -1,
+        bool ToSpaceCopied = false);
 
     // `elementCopyingFlagTemp` is the call's result-ownership flag when the result's conditional
     // list copy-out copies the heads on its arena branch (-1 otherwise): on that branch the
@@ -17757,7 +17759,8 @@ public sealed partial class Lowering
                 || CanArenaReset(valueType)
                 || (valueType is TypeRef.TFun && !ParksHandedOverClosureArgument)
                 || ContainsUnresolvedLayoutType(valueType, [])
-                || !parked.Add(argument.Temp))
+                || !parked.Add(argument.Temp)
+                || ReleaseToSpaceCopiedStageArgument(argument, valueType))
             {
                 continue;
             }
