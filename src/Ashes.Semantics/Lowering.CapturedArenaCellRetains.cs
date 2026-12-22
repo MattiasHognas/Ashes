@@ -95,6 +95,7 @@ public sealed partial class Lowering
     private OwnershipInfo[] ReleasableCapturedArenaCellOwners(IReadOnlyList<OwnershipInfo> iterationOwnedDrops, int[] newArgTemps, TcoContext tco)
     {
         List<OwnershipInfo> releasable = [];
+        _edgePathCache = null;
         foreach (OwnershipInfo owned in iterationOwnedDrops)
         {
             if (IsParkedArenaCellRetainOwner(owned)
@@ -103,7 +104,8 @@ public sealed partial class Lowering
                 && closures.All(closure => IsSuccessorOnlyArenaClosure(closure.ClosureTemp, closure.Body, newArgTemps, tco)
                     || IsLetBoundSuccessorArenaClosure(closure.ClosureTemp, closure.Body, newArgTemps, tco)
                     || NoteCellClosureSettledInBody(closure.Label, closure.ClosureTemp, closure.Body)
-                    || SettleNestedCellClosure(closure.ClosureTemp, closure.Body, closures, newArgTemps, tco)))
+                    || SettleNestedCellClosure(closure.ClosureTemp, closure.Body, closures, newArgTemps, tco)
+                    || NoteHostedCellClosure(closure.Label, closure.ClosureTemp, closure.Body, newArgTemps, tco)))
             {
                 releasable.Add(owned);
             }
@@ -139,7 +141,9 @@ public sealed partial class Lowering
         for (int index = 0; index < _inst.Count; index++)
         {
             IrInst instruction = _inst[index];
-            if (instruction is IrInst.MakeClosure || !StateMachineTransform.GetUsedTemps(instruction).Contains(closureTemp))
+            if (instruction is IrInst.MakeClosure
+                || !OnCurrentEdgePath(index)
+                || !StateMachineTransform.GetUsedTemps(instruction).Contains(closureTemp))
             {
                 continue;
             }
@@ -186,6 +190,7 @@ public sealed partial class Lowering
             || owned.ParkedArenaCellRetains is not { } retains
             || (info.ArenaCellEdgeCaptures.Closures.GetValueOrDefault(owned) ?? owned.ArenaCellCapturingClosures) is not { } closures
             || !closures.All(closure => info.ArenaCellEdgeCaptures.Settled.Contains((closure.Body, closure.ClosureTemp))
+                || HostedClosureCopiedOnEdge(info, closure)
                 || IsEnvironmentOwnedWhenCopiedLabel(closure.Label)
                 && SuccessorPositionsCopyClosure(info, closure.ClosureTemp, closure.Body)))
         {

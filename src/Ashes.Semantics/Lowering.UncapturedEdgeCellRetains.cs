@@ -173,6 +173,10 @@ public sealed partial class Lowering
         // The capturing closures settled at this back edge's tail call (NoteCellClosureSettledInBody).
         public HashSet<(List<IrInst> Body, int ClosureTemp)> Settled { get; init; } = [];
 
+        // The capturing closures stored into successor closures of this back edge, with those hosts
+        // (NoteHostedCellClosure); each is settled only once its hosts are copied on this edge.
+        public Dictionary<(List<IrInst> Body, int ClosureTemp), int[]> Hosted { get; init; } = [];
+
         public static ArenaCellEdgeCaptures None { get; } = new(
             new(ReferenceEqualityComparer.Instance),
             new(ReferenceEqualityComparer.Instance));
