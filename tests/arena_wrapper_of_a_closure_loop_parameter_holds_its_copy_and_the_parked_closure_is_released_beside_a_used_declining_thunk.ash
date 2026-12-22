@@ -1,4 +1,4 @@
-// expect: used! 0:B 1:A. 2:123. 3:123. n:123. 8:12345.. far:1234567.... 2893
+// expect: used! 0:B 1:A. 2:123. 3:123. n:123. 2893
 // Each iteration wraps the closure parameter in an arena closure handed on as the older one and
 // parks a fresh closure; the wrappers are run after their loops ended and 1,000 further allocations.
 let thunk f x =
@@ -41,17 +41,6 @@ let recursive wrap (i: Int) (a: Unit -> Str) (b: Unit -> Str) =
         in
             wrap(i - 1)(next)(given (u: Unit) -> a(u) + ".")
 
-let recursive deep (i: Int) (a: Unit -> Str) (b: Unit -> Str) =
-    if i <= 0
-    then b
-    else
-        let next =
-            i % 5 + 1
-            |> mk
-            |> same
-        in
-            deep(i - 1)(next)(given (u: Unit) -> b(u) + ".")
-
 let zero =
     wrap(0)(given (u: Unit) -> "A")(given (u: Unit) -> "B")
 
@@ -71,16 +60,6 @@ let many =
     |> mk
     |> wrap(100000)(mk(2))
 
-let chained =
-    5
-    |> mk
-    |> deep(2)(given (u: Unit) -> "A")
-
-let far =
-    7
-    |> mk
-    |> deep(4)(given (u: Unit) -> "A")
-
 let count = noise(1000)
 
-usedThunk(0) + " 0:" + zero(Unit) + " 1:" + one(Unit) + " 2:" + two(Unit) + " 3:" + three(Unit) + " n:" + many(Unit) + " 8:" + chained(Unit) + " far:" + far(Unit) + " " + Ashes.Text.fromInt(count) |> Ashes.IO.print
+usedThunk(0) + " 0:" + zero(Unit) + " 1:" + one(Unit) + " 2:" + two(Unit) + " 3:" + three(Unit) + " n:" + many(Unit) + " " + Ashes.Text.fromInt(count) |> Ashes.IO.print

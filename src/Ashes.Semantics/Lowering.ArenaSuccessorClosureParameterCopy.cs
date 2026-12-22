@@ -37,7 +37,8 @@ public sealed partial class Lowering
             || !tco.ParamSlots.Contains(slot)
             || Prune(type) is not TypeRef.TFun function
             || ContainsUnresolvedLayoutType(function, [])
-            || HasFreeTypeVariables(function))
+            || HasFreeTypeVariables(function)
+            || !IsChainFreeClosurePosition(tco, tco.ParamSlots.IndexOf(slot)))
         {
             return false;
         }
@@ -50,6 +51,61 @@ public sealed partial class Lowering
         }
 
         copied.Add(capture);
+        return true;
+    }
+
+    // A position whose every successor is the parameter itself or a value built without a closure
+    // literal and without the loop's closure parameters (`next = mk(i) |> same`): the closure it
+    // holds is never a link of a chain the loop builds, so its arena copy copies one closure. A
+    // position some successor rebuilds from the loop's closures (`given (u) -> acc(u) + next(u)`)
+    // holds a chain, and a copy of each link would copy the whole chain again every iteration.
+    private readonly Dictionary<(TcoContext Loop, int Ordinal), bool> _chainFreeClosurePositions = [];
+
+    private bool IsChainFreeClosurePosition(TcoContext tco, int ordinal)
+    {
+        if (ordinal < 0 || ordinal >= tco.ParamNames.Count || tco.Body is not { } body)
+        {
+            return false;
+        }
+
+        if (!_chainFreeClosurePositions.TryGetValue((tco, ordinal), out bool chainFree))
+        {
+            chainFree = ComputeChainFreeClosurePosition(tco, body, ordinal);
+            _chainFreeClosurePositions[(tco, ordinal)] = chainFree;
+        }
+
+        return chainFree;
+    }
+
+    private bool ComputeChainFreeClosurePosition(TcoContext tco, Expr body, int ordinal)
+    {
+        List<Expr?> nodes = [.. EnumerateFlowNodes(body)];
+        if (nodes.Contains(null))
+        {
+            return false;
+        }
+
+        HashSet<string> closureParameters = [.. tco.ParamNames.Where((_, index) => tco.ParamTypes.TryGetValue(index, out TypeRef? type) && TypeMayHoldClosure(Prune(type)))];
+        foreach (Expr? node in nodes)
+        {
+            if (node is null
+                || !TryUnwindSelfCall(node, tco.SelfName, tco.ParamNames.Count, out List<Expr> arguments)
+                || IsNamed(arguments[ordinal], tco.ParamNames[ordinal]))
+            {
+                continue;
+            }
+
+            Expr? value = arguments[ordinal] is Expr.Var { Name: var name }
+                ? nodes.OfType<Expr.Let>().FirstOrDefault(let => string.Equals(let.Name, name, StringComparison.Ordinal))?.Value
+                : arguments[ordinal];
+            if (value is null
+                || EnumerateFlowNodes(value).Any(part => part is null or Expr.Lambda)
+                || FreeVars(value, new HashSet<string>(StringComparer.Ordinal)).Overlaps(closureParameters))
+            {
+                return false;
+            }
+        }
+
         return true;
     }
 
