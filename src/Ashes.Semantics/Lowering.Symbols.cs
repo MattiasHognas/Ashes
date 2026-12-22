@@ -1756,7 +1756,7 @@ public sealed partial class Lowering
         bool runtimeManagedCandidate,
         IReadOnlyDictionary<string, bool>? childBindings)
     {
-        BeginArenaCellRetains(runtimeManagedCandidate);
+        BeginArenaCellRetains(runtimeManagedCandidate, arguments);
         RetainRuntimeManagedTcoConstructorArguments(arguments, argumentTypes, argumentTemps, runtimeManagedCandidate);
         if (!runtimeManagedCandidate)
         {

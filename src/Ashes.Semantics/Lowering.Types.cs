@@ -946,6 +946,9 @@ public sealed partial class Lowering
         /// <summary>A capture no closure creation accounts for: the cell keeps its retains.</summary>
         public bool ArenaCellRetainsKeptForever { get; set; }
 
+        /// <summary>The let-bound arena cells this binding's arena cell stores.</summary>
+        public List<OwnershipInfo>? InnerArenaCellOwners { get; set; }
+
         /// <summary>
         /// Constructor field indices transferred to independent bindings. This value's recursive
         /// drop excludes them when <see cref="ExcludedDropFieldsTransferFlagSlot"/> is negative or
