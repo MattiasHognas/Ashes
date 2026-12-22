@@ -1035,6 +1035,12 @@ public sealed partial class Lowering
         public bool ResultMayViewValue { get; set; }
 
         /// <summary>
+        /// True when only some paths store the value (a branch of the scope's value): the slot
+        /// holds zero on the others and the release skips it.
+        /// </summary>
+        public bool MayBeAbsent { get; set; }
+
+        /// <summary>
         /// The closure literals that are every result of the scope this value's view may escape
         /// through, when the scope returns a closure: each copies its text captures into its
         /// environment, so the scope exit can release this value instead of keeping it alive.

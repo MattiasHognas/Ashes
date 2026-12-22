@@ -1397,7 +1397,7 @@ public sealed partial class Lowering
         // Per parameter with a kept-owner slot, per successor: whether the successor names a value
         // derived from the parameter; and the owners a closure borrows that no successor handing on
         // an arena closure reaches (Lowering.LoopKeptStageClosureOwnerSlot.cs).
-        public KeptOwnerEdgeFacts KeptOwnerEdge { get; init; } = new([], new HashSet<OwnershipInfo>());
+        public KeptOwnerEdgeFacts KeptOwnerEdge { get; init; } = new([], new HashSet<OwnershipInfo>(), []);
 
         // Successors that are their own parameter or one of its pattern bindings: the cells the
         // parameter held stay where a sharing copy found them (Lowering.SharedNormalizer.cs).
@@ -11808,6 +11808,7 @@ public sealed partial class Lowering
             && (AllowsOrdinaryRcPlacement || _loweringHandlerArmOwnResult)
             ? LowerEscapingResult(lam.Body, normalizeStaticString: true, request: bodyRequest)
             : LowerExpr(lam.Body, bodyRequest).AsPair();
+        ReleaseFunctionCurryStageArgumentOwners(lam, bodyTemp, bodyType);
         _selfProducer = savedSelfProducer;
         _ambientRow = savedAmbientRow;
         PopDictFnShadow(lam.ParamName, pushedDictShadow);

@@ -17,7 +17,14 @@ public sealed partial class Lowering
     private static bool CurryStageCallResultOwnerEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CURRYSTAGECALLRESULTOWNER") is null;
 
-    private readonly record struct CurryStageArgumentOwner(int ArgumentTemp, int Slot, TypeRef Type, int LambdaDepth);
+    // Temps and slots are numbered per function: an owner is only ever matched in the function it
+    // was noted in, the instruction list it loaded its argument into.
+    private readonly record struct CurryStageArgumentOwner(
+        int ArgumentTemp,
+        int Slot,
+        TypeRef Type,
+        List<IrInst> Frame,
+        IrInst Load);
 
     private readonly List<CurryStageArgumentOwner> _curryStageArgumentOwners = [];
 
@@ -49,8 +56,28 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(slot, argumentTemps.Original));
         int loaded = NewTemp();
         Emit(new IrInst.LoadLocal(loaded, slot));
-        _curryStageArgumentOwners.Add(new CurryStageArgumentOwner(loaded, slot, Prune(argumentType), _lambdaDepth));
+        _curryStageArgumentOwners.Add(new CurryStageArgumentOwner(loaded, slot, Prune(argumentType), _inst, _inst[^1]));
         return loaded;
+    }
+
+    // The owner was noted in the function being lowered, and its load is still there (a discarded
+    // specialization body removes its instructions and reuses their temp numbers).
+    private bool IsCurryStageArgumentOwnerOfThisFrame(CurryStageArgumentOwner owner)
+    {
+        if (!ReferenceEquals(owner.Frame, _inst))
+        {
+            return false;
+        }
+
+        for (int index = _inst.Count - 1; index >= 0; index--)
+        {
+            if (ReferenceEquals(_inst[index], owner.Load))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private int BeginCurryStageArgumentOwners() => _curryStageArgumentOwners.Count;
@@ -71,8 +98,8 @@ public sealed partial class Lowering
     }
 
     // After the let's value: the owners noted while lowering it are kept only when the bound value
-    // is the very stage call that took the argument; the rest are dropped from the list (their
-    // results stay as they were). The stage's arena closure reads the owner, so it is kept past
+    // is the very stage call that took the argument; the rest stay in the list for the function's
+    // end. The stage's arena closure reads the owner, so it is kept past
     // the let when the let's result may hold that closure (Lowering.ArenaClosureOwnerKept).
     private void TrackCurryStageArgumentOwners(Expr.Let let, int firstOwner, int valueTemp)
     {
@@ -84,18 +111,29 @@ public sealed partial class Lowering
         IrInst.CallClosure? stageCall = _tcoCtx is { } tco && PassesNameToSelfCall(let.Body, tco.SelfName, let.Name)
             ? null
             : DefiningStageCall(valueTemp);
+        List<CurryStageArgumentOwner> passedOn = [];
         for (int index = firstOwner; index < _curryStageArgumentOwners.Count; index++)
         {
             CurryStageArgumentOwner owner = _curryStageArgumentOwners[index];
+            if (!IsCurryStageArgumentOwnerOfThisFrame(owner))
+            {
+                continue;
+            }
+
             bool boundStage = stageCall is not null && stageCall.ArgTemp == owner.ArgumentTemp;
-            bool entryStage = !boundStage && owner.LambdaDepth == 0 && ProgramEntryOwnsCurryStageArgument;
-            if ((boundStage || entryStage)
+            bool entryStage = !boundStage && ProgramEntryOwnsCurryStageArgument;
+            if (!boundStage && !entryStage && FunctionCurryStageArgumentOwnerEnabled)
+            {
+                passedOn.Add(owner);
+            }
+            else if ((boundStage || entryStage)
                 && GetOwnedTypeName(owner.Type) is { } typeName)
             {
                 string name = $"$curry_stage_argument_{_curryStageArgumentOwnerCount++}";
                 TrackOwnedValue(name, owner.Slot, typeName, isResource: false, definitionSpan: null, type: owner.Type, runtimeManaged: true);
                 NoteUnlistedArenaClosureBorrow(LookupOwnedValue(name));
                 LookupOwnedValue(name)!.ResultMayViewValue |= entryStage;
+                LookupOwnedValue(name)!.MayBeAbsent = entryStage && EntryStageArgumentMayBeAbsentEnabled;
                 if (!_curryStageArgumentOwnerNames.TryGetValue(let, out List<string>? names))
                 {
                     names = [];
@@ -107,6 +145,8 @@ public sealed partial class Lowering
         }
 
         _curryStageArgumentOwners.RemoveRange(firstOwner, _curryStageArgumentOwners.Count - firstOwner);
+        // The rest are left for the function's own end (Lowering.FunctionCurryStageArgumentOwner).
+        _curryStageArgumentOwners.AddRange(passedOn);
     }
 
     // In the program entry, a stage whose closure the let's value only passes on (`let h =
@@ -114,6 +154,12 @@ public sealed partial class Lowering
     // its release placed at the scope's end, after every read of the let and of what it reached,
     // and kept, as the bound stage's is, when the scope's result may hold the closure
     // (GRC_NO_ENTRYCURRYSTAGEARGUMENTOWNER).
+    // Such a stage may sit in one branch of the let's value (`let h = if c then pick(..)(stage)
+    // else ..`): its slot is zero on the other paths, and the release skips it there
+    // (GRC_NO_ENTRYSTAGEARGUMENTMAYBEABSENT).
+    private static bool EntryStageArgumentMayBeAbsentEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ENTRYSTAGEARGUMENTMAYBEABSENT") is null;
+
     private bool ProgramEntryOwnsCurryStageArgument
         => Environment.GetEnvironmentVariable("GRC_NO_ENTRYCURRYSTAGEARGUMENTOWNER") is null
             && _lambdaDepth == 0
