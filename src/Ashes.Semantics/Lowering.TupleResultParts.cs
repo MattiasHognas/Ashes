@@ -503,7 +503,7 @@ public sealed partial class Lowering
             || !TupleResultPartsSignalEnabled
             || !GeneralRcEnabled
             || _inCoroutineBody
-            || !IsGenericResultForwardedAsIs(resultType))
+            || !(IsGenericResultForwardedAsIs(resultType) || ForwardsClosureHolderRequest(resultType)))
         {
             return;
         }

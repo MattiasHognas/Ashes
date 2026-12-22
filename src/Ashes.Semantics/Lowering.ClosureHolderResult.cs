@@ -25,6 +25,15 @@ public sealed partial class Lowering
                 Enumerable.Range(0, constructor.Arity).Any(index =>
                     Prune(InstantiateConstructorParameterType(constructor, index, named)) is TypeRef.TFun));
 
+    private static bool ClosureHolderRequestForwardEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERREQUESTFORWARD") is null;
+
+    // A function returning a call's result of such a type as it is (`given (v) -> mk(v)`) answers
+    // its caller's request through that call: the request and mask address are forwarded to it, so
+    // the function that made the cell writes the hand-over into the asking caller's mask.
+    private bool ForwardsClosureHolderRequest(TypeRef resultType)
+        => ClosureHolderRequestForwardEnabled && RequestsClosureHolderResult(resultType);
+
     // At the return of a function whose result is a cell of such a type it allocated itself on the
     // reference-counted heap: asked for the whole result, it writes the hand-over into the caller's
     // mask. The cell is returned as it was either way.
