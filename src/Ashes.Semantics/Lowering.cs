@@ -7206,6 +7206,7 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDVIEW") is null
             && let.Value is Expr.Call
             && !IsViewFreeEscapingLet(let, ownerName)
+            && !IsBytelessLetValue(let)
             && FreeVars(let.Value, new HashSet<string>(StringComparer.Ordinal)).Contains(ownerName)
             && FreeVars(let.Body, new HashSet<string>(StringComparer.Ordinal)).Contains(let.Name)
             && !CallReachesOwnerOnlyThroughBytelessArguments((Expr.Call)let.Value, ownerName);
@@ -8446,7 +8447,10 @@ public sealed partial class Lowering
             : LowerIfElseBranch(branch, request, expectedType, normalizeStaticString);
         EndExclusiveBranch(credits);
         temp = NormalizeParameterPassthroughBranch(branch, temp);
+        Expr? outerSibling = _declinedBranchSibling;
+        _declinedBranchSibling = sibling;
         temp = TransferDirectRuntimeManagedBranchResult(branch, temp, _tcoCtx?.InTailPosition ?? false, matchArm: false);
+        _declinedBranchSibling = outerSibling;
         Emit(new IrInst.StoreLocal(slot, temp));
         store = (IrInst.StoreLocal)_inst[^1];
         return (temp, Prune(type));
