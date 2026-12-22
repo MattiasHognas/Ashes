@@ -32,13 +32,26 @@ public sealed partial class Lowering
             && ArenaClosureTwinEnabled
             && GeneralRcEnabled
             && !_collectInferredTraitElaboration
-            && Prune(resultType) is TypeRef.TFun function
-            && !HasFreeTypeVariables(function)
-            && !ContainsUnresolvedLayoutType(function, []))
+            && Prune(resultType) is TypeRef.TFun function)
         {
-            _elementEvidenceClosureResults[appliedTemp] = function;
+            if (!HasFreeTypeVariables(function) && !ContainsUnresolvedLayoutType(function, []))
+            {
+                _elementEvidenceClosureResults[appliedTemp] = function;
+            }
+            else if (ArenaElementGenericEvidenceClosureCopyEnabled && ResolveTypeDeep(function) is TypeRef.TFun resolved)
+            {
+                _evidenceCaptureDispatcherTypes.Add(Pretty(resolved));
+                _elementEvidenceClosureResults[appliedTemp] = resolved;
+            }
         }
     }
+
+    // Inside a constrained body the element's closure type keeps the body's type variables
+    // (`Some(pairUp)` in `make`, itself over Add): the closure is copied through the dispatcher of
+    // that type, which meets every label of an instance of it, as a constrained value's thunk
+    // element is (GRC_NO_ARENAELEMENTGENERICEVIDENCECLOSURECOPY).
+    private static bool ArenaElementGenericEvidenceClosureCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTGENERICEVIDENCECLOSURECOPY") is null;
 
     // The applied closure an element temp holds: itself, or the closure it borrows.
     private int AppliedElementTemp(int elementTemp)
