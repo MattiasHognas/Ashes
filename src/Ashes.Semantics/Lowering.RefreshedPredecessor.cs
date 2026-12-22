@@ -12,8 +12,12 @@ public sealed partial class Lowering
     private Expr.Let? _pendingRefreshLet;
     private Expr.Call? _pendingRefreshCall;
 
-    // Per owned call-result slot of a loop, that `let`.
-    private readonly Dictionary<int, (TcoContext? Loop, Expr.Let Let)> _refreshLetsByOwnedSlot = [];
+    // Per loop and owned call-result slot, that `let`. It is read when the deferred back edges are
+    // resolved, after every function is lowered, so a slot number alone would name the let of the
+    // last loop using it.
+    private readonly Dictionary<(object? Function, int Slot), (TcoContext? Loop, Expr.Let Let)> _refreshLetsByOwnedSlot = [];
+
+    private static object? RefreshLetKey(TcoContext? loop) => FunctionScopedStateEnabled ? loop : null;
 
     // Per back edge, the names in scope at its self call.
     private readonly Dictionary<int, System.Collections.Immutable.ImmutableSortedDictionary<string, Binding>> _backEdgeScopes = [];
@@ -39,7 +43,7 @@ public sealed partial class Lowering
     {
         if (_pendingRefreshLet is { } let)
         {
-            _refreshLetsByOwnedSlot[ownedSlot] = (_tcoCtx, let);
+            _refreshLetsByOwnedSlot[(RefreshLetKey(_tcoCtx), ownedSlot)] = (_tcoCtx, let);
             NoteRefreshCall(let, _pendingRefreshCall);
             _pendingRefreshLet = null;
         }
@@ -93,7 +97,7 @@ public sealed partial class Lowering
     private void TryEmitRefreshedPredecessorDrop(PendingTcoReset info, GeneralRcOwnedSlot predecessor)
     {
         if (!RefreshedPredecessorRuleEnabled
-            || !_refreshLetsByOwnedSlot.TryGetValue(predecessor.Origin, out (TcoContext? Loop, Expr.Let Let) noted)
+            || !_refreshLetsByOwnedSlot.TryGetValue((RefreshLetKey(info.Tco), predecessor.Origin), out (TcoContext? Loop, Expr.Let Let) noted)
             || !ReferenceEquals(noted.Loop, info.Tco)
             || info.ArgExpressions.Length == 0
             || info.Tco.Body is not { } body

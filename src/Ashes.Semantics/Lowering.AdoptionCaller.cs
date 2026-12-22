@@ -28,9 +28,9 @@ public sealed partial class Lowering
         public int ModeSlot { get; set; } = -1;
     }
 
-    // The final call results whose callee took a value over in the owned mode, by result temp: the
-    // local holding the mode, read when the result's ownership is settled.
-    private readonly Dictionary<int, int> _adoptionOwnedResultModeSlots = [];
+    // The final call results whose callee took a value over in the owned mode, by function and result
+    // temp: the local holding the mode, read when the result's ownership is settled.
+    private readonly Dictionary<(object Function, int Temp), int> _adoptionOwnedResultModeSlots = [];
 
     /// <summary>
     /// Before the application of the adopting argument: whether the call is in the owned mode. The
@@ -222,7 +222,7 @@ public sealed partial class Lowering
 
         if (index == arguments.Count - 1)
         {
-            _adoptionOwnedResultModeSlots[returnedTemp] = state.ModeSlot;
+            _adoptionOwnedResultModeSlots[(TempNoteScopeKey, returnedTemp)] = state.ModeSlot;
             return;
         }
 
@@ -291,7 +291,7 @@ public sealed partial class Lowering
     // when the hand-over happened.
     private int OrAdoptionOwnedResultFlag(int resultTemp, int flagTemp)
     {
-        if (!_adoptionOwnedResultModeSlots.Remove(resultTemp, out int modeSlot))
+        if (!_adoptionOwnedResultModeSlots.Remove((TempNoteScopeKey, resultTemp), out int modeSlot))
         {
             return flagTemp;
         }

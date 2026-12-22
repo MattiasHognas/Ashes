@@ -243,6 +243,11 @@ public sealed partial class Lowering
     private List<ConstructorSymbol>? ArenaCopyableKeptConstructors(TypeRef.TNamedType named)
     {
         List<WrappedResultConstructor> kept = WrappedOwnFieldKeptConstructors(named);
+        if (kept.Count == 0)
+        {
+            kept = [.. HandedOverSeveralHeapFieldConstructors(named)];
+        }
+
         if (kept.Count == 0 || kept.Exists(wrapper => wrapper.Tagless))
         {
             return null;

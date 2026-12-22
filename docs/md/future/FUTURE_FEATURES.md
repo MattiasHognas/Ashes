@@ -262,11 +262,6 @@ analysis is not repeated.
   which is declined inside a loop, in coroutines and in async or parallel workers. A result chosen
   on one branch (`if n % 2 == 0 then viaField(n) else Name(..)`, `r41-s0-shapes` worktree
   `work/s12/t1.ash`) still keeps the owner: 3 cells at the top level, 628,567 in a loop of 100,000.
-- **Literal retains along single-use results.** A call reading a let-bound literal whose result does
-  not own itself (an arena closure over the literal, an arena tuple holding it) keeps the literal's
-  retains, since releasing them at that call frees what the result reads. Needs the retains carried
-  along a chain of results each read exactly once and not stored, to the first call whose result
-  owns itself, and released after it.
 - **Tuple parts from calls that are never asked.** A function asked for the parts of a tuple whose
   element is the result of calling a closure parameter (`store f = (f(0), 1)`) does not ask that
   call, since unknown callees are never asked, and the part keeps its reference. Asking is safe
