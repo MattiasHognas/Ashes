@@ -665,12 +665,21 @@ public sealed partial class Lowering
     private static bool ClosureFieldLayoutGateEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREFIELDLAYOUTGATE") is null;
 
-    // A tuple element a runtime-managed tuple owns: an owned field other than a closure, whose
-    // placement the static tuple rules never trust (its runtime-managed form is decided by the
-    // closure's own ownership bit).
+    // A tuple element a runtime-managed tuple owns: an owned field, a closure among them when its
+    // function type is admitted to reference-counted data. Every closure of such a type has a
+    // complete counted copy and a dropper, so the tuple's copy copies the closure through its
+    // environment normalizer (or takes a reference to one already counted) and the tuple's release
+    // releases it. A closure of a type that is not admitted keeps the tuple in the arena
+    // (GRC_NO_CLOSURETUPLEELEMENT keeps every tuple holding a closure there).
     private bool IsRuntimeOwnedTupleElementLayout(TypeRef element, HashSet<TypeSymbol> path) =>
-        Prune(element) is not TypeRef.TFun
+        (ClosureTupleElementEnabled || Prune(element) is not TypeRef.TFun)
             && IsRuntimeOwnedFieldLayout(element, path);
+
+    private static bool ClosureTupleElementEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURETUPLEELEMENT") is null && ClosureFieldLayoutGateEnabled;
+
+    private bool TupleHoldsClosure(TypeRef.TTuple tuple)
+        => tuple.Elements.Any(element => Prune(element) is TypeRef.TFun || Prune(element) is TypeRef.TTuple inner && TupleHoldsClosure(inner));
 
     // A tuple every element of which a runtime-managed parent can own and the runtime-managed
     // deep copy reproduces without reaching a recursive type.

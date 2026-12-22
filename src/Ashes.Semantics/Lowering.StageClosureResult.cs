@@ -53,6 +53,11 @@ public sealed partial class Lowering
         if (MovesOwnedPartsIntoTupleResult(bodyTemp, resultType))
         {
             int copyTemp = EmitRuntimeManagedTcoDeepCopy(bodyTemp, resultType);
+            if (_borrowedResultLoop is not null)
+            {
+                WithdrawClosureRetainsOfCopiedExitTuple(bodyTemp, resultType);
+            }
+
             MarkRuntimeManagedTemp(copyTemp);
             return copyTemp;
         }
