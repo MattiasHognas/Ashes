@@ -30,6 +30,19 @@ public sealed partial class Lowering
     // result position does.
     private (int Temp, TypeRef Type) LowerArenaLetValue(Expr.Let let, LoweredValueRequest request)
     {
+        List<Expr.Call> calls = EnterEscapingLetValueCalls(let);
+        try
+        {
+            return LowerArenaLetValueCore(let, request);
+        }
+        finally
+        {
+            LeaveEscapingLetValueCalls(let, calls);
+        }
+    }
+
+    private (int Temp, TypeRef Type) LowerArenaLetValueCore(Expr.Let let, LoweredValueRequest request)
+    {
         if (!IsDirectBindingResult(let.Body, let.Name))
         {
             return LowerEscapingLetAggregate(let, request);

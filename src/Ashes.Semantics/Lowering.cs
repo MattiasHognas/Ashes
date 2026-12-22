@@ -7079,6 +7079,7 @@ public sealed partial class Lowering
             && LookupOwnedValue(let.Name) is { } owner)
         {
             owner.ResultMayViewValue = true;
+            NoteViewedOwnerBody(owner, let.Name, let.Body);
             RegisterViewCopyingClosures(owner, let.Body, valueType);
         }
     }
@@ -7201,6 +7202,7 @@ public sealed partial class Lowering
     private bool LetBindsCallOfOwner(Expr.Let let, string ownerName)
         => Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDVIEW") is null
             && let.Value is Expr.Call
+            && !IsViewFreeEscapingLet(let, ownerName)
             && FreeVars(let.Value, new HashSet<string>(StringComparer.Ordinal)).Contains(ownerName)
             && FreeVars(let.Body, new HashSet<string>(StringComparer.Ordinal)).Contains(let.Name)
             && !CallReachesOwnerOnlyThroughBytelessArguments((Expr.Call)let.Value, ownerName);
@@ -16460,7 +16462,7 @@ public sealed partial class Lowering
         argTemp = CopyArgumentKeptByDeclinedClosureResult(
             collectedArgs[i], argTemp, argType,
             FinalCallResultType(funType, collectedArgs.Count - 1 - i),
-            IsPartialApplicationOfKnownFunction(rootExpr, collectedArgs.Count));
+            IsPartialApplicationOfKnownFunction(rootExpr, collectedArgs.Count), call);
         NoteArenaCopiedArgument(uncopiedArgTemp, argTemp);
         currentTemp = LowerAppliedClosureCall(
             rootExpr, collectedArgs[i], SummaryParameterIndex(collectedArgs, i),
