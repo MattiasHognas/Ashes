@@ -1016,7 +1016,7 @@ public sealed partial class Lowering
     /// primary entry point for compiling a source unit.
     /// </summary>
     public IrProgram Lower(Program program)
-        => LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, LowerProgramOnce(program), CreateRelowering), CreateRelowering);
+        => LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, CreateRelowering), CreateRelowering);
 
     private Lowering CreateRelowering()
     {
