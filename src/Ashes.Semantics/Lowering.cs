@@ -4215,6 +4215,7 @@ public sealed partial class Lowering
                 SettleLetScopedTakenOver(settledLet);
                 result = OwnStageClosureLetResult(settledLet.Name, result);
                 KeepOwnerBorrowedByEscapingArenaClosure(settledLet.Name, result);
+                KeepCurryStageArgumentOwnersOfEscapingClosure(settledLet, result);
             }
 
             _currentSourceExpr = frame.Binding ?? enclosingSourceExpr;
@@ -4276,7 +4277,7 @@ public sealed partial class Lowering
         int abstractElementTmcDeclinesBefore = _abstractElementTmcDeclines, unroutedTypeCopyCallsBefore = _unroutedAbstractTypeCopyCalls;
         int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount, unresolvedLetsBefore = _unresolvedLayoutLetCount, abstractCallResultArgumentsBefore = AbstractCallResultArgumentCount;
 
-        int firstDemand = _traitDemands.Count;
+        int firstDemand = _traitDemands.Count, firstCurryStageArgumentOwner = BeginCurryStageArgumentOwners();
         PushTraitConstraintScope();
         (int valueTemp, TypeRef valueType) value = LowerSequentialLetValueWithAffineArming(
             let,
@@ -4307,7 +4308,7 @@ public sealed partial class Lowering
 
         PushLetScope(let, slot, scheme);
         PushOwnershipScope();
-        bool transfersOwnedResult = TrackLetOwnership(let, slot, value.valueTemp, value.valueType);
+        bool transfersOwnedResult = TrackLetAndCurryStageArgumentOwnership(let, slot, value, firstCurryStageArgumentOwner);
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
         bool shadowed = PushSequentialLetInlinableShadow(let);
@@ -16982,7 +16983,7 @@ public sealed partial class Lowering
                 retainedForCalleeResult, retainedAdoptionFlagTemp, runtimeManagedArgumentFlagTemp, consumedRuntimeArguments,
                 keptWholeUnderOwnedResult);
         }
-        ReleaseFreshBorrowedArgument(rootExpr, argument, originalArgumentTemp, argumentType, (borrowsOnly && freshRuntimeArgument, calleeResultMayReachThisParameter), consumedRuntimeArguments);
+        argumentTemp = ReleaseFreshBorrowedArgument(rootExpr, argument, (originalArgumentTemp, argumentTemp), argumentType, (borrowsOnly && freshRuntimeArgument, calleeResultMayReachThisParameter), consumedRuntimeArguments);
 
         (AccessorArgumentRcStatus rcStatus, int pendingSlot) =
             IsTrivialAccessorCall(rootExpr, argumentIndex, needsResultOwnership)

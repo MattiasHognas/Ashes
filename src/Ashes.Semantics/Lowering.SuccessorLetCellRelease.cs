@@ -325,7 +325,7 @@ public sealed partial class Lowering
                 if (ConstructionFieldSource(cell, child.Index) is not int stored
                     || IsUnrealizedConstructionRetain(stored)
                     || IsBareFieldRead(stored)
-                    || IsDefinedBy<IrInst.Borrow>(stored))
+                    || (IsDefinedBy<IrInst.Borrow>(stored) && !IsOwnedLetBoundArenaTupleChild(stored, child.Type, [.. loop.ParamSlots])))
                 {
                     return false;
                 }

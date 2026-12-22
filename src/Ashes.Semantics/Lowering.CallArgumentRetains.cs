@@ -489,6 +489,7 @@ public sealed partial class Lowering
         }
 
         int[] normalizedTemps = TcoBackEdgeNormalizeAndReleaseRuntimeManagedArgs(info);
+        EmitSuccessorLetCellReleasesWithoutReset(info, normalizedTemps);
         for (int i = 0; i < normalizedTemps.Length; i++)
         {
             if (normalizedTemps[i] < 0)
