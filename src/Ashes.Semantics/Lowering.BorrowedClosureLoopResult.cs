@@ -89,12 +89,21 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(ownedTemp, takeLabel));
         Emit(new IrInst.Jump(keepLabel));
         Emit(new IrInst.Label(takeLabel));
-        int referenceTemp = EmitReferenceOrCopy(bodyTemp, () =>
+        // A counted closure is retained by the exit transfer's own rule for a borrowed slot
+        // (GRC_NO_BORROWEDCLOSUREEXITRETAIN); only an arena closure is copied here.
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, bodyTemp));
+        string copyLabel = NewLabel("rc_closure_loop_result_copy");
+        Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
+        if (Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSUREEXITRETAIN") is not null)
         {
-            int copyTemp = NewTemp();
-            Emit(new IrInst.CopyOutClosure(copyTemp, bodyTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
-            return copyTemp;
-        });
+            Emit(new IrInst.RcDup(NewTemp(), bodyTemp, RuntimeManaged: true));
+        }
+
+        Emit(new IrInst.Jump(keepLabel));
+        Emit(new IrInst.Label(copyLabel));
+        int referenceTemp = NewTemp();
+        Emit(new IrInst.CopyOutClosure(referenceTemp, bodyTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
         Emit(new IrInst.StoreLocal(resultSlot, referenceTemp));
         Emit(new IrInst.Label(keepLabel));
         int resultTemp = NewTemp();
