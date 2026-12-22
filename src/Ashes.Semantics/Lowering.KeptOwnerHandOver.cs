@@ -40,7 +40,7 @@ public sealed partial class Lowering
     // what the function hands over.
     private KeptOwnerContract? KeptOwnerContractOf(Expr rootExpr, int argumentCount, TypeRef resultType)
     {
-        return ReachesNonRegularType(resultType) ? KeptOwnerContractAfter(rootExpr, argumentCount) : null;
+        return ResultHandsKeptOwnersOver(resultType) || HoldsClosuresInSight(resultType) ? KeptOwnerContractAfter(rootExpr, argumentCount) : null;
     }
 
     // The contract of the function reached once a named function is applied to its first arguments.
@@ -108,6 +108,11 @@ public sealed partial class Lowering
             _appliedKeptOwnerContract = (ErasedKeptOwnerContract, resultType, isLast);
         }
 
+        if (_appliedKeptOwnerContract is null && isLast && UnknownStageOwnerContractOf(rootExpr, arguments.Count, resultType) is { } stageOwner)
+        {
+            _appliedKeptOwnerContract = (stageOwner, resultType, isLast);
+        }
+
         return SummaryParameterIndex(arguments, index);
     }
 
@@ -133,6 +138,11 @@ public sealed partial class Lowering
 
     private void EmitKeptOwnerReceipt(KeptOwnerRequest request)
     {
+        if (ReleaseUnknownStageOwnersAtOnce(request))
+        {
+            return;
+        }
+
         string doneLabel = NewLabel("kept_owners_none");
         int bagTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(bagTemp, request.CellTemp, 8));
@@ -165,7 +175,8 @@ public sealed partial class Lowering
             keptType,
             Loop: null,
             Branches: [],
-            HandedOwnersOf: request.CallTemp));
+            HandedOwnersOf: request.CallTemp,
+            BehindHolderTuple: request.CallTemp >= 0 && !ReachesNonRegularType(request.ResultType)));
     }
 
     /// <summary>
@@ -173,23 +184,23 @@ public sealed partial class Lowering
     /// from release: when the caller asked for them, they are written into its request cell and the
     /// slots cleared; any other caller leaves them where they were.
     /// </summary>
-    private void HandOverKeptOwners(string label, TypeRef resultType, List<GeneralRcOwnedSlot> kept)
+    private void HandOverKeptOwners(string label, TypeRef resultType, List<GeneralRcOwnedSlot> kept, bool inLoop = false)
     {
         if (!KeptOwnerHandOverEnabled
             || !GeneralRcEnabled
             || _inCoroutineBody
-            || !(ReachesNonRegularType(resultType) || HandsKeptOwnersOnWithClosure(resultType, kept)))
+            || !(ResultHandsKeptOwnersOver(resultType) || HandsOwnersOnWithClosures(resultType, kept, inLoop) || HandsKeptOwnersOnWithClosure(resultType, kept)))
         {
             return;
         }
 
-        bool returnsClosure = IsClosureResultWithOwners(resultType);
-        if (returnsClosure)
+        bool returnsClosure = IsClosureResultWithOwners(resultType) || (ClosureLoopKeptOwnerEnabled && !ResultHandsKeptOwnersOver(resultType));
+        if (returnsClosure && !(ClosureLoopKeptOwnerEnabled && inLoop && HoldsClosuresInSight(resultType)))
         {
             kept = [.. kept.Where(owned => owned.HandedOwnersOf >= 0)];
         }
 
-        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsGeneralRcValueType(owned.Type) || IsOwnerListBehindArenaValue(owned)))];
+        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned)))];
         if (lists.Count == 0)
         {
             return;

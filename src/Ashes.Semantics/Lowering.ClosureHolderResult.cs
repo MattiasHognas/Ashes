@@ -43,6 +43,7 @@ public sealed partial class Lowering
             || !(IsFreshRuntimeManagedCell(resultTemp, 0)
                 || IsOwnedClosureHolderResultCopy(resultTemp)
                 || IsRetainedCaptureResult(resultTemp)
+                || IsReturnedNormalizedCallResult(resultTemp)
                 || IsOwnedJoinOfCallResults(resultTemp)))
         {
             return;

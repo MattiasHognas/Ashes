@@ -70,6 +70,11 @@ public sealed partial class Lowering
     // as a reference-counted closure holding references of its own.
     private (int, TypeRef) LowerLambdaOrCountedExitLiteral(Expr.Lambda lambda, LoweredValueRequest request)
     {
+        if (_runTimeCountedArms.TryGetValue(lambda, out RunTimeCountedArm? arm))
+        {
+            return LowerRunTimeCountedArm(lambda, arm, request);
+        }
+
         if (_tcoCtx is not { } tco
             || !CapturesOnlyParameterSlots(tco, lambda)
             || !CapturesCountedClosureSlot(tco, lambda)

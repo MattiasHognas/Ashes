@@ -27,7 +27,7 @@ public sealed partial class Lowering
             && GeneralRcEnabled
             && !_inCoroutineBody
             && Prune(resultType) is not TypeRef.TFun
-            && ReachesNonRegularType(resultType)
+            && ResultHandsKeptOwnersOver(resultType)
             ? ErasedKeptOwnerContract
             : null;
 

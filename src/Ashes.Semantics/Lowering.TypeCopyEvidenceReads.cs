@@ -40,35 +40,38 @@ public sealed partial class Lowering
     }
 
     // The settled parts of the shared body's types for the read, whatever its other parts are.
-    private void PinSharedBodyEvidenceTypes(Expr reference, int siteCount, List<TypeRef> types)
+    private void PinSharedBodyEvidenceTypes(Expr reference, int siteCount, IReadOnlyList<TraitConstraint> constraints, TypeRef siteType)
     {
         TextSpan span = AstSpans.GetOrDefault(reference);
         if (!TypeCopyEvidenceReadsEnabled
             || span.Length == 0
-            || !_discoveredAbstractEvidenceTypes.TryGetValue($"{span.Start}:{span.End}:{siteCount}", out List<TypeRef>? shared)
-            || shared.Count != types.Count)
+            || AlignedDiscoveredEvidenceTypes($"{span.Start}:{span.End}:{siteCount}", constraints, siteType) is not { } shared)
         {
             return;
         }
 
+        List<TypeRef> types = [.. constraints.SelectMany(constraint => constraint.TypeArgs)];
         for (int index = 0; index < types.Count; index++)
         {
-            PinSettledParts(types[index], shared[index]);
+            if (shared[index] is { } settled)
+            {
+                PinSettledParts(types[index], settled);
+            }
         }
     }
 
     // A requirement a later use settles at a known type is no dictionary parameter's: the enclosing
     // function's one parameter of the trait stood in for it, and `f(1)` added with the operator of
     // that function's own type. The read then resolves each requirement by itself.
-    private bool HasRequirementSettledElsewhere(Expr reference, IReadOnlyList<TraitConstraint> constraints)
+    private bool HasRequirementSettledElsewhere(Expr reference, InstantiatedTypeScheme instantiated)
     {
         if (!TypeCopyEvidenceReadsEnabled)
         {
             return false;
         }
 
-        PinDictionaryEvidenceTypes(reference, DictionaryValueReadSiteCount, constraints);
-        return constraints.Any(constraint => !PruneTraitConstraint(constraint).TypeArgs.Any(ValueTypeRemainsAbstract));
+        PinDictionaryEvidenceTypes(reference, DictionaryValueReadSiteCount, instantiated.Constraints, instantiated.Body);
+        return instantiated.Constraints.Any(constraint => !PruneTraitConstraint(constraint).TypeArgs.Any(ValueTypeRemainsAbstract));
     }
 
     private void ReportUnsuppliedReadInTypeCopy(Expr reference, IReadOnlyList<TraitConstraint> constraints)

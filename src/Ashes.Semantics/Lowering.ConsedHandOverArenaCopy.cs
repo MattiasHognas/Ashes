@@ -53,7 +53,8 @@ public sealed partial class Lowering
     // The slots of the names in scope that hold the kept cell itself, and of those holding one of
     // its fields or a value read out of one (the binders of a pattern it was matched against): the
     // field, and the reads that lead from it to the value.
-    private sealed record KeptResultNames(HashSet<int> WholeSlots, List<(int Slot, int Field, List<IrInst> Reads)> PartSlots);
+    // Beside them, the slots of names a let built from either, with the value it stored.
+    private sealed record KeptResultNames(HashSet<int> WholeSlots, List<(int Slot, int Field, List<IrInst> Reads)> PartSlots, List<(int Slot, int Temp)> BuiltSlots);
 
     private void CopyKeptHandOversNamedByArenaSuccessors(TcoContext tco, List<Expr> arguments)
     {
@@ -70,12 +71,13 @@ public sealed partial class Lowering
             if (!owned.Predecessor
                 && ReferenceEquals(owned.Loop, tco)
                 && owned.Binders is { Count: > 0 } binders
+                && !_selfCallsBehindKeptCopy.Contains((arguments[^1], owned.Slot))
                 && kept.ResultTemps.TryGetValue(owned.Slot, out int resultTemp)
                 && Prune(owned.Type) is TypeRef.TNamedType named
                 && CollectDerivedNames(body, binders, tco.ParamNames, tco.FlowPolicy) is { } derived
                 && (ConsedHandOverDerivedNamesEnabled || derived.Count == binders.Count)
                 && ArenaSuccessorsNameTheResult(tco, arguments, derived)
-                && ResolveKeptResultNames(_ => arguments, derived, resultTemp, kept.CopyTemps) is { } names
+                && ResolveKeptResultNames(name => arguments.Exists(argument => ExprMentionsName(argument, name, 0)), derived, resultTemp, kept.CopyTemps) is { } names
                 && ArenaCopyableKeptConstructors(named) is { } constructors)
             {
                 EmitKeptHandOverArenaCopy(owned, named, constructors, names, kept.CopyTemps);
@@ -118,8 +120,8 @@ public sealed partial class Lowering
     // these: a name bound to anything else built from the cell (a constructor over a field, a
     // closure, a nested pattern's part) declines. A name the arguments do not mention is not
     // rebound, and nothing else holds its value.
-    // `readersOf` gives the expressions evaluated from here on that read a name as it is bound here.
-    private KeptResultNames? ResolveKeptResultNames(Func<string, List<Expr>> readersOf, HashSet<string> derived, int resultTemp, HashSet<int> copyTemps)
+    // `isRead` tells whether anything evaluated from here on reads a name as it is bound here.
+    private KeptResultNames? ResolveKeptResultNames(Func<string, bool> isRead, HashSet<string> derived, int resultTemp, HashSet<int> copyTemps)
     {
         Dictionary<string, int> storedTemps = new(StringComparer.Ordinal);
         Dictionary<string, int> slots = new(StringComparer.Ordinal);
@@ -138,7 +140,7 @@ public sealed partial class Lowering
             }
         }
 
-        KeptResultNames names = new([], []);
+        KeptResultNames names = new([], [], []);
         bool changed = true;
         while (changed)
         {
@@ -158,8 +160,10 @@ public sealed partial class Lowering
             }
         }
 
-        bool resolved = derived.All(name => !readersOf(name).Exists(reader => ExprMentionsName(reader, name, 0))
-            || (slots.TryGetValue(name, out int slot) && (names.WholeSlots.Contains(slot) || names.PartSlots.Exists(part => part.Slot == slot))));
+        ResolveBuiltNames(names, storedTemps, slots, isRead);
+        bool resolved = derived.All(name => !isRead(name)
+            || (slots.TryGetValue(name, out int slot)
+                && (names.WholeSlots.Contains(slot) || names.PartSlots.Exists(part => part.Slot == slot) || names.BuiltSlots.Exists(built => built.Slot == slot))));
         return resolved && names.WholeSlots.Count > 0 ? names : null;
     }
 
@@ -230,7 +234,7 @@ public sealed partial class Lowering
                     temp = borrow.SourceTemp;
                     break;
                 case IrInst.LoadLocal load:
-                    return wholeSlots.Contains(load.Slot);
+                    return wholeSlots.Contains(load.Slot) || ReachesThroughJoins(temp, resultTemp);
                 default:
                     return false;
             }
@@ -289,6 +293,7 @@ public sealed partial class Lowering
         int presentTemp = NewTemp();
         Emit(new IrInst.CmpIntNe(presentTemp, cellTemp, zeroTemp));
         Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
+        EmitSkipUnlessNamesHoldKeptCell(cellTemp, names, doneLabel);
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, cellTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
@@ -315,6 +320,7 @@ public sealed partial class Lowering
         }
 
         Emit(new IrInst.Label(releaseLabel));
+        EmitBuiltNamesOverCopy(names, copyTemps);
         EmitGeneralRcOwnedSlotDrops([owned]);
         Emit(new IrInst.Label(doneLabel));
     }

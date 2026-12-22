@@ -1527,7 +1527,7 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
         MarkLateTraitTypeHintIfNeeded(evidenceNeedsLaterArgumentTypes);
-        PinDictionaryCallConstraintTypes(rootExpression, instantiatedConstraints);
+        PinDictionaryCallConstraintTypes(rootExpression, instantiatedConstraints, function.functionType);
         if (TryLowerConcreteTraitOperatorSpecializedCall(
                 functionName,
                 function.functionType,
@@ -2143,7 +2143,8 @@ public sealed partial class Lowering
         PinDictionaryEvidenceTypes(
             rootExpression,
             realArguments.Count == 0 ? DictionaryValueReadSiteCount : DictionaryCallConstraintSiteCount,
-            instantiatedConstraints);
+            instantiatedConstraints,
+            exposedType);
         List<int> dictionaries = [];
         for (int index = 0; index < info.Dictionaries.Count; index++)
         {
@@ -2280,7 +2281,7 @@ public sealed partial class Lowering
         // their type arguments.
         UnifyExpectedType(instantiated.Body, request);
         if (instantiated.Constraints.Count != info!.Dictionaries.Count
-            || HasRequirementSettledElsewhere(reference, instantiated.Constraints)
+            || HasRequirementSettledElsewhere(reference, instantiated)
             || instantiated.Constraints.Any(constraint =>
                 FindActiveTraitDictionaryParameter(constraint) is null))
         {
@@ -2316,7 +2317,7 @@ public sealed partial class Lowering
         ((int functionTemp, TypeRef functionType) function, IReadOnlyList<TraitConstraint> constraints) =
             LowerTraitDictionaryCallRoot(expression);
         Unify(expectedType, function.functionType);
-        PinDictionaryEvidenceTypes(expression, DictionaryValueReadSiteCount, constraints);
+        PinDictionaryEvidenceTypes(expression, DictionaryValueReadSiteCount, constraints, function.functionType);
         List<int> dictionaries = BuildResolvedTraitDictionaryArguments(
             functionName,
             info!,

@@ -4273,7 +4273,12 @@ public sealed partial class Lowering
     private SequentialBindingFrame PushChainLet(Expr.Let let, LoweredValueRequest request)
     {
         CopyKeptHandOversReadBySuccessorLet(let);
-        return PushDispatchParameterAlias(let) ?? PushSequentialLet(let, request);
+        Expr? outerAccumulatedValue = EnterAccumulatedLetValue(let);
+        Expr.Let? outerCellLet = EnterLoopCellLet(let);
+        SequentialBindingFrame frame = PushDispatchParameterAlias(let) ?? PushSequentialLet(let, request);
+        _loopCellLet = outerCellLet;
+        _accumulatedLetValue = outerAccumulatedValue;
+        return frame;
     }
 
     private (int Temp, TypeRef Type) PopRecursiveLetScope((int Temp, TypeRef Type) result)
@@ -8973,8 +8978,9 @@ public sealed partial class Lowering
         if (IsRuntimeManagedResultTemp(bodyTemp))
         {
             bool aggregatesRetain = !_normalizedParameterMovedLabels.Contains(label);
-            if ((Prune(parameterType) is TypeRef.TStr && StringParameterMayBeTakenOver(lambda, label))
-                || !ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: true, aggregatesRetain))
+            if (!TryRetainStringParameterStoredTwice(argumentSlot, parameterType)
+                && ((Prune(parameterType) is TypeRef.TStr && StringParameterMayBeTakenOver(lambda, label))
+                    || !ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: true, aggregatesRetain)))
             {
                 return bodyTemp;
             }
@@ -8983,7 +8989,8 @@ public sealed partial class Lowering
             return bodyTemp;
         }
 
-        if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType))
+        if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
+            || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
         {
             EmitNormalizedParameterRelease(argumentSlot, parameterType);
             return bodyTemp;
@@ -9304,7 +9311,7 @@ public sealed partial class Lowering
         _normalizedParameterClonedIntoArenaTuple = false;
         int outerMoveNest = SuspendNormalizedParameterMoveNest();
         bool outerStringTakeOver = BeginNormalizedStringParameterTakeOverScope();
-        (int, TypeRef) body = WithFunctionBody(lam.Body, () => LowerLambdaCoreLowerBody(lam, rowTy, resultType, selfName));
+        (int, TypeRef) body = WithFunctionBody(lam.Body, resultType, () => LowerLambdaCoreLowerBody(lam, rowTy, resultType, selfName));
         EndNormalizedStringParameterTakeOverScope(label, outerStringTakeOver);
         ResumeNormalizedParameterMoveNest(outerMoveNest);
         if (_normalizedParameterMovedIntoAggregate)
@@ -13556,6 +13563,7 @@ public sealed partial class Lowering
         List<Expr> collectedArgs)
     {
         CopyKeptHandOversNamedByArenaSuccessors(tco, collectedArgs);
+        CopyFreshFieldsNamedByArenaSuccessors(tco, collectedArgs);
         bool savedBackEdgeArguments = _loweringTcoBackEdgeArguments;
         int savedBackEdgeArgumentSlot = _loweringTcoBackEdgeArgumentSlot;
         TcoContext? savedGeneralRcBackEdgeLoop = _generalRcBackEdgeLoop;
@@ -15628,12 +15636,12 @@ public sealed partial class Lowering
             stableReuseResult,
             calleeCompiledResultVerifiedRuntimeManaged,
             runtimeManagedResultFlagTemp);
-        TupleResultPartsRequest? closureResultRequest = OfferHandOverRequestToNormalization(generalRcResult ? null : TakeWholeClosureResultRequest(currentTemp, callResultType));
+        TupleResultPartsRequest? closureResultRequest = OfferHandOverRequestToNormalization(generalRcResult ? null : TakeFinishedCallClosureRequest(currentTemp, callResultType, runtimeManagedResult));
         (currentTemp, bool resultNormalized, bool resultDeepCopied) = generalRcResult
             ? (LowerGeneralRcCallResult(callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, calleeReturnsOwned,
                 ArenaSuccessorKeepsPartOfCallResult(arenaSuccessorParameters, callResultType)), true, true)
             : LowerCallRestoreArenaFor(rootExpr, collectedArgs.Count, callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, runtimeManagedResult || stableReuseResult, runtimeManagedResultFlagTemp);
-        currentTemp = NoteSelfContainedCallResult(rootExpr, collectedArgs.Count, KeepHandedOverClosureResult(currentTemp, callResultType, RequestLeftByStaticOwner(RequestLeftByNormalization(closureResultRequest), callResultType, runtimeManagedResult), runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp));
+        currentTemp = NoteSelfContainedCallResult(rootExpr, collectedArgs.Count, KeepHandedOverClosureResult(currentTemp, callResultType, RequestLeftByStaticOwner(currentTemp, RequestLeftByNormalization(closureResultRequest), callResultType, runtimeManagedResult), runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp));
         // An owned result of the general contract holds its own reference to every part it keeps.
         (resultCopySeversArgumentReferences, resultCopyFlagTemp) = DeepCopiedResultSevers(
             resultDeepCopied, generalRcResult ? -1 : runtimeManagedResultFlagTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);
@@ -15660,7 +15668,7 @@ public sealed partial class Lowering
         RecordCallResultTempOwnership(currentTemp, callResultType, runtimeManagedResult,
             normalizesRuntimeManagedResult, GetKnownFunctionBytesProvenance(rootExpr, collectedArgs.Count));
         RecordScalarResultCallBorrowsArgument(currentTemp, callResultType);
-        NoteCallResultClosureBorrows(collectedArgs, currentTemp, callResultType);
+        NoteCallClosureBorrows(rootExpr, collectedArgs, currentTemp, callResultType);
 
         return (currentTemp, currentType);
     }
@@ -16779,13 +16787,16 @@ public sealed partial class Lowering
             && rootExpr is not Expr.Lambda
             && (Prune(resultType) is TypeRef.TNamedType
                 || (Prune(resultType) is TypeRef.TList && !TryResolveKnownFunctionLabel(rootExpr, out _))
-                || (UnknownCalleeTupleArenaEnabled && Prune(resultType) is TypeRef.TTuple && !TryResolveKnownFunctionLabel(rootExpr, out _)))
+                || (UnknownCalleeTupleArenaEnabled && Prune(resultType) is TypeRef.TTuple && !TryResolveKnownFunctionLabel(rootExpr, out _))
+                || AppliesReturnedClosureForTuple(rootExpr, argumentCount, resultType))
             && !CanArenaReset(Prune(resultType))
             && !ContainsUnresolvedLayoutType(resultType, [])
             && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.None
             && !IsGeneralRcValueType(resultType)
             && CanNormalizeRuntimeManagedResultIntoArena(resultType)
-            && (!TryResolveKnownFunctionLabel(rootExpr, out string label) || CalleeResultUnsettled(label, argumentCount))
+            && (!TryResolveKnownFunctionLabel(rootExpr, out string label)
+                || CalleeResultUnsettled(label, argumentCount)
+                || AppliesReturnedClosureForTuple(rootExpr, argumentCount, resultType))
         || RequestsArenaScalarTupleResultFromUnknownCallee(rootExpr, argumentCount, resultType, needsResultOwnership);
 
     // A tuple of scalars from a callee no compiled result answers for is kept as an arena value: the
@@ -17840,6 +17851,7 @@ public sealed partial class Lowering
             NoteParkedClosureArgumentSlot(parkedSlot);
             RegisterGeneralRcOwnedPredecessor(predecessorSlot, valueType, parkedSlot.Binders, ownedSlot);
             NoteParkedClosurePredecessor(predecessorSlot);
+            NoteParkedStageArgumentPredecessor(predecessorSlot, _finishingCallResultTemp);
         }
     }
 
@@ -18244,6 +18256,7 @@ public sealed partial class Lowering
         if (tupleResultPartsRequest is not null && _inst[^1] is IrInst.CallClosure requestingCall)
         {
             _tupleResultPartsRequests[requestingCall] = tupleResultPartsRequest;
+            NoteCallMaskCell(requestingCall, tupleResultPartsRequest);
         }
     }
 
@@ -20674,6 +20687,11 @@ public sealed partial class Lowering
         if (TryCopyOwnedCallResultHeadIntoArenaCell(cons, head, request, lateDuplicate) is { } copiedCallResult)
         {
             return copiedCallResult;
+        }
+
+        if (TryCopyInlineHandOverIntoArenaCell(cons, head, request) is { } copiedHandOver)
+        {
+            return copiedHandOver;
         }
 
         LoweredValue copiedClosure = CopyFreshClosureHeadIntoArenaCell(cons, head, request, lateDuplicate);
