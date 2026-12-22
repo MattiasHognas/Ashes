@@ -147,11 +147,13 @@ public sealed partial class Lowering
     }
 
     // Every closure label the program's reachable code makes with a non-empty environment, except
-    // the compiler's own copy and drop helpers, which are never values of a source function type.
+    // the compiler's own copy and drop helpers, which are never values of a source function type,
+    // and the labels whose closures are only ever called.
     private List<ClosureLabelFact> CollectClosureLabelFacts(IrProgram program, Func<string, bool>? covered = null)
     {
         List<ClosureLabelFact> facts = [];
         HashSet<string> seen = CollectNeverAppliedGenericLabels(program);
+        seen.UnionWith(CollectCalleeOnlyClosureLabels(program));
         foreach (IrFunction function in FunctionsThatCanRun(program))
         {
             foreach (IrInst instruction in function.Instructions)
