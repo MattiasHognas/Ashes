@@ -120,9 +120,78 @@ public sealed partial class Lowering
     private (int Temp, TypeRef Type) NoteOwnedClosureJoin(Expr terminal, (int Temp, TypeRef Type) result)
     {
         _ownedClosureJoinTerminals.Clear();
-        if (IsJoinOfOwnedClosureBranches(terminal, result.Type))
+        _nestedOwnedClosureJoinBranches.Clear();
+        if (!IsJoinOfOwnedClosureBranches(terminal, result.Type))
+        {
+            return result;
+        }
+
+        if (IsFunctionResultTerminal(terminal))
         {
             _ownedClosureJoinTerminals.Add(terminal);
+            return result;
+        }
+
+        if (Environment.GetEnvironmentVariable("GRC_NO_NESTEDOWNEDCLOSUREJOINCOPY") is not null)
+        {
+            return result;
+        }
+
+        Expr.If join = (Expr.If)terminal;
+        _ownedClosureJoinTerminals.Add(terminal);
+        _nestedOwnedClosureJoinBranches.Add(((Expr.Var)join.Then).Name);
+        _nestedOwnedClosureJoinBranches.Add(((Expr.Var)join.Else).Name);
+        return (EmitOwnedJoinClosureCopy(result.Temp, Prune(result.Type)), result.Type);
+    }
+
+    // A chain ending in such a join that is not the function's result (`let r = (.. if c then f else
+    // g) in given (u) -> r(u)`) settles it where it ends: an arena branch's closure is copied onto the
+    // counted heap by its normalizer, and a counted branch's reference, already the join's own, is
+    // kept as it is. The copy holds references of its own, so the branch lets no longer view the
+    // owners their calls read, and those owners are released at their scope's end
+    // (GRC_NO_NESTEDOWNEDCLOSUREJOINCOPY).
+    private readonly HashSet<string> _nestedOwnedClosureJoinBranches = new(StringComparer.Ordinal);
+
+    private int EmitOwnedJoinClosureCopy(int joinTemp, TypeRef resultType)
+    {
+        int resultSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(resultSlot, joinTemp));
+        string doneLabel = NewLabel("rc_owned_join_closure_done");
+        int zeroTemp = NewTemp();
+        int presentTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        Emit(new IrInst.CmpIntNe(presentTemp, joinTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, joinTemp));
+        int copiedTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(copiedTemp, 1));
+        int arenaTemp = NewTemp();
+        Emit(new IrInst.SubInt(arenaTemp, copiedTemp, countedTemp));
+        Emit(new IrInst.JumpIfFalse(arenaTemp, doneLabel));
+        int copyTemp = NewTemp();
+        Emit(new IrInst.CopyOutClosure(copyTemp, joinTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        Emit(new IrInst.Label(doneLabel));
+        int resultTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        MarkRuntimeManagedTemp(resultTemp, type: resultType);
+        _stageClosureResultCopies.Add(_inst[^1]);
+        return resultTemp;
+    }
+
+    // At each of the chain's let frames: the let's own result settling, unless the chain's join
+    // already was; a branch let read only by the join views nothing once the join is copied.
+    private (int Temp, TypeRef Type) SettleChainLetResult(Expr.Let let, Expr terminal, (int Temp, TypeRef Type) result)
+    {
+        if (!_ownedClosureJoinTerminals.Contains(terminal))
+        {
+            return OwnStageClosureLetResult(let.Name, result);
+        }
+
+        if (_nestedOwnedClosureJoinBranches.Contains(let.Name) && CountNameOccurrences(let.Body, let.Name) == 1)
+        {
+            _bytelessLetValues.Add(let);
         }
 
         return result;
@@ -132,7 +201,6 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSUREJOINLETCOPY") is null
             && GeneralRcEnabled
             && _tcoCtx is null
-            && IsFunctionResultTerminal(terminal)
             && terminal is Expr.If join
             && ResolveTypeDeep(resultType) is TypeRef.TFun function
             && !HasFreeTypeVariables(function)
