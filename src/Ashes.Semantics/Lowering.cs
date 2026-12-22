@@ -5644,7 +5644,7 @@ public sealed partial class Lowering
         foreach (string name in FreeVars(lambda.Body, bound))
         {
             OwnershipInfo? owned = LookupOwnedValue(name);
-            if (owned is null)
+            if (owned is null || SuccessorClosureIgnoresFunctionCapture(name, owned))
             {
                 continue;
             }
