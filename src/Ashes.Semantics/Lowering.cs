@@ -17851,6 +17851,7 @@ public sealed partial class Lowering
             NoteParkedClosureArgumentSlot(parkedSlot);
             RegisterGeneralRcOwnedPredecessor(predecessorSlot, valueType, parkedSlot.Binders, ownedSlot);
             NoteParkedClosurePredecessor(predecessorSlot);
+            NoteParkedStageArgumentPredecessor(predecessorSlot, _finishingCallResultTemp);
         }
     }
 
