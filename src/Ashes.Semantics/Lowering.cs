@@ -15577,6 +15577,7 @@ public sealed partial class Lowering
         bool resultDiscarded = false,
         IReadOnlyList<int>? arenaSuccessorParameters = null)
     {
+        _finishingCallResultTemp = currentTemp;
         UnifyExpectedType(currentType, request);
         RecordOrPinCallResultType(rootExpr, collectedArgs.Count, currentType);
         TypeRef callResultType = NoteScalarResultCall(currentTemp, ResolveCallPhantomResultLayout(rootExpr, collectedArgs.Count, Prune(currentType)));
@@ -17957,6 +17958,10 @@ public sealed partial class Lowering
         {
             Emit(new IrInst.CleanupResource(temp, "Function"));
             Emit(new IrInst.RcDrop(temp, "Function", RuntimeManaged: true));
+        }
+        else if (preserveEscapedChildren && KeepsArgumentBehindUncopiedArenaResult(temp, valueType, resultType))
+        {
+            // Kept in an owned slot until this function returns.
         }
         else if (preserveEscapedChildren && !calleeCompiledResultVerifiedRuntimeManaged && !resultDeepCopied && !resultCopiedWithElements && !IsCopyTypeResultHoldingNoPart(resultType))
         {
