@@ -4190,6 +4190,16 @@ public sealed partial class Lowering
         Expr first,
         LoweredValueRequest request)
     {
+        List<Expr.Lambda>? chainReachedClosures = RegisterChainReachedArenaCopyClosures(first);
+        (int Temp, TypeRef Type) result = LowerSequentialBindingChainFrames(first, request);
+        UnregisterChainReachedArenaCopyClosures(chainReachedClosures);
+        return result;
+    }
+
+    private (int Temp, TypeRef Type) LowerSequentialBindingChainFrames(
+        Expr first,
+        LoweredValueRequest request)
+    {
         List<SequentialBindingFrame> frames = [];
         Expr current = first;
         Expr? enclosingSourceExpr = _currentSourceExpr;

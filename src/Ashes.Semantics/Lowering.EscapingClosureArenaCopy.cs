@@ -38,6 +38,65 @@ public sealed partial class Lowering
         }
     }
 
+    // A closure literal a chain's `let` binds (`let h = given (y) -> tag + y`) escapes with the
+    // chain's result when the terminal reaches it through the chain's other bindings (a stage of a
+    // local function capturing it, `mk(1)`). Such a closure stays in the arena when the stage copy
+    // is declined, so it is registered as a terminal closure is, from the chain's start: its counted
+    // captures of this frame are copied into the arena beside its environment and their owners
+    // released at their scope's end, instead of kept for the rest of the program
+    // (GRC_NO_CHAINREACHEDCLOSUREARENACOPY).
+    private static bool ChainReachedClosureArenaCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CHAINREACHEDCLOSUREARENACOPY") is null;
+
+    private List<Expr.Lambda>? RegisterChainReachedArenaCopyClosures(Expr first)
+    {
+        if (!ChainReachedClosureArenaCopyEnabled || !EscapingClosureArenaCopyEnabled || !GeneralRcEnabled || first is not Expr.Let)
+        {
+            return null;
+        }
+
+        List<Expr.Let> lets = [];
+        Expr current = first;
+        while (current is Expr.Let binding)
+        {
+            lets.Add(binding);
+            current = binding.Body;
+        }
+
+        if (lets.Count < 2 || current is Expr.Lambda)
+        {
+            return null;
+        }
+
+        HashSet<string> reached = FreeVars(current, new HashSet<string>(StringComparer.Ordinal));
+        List<Expr.Lambda> closures = [];
+        for (int index = lets.Count - 1; index >= 0; index--)
+        {
+            Expr.Let binding = lets[index];
+            if (!reached.Remove(binding.Name))
+            {
+                continue;
+            }
+
+            reached.UnionWith(FreeVars(binding.Value, new HashSet<string>(StringComparer.Ordinal)));
+            if (binding.Value is Expr.Lambda closure)
+            {
+                closures.Add(closure);
+            }
+        }
+
+        CountUp(_escapingArenaCopyClosures, closures);
+        return closures;
+    }
+
+    private void UnregisterChainReachedArenaCopyClosures(List<Expr.Lambda>? closures)
+    {
+        if (closures is not null)
+        {
+            CountDown(_escapingArenaCopyClosures, closures);
+        }
+    }
+
     private (List<Expr.Lambda> Closures, List<Expr.Lambda> Elements)? RegisterEscapingArenaCopyClosures(Expr terminal)
     {
         if (!EscapingClosureArenaCopyEnabled || !GeneralRcEnabled)
