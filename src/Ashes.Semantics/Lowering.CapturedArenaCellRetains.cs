@@ -19,6 +19,7 @@ public sealed partial class Lowering
     // A closure's environment fill captured the binding: its retains wait for the closure's creation.
     private static void ParkArenaCellRetainsForClosureCapture(OwnershipInfo? owned)
     {
+        ParkStoredLetArenaCellRetains(owned);
         if (!CapturedArenaCellRetainRuleEnabled)
         {
             KeepArenaCellRetainsWithCapture(owned);
@@ -40,9 +41,8 @@ public sealed partial class Lowering
     // The closure capturing the binding is created: it is recorded with the body creating it.
     private void BindArenaCellRetainsToClosure(IReadOnlyList<string> captures, string label, int closureTemp)
     {
-        foreach (string capture in captures)
+        foreach (OwnershipInfo? owned in WithStoredLetArenaCells(captures))
         {
-            OwnershipInfo? owned = LookupOwnedValue(capture);
             if (!CapturedArenaCellRetainRuleEnabled)
             {
                 KeepArenaCellRetainsWithCapture(owned);

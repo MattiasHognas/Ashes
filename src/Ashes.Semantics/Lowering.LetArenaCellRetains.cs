@@ -1,3 +1,5 @@
+using Ashes.Frontend;
+
 namespace Ashes.Semantics;
 
 public sealed partial class Lowering
@@ -19,8 +21,11 @@ public sealed partial class Lowering
     private readonly Dictionary<int, List<(int Temp, TypeRef Type)>> _arenaCellRetains = [];
 
     // Opened once a constructor's arguments are lowered, closed once its cell is allocated.
-    private void BeginArenaCellRetains(bool runtimeManagedCandidate)
-        => _unbalancedArenaCellRetains = runtimeManagedCandidate || !LetArenaCellRetainRuleEnabled ? null : [];
+    private void BeginArenaCellRetains(bool runtimeManagedCandidate, IReadOnlyList<Expr> arguments)
+    {
+        _unbalancedArenaCellRetains = runtimeManagedCandidate || !LetArenaCellRetainRuleEnabled ? null : [];
+        _storedLetArenaCells = runtimeManagedCandidate ? null : LetArenaCellsAmong(arguments);
+    }
 
     // An arena cell stored into another arena cell (`Some(Mode(cuts = cuts, ..))`) hands its
     // unbalanced retains to the cell holding it.
@@ -42,6 +47,7 @@ public sealed partial class Lowering
             _arenaCellRetains[cellTemp] = retains;
         }
 
+        NoteLetArenaCellsStoredIn(cellTemp);
         _unbalancedArenaCellRetains = null;
     }
 
@@ -67,6 +73,7 @@ public sealed partial class Lowering
     // The let owner of an arena cell takes the cell's unbalanced retains.
     private void HandArenaCellRetainsToLetOwner(int valueTemp, OwnershipInfo owner)
     {
+        HandStoredLetArenaCellsToLetOwner(valueTemp, owner);
         if (_arenaCellRetains.Remove(valueTemp, out List<(int Temp, TypeRef Type)>? retains))
         {
             owner.ArenaCellRetains = retains;
@@ -83,6 +90,7 @@ public sealed partial class Lowering
             owned.ParkedArenaCellRetains = null;
             owned.ArenaCellCapturingClosures = null;
             owned.ArenaCellRetainsKeptForever = true;
+            KeepStoredLetArenaCellRetains(owned);
         }
     }
 
