@@ -40,7 +40,7 @@ public sealed partial class Lowering
     private void HandOverFreshClosureHolderResult(int resultTemp, TypeRef resultType)
     {
         if (!RequestsClosureHolderResult(resultType)
-            || !(IsFreshRuntimeManagedCell(resultTemp, 0) || IsOwnedClosureHolderResultCopy(resultTemp)))
+            || !(IsFreshRuntimeManagedCell(resultTemp, 0) || IsOwnedClosureHolderResultCopy(resultTemp) || IsRetainedCaptureResult(resultTemp)))
         {
             return;
         }
@@ -89,6 +89,26 @@ public sealed partial class Lowering
             && temp >= 0
             && temp == _generalRcIndependentResultTemp
             && IsRuntimeManagedResultTemp(temp);
+
+    private static bool RetainedCaptureResultEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_RETAINEDCAPTURERESULT") is null;
+
+    // A closure returning a value it captured (`given (v) -> r`) retains it for its caller: the
+    // returned reference is the caller's own, and an asking caller keeps it in an owned slot
+    // instead of leaving it behind a forwarder that returns it as it is (`app f = f(0)`).
+    private bool IsRetainedCaptureResult(int temp)
+        => RetainedCaptureResultEnabled
+            && _lambdaDepth > 0
+            && DefinitionOf(temp) is IrInst.RcDup { RuntimeManaged: true, SourceTemp: int source }
+            && IsCaptureRead(source);
+
+    private bool IsCaptureRead(int temp)
+        => DefinitionOf(temp) switch
+        {
+            IrInst.LoadEnv => true,
+            IrInst.Borrow borrow => DefinitionOf(borrow.SourceTemp) is IrInst.LoadEnv,
+            _ => false,
+        };
 
     private static bool ClosureHolderJoinedCellsEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERJOINEDCELLS") is null;
