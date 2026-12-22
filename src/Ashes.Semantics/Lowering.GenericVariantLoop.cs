@@ -42,14 +42,14 @@ public sealed partial class Lowering
             || tco.OwnershipFunction is not { } function
             || GetOwnershipSummary(function) is not { } summary
             || tco.Body is null
-            || (requireExitContract && !GenericVariantHasSafeExit(tco, summary, facts.ParamName)))
+            || (requireExitContract && !GenericVariantHasSafeExit(tco, summary, facts.ParamName) && !TmcResultOwnsWhatItHolds(tco)))
         {
             return false;
         }
 
         if (tco.TmcShapePresent)
         {
-            return TmcGenericVariantResultNeverReaches(summary, facts.ParamName);
+            return TmcGenericVariantResultNeverReaches(summary, facts.ParamName) || TmcResultOwnsWhatItHolds(tco);
         }
 
         foreach (TcoParamStructuralFacts structural in summary.TcoParamFacts)

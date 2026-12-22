@@ -1194,7 +1194,8 @@ public sealed partial class Lowering
                     && !ContainsUnresolvedLayoutType(pruned, [])
                     && !IsGeneralRcValueType(pruned)
                     && CanNormalizeRuntimeManagedResultIntoArena(pruned))
-                || RequestsGenericTraitOperatorArenaResult(pruned));
+                || RequestsGenericTraitOperatorArenaResult(pruned)
+                || RequestsStringTraitOperatorArenaResult(pruned));
         if (!requestsArenaResult)
         {
             Emit(new IrInst.CallClosure(target, closureTemp, argumentTemp));
@@ -1212,6 +1213,19 @@ public sealed partial class Lowering
             && GeneralRcEnabled
             && !_inCoroutineBody
             && Environment.GetEnvironmentVariable("GRC_NO_GENERICTRAITOPERATORARENA") is null;
+
+    // A string operator left to its dictionary (`s + n` in a lambda handed to a fold, the operand
+    // resolved to Str only through the fold's instance) runs `Add(Str)`'s method closure, which
+    // builds the concatenation on the reference-counted heap and hands it over owned unless asked
+    // for an arena copy; the operator's caller reads the result as an arena value and released the
+    // concatenation nowhere: one string per application. A string is one cell, so the arena copy
+    // the request makes costs no more than the concatenation did
+    // (GRC_NO_TRAITOPERATORSTRINGARENARESULT).
+    private bool RequestsStringTraitOperatorArenaResult(TypeRef pruned)
+        => pruned is TypeRef.TStr
+            && GeneralRcEnabled
+            && !_inCoroutineBody
+            && Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORSTRINGARENARESULT") is null;
 
     private TypeRef PruneOperatorType(TypeRef type) => Prune(type);
 
