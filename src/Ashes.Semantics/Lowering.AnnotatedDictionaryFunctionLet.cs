@@ -51,4 +51,54 @@ public sealed partial class Lowering
 
         return applied;
     }
+
+    private static bool AnnotatedEvidenceValueEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ANNOTATEDEVIDENCEVALUE") is null;
+
+    // Such a let's value is the function applied to its evidence at the annotated type, as a call
+    // argument is: the counted closure the application makes, kept in an owned slot, rather than an
+    // arena closure over the dictionary-taking one, which its scope's owners had to outlive
+    // (GRC_NO_ANNOTATEDEVIDENCEVALUE). The applied binding still marks the let for the alias rule.
+    // A scope storing anything but constants in a literal (`[h, h]`, `(h, 1)`, `Some(h)`, a record
+    // field, `[keep(h)]`, `[given (y) -> h(y)]`) keeps the wrapper: an arena literal returned with
+    // the counted closure in it, directly or through an alias, a call or a capture, has no arena copy
+    // of a constrained function's closure, whose code label is polymorphic, so the closure's slot
+    // was left unreleased.
+    private (int Temp, TypeRef Type)? LowerAnnotatedEvidenceValue(Expr.Let let, Expr.Let valueLet, TypeRef? annotatedType)
+        => AnnotatedEvidenceValueEnabled
+            && !ReferenceEquals(let, valueLet)
+            && annotatedType is not null
+            && !StoresValueInLiteral(let.Body)
+                ? TryLowerTraitDictionaryFunctionValue(let.Value, annotatedType)
+                : null;
+
+    private static bool StoresValueInLiteral(Expr expression)
+    {
+        bool stored = expression switch
+        {
+            Expr.TupleLit tuple => tuple.Elements.Any(IsNotConstant),
+            Expr.ListLit list => list.Elements.Any(IsNotConstant),
+            Expr.Cons cons => IsNotConstant(cons.Head) || IsNotConstant(cons.Tail),
+            Expr.RecordLit record => record.Fields.Any(field => IsNotConstant(field.Value)),
+            Expr.RecordUpdate update => update.Updates.Any(field => IsNotConstant(field.Value)),
+            Expr.Call { Func: Expr.Var { Name: [char first, ..] }, Arg: var argument } => char.IsUpper(first) && IsNotConstant(argument),
+            _ => false,
+        };
+        if (stored)
+        {
+            return true;
+        }
+
+        bool inChild = false;
+        _ = MapChildExpressions(expression, child =>
+        {
+            inChild |= StoresValueInLiteral(child);
+            return child;
+        });
+        return inChild;
+    }
+
+    private static bool IsNotConstant(Expr expression)
+        => expression is not (Expr.IntLit or Expr.BigIntLit or Expr.UIntLit or Expr.FloatLit or Expr.StrLit or Expr.RuneLit or Expr.BoolLit)
+            && expression is not Expr.ListLit { Elements.Count: 0 };
 }

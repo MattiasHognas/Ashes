@@ -16,6 +16,13 @@ public sealed partial class Lowering
     private static bool DictionaryValueReadEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYVALUEREAD") is null;
 
+    // A constrained function read as a value (stored in a list, a record or a constructor, an arm of
+    // a match or an `if`) is the dictionary-taking closure too; a call root, a call argument and a
+    // closure capture apply or pass its evidence themselves, and every other read applies it here
+    // as a value read does (GRC_NO_DICTIONARYFUNCTIONVALUEREAD).
+    private static bool DictionaryFunctionValueReadEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYFUNCTIONVALUEREAD") is null;
+
     private (int Temp, TypeRef Type)? TryLowerDictionaryValueRead(string name, Expr reference, Binding binding, LoweredValueRequest request)
     {
         TypeScheme? scheme = binding switch
@@ -28,7 +35,7 @@ public sealed partial class Lowering
             || _suppressActiveTraitDictionaryReferenceDepth > 0
             || scheme is null
             || scheme.Constraints.Count == 0
-            || Prune(scheme.Body) is TypeRef.TFun)
+            || (Prune(scheme.Body) is TypeRef.TFun && !DictionaryFunctionValueReadEnabled))
         {
             return null;
         }
