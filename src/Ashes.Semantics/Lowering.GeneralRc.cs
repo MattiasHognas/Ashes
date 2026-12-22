@@ -2147,6 +2147,11 @@ public sealed partial class Lowering
                 continue;
             }
 
+            if (SettledReplacedCellPredecessor(info, predecessor))
+            {
+                continue;
+            }
+
             List<TypeRef>? parts = PredecessorPartTypes(predecessor.Type);
             HashSet<int> handedOn = _generalRcBackEdgeHandedOnPredecessors.GetValueOrDefault(_generalRcBackEdgeId, []);
             bool[] unnamed = SuccessorsNamingNoPartOf(info, predecessor, successorsNormalized);

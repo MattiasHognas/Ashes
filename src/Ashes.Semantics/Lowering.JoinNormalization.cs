@@ -637,7 +637,7 @@ public sealed partial class Lowering
         // its result, normalized at the return, has taken a reference of its own).
         if (IsGeneralRcValueType(resultType) || !CanNormalizeIntoOwnedRuntimeValue(resultType))
         {
-            HandFreshConstructorChildrenToOwnedSlots(arguments, argumentTemps, argumentTypes);
+            HandFreshConstructorChildrenToOwnedSlots(arguments, argumentTemps, argumentTypes, resultType);
             return false;
         }
 
@@ -825,8 +825,10 @@ public sealed partial class Lowering
     private void HandFreshConstructorChildrenToOwnedSlots(
         IReadOnlyList<Ashes.Frontend.Expr> arguments,
         IReadOnlyList<int> argumentTemps,
-        IReadOnlyList<TypeRef> argumentTypes)
+        IReadOnlyList<TypeRef> argumentTypes,
+        TypeRef? cellType = null)
     {
+        ReplacedCellEntry? replaced = cellType is null ? null : ReplacedCellEntryOf(cellType, arguments);
         for (int i = 0; i < arguments.Count; i++)
         {
             TypeRef fieldType = Prune(argumentTypes[i]);
@@ -854,8 +856,10 @@ public sealed partial class Lowering
             }
 
             int ownedSlot = NewLocal();
+            int predecessorSlot = SaveReplacedCellField(replaced, ownedSlot);
             Emit(new IrInst.StoreLocal(ownedSlot, argumentTemps[i]));
             GeneralRcOwnedSlot freshFieldSlot = RegisterGeneralRcOwnedSlot(ownedSlot, fieldType);
+            NoteReplacedCellPredecessor(replaced, predecessorSlot, ownedSlot, fieldType);
             NoteFreshFieldOwnedSlot(freshFieldSlot, arguments[i]);
             NoteFreshFieldHandOverSlot(freshFieldSlot);
             _ownedSlotConstructorArguments.Add(arguments[i]);
