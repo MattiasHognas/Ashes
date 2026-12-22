@@ -1380,7 +1380,14 @@ public sealed partial class Lowering
         }
 
         bool resultIndependent = ReleaseKeptNamedSuccessors(loopTco, contractResult || normalizesOwnedResult || CanArenaReset(pruned) || IsRuntimeManagedResultTemp(resultTemp));
-        return HandOverListBuilderHeads(label, ReleaseOwnedSlotsHandingOverResult(label, resultTemp, pruned, resultIndependent, loopTco is not null), pruned);
+        return HandOverReturnedResult(label, bodyTemp, resultTemp, pruned, resultIndependent, loopTco is not null);
+    }
+
+    private int HandOverReturnedResult(string label, int bodyTemp, int resultTemp, TypeRef resultType, bool resultIndependent, bool inLoop)
+    {
+        int returnedTemp = HandOverListBuilderHeads(label, ReleaseOwnedSlotsHandingOverResult(label, resultTemp, resultType, resultIndependent, inLoop), resultType);
+        NoteStageOwnedLiteralCopy(label, bodyTemp, resultTemp, returnedTemp, inLoop);
+        return returnedTemp;
     }
 
     private int ReleaseOwnedSlotsHandingOverResult(string label, int resultTemp, TypeRef resultType, bool resultIndependent, bool inLoop)

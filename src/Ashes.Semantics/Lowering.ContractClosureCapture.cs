@@ -18,11 +18,21 @@ public sealed partial class Lowering
     private bool IsContractClosureCapture(TypeRef type)
         => ContractClosureCaptureEnabled
             && GeneralRcEnabled
-            && Prune(type) is TypeRef.TNamedType named
-            && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
-            && !ValueTypeRemainsAbstract(named)
-            && ResultCopyHoldsNoClosure(named, [])
-            && NeedsRuntimeManagedAdtNormalizer(named);
+            && (Prune(type) is TypeRef.TNamedType named
+                ? !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+                    && !ValueTypeRemainsAbstract(named)
+                    && ResultCopyHoldsNoClosure(named, [])
+                    && NeedsRuntimeManagedAdtNormalizer(named)
+                : IsContractCompositeClosureCapture(type));
+
+    // A list or tuple of the contract's values (`List((Pat, Int, Maybe(Int)))` over a recursive
+    // pattern type) is copied the way a call result of its type is normalized and released through
+    // the general dropper (`GRC_NO_CONTRACTCOMPOSITECAPTURE`).
+    private bool IsContractCompositeClosureCapture(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_CONTRACTCOMPOSITECAPTURE") is null
+            && Prune(type) is TypeRef.TList or TypeRef.TTuple
+            && ResultCopyHoldsNoClosure(type, [])
+            && IsGeneralRcValueType(type);
 
     // A function returning a closure, or data holding closures, that reads an owned value of the
     // function left the value unreleased, since the arena closure borrows it, unless the closure was
