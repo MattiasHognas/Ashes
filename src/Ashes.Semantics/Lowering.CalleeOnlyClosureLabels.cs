@@ -352,7 +352,7 @@ public sealed partial class Lowering
     private static bool FollowCalleeOnlyCapture(CalleeOnlyState state, int function, int environment, int offset)
     {
         List<IrInst> instructions = state.Index.Functions[function].Instructions;
-        if (offset % 8 != 0 || !instructions.Any(instruction => instruction is IrInst.Alloc alloc && alloc.Target == environment))
+        if (offset % 8 != 0 || !instructions.Any(instruction => IsFreshEnvironmentAllocation(instruction, environment)))
         {
             return false;
         }
@@ -383,6 +383,18 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // A stack-allocated environment (a top-level function's closure made over the program's lets
+    // and called in place) is as fresh as a heap one: its word is read only by the bodies of the
+    // closures made over it, and it dies with the frame (GRC_NO_CALLEEONLYSTACKENVIRONMENT).
+    private static bool IsFreshEnvironmentAllocation(IrInst instruction, int environment)
+        => instruction switch
+        {
+            IrInst.Alloc alloc => alloc.Target == environment,
+            IrInst.AllocStack stack => stack.Target == environment
+                && Environment.GetEnvironmentVariable("GRC_NO_CALLEEONLYSTACKENVIRONMENT") is null,
+            _ => false,
+        };
 
     private static bool IsCalleeOnlyCaptureHolder(CalleeOnlyState state, string holder, List<int> holders)
     {
