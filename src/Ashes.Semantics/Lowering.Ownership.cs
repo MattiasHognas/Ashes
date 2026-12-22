@@ -5346,6 +5346,7 @@ public sealed partial class Lowering
     // environment as the value it is, a view staying a view, so the backing is kept alive for it.
     private int MaterializeScopeResultViews(TypeRef? resultType, int resultTemp)
     {
+        ClearViewsOfEscapingLetCopies();
         if (resultType is null
             || resultTemp < 0
             || !ScopeReleasesViewedValue()

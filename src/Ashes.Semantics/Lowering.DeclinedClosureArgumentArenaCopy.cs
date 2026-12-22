@@ -85,9 +85,21 @@ public sealed partial class Lowering
         int argumentTemp,
         TypeRef argumentType,
         TypeRef finalResultType,
-        bool partialApplication)
+        bool partialApplication,
+        Expr.Call call)
     {
         _arenaCopiedClosureArguments.Remove(argument);
+        if (IsEscapingLetDeclinedClosureCall(call, argument, argumentTemp, argumentType, finalResultType))
+        {
+            int copyTemp = CopyBorrowedArgumentKeptByDeclinedClosureResult(argument, argumentTemp, argumentType);
+            if (copyTemp != argumentTemp)
+            {
+                _escapingLetCopiedArguments.Add((Expr.Var)argument);
+            }
+
+            return copyTemp;
+        }
+
         GeneralRcOwnedSlot? ownedSlot = OwnedSlotOfCallArgument(argument, argumentTemp);
         if (DeclinedClosureArgumentArenaCopyEnabled
             && (_appliedCallRequest is not { TransfersRuntimeManagedChildren: true } || (_tcoCtx is not null && ScalarBuiltLoopLetArgumentCopyEnabled))
