@@ -4340,9 +4340,9 @@ public sealed partial class Lowering
         return label;
     }
 
-    private string SynthesizeRuntimeManagedClosureDropper(List<(int EnvOffset, TypeRef Type)> captures)
+    private string SynthesizeRuntimeManagedClosureDropper(List<(int EnvOffset, TypeRef Type)> captures, IReadOnlyCollection<int>? guardedOffsets = null)
     {
-        string key = string.Join(";", captures.Select(capture => $"{capture.EnvOffset}:{Pretty(capture.Type)}"));
+        string key = string.Join(";", captures.Select(capture => $"{capture.EnvOffset}:{Pretty(capture.Type)}{(guardedOffsets?.Contains(capture.EnvOffset) == true ? "?" : string.Empty)}"));
         if (_runtimeManagedClosureDropperLabels.TryGetValue(key, out string? existing))
         {
             return existing;
@@ -4360,6 +4360,17 @@ public sealed partial class Lowering
         {
             int capturedTemp = NewTemp();
             Emit(new IrInst.LoadMemOffset(capturedTemp, targetEnvTemp, envOffset));
+            if (guardedOffsets?.Contains(envOffset) == true)
+            {
+                int countedTemp = NewTemp();
+                string keptLabel = NewLabel("rc_capture_not_counted");
+                Emit(new IrInst.IsReferenceCounted(countedTemp, capturedTemp));
+                Emit(new IrInst.JumpIfFalse(countedTemp, keptLabel));
+                EmitRuntimeManagedClosureCaptureDrop(capturedTemp, type);
+                Emit(new IrInst.Label(keptLabel));
+                continue;
+            }
+
             EmitRuntimeManagedClosureCaptureDrop(capturedTemp, type);
         }
 
