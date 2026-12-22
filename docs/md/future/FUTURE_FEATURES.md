@@ -127,9 +127,33 @@ analysis is not repeated.
   that does not instantiate one layout per nesting depth.
 - **`exit` below the top level.** A function calling `Ashes.IO.exit` releases what it owns; its callers'
   frames do not unwind. Full unwinding to the entry point is the planned form.
-- **A closure over a borrowed parameter returned beside it.** `(given (u) -> name + u, name)` leaves
-  one cell: the arena closure borrows the caller's string for good. Needs the closure to hold a
-  reference its dropper releases, which changes the arena closure representation.
+- **A let captured by a successor closure while a loop parameter it shares grows.** The let's counted
+  owner is copied into the arena for an arena successor closure. When the value shares structure with
+  a parameter that persists and grows (`let xs = push(x)(acc)`), the copy is taken every iteration and
+  memory is quadratic: 1,960 MB at 8,000 iterations where the loop without the copy is flat at 9 MB and
+  leaks four cells per iteration (`GRC_NO_ARENASUCCESSORLETCOPY=1` restores that). The remedy is to make
+  the chain counted so nothing is copied: a successor closure that captures a top-level function is
+  refused as counted today although an empty-environment capture needs no owner. Bounding the copy to
+  values of bounded size is the fallback.
+- **Closure admission by function type.** A closure may live on the counted heap only when every
+  closure of its function type has a complete copy. One helper whose capture has an unknown layout
+  (`thunk f x = given (_u) -> f(x)`) therefore declines every type it is used at, program-wide, and
+  closures of that type stay in the arena and can keep a few cells per call or per iteration. Admission
+  per label set is sound for a capture bound to a `let` whose value is a lambda literal; closures held
+  inside data need a whole-program flow analysis with admission per flow class.
+- **A counted tuple with a function element.** Tuples admit no function element, so a loop returning
+  a pair of its closure parameters keeps both in the arena. Needs a tuple element of an admitted
+  function type, released through the closure's dropper.
+- **Appending inside a counted loop.** A loop that appends to a counted list each iteration copies the
+  list each time; time is quadratic in the list length. Needs a builder with a tail pointer, or
+  append fused into the loop.
+- **Successor loops demoted to the arena.** A loop whose successor is declined as counted keeps every
+  iteration's value until the loop ends: memory is linear in the iteration count.
+- **A constructor cell over a prepended element as a loop accumulator.** `boxes(rest)(box(head) :: acc)`
+  is rejected with "Unsupported runtime-managed TCO aggregate" instead of falling back to the arena.
+- **LLVM version check of the self-hosted compiler.** The expected version is read from the marker
+  file staged beside the executable, which proves the library matches what was staged. A constant
+  compiled into the compiler would be stricter and needs a build step the self-hosted packages lack.
 - **Arena poison coverage.** `ASHES_ARENA_POISON=1` does not fill a chunk that was unmapped and mapped
   again (a stale read there sees zeros), the tail of a saved chunk when a later copy-out grew into a
   fresh chunk, task-arena switches, or the to-space and blob arenas.
