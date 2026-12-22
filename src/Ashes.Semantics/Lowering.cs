@@ -16421,9 +16421,11 @@ public sealed partial class Lowering
             : null;
         bool outerCallArgumentInsideSuccessor = _loweringCallArgumentInsideSuccessor;
         _loweringCallArgumentInsideSuccessor = _tcoArgumentDestination is not null || _arenaSuccessorLetLoop is not null;
+        TypeRef? outerSuccessorCallResult = EnterSuccessorCallArgument(funType, collectedArgs.Count - i);
         (int argTemp, TypeRef argType) =
             TryLowerTraitDictionaryFunctionValue(collectedArgs[i], funType.Arg)
             ?? LowerExpr(collectedArgs[i], argumentRequest).AsPair();
+        _successorCallResultType = outerSuccessorCallResult;
         _loweringCallArgumentInsideSuccessor = outerCallArgumentInsideSuccessor;
         _callArgumentCell = outerArgumentCell;
         _arenaKeptSuccessorLetLoop = outerKeptSuccessorLetLoop;
