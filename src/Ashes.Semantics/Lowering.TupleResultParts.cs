@@ -328,6 +328,7 @@ public sealed partial class Lowering
             RetainTuplePartStoresWhenRequested(retainedStores);
         }
 
+        HandOverKeptOwnersBesideParts(label, resultType, kept);
         string keepLabel = NewLabel("tuple_parts_not_requested");
         string doneLabel = NewLabel("tuple_parts_handed_over");
         EmitJumpUnlessTuplePartsRequested(resultTemp, keepLabel);

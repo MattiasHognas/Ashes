@@ -292,8 +292,9 @@ public sealed partial class Lowering
 
     // Inside a loop, moves what the owned slot about to be stored still holds into a slot of its own:
     // a value an earlier iteration left to a successor (a parameter threaded through a call) that
-    // no back edge released. Returns that slot, or -1 outside a loop.
-    private int SaveGeneralRcOwnedPredecessor(int ownedSlot)
+    // no back edge released. Returns that slot, or -1 outside a loop. With the value's type given, a
+    // loop over a non-regular type keeps what that slot still holds itself.
+    private int SaveGeneralRcOwnedPredecessor(int ownedSlot, TypeRef? type = null)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_PREDECESSOR") is not null
             || (_tcoCtx ?? _generalRcBackEdgeLoop) is null)
@@ -302,6 +303,11 @@ public sealed partial class Lowering
         }
 
         int predecessorSlot = NewLocal();
+        if (type is not null)
+        {
+            KeepUnreleasedPredecessorOfNonRegularLoop(predecessorSlot, ownedSlot, type);
+        }
+
         int previousTemp = NewTemp();
         Emit(new IrInst.LoadLocal(previousTemp, ownedSlot));
         Emit(new IrInst.StoreLocal(predecessorSlot, previousTemp));
@@ -1205,7 +1211,7 @@ public sealed partial class Lowering
         int ownedFlagTemp = calleeReturnsOwned ? -1 : TryEmitClosureReturnsGeneralRcOwnedFlag(currentTemp);
         int callPreRestoreEndSlot = NewLocal();
         int ownedSlot = NewLocal();
-        int predecessorSlot = keptUntilExit ? -1 : SaveGeneralRcOwnedPredecessor(ownedSlot);
+        int predecessorSlot = keptUntilExit ? -1 : SaveGeneralRcOwnedPredecessor(ownedSlot, callResultType);
         Emit(new IrInst.StoreLocal(ownedSlot, currentTemp));
         EmitPostGuardedArenaRestore(callWmCursorSlot, callWmEndSlot, callPreRestoreEndSlot);
         if (!calleeReturnsOwned)
