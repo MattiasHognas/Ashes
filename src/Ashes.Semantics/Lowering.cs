@@ -17793,6 +17793,7 @@ public sealed partial class Lowering
     // forwards the call's result keeps the reference to the end.
     private void HandOverArgumentKeptByArenaResultToOwnedSlot(int temp, TypeRef valueType, int adoptionFlagTemp, TypeRef resultType, bool resultVerifiedRuntimeManaged)
     {
+        KeepHandedOverCountedClosureCallResultInOwnedSlot(temp, valueType, adoptionFlagTemp);
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_HANDEDSLOT") is not null
             || resultVerifiedRuntimeManaged
