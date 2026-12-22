@@ -99,13 +99,17 @@ public sealed partial class Lowering
             && Prune(resultType) is TypeRef.TNamedType named
             && !IsGeneralRcValueType(named)
             && GetCallCopyOutKind(named, out _, out _) == CopyOutKind.None
-            && !HasFunctionField(named)
+            && !DeclinesFunctionFieldType(named)
             && (IsWrappedOwnFieldType(named) || WrappedResultConstructors(named).Count > 0);
 
-    // A type with a function field is the closure-holder hand-over's (RequestsClosureHolderResult):
-    // its by-type release reads the first constructor's fields from any cell, so a kept cell of
-    // another constructor (`Jobs(names)` beside `Act(f)`) would be released as the wrong one. This
-    // rule leaves such a type alone, and the two never both keep one result.
+    // A type with a function field is released by type through the live constructor's fields
+    // (ReleasesByLiveConstructor), so a kept `Jobs(names)` cell beside `Act(f)` is released as the
+    // `Jobs` it is. Only with that release switched off does this rule leave such a type to the
+    // closure-holder hand-over, whose by-type release would then read the first constructor's
+    // fields from any cell.
+    private bool DeclinesFunctionFieldType(TypeRef.TNamedType named)
+        => !AdtDropLiveConstructorEnabled && HasFunctionField(named);
+
     private bool HasFunctionField(TypeRef.TNamedType named)
         => named.Symbol.Constructors.Any(constructor =>
             Enumerable.Range(0, constructor.Arity).Any(index =>

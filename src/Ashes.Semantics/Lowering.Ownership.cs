@@ -1785,6 +1785,17 @@ public sealed partial class Lowering
             return;
         }
 
+        if (ReleasesByLiveConstructor(named))
+        {
+            EmitRecursiveRuntimeManagedAdtDrop(valueTemp, named);
+            return;
+        }
+
+        EmitSoleConstructorRuntimeManagedAdtDrop(valueTemp, named);
+    }
+
+    private void EmitSoleConstructorRuntimeManagedAdtDrop(int valueTemp, TypeRef.TNamedType named)
+    {
         ConstructorSymbol constructor = named.Symbol.Constructors[0];
         List<OrdinaryHeapLayoutChild> childFields =
             GetOwnedOrdinaryHeapChildren(named, constructor);
@@ -1807,6 +1818,19 @@ public sealed partial class Lowering
 
         Emit(new IrInst.RcDrop(valueTemp, RuntimeManagedAdtTypeName(named), RuntimeManaged: true));
     }
+
+    // A cell of a type with more than one constructor holds the fields of the constructor its tag
+    // names: its release switches on the tag (the synthesized dropper) whenever any constructor owns
+    // a heap child. Reading the first constructor's fields from every cell released a `Jobs(list)`
+    // cell as an `Act(closure)` one (GRC_NO_ADTDROPLIVECONSTRUCTOR).
+    private static bool AdtDropLiveConstructorEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_ADTDROPLIVECONSTRUCTOR") is null;
+
+    private bool ReleasesByLiveConstructor(TypeRef.TNamedType named)
+        => AdtDropLiveConstructorEnabled
+            && named.Symbol.Constructors.Count > 1
+            && !IsNonRegularRecursiveType(named)
+            && named.Symbol.Constructors.Any(constructor => GetOwnedOrdinaryHeapChildren(named, constructor).Count > 0);
 
     private static bool IsRuntimeManagedBigIntParseResult(TypeRef.TNamedType named)
     {
