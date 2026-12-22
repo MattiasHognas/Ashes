@@ -4246,6 +4246,7 @@ public sealed partial class Lowering
     // captured closure the captured-closure rule added, or whose captured closures are admitted.
     private bool HasSoundClosureNormalizer(string label)
         => _runtimeManagedClosureNormalizerLabels.ContainsKey(label)
+            && !AppliedResultMayBorrowEnvironment(label)
             && (!_closureLabelNewlyNormalizedFunctionTypes.TryGetValue(label, out List<TypeRef>? functions)
                 || functions.All(IsClosureTypeAdmitted));
 

@@ -31,11 +31,13 @@ public sealed partial class Lowering
             && stageReturnsCounted
             && BuildsOnlyCountedClosuresOf(stage, result)
             && _retainsOrCopiesEveryCaptureLabels.Contains(result)
-            && !_sharesSomeCaptureLabels.Contains(result);
+            && !_sharesSomeCaptureLabels.Contains(result)
+            && !AppliedResultMayBorrowEnvironment(result);
     }
 
     private bool CallResultIsRuntimeManaged(Expr rootExpr, int argumentCount, TypeRef callResultType)
         => IsDirectRuntimeManagedFunctionCall(rootExpr, argumentCount, callResultType)
             || AppliedLambdaResultRuntimeManaged(rootExpr, argumentCount, callResultType)
-            || OverAppliedCallReturnsOwnedStageClosure(rootExpr, argumentCount, callResultType);
+            || OverAppliedCallReturnsOwnedStageClosure(rootExpr, argumentCount, callResultType)
+            || LetBoundStageCallReturnsOwnedClosure(rootExpr, argumentCount, callResultType);
 }
