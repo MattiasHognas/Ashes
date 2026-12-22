@@ -1379,7 +1379,7 @@ public sealed partial class Lowering
             NoteOwnedContractResult(label, pruned);
         }
 
-        bool resultIndependent = contractResult || normalizesOwnedResult || CanArenaReset(pruned) || IsRuntimeManagedResultTemp(resultTemp);
+        bool resultIndependent = ReleaseKeptNamedSuccessors(loopTco, contractResult || normalizesOwnedResult || CanArenaReset(pruned) || IsRuntimeManagedResultTemp(resultTemp));
         return HandOverListBuilderHeads(label, ReleaseOwnedSlotsHandingOverResult(label, resultTemp, pruned, resultIndependent, loopTco is not null), pruned);
     }
 
