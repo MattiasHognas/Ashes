@@ -222,6 +222,10 @@ public sealed partial class Lowering
 
     private readonly Dictionary<object, HashSet<int>> _freshHeadsOwnedBySlot = NewFunctionTempNotes();
 
+    private void NoteFreshHeadOwnedBySlot(int headTemp) => NoteFunctionTemp(_freshHeadsOwnedBySlot, headTemp);
+
+    private bool IsFreshHeadOwnedBySlot(int headTemp) => IsNotedFunctionTemp(_freshHeadsOwnedBySlot, headTemp);
+
     // An arm's arena cell holding a value produced right there (`Ashes.Byte.allocate(1) :: pieces`)
     // is that value's only holder, and the join's copy of the cell takes a reference of its own to
     // it. The value's reference goes to a slot registered at the cons, which the join writes behind
