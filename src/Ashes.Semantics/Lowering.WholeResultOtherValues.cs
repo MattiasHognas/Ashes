@@ -53,14 +53,28 @@ public sealed partial class Lowering
 
     private void EmitOtherResultValueReleases(int resultTemp, TypeRef resultType, List<GeneralRcOwnedSlot> candidates, string doneLabel)
     {
-        if (ConstructorsNamingTheirReferences(resultType, candidates) is not { } naming)
+        List<WrappedResultConstructor>? naming = ConstructorsNamingTheirReferences(resultType, candidates);
+        bool selfContained = IsWholeSelfContainedCallResult(resultTemp, 0);
+        if (naming is null && !selfContained)
         {
             return;
         }
 
-        Emit(new IrInst.Jump(doneLabel));
-        Emit(new IrInst.Label(OtherValuesLabel(doneLabel)));
-        EmitSkipUnlessWrappedConstructor(resultTemp, naming, doneLabel);
+        if (!selfContained)
+        {
+            Emit(new IrInst.Jump(doneLabel));
+        }
+
+        if (naming is not null)
+        {
+            Emit(new IrInst.Label(OtherValuesLabel(doneLabel)));
+        }
+
+        if (!selfContained)
+        {
+            EmitSkipUnlessWrappedConstructor(resultTemp, naming!, doneLabel);
+        }
+
         foreach (GeneralRcOwnedSlot other in candidates)
         {
             int valueTemp = NewTemp();
