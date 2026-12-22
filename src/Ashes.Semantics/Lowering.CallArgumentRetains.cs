@@ -34,6 +34,10 @@ public sealed partial class Lowering
         // The unbalanced retains of each arena cell argument the frame did not collect, with whether
         // the callee's summary proves its result cannot reach that argument.
         public List<(List<(int Temp, TypeRef Type)> Retains, bool Proven)> UnreachedArgumentCellRetains { get; } = [];
+
+        // The retains taken over from a let-bound literal the call reads, each also in one of the
+        // lists above.
+        public List<(int Temp, TypeRef Type)> LiteralRetains { get; } = [];
     }
 
     private CallArgumentRetainFrame? _callArgumentRetainFrame;
@@ -600,6 +604,7 @@ public sealed partial class Lowering
         }
 
         ReleaseBranchPatternOwnerDuplicates(frame, resultOwnsItself);
+        KeepLiteralRetainsBehindUnownedResult(frame, resultOwnsItself);
         if (!resultOwnsItself || frame.Retains.Count == 0)
         {
             return;
