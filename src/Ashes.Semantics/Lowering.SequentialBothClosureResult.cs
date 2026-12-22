@@ -24,6 +24,21 @@ public sealed partial class Lowering
             && !ResultCopyHoldsNoClosure(pruned, new HashSet<string>(StringComparer.Ordinal))
             && !ParallelThunkRequestsArenaResult(pruned);
     }
+
+    // A thunk whose result is a list of closures a call copies out onto the reference-counted heap
+    // (`given (_u) -> mapG(f)(half)`, f returning a closure) returns that copy, its own reference,
+    // and hands it over only to a caller that asks. The arena pair asked nothing and releases
+    // nothing, so each level of a divide-and-conquer map left both halves live. Such a `both` is
+    // lowered as the tuple literal of the two applications as well: each application asks, and the
+    // pair owns what it is handed (GRC_NO_SEQUENTIALBOTHCLOSURELIST).
+    private static bool SequentialBothClosureListEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_SEQUENTIALBOTHCLOSURELIST") is null;
+
+    private bool ThunkClosureListResultEscapesArenaPair(TypeRef resultType)
+        => SequentialBothClosureListEnabled
+            && SequentialBothClosureResultEnabled
+            && IsClosureListCellHandOverType(resultType)
+            && !ParallelThunkRequestsArenaResult(resultType);
 }
 
 public sealed partial class Lowering

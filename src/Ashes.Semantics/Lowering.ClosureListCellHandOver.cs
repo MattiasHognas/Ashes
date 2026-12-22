@@ -130,7 +130,23 @@ public sealed partial class Lowering
             && resultTemp >= 0
             && ((resultTemp == _generalRcIndependentResultTemp && IsRuntimeManagedResultTemp(resultTemp))
                 || IsJoinOfMovedTailCopies(resultTemp)
-                || IsClosureListCallResultCopy(resultTemp));
+                || IsClosureListCallResultCopy(resultTemp)
+                || IsRuntimeManagedClosureListResult(resultTemp));
+
+    private static bool RuntimeManagedClosureListResultHandOverEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_RUNTIMEMANAGEDCLOSURELISTRESULT") is null;
+
+    // A result the function returns as a reference-counted value of its own (another function's
+    // such result handed on as it is, `given (_u) -> mapG(adder)(xs)`, or a join whose other arm
+    // was retained or copied to match it): the fact that marks the function's closure as returning
+    // its result runtime-managed, by which a caller that can name the function takes the result
+    // over and releases it. A caller that cannot asks through the mask, got no answer, retained
+    // the list as a borrowed one, and the function's reference stayed behind
+    // (GRC_NO_RUNTIMEMANAGEDCLOSURELISTRESULT).
+    private bool IsRuntimeManagedClosureListResult(int resultTemp)
+        => RuntimeManagedClosureListResultHandOverEnabled
+            && IsRuntimeManagedResultTemp(resultTemp)
+            && !IsBorrowedOwnershipTemp(resultTemp);
 
     private static bool ClosureListCallCopyHandOverEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTCALLCOPYHANDOVER") is null;

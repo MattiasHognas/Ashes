@@ -1954,7 +1954,14 @@ a reference to its counted head or a counted copy of its arena head, the first c
 linked, retained, as the copy's tail (so a list consed onto a counted one costs its new cells
 only), and the caller's arguments are released behind the copy (`GRC_NO_CLOSURELISTCALLRESULT`,
 stage 0). A counted suffix the callee handed over in an arena cell is still retained by the copy
-and leaks, as it did before.
+and leaks, as it did before. A function that returns such a list as a reference-counted value of
+its own (another function's result handed on as it is, a closure parameter's result copied at the
+return, a join retained to match) says so in the mask of a caller that asks, so a caller that
+cannot name it takes the reference over as one that can does (`GRC_NO_RUNTIMEMANAGEDCLOSURELISTRESULT`,
+stage 0). A sequential `Ashes.Task.Parallel.both` over a thunk returning such a list is lowered as
+the tuple literal of the two applications, whose elements ask and own what they are handed; the
+arena pair it built before asked nothing and released nothing (`GRC_NO_SEQUENTIALBOTHCLOSURELIST`,
+stage 0). With a list of closures on the left the right thunk no longer runs on a worker.
 Tuples, records and variants take closure fields of an admitted type as reference-counted children
 (`GRC_NO_CLOSUREFIELD`); a closure value on its own keeps the rules above. The rules that leave a
 parameter the caller's when only a closure-field record or variant reaches it (`GRC_NO_CLOSURERECORDPARAM`,
