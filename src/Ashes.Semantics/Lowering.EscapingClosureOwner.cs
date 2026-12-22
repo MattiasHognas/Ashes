@@ -125,6 +125,15 @@ public sealed partial class Lowering
         return false;
     }
 
+    // A function's result closure (the later stage of a curried function) capturing a closure owner
+    // of an enclosing function reads it through the function's own environment, once per call: it
+    // cannot take that owner over, and marking it moved left the enclosing function never releasing
+    // it. The enclosing function's own escape rules answer for a closure leaving the owner's scope
+    // (GRC_NO_OUTERFRAMEESCAPINGCLOSUREOWNER).
+    private bool IsOuterFrameClosureOwner(OwnershipInfo owned)
+        => Environment.GetEnvironmentVariable("GRC_NO_OUTERFRAMEESCAPINGCLOSUREOWNER") is null
+            && owned.FrameDepth < _lambdaDepth;
+
     // The arena closure escaping with a reference-counted closure owner of a declined type: the
     // owner is moved into the closure, which never releases it.
     private void KeepClosureOwnersOfArenaEscapingClosure(Expr body)
@@ -146,7 +155,8 @@ public sealed partial class Lowering
         {
             if (LookupOwnedValue(name) is { } owned
                 && IsCapturedCountedClosureOwner(owned)
-                && !IsArenaCopiedClosureOwner(lambda, owned))
+                && !IsArenaCopiedClosureOwner(lambda, owned)
+                && !IsOuterFrameClosureOwner(owned))
             {
                 owned.ReleaseKind = ResourceReleaseKind.Moved;
             }
