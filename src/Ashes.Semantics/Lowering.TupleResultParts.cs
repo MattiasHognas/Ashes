@@ -570,12 +570,54 @@ public sealed partial class Lowering
         }
     }
 
+    // The mask cell of each call emitted with a request of its own. A provisional request's is left
+    // out: its address is taken out of the word again unless the request is switched on.
+    private readonly Dictionary<IrInst.CallClosure, int> _maskCellsByCall = new(ReferenceEqualityComparer.Instance);
+
+    private void NoteCallMaskCell(IrInst.CallClosure call, TupleResultPartsRequest request)
+    {
+        if (!ReferenceEquals(request.Parts, ProvisionalWrappedOwnFieldParts))
+        {
+            _maskCellsByCall[call] = request.MaskCellTemp;
+        }
+    }
+
+    // Whether the call's word still holds the address of its own mask cell. Another mask address
+    // joined to it makes one no cell has, which the callee would write to: only a request replacing
+    // the word (TryForwardTupleResultPartsRequest) reaches such a call.
+    private bool CarriesOwnMaskAddress(IrInst.CallClosure call)
+    {
+        if (!_maskCellsByCall.TryGetValue(call, out int maskCellTemp))
+        {
+            return false;
+        }
+
+        HashSet<int> visited = [];
+        Stack<int> pending = new([call.RuntimeManagedArgumentFlagTemp]);
+        while (pending.Count > 0)
+        {
+            int temp = pending.Pop();
+            if (temp == maskCellTemp)
+            {
+                return true;
+            }
+
+            if (visited.Add(temp) && DefinitionOf(temp) is IrInst.OrInt or)
+            {
+                pending.Push(or.Left);
+                pending.Push(or.Right);
+            }
+        }
+
+        return false;
+    }
+
     // This function's own caller's request and mask address joined to whatever the call's word
     // already passes, so the callee answers that caller. False when the call is no longer emitted.
     private bool ForwardCallerRequestIntoCall(IrInst.CallClosure call, bool withoutOwnArenaRequest = false)
     {
         int callIndex = _inst.FindLastIndex(instruction => ReferenceEquals(instruction, call));
-        if (callIndex < 0)
+        if (callIndex < 0 || CarriesOwnMaskAddress(call))
         {
             return false;
         }

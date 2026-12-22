@@ -1,11 +1,12 @@
-// expect: 7,6,5,4,3,2,1/0n/7,6,5,4,3,2,1#1000|0n/7,6,5,4,3,2,1/7,6,5,4,3,2,1#1000|0n/7,6,5,4,3,2,1/3t:8,7,6,5,4,3,2,1#1000|6t:11,10,9,8,7,6,5,4,3,2,1/k/k#1000|5n/12,11,10,9,8,7,6,5,4,3,2,1/3t:8,7,6,5,4,3,2,1#1000|3007667,3t:8,7,6,5,4,3,2,1
+// expect: 7,6,5,4,3,2,1/0n/7,6,5,4,3,2,1#1000|0n/1t:6,5,4,3,2,1/7,6,5,4,3,2,1#1000|1t:6,5,4,3,2,1/7,6,5,4,3,2,1/3t:8,7,6,5,4,3,2,1#1000|6t:11,10,9,8,7,6,5,4,3,2,1/12,11,10,9,8,7,6,5,4,3,2,1/k#1000|8t:13,12,11,10,9,8,7,6,5,4,3,2,1/12,11,10,9,8,7,6,5,4,3,2,1/3t:8,7,6,5,4,3,2,1#1000|2571352,3t:8,7,6,5,4,3,2,1
 // own returns viaCapture's result as it is, so it passes its caller's request on to that call. Its
 // own request for the same call stayed in the call's word, which then held two mask addresses
 // joined into one no cell has, and the callee wrote its answer there, over whatever lay at that
 // address: a string of the value the loop carried. The function's own request is withdrawn before
-// the caller's is passed on. The value is carried through a loop beside a forwarder returning the
-// loop's parameter, bound by a let, and returned at the exit, in loops of zero, one, two and many
-// iterations, and read after a thousand further allocations.
+// the caller's is passed on, by a named function and by a closure returning a call the function
+// knows to be owned. The value is carried through a loop, bound by a let, and returned at the
+// exit, in loops of zero, one, two and many iterations, and read after a thousand further
+// allocations.
 type R =
     | Name(Str)
     | Jobs(List(Str))
@@ -78,10 +79,10 @@ let showAll xs =
     |> Ashes.Collection.List.map(show)
     |> Ashes.Text.join(";")
 
-let same r =
-    app(given (u) -> r)
-
 let own n = viaCapture(n)
+
+let shifted n =
+    app(given (u) -> own(n + u))
 
 let recursive carried r (i: Int) (n: Int) =
     if i == n
@@ -89,34 +90,34 @@ let recursive carried r (i: Int) (n: Int) =
     else
         carried(if i % 3 == 0
         then own(i % 13)
-        else same(r))(i + 1)(n)
+        else shifted(i % 11))(i + 1)(n)
 
-let recursive measured r (i: Int) (n: Int) (acc: Int) =
+let recursive measured (i: Int) (n: Int) (acc: Int) =
     if i == n
-    then
-        acc + Ashes.Text.byteLength(show(r))
+    then acc
     else
         let x =
             if i % 2 == 0
             then own(i % 13)
-            else same(r)
-        in measured(r)(i + 1)(n)(acc + Ashes.Text.byteLength(show(x) + show(x)))
+            else shifted(i % 11)
+        in
+            measured(i + 1)(n)(acc + Ashes.Text.byteLength(show(x) + show(app(given (u) -> own(i % 7 + u)))))
 
-let recursive atExit r (i: Int) (n: Int) =
+let recursive atExit (i: Int) (n: Int) =
     if i >= n
     then
         if n % 2 == 0
         then own(n % 13)
-        else same(r)
-    else atExit(r)(i + 1)(n)
+        else shifted(n % 11)
+    else atExit(i + 1)(n)
 
 let round r n =
     (let last = carried(r)(0)(n)
     in
-        let out = atExit(r)(0)(n)
+        let out = atExit(0)(n)
         in
             let junk = burn(1000)([])
             in
                 show(last) + "/" + show(out) + "/" + show(r) + "#" + Ashes.Text.fromInt(Ashes.Collection.List.length(junk)))
 
-Ashes.IO.print(round(viaField(2))(0) + "|" + round(viaField(2))(1) + "|" + round(viaField(3))(2) + "|" + round(Name("k"))(7) + "|" + round(viaCapture(3))(20) + "|" + Ashes.Text.fromInt(measured(viaField(2))(0)(100000)(0)) + "," + show(carried(Name("k"))(0)(100000)))
+Ashes.IO.print(round(viaField(2))(0) + "|" + round(viaField(2))(1) + "|" + round(viaField(3))(2) + "|" + round(Name("k"))(7) + "|" + round(viaCapture(3))(20) + "|" + Ashes.Text.fromInt(measured(0)(100000)(0)) + "," + show(carried(Name("k"))(0)(100000)))
