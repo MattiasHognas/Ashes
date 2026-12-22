@@ -165,13 +165,13 @@ public sealed partial class Lowering
             return;
         }
 
-        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0) && IsGeneralRcValueType(owned.Type))];
+        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && IsGeneralRcValueType(owned.Type))];
         if (lists.Count == 0)
         {
             return;
         }
 
-        TypeRef bagType = lists.Count == 1 ? lists[0].Type : new TypeRef.TTuple([.. lists.Select(owned => owned.Type)]);
+        TypeRef bagType = lists.Count == 1 ? HandedOwnerType(lists[0]) : new TypeRef.TTuple([.. lists.Select(HandedOwnerType)]);
         if (!_keptOwnerContracts.TryGetValue(label, out KeptOwnerContract? contract))
         {
             contract = new KeptOwnerContract((2L * (_keptOwnerContracts.Count + 1)) + 1, bagType);
@@ -180,12 +180,7 @@ public sealed partial class Lowering
 
         string skipLabel = NewLabel("kept_owners_not_requested");
         int cellTemp = EmitKeptOwnerRequestCell(contract, skipLabel);
-        int[] valueTemps = [.. lists.Select(owned =>
-        {
-            int valueTemp = NewTemp();
-            Emit(new IrInst.LoadLocal(valueTemp, owned.Slot));
-            return valueTemp;
-        })];
+        int[] valueTemps = [.. lists.Select(EmitHandedOwnerValue)];
         int bagTemp = valueTemps[0];
         if (valueTemps.Length > 1)
         {
