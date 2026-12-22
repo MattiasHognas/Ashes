@@ -20258,7 +20258,7 @@ public sealed partial class Lowering
         LoweredValueRequest cellRequest = transfersChildren
             ? request with { TransfersRuntimeManagedChildren = true }
             : request;
-        LoweredValue head = LowerSuccessorCellHead(
+        LoweredValue head = LowerConsHead(
             cons,
             cellRequest,
             expectedElementType);
