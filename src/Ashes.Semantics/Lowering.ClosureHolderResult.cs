@@ -39,7 +39,8 @@ public sealed partial class Lowering
     // mask. The cell is returned as it was either way.
     private void HandOverFreshClosureHolderResult(int resultTemp, TypeRef resultType)
     {
-        if (!RequestsClosureHolderResult(resultType) || !IsFreshRuntimeManagedCell(resultTemp, 0))
+        if (!RequestsClosureHolderResult(resultType)
+            || !(IsFreshRuntimeManagedCell(resultTemp, 0) || IsOwnedClosureHolderResultCopy(resultTemp)))
         {
             return;
         }
@@ -77,6 +78,17 @@ public sealed partial class Lowering
             && stores.All(store => IsNoMatchPlaceholder(store.Source) || IsFreshRuntimeManagedCell(store.Source, depth + 1))
             && stores.Any(store => !IsNoMatchPlaceholder(store.Source));
     }
+
+    private static bool ClosureHolderOwnedCopyEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDEROWNEDCOPY") is null;
+
+    // The function's result made its own on the reference-counted heap at the return (an arena
+    // result copied so it holds references of its own): the caller owns it like a fresh cell.
+    private bool IsOwnedClosureHolderResultCopy(int temp)
+        => ClosureHolderOwnedCopyEnabled
+            && temp >= 0
+            && temp == _generalRcIndependentResultTemp
+            && IsRuntimeManagedResultTemp(temp);
 
     private static bool ClosureHolderJoinedCellsEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERJOINEDCELLS") is null;
