@@ -48,22 +48,27 @@ public sealed partial class Lowering
     {
         if (!request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure))
         {
+            NoteClosureOwnsEveryCapture(label, captures.All(capture => IsScalarCapture(capture) || IsTopLevelFunctionCapture(capture)));
             return;
         }
 
         bool retainsOrCopiesEveryCapture = true;
+        bool ownsEveryCapture = true;
         foreach (string capture in captures)
         {
             OwnershipInfo? owned = LookupOwnedValue(capture);
             if (owned is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, Type: not null }
                 || owned.FrameDepth >= _lambdaDepth)
             {
-                retainsOrCopiesEveryCapture &= IsScalarCapture(capture) || IsTakenOverStringCapture(owned);
+                bool ownedByEnvironment = IsScalarCapture(capture) || IsTakenOverStringCapture(owned) || IsArenaCaptureCopiedIntoEnvironment(capture, request);
+                retainsOrCopiesEveryCapture &= ownedByEnvironment;
+                ownsEveryCapture &= ownedByEnvironment || IsTakenOverCompleteCapture(owned) || IsTopLevelFunctionCapture(capture);
                 continue;
             }
 
             bool retained = RetainsOuterFrameCapture(owned, request);
             retainsOrCopiesEveryCapture &= retained;
+            ownsEveryCapture &= retained;
             if (retained)
             {
                 _retainedOuterCaptureLabels.Add(label);
@@ -75,6 +80,7 @@ public sealed partial class Lowering
         }
 
         NoteClosureRetainsOrCopiesEveryCapture(label, retainsOrCopiesEveryCapture);
+        NoteClosureOwnsEveryCapture(label, ownsEveryCapture);
     }
 
     // Whether a stage closure of this label owns every capture its dropper releases because it

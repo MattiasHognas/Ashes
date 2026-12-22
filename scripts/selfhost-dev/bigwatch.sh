@@ -5,6 +5,7 @@
 # SAME binary. Watch for at least as long as the dump ran.
 . "$(dirname "$0")/env.sh"
 mode=$1; bin=$2
+stage_repo_llvm "$bin" || exit 1
 if [ "$mode" = dump ]; then
     bash "$HERE/fulldump.sh" "$bin" AshesCompiler.Backend.IrCodegen "$3" "$4" > "$T/bigwatch.chunks" 2>&1
     echo "chunks: $(cat "$T/bigwatch.chunks")"

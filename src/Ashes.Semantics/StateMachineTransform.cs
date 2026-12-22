@@ -59,6 +59,7 @@ public static class StateMachineTransform
 
         // Find all AwaitTask instructions and their positions
         var awaitPositions = FindAwaitPositions(instructions);
+        instructions = MarkArenaReleasesAcrossSuspend(instructions, awaitPositions);
 
         int stateCount = awaitPositions.Count + 1;
 
@@ -125,6 +126,143 @@ public static class StateMachineTransform
         }
 
         return awaitPositions;
+    }
+
+    /// <summary>
+    /// Marks every scope release (<see cref="IrInst.RestoreArenaState"/> and its
+    /// <see cref="IrInst.ReclaimArenaChunks"/>) that a suspension may separate from the scope's
+    /// <see cref="IrInst.SaveArenaState"/>. While the coroutine is parked, other tasks sharing its
+    /// arena allocate above the saved watermark, so the backend has to ask the scheduler whether the
+    /// watermark is still the top of what this task alone allocated.
+    /// </summary>
+    /// <remarks>
+    /// A forward must-analysis over the instruction list: a save makes its slot pair current, an
+    /// await makes every pair stale, and a join keeps only the pairs current on every edge. A release
+    /// of a pair that is not current where it executes is marked. A loop's own back-edge group keeps
+    /// its <c>CoroutineLoop</c> gate, which is the stricter of the two.
+    /// </remarks>
+    private static List<IrInst> MarkArenaReleasesAcrossSuspend(List<IrInst> instructions, List<int> awaitPositions)
+    {
+        if (awaitPositions.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_ASYNCSCOPEGATE") is not null)
+        {
+            return instructions;
+        }
+
+        HashSet<int>?[] currentAt = ComputeCurrentArenaSaves(instructions);
+        var marked = new List<IrInst>(instructions.Count);
+        for (int i = 0; i < instructions.Count; i++)
+        {
+            HashSet<int>? current = currentAt[i];
+            marked.Add(instructions[i] switch
+            {
+                IrInst.RestoreArenaState restore when !restore.CoroutineLoop
+                    && current?.Contains(restore.EndLocalSlot) != true => restore with { AcrossSuspend = true },
+                IrInst.ReclaimArenaChunks reclaim when !reclaim.CoroutineLoop
+                    && current?.Contains(reclaim.SavedEndSlot) != true => reclaim with { AcrossSuspend = true },
+                IrInst other => other
+            });
+        }
+
+        return marked;
+    }
+
+    /// <summary>
+    /// For each instruction, the end slots of the arena saves that ran since the last suspension on
+    /// every path reaching it; null for an instruction no path reaches.
+    /// </summary>
+    private static HashSet<int>?[] ComputeCurrentArenaSaves(List<IrInst> instructions)
+    {
+        var labelPositions = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int i = 0; i < instructions.Count; i++)
+        {
+            if (instructions[i] is IrInst.Label label)
+            {
+                labelPositions[label.Name] = i;
+            }
+        }
+
+        var currentAt = new HashSet<int>?[instructions.Count];
+        var pending = new Stack<int>();
+        if (instructions.Count > 0)
+        {
+            currentAt[0] = [];
+            pending.Push(0);
+        }
+
+        var successors = new List<int>();
+        while (pending.Count > 0)
+        {
+            int position = pending.Pop();
+            HashSet<int> after = new(currentAt[position]!);
+            switch (instructions[position])
+            {
+                case IrInst.SaveArenaState save:
+                    after.Add(save.EndLocalSlot);
+                    break;
+                case IrInst.AwaitTask:
+                    after.Clear();
+                    break;
+            }
+
+            CollectSuccessors(instructions, labelPositions, position, successors);
+            foreach (int successor in successors)
+            {
+                if (currentAt[successor] is not { } known)
+                {
+                    currentAt[successor] = new HashSet<int>(after);
+                    pending.Push(successor);
+                }
+                else if (!known.IsSubsetOf(after))
+                {
+                    known.IntersectWith(after);
+                    pending.Push(successor);
+                }
+            }
+        }
+
+        return currentAt;
+    }
+
+    private static void CollectSuccessors(
+        List<IrInst> instructions, Dictionary<string, int> labelPositions, int position, List<int> successors)
+    {
+        successors.Clear();
+        bool fallsThrough = true;
+        switch (instructions[position])
+        {
+            case IrInst.Jump jump:
+                AddLabelSuccessor(labelPositions, jump.Target, successors);
+                fallsThrough = false;
+                break;
+            case IrInst.JumpIfFalse jumpIfFalse:
+                AddLabelSuccessor(labelPositions, jumpIfFalse.Target, successors);
+                break;
+            case IrInst.SwitchTag switchTag:
+                AddLabelSuccessor(labelPositions, switchTag.DefaultLabel, successors);
+                foreach ((long _, string label) in switchTag.Cases)
+                {
+                    AddLabelSuccessor(labelPositions, label, successors);
+                }
+
+                fallsThrough = false;
+                break;
+            case IrInst.Return:
+                fallsThrough = false;
+                break;
+        }
+
+        if (fallsThrough && position + 1 < instructions.Count)
+        {
+            successors.Add(position + 1);
+        }
+    }
+
+    private static void AddLabelSuccessor(Dictionary<string, int> labelPositions, string label, List<int> successors)
+    {
+        if (labelPositions.TryGetValue(label, out int target))
+        {
+            successors.Add(target);
+        }
     }
 
     /// <summary>

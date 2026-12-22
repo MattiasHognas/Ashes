@@ -118,7 +118,7 @@ function lambda_3  [ClosureHelper from appendTo]
     LoadConstInt          Target=18 Value=0   (taken_over_record_escaping_let_holder_declines.ash:14:35)
     StoreLocal            Slot=22 Source=13   (taken_over_record_escaping_let_holder_declines.ash:14:35)
     JumpIfFalse           CondTemp=18 Target=rc_call_argument_not_retained_10   (taken_over_record_escaping_let_holder_declines.ash:14:35)
-    RcDup                 Target=19 SourceTemp=13 RuntimeManaged=true
+    RcDup                 Target=19 SourceTemp=13 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=22 Source=19   (taken_over_record_escaping_let_holder_declines.ash:14:35)
   rc_call_argument_not_retained_10:
     LoadLocal             Target=20 Slot=22   (taken_over_record_escaping_let_holder_declines.ash:14:35)
@@ -732,7 +732,7 @@ function lambda_17  [ClosureHelper from expandCases]
     LoadConstInt          Target=40 Value=0   (taken_over_record_escaping_let_holder_declines.ash:31:29)
     StoreLocal            Slot=30 Source=35   (taken_over_record_escaping_let_holder_declines.ash:31:29)
     JumpIfFalse           CondTemp=40 Target=rc_call_argument_not_retained_71   (taken_over_record_escaping_let_holder_declines.ash:31:29)
-    RcDup                 Target=41 SourceTemp=35 RuntimeManaged=true
+    RcDup                 Target=41 SourceTemp=35 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=30 Source=41   (taken_over_record_escaping_let_holder_declines.ash:31:29)
   rc_call_argument_not_retained_71:
     LoadLocal             Target=42 Slot=30   (taken_over_record_escaping_let_holder_declines.ash:31:29)
@@ -756,7 +756,7 @@ function lambda_17  [ClosureHelper from expandCases]
     LoadConstInt          Target=55 Value=0   (taken_over_record_escaping_let_holder_declines.ash:30:13)
     StoreLocal            Slot=35 Source=49   (taken_over_record_escaping_let_holder_declines.ash:30:13)
     JumpIfFalse           CondTemp=55 Target=rc_call_argument_not_retained_72   (taken_over_record_escaping_let_holder_declines.ash:30:13)
-    RcDup                 Target=56 SourceTemp=49 RuntimeManaged=true
+    RcDup                 Target=56 SourceTemp=49 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=35 Source=56   (taken_over_record_escaping_let_holder_declines.ash:30:13)
   rc_call_argument_not_retained_72:
     LoadLocal             Target=57 Slot=35   (taken_over_record_escaping_let_holder_declines.ash:30:13)
@@ -771,7 +771,7 @@ function lambda_17  [ClosureHelper from expandCases]
     LoadConstInt          Target=66 Value=0   (taken_over_record_escaping_let_holder_declines.ash:30:13)
     StoreLocal            Slot=36 Source=60   (taken_over_record_escaping_let_holder_declines.ash:30:13)
     JumpIfFalse           CondTemp=66 Target=rc_call_argument_not_retained_73   (taken_over_record_escaping_let_holder_declines.ash:30:13)
-    RcDup                 Target=67 SourceTemp=60 RuntimeManaged=true
+    RcDup                 Target=67 SourceTemp=60 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=36 Source=67   (taken_over_record_escaping_let_holder_declines.ash:30:13)
   rc_call_argument_not_retained_73:
     LoadLocal             Target=68 Slot=36   (taken_over_record_escaping_let_holder_declines.ash:30:13)
@@ -928,10 +928,10 @@ function lambda_18  [SourceFunction from count]
     Borrow                Target=12 SourceTemp=11
     LoadConstInt          Target=14 Value=2   (taken_over_record_escaping_let_holder_declines.ash:37:28)
     CallClosure           Target=13 ClosureTemp=9 ArgTemp=12 RuntimeManagedArgumentFlagTemp=14   (taken_over_record_escaping_let_holder_declines.ash:37:28)
+    RcDrop                SourceTemp=7 TypeName=List OwnerSlot=9
     RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=12
     ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=12
     AddInt                Target=15 Left=8 Right=13   (taken_over_record_escaping_let_holder_declines.ash:37:24)
-    RcDrop                SourceTemp=7 TypeName=List OwnerSlot=9
     StoreLocal            Slot=2 Source=15   (taken_over_record_escaping_let_holder_declines.ash:35:5)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=13

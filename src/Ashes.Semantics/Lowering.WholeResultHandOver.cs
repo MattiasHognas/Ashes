@@ -457,7 +457,7 @@ public sealed partial class Lowering
     // may hand an owned value's part of over (OwnedScrutineePart), taken off the pending
     // requests so the arena path does not withdraw it; null when it asked for none.
     private TupleResultPartsRequest? TakeWholeClosureResultRequest(int resultTemp, TypeRef resultType)
-        => RequestsWholeClosureResult(resultType) || TakesOwnedPartResult(resultType)
+        => RequestsWholeClosureResult(resultType) || TakesOwnedPartResult(resultType) || RequestsClosureHolderResult(resultType)
             ? TakeTupleResultPartsRequest(resultTemp, withdraw: false)
             : null;
 
@@ -491,6 +491,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(keptLabel));
         HandedOverClosureResults().Temps.Add(resultTemp);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
+        NoteHandedOverClosureResultSlot(owned);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
         return resultTemp;
     }

@@ -914,10 +914,10 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=17 ClosureTemp=14 ArgTemp=16   (tco_record_parameter_exit_before_list_accumulator.ash:24:35)
     LoadConstInt          Target=18 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:24:53)
     CallClosure           Target=19 ClosureTemp=17 ArgTemp=18   (tco_record_parameter_exit_before_list_accumulator.ash:24:35)
+    RcDrop                SourceTemp=13 TypeName=List OwnerSlot=8
     RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=11
     ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=11
     TextFromInt           Target=20 ValueTemp=19   (tco_record_parameter_exit_before_list_accumulator.ash:24:16)
-    RcDrop                SourceTemp=13 TypeName=List OwnerSlot=8
     PrintStr              Source=20   (tco_record_parameter_exit_before_list_accumulator.ash:24:1)
     AllocAdt              Target=21 Tag=0 FieldCount=0   (tco_record_parameter_exit_before_list_accumulator.ash:24:1)
     StoreLocal            Slot=12 Source=21   (tco_record_parameter_exit_before_list_accumulator.ash:22:1)

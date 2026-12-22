@@ -221,6 +221,12 @@ public sealed partial class Lowering
         // The arguments a partial application bound to the call root applied first (see
         // TryResolvePartialCalleeParameter).
         public IReadOnlyList<Expr> PrefixArguments { get; init; } = [];
+
+        // At a match's end: whether the match's result can hold one of the scrutinee's heap fields, and the
+        // constructors whose fields it cannot hold, whole or in part.
+        public bool MatchSiteHoldsField { get; init; }
+
+        public HashSet<ConstructorSymbol>? MatchSiteConstructors { get; init; }
     }
 
     private static List<Expr> CallArguments(Expr.Call call, out Expr root)
@@ -507,9 +513,13 @@ public sealed partial class Lowering
 
         if (settle.OwnField is { } named)
         {
-            if (OwnFieldRecordProven(settle) && LetSettleRunsAtAnchor(settle))
+            if (!settle.MatchSiteHoldsField && OwnFieldRecordProven(settle) && LetSettleRunsAtAnchor(settle))
             {
                 EmitOwnFieldWalk(arenaTemp, named);
+            }
+            else if (FreshFieldOwningConstructors(settle) is { Count: > 0 } owning && LetSettleRunsAtAnchor(settle))
+            {
+                EmitOwnFieldWalk(arenaTemp, named, owning);
             }
 
             return;

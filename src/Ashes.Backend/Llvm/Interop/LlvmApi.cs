@@ -57,7 +57,13 @@ public enum LlvmTypeKind
 
 internal static partial class LlvmApi
 {
-    private const string Lib = "libLLVM";
+    private const string Lib = LlvmLibraryResolver.LibraryName;
+
+    // Runs before the first call into LLVM, so no import is ever bound by the runtime's default probing.
+    static LlvmApi()
+    {
+        LlvmLibraryResolver.Register();
+    }
 
     // Target initialization
     [LibraryImport(Lib, EntryPoint = "LLVMInitializeX86TargetInfo")]

@@ -1559,6 +1559,24 @@ public sealed partial class Lowering
         SourceLocation? location = null,
         LoweredValueRequest request = default)
     {
+        int savedMoveNest = EnterNormalizedParameterMoveNest();
+        try
+        {
+            return LowerConstructorApplicationCore(ctor, args, stackAllocate, location, request);
+        }
+        finally
+        {
+            LeaveNormalizedParameterMoveNest(savedMoveNest);
+        }
+    }
+
+    private (int, TypeRef) LowerConstructorApplicationCore(
+        ConstructorSymbol ctor,
+        List<Expr> args,
+        bool stackAllocate,
+        SourceLocation? location,
+        LoweredValueRequest request)
+    {
         if (args.Count != ctor.Arity)
         {
             return ReportConstructorArityMismatch(ctor, args);
@@ -1738,7 +1756,7 @@ public sealed partial class Lowering
         bool runtimeManagedCandidate,
         IReadOnlyDictionary<string, bool>? childBindings)
     {
-        BeginArenaCellRetains(runtimeManagedCandidate);
+        BeginArenaCellRetains(runtimeManagedCandidate, arguments);
         RetainRuntimeManagedTcoConstructorArguments(arguments, argumentTypes, argumentTemps, runtimeManagedCandidate);
         if (!runtimeManagedCandidate)
         {
@@ -2306,6 +2324,7 @@ public sealed partial class Lowering
 
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, duplicatedTemp));
+        NoteLoopResultOwnerDuplicateMarker(duplicatedTemp, ownedSlot);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(argumentType));
         if (partDuplicate)
         {
@@ -2362,6 +2381,13 @@ public sealed partial class Lowering
             _normalizedParameterMovedIntoAggregate = true;
         }
 
+        if (runtimeManagedParent && IsNormalizedAlwaysReturnedParameterRead(argument))
+        {
+            // Whichever way the field is stored below, the reference-counted parent may keep the
+            // owned parameter as it is.
+            NoteNormalizedStringParameterTakenOver();
+        }
+
         if (runtimeManagedParent
             && Prune(fieldType) is TypeRef.TStr
             && !IsRuntimeManagedResultTemp(lowered.Temp)
@@ -2385,9 +2411,17 @@ public sealed partial class Lowering
             return (ownedStringTemp, lowered.Type);
         }
 
-        if (runtimeManagedParent
-            && !IsRuntimeManagedResultTemp(lowered.Temp)
-            && RequiresRuntimeManagedChildCopy(fieldType))
+        return runtimeManagedParent
+            ? OwnRuntimeManagedConstructorChild(argument, fieldType, lowered)
+            : lowered;
+    }
+
+    private (int Temp, TypeRef Type) OwnRuntimeManagedConstructorChild(
+        Expr argument,
+        TypeRef fieldType,
+        (int Temp, TypeRef Type) lowered)
+    {
+        if (!IsRuntimeManagedResultTemp(lowered.Temp) && RequiresRuntimeManagedChildCopy(fieldType))
         {
             // The parent owns every child it stores: a child that is not already reference-counted
             // (a list, tuple, or aggregate read out of a pattern owner, or an arena value) is
@@ -2396,9 +2430,12 @@ public sealed partial class Lowering
             int normalizedTemp = EmitRuntimeManagedTcoDeepCopy(lowered.Temp, fieldType);
             MarkRuntimeManagedTemp(normalizedTemp);
             _patternOwnerNormalizedTemps.Add(normalizedTemp);
-            lowered = (normalizedTemp, lowered.Type);
+            return (normalizedTemp, lowered.Type);
         }
-        return lowered;
+
+        return IsNormalizedAlwaysReturnedParameterRead(argument)
+            ? (RetainRepeatedNormalizedParameterMove(lowered.Temp, lowered.Type), lowered.Type)
+            : lowered;
     }
 
     // The field types whose non-reference-counted child a runtime-managed parent clones into an

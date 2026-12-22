@@ -11,6 +11,7 @@ for toggle in "$@"; do
     env $toggle dotnet run -c Release --no-build --project src/Ashes.Cli -- compile --project "selfhost/tests/$suite/ashes.json" > "$T/suitetoggle.s.build" 2>&1
     bin=$(ls "selfhost/tests/$suite/out/" 2>/dev/null | head -1)
     if [ -z "$bin" ]; then echo "[$toggle] COMPILE FAILED"; continue; fi
+    stage_repo_llvm "selfhost/tests/$suite/out/$bin" || exit 1
     if [ "$suite" = backend ]; then "selfhost/tests/$suite/out/$bin" lib/Ashes > "$T/suitetoggle.out" 2>&1; else "selfhost/tests/$suite/out/$bin" > "$T/suitetoggle.out" 2>&1; fi
     echo "[$toggle] exit=$? last=$(tail -1 "$T/suitetoggle.out" | cut -c1-80)"
 done

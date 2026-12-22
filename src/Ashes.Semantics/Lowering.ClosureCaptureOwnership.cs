@@ -1,0 +1,63 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+public sealed partial class Lowering
+{
+    // Labels of the closures whose environment owns every capture its dropper releases and whose
+    // other captures live as long as the program: beside the retained and copied ones, an owner of
+    // the closure's own frame it took over whose type holds no
+    // closure, and a top-level function, whose closure the dropper never releases.
+    private readonly HashSet<string> _ownsEveryCaptureLabels = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _borrowsSomeCaptureLabels = new(StringComparer.Ordinal);
+
+    private void NoteClosureOwnsEveryCapture(string label, bool everyCapture)
+        => (everyCapture ? _ownsEveryCaptureLabels : _borrowsSomeCaptureLabels).Add(label);
+
+    private bool IsTakenOverCompleteCapture(OwnershipInfo? owned)
+        => owned is
+        {
+            RuntimeManaged: true,
+            CapturedByClosure: true,
+            ReleaseKind: ResourceReleaseKind.Moved,
+            IsResource: false,
+            IsResourceBearing: false,
+            Type: { } type,
+        }
+            && owned.FrameDepth >= _lambdaDepth
+            && ResultCopyHoldsNoClosure(type, []);
+
+    // The name spans of the program's top-level function declarations: their closures are built in
+    // the entry function's frame before anything reads them and live as long as the program.
+    private readonly HashSet<TextSpan> _topLevelFunctionDefinitionSpans = [];
+
+    private void NoteTopLevelFunctionDefinitions(IReadOnlyList<TopLevelItem> valueItems)
+    {
+        foreach (TopLevelItem item in valueItems)
+        {
+            switch (item)
+            {
+                case TopLevelItem.LetDecl { Value: Expr.Lambda } declaration:
+                    _topLevelFunctionDefinitionSpans.Add(AstSpans.GetOrDefault(declaration));
+                    break;
+                case TopLevelItem.RecursiveGroup group:
+                    IReadOnlyList<TextSpan> names = AstSpans.GetRecursiveGroupBindingNamesOrDefault(group);
+                    for (int index = 0; index < group.Bindings.Count && index < names.Count; index++)
+                    {
+                        if (group.Bindings[index].Value is Expr.Lambda)
+                        {
+                            _topLevelFunctionDefinitionSpans.Add(names[index]);
+                        }
+                    }
+
+                    break;
+            }
+        }
+    }
+
+    private bool IsTopLevelFunctionCapture(string capture)
+        => LookupOwnedValue(capture) is null
+            && Lookup(capture)?.DefinitionSpan is { } definition
+            && definition != default
+            && _topLevelFunctionDefinitionSpans.Contains(definition);
+}

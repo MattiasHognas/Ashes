@@ -4,6 +4,7 @@
 # produced stage-2 compiler is copied to the job dir as s2-<tag>. RSS is also sampled every 30 s.
 . "$(dirname "$0")/env.sh"
 bin=$1; tag=${2:-run}
+stage_repo_llvm "$bin" || exit 1
 cd "$R" || exit 1
 rm -rf selfhost/packages/cli/out
 start=$(date +%s)
@@ -19,4 +20,4 @@ echo "elapsed=$(( $(date +%s) - start ))s $(grep -E 'PEAK_RSS_KB|EXIT' "$T/stage
 grep -vE 'PEAK_RSS_KB|EXIT' "$T/stage2-$tag.log" | head -4 | cut -c1-240
 tail -3 "$T/stage2-$tag.rss"
 out=$(ls selfhost/packages/cli/out/ 2>/dev/null | head -1)
-[ -n "$out" ] && cp "selfhost/packages/cli/out/$out" "$J/s2-$tag" && ls -la "$J/s2-$tag"
+[ -n "$out" ] && cp "selfhost/packages/cli/out/$out" "$J/s2-$tag" && stage_repo_llvm "$J/s2-$tag" && ls -la "$J/s2-$tag"

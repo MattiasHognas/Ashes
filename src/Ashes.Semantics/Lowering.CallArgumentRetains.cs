@@ -30,6 +30,10 @@ public sealed partial class Lowering
         // The pattern-owner duplicates taken behind a branch of the argument, each kept in a local
         // that holds zero on every path that did not take it.
         public List<(int Slot, TypeRef Type, bool ResultMayReach)> BranchPatternOwnerDuplicates { get; } = [];
+
+        // The unbalanced retains of each arena cell argument the frame did not collect, with whether
+        // the callee's summary proves its result cannot reach that argument.
+        public List<(List<(int Temp, TypeRef Type)> Retains, bool Proven)> UnreachedArgumentCellRetains { get; } = [];
     }
 
     private CallArgumentRetainFrame? _callArgumentRetainFrame;
@@ -530,10 +534,34 @@ public sealed partial class Lowering
         int retainedTemp = RetainRuntimeManagedAggregateChild(element, lowered.Temp, lowered.Type);
         if (!runtimeManagedList)
         {
-            _ = RecordCallArgumentArenaRetain(lowered.Temp, retainedTemp, lowered.Type);
+            _ = RecordCallArgumentArenaRetain(lowered.Temp, retainedTemp, lowered.Type, PendingTcoParameterRetainSlot(retainedTemp, lowered.Type));
         }
 
         return CreateLoweredValue(retainedTemp, lowered.Type);
+    }
+
+    private static bool LiteralParameterRetainMarkerRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_LITERALPARAMRETAINMARKER") is null;
+
+    // The loop parameter whose retain marker `retainedTemp` is, while its placement is not known
+    // yet (`[name]` handed to a call in a loop whose `name` is placed later); -1 otherwise. An arena
+    // cell never releases its head, so the marker is recorded with the parameter's slot: once the
+    // parameter turns out reference-counted the marker is a real retain and the call releases it,
+    // and where the parameter stays in the arena the release is skipped with the erased marker. A
+    // scalar, or a type not resolved yet (it may turn out scalar), has no release and is left alone.
+    private int PendingTcoParameterRetainSlot(int retainedTemp, TypeRef elementType)
+    {
+        TypeRef pruned = Prune(elementType);
+        if (!LiteralParameterRetainMarkerRuleEnabled
+            || _tcoCtx is not { } tco
+            || CanArenaReset(pruned)
+            || ContainsUnresolvedLayoutType(pruned, []))
+        {
+            return -1;
+        }
+
+        int index = _tcoParameterAggregateRetains.FindIndex(retain => retain.DupTemp == retainedTemp && ReferenceEquals(retain.Tco, tco));
+        return index >= 0 ? _tcoParameterAggregateRetains[index].Slot : -1;
     }
 
     /// <summary>
@@ -544,6 +572,11 @@ public sealed partial class Lowering
     {
         CallArgumentRetainFrame? frame = _callArgumentRetainFrame;
         _callArgumentRetainFrame = outer;
+        if (frame is not null)
+        {
+            ReleaseUnreachedArgumentCellRetains(frame, result);
+        }
+
         if (result is not { } finished
             || frame is null
             || frame.Retains.Count == 0 && frame.PatternOwnerDuplicates.Count == 0 && frame.BranchPatternOwnerDuplicates.Count == 0

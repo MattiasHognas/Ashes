@@ -105,10 +105,10 @@ function lambda_2  [SourceFunction from count]
     Borrow                Target=12 SourceTemp=11
     LoadConstInt          Target=14 Value=2   (inline_annotation_type_variable_generic_loop.ash:13:28)
     CallClosure           Target=13 ClosureTemp=9 ArgTemp=12 RuntimeManagedArgumentFlagTemp=14   (inline_annotation_type_variable_generic_loop.ash:13:28)
+    RcDrop                SourceTemp=7 TypeName=List OwnerSlot=9
     RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=12
     ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=12
     AddInt                Target=15 Left=8 Right=13   (inline_annotation_type_variable_generic_loop.ash:13:24)
-    RcDrop                SourceTemp=7 TypeName=List OwnerSlot=9
     StoreLocal            Slot=2 Source=15   (inline_annotation_type_variable_generic_loop.ash:11:5)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=13

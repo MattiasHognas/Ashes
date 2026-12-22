@@ -138,7 +138,7 @@ public sealed partial class Lowering
         if (!GeneralRcEnabled
             || rootExpr is not Expr.Var callee
             || Lookup(callee.Name) is not (Binding.Env or Binding.EnvScheme or Binding.Self)
-            || Lookup(callee.Name) is Binding.Self && !DirectSelfListResultOwnedAtRunTime(rootExpr)
+            || Lookup(callee.Name) is Binding.Self && !DirectSelfListResultOwnedAtRunTime(rootExpr, resultType)
             || ContainsUnresolvedLayoutType(resultType, [])
             || !TryResolveKnownFunctionLabel(rootExpr, out string label))
         {
@@ -161,10 +161,16 @@ public sealed partial class Lowering
     // A function's non-tail call to itself by its own name (`append(fresh)(collect(rest))`) reaches
     // the same body still being lowered, so it reads the returns bit like a call through a captured
     // self. Taken unread, a reference-counted result handed to a further call was never released.
-    // A loop's tail self-call keeps the loop's own protocol.
-    private bool DirectSelfListResultOwnedAtRunTime(Expr rootExpr)
+    // A loop's tail self-call never comes here: it is the back edge. A loop's non-tail self-call with
+    // a list result reads the bit as well (GRC_NO_LOOPSELFLISTRESULT); unread, the list such a call
+    // handed to `append` kept a reference nobody released.
+    private bool DirectSelfListResultOwnedAtRunTime(Expr rootExpr, TypeRef resultType)
         => Environment.GetEnvironmentVariable("GRC_NO_DIRECTSELFRESULT") is null
-            && !(_tcoCtx is { } tco && IsTcoSelfCallRoot(rootExpr, tco));
+            && (!(_tcoCtx is { } tco && IsTcoSelfCallRoot(rootExpr, tco))
+                || (LoopSelfListResultRuleEnabled && Prune(resultType) is TypeRef.TList));
+
+    private static bool LoopSelfListResultRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_LOOPSELFLISTRESULT") is null;
 
     // A sibling of a recursive group whose body is lowered after this call's (`applied` called from
     // `derive` in `let recursive derive ... and applied ...`) has no compiled placement or curried
@@ -218,6 +224,7 @@ public sealed partial class Lowering
         if (!CanArenaReset(headType) && !CellTakesOverFreshHead(head.Temp))
         {
             int ownedHeadTemp = EmitRuntimeManagedTcoDeepCopy(head.Temp, headType);
+            ReleaseDuplicatesOfCopiedFreshTailTupleHead(head.Temp, ownedHeadTemp, headType);
             MarkRuntimeManagedTemp(ownedHeadTemp);
             head = CreateLoweredValue(ownedHeadTemp, head.Type);
         }
@@ -233,6 +240,20 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_FRESHTAILTUPLEHEAD") is null
             && headType is TypeRef.TTuple
             && CanEmitRuntimeManagedListElementDeepCopy(headType);
+
+    // The counted copy of an arena tuple literal takes references of its own to the elements, and the
+    // arena tuple is garbage once the cell stores the copy: the duplicates its pattern owners took for
+    // its elements (`(local, name) :: append(entries)(self(rest))` over a matched `name`) are released
+    // behind the copy, as a producer cell releases them (GRC_NO_FRESHTAILHEADTUPLEDUP).
+    private void ReleaseDuplicatesOfCopiedFreshTailTupleHead(int headTemp, int ownedHeadTemp, TypeRef headType)
+    {
+        if (headType is TypeRef.TTuple
+            && ownedHeadTemp != headTemp
+            && Environment.GetEnvironmentVariable("GRC_NO_FRESHTAILHEADTUPLEDUP") is null)
+        {
+            ReleaseNormalizedHeadTupleDuplicates(headTemp);
+        }
+    }
 
     // A head produced right there on the reference-counted heap (`Ashes.Byte.allocate(n) :: make(n)`)
     // has no other owner: the cell takes it over as it takes the tail, where a reference of the

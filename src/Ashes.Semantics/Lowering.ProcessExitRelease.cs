@@ -92,6 +92,7 @@ public sealed partial class Lowering
             }
 
             int generatedStart = _inst.Count;
+            EmitSharedNormalizerTableRelease(tco);
             foreach (int slot in tco.RuntimeManagedSlotsInOrder)
             {
                 if (tco.TryGetRuntimeManagedActiveSlot(slot, out int activeSlot))

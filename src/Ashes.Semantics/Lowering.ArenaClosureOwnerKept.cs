@@ -50,7 +50,9 @@ public sealed partial class Lowering
                 && (Prune(result.Type) is TypeRef.TFun || CountedResultOwnsItsClosures(result.Type, new HashSet<string>(StringComparer.Ordinal))))
             || HoldsNoArenaClosure(result.Type, new HashSet<string>(StringComparer.Ordinal))
             || ProgramEntryPlacesOwnerRelease(owner)
-            || ResultIsRetainingClosureOfLocalCall(result.Temp, result.Type))
+            || ResultIsRetainingClosureOfLocalCall(result.Temp, result.Type)
+            || ResultIsRetainingClosureJoin(result.Temp, result.Type)
+            || ResultIsTupleOfRetainingClosures(result.Temp, result.Type))
         {
             return;
         }

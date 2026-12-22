@@ -56,6 +56,8 @@ if [[ -z $compiler || -z $results ]]; then
     usage
     exit 2
 fi
+. "$script_dir/../../../scripts/selfhost-dev/llvm-runtime.sh"
+stage_repo_llvm "$compiler" || exit 2
 if [[ -z $map && -r "$compiler.map" ]]; then
     map="$compiler.map"
 fi

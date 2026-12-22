@@ -4,6 +4,7 @@
 # prints the size census and the leaked-state census. Everything live at exit is a leak.
 . "$(dirname "$0")/env.sh"
 bin=$1; src=$2; chunks=${3:-2}
+stage_repo_llvm "$bin" || exit 1
 D=$T/tiny-dump
 rm -rf "$D"; mkdir -p "$D"
 base=$((0x100000000000)); chunk=$((256 * 1048576))

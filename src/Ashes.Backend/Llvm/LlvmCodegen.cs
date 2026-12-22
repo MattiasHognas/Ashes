@@ -2669,8 +2669,8 @@ internal static partial class LlvmCodegen
             IrInst.Return ret => EmitReturn(state, ret.Source),
             // Arena deallocation: save/restore heap cursor and end pointers
             IrInst.SaveArenaState save => EmitSaveArenaState(state, save.CursorLocalSlot, save.EndLocalSlot, save.CoroutineLoop),
-            IrInst.RestoreArenaState restore => EmitRestoreArenaState(state, restore.CursorLocalSlot, restore.EndLocalSlot, restore.PreRestoreEndSlot, restore.CoroutineLoop),
-            IrInst.ReclaimArenaChunks reclaim => EmitReclaimArenaChunks(state, reclaim.SavedEndSlot, reclaim.PreRestoreEndSlot, reclaim.CoroutineLoop),
+            IrInst.RestoreArenaState restore => EmitRestoreArenaState(state, restore.CursorLocalSlot, restore.EndLocalSlot, restore.PreRestoreEndSlot, restore.CoroutineLoop, restore.AcrossSuspend),
+            IrInst.ReclaimArenaChunks reclaim => EmitReclaimArenaChunks(state, reclaim.SavedEndSlot, reclaim.PreRestoreEndSlot, reclaim.CoroutineLoop, reclaim.AcrossSuspend),
             IrInst.CopyOutArena copyOut => StoreTemp(state, copyOut.DestTemp, EmitCopyOutArena(state, copyOut.SrcTemp, copyOut.StaticSizeBytes, copyOut.RuntimeManaged)),
             IrInst.CopyOutArenaToSpace copyOutTs => StoreTemp(state, copyOutTs.DestTemp, EmitCopyOutArenaToSpace(state, copyOutTs.SrcTemp, copyOutTs.StaticSizeBytes)),
             IrInst.CopyFixedInto copyInto => EmitCopyFixedInto(state, copyInto.DestTemp, copyInto.SrcTemp, copyInto.SizeBytes),
@@ -2821,6 +2821,10 @@ internal static partial class LlvmCodegen
         public bool UseRunQueueScheduler { get; init; }
 
         public bool UsesStructuredConcurrency { get; init; }
+
+        // Arena poisoning: the stack slot holding each restore's abandoned cursor, by function and
+        // pre-restore-end local.
+        public Dictionary<(nint Function, int PreRestoreEndSlot), LlvmValueHandle> ArenaPoisonCursorSlots { get; init; } = [];
 
         public LlvmBasicBlockHandle GetLabelBlock(string name) => LabelBlocks[name];
 

@@ -260,12 +260,14 @@
           CursorLocalSlot: 3,
           EndLocalSlot: 4,
           PreRestoreEndSlot: 5,
-          CoroutineLoop: false
+          CoroutineLoop: false,
+          AcrossSuspend: false
         },
         {
           SavedEndSlot: 4,
           PreRestoreEndSlot: 5,
-          CoroutineLoop: false
+          CoroutineLoop: false,
+          AcrossSuspend: false
         },
         {
           Source: 7
@@ -290,7 +292,8 @@
         {
           EndLocalSlot: 1,
           PreRestoreEndSlot: 7,
-          CoroutineLoop: false
+          CoroutineLoop: false,
+          AcrossSuspend: false
         },
         {
           Target: 10,
@@ -300,7 +303,8 @@
         {
           SavedEndSlot: 1,
           PreRestoreEndSlot: 7,
-          CoroutineLoop: false
+          CoroutineLoop: false,
+          AcrossSuspend: false
         },
         {
           Source: 10
@@ -469,5 +473,5 @@
       lambda_1
     ]
   },
-  ElfSha256: 5E93A41F4F611C6425D215C7E2DADB142C398D585E1C7A10E2ECF7D534890879
+  ElfSha256: 0D07CE264CBD3807319F3BE375F435906C0FD24783BE19F9A566042FE712E641
 }

@@ -296,21 +296,21 @@ function lambda_5  [SourceFunction from countSeen]
     LoadLocal             Target=17 Slot=9   (tco_pair_released_past_unnamed_successor.ash:19:56)
     Borrow                Target=18 SourceTemp=17
     CallClosure           Target=19 ClosureTemp=15 ArgTemp=18   (tco_pair_released_past_unnamed_successor.ash:19:46)
+    RcDrop                SourceTemp=12 TypeName=Seen OwnerSlot=9
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
     LoadConstInt          Target=20 Value=1   (tco_pair_released_past_unnamed_successor.ash:19:64)
     AddInt                Target=21 Left=19 Right=20   (tco_pair_released_past_unnamed_successor.ash:19:46)
-    RcDrop                SourceTemp=12 TypeName=Seen OwnerSlot=9
     SaveArenaState        CursorLocalSlot=15 EndLocalSlot=16
     LoadLocal             Target=23 Slot=0   (tco_pair_released_past_unnamed_successor.ash:19:68)
     MakeClosure           Target=22 FuncLabel=lambda_5 EnvPtrTemp=23 EnvSizeBytes=0   (tco_pair_released_past_unnamed_successor.ash:19:68)
     LoadLocal             Target=24 Slot=11   (tco_pair_released_past_unnamed_successor.ash:19:78)
     Borrow                Target=25 SourceTemp=24
     CallClosure           Target=26 ClosureTemp=22 ArgTemp=25   (tco_pair_released_past_unnamed_successor.ash:19:68)
+    RcDrop                SourceTemp=14 TypeName=Seen OwnerSlot=11
     RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=17
     ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=17
     AddInt                Target=27 Left=21 Right=26   (tco_pair_released_past_unnamed_successor.ash:19:46)
-    RcDrop                SourceTemp=14 TypeName=Seen OwnerSlot=11
     StoreLocal            Slot=2 Source=27   (tco_pair_released_past_unnamed_successor.ash:17:9)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=18
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=18

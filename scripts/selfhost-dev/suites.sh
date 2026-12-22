@@ -18,9 +18,9 @@ run_suite() {
     dotnet run -c Release --no-build --project src/Ashes.Cli -- compile --project "selfhost/tests/$name/ashes.json" > "$T/suite-$name.build" 2>&1
     bin=$(ls "selfhost/tests/$name/out/" 2>/dev/null | head -1)
     if [ -z "$bin" ]; then echo "$name COMPILE FAILED: $(grep -E 'ASH|rror' "$T/suite-$name.build" | head -2 | cut -c1-200)"; return; fi
-    # The backend suite calls libLLVM at run time and finds it through its $ORIGIN RUNPATH: the bundled
-    # copy and its dependencies go beside it, as stage 0 loads them, rather than the system library.
-    if [ "$name" = "backend" ]; then cp runtimes/linux-x64/lib*.so* "selfhost/tests/$name/out/"; fi
+    # A suite that links the self-hosted backend calls libLLVM at run time and finds it through its $ORIGIN
+    # RUNPATH: the repository's copy is linked beside it, and the suite is not run against any other.
+    stage_repo_llvm "selfhost/tests/$name/out/$bin" || { echo "$name NOT RUN: libLLVM.so would not come from runtimes/"; return; }
     "selfhost/tests/$name/out/$bin" "$@" > "$T/suite-$name.out" 2>&1
     code=$?
     echo "$name exit=$code fails=$(grep -ci 'fail' "$T/suite-$name.out") last=$(tail -1 "$T/suite-$name.out" | cut -c1-90)"
@@ -76,6 +76,7 @@ inference-environment|-|selfhost/tests/inference-environment/ashes.json|-|captur
 inference-fields|-|selfhost/tests/inference-fields/ashes.json|1|record field inference passed
 ir-program-parity|-|selfhost/tests/ir-program-parity/ashes.json|selfhost/parity/semantics/lowered-ir|-
 join-backedge-provenance|bash scripts/selfhost-dev/render-join-backedge-provenance.sh|work/join-backedge-provenance/ashes.json|1000|ok
+llvm-runtime-check|-|selfhost/tests/llvm-runtime-check/ashes.json|-|llvm runtime check ok
 lexer-unicode-classification|-|selfhost/tests/lexer-unicode-classification/ashes.json|@unicode-reference|all Unicode classifications match bundled PCRE2
 logical-not-inference|bash selfhost/tests/logical-not-inference/render.sh|work/logical-not-inference/ashes.json|-|logical-not inference passed
 logical-not-lifetime|bash selfhost/tests/logical-not-inference/render-lifetime.sh|work/logical-not-lifetime/ashes.json|1000|bindings passed
@@ -112,6 +113,7 @@ compile_fixture() {
     local project=$1 output=$2 log=$3
     local cap=${SUITE_COMPILE_CAP:-24G}
     rm -f "$output"
+    if [ -n "${ASHES_SUITE_COMPILER:-}" ]; then stage_repo_llvm "$ASHES_SUITE_COMPILER" || return 1; fi
     if [ -n "${ASHES_SUITE_COMPILER:-}" ]; then
         case "$project" in
             file:*) systemd-run --user --scope -q -p MemoryMax="$cap" -p MemorySwapMax=0 timeout 3600 "$ASHES_SUITE_COMPILER" compile "${project#file:}" -o "$output" ;;
@@ -123,7 +125,7 @@ compile_fixture() {
             *) systemd-run --user --scope -q -p MemoryMax="$cap" -p MemorySwapMax=0 timeout 3600 dotnet run -c Release --no-build --project src/Ashes.Cli -- compile --project "$project" -o "$output" ;;
         esac
     fi > "$log" 2>&1
-    [ -x "$output" ]
+    [ -x "$output" ] && stage_repo_llvm "$output"
 }
 
 # Runs one compiled program with the given arguments under 4G; prints its verdict line.

@@ -866,7 +866,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=31 Slot=15   (tco_bytes_matched_head_under_fresh_head_chain.ash:13:1)
     LoadConstInt          Target=32 Value=0   (tco_bytes_matched_head_under_fresh_head_chain.ash:13:1)
     CmpIntNe              Target=33 Left=31 Right=32   (tco_bytes_matched_head_under_fresh_head_chain.ash:13:1)
-    JumpIfFalse           CondTemp=33 Target=rcdrop_list_end_99   (tco_bytes_matched_head_under_fresh_head_chain.ash:13:1)
+    JumpIfFalse           CondTemp=33 Target=_start_main_rc_edge_7_3   (tco_bytes_matched_head_under_fresh_head_chain.ash:13:1)
     RcIsUnique            Target=34 SourceTemp=31
     JumpIfFalse           CondTemp=34 Target=rcdrop_list_shared_98   (tco_bytes_matched_head_under_fresh_head_chain.ash:13:1)
     LoadMemOffset         Target=35 BasePtr=31 OffsetBytes=0   (tco_bytes_matched_head_under_fresh_head_chain.ash:13:1)
@@ -877,10 +877,10 @@ function _start_main  [ProgramEntry]
     Jump                  Target=rcdrop_list_97   (tco_bytes_matched_head_under_fresh_head_chain.ash:13:1)
   rcdrop_list_shared_98:
     RcDrop                SourceTemp=31 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=13 TypeName=List OwnerSlot=7
     Jump                  Target=rcdrop_list_end_99   (tco_bytes_matched_head_under_fresh_head_chain.ash:13:1)
   rcdrop_list_end_99:
     PrintInt              Source=30   (tco_bytes_matched_head_under_fresh_head_chain.ash:13:1)
-    RcDrop                SourceTemp=13 TypeName=List OwnerSlot=7
     AllocAdt              Target=37 Tag=0 FieldCount=0   (tco_bytes_matched_head_under_fresh_head_chain.ash:13:1)
     StoreLocal            Slot=16 Source=37   (tco_bytes_matched_head_under_fresh_head_chain.ash:11:1)
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=17
@@ -914,4 +914,7 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=6 Source=49
   general_rc_owned_absent_102:
     Return                Source=39
+  _start_main_rc_edge_7_3:
+    RcDrop                SourceTemp=13 TypeName=List OwnerSlot=7
+    Jump                  Target=rcdrop_list_end_99
 

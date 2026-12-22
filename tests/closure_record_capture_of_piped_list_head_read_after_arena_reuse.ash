@@ -1,0 +1,34 @@
+// expect: a5 43
+// A record's counted closure captures a string parameter piped in from the head of a list the caller releases
+// right after the call. The value is read after later allocations reused the caller's arena.
+type Box =
+    | reader: Int -> Str
+
+let box (s: Str) =
+    Box(reader = given (u: Int) -> s)
+
+let make (n: Int) =
+    (let parts = ["a" + Ashes.Text.fromInt(n), "b"]
+    in
+        match parts with
+            | [] -> "none" |> box
+            | head :: _ -> head |> box)
+
+let b = make(5)
+
+let n1 = Ashes.Text.fromInt(77777777)
+
+let n2 = Ashes.Text.fromInt(77777777)
+
+let n3 = Ashes.Text.fromInt(77777777)
+
+let n4 = Ashes.Text.fromInt(77777777)
+
+let n5 = Ashes.Text.fromInt(77777777)
+
+let n6 = [Ashes.Text.fromInt(77777777), Ashes.Text.fromInt(77777777), Ashes.Text.fromInt(77777777)]
+
+let noise = Ashes.Text.fromInt(Ashes.Text.byteLength(n1 + n2 + n3 + n4 + n5) + Ashes.Collection.List.length(n6))
+
+match b with
+    | Box { reader = reader } -> Ashes.IO.print(reader(0) + " " + noise)

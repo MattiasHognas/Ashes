@@ -89,6 +89,13 @@ public sealed partial class Lowering
     {
         _arenaCopiedClosureArguments.Remove(argument);
         GeneralRcOwnedSlot? ownedSlot = OwnedSlotOfCallArgument(argument, argumentTemp);
+        if (DeclinedClosureArgumentArenaCopyEnabled
+            && (_appliedCallRequest is not { TransfersRuntimeManagedChildren: true } || (_tcoCtx is not null && ScalarBuiltLoopLetArgumentCopyEnabled))
+            && TryCopyScalarBuiltLetArgument(argument, argumentTemp, argumentType, finalResultType, out int scalarBuiltCopy))
+        {
+            return scalarBuiltCopy;
+        }
+
         if (!DeclinedClosureArgumentArenaCopyEnabled
             || !GeneralRcEnabled
             || _appliedCallRequest is not { TransfersRuntimeManagedChildren: true } callRequest

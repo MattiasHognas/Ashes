@@ -95,13 +95,13 @@ function lambda_1  [ClosureHelper from go]
     LoadConstInt          Target=37 Value=2   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
     OrInt                 Target=38 Left=33 Right=37   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
     CallClosure           Target=36 ClosureTemp=26 ArgTemp=35 RuntimeManagedArgumentFlagTemp=38   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
+    RcDrop                SourceTemp=15 TypeName=T OwnerSlot=16
     RestoreArenaState     CursorLocalSlot=21 EndLocalSlot=22 PreRestoreEndSlot=24
     ReclaimArenaChunks    SavedEndSlot=22 PreRestoreEndSlot=24
     StoreLocal            Slot=25 Source=36   (tco_let_bound_self_call_before_tail_self_call.ash:9:13)
     LoadLocal             Target=39 Slot=25   (tco_let_bound_self_call_before_tail_self_call.ash:10:19)
     LoadLocal             Target=40 Slot=17   (tco_let_bound_self_call_before_tail_self_call.ash:10:31)
     AddInt                Target=41 Left=39 Right=40   (tco_let_bound_self_call_before_tail_self_call.ash:10:19)
-    RcDrop                SourceTemp=15 TypeName=T OwnerSlot=16
     LoadLocal             Target=42 Slot=18   (tco_let_bound_self_call_before_tail_self_call.ash:10:38)
     Borrow                Target=43 SourceTemp=42
     LoadLocal             Target=44 Slot=2   (tco_let_bound_self_call_before_tail_self_call.ash:10:16)

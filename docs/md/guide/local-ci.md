@@ -45,8 +45,10 @@ just provision    # download LLVM native libs into runtimes/
 ```
 
 `just provision` runs `scripts/download-llvm-native.sh --all` inside the base
-image (Debian, so `apt` works) and writes the libs into the bind-mounted
-`runtimes/`. Re-run it only when the LLVM version changes. The build copies
+image and writes the libs into the bind-mounted `runtimes/`; the downloaded
+archives are kept in `.ci-cache/llvm`. Re-run it when `<LlvmVersion>` in
+`Directory.Build.props` changes: the build fails on a `runtimes/` provisioned at
+another version. The build copies
 `runtimes/<rid>/libLLVM.*` (and the vendored bitcode payloads) into publish
 output at publish time (see `Directory.Build.targets` and
 `Ashes.Backend.csproj`), so these must be present before building.

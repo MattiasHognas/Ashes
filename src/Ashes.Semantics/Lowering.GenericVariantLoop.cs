@@ -28,7 +28,7 @@ public sealed partial class Lowering
             || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_GENERICVARIANTLOOPRC"))
             || !facts.HasVisibleBinding
             || facts.LoopInvariant
-            || tco.TmcShapePresent
+            || (tco.TmcShapePresent && !TmcGenericVariantLoopRuleEnabled)
             || tco.ParamNames.Any(name => _traitDictionaryParameterMetadata.ContainsKey(name) || _opParamMeta.ContainsKey(name))
             || _linearReuseNames.Contains(facts.ParamName)
             || _linearSpecializationAccumulators.Contains(facts.ParamName)
@@ -45,6 +45,11 @@ public sealed partial class Lowering
             || (requireExitContract && !GenericVariantHasSafeExit(tco, summary, facts.ParamName)))
         {
             return false;
+        }
+
+        if (tco.TmcShapePresent)
+        {
+            return TmcGenericVariantResultNeverReaches(summary, facts.ParamName);
         }
 
         foreach (TcoParamStructuralFacts structural in summary.TcoParamFacts)

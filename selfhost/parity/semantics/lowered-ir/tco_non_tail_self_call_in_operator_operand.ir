@@ -174,10 +174,10 @@ function lambda_2  [SourceFunction from countEvens]
     LoadConstInt          Target=29 Value=2   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
     OrInt                 Target=30 Left=25 Right=29   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
     CallClosure           Target=28 ClosureTemp=17 ArgTemp=27 RuntimeManagedArgumentFlagTemp=30   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
+    RcDrop                SourceTemp=8 TypeName=List OwnerSlot=16
     RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=21
     AddInt                Target=31 Left=16 Right=28   (tco_non_tail_self_call_in_operator_operand.ash:30:18)
-    RcDrop                SourceTemp=8 TypeName=List OwnerSlot=16
     StoreLocal            Slot=17 Source=31   (tco_non_tail_self_call_in_operator_operand.ash:29:13)
     Jump                  Target=endif_14   (tco_non_tail_self_call_in_operator_operand.ash:29:13)
   else_13:
@@ -286,10 +286,10 @@ function lambda_4  [SourceFunction from countFields]
     Borrow                Target=24 SourceTemp=23
     LoadConstInt          Target=26 Value=2   (tco_non_tail_self_call_in_operator_operand.ash:41:61)
     CallClosure           Target=25 ClosureTemp=21 ArgTemp=24 RuntimeManagedArgumentFlagTemp=26   (tco_non_tail_self_call_in_operator_operand.ash:41:61)
+    RcDrop                SourceTemp=8 TypeName=List OwnerSlot=15
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=18
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=18
     AddInt                Target=27 Left=20 Right=25   (tco_non_tail_self_call_in_operator_operand.ash:41:57)
-    RcDrop                SourceTemp=8 TypeName=List OwnerSlot=15
     StoreLocal            Slot=8 Source=27   (tco_non_tail_self_call_in_operator_operand.ash:39:5)
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=19
@@ -380,11 +380,11 @@ function lambda_5  [SourceFunction from countNegated]
     Borrow                Target=23 SourceTemp=22
     LoadConstInt          Target=25 Value=2   (tco_non_tail_self_call_in_operator_operand.ash:48:18)
     CallClosure           Target=24 ClosureTemp=20 ArgTemp=23 RuntimeManagedArgumentFlagTemp=25   (tco_non_tail_self_call_in_operator_operand.ash:48:18)
+    RcDrop                SourceTemp=8 TypeName=List OwnerSlot=15
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=18
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=18
     LoadConstInt          Target=26 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:48:40)
     CmpIntEq              Target=27 Left=24 Right=26   (tco_non_tail_self_call_in_operator_operand.ash:48:18)
-    RcDrop                SourceTemp=8 TypeName=List OwnerSlot=15
     LoadConstBool         Target=28   (tco_non_tail_self_call_in_operator_operand.ash:48:16)
     CmpIntEq              Target=29 Left=27 Right=28   (tco_non_tail_self_call_in_operator_operand.ash:48:16)
     JumpIfFalse           CondTemp=29 Target=else_31   (tco_non_tail_self_call_in_operator_operand.ash:48:13)

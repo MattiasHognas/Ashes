@@ -77,7 +77,7 @@ public sealed partial class Lowering
             || Prune(result.Type) is not TypeRef.TFun
             || LookupOwnedValue(name) is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, ReleaseKind: ResourceReleaseKind.None }
             || IsRuntimeManagedResultTemp(result.Temp)
-            || !IsNormalizableStageClosureValue(result.Temp, result.Type))
+            || !(IsNormalizableStageClosureValue(result.Temp, result.Type) || IsCopyableArenaClosureOfLocalCall(result.Temp)))
         {
             return result;
         }
@@ -166,6 +166,7 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
         Emit(new IrInst.IsReferenceCounted(countedTemp, bodyTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
+        RetainBorrowedClosureStageResult(bodyTemp);
         MoveParkedClosureSlotsHeldByResult(bodyTemp);
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));

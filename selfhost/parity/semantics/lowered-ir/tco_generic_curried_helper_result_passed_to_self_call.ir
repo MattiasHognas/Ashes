@@ -311,7 +311,7 @@ function lambda_0  [SourceFunction from lowerVar]
     Return                Source=2   (tco_generic_curried_helper_result_passed_to_self_call.ash:9:1)
 
 function lambda_13  [ClosureHelper from lowerLoaded]
-  locals=6 temps=32
+  locals=6 temps=39
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadEnv               Target=0 Index=0   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
     LoadEnv               Target=1 Index=1   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:48)
@@ -345,8 +345,15 @@ function lambda_13  [ClosureHelper from lowerLoaded]
     LoadArgumentOwnership Target=29
     LoadConstInt          Target=30 Value=-2
     AndInt                Target=28 Left=29 Right=30
-    OrInt                 Target=31 Left=28 Right=26
-    CallClosure           Target=21 ClosureTemp=18 ArgTemp=19 RuntimeManagedArgumentFlagTemp=31   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
+    LoadConstInt          Target=31 Value=1
+    ShrInt                Target=32 Left=28 Right=31
+    LoadConstInt          Target=33 Value=2
+    AndInt                Target=34 Left=32 Right=33
+    LoadConstInt          Target=35 Value=-3
+    OrInt                 Target=36 Left=35 Right=34
+    AndInt                Target=37 Left=26 Right=36
+    OrInt                 Target=38 Left=28 Right=37
+    CallClosure           Target=21 ClosureTemp=18 ArgTemp=19 RuntimeManagedArgumentFlagTemp=38   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:42)
     Return                Source=21   (tco_generic_curried_helper_result_passed_to_self_call.ash:11:1)
 
 function lambda_12  [ClosureHelper from lowerLoaded]

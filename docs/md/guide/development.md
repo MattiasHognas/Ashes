@@ -74,8 +74,8 @@ bash scripts/download-llvm-native.sh --all
 # LLVM: current architecture only:
 bash scripts/download-llvm-native.sh
 
-# LLVM: specific architecture:
-bash scripts/download-llvm-native.sh 22 arm64
+# LLVM: selected targets:
+bash scripts/download-llvm-native.sh --linux-arm64 --win-x64
 
 # Mbed TLS: refresh all vendored payloads (linux-x64, linux-arm64, win-x64, win-arm64):
 bash scripts/download-mbedtls.sh --all
@@ -88,6 +88,19 @@ Mbed TLS is compiled to LLVM bitcode by the clang frontend (needs
 `clang`, `llvm-link`, `opt`), so every target's payload builds on one
 host with no cross toolchain. The default Mbed TLS version is read from
 `Directory.Build.props`.
+
+The LLVM version is `<LlvmVersion>` in `Directory.Build.props`. The script fetches exactly that
+version for every target, checks each archive against a recorded sha256, and writes
+`runtimes/<rid>/llvm.version`; the build refuses a `runtimes/<rid>/` whose marker is missing or
+names another version, so after a version change every checkout and worktree is provisioned
+again. `ASHES_LLVM_CACHE_DIR=<dir>` keeps the downloaded archives for the next run.
+
+The build copies `runtimes/<rid>/libLLVM.so` (or `libLLVM.dll`) and the shared libraries it needs
+beside every executable that links the backend, and the compiler loads LLVM from there and nowhere
+else: an LLVM installed on the machine is never used, whatever `LD_LIBRARY_PATH` says. A compiler
+whose own directory has no `libLLVM` stops with the expected path and the provisioning command; one
+that finds a library of another version than `<LlvmVersion>` stops naming both versions. After
+provisioning a new version, rebuild so the output directories receive the new library.
 
 On Windows, run the bash scripts from WSL. A normal checkout already
 includes the Mbed TLS payloads; only LLVM must be downloaded for test

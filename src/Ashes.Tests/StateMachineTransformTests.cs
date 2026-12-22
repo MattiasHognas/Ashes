@@ -204,4 +204,32 @@ public sealed class StateMachineTransformTests
         result.Instructions.OfType<IrInst.StoreLocal>().ShouldContain(store => store.Slot == 3,
             "The loop end watermark must be restored on resume.");
     }
+
+    [Test]
+    public void Arena_release_is_marked_only_when_an_await_separates_it_from_its_save()
+    {
+        var body = new List<IrInst>
+        {
+            new IrInst.SaveArenaState(2, 3),
+        };
+        EmitCompletedTask(body, valueTemp: 7, taskTemp: 6);
+        body.Add(new IrInst.AwaitTask(8, 6));
+        body.Add(new IrInst.SaveArenaState(5, 6));
+        body.Add(new IrInst.RestoreArenaState(5, 6, 7));
+        body.Add(new IrInst.ReclaimArenaChunks(6, 7));
+        body.Add(new IrInst.RestoreArenaState(2, 3, 4));
+        body.Add(new IrInst.ReclaimArenaChunks(3, 4));
+        body.Add(new IrInst.Return(8));
+
+        StateMachineResult result = StateMachineTransform.Transform(body, captureCount: 0);
+
+        result.Instructions.OfType<IrInst.RestoreArenaState>().Single(restore => restore.EndLocalSlot == 3)
+            .AcrossSuspend.ShouldBeTrue("The scope was entered before the await.");
+        result.Instructions.OfType<IrInst.ReclaimArenaChunks>().Single(reclaim => reclaim.SavedEndSlot == 3)
+            .AcrossSuspend.ShouldBeTrue("The reclaim follows its restore's decision.");
+        result.Instructions.OfType<IrInst.RestoreArenaState>().Single(restore => restore.EndLocalSlot == 6)
+            .AcrossSuspend.ShouldBeFalse("The scope was entered and left within one scheduler step.");
+        result.Instructions.OfType<IrInst.ReclaimArenaChunks>().Single(reclaim => reclaim.SavedEndSlot == 6)
+            .AcrossSuspend.ShouldBeFalse("The reclaim follows its restore's decision.");
+    }
 }

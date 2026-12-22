@@ -19,7 +19,7 @@ public sealed partial class Lowering
 
     private void NoteBackEdgeScope(int pendingId)
     {
-        if (RefreshedPredecessorRuleEnabled && _scopes.Count > 0)
+        if ((RefreshedPredecessorRuleEnabled || SuccessorPartTypesRuleEnabled) && _scopes.Count > 0)
         {
             _backEdgeScopes[pendingId] = _scopes.Peek();
         }
@@ -82,11 +82,11 @@ public sealed partial class Lowering
     // when the call ran again (`let lowered = match find(name)(fields) with | None -> unchanged(state)
     // | Some(e) -> ... in match lowered with | Lowered { state = next } -> loop(...)(next)`): the
     // earlier value is the one the successors of that earlier iteration held parts of. At a back edge
-    // in the let's body whose successors are each inline, a parameter that predates the loop, or a
-    // name only ever bound as the let's value or a part matched out of it, the let's value being the
-    // slot's own reference-counted value means every successor holds a part of that value, which
-    // holds a reference of its own to everything it keeps: nothing reaches the earlier value any more,
-    // and its slot releases it.
+    // in the let's body whose successors are each inline, a parameter that predates the loop or only
+    // ever walks the parts of its entry value, or a name only ever bound as the let's value or a part
+    // matched out of it, the let's value being the slot's own reference-counted value means every
+    // successor holds a part of that value, which holds a reference of its own to everything it
+    // keeps: nothing reaches the earlier value any more, and its slot releases it.
     private void TryEmitRefreshedPredecessorDrop(PendingTcoReset info, GeneralRcOwnedSlot predecessor)
     {
         if (!RefreshedPredecessorRuleEnabled
@@ -108,6 +108,7 @@ public sealed partial class Lowering
         {
             if (!CanArenaReset(Prune(info.ArgTypes[index]))
                 && !SuccessorPredatesTheLoop(info, index)
+                && !SuccessorWalksItsParameter(info, index)
                 && !(info.ArgExpressions[index] is Expr.Var variable && projections.Contains(variable.Name)))
             {
                 return;

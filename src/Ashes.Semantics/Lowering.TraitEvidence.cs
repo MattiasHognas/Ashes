@@ -1599,7 +1599,7 @@ public sealed partial class Lowering
         }
 
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
-        int resultTemp = FinishDictionaryCallResult(window, applied, resultType, handOverMaskCellTemp);
+        int resultTemp = FinishDictionaryCallResultOfCall(rootExpression, () => FinishDictionaryCallResult(window, applied, resultType, handOverMaskCellTemp));
         resultTemp = ReleaseRequestedEvidenceStages(requestedStages, stringResult, resultTemp);
         if (releasesIntermediateStages)
         {

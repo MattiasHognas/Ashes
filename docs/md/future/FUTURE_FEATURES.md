@@ -86,3 +86,77 @@ should gate any future attempt so it is not re-derived:
   shared; `FunctionOwnershipSummary` (AST-phase, `FuncKey`-keyed) and the IR-phase label-keyed
   analyses stay separate by design, since forcing one node type across that phase boundary buys
   nothing their consumers need.
+
+---
+
+## Memory-Model Follow-Ups
+
+Fixes that are correct today but pay a cost a better design would not, and the cases a fix left
+open. Each entry records what was chosen, what it costs, and the design judged workable, so the
+analysis is not repeated.
+
+- **Private arenas for interleaved tasks.** Children of `all` / `race` and both sides of a `fork`
+  share the awaiter's arena, so a scope whose save and restore straddle an await must not rewind it.
+  Such a release is skipped while the task is interleaved (see
+  [Architecture](../internals/architecture.md#memory-model)), which holds about 160 bytes per await per
+  interleaved child until the awaiting scope ends: two loops of 160,000 awaits under `all` peak at 57 MB
+  where a sound per-task arena would stay flat. The remedy is a private arena per child with a copy-out
+  of its result into the awaiter's arena; the copy-out contract is the missing piece, the same one an
+  awaited spawn already lacks. An await inside a nested plain lambda lowers to a blocking run and has
+  not been probed for the same hazard.
+- **A tuple beside a recursive variant read from the arena.** A tuple holding such a variant and a
+  counted sibling is built counted, and the variant is deep-copied per element. When the arena variants
+  share subtrees that grow with the input, the copy is quadratic (985 MB at 8,000 elements where the
+  arena placement uses 10 MB). The arena placement is linear but leaves the sibling's per-element retain
+  without an owner. Nothing visible when the tuple is built separates the two cases: they are the same
+  code over different data. Two designs remove the trade-off. A sharing-preserving normalizer keeps a
+  table from arena address to the counted copy already made, passed through the normalizer's
+  environment word, created in the tail-modulo-cons prologue and released at every exit; it is sound
+  only for values bound out of an arena loop parameter whose arena outlives the loop. A worker/wrapper
+  split copies the loop-invariant counted field into the caller's arena once and threads it as a hidden
+  parameter, which also covers a variant with a closure constructor, where no complete copy exists.
+  Hoisting the copy to a loop prologue is not available: with the tuple in the arena the
+  tail-modulo-cons transform is declined and the function is plain recursion. Admitting the variant as
+  a counted loop parameter changes every loop that carries one.
+- **A successor closure capturing a tuple that holds a closure.** A tuple with a closure element has
+  no normalizer, so the successor is declined as a counted closure and stays in the arena inside a
+  counted slot. Needs tuple-with-closure normalization, or a demotion of the slot and the loop's result
+  contract when a successor is declined.
+- **Non-regular types.** A type whose parameter returns to itself wrapped has no finite counted
+  representation; values of such types leak a fixed number of cells. Needs a counted representation
+  that does not instantiate one layout per nesting depth.
+- **`exit` below the top level.** A function calling `Ashes.IO.exit` releases what it owns; its callers'
+  frames do not unwind. Full unwinding to the entry point is the planned form.
+- **A let captured by a successor closure while a loop parameter it shares grows.** The let's counted
+  owner is copied into the arena for an arena successor closure. When the value shares structure with
+  a parameter that persists and grows (`let xs = push(x)(acc)`), the copy is taken every iteration and
+  memory is quadratic: 1,960 MB at 8,000 iterations where the loop without the copy is flat at 9 MB and
+  leaks four cells per iteration (`GRC_NO_ARENASUCCESSORLETCOPY=1` restores that). The remedy is to make
+  the chain counted so nothing is copied: a successor closure that captures a top-level function is
+  refused as counted today although an empty-environment capture needs no owner. Bounding the copy to
+  values of bounded size is the fallback.
+- **Closure admission by function type.** A closure may live on the counted heap only when every
+  closure of its function type has a complete copy. One helper whose capture has an unknown layout
+  (`thunk f x = given (_u) -> f(x)`) therefore declines every type it is used at, program-wide, and
+  closures of that type stay in the arena and can keep a few cells per call or per iteration. Admission
+  per label set is sound for a capture bound to a `let` whose value is a lambda literal; closures held
+  inside data need a whole-program flow analysis with admission per flow class.
+- **A counted tuple with a function element.** Tuples admit no function element, so a loop returning
+  a pair of its closure parameters keeps both in the arena. Needs a tuple element of an admitted
+  function type, released through the closure's dropper.
+- **Appending inside a counted loop.** A loop that appends to a counted list each iteration copies the
+  list each time; time is quadratic in the list length. Needs a builder with a tail pointer, or
+  append fused into the loop.
+- **Successor loops demoted to the arena.** A loop whose successor is declined as counted keeps every
+  iteration's value until the loop ends: memory is linear in the iteration count.
+- **A constructor cell over a prepended element as a loop accumulator.** `boxes(rest)(box(head) :: acc)`
+  is rejected with "Unsupported runtime-managed TCO aggregate" instead of falling back to the arena.
+- **LLVM version check of the self-hosted compiler.** The expected version is read from the marker
+  file staged beside the executable, which proves the library matches what was staged. A constant
+  compiled into the compiler would be stricter and needs a build step the self-hosted packages lack.
+- **Arena poison coverage.** `ASHES_ARENA_POISON=1` does not fill a chunk that was unmapped and mapped
+  again (a stale read there sees zeros), the tail of a saved chunk when a later copy-out grew into a
+  fresh chunk, task-arena switches, or the to-space and blob arenas.
+- **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
+  targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
+  suspend) applies more often than it needs to. Frame size only.

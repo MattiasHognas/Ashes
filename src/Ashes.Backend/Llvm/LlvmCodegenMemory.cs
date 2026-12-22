@@ -1419,7 +1419,8 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, growBlock);
         bool referenceCounted = cursorSlot.Ptr == state.RcArenaCursorSlot.Ptr;
-        LlvmValueHandle helper = GetOrEmitHeapGrowHelper(state, referenceCounted);
+        bool poisonFresh = PoisonsFreshArenaChunks(state, cursorSlot);
+        LlvmValueHandle helper = GetOrEmitHeapGrowHelper(state, referenceCounted, poisonFresh);
         LlvmApi.BuildCall2(
             builder,
             HeapGrowHelperType(state),
@@ -1438,9 +1439,9 @@ internal static partial class LlvmCodegen
             LlvmApi.VoidTypeInContext(state.Target.Context),
             [state.I64Ptr, state.I64Ptr, state.I64]);
 
-    private static LlvmValueHandle GetOrEmitHeapGrowHelper(LlvmCodegenState state, bool referenceCounted)
+    private static LlvmValueHandle GetOrEmitHeapGrowHelper(LlvmCodegenState state, bool referenceCounted, bool poisonFresh)
     {
-        string helperName = referenceCounted ? ReferenceCountedHeapGrowHelperName : HeapGrowHelperName;
+        string helperName = referenceCounted ? ReferenceCountedHeapGrowHelperName : poisonFresh ? ArenaPoisonHeapGrowHelperName : HeapGrowHelperName;
         LlvmValueHandle existing = LlvmApi.GetNamedFunction(state.Target.Module, helperName);
         if (existing.Ptr != 0)
         {
@@ -1472,7 +1473,8 @@ internal static partial class LlvmCodegen
             LlvmApi.GetParam(fn, 0),
             LlvmApi.GetParam(fn, 1),
             LlvmApi.GetParam(fn, 2),
-            referenceCounted);
+            referenceCounted,
+            poisonFresh);
         LlvmApi.BuildRetVoid(builder);
 
         LlvmApi.PositionBuilderAtEnd(builder, savedBlock);
@@ -1488,7 +1490,7 @@ internal static partial class LlvmCodegen
     /// <see cref="EmitRestoreArenaState"/> can walk back and reclaim abandoned chunks.
     /// </summary>
     private static void EmitHeapGrow(LlvmCodegenState state)
-        => EmitHeapGrow(state, state.HeapCursorSlot, state.HeapEndSlot, LlvmApi.ConstInt(state.I64, 0, 0), referenceCounted: false);
+        => EmitHeapGrow(state, state.HeapCursorSlot, state.HeapEndSlot, LlvmApi.ConstInt(state.I64, 0, 0), referenceCounted: false, poisonFresh: ArenaPoisonEnabled);
 
     /// <summary>
     /// Allocates a new heap chunk large enough to satisfy an allocation of <paramref name="neededBytes"/>
@@ -1497,7 +1499,7 @@ internal static partial class LlvmCodegen
     /// grows the chunk to <c>neededBytes + overhead</c> so the request fits — without this, the
     /// ensure-space loop would allocate one fixed chunk per iteration forever and exhaust memory.
     /// </summary>
-    private static void EmitHeapGrow(LlvmCodegenState state, LlvmValueHandle cursorSlot, LlvmValueHandle endSlot, LlvmValueHandle neededBytes, bool referenceCounted)
+    private static void EmitHeapGrow(LlvmCodegenState state, LlvmValueHandle cursorSlot, LlvmValueHandle endSlot, LlvmValueHandle neededBytes, bool referenceCounted, bool poisonFresh = false)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         // Header link = the current chunk's end (0 on the to-space's first grow — harmless, to-space is
@@ -1519,6 +1521,10 @@ internal static partial class LlvmCodegen
             : EmitAllocateOsMemory(state, chunkSize, "grow_heap");
         EmitHeapChunkInitCheck(state, chunkBase);
         EmitHeapChunkSetup(state, chunkBase, chunkSize, prevEnd, cursorSlot, endSlot, "grow_heap");
+        if (poisonFresh)
+        {
+            EmitArenaPoisonFreshChunk(state, chunkBase, chunkSize);
+        }
     }
 
     /// <summary>
@@ -1544,8 +1550,8 @@ internal static partial class LlvmCodegen
 
     /// <summary>
     /// Emits the runtime gate for a coroutine-loop arena reset: branches to a fresh "do it" block
-    /// only when the coroutine's task (local slot 0 is the state struct) still has its
-    /// <c>LoopResetOk</c> header flag set — the scheduler clears it when a composite ancestor shares
+    /// only while the scheduler flag word of the coroutine's task (local slot 0 is the state struct) is
+    /// exactly <see cref="TaskStructLayout.SchedulerFlagLoopReset"/>: the scheduler adds the interleaved bit when another task shares
     /// the arena, where resetting to a stale watermark could free a sibling's live allocations.
     /// Returns the merge block; the caller emits the gated work and must branch to the merge block.
     /// </summary>
@@ -1557,7 +1563,32 @@ internal static partial class LlvmCodegen
         LlvmValueHandle taskPtr = LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[0], prefix + "_task");
         LlvmValueHandle resetOk = LoadMemory(state, taskPtr, TaskStructLayout.LoopResetOk, prefix + "_ok");
         LlvmApi.BuildCondBr(builder,
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, resetOk, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_ok_cmp"),
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, resetOk, LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagLoopReset, 0), prefix + "_ok_cmp"),
+            doBlock, mergeBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, doBlock);
+        return mergeBlock;
+    }
+
+    /// <summary>
+    /// Emits the runtime gate for a scope release that a suspension may separate from its save:
+    /// branches to a fresh "do it" block only while the coroutine's task (local slot 0 is the state
+    /// struct) does not carry <see cref="TaskStructLayout.SchedulerFlagInterleaved"/>. An interleaved
+    /// task's siblings allocated above the saved watermark while it was parked, so rewinding to it
+    /// would release their live values; the range stays allocated until a scope of the task awaiting
+    /// the whole group releases it. Returns the merge block, positioned as for
+    /// <see cref="EmitLoopResetGate"/>.
+    /// </summary>
+    private static LlvmBasicBlockHandle EmitAcrossSuspendReleaseGate(LlvmCodegenState state, string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmBasicBlockHandle doBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_do");
+        LlvmBasicBlockHandle mergeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_merge");
+        LlvmValueHandle taskPtr = LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[0], prefix + "_task");
+        LlvmValueHandle flags = LoadMemory(state, taskPtr, TaskStructLayout.LoopResetOk, prefix + "_flags");
+        LlvmValueHandle interleaved = LlvmApi.BuildAnd(builder, flags,
+            LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagInterleaved, 0), prefix + "_interleaved");
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, interleaved, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_alone"),
             doBlock, mergeBlock);
         LlvmApi.PositionBuilderAtEnd(builder, doBlock);
         return mergeBlock;
@@ -1577,7 +1608,7 @@ internal static partial class LlvmCodegen
     /// <see cref="EmitCopyOutArena"/> can safely read from the not-yet-freed chunks.
     /// </para>
     /// </summary>
-    private static bool EmitRestoreArenaState(LlvmCodegenState state, int cursorLocalSlot, int endLocalSlot, int preRestoreEndSlot, bool coroutineLoop = false)
+    private static bool EmitRestoreArenaState(LlvmCodegenState state, int cursorLocalSlot, int endLocalSlot, int preRestoreEndSlot, bool coroutineLoop = false, bool acrossSuspend = false)
     {
         if (coroutineLoop && !state.UseRunQueueScheduler)
         {
@@ -1586,14 +1617,20 @@ internal static partial class LlvmCodegen
 
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmBasicBlockHandle mergeBlock = default;
+        bool gateAcrossSuspend = acrossSuspend && !coroutineLoop && state.UseRunQueueScheduler;
         if (coroutineLoop)
         {
             mergeBlock = EmitLoopResetGate(state, "loop_reset_restore", out _);
+        }
+        else if (gateAcrossSuspend)
+        {
+            mergeBlock = EmitAcrossSuspendReleaseGate(state, "scope_restore");
         }
 
         // Save the current heap end before resetting — needed by ReclaimArenaChunks.
         LlvmValueHandle currentEnd = LlvmApi.BuildLoad2(builder, state.I64, state.HeapEndSlot, "arena_pre_restore_end");
         LlvmApi.BuildStore(builder, currentEnd, state.LocalSlots[preRestoreEndSlot]);
+        EmitArenaPoisonRecordCursor(state, preRestoreEndSlot);
 
         // Reset cursor and end globals to the saved watermark.
         LlvmValueHandle savedCursor = LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[cursorLocalSlot], "arena_restore_cursor");
@@ -1601,7 +1638,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildStore(builder, savedCursor, state.HeapCursorSlot);
         LlvmApi.BuildStore(builder, savedEnd, state.HeapEndSlot);
 
-        if (coroutineLoop)
+        if (coroutineLoop || gateAcrossSuspend)
         {
             LlvmApi.BuildBr(builder, mergeBlock);
             LlvmApi.PositionBuilderAtEnd(builder, mergeBlock);
@@ -1622,7 +1659,7 @@ internal static partial class LlvmCodegen
     /// <c>munmap</c> (Linux) or <c>VirtualFree</c> (Windows) on each abandoned chunk.
     /// </para>
     /// </summary>
-    private static bool EmitReclaimArenaChunks(LlvmCodegenState state, int savedEndSlot, int preRestoreEndSlot, bool coroutineLoop = false)
+    private static bool EmitReclaimArenaChunks(LlvmCodegenState state, int savedEndSlot, int preRestoreEndSlot, bool coroutineLoop = false, bool acrossSuspend = false)
     {
         if (coroutineLoop && !state.UseRunQueueScheduler)
         {
@@ -1631,15 +1668,22 @@ internal static partial class LlvmCodegen
 
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmBasicBlockHandle loopMergeBlock = default;
+        bool gateAcrossSuspend = acrossSuspend && !coroutineLoop && state.UseRunQueueScheduler;
         if (coroutineLoop)
         {
             // Same gate as the restore: if the reset was vetoed, the pre-restore slot holds garbage
             // and nothing above the watermark was abandoned — skip the walk entirely.
             loopMergeBlock = EmitLoopResetGate(state, "loop_reset_reclaim", out _);
         }
+        else if (gateAcrossSuspend)
+        {
+            loopMergeBlock = EmitAcrossSuspendReleaseGate(state, "scope_reclaim");
+        }
 
         LlvmValueHandle savedEnd = LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[savedEndSlot], "reclaim_saved_end");
         LlvmValueHandle preRestoreEnd = LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[preRestoreEndSlot], "reclaim_pre_restore_end");
+
+        EmitArenaPoisonReleasedRange(state, preRestoreEndSlot, savedEnd, preRestoreEnd);
 
         // Fast path: same chunk — nothing to free.
         LlvmValueHandle sameChunk = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, preRestoreEnd, savedEnd, "reclaim_same_chunk");
@@ -1658,7 +1702,7 @@ internal static partial class LlvmCodegen
         // Merge point.
         LlvmApi.PositionBuilderAtEnd(builder, reclaimDoneBlock);
 
-        if (coroutineLoop)
+        if (coroutineLoop || gateAcrossSuspend)
         {
             LlvmApi.BuildBr(builder, loopMergeBlock);
             LlvmApi.PositionBuilderAtEnd(builder, loopMergeBlock);

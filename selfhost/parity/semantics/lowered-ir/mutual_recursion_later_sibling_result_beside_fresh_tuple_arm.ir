@@ -3436,7 +3436,7 @@ function lambda_23  [SourceFunction from size]
     Return                Source=4   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:51:1)
 
 function lambda_25  [SourceFunction from run]
-  locals=38 temps=130
+  locals=38 temps=129
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadConstInt          Target=0 Value=0   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:57:19)
     LoadConstInt          Target=1 Value=4   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:57:309)
@@ -3541,10 +3541,10 @@ function lambda_25  [SourceFunction from run]
     LoadEnv               Target=54 Index=1   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:61:17)
     LoadLocal             Target=55 Slot=12   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:61:22)
     Borrow                Target=56 SourceTemp=55
-    RcDup                 Target=129 SourceTemp=56   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:61:17)
     CallClosure           Target=57 ClosureTemp=54 ArgTemp=56   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:61:17)
     LoadConstInt          Target=58 Value=0   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:61:29)
     CallClosure           Target=59 ClosureTemp=57 ArgTemp=58   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:61:17)
+    RcDrop                SourceTemp=51 TypeName=List OwnerSlot=12
     RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=16
     LoadLocal             Target=60 Slot=13   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:61:41)
@@ -3629,7 +3629,6 @@ function lambda_25  [SourceFunction from run]
   match_end_496:
     LoadLocal             Target=95 Slot=17   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:61:35)
     AddInt                Target=96 Left=59 Right=95   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:61:17)
-    RcDrop                SourceTemp=51 TypeName=List OwnerSlot=12
     StoreLocal            Slot=9 Source=96   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:59:9)
     RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=32
     ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=32

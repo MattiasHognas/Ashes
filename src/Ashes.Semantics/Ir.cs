@@ -1370,14 +1370,14 @@ public abstract record IrInst
     /// <see cref="CoroutineLoop"/> marks the save/restore/reclaim group emitted at an async
     /// tail-recursive loop's restart back-edge (inside a coroutine). The backend gates such a group:
     /// it is a no-op under the legacy task driver, and under the run-queue scheduler the restore and
-    /// reclaim run only while the task's <c>LoopResetOk</c> header flag is set (cleared when a
-    /// composite ancestor shares the arena, where a stale-watermark reset could free a sibling's
+    /// reclaim run only while the task's scheduler flag word is exactly <see cref="TaskStructLayout.SchedulerFlagLoopReset"/>
+    /// (the scheduler adds the interleaved bit when other tasks share the arena, where a stale-watermark reset could free a sibling's
     /// live allocations).
     /// </remarks>
     public sealed record SaveArenaState(int CursorLocalSlot, int EndLocalSlot) : IrInst
     {
         /// <summary>True when this save is part of the save/restore/reclaim group at an async tail-recursive
-        /// loop's restart back-edge, which the backend gates on the task's <c>LoopResetOk</c> header flag.</summary>
+        /// loop's restart back-edge, which the backend gates on the task's scheduler flag word.</summary>
         public bool CoroutineLoop { get; init; }
     }
 
@@ -1397,6 +1397,15 @@ public abstract record IrInst
     {
         /// <summary>See <see cref="SaveArenaState.CoroutineLoop"/>.</summary>
         public bool CoroutineLoop { get; init; }
+
+        /// <summary>
+        /// True when a suspension point may lie between this scope's <see cref="SaveArenaState"/> and
+        /// this instruction, so other tasks sharing the arena may have allocated above the saved
+        /// watermark while this coroutine was parked. Set by <see cref="StateMachineTransform"/>; the
+        /// backend declines the release while the task's <see cref="TaskStructLayout.SchedulerFlagInterleaved"/>
+        /// header flag is set.
+        /// </summary>
+        public bool AcrossSuspend { get; init; }
     }
 
     /// <summary>
@@ -1416,6 +1425,15 @@ public abstract record IrInst
     {
         /// <summary>See <see cref="SaveArenaState.CoroutineLoop"/>.</summary>
         public bool CoroutineLoop { get; init; }
+
+        /// <summary>
+        /// True when a suspension point may lie between this scope's <see cref="SaveArenaState"/> and
+        /// this instruction, so other tasks sharing the arena may have allocated above the saved
+        /// watermark while this coroutine was parked. Set by <see cref="StateMachineTransform"/>; the
+        /// backend declines the release while the task's <see cref="TaskStructLayout.SchedulerFlagInterleaved"/>
+        /// header flag is set.
+        /// </summary>
+        public bool AcrossSuspend { get; init; }
     }
 
     /// <summary>
@@ -1691,8 +1709,8 @@ public abstract record IrInst
     {
         /// <summary>
         /// True for an async tail-recursive loop coroutine that emits a flagged arena reset at its
-        /// restart back-edge; the backend stamps the task's <c>LoopResetOk</c> header flag so the
-        /// scheduler can veto the reset when a composite ancestor shares the arena.
+        /// restart back-edge; the backend stamps <see cref="TaskStructLayout.SchedulerFlagLoopReset"/> into the task header so the
+        /// scheduler can veto the reset when interleaved tasks share the arena.
         /// </summary>
         public bool LoopResetEligible { get; init; }
     }
@@ -2117,8 +2135,21 @@ public static class TaskStructLayout
     public const int Waiter = 128;         // task blocked on this task's completion, re-enqueued on it (i64)
     /// <summary>Offset of the nearest spawned-ancestor whose arena this task shares; 0 = global (i64).</summary>
     public const int ArenaOwner = 136;     // nearest spawned-ancestor whose arena this task shares; 0 = global (i64)
-    /// <summary>Offset of the flag (1 = this async-loop coroutine may reset its arena at the restart back-edge) (i64).</summary>
-    public const int LoopResetOk = 144;    // 1 = this async-loop coroutine may reset its arena at the restart back-edge (i64)
+    /// <summary>
+    /// Offset of the scheduler flag word (i64): <see cref="SchedulerFlagLoopReset"/> and
+    /// <see cref="SchedulerFlagInterleaved"/>. An async-loop coroutine resets its arena at the restart
+    /// back-edge only while the word equals <see cref="SchedulerFlagLoopReset"/> exactly.
+    /// </summary>
+    public const int LoopResetOk = 144;    // scheduler flag word: bit 0 loop reset eligible, bit 1 interleaved (i64)
+    /// <summary>Flag bit: this async-loop coroutine was created eligible for the back-edge arena reset.</summary>
+    public const long SchedulerFlagLoopReset = 1;
+    /// <summary>
+    /// Flag bit: this task runs interleaved with other tasks on the arena it shares (a child of an
+    /// <c>all</c> / <c>race</c> composite, a forked task, the task that forked it, or anything one of
+    /// those awaits). Set by the scheduler, never cleared. A watermark such a task saved before a
+    /// suspension is stale when it resumes, so the task releases no arena range across a suspension.
+    /// </summary>
+    public const long SchedulerFlagInterleaved = 2;
     /// <summary>
     /// Offset of the coroutine's frame-teardown function, or 0 when the frame owns nothing (i64).
     /// </summary>

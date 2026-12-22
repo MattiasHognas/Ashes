@@ -250,10 +250,11 @@ public sealed partial class Lowering
 
     private HashSet<int> PatternOwnerDuplicateSet(Dictionary<object, HashSet<int>> byFunction)
     {
-        if (!byFunction.TryGetValue(_tempOwnershipFacts, out HashSet<int>? temps))
+        object key = PatternOwnerDuplicateScopeKey;
+        if (!byFunction.TryGetValue(key, out HashSet<int>? temps))
         {
             temps = [];
-            byFunction[_tempOwnershipFacts] = temps;
+            byFunction[key] = temps;
         }
 
         return temps;
@@ -4245,6 +4246,7 @@ public sealed partial class Lowering
     // captured closure the captured-closure rule added, or whose captured closures are admitted.
     private bool HasSoundClosureNormalizer(string label)
         => _runtimeManagedClosureNormalizerLabels.ContainsKey(label)
+            && !AppliedResultMayBorrowEnvironment(label)
             && (!_closureLabelNewlyNormalizedFunctionTypes.TryGetValue(label, out List<TypeRef>? functions)
                 || functions.All(IsClosureTypeAdmitted));
 
@@ -4338,9 +4340,9 @@ public sealed partial class Lowering
         return label;
     }
 
-    private string SynthesizeRuntimeManagedClosureDropper(List<(int EnvOffset, TypeRef Type)> captures)
+    private string SynthesizeRuntimeManagedClosureDropper(List<(int EnvOffset, TypeRef Type)> captures, IReadOnlyCollection<int>? guardedOffsets = null)
     {
-        string key = string.Join(";", captures.Select(capture => $"{capture.EnvOffset}:{Pretty(capture.Type)}"));
+        string key = string.Join(";", captures.Select(capture => $"{capture.EnvOffset}:{Pretty(capture.Type)}{(guardedOffsets?.Contains(capture.EnvOffset) == true ? "?" : string.Empty)}"));
         if (_runtimeManagedClosureDropperLabels.TryGetValue(key, out string? existing))
         {
             return existing;
@@ -4358,6 +4360,17 @@ public sealed partial class Lowering
         {
             int capturedTemp = NewTemp();
             Emit(new IrInst.LoadMemOffset(capturedTemp, targetEnvTemp, envOffset));
+            if (guardedOffsets?.Contains(envOffset) == true)
+            {
+                int countedTemp = NewTemp();
+                string keptLabel = NewLabel("rc_capture_not_counted");
+                Emit(new IrInst.IsReferenceCounted(countedTemp, capturedTemp));
+                Emit(new IrInst.JumpIfFalse(countedTemp, keptLabel));
+                EmitRuntimeManagedClosureCaptureDrop(capturedTemp, type);
+                Emit(new IrInst.Label(keptLabel));
+                continue;
+            }
+
             EmitRuntimeManagedClosureCaptureDrop(capturedTemp, type);
         }
 
@@ -4478,7 +4491,8 @@ public sealed partial class Lowering
         Dictionary<int, LoweredTempOwnershipFact> TempOwnershipFacts,
         Dictionary<int, Dictionary<int, (int Slot, int TotalRefs)>> ReuseTokenFieldBindings,
         Dictionary<int, int> ReuseBindingSeenBySlot,
-        Dictionary<int, string> ReuseTrackedSlotNames);
+        Dictionary<int, string> ReuseTrackedSlotNames,
+        Func<int>? SharedNormalizerEnv);
 
     /// <summary>
     /// Saves the enclosing function's build state and resets it so a synthesized function
@@ -4495,7 +4509,9 @@ public sealed partial class Lowering
             SnapshotTempOwnershipFacts(),
             new Dictionary<int, Dictionary<int, (int Slot, int TotalRefs)>>(_reuseTokenFieldBindings),
             new Dictionary<int, int>(_reuseBindingSeenBySlot),
-            new Dictionary<int, string>(_reuseTrackedSlotNames));
+            new Dictionary<int, string>(_reuseTrackedSlotNames),
+            _sharedNormalizerEnv);
+        _sharedNormalizerEnv = null;
         _inst.Clear();
         _tempOwnershipFacts.Clear();
         _nextTempSlot = 0;
@@ -4515,6 +4531,7 @@ public sealed partial class Lowering
     {
         _inst.Clear();
         _inst.AddRange(saved.Instructions);
+        _sharedNormalizerEnv = saved.SharedNormalizerEnv;
         RestoreTempOwnershipFacts(saved.TempOwnershipFacts);
         _nextTempSlot = saved.NextTempSlot;
         _reuseTokenFieldBindings.Clear();

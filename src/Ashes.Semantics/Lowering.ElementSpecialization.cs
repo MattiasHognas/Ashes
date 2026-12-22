@@ -44,6 +44,9 @@ public sealed partial class Lowering
         public RecursiveGroupCopySource? Group { get; init; }
 
         public int GroupMember { get; init; }
+
+        // Registered only for an accumulator its loop threads (no cons declined).
+        public bool AccumulatorOnly { get; init; }
     }
 
     private readonly Dictionary<string, ElementSpecializationCandidate> _elementSpecializationCandidates =
@@ -218,7 +221,10 @@ public sealed partial class Lowering
             reference.Label,
             binder,
             lambda,
-            CountLambdaChain(lambda));
+            CountLambdaChain(lambda))
+        {
+            AccumulatorOnly = IsAccumulatorOnlyCandidate(declinesBeforeValue),
+        };
     }
 
     private void RegisterRecursiveElementSpecializationCandidate(
@@ -493,7 +499,8 @@ public sealed partial class Lowering
     {
         int diagnosticsBefore = _diag.StructuredErrors.Count;
         ElementSpecializationSavedContext saved = EnterElementSpecializationContext(parameterTypes);
-        EnterTypeCopyScope(candidate, label, cacheKey);
+        string pinKey = PinScopeKey(candidate, parameterTypes, cacheKey);
+        EnterTypeCopyScope(candidate, label, pinKey);
         try
         {
             IrFunctionOriginSeed originSeed = CreateSpecializationOriginSeed(
@@ -535,12 +542,12 @@ public sealed partial class Lowering
                 return false;
             }
 
-            return candidate.TypeCopy || (_elementSpecializationTmcDeclines == 0 && _elementSpecializationSelfReferences == 0);
+            return KeepsElementSpecializationBody(candidate, parameterTypes);
         }
         finally
         {
             _forcedCopyCaptures = null;
-            LeaveTypeCopyPinScope(cacheKey);
+            LeaveTypeCopyPinScope(pinKey);
             _definitionScopeKnownLabels = null;
             LeaveElementSpecializationContext(saved);
         }

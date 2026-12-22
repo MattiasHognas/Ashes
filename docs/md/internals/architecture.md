@@ -373,7 +373,7 @@ directory that cannot be created falls back to the in-process path, which gives 
 
 | Dependency | Source | Purpose |
 |------------|--------|---------|
-| libLLVM (native) | Downloaded via `scripts/download-llvm-native.*` | LLVM C API (`libLLVM.so` / `libLLVM.dll`) |
+| libLLVM (native) | Downloaded via `scripts/download-llvm-native.sh` at the exact version `<LlvmVersion>` in `Directory.Build.props` | LLVM C API (`libLLVM.so` / `libLLVM.dll`) |
 | Mbed TLS (bitcode) | Vendored under `runtimes/` (refreshed via `scripts/download-mbedtls.sh`) | TLS runtime for `Ashes.Net.Http` / `Ashes.Net.Tls` (`libmbedtls.bc`), linked into programs that use it |
 | openlibm (bitcode) | Vendored under `runtimes/` (refreshed via `scripts/download-openlibm.sh`) | Transcendental math for `Ashes.Number.Math` Layer 2 (`libopenlibm.bc`), linked into programs that use it |
 | PCRE2 (bitcode) | Vendored under `runtimes/` (refreshed via `scripts/download-pcre2.sh`) | Regular-expression engine for `Ashes.Text.Regex` (`libpcre2.bc`, 8-bit + Unicode, JIT off), linked into programs that use it |
@@ -382,6 +382,20 @@ The compiler talks to LLVM through a thin P/Invoke interop layer
 (`Ashes.Backend/Llvm/Interop/LlvmApi.cs`) — no managed wrapper packages
 are used.
 
+The compiler loads LLVM from one place only: `libLLVM.so` (Linux) or `libLLVM.dll` (Windows)
+beside its own executable (`AppContext.BaseDirectory`), where the build, `dotnet publish` and the
+release bundles put it. `LlvmLibraryResolver` (`Ashes.Backend/Llvm/Interop/`) is registered as the
+backend assembly's import resolver before the first call into LLVM, so the runtime's default
+probing, which ends in the operating system's own search and would take `/usr/lib/libLLVM.so` or
+whatever `LD_LIBRARY_PATH` or `PATH` offers, is never consulted. For a single-file application
+the directories its bundled native libraries are extracted to count as part of the deployment
+too. A missing library is a `DllNotFoundException` naming the expected path and
+`bash scripts/download-llvm-native.sh`. When the library is loaded its `LLVMGetVersion` is
+compared with `<LlvmVersion>`, stamped into the backend assembly as `LlvmVersion` metadata; a
+library of any other version is refused with both versions named. The self-hosted compiler makes
+the same refusal at start-up (`AshesCompiler.Backend.LlvmRuntime`, see
+[SELF_HOSTING.md](../future/SELF_HOSTING.md)).
+
 #### Updating native runtime libraries
 
 The native payloads live in `runtimes/{linux-x64,linux-arm64,win-x64,win-arm64}/`
@@ -389,7 +403,7 @@ and are provisioned for build/publish with the following scripts:
 
 | Dependency | Linux / WSL | Windows (run from WSL) |
 |------------|-------------|------------------------|
-| libLLVM | `./scripts/download-llvm-native.sh [MAJOR]` (default 22) | `./scripts/download-llvm-native.sh --all [LLVM_VERSION]` |
+| libLLVM | `./scripts/download-llvm-native.sh` (host arch), `--linux-x64` / `--linux-arm64`, or `--all` | `./scripts/download-llvm-native.sh --win-x64` / `--win-arm64`, or `--all` |
 | Mbed TLS | `./scripts/download-mbedtls.sh` (host arch) or `./scripts/download-mbedtls.sh --all` | `./scripts/download-mbedtls.sh --all` (all targets build on one host with clang) |
 | openlibm | `./scripts/download-openlibm.sh` (host arch) or `./scripts/download-openlibm.sh --all` | `./scripts/download-openlibm.sh --all` (all targets build on one host with clang) |
 | PCRE2 | `./scripts/download-pcre2.sh` (host arch) or `./scripts/download-pcre2.sh --all` | `./scripts/download-pcre2.sh --all` (all targets build on one host with clang) |
@@ -399,6 +413,17 @@ Mbed TLS payload exist for the active RID. LLVM is copied into the
 build output root, while `libmbedtls.bc` and `mbedtls.version` are
 copied under `runtimes/<rid>/`; `Directory.Build.targets` reapplies the
 RID-specific copies during `dotnet publish`.
+
+libLLVM is not committed. Its version is `<LlvmVersion>` in `Directory.Build.props`, the same on
+all four host RIDs, and `scripts/download-llvm-native.sh` holds the sources of exactly that
+version: each archive by URL and sha256, checked after the download. The Linux libraries are
+Debian's `libllvm23` taken from `snapshot.debian.org` (apt.llvm.org keeps only the newest build of
+a major, and the upstream Linux release ships no `libLLVM.so`); the Windows libraries are
+`LLVM-C.dll` from the upstream release. `libLLVM.so`'s own shared-library dependencies are
+vendored beside it with an `$ORIGIN` RUNPATH. The script writes `runtimes/<rid>/llvm.version`, and
+the build fails when that marker is missing or differs from `<LlvmVersion>`. To change the
+version, change `<LlvmVersion>`, replace the LLVM rows of the script's sources table, and
+re-provision every checkout.
 
 The Mbed TLS `libmbedtls.bc` payloads are committed to the repository.
 Re-run `scripts/download-mbedtls.sh` only when updating `MbedTlsVersion`
@@ -428,9 +453,9 @@ pattern yields empty bytes (`GRC_NO_REGEXCODEVALUE` keeps the block in the regio
 reclaimed). The payload is linked into a program only when it uses `Ashes.Text.Regex`
 (gated on the regex IR intrinsics), after the program's own optimization passes.
 
-To bump the LLVM version, pass the new version to the download script —
-no source changes are needed because the LLVM C API is stable across
-releases. For Mbed TLS, update `MbedTlsVersion` in
+To bump the LLVM version, change `<LlvmVersion>` and the download script's sources table as
+described above; the interop layer needs no change while the LLVM C API entry points it binds
+stay stable. For Mbed TLS, update `MbedTlsVersion` in
 `Directory.Build.props` and re-run `scripts/download-mbedtls.sh` to
 provision matching payloads.
 
@@ -499,9 +524,45 @@ arguments are copied out to the watermark (the loop retains only the live
 loop-carried state per iteration). The reset is gated twice for soundness: it is
 emitted only when the loop body contains no `spawn` (a detached task's captures
 could reference iteration allocations), and at runtime it runs only while the
-task's `LoopResetOk` header flag is set — the scheduler clears the flag at
-suspend time when a composite (`all`/`race`) ancestor shares the arena, where
-interleaved siblings could allocate above a stale watermark.
+task is not *interleaved* (see below), where siblings could allocate above a
+stale watermark.
+
+#### Interleaved tasks and region scopes
+
+A region scope is a stack discipline: `RestoreArenaState` gives back everything
+allocated since the scope's `SaveArenaState`. Inside one task that holds across
+an `await`, because the awaited sub-task runs to completion on the same arena
+before the awaiter resumes. It does not hold between tasks that share an arena
+and run **interleaved**: while one is parked, another allocates above the parked
+task's saved watermark, and a rewind to that watermark would release the other
+task's live values (and its parked leaf tasks).
+
+The scheduler therefore marks interleaved tasks in the task header (bit 1 of the
+flag word at offset 144; bit 0 is the loop-reset eligibility above). The bit is
+set on every child of an `all` / `race` composite when the composite enqueues
+it, on a forked task and on the task that forked it, and it is inherited from
+the top down: an awaited task takes its awaiter's bit when the awaiter suspends,
+and a `Task.scope` composite passes its own to the task it runs. It is never
+cleared. A spawned root starts unmarked: it has a private region.
+
+`StateMachineTransform` marks every scope release that a suspension may separate
+from its save (`AcrossSuspend` on `RestoreArenaState` / `ReclaimArenaChunks`; a
+forward must-analysis in which a save makes its slots current and an `await`
+makes every saved slot stale). The backend emits such a release behind a test of
+the bit and **declines it for an interleaved task**; a copy-out that follows a
+declined restore lands above the scope's values instead of over them. A release
+whose save ran in the same scheduler step is never declined, and neither is any
+release in a task that is not interleaved, so a program without `all`, `race`
+or `fork` releases exactly what it did before. An async loop's restart reset
+runs only while the flag word shows the loop eligible and not interleaved.
+
+What a declined release costs: the range stays allocated until a scope of the
+task awaiting the whole group ends (that task is outside the group, so its own
+releases across the `await` still run), or, under a spawned root, until the
+root's region is reaped. A child of `all` that loops over many awaits keeps
+each iteration's region scratch for as long as the `all` runs; reference-counted
+values are unaffected. `GRC_NO_ASYNCSCOPEGATE=1` at compile time restores the
+unconditional releases.
 
 #### Task frames and memory
 
@@ -1812,17 +1873,21 @@ blocks up to 1 KB on per-size free lists and larger ones in whole pages it hands
 back to the kernel on release, and falls back to libc when the reservation is
 refused.
 
-Two debugging aids check the model; both are read by the compiler, so the
+Four debugging aids check the model; all are read by the compiler, so the
 program has to be recompiled with the variable set:
 
 | Variable | Effect on the compiled program |
 |---|---|
 | `ASHES_RC_POISON=1` | On final release, a cached RC cell’s payload is overwritten with `0xDD` before the allocator links the cell into its free list. The self-hosted backend applies this to its own small-block cache. Shared references and cells taken for immediate reuse keep their payloads. |
+| `ASHES_ARENA_POISON=1` | Every region release overwrites the bytes it gives back with `0xA5`: `RestoreArenaState` records the cursor it abandons, and the `ReclaimArenaChunks` that follows it, behind the copy-outs that still read the abandoned range, fills from the cursor those copy-outs left up to the recorded one (to the end of the saved chunk when the released range ran on into later chunks, which the reclaim unmaps). A value read after its region was reset then shows an invalid pointer, an implausible length or an unknown tag instead of the bytes that happened to survive until a later allocation. Stage 0 only, all four targets. The fill costs one pass over the bytes released, so a loop that resets its region every iteration pays for what the iteration allocated. |
 | `ASHES_RC_VERIFY=1` | Every lowered store into an RC cell checks that the stored value does not point at arena or stack memory, raising `SIGABRT` at the first violating store (linux-x64). |
 | `ASHES_RC_LEAKCHECK=1` | The program counts the RC cells it allocates and releases and, when it ends normally or through `Ashes.IO.exit`, writes `ashes-rc-live N` (the cells still live) to standard error (Linux). A value kept to the end counts as live, so a leak shows as the difference between one round of the same work and two. The count is not synchronized: only single-threaded programs report an exact figure. The self-hosted compiler honours the same variable, counting in its region allocator (`__ashes_rc_alloc` up, `__ashes_rc_free` down), so a C string it builds for a system call counts as live where stage 0's arena copy does not. |
 
 Running the end-to-end suite with `ASHES_RC_POISON=1` set is the quickest way
-to surface a latent use-after-free.
+to surface a latent use-after-free of a counted cell, and with
+`ASHES_ARENA_POISON=1` a stale read of region memory; the two can be set
+together. The test runner has no per-test directive for either: the variable
+is set for the whole `ashes test` run (`ASHES_ARENA_POISON=1 ashes test tests`).
 
 ### Complete graphs and copy boundaries
 

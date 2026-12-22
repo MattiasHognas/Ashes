@@ -46,6 +46,8 @@ if [ ! -x "$T/rootranges" ] || [ "$T/rootranges.c" -nt "$T/rootranges" ]; then g
 mkdir -p "$out"; rm -rf "$out/region.bin" "$out/roots" "$out/extent.txt"; mkdir -p "$out/roots"
 base=$((0x100000000000))
 program=$(realpath "$1"); map=${EXITDUMP_MAP:-$program.map}
+. "$T/../../../../scripts/selfhost-dev/llvm-runtime.sh"
+stage_repo_llvm "$program" || exit 1
 symbol() { [ -f "$map" ] && awk -v name="$1" '$3 == name {print $1; exit}' "$map"; }
 entry=$(readelf -h "$program" 2>/dev/null | awk '/Entry point address/ {sub(/^0x/, "", $NF); print $NF}')
 machine=$(readelf -h "$program" 2>/dev/null | awk -F: '/Machine/ {gsub(/^ +/, "", $2); print $2}')

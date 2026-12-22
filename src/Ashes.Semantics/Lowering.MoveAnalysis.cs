@@ -1380,7 +1380,7 @@ public sealed partial class Lowering
                     paramNames[i],
                     shape,
                     state.ArenaSelfContainedListRebuild[i] == true,
-                    state.FreshClosureRebuild[i] == true && !CapturesFreshClosureParameter(state, i),
+                    state.FreshClosureRebuild[i] == true && !DeclinesChainedFreshClosure(function, state, i),
                     state.BytesProvenanceSafeListRebuild[i] == true,
                     shape == TcoSelfCallArgumentShape.ConsumedTail
                         && BorrowInspectOnly(function, info, i)
@@ -3041,7 +3041,7 @@ public sealed partial class Lowering
                 IsArenaSelfContainedListRebuildExpr(structural),
                 IsCallResultPartRebuild(structural, passesParameterItself, state));
             RecordResetSite(state, i, local, argument, parameterScope);
-            state.FreshClosureRebuild[i] = (state.FreshClosureRebuild[i] ?? true) && freshClosureRebuild;
+            state.FreshClosureRebuild[i] = FreshClosureRebuildAfter(state.FreshClosureRebuild[i], local, freshClosureRebuild);
             RecordFreshClosureCapturedParameters(state, i, structural, parameterScope);
             state.BytesProvenanceSafeListRebuild[i] =
                 (state.BytesProvenanceSafeListRebuild[i] ?? true) && bytesProvenanceSafeListRebuild;
@@ -3710,6 +3710,17 @@ public sealed partial class Lowering
 
     private static bool ChainedFreshClosureDeclineEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CHAINEDFRESHCLOSURE") is null;
+
+    // A self-call that hands the closure parameter on unchanged beside self-calls that rebuild it as
+    // a closure literal (`if i % 2 == 0 then go(i - 1)(f) else go(i - 1)(given (k) -> ..)`) keeps
+    // what the slot already holds: the parameter is still rebuilt as a fresh closure wherever it
+    // changes, so the unchanged edge does not withdraw the fact. A parameter no self-call rebuilds
+    // has no fresh closure and stays as before (GRC_NO_FRESHCLOSUREORPASSTHROUGH).
+    private static bool? FreshClosureRebuildAfter(bool? seen, TcoSelfCallArgumentShape local, bool freshClosureRebuild)
+        => local == TcoSelfCallArgumentShape.UnchangedPassthrough
+            && Environment.GetEnvironmentVariable("GRC_NO_FRESHCLOSUREORPASSTHROUGH") is null
+                ? seen
+                : (seen ?? true) && freshClosureRebuild;
 
     private static bool IsFreshClosureRebuildExpr(Expr expression)
         => expression is Expr.Lambda

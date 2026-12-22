@@ -345,6 +345,9 @@ public sealed partial class Lowering
 
         public Dictionary<int, int> RuntimeManagedParamActiveSlots { get; } = [];
         public Dictionary<int, int> RuntimeManagedClosureActiveSlots { get; } = [];
+
+        // Positions rebuilt as a closure literal that captures a fresh-closure parameter.
+        public IReadOnlySet<int> ChainedFreshClosureOrdinals { get; init; } = new HashSet<int>();
         // Closure placement may become concrete only after the loop body has been lowered. Those
         // active locals are allocated during the post-body refresh and initialized retroactively at
         // the same one-time entry insertion point as the other TCO ownership setup.
@@ -377,6 +380,12 @@ public sealed partial class Lowering
         // cell, which becomes the function's result.
         public bool TmcShapePresent { get; set; }
         public bool TmcActivated { get; set; }
+
+        // The local holding the loop's table of counted copies of arena cells, once a copy asked for
+        // one, and the ordinals of the parameters those copies read their cells from
+        // (Lowering.SharedNormalizer.cs).
+        public int SharedNormalizerSlot { get; set; } = -1;
+        public HashSet<int> SharedNormalizerRoots { get; } = [];
         public (int ClosedResult, int Base)? TmcExitTransfer { get; set; }
         public int TmcDestSlot { get; set; } = -1;
         public int TmcResultSlot { get; set; } = -1;
@@ -936,6 +945,9 @@ public sealed partial class Lowering
 
         /// <summary>A capture no closure creation accounts for: the cell keeps its retains.</summary>
         public bool ArenaCellRetainsKeptForever { get; set; }
+
+        /// <summary>The let-bound arena cells this binding's arena cell stores.</summary>
+        public List<OwnershipInfo>? InnerArenaCellOwners { get; set; }
 
         /// <summary>
         /// Constructor field indices transferred to independent bindings. This value's recursive

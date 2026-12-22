@@ -416,6 +416,7 @@ public sealed partial class Lowering
         // synthesize a unit value so the entry point is well-typed and produces no output.
         Expr body = trailingBody ?? new Expr.Var("Unit");
 
+        NoteTopLevelFunctionDefinitions(valueItems);
         for (int i = valueItems.Count - 1; i >= 0; i--)
         {
             body = valueItems[i] switch

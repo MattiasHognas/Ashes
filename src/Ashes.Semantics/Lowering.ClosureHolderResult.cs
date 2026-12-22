@@ -1,0 +1,62 @@
+namespace Ashes.Semantics;
+
+public sealed partial class Lowering
+{
+    private static bool ClosureHolderResultRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERRESULT") is null;
+
+    // A result of a named type outside the contract's types with a function field (`Action(Int ->
+    // Int)`), kept as the call returned it: a function that built its cell on the reference-counted
+    // heap returns it owned, and a caller reaching it only through a function that returns its own
+    // callee's result as it is (`app f = f(0)`) took it as an arena value and never released it.
+    // Such a caller asks the forwarder for the whole result; the function that made the cell says
+    // in the caller's mask that it handed it over, and the caller keeps it in an owned slot.
+    private bool RequestsClosureHolderResult(TypeRef resultType)
+        => ClosureHolderResultRuleEnabled
+            && GeneralRcEnabled
+            && WholeResultHandOverEnabled
+            && TupleResultPartsEnabled
+            && !_inCoroutineBody
+            && Prune(resultType) is TypeRef.TNamedType named
+            && !ContainsUnresolvedLayoutType(named, [])
+            && !IsGeneralRcValueType(named)
+            && GetCallCopyOutKind(named, out _, out _) == CopyOutKind.None
+            && named.Symbol.Constructors.Any(constructor =>
+                Enumerable.Range(0, constructor.Arity).Any(index =>
+                    Prune(InstantiateConstructorParameterType(constructor, index, named)) is TypeRef.TFun));
+
+    // At the return of a function whose result is a cell of such a type it allocated itself on the
+    // reference-counted heap: asked for the whole result, it writes the hand-over into the caller's
+    // mask. The cell is returned as it was either way.
+    private void HandOverFreshClosureHolderResult(int resultTemp, TypeRef resultType)
+    {
+        if (!RequestsClosureHolderResult(resultType) || !IsFreshRuntimeManagedCell(resultTemp, 0))
+        {
+            return;
+        }
+
+        string keepLabel = NewLabel("closure_holder_result_not_requested");
+        EmitJumpUnlessTuplePartsRequested(keepLabel);
+        EmitResultHandOverMask(WholeResultHandedOverBit);
+        Emit(new IrInst.Label(keepLabel));
+    }
+
+    // A constructor cell allocated on the reference-counted heap by this function: allocated here,
+    // or stored once into the slot it is loaded from.
+    private bool IsFreshRuntimeManagedCell(int temp, int depth)
+    {
+        IrInst? definition = DefinitionOf(temp);
+        if (definition is IrInst.AllocAdt { RuntimeManaged: true })
+        {
+            return true;
+        }
+
+        if (definition is not IrInst.LoadLocal { Slot: int slot } || depth > 4)
+        {
+            return false;
+        }
+
+        List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
+        return stores.Count == 1 && IsFreshRuntimeManagedCell(stores[0].Source, depth + 1);
+    }
+}

@@ -118,7 +118,7 @@ function lambda_3  [ClosureHelper from appendTo]
     LoadConstInt          Target=18 Value=0   (taken_over_record_group_settled_by_caller.ash:17:35)
     StoreLocal            Slot=22 Source=13   (taken_over_record_group_settled_by_caller.ash:17:35)
     JumpIfFalse           CondTemp=18 Target=rc_call_argument_not_retained_10   (taken_over_record_group_settled_by_caller.ash:17:35)
-    RcDup                 Target=19 SourceTemp=13 RuntimeManaged=true
+    RcDup                 Target=19 SourceTemp=13 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=22 Source=19   (taken_over_record_group_settled_by_caller.ash:17:35)
   rc_call_argument_not_retained_10:
     LoadLocal             Target=20 Slot=22   (taken_over_record_group_settled_by_caller.ash:17:35)
@@ -5498,10 +5498,10 @@ function lambda_41  [SourceFunction from count]
     Borrow                Target=12 SourceTemp=11
     LoadConstInt          Target=14 Value=2   (taken_over_record_group_settled_by_caller.ash:72:28)
     CallClosure           Target=13 ClosureTemp=9 ArgTemp=12 RuntimeManagedArgumentFlagTemp=14   (taken_over_record_group_settled_by_caller.ash:72:28)
+    RcDrop                SourceTemp=7 TypeName=List OwnerSlot=9
     RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=12
     ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=12
     AddInt                Target=15 Left=8 Right=13   (taken_over_record_group_settled_by_caller.ash:72:24)
-    RcDrop                SourceTemp=7 TypeName=List OwnerSlot=9
     StoreLocal            Slot=2 Source=15   (taken_over_record_group_settled_by_caller.ash:70:5)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=13

@@ -910,6 +910,35 @@ internal static partial class LlvmCodegen
     // Async / Task support
 
     /// <summary>
+    /// Sets <see cref="TaskStructLayout.SchedulerFlagInterleaved"/> on a task that is about to run
+    /// interleaved with other tasks on the arena it shares.
+    /// </summary>
+    private static void EmitMarkTaskInterleaved(LlvmCodegenState state, LlvmValueHandle task, string prefix)
+    {
+        LlvmValueHandle flags = LoadMemory(state, task, TaskStructLayout.LoopResetOk, prefix + "_flags");
+        StoreMemory(state, task, TaskStructLayout.LoopResetOk,
+            LlvmApi.BuildOr(state.Target.Builder, flags,
+                LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagInterleaved, 0), prefix + "_flags_interleaved"),
+            prefix + "_mark_interleaved");
+    }
+
+    /// <summary>
+    /// Copies <see cref="TaskStructLayout.SchedulerFlagInterleaved"/> from a task to the task it
+    /// starts or awaits. The waiter chain is linked from the top down, so the bit reaches every
+    /// descendant of an interleaved task without a walk.
+    /// </summary>
+    private static void EmitInheritTaskInterleaved(LlvmCodegenState state, LlvmValueHandle from, LlvmValueHandle to, string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle inherited = LlvmApi.BuildAnd(builder,
+            LoadMemory(state, from, TaskStructLayout.LoopResetOk, prefix + "_from_flags"),
+            LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagInterleaved, 0), prefix + "_inherited");
+        StoreMemory(state, to, TaskStructLayout.LoopResetOk,
+            LlvmApi.BuildOr(builder, LoadMemory(state, to, TaskStructLayout.LoopResetOk, prefix + "_to_flags"), inherited, prefix + "_to_flags_inherited"),
+            prefix + "_inherit_interleaved");
+    }
+
+    /// <summary>
     /// Zero the run-queue scheduler header slots (<c>ReadyNext</c> / <c>Waiter</c> / <c>ArenaOwner</c>
     /// / <c>LoopResetOk</c>) of a freshly allocated task. These are not part of the legacy layout, so
     /// without this a newly created task carries garbage in them — harmless at -O0 (stack incidentally
@@ -928,8 +957,10 @@ internal static partial class LlvmCodegen
     /// CreateTask: allocate a task/state struct and initialize it.
     /// Layout: [state_index(0), coroutine_fn, result(0), awaited_task(0), next_task(0), sleep_duration_ms(0), captures...]
     /// The closure temp is [fn_ptr, env_ptr]. We unpack it and copy captures starting at <see cref="TaskStructLayout.HeaderSize"/>.
-    /// An async-loop coroutine eligible for the back-edge arena reset gets <c>LoopResetOk</c> = 1
-    /// (re-cleared by the scheduler when a composite ancestor shares the arena).
+    /// An async-loop coroutine eligible for the back-edge arena reset starts with
+    /// <see cref="TaskStructLayout.SchedulerFlagLoopReset"/>; the scheduler adds
+    /// <see cref="TaskStructLayout.SchedulerFlagInterleaved"/> when the task shares its arena with
+    /// tasks that run interleaved with it, which vetoes the reset.
     /// </summary>
     private static LlvmValueHandle EmitCreateTask(LlvmCodegenState state, LlvmValueHandle closurePtr,
         int stateStructSize, int captureCount, string? frameDropperLabel, bool loopResetEligible = false)
@@ -2747,6 +2778,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildStore(builder, LoadMemory(state, cur, 8, prefix + "_tail"), cursorSlot);
         StoreMemory(state, child, TaskStructLayout.Waiter, task, prefix + "_child_waiter");
         StoreMemory(state, child, TaskStructLayout.ArenaOwner, owner, prefix + "_child_owner");
+        EmitMarkTaskInterleaved(state, child, prefix + "_child");
         _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [child], prefix + "_enqueue_child");
         LlvmApi.BuildStore(builder, LlvmApi.BuildAdd(builder, LlvmApi.BuildLoad2(builder, state.I64, countSlot, prefix + "_count_cur"), LlvmApi.ConstInt(state.I64, 1, 0), prefix + "_count_inc"), countSlot);
         LlvmApi.BuildBr(builder, loopBlock);
@@ -2815,6 +2847,7 @@ internal static partial class LlvmCodegen
         StoreMemory(state, parent, TaskStructLayout.Waiter, task, prefix + "_parent_waiter");
         StoreMemory(state, parent, TaskStructLayout.ArenaOwner,
             LoadMemory(state, task, TaskStructLayout.ArenaOwner, prefix + "_owner"), prefix + "_parent_owner");
+        EmitInheritTaskInterleaved(state, task, parent, prefix + "_parent");
         _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [parent], prefix + "_enqueue_parent");
         LlvmApi.BuildBr(builder, layout.DoneBlock);
     }
@@ -3187,47 +3220,9 @@ internal static partial class LlvmCodegen
         StoreMemory(state, awaited, TaskStructLayout.Waiter, task, "sched_set_waiter");
         StoreMemory(state, awaited, TaskStructLayout.ArenaOwner, LoadMemory(state, task, TaskStructLayout.ArenaOwner, "sched_owner"), "sched_inherit_owner");
 
-        // Async-loop arena-reset veto: a loop coroutine (LoopResetOk = 1) awaited under a composite
-        // (all/race) ancestor shares its arena with the composite's other children, which run
-        // interleaved with the loop's iterations — resetting to a stale watermark could free a
-        // sibling's live allocations. Walk the waiter chain (fixed for the helper's lifetime; it
-        // ends at a spawned root or the main task, never crossing an arena boundary) and clear the
-        // flag if any ancestor is a composite. Skipped entirely for ordinary tasks (flag already 0).
-        LlvmBasicBlockHandle walkInitBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_reset_walk_init");
-        LlvmBasicBlockHandle walkLoopBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_reset_walk_loop");
-        LlvmBasicBlockHandle walkBodyBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_reset_walk_body");
-        LlvmBasicBlockHandle walkClearBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_reset_walk_clear");
-        LlvmBasicBlockHandle walkNextBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_reset_walk_next");
-        LlvmBasicBlockHandle suspendEnqueueBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_suspend_enqueue");
-        LlvmValueHandle awaitedResetOk = LoadMemory(state, awaited, TaskStructLayout.LoopResetOk, "sched_awaited_reset_ok");
-        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, awaitedResetOk, zero, "sched_has_reset_ok"), walkInitBlock, suspendEnqueueBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, walkInitBlock);
-        LlvmValueHandle walkCurSlot = EmitEntryScratchSlot(state, state.I64, "sched_reset_walk_cur");
-        LlvmApi.BuildStore(builder, task, walkCurSlot);
-        LlvmApi.BuildBr(builder, walkLoopBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, walkLoopBlock);
-        LlvmValueHandle walkCur = LlvmApi.BuildLoad2(builder, state.I64, walkCurSlot, "sched_reset_walk_cur_load");
-        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, walkCur, zero, "sched_reset_walk_end"), suspendEnqueueBlock, walkBodyBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, walkBodyBlock);
-        LlvmValueHandle walkState = LoadMemory(state, walkCur, TaskStructLayout.StateIndex, "sched_reset_walk_state");
-        LlvmValueHandle walkIsComposite = LlvmApi.BuildOr(builder,
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, walkState, LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateAllComposite), 1), "sched_reset_walk_is_all"),
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, walkState, LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateRaceComposite), 1), "sched_reset_walk_is_race"),
-            "sched_reset_walk_is_comp");
-        LlvmApi.BuildCondBr(builder, walkIsComposite, walkClearBlock, walkNextBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, walkClearBlock);
-        StoreMemory(state, awaited, TaskStructLayout.LoopResetOk, zero, "sched_reset_veto");
-        LlvmApi.BuildBr(builder, suspendEnqueueBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, walkNextBlock);
-        LlvmApi.BuildStore(builder, LoadMemory(state, walkCur, TaskStructLayout.Waiter, "sched_reset_walk_up"), walkCurSlot);
-        LlvmApi.BuildBr(builder, walkLoopBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, suspendEnqueueBlock);
+        // A task awaited by an interleaved task is interleaved too: it allocates in the same arena
+        // while the composite's other children run.
+        EmitInheritTaskInterleaved(state, task, awaited, "sched_await");
         _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [awaited], "sched_enqueue_sub");
         LlvmApi.BuildBr(builder, layout.LoopBlock);
     }
@@ -4465,6 +4460,7 @@ internal static partial class LlvmCodegen
         StoreMemory(state, taskPtr, TaskStructLayout.ReadyNext, zero, "comp_ready_next");
         StoreMemory(state, taskPtr, TaskStructLayout.Waiter, zero, "comp_waiter");
         StoreMemory(state, taskPtr, TaskStructLayout.ArenaOwner, zero, "comp_owner");
+        StoreMemory(state, taskPtr, TaskStructLayout.LoopResetOk, zero, "comp_flags");
         return taskPtr;
     }
 
@@ -4513,6 +4509,9 @@ internal static partial class LlvmCodegen
         StoreMemory(state, childTask, TaskStructLayout.Waiter, zero, "fork_no_waiter");
         StoreMemory(state, childTask, TaskStructLayout.ArenaOwner,
             LoadMemory(state, composite, TaskStructLayout.ArenaOwner, "fork_owner"), "fork_child_owner");
+        // The forked task and the task that forked it run interleaved on one arena from here on.
+        EmitMarkTaskInterleaved(state, childTask, "fork_child");
+        EmitMarkTaskInterleaved(state, ownerTask, "fork_owner_task");
         _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [childTask], "fork_enqueue");
         return EmitCreateCompletedTask(state, EmitResultOk(state, node));
     }

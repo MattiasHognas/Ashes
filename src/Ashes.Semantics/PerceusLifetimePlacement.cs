@@ -206,12 +206,8 @@ internal static partial class PerceusLifetimePlacement
         var retargets = new Dictionary<int, IrInst>();
         Dictionary<int, List<IrInst>> insertions = CollectInsertions(
             instructions, blocks, region, definitionBlock, owner, ownerSlot, anchor, functionLabel, borrowedArgumentCalls, borrowingArenaCells, retargets, ref tempCount);
-        if (retain == ArenaCellRetain.RetainUntilCopiedOut)
-        {
-            AddEscapedCellRelease(
-                instructions, blocks, ownerAliases, arenaAdtCells, anchor, escapeLoad, insertions, ref tempCount, ref localCount);
-        }
-
+        AddRetainingCellReleases(
+            instructions, blocks, retain, escapeLoad, ownerAliases, arenaAdtCells, anchor, functionLabel, insertions, ref tempCount, ref localCount);
         ApplyEdits(instructions, retargets, insertions);
     }
 
@@ -666,6 +662,12 @@ internal static partial class PerceusLifetimePlacement
     // (`GRC_NO_RESULTHOLDSNOTHINGCALL` keeps every such result an alias).
     private static bool PropagateCallClosureAlias(IrInst.CallClosure call, HashSet<int> aliases, IReadOnlySet<IrInst>? resultIndependentCalls)
     {
+        if (resultIndependentCalls is ResultIndependentCallSet { ScalarResults: { } scalarResults }
+            && scalarResults.Contains(call))
+        {
+            return false;
+        }
+
         if (aliases.Contains(call.ClosureTemp))
         {
             return aliases.Add(call.Target);

@@ -185,7 +185,7 @@ internal static partial class PerceusLifetimePlacement
     // each retaining field store, and the block after the load's copy-out that every path from the load
     // reaches releases it (null-safe) and clears the slot. Without such a block, or when the load
     // is read by anything but a tag test or a field copy, the retain stays unreleased.
-    private static void AddEscapedCellRelease(
+    private static bool AddEscapedCellRelease(
         List<IrInst> instructions,
         List<Block> blocks,
         HashSet<int> ownerAliases,
@@ -198,14 +198,14 @@ internal static partial class PerceusLifetimePlacement
     {
         if (localCount < 0 || Environment.GetEnvironmentVariable("GRC_NO_ESCAPEDCELLRELEASE") is not null)
         {
-            return;
+            return false;
         }
 
         int lastRead = LastCopyOutRead(instructions, escapeLoad);
         int releaseBlock = lastRead < 0 ? -1 : PostDominatingBlockAfter(blocks, FindBlock(blocks, escapeLoad), lastRead);
         if (releaseBlock < 0)
         {
-            return;
+            return false;
         }
 
         int pendingSlot = localCount++;
@@ -232,6 +232,137 @@ internal static partial class PerceusLifetimePlacement
         AddInsertion(insertions, at, anchor with { SourceTemp = pending, OwnerSlot = -1, MayBeEmpty = true });
         AddInsertion(insertions, at, new IrInst.LoadConstInt(cleared, 0));
         AddInsertion(insertions, at, new IrInst.StoreLocal(pendingSlot, cleared));
+        return true;
+    }
+
+    // The releases of the references retaining arena cells took: after the copy-out that reads the
+    // one alias carried past the owner's region, or else before the function's returns.
+    private static void AddRetainingCellReleases(
+        List<IrInst> instructions,
+        List<Block> blocks,
+        ArenaCellRetain retain,
+        int escapeLoad,
+        HashSet<int> ownerAliases,
+        HashSet<int> arenaAdtCells,
+        IrInst.RcDrop anchor,
+        string functionLabel,
+        Dictionary<int, List<IrInst>> insertions,
+        ref int tempCount,
+        ref int localCount)
+    {
+        bool escapedReleased = retain == ArenaCellRetain.RetainUntilCopiedOut
+            && AddEscapedCellRelease(
+                instructions, blocks, ownerAliases, arenaAdtCells, anchor, escapeLoad, insertions, ref tempCount, ref localCount);
+        if (retain != ArenaCellRetain.Borrow && !escapedReleased)
+        {
+            AddReturnedCellReleases(
+                instructions, ownerAliases, arenaAdtCells, anchor, functionLabel, insertions, ref tempCount, ref localCount);
+        }
+    }
+
+    // A retaining arena cell's reference outlives every reader of the cell once the function
+    // returns a reference-counted value: such a value never points at arena memory, so nothing the
+    // caller receives reaches the cell, and the reference is released right before the return. A
+    // function with a back edge (whose copy of a successor cell takes its children over) or an
+    // await keeps the reference, as does a return of anything else (GRC_NO_RETURNEDCELLRELEASE).
+    private static void AddReturnedCellReleases(
+        List<IrInst> instructions,
+        HashSet<int> ownerAliases,
+        HashSet<int> arenaAdtCells,
+        IrInst.RcDrop anchor,
+        string functionLabel,
+        Dictionary<int, List<IrInst>> insertions,
+        ref int tempCount,
+        ref int localCount)
+    {
+        if (localCount < 0
+            || Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCELLRELEASE") is not null
+            || HasBackEdgeOrAwait(instructions))
+        {
+            return;
+        }
+
+        List<int> pendingSlots = [];
+        foreach ((int index, List<IrInst> added) in insertions.ToList())
+        {
+            if (index < instructions.Count
+                && instructions[index] is IrInst.SetAdtField store
+                && arenaAdtCells.Contains(store.Ptr)
+                && ownerAliases.Contains(store.Source)
+                && added.Any(inserted => inserted is IrInst.RcDup dup && dup.SourceTemp == store.Source))
+            {
+                int slot = localCount++;
+                pendingSlots.Add(slot);
+                AddInsertion(insertions, index + 1, new IrInst.StoreLocal(slot, store.Source));
+            }
+        }
+
+        if (pendingSlots.Count == 0)
+        {
+            return;
+        }
+
+        int zero = tempCount++;
+        AddInsertion(insertions, 0, new IrInst.LoadConstInt(zero, 0));
+        foreach (int slot in pendingSlots)
+        {
+            AddInsertion(insertions, 0, new IrInst.StoreLocal(slot, zero));
+        }
+
+        for (int index = 0; index < instructions.Count; index++)
+        {
+            if (instructions[index] is IrInst.Return ret)
+            {
+                AddReturnedCellRelease(insertions, index, ret.Source, pendingSlots, anchor, $"{functionLabel}_returned_cell_{anchor.OwnerSlot}_{index}", ref tempCount);
+            }
+        }
+    }
+
+    private static void AddReturnedCellRelease(
+        Dictionary<int, List<IrInst>> insertions,
+        int returnIndex,
+        int returnedTemp,
+        List<int> pendingSlots,
+        IrInst.RcDrop anchor,
+        string skipLabel,
+        ref int tempCount)
+    {
+        int counted = tempCount++;
+        AddInsertion(insertions, returnIndex, new IrInst.IsReferenceCounted(counted, returnedTemp));
+        AddInsertion(insertions, returnIndex, new IrInst.JumpIfFalse(counted, skipLabel));
+        foreach (int slot in pendingSlots)
+        {
+            int pending = tempCount++;
+            AddInsertion(insertions, returnIndex, new IrInst.LoadLocal(pending, slot));
+            AddInsertion(insertions, returnIndex, anchor with { SourceTemp = pending, OwnerSlot = -1, MayBeEmpty = true });
+        }
+
+        AddInsertion(insertions, returnIndex, new IrInst.Label(skipLabel));
+    }
+
+    // A branch to a label defined at or before it (a tail-call loop's back edge), or an await. The
+    // loop of an inline list drop (`rcdrop_list`) only releases, so its back edge does not count.
+    private static bool HasBackEdgeOrAwait(List<IrInst> instructions)
+    {
+        HashSet<string> defined = new(StringComparer.Ordinal);
+        foreach (IrInst instruction in instructions)
+        {
+            switch (instruction)
+            {
+                case IrInst.Label label when !label.Name.StartsWith("rcdrop_list_", StringComparison.Ordinal):
+                    defined.Add(label.Name);
+                    break;
+                case IrInst.Jump jump when defined.Contains(jump.Target):
+                case IrInst.JumpIfFalse branch when defined.Contains(branch.Target):
+                case IrInst.AwaitTask:
+                    return true;
+                case IrInst.SwitchTag switchTag when defined.Contains(switchTag.DefaultLabel)
+                    || switchTag.Cases.Any(c => defined.Contains(c.Label)):
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     // The index of the last instruction that reads the loaded cell, when every read is a tag test,
@@ -261,6 +392,8 @@ internal static partial class PerceusLifetimePlacement
                     break;
                 case IrInst.GetAdtTag or IrInst.IsReferenceCounted or IrInst.RcDup or IrInst.CopyOutArena:
                     break;
+                case IrInst.CmpIntNe or IrInst.CmpIntEq or IrInst.CallKnown when IsPresenceTestOrDrop(instruction, cell):
+                    break;
                 default:
                     return -1;
             }
@@ -269,6 +402,27 @@ internal static partial class PerceusLifetimePlacement
         }
 
         return last;
+    }
+
+    // The loaded value released where the function drops a call result it owns (`general_rc_owned`:
+    // a test for an absent result, then its dropper called on it) is read by that test and that drop
+    // alone; the cell's retain is released after the drop (GRC_NO_DROPPEDESCAPEREAD turns this off).
+    private static bool IsPresenceTestOrDrop(IrInst instruction, HashSet<int> cell)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_DROPPEDESCAPEREAD") is not null)
+        {
+            return false;
+        }
+
+        return instruction switch
+        {
+            IrInst.CmpIntNe test => cell.Contains(test.Left) != cell.Contains(test.Right),
+            IrInst.CmpIntEq test => cell.Contains(test.Left) != cell.Contains(test.Right),
+            IrInst.CallKnown call => cell.Contains(call.ArgTemp)
+                && !cell.Contains(call.EnvTemp)
+                && call.FuncLabel.StartsWith("__rcdrop", StringComparison.Ordinal),
+            _ => false,
+        };
     }
 
     // The first block past an instruction that every path from a block reaches before leaving the
