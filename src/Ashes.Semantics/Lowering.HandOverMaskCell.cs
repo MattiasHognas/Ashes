@@ -39,7 +39,7 @@ public sealed partial class Lowering
         }
 
         IrInst.Alloc arenaCell = (IrInst.Alloc)_inst[allocIndex];
-        _inst[allocIndex] = new IrInst.AllocStack(arenaCell.Target, arenaCell.SizeBytes) { Location = arenaCell.Location };
+        _inst[allocIndex] = new IrInst.AllocStack(arenaCell.Target, arenaCell.SizeBytes) { Location = arenaCell.Location, HandOverMaskCell = true };
     }
 
     // Whether an instruction after the index restores the arena to a state saved before it.

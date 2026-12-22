@@ -764,7 +764,11 @@ public abstract record IrInst
     /// <summary>Stack-allocates a fixed-size buffer of <paramref name="SizeBytes"/> and yields its pointer.</summary>
     /// <param name="Target">Temp receiving the allocation pointer.</param>
     /// <param name="SizeBytes">Number of bytes to allocate on the stack.</param>
-    public sealed record AllocStack(int Target, int SizeBytes) : IrInst;
+    public sealed record AllocStack(int Target, int SizeBytes) : IrInst
+    {
+        /// <summary>True for a hand-over request's mask cell moved out of a restored arena window.</summary>
+        public bool HandOverMaskCell { get; init; }
+    }
 
     // ADT heap cell: layout is described by HeapLayouts.Adt. Runtime-managed cells carry an
     // RcHeader immediately before the returned value pointer. A tagless cell (a type with exactly
