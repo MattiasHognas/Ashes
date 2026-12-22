@@ -3325,7 +3325,7 @@ public sealed partial class Lowering
         bool handedToAnotherPosition)
     {
         if (local != TcoSelfCallArgumentShape.GrownCons
-            && (IsFreshResetList(argument, parameterScope)
+            && ((IsFreshResetList(argument, parameterScope) && !(handedToAnotherPosition && HandedOnFreshResetSiteEnabled))
                 || (!handedToAnotherPosition && (IsParameterHeadResetList(argument) || IsEmptiedResetSite(argument)))))
         {
             state.AnyResetSite[ordinal] = true;
@@ -3391,6 +3391,12 @@ public sealed partial class Lowering
 
         return false;
     }
+
+    // The same holds for a fresh start whose elements read no loop parameter (`sccs(tail)([head])
+    // (head :: [])(finished)`): the predecessor it replaces is handed to another position, which
+    // stores it into its arena cells (GRC_NO_HANDEDONFRESHRESETSITE).
+    private static bool HandedOnFreshResetSiteEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDONFRESHRESETSITE") is null;
 
     private static bool MentionsThroughLets(
         Expr expression,
