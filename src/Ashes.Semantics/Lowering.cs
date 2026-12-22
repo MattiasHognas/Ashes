@@ -9892,7 +9892,8 @@ public sealed partial class Lowering
                         };
                         break;
                     default:
-                        changed |= FollowPatternOwnerAlias(_inst[i], site.LocalSlot, aliases, holders);
+                        changed |= FollowPatternOwnerAlias(_inst[i], site.LocalSlot, aliases, holders)
+                            || ResolveOwnerMaterializationAlias(i, aliases);
                         break;
                 }
             }
