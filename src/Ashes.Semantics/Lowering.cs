@@ -15358,7 +15358,8 @@ public sealed partial class Lowering
             || (Prune(resultType) is TypeRef.TFun && !OverAppliedCallReturnsOwnedStageClosure(rootExpr, stageTemps.Count + 1, resultType))
             || Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURERELEASE") is not null
             || !CalleeBuildsRuntimeManagedStages(rootExpr, stageTemps.Count, dictionaryEntry)
-            || !LocalStageReleaseIsSound(rootExpr, stageTemps.Count, dictionaryEntry))
+            || !LocalStageReleaseIsSound(rootExpr, stageTemps.Count, dictionaryEntry)
+            || (dictionaryEntry && StageReleaseKeptForClosureResult(resultType)))
         {
             return;
         }
