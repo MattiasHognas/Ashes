@@ -132,6 +132,11 @@ public sealed partial class Lowering
     // the list the closure still borrowed. The copy takes its own reference first.
     private (int Temp, TypeRef Type) OwnStageClosureLetResult(string name, (int Temp, TypeRef Type) result)
     {
+        if (Prune(result.Type) is TypeRef.TTuple && IsAdmittedClosureLetResult(name, result))
+        {
+            return (EmitAdmittedLetResultCopy(result.Temp, Prune(result.Type)), result.Type);
+        }
+
         if (!GeneralRcEnabled
             || !StageClosureResultOwnsRuleEnabled
             || Prune(result.Type) is not TypeRef.TFun
@@ -139,11 +144,74 @@ public sealed partial class Lowering
             || IsRuntimeManagedResultTemp(result.Temp)
             || !(IsNormalizableStageClosureValue(result.Temp, result.Type) || IsCopyableArenaClosureOfLocalCall(result.Temp)))
         {
-            return result;
+            return IsAdmittedClosureLetResult(name, result)
+                ? (EmitAdmittedLetResultCopy(result.Temp, Prune(result.Type)), result.Type)
+                : result;
         }
 
         return (EmitStageClosureResultCopy(result.Temp, Prune(result.Type)), result.Type);
     }
+
+    // The admitted result's own reference: a counted value the let did not mark as its fresh result
+    // is held by something else (an element of the list the let releases), so it is retained; an
+    // arena one is copied, a closure by its normalizer.
+    private int EmitAdmittedLetResultCopy(int bodyTemp, TypeRef resultType)
+    {
+        int resultSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(resultSlot, bodyTemp));
+        string copyLabel = NewLabel("rc_admitted_let_result_copy");
+        string doneLabel = NewLabel("rc_admitted_let_result_done");
+        int zeroTemp = NewTemp();
+        int presentTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        Emit(new IrInst.CmpIntNe(presentTemp, bodyTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, bodyTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
+        int retainedTemp = NewTemp();
+        Emit(new IrInst.RcDup(retainedTemp, bodyTemp, RuntimeManaged: true));
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(copyLabel));
+        int copyTemp = NewTemp();
+        if (resultType is TypeRef.TFun)
+        {
+            Emit(new IrInst.CopyOutClosure(copyTemp, bodyTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        }
+        else
+        {
+            copyTemp = EmitRuntimeManagedTcoDeepCopyByCopy(bodyTemp, resultType, releaseAdtSourceChildren: false, sourceExpression: null);
+        }
+
+        Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        Emit(new IrInst.Label(doneLabel));
+        KeepArenaTuplesReadAtTheCopy(bodyTemp);
+        int resultTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        MarkRuntimeManagedTemp(resultTemp, type: resultType);
+        return resultTemp;
+    }
+
+    // A let's closure result of a type admitted to reference-counted data, whatever built it
+    // (`let gs = stages(n)([]) in firstOf(gs)(4)`: a closure a list element's stage built over its
+    // own environment): every closure of an admitted type carries the environment-owned-when-copied
+    // bit, so a copy holds references of its own and the owner is released at the let's end, as
+    // a function's admitted closure result is copied (OwnAdmittedClosureResult). Kept instead, the
+    // owner was never released (GRC_NO_ADMITTEDCLOSURELETRESULTCOPY). A tuple result holding
+    // closures (`in (firstOf(gs)(4), firstOf(gs)(5))`) is copied the same way, each closure by its
+    // normalizer.
+    private bool IsAdmittedClosureLetResult(string name, (int Temp, TypeRef Type) result)
+        => GeneralRcEnabled
+            && StageClosureResultOwnsRuleEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCLOSURELETRESULTCOPY") is null
+            && AdmittedClosureResultCopyEnabled
+            && Prune(result.Type) is TypeRef.TFun or TypeRef.TTuple
+            && !ContainsUnresolvedLayoutType(result.Type, [])
+            && LookupOwnedValue(name) is { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, ReleaseKind: ResourceReleaseKind.None, BorrowedByArenaClosure: true }
+            && !IsRuntimeManagedResultTemp(result.Temp)
+            && (Prune(result.Type) is TypeRef.TFun function
+                ? IsClosureDataAdmissible(function)
+                : !ResultCopyHoldsNoClosure(result.Type, []) && IsGeneralRcAdmissible(result.Type));
 
     // A function returning a curry stage's arena closure that reads an owned value of the function
     // (`sumList(makeList(n))`) left the value unreleased, since the closure borrows it. The closure

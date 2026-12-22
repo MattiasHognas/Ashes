@@ -68,8 +68,7 @@ public sealed partial class Lowering
     // only when the callee says it handed it over, which it cannot until the request is switched on.
     private int KeepProvisionalWrappedResult(int resultTemp, TypeRef resultType, TupleResultPartsRequest request)
     {
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, request.MaskCellTemp, 0));
+        int maskTemp = EmitHandOverMaskLoad(request.MaskCellTemp);
         int ownedSlot = NewLocal();
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
@@ -164,6 +163,7 @@ public sealed partial class Lowering
             _inst[index] = _inst[index] switch
             {
                 IrInst.Alloc alloc when alloc.Target == maskCellTemp => new IrInst.LoadConstInt(maskCellTemp, 0) { Location = alloc.Location },
+                IrInst.AllocStack frameCell when frameCell.Target == maskCellTemp => new IrInst.LoadConstInt(maskCellTemp, 0) { Location = frameCell.Location },
                 IrInst.StoreMemOffset store when store.BasePtr == maskCellTemp => new IrInst.LoadConstInt(NewTemp(), 0) { Location = store.Location },
                 IrInst.LoadMemOffset load when load.BasePtr == maskCellTemp => new IrInst.LoadConstInt(load.Target, 0) { Location = load.Location },
                 IrInst other => other,

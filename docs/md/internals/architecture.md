@@ -1484,8 +1484,11 @@ call's result in two arms and hands it on in the third, an accumulator edge; arm
 the list afresh (calls, literals, cons cells onto one) are a fresh rebuild; and a list of scalars
 built afresh or handed on is the handed-on fresh list above. Read as one unknown expression, the
 parameter stayed in the arena while the join handed it a reference-counted call result that no
-iteration released, every call's list leaking (`GRC_NO_JOINEDLISTREBUILD`, stage 0). An arm that
-hands on a part of the parameter (a matched tail) or a sibling parameter still declines the choice.
+iteration released, every call's list leaking (`GRC_NO_JOINEDLISTREBUILD`, stage 0). An arm may
+also hand on the tail a `_ :: tail` pattern matched out of the parameter itself: the join takes a
+reference of its own to what each arm yields, so the back edge releases the predecessor whole and
+the tail lives on in the successor (`GRC_NO_JOINEDMATCHEDTAIL`, stage 0). An arm that hands on
+another part of the parameter or a sibling parameter still declines the choice.
 
 A list parameter's placement decides who owns what a successor's cells store. A parameter on the
 reference-counted heap has its successor copied at the back edge, with references of its own,

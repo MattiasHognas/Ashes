@@ -23,6 +23,13 @@ public sealed partial class Lowering
     private static bool DictionaryFunctionValueReadEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYFUNCTIONVALUEREAD") is null;
 
+    // A constrained function read as a plain value at settled types (a list literal's element, an
+    // `if` branch, beside a closure of a concrete type) is applied to its evidence there, as a call
+    // argument's is: read raw, the dictionary-taking closure was later called with the first real
+    // argument as its dictionary (GRC_NO_CONCRETEFUNCTIONVALUEREAD).
+    private static bool ConcreteFunctionValueReadEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CONCRETEFUNCTIONVALUEREAD") is null;
+
     private (int Temp, TypeRef Type)? TryLowerDictionaryValueRead(string name, Expr reference, Binding binding, LoweredValueRequest request)
     {
         TypeScheme? scheme = binding switch
@@ -35,7 +42,7 @@ public sealed partial class Lowering
             || _suppressActiveTraitDictionaryReferenceDepth > 0
             || scheme is null
             || scheme.Constraints.Count == 0
-            || (Prune(scheme.Body) is TypeRef.TFun && !DictionaryFunctionValueReadEnabled))
+            || (Prune(scheme.Body) is TypeRef.TFun && !(DictionaryFunctionValueReadEnabled && ConcreteFunctionValueReadEnabled)))
         {
             return null;
         }
@@ -71,7 +78,16 @@ public sealed partial class Lowering
         }
 
         List<int> dictionaries = BuildResolvedTraitDictionaryArguments(name, info, instantiated.Constraints, GetSpan(reference));
-        TypeRef resultType = Prune(instantiated.Body);
+        return ApplyDictionaryValueReadEvidence(functionTemp, dictionaries, Prune(instantiated.Body), reference, info);
+    }
+
+    private (int Temp, TypeRef Type) ApplyDictionaryValueReadEvidence(int functionTemp, List<int> dictionaries, TypeRef resultType, Expr reference, TraitDictionaryFunctionInfo info)
+    {
+        if (resultType is TypeRef.TFun)
+        {
+            return (ApplyStaticEvidenceValue(functionTemp, dictionaries, resultType, reference, info), resultType);
+        }
+
         if (dictionaries.Count > 0 && EvidenceThunkLiteralParts(info, resultType) is { } thunk)
         {
             return (ApplyEvidenceAggregateThunk(functionTemp, dictionaries, resultType, thunk), resultType);

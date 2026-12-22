@@ -80,6 +80,21 @@ public sealed partial class Lowering
         return current is Expr.Var or Expr.QualifiedVar ? current : null;
     }
 
+    // A tuple element reading a constrained function meets its part of the tuple's expected type
+    // before its evidence is chosen, as a list literal's element does: inside a body with several
+    // dictionaries of one trait (a constrained value's thunk nested in a constrained function), the
+    // reference's fresh type variable otherwise matched none of them, and the function went into
+    // the tuple unapplied, its dictionary stage later called with the first real argument
+    // (GRC_NO_TUPLEELEMENTEVIDENCETYPE).
+    private LoweredValueRequest EvidenceReadTupleElementRequest(Expr element, LoweredValueRequest elementRequest, LoweredValueRequest tupleRequest, int elementCount, int index)
+        => Environment.GetEnvironmentVariable("GRC_NO_TUPLEELEMENTEVIDENCETYPE") is null
+            && EvidenceValueReadRoot(element) is not null
+            && tupleRequest.ExpectedType is { } expected
+            && Prune(expected) is TypeRef.TTuple expectedTuple
+            && expectedTuple.Elements.Count == elementCount
+                ? elementRequest.WithCallerReportedExpectedType(expectedTuple.Elements[index])
+                : elementRequest;
+
     // Lowers an aggregate's element (a tuple's, a list literal's, a constructor's field); the
     // aggregate and the element's index name it when the aggregate is a constrained value's literal.
     private T LowerElementReadingEvidence<T>(Expr element, Func<T> lower, Expr? aggregate = null, int index = -1)
@@ -127,8 +142,7 @@ public sealed partial class Lowering
             Emit(new IrInst.Label(arenaLabel));
         }
 
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, handOverMaskCellTemp, 0));
+        int maskTemp = EmitHandOverMaskLoad(handOverMaskCellTemp);
         int bitTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(bitTemp, WholeResultHandedOverBit));
         int wholeTemp = NewTemp();
@@ -408,8 +422,7 @@ public sealed partial class Lowering
         int resultSlot = NewLocal();
         string copyLabel = NewLabel("evidence_result_not_handed_over");
         string doneLabel = NewLabel("evidence_result_taken");
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, handOverMaskCellTemp, 0));
+        int maskTemp = EmitHandOverMaskLoad(handOverMaskCellTemp);
         int bitTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(bitTemp, WholeResultHandedOverBit));
         int wholeTemp = NewTemp();

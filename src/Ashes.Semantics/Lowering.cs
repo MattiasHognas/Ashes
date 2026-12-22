@@ -3670,7 +3670,7 @@ public sealed partial class Lowering
             Expr.LetRecursive letRecursive => LowerLetRecursive(letRecursive, request),
             RecursiveGroupExpr group => LowerRecursiveGroup(group, request),
             Expr.If iff => LowerIf(iff, request),
-            Expr.Lambda lam => LowerLambda(lam, request: request),
+            Expr.Lambda lam => LowerLambdaOrCountedExitLiteral(lam, request),
             Expr.Call call => NoteTakenOverCallResult(call, LowerCall(call, request)),
             Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(tuple, request)),
             Expr.ListLit list => SettleEvidenceThunkLiteral(list, LowerListLit(list, request)),
@@ -4194,6 +4194,16 @@ public sealed partial class Lowering
         LowerSequentialBindingChain(let, request);
 
     private (int Temp, TypeRef Type) LowerSequentialBindingChain(
+        Expr first,
+        LoweredValueRequest request)
+    {
+        List<Expr.Lambda>? chainReachedClosures = RegisterChainReachedArenaCopyClosures(first);
+        (int Temp, TypeRef Type) result = LowerSequentialBindingChainFrames(first, request);
+        UnregisterChainReachedArenaCopyClosures(chainReachedClosures);
+        return result;
+    }
+
+    private (int Temp, TypeRef Type) LowerSequentialBindingChainFrames(
         Expr first,
         LoweredValueRequest request)
     {
@@ -12369,6 +12379,7 @@ public sealed partial class Lowering
         _elementSpecializationActiveLabels.Remove(label);
         SettlePromotedConcatOwnerReleases();
         TurnOnAcceptedReplacedCellGuards();
+        TurnOnClosureTupleExitGuards();
         _promotedConcatOwnerSlotsByBody.Remove(_inst);
         var func = new IrFunction(
             Label: label,
@@ -15576,7 +15587,7 @@ public sealed partial class Lowering
             ? (LowerGeneralRcCallResult(callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, calleeReturnsOwned,
                 ArenaSuccessorKeepsPartOfCallResult(arenaSuccessorParameters, callResultType)), true, true)
             : LowerCallRestoreArenaFor(rootExpr, collectedArgs.Count, callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, runtimeManagedResult || stableReuseResult, runtimeManagedResultFlagTemp);
-        currentTemp = KeepHandedOverClosureResult(currentTemp, callResultType, closureResultRequest);
+        currentTemp = KeepHandedOverClosureResult(currentTemp, callResultType, closureResultRequest, runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp);
         // An owned result of the general contract holds its own reference to every part it keeps.
         (resultCopySeversArgumentReferences, resultCopyFlagTemp) = DeepCopiedResultSevers(
             resultDeepCopied, generalRcResult ? -1 : runtimeManagedResultFlagTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);
@@ -15661,7 +15672,10 @@ public sealed partial class Lowering
         int runtimeManagedResultFlagTemp)
     {
         // A result that is not copied out under the contract takes no parts over.
+        TakeClosureTupleExitPartsRequest(rootExpr, argumentCount, currentTemp, callResultType);
         TupleResultPartsRequest? keptParts = TakeEntryKeptTuplePartsRequest(rootExpr, argumentCount, currentTemp, callResultType);
+        _closureListCellMaskTemp = keptParts is null && !runtimeManagedResult ? TakeClosureListCellMask(currentTemp, callResultType) : -1;
+        _closurePartsCopyRequest = keptParts is null ? TakeClosurePartsCopyRequest(currentTemp, callResultType) : null;
         if (keptParts is null)
         {
             TakeTupleResultPartsRequest(currentTemp, withdraw: true);
@@ -15678,6 +15692,9 @@ public sealed partial class Lowering
             IsCalleeResultListElementQuantifiedInScheme(rootExpr, argumentCount),
             out bool resultNormalized,
             out bool resultDeepCopied);
+        _closureListCellMaskTemp = -1;
+        WithdrawPendingClosureTupleExitParts();
+        WithdrawUnusedClosurePartsCopyRequest();
         NoteFunctionKeptTupleParts(currentTemp, callResultType, keptParts, KeepHandedOverTuplePartsInEntry(callResultType, keptParts, keptPartTemps));
         return (resultTemp, resultNormalized, resultDeepCopied);
     }
@@ -18392,8 +18409,11 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(runtimeManagedResultFlagTemp, copyLabel));
         Emit(new IrInst.Jump(ownedLabel));
         Emit(new IrInst.Label(copyLabel));
-        int copiedTemp = EmitRuntimeManagedTcoParamCopyByCopy(currentTemp, Prune(callResultType));
+        TupleResultPartsRequest? handedParts = TakePendingClosureTupleExitParts(currentTemp);
+        (int MaskTemp, int[] PartTemps) handedPartTemps = LoadHandedOverTupleParts(currentTemp, handedParts);
+        int copiedTemp = CopyReleasingHandedOverClosureParts(currentTemp, callResultType, () => EmitRuntimeManagedTcoParamCopyByCopy(currentTemp, Prune(callResultType)));
         Emit(new IrInst.StoreLocal(resultSlot, copiedTemp));
+        ReleaseHandedOverTupleParts(callResultType, handedParts, handedPartTemps);
         Emit(new IrInst.Label(ownedLabel));
         // The copy walks the result's children, and a child's own normalization allocates: the arena
         // is rewound only once every path is past that, or the rewound cursor would hand the copy
@@ -18468,6 +18488,7 @@ public sealed partial class Lowering
         int runtimeManagedResultFlagTemp,
         bool shareCountedSuffix = false)
     {
+        runtimeManagedResultFlagTemp = ClosureListCopyOutFlag(runtimeManagedResultFlagTemp);
         if (runtimeManagedResultFlagTemp < 0)
         {
             EmitPostGuardedArenaRestore(callWmCursorSlot, callWmEndSlot, callPreRestoreEndSlot);
@@ -19765,7 +19786,8 @@ public sealed partial class Lowering
         for (int i = 0; i < tuple.Elements.Count; i++)
         {
             Expr element = tuple.Elements[i];
-            LoweredValue loweredElement = LowerElementReadingEvidence(element, () => LowerTupleElement(element, elementRequest), tuple, i);
+            LoweredValueRequest readRequest = EvidenceReadTupleElementRequest(element, elementRequest, expectedRequest, tuple.Elements.Count, i);
+            LoweredValue loweredElement = LowerElementReadingEvidence(element, () => LowerTupleElement(element, readRequest), tuple, i);
             UnifyTupleElementWithExpected(loweredElement.Type, expectedRequest, tuple.Elements.Count, i);
             if (request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple))
             {
@@ -20203,11 +20225,13 @@ public sealed partial class Lowering
         _loopExitCell = exitCell ? cons : null;
         try
         {
+            _closureListConsTails.Push((cons.Tail, listType));
             (int, TypeRef) cell = LowerConsTail(cons, head, listType, transfersChildren, savedTailPos, request);
             return exitCell && escapesThroughCall ? KeepArgumentExitCellOwned(cell) : cell;
         }
         finally
         {
+            _ = _closureListConsTails.TryPop(out _);
             _loopExitCell = outerExitCell;
         }
     }

@@ -525,7 +525,7 @@ public sealed partial class Lowering
     // an owned slot released at the function's exit (a loop releases the slot's earlier value at
     // its back edge). A closure not handed over stays the arena value it was, and the slot holds
     // nothing.
-    private int KeepHandedOverClosureResult(int resultTemp, TypeRef resultType, TupleResultPartsRequest? request)
+    private int KeepHandedOverClosureResult(int resultTemp, TypeRef resultType, TupleResultPartsRequest? request, int adoptedFlagTemp = -1)
     {
         if (request is null)
         {
@@ -537,8 +537,7 @@ public sealed partial class Lowering
             return KeepProvisionalWrappedResult(resultTemp, resultType, request);
         }
 
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, request.MaskCellTemp, 0));
+        int maskTemp = EmitHandOverMaskLoad(request.MaskCellTemp);
         int ownedSlot = NewLocal();
         int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot);
         int zeroTemp = NewTemp();
@@ -552,6 +551,7 @@ public sealed partial class Lowering
         int handedTemp = NewTemp();
         Emit(new IrInst.CmpIntNe(handedTemp, wholeTemp, zeroTemp));
         Emit(new IrInst.JumpIfFalse(handedTemp, keptLabel));
+        EmitSkipIfAdoptedByHeader(adoptedFlagTemp, keptLabel);
         EmitSkipUnlessWrappedConstructor(resultTemp, WrappedOwnFieldKeptConstructors(resultType), keptLabel);
         Emit(new IrInst.StoreLocal(ownedSlot, resultTemp));
         Emit(new IrInst.Label(keptLabel));
@@ -561,6 +561,27 @@ public sealed partial class Lowering
         NoteWrappedOwnFieldSlotRequest(owned, resultTemp, request);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
         return resultTemp;
+    }
+
+    private static bool HeaderAdoptedResultUnkeptEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_HEADERADOPTEDRESULTUNKEPT") is null;
+
+    // A result the call already took owned by the closure header's returns bit is released as that
+    // owned result: a slot keeping the handed-over reference too would release it a second time.
+    private void EmitSkipIfAdoptedByHeader(int adoptedFlagTemp, string keptLabel)
+    {
+        if (adoptedFlagTemp < 0 || !HeaderAdoptedResultUnkeptEnabled)
+        {
+            return;
+        }
+
+        int oneTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(oneTemp, 1));
+        int notAdoptedTemp = NewTemp();
+        Emit(new IrInst.XorInt(notAdoptedTemp, adoptedFlagTemp, oneTemp));
+        int notAdoptedBitTemp = NewTemp();
+        Emit(new IrInst.AndInt(notAdoptedBitTemp, notAdoptedTemp, oneTemp));
+        Emit(new IrInst.JumpIfFalse(notAdoptedBitTemp, keptLabel));
     }
 
     // After a call that asked for its result's hand-over: falls through to the caller's own copy

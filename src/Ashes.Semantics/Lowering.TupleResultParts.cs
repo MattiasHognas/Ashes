@@ -83,6 +83,11 @@ public sealed partial class Lowering
             return null;
         }
 
+        if (IsClosureListSelfCall(rootExpr, resultType))
+        {
+            return [];
+        }
+
         int[] candidates = ContractElementParts(resultType);
         bool listHeads = IsListHeadHandOverType(resultType);
         if (!TryResolveKnownFunctionLabel(rootExpr, out string label))
@@ -104,6 +109,11 @@ public sealed partial class Lowering
             label = nextLabel;
         }
 
+        if (ClosureTupleExitParts(label, resultType) is { } closureParts)
+        {
+            return closureParts;
+        }
+
         if (!_tupleResultPartLabels.TryGetValue(label, out int[]? calleeParts))
         {
             return null;
@@ -114,6 +124,7 @@ public sealed partial class Lowering
             || (_wholeResultHandOverLabels.Contains(label) && IsGeneralRcValueType(resultType))
             || (_wholeResultHandOverLabels.Contains(label) && (RequestsWholeClosureResult(resultType) || RequestsClosureHolderResult(resultType)))
             || RequestsOwnedPartResult(label, resultType)
+            || RequestsClosureListCellResult(label, resultType)
             || (listHeads && _listHeadHandOverLabels.Contains(label))
             ? parts
             : WrappedOwnFieldOnlyRequest(RequestsWrappedOwnFieldResult(label, resultType));
@@ -205,8 +216,7 @@ public sealed partial class Lowering
             return (-1, []);
         }
 
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, request.MaskCellTemp, 0));
+        int maskTemp = EmitHandOverMaskLoad(request.MaskCellTemp);
         int[] partTemps = new int[request.Parts.Length];
         for (int i = 0; i < request.Parts.Length; i++)
         {
@@ -267,7 +277,7 @@ public sealed partial class Lowering
             return [];
         }
 
-        return [.. Enumerable.Range(0, tuple.Elements.Count).Where(index => IsTupleResultPartType(tuple.Elements[index]))];
+        return [.. Enumerable.Range(0, tuple.Elements.Count).Where(index => IsTupleResultPartType(tuple.Elements[index]) || IsAdmittedClosureElement(tuple.Elements[index]))];
     }
 
     /// <summary>
@@ -302,10 +312,11 @@ public sealed partial class Lowering
         List<int>? cells = inLoop ? null : ArenaCellsOfResult(resultTemp);
         List<GeneralRcOwnedSlot> handedOver = kept;
         List<int> normalizedParts = [];
+        HashSet<int> reachedSlots = [];
         if (cells is { Count: > 0 })
         {
             Dictionary<int, int> borrowedParts = PreserveRequestedBorrowedStringParts((TypeRef.TTuple)Prune(resultType), cells, parts);
-            handedOver = OwnedSlotsReleasedBehindTupleParts((TypeRef.TTuple)Prune(resultType), cells, parts, borrowedParts, out List<IrInst.StoreMemOffset> retainedStores, out normalizedParts);
+            handedOver = OwnedSlotsReleasedBehindTupleParts((TypeRef.TTuple)Prune(resultType), cells, parts, borrowedParts, out List<IrInst.StoreMemOffset> retainedStores, out normalizedParts, out reachedSlots);
             RetainTuplePartStoresWhenRequested(retainedStores);
         }
 
@@ -327,6 +338,7 @@ public sealed partial class Lowering
         }
 
         EmitReferenceCountedPartsOfArenaResult(resultTemp, (TypeRef.TTuple)Prune(resultType), normalizedParts);
+        ReleaseOwnersKeptByCopiedClosureParts(cells, (TypeRef.TTuple)Prune(resultType), normalizedParts, reachedSlots);
 
         EmitTupleResultPartsMask(parts);
         EmitGeneralRcOwnedSlotDrops(handedOver);
@@ -855,7 +867,7 @@ public sealed partial class Lowering
     /// over. <paramref name="normalizedParts"/> are the parts placed on the reference-counted heap
     /// when handed over, which reach nothing of the function's once they are.
     /// </summary>
-    private List<GeneralRcOwnedSlot> OwnedSlotsReleasedBehindTupleParts(TypeRef.TTuple tuple, List<int> cells, int[] parts, IReadOnlyDictionary<int, int> borrowedParts, out List<IrInst.StoreMemOffset> retainedStores, out List<int> normalizedParts)
+    private List<GeneralRcOwnedSlot> OwnedSlotsReleasedBehindTupleParts(TypeRef.TTuple tuple, List<int> cells, int[] parts, IReadOnlyDictionary<int, int> borrowedParts, out List<IrInst.StoreMemOffset> retainedStores, out List<int> normalizedParts, out HashSet<int> reached)
     {
         retainedStores = [];
         HashSet<int> ownedSlots = [.. _generalRcOwnedSlots.Select(owned => owned.Slot)];
@@ -885,7 +897,7 @@ public sealed partial class Lowering
             partStores.Add((store, source, fresh, !fresh && IsReadOutOfOwnedValue(source, ownedSlots, [])));
         }
 
-        normalizedParts = PartsKeepingAliasOwnersAlive(tuple, partStores);
+        normalizedParts = [.. PartsKeepingAliasOwnersAlive(tuple, partStores).Union(ArenaClosureParts(tuple, partStores)).Order()];
         foreach ((IrInst.StoreMemOffset store, int source, bool fresh, bool readOut) in partStores)
         {
             if (normalizedParts.Contains(store.OffsetBytes / 8))
@@ -905,9 +917,10 @@ public sealed partial class Lowering
         }
 
         HashSet<int> visitedTemps = [];
-        HashSet<int> reached = LocalSlotsReachingTemps(pinning, visitedTemps: visitedTemps);
-        AddAliasOwnerRetainsOfReachedAliases(reached, visitedTemps, _generalRcOwnedSlots);
-        return [.. _generalRcOwnedSlots.Where(owned => !reached.Contains(owned.Slot))];
+        HashSet<int> reachedSlots = LocalSlotsReachingTemps(pinning, visitedTemps: visitedTemps);
+        AddAliasOwnerRetainsOfReachedAliases(reachedSlots, visitedTemps, _generalRcOwnedSlots);
+        reached = reachedSlots;
+        return [.. _generalRcOwnedSlots.Where(owned => !reachedSlots.Contains(owned.Slot))];
     }
 
     private static bool AliasOwnerPartNormalizeEnabled =>

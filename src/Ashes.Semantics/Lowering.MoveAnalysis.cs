@@ -3323,7 +3323,8 @@ public sealed partial class Lowering
         Expr argument,
         IReadOnlyDictionary<string, int> parameterScope)
     {
-        if (local != TcoSelfCallArgumentShape.GrownCons && IsFreshResetList(argument, parameterScope))
+        if (local != TcoSelfCallArgumentShape.GrownCons
+            && (IsFreshResetList(argument, parameterScope) || IsParameterHeadResetList(argument) || IsEmptiedResetSite(argument)))
         {
             state.AnyResetSite[ordinal] = true;
             return;
@@ -3346,6 +3347,20 @@ public sealed partial class Lowering
                 && (cons.Tail is Expr.ListLit { Elements.Count: 0 } || IsFreshResetList(cons.Tail, parameterScope)),
             _ => false,
         };
+
+    // Cells consed onto nil whose heads read a loop parameter (`Slot(fixed) :: []`). Beside sites
+    // that all grow the parameter by cons cells the back edge copies this list onto the counted
+    // heap as it copies a grown cell whose head reads one (`Slot(fixed) :: reversed`): the copy
+    // takes references of its own to what the heads read, so the predecessor is released.
+    private static bool IsParameterHeadResetList(Expr expression)
+        => Environment.GetEnvironmentVariable("GRC_NO_PARAMETERHEADRESETSITE") is null
+            && expression is Expr.Cons
+            && GrownConsChainTail(expression) is Expr.ListLit { Elements.Count: 0 };
+
+    // The empty list, beside sites that all grow the parameter by cons cells, holds nothing at all.
+    private static bool IsEmptiedResetSite(Expr expression)
+        => Environment.GetEnvironmentVariable("GRC_NO_EMPTIEDRESETSITE") is null
+            && expression is Expr.ListLit { Elements.Count: 0 };
 
     private static bool ResetSitesKeepGrownAccumulatorsEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_RESETSITE") is null;
