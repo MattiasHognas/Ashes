@@ -1,4 +1,4 @@
-// expect: used! 1 2 | 11/!1/! 11/!1/! | 212/!3/! 212/!3/! | 1/!x1/! 1/!x1/! | 123/!1/!b/!12/! 123/!1/!b/!12/! |0 4 8 400000 | 0 2 4 200000 | 2893
+// expect: used! 1 2 | 11/!1/! 11/!1/! | 212/!3/! 212/!3/! | 1/!x1/! 1/!x1/! | 123/!1/!b/!12/! 123/!1/!b/!12/! | 0 4 8 400000 | 0 2 4 200000 | 2893
 // A closure a call produced is consed onto an arena list that is read in the same function, sits
 // behind another one, or is handed to a callee that returns one of its closures: the cell releases
 // nothing, so beside a stored declining thunk, where the list stays in the arena, the cell holds
