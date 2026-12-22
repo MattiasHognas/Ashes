@@ -4273,7 +4273,10 @@ public sealed partial class Lowering
     private SequentialBindingFrame PushChainLet(Expr.Let let, LoweredValueRequest request)
     {
         CopyKeptHandOversReadBySuccessorLet(let);
-        return PushDispatchParameterAlias(let) ?? PushSequentialLet(let, request);
+        Expr? outerAccumulatedValue = EnterAccumulatedLetValue(let);
+        SequentialBindingFrame frame = PushDispatchParameterAlias(let) ?? PushSequentialLet(let, request);
+        _accumulatedLetValue = outerAccumulatedValue;
+        return frame;
     }
 
     private (int Temp, TypeRef Type) PopRecursiveLetScope((int Temp, TypeRef Type) result)
