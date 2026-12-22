@@ -4161,6 +4161,7 @@ public sealed partial class Lowering
             switch (ClassifyClosureNormalizerCapture(captures[index], bindings[index], type, capturesSelf, capturesEvidence))
             {
                 case ClosureNormalizerCapture.Rejected:
+                    NoteHolderClosurePlan(closureLabel, captures, bindings, capturesSelf || capturesEvidence);
                     return;
                 case ClosureNormalizerCapture.Shared:
                     sharedCaptureOffsets.Add(index * 8);
@@ -4289,6 +4290,7 @@ public sealed partial class Lowering
     // captured closure the captured-closure rule added, or whose captured closures are admitted.
     private bool HasSoundClosureNormalizer(string label)
         => _runtimeManagedClosureNormalizerLabels.ContainsKey(label)
+            && !_runTimeDecidedNormalizerLabels.Contains(label)
             && !AppliedResultMayBorrowEnvironment(label)
             && (!_closureLabelNewlyNormalizedFunctionTypes.TryGetValue(label, out List<TypeRef>? functions)
                 || functions.All(IsClosureTypeAdmitted));
