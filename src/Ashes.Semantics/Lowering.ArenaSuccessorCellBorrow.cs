@@ -51,7 +51,7 @@ public sealed partial class Lowering
             || _tcoArgumentDestination is not (TcoContext loop, int slot)
             || !ReferenceEquals(_tcoCtx, loop)
             || _tcoArgumentExpression is null
-            || !ReferenceEquals(StripOrSelf(_tcoArgumentExpression), cons)
+            || !IsArenaSuccessorCell(StripOrSelf(_tcoArgumentExpression), cons)
             || _callArgumentRetainFrame is not null
             || IsRuntimeManagedResultTemp(cellTemp)
             || DefinitionOf(cellTemp) is not IrInst.Alloc { RuntimeManaged: false }
@@ -62,6 +62,19 @@ public sealed partial class Lowering
 
         ArenaSuccessorCellDuplicates[headDuplicate] = slot;
     }
+
+    private static bool ArenaSuccessorTupleCellBorrowEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORTUPLECELLBORROW") is null;
+
+    // The cell is the tail self-call argument itself, or an element of a tuple literal that is
+    // (`drive(rest)((insert(k)(x)(m), x :: acc))`): a tuple parameter that stays in the arena holds
+    // its elements in the arena as a list parameter holds its cells, and leaves the loop through
+    // the same boundary copy (GRC_NO_ARENASUCCESSORTUPLECELLBORROW).
+    private bool IsArenaSuccessorCell(Expr argument, Expr.Cons cons)
+        => ReferenceEquals(argument, cons)
+            || (ArenaSuccessorTupleCellBorrowEnabled
+                && argument is Expr.TupleLit tuple
+                && tuple.Elements.Any(element => ReferenceEquals(StripOrSelf(element), cons)));
 
     // True when a pattern owner's duplicate is an arena successor cell's head that stays a borrow:
     // the owner's root parameter and the cell's parameter both ended up in the arena.
