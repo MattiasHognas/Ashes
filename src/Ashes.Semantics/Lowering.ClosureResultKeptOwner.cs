@@ -16,7 +16,7 @@ public sealed partial class Lowering
     private bool HandsKeptOwnersOnWithClosure(TypeRef resultType, List<GeneralRcOwnedSlot> kept)
         => ClosureResultKeptOwnerEnabled
             && IsClosureResultWithOwners(resultType)
-            && kept.Exists(owned => owned.HandedOwnersOf >= 0);
+            && kept.Exists(owned => owned.HandedOwnersOf >= 0 && HandsOwnerOnWithClosure(owned));
 
     // A closure, or a list of closures that stay in the arena.
     private bool IsClosureResultWithOwners(TypeRef resultType)
