@@ -69,7 +69,7 @@ public sealed partial class Lowering
         {
             int valueTemp = NewTemp();
             Emit(new IrInst.LoadLocal(valueTemp, candidate.Slot));
-            EmitHandOverIfSame(resultTemp, valueTemp, releasable, doneLabel, () => { }, () => EmitOtherClosureCandidateDrops(resultTemp, resultType, candidate, candidates));
+            EmitHandOverIfSame(resultTemp, valueTemp, releasable, HandedOverValueLabel(resultType, candidates, doneLabel), () => { }, () => EmitOtherClosureCandidateDrops(resultTemp, resultType, candidate, candidates));
         }
 
         EmitOwnedPartResultHandOvers(label, resultTemp, resultType, candidates, releasable, doneLabel);
@@ -96,6 +96,7 @@ public sealed partial class Lowering
 
         Emit(new IrInst.Label(keepLabel));
         EmitGeneralRcOwnedSlotDrops(releasable);
+        EmitOtherResultValueReleases(resultTemp, resultType, candidates, doneLabel);
         Emit(new IrInst.Label(doneLabel));
         _wholeResultHandOverLabels.Add(label);
         _tupleResultPartLabels.TryAdd(label, []);
