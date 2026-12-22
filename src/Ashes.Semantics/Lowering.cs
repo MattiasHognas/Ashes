@@ -15655,6 +15655,7 @@ public sealed partial class Lowering
     {
         // A result that is not copied out under the contract takes no parts over.
         TupleResultPartsRequest? keptParts = TakeEntryKeptTuplePartsRequest(rootExpr, argumentCount, currentTemp, callResultType);
+        _closurePartsCopyRequest = keptParts is null ? TakeClosurePartsCopyRequest(currentTemp, callResultType) : null;
         if (keptParts is null)
         {
             TakeTupleResultPartsRequest(currentTemp, withdraw: true);
@@ -15671,6 +15672,7 @@ public sealed partial class Lowering
             IsCalleeResultListElementQuantifiedInScheme(rootExpr, argumentCount),
             out bool resultNormalized,
             out bool resultDeepCopied);
+        WithdrawUnusedClosurePartsCopyRequest();
         NoteFunctionKeptTupleParts(currentTemp, callResultType, keptParts, KeepHandedOverTuplePartsInEntry(callResultType, keptParts, keptPartTemps));
         return (resultTemp, resultNormalized, resultDeepCopied);
     }
@@ -18385,7 +18387,7 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(runtimeManagedResultFlagTemp, copyLabel));
         Emit(new IrInst.Jump(ownedLabel));
         Emit(new IrInst.Label(copyLabel));
-        int copiedTemp = EmitRuntimeManagedTcoParamCopyByCopy(currentTemp, Prune(callResultType));
+        int copiedTemp = CopyReleasingHandedOverClosureParts(currentTemp, callResultType, () => EmitRuntimeManagedTcoParamCopyByCopy(currentTemp, Prune(callResultType)));
         Emit(new IrInst.StoreLocal(resultSlot, copiedTemp));
         Emit(new IrInst.Label(ownedLabel));
         // The copy walks the result's children, and a child's own normalization allocates: the arena

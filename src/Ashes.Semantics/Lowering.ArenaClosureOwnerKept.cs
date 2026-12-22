@@ -69,6 +69,7 @@ public sealed partial class Lowering
         }
 
         owner.ReleaseKind = ResourceReleaseKind.Moved;
+        NoteEscapingArenaClosureKeptOwner(owner);
     }
 
     // An external opaque handle is a foreign word: no foreign function takes or returns an Ashes
