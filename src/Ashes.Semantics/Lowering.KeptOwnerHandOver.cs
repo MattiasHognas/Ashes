@@ -26,12 +26,13 @@ public sealed partial class Lowering
     // value holding the kept owners.
     private sealed record KeptOwnerContract(long Identity, TypeRef BagType);
 
-    // The request of the application being lowered: its cell, the call's result and the contract.
-    private sealed record KeptOwnerRequest(int CellTemp, int CallTemp, KeptOwnerContract Contract);
+    // The request of the application being lowered: its cell, the call's result and its type, the
+    // contract, and the parts of the result the callee may hand over beside the owners.
+    private sealed record KeptOwnerRequest(int CellTemp, int CallTemp, KeptOwnerContract Contract, TypeRef ResultType, int[] Parts);
 
     private readonly Dictionary<string, KeptOwnerContract> _keptOwnerContracts = new(StringComparer.Ordinal);
 
-    private KeptOwnerContract? _appliedKeptOwnerContract;
+    private (KeptOwnerContract Contract, TypeRef ResultType)? _appliedKeptOwnerContract;
 
     private KeptOwnerRequest? _keptOwnerRequest;
 
@@ -92,7 +93,9 @@ public sealed partial class Lowering
     // the argument's position in the callee's summary.
     private int NotingKeptOwnerContract(Expr rootExpr, List<Expr> arguments, int index, TypeRef resultType)
     {
-        _appliedKeptOwnerContract = index == arguments.Count - 1 ? KeptOwnerContractOf(rootExpr, arguments.Count, resultType) : null;
+        _appliedKeptOwnerContract = index == arguments.Count - 1 && KeptOwnerContractOf(rootExpr, arguments.Count, resultType) is { } contract
+            ? (contract, resultType)
+            : null;
         return SummaryParameterIndex(arguments, index);
     }
 
@@ -110,7 +113,9 @@ public sealed partial class Lowering
             return result;
         }
 
+        MoveRestoredHandOverMaskCellToStack(request.CellTemp);
         EmitKeptOwnerReceipt(request);
+        ReceivePartsBesideKeptOwners(request);
         return result;
     }
 
