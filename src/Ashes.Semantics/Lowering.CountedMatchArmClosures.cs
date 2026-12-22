@@ -12,6 +12,11 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private LoweredValueRequest WithCountedMatchArmClosures(Expr.Match match, int valueTemp, bool tailPosition, LoweredValueRequest request)
+        => MayCountMatchArmClosures(match, valueTemp, tailPosition, request) && ArmsAreClosuresOverMatchedParts(match)
+            ? request.AddRuntime(condition: true, LoweredValueRuntimeRepresentation.Closure)
+            : request;
+
+    private bool MayCountMatchArmClosures(Expr.Match match, int valueTemp, bool tailPosition, LoweredValueRequest request)
         => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDMATCHARMCLOSURES") is null
             && GeneralRcEnabled
             && MatchArmClosureCaptureCopyEnabled
@@ -20,10 +25,7 @@ public sealed partial class Lowering
             && (_tcoCtx is null || !tailPosition)
             && _lambdaDepth > 0
             && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
-            && MatchReadsCountedValue(match.Value, valueTemp)
-            && ArmsAreClosuresOverMatchedParts(match)
-                ? request.AddRuntime(condition: true, LoweredValueRuntimeRepresentation.Closure)
-                : request;
+            && MatchReadsCountedValue(match.Value, valueTemp);
 
     private bool MatchReadsCountedValue(Expr value, int valueTemp)
         => value is Expr.Var variable
