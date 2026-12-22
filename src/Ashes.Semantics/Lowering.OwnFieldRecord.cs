@@ -300,13 +300,13 @@ public sealed partial class Lowering
             return;
         }
 
-        int index = _takenOverHeldResults.FindIndex(held => ReferenceEquals(held.Call, valueCall));
+        int index = FindTakenOverHeldResult(valueCall);
         if (index < 0)
         {
             return;
         }
 
-        (Expr.Call call, int temp, TypeRef heldType) = _takenOverHeldResults[index];
+        (Expr.Call call, int temp, TypeRef heldType, _) = _takenOverHeldResults[index];
         if (!OwnFieldResultType(heldType, out TypeRef.TNamedType named))
         {
             return;

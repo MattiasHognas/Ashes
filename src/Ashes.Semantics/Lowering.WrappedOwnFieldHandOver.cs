@@ -100,7 +100,7 @@ public sealed partial class Lowering
             && !IsGeneralRcValueType(named)
             && GetCallCopyOutKind(named, out _, out _) == CopyOutKind.None
             && !DeclinesFunctionFieldType(named)
-            && (IsWrappedOwnFieldType(named) || WrappedResultConstructors(named).Count > 0);
+            && (IsWrappedOwnFieldType(named) || WrappedResultConstructors(named).Count > 0 || SeveralHeapFieldConstructors(named).Count > 0);
 
     // A type with a function field is released by type through the live constructor's fields
     // (ReleasesByLiveConstructor), so a kept `Jobs(names)` cell beside `Act(f)` is released as the
@@ -125,8 +125,19 @@ public sealed partial class Lowering
             && !RequestsWholeClosureResult(resultType)
             && !TakesOwnedPartResult(resultType)
             && !IsWrappedOwnFieldType(resultType)
-            ? WrappedResultConstructors(resultType)
+            ? WithSeveralHeapFieldConstructors(WrappedResultConstructors(resultType), resultType)
             : [];
+
+    // A type whose only such constructors hold several heap fields keeps any handed-over cell, as it
+    // did when none could be wrapped: it is resolved, and the release reaches every constructor.
+    private List<WrappedResultConstructor> WithSeveralHeapFieldConstructors(List<WrappedResultConstructor> wrappers, TypeRef resultType)
+        => wrappers.Count == 0
+            ? wrappers
+            : [.. wrappers, .. HandedOverSeveralHeapFieldConstructors(resultType)];
+
+    private IEnumerable<WrappedResultConstructor> HandedOverSeveralHeapFieldConstructors(TypeRef resultType)
+        => SeveralHeapFieldConstructors(resultType)
+            .Select(constructor => new WrappedResultConstructor(constructor.Tag, constructor.Arity, constructor.Tagless, -1, []));
 
     // The request each caller's slot was filled by, until the function returns.
     private readonly Dictionary<List<IrInst>, Dictionary<int, TupleResultPartsRequest>> _wrappedOwnFieldSlotRequests = new(ReferenceEqualityComparer.Instance);
