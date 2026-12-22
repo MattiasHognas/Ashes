@@ -74,7 +74,8 @@ public sealed partial class Lowering
                 || ConstructionWordSource(tupleTemp, index * 8) is not int stored
                 || !(IsDefinedByRealizedRetain(stored)
                     || IsPendingRetainOfExitRelease(stored)
-                    || FindLastInstruction(instruction => instruction is IrInst.ConcatStr concat && concat.Target == stored) >= 0))
+                    || FindLastInstruction(instruction => instruction is IrInst.ConcatStr concat && concat.Target == stored) >= 0
+                    || IsStaticLiteralWord(stored)))
             {
                 return false;
             }
@@ -83,6 +84,12 @@ public sealed partial class Lowering
         NoteExitReleaseTuple(tupleTemp, tuple);
         return true;
     }
+
+    // A string literal stored as an element: static, not reference counted, so the release of
+    // each element (guarded by its representation) passes it by (GRC_NO_ARENATUPLELITERALELEMENT).
+    private bool IsStaticLiteralWord(int stored)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLELITERALELEMENT") is null
+            && FindLastInstruction(instruction => instruction is IrInst.LoadConstStr literal && literal.Target == stored) >= 0;
 
     // Every value reaching the temp through borrows, local slots and joins, when each is an arena
     // cell this function built; false when any other value (a parameter, a call result) reaches it.
