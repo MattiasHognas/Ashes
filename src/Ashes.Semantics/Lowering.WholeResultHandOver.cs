@@ -31,7 +31,13 @@ public sealed partial class Lowering
 
     // A constructor whose cell can be handed over: its tag, arity, layout, and the one field of a
     // contract type, the others scalars.
-    private sealed record WrappedResultConstructor(int Tag, int Arity, bool Tagless, int ContractField);
+    private sealed record WrappedResultConstructor(int Tag, int Arity, bool Tagless, int ContractField, int[] StringFields);
+
+    // A string field beside the wrapped value (`Two(Str, List(Str))`): the reference-counted copy of the
+    // cell takes a reference of its own to it, a retain of a counted string or a counted copy of an
+    // arena one, so the copy owns every field its release reads (GRC_NO_WRAPPEDSTRINGFIELDS).
+    private static bool WrappedStringFieldsEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_WRAPPEDSTRINGFIELDS") is null;
 
     /// <summary>
     /// The return of a result outside the contract's types that may be an owned slot's value or a
@@ -280,10 +286,52 @@ public sealed partial class Lowering
         {
             int valueTemp = NewTemp();
             Emit(new IrInst.GetAdtField(valueTemp, resultTemp, field, wrapper.Tagless));
-            Emit(new IrInst.SetAdtField(copyTemp, field, valueTemp, wrapper.Tagless));
+            int storedTemp = wrapper.StringFields.Contains(field) ? EmitOwnedStringFieldCopy(valueTemp) : valueTemp;
+            Emit(new IrInst.SetAdtField(copyTemp, field, storedTemp, wrapper.Tagless));
         }
 
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+    }
+
+    // The first field other than a string that can be the wrapped value; -1 when none is, so a lone
+    // string field may still be the wrapped value.
+    private int WrappedFieldBesideStrings(ConstructorSymbol constructor, TypeRef.TNamedType named)
+    {
+        for (int field = 0; field < constructor.Arity; field++)
+        {
+            TypeRef fieldType = Prune(InstantiateConstructorParameterType(constructor, field, named));
+            if (fieldType is not TypeRef.TStr
+                && (IsGeneralRcValueType(fieldType) || (IsWrappedOwnFieldType(fieldType) && !DeclinesFunctionFieldType(named))))
+            {
+                return field;
+            }
+        }
+
+        return -1;
+    }
+
+    // A reference of the copy's own to a string field: retained when counted, copied onto the
+    // reference-counted heap when in the arena.
+    private int EmitOwnedStringFieldCopy(int valueTemp)
+    {
+        int ownedSlot = NewLocal();
+        string copyLabel = NewLabel("wrapped_string_field_copy");
+        string doneLabel = NewLabel("wrapped_string_field_done");
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, valueTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
+        int retainedTemp = NewTemp();
+        Emit(new IrInst.RcDup(retainedTemp, valueTemp, RuntimeManaged: true));
+        Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(copyLabel));
+        int copiedTemp = NewTemp();
+        Emit(new IrInst.CopyOutArena(copiedTemp, valueTemp, StaticSizeBytes: -1, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        Emit(new IrInst.StoreLocal(ownedSlot, copiedTemp));
+        Emit(new IrInst.Label(doneLabel));
+        int ownedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(ownedTemp, ownedSlot));
+        return ownedTemp;
     }
 
     private void EmitSkipUnlessPresent(int valueTemp, string skipLabel)
@@ -307,14 +355,24 @@ public sealed partial class Lowering
 
         foreach (ConstructorSymbol constructor in named.Symbol.Constructors)
         {
-            int contractField = -1;
+            int contractField = WrappedStringFieldsEnabled ? WrappedFieldBesideStrings(constructor, named) : -1;
+            List<int> stringFields = [];
             bool eligible = constructor.Arity > 0;
             for (int field = 0; field < constructor.Arity && eligible; field++)
             {
                 TypeRef fieldType = Prune(InstantiateConstructorParameterType(constructor, field, named));
+                if (field == contractField)
+                {
+                    continue;
+                }
+
                 if ((IsGeneralRcValueType(fieldType) || (IsWrappedOwnFieldType(fieldType) && !DeclinesFunctionFieldType(named))) && contractField < 0)
                 {
                     contractField = field;
+                }
+                else if (fieldType is TypeRef.TStr && WrappedStringFieldsEnabled)
+                {
+                    stringFields.Add(field);
                 }
                 else if (fieldType is not (TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune))
                 {
@@ -324,7 +382,7 @@ public sealed partial class Lowering
 
             if (eligible && contractField >= 0)
             {
-                wrappers.Add(new WrappedResultConstructor(GetConstructorTag(constructor), constructor.Arity, IsTaglessConstructor(constructor), contractField));
+                wrappers.Add(new WrappedResultConstructor(GetConstructorTag(constructor), constructor.Arity, IsTaglessConstructor(constructor), contractField, [.. stringFields]));
             }
         }
 
