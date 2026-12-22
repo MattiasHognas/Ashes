@@ -17229,7 +17229,7 @@ public sealed partial class Lowering
 
     private int EmitRuntimeManagedArgumentRetain(int argumentTemp, TypeRef argumentType)
     {
-        if (Prune(argumentType) is TypeRef.TList)
+        if (ArgumentRetainMayMeetEmptyList(argumentType))
         {
             return EmitRuntimeManagedNullableDup(argumentTemp);
         }
