@@ -60,8 +60,14 @@ public sealed partial class Lowering
         if (!IsClosureListCellHandOverType(resultType)
             || DefinitionOf(resultTemp) is not IrInst.Alloc { RuntimeManaged: false }
             || SoleCellFieldSource(resultTemp, tailOffset) is not int tailTemp
-            || !IsOwnedClosureListTail(tailTemp)
-            || SoleCellFieldSource(resultTemp, headOffset) is null)
+            || SoleCellFieldSource(resultTemp, headOffset) is not int storedHeadTemp)
+        {
+            return resultTemp;
+        }
+
+        bool tailOwned = IsOwnedClosureListTail(tailTemp);
+        bool headOwned = ClosureListOwnedHeadEnabled && IsRuntimeManagedResultTemp(storedHeadTemp) && DefinitionOf(storedHeadTemp) is IrInst.CallClosure;
+        if (!tailOwned && !headOwned)
         {
             return resultTemp;
         }
@@ -72,9 +78,14 @@ public sealed partial class Lowering
         EmitJumpUnlessTuplePartsRequested(keepLabel);
         int headTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(headTemp, resultTemp, headOffset));
-        int ownedHeadTemp = EmitOwnedClosureListHead(headTemp);
+        int ownedHeadTemp = headOwned ? headTemp : EmitOwnedClosureListHead(headTemp);
         int ownedTailTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(ownedTailTemp, resultTemp, tailOffset));
+        if (!tailOwned)
+        {
+            ownedTailTemp = EmitRuntimeManagedTcoListDeepCopy(ownedTailTemp, ((TypeRef.TList)Prune(resultType)).Element);
+        }
+
         int cellTemp = NewTemp();
         Emit(new IrInst.Alloc(cellTemp, HeapLayouts.List.AllocationSizeBytes(2), RuntimeManaged: true));
         Emit(new IrInst.StoreMemOffset(cellTemp, headOffset, ownedHeadTemp));
@@ -88,6 +99,13 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(handedTemp, resultSlot));
         return handedTemp;
     }
+
+    // A head the function holds a reference of its own to only through the arena cell (a closure a
+    // call returned runtime-managed, `renderer(cases)(env) :: acc`) is moved into the counted cell,
+    // and the tail, then the caller's or a part of it, is copied with references of its own
+    // (GRC_NO_CLOSURELISTOWNEDHEAD).
+    private static bool ClosureListOwnedHeadEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTOWNEDHEAD") is null;
 
     private static bool ClosureListResultCopyHandOverEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTRESULTCOPYHANDOVER") is null;
