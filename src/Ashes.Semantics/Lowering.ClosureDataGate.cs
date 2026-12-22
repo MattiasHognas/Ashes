@@ -330,7 +330,7 @@ public sealed partial class Lowering
         facts = CollectClosureLabelFacts(first);
         return Relower(program, facts, soundLetLiterals, createRelowering) is { } accepted
             ? accepted
-            : (null, first);
+            : RelowerWithoutDisagreeingAdmissions(program, first, facts, soundLetLiterals, createRelowering) ?? (null, first);
     }
 
     // A lowering with the first lowering's label facts and the lets found sound, when its labels
@@ -351,12 +351,58 @@ public sealed partial class Lowering
             Console.Error.WriteLine($"closure-data let literals: relied {string.Join(" ", relowering._reliedLetLiterals.Select(let => let.Name))}; unsound {string.Join(" ", _letLiteralClosureLabels.Keys.Where(let => !soundLetLiterals.Contains(let) && !let.Name.StartsWith("Ashes_", StringComparison.Ordinal)).Select(let => let.Name))}");
         }
 
-        return relowering._diag.StructuredErrors.Count > 0
+        _disagreeingClosureFacts = null;
+        if (relowering._diag.StructuredErrors.Count > 0
             || (relowering._closureDataAdmittedTypes.Count == 0 && relowering._reliedLetLiterals.Count == 0)
-            || !relowering.AgreesWithLetLiteralCaptures()
-            || !relowering.AgreesWithClosureDataAdmissions(second)
-                ? null
-                : (relowering, second);
+            || !relowering.AgreesWithLetLiteralCaptures())
+        {
+            return null;
+        }
+
+        if (relowering.AgreesWithClosureDataAdmissions(second))
+        {
+            return (relowering, second);
+        }
+
+        _disagreeingClosureFacts = [.. relowering.CollectClosureLabelFacts(second, second.EnvironmentOwnedWhenCopiedLabels.Contains)
+            .Where(fact => fact.CoveredIf is null)];
+        return null;
+    }
+
+    // The labels the last rejected lowering made without the bit, when that alone rejected it.
+    private List<ClosureLabelFact>? _disagreeingClosureFacts;
+
+    private const int MaxClosureDataRetries = 2;
+
+    // A lowering relying on the admissions can make a counted closure the first one did not, of a
+    // type variables of which could stand for an admitted type (a constrained function's stage
+    // retaining a top-level list, `a -> a`, beside an admitted `List(Str) -> List(Str)`). The
+    // whole lowering was then given up with every admission, though only the types such a label may
+    // be were wrong. The program is lowered again with those labels among the facts, so exactly
+    // those types are declined; a program over the let literals' lowering budget keeps the first
+    // lowering, as before (GRC_NO_CLOSUREDATARETRY).
+    private (Lowering? Lowering, IrProgram Program)? RelowerWithoutDisagreeingAdmissions(
+        Program program,
+        IrProgram first,
+        List<ClosureLabelFact> facts,
+        HashSet<LetLiteralKey> soundLetLiterals,
+        Func<Lowering> createRelowering)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSUREDATARETRY") is not null || !FitsLetLiteralFixpointBudget(first))
+        {
+            return null;
+        }
+
+        for (int retry = 0; retry < MaxClosureDataRetries && _disagreeingClosureFacts is { Count: > 0 } disagreeing; retry++)
+        {
+            facts.AddRange(disagreeing);
+            if (Relower(program, facts, soundLetLiterals, createRelowering) is { } accepted)
+            {
+                return accepted;
+            }
+        }
+
+        return null;
     }
 
     // A label this lowering made without the bit, of a type it admitted, would put an arena pointer
