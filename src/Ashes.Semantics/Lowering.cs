@@ -13559,6 +13559,7 @@ public sealed partial class Lowering
         List<Expr> collectedArgs)
     {
         CopyKeptHandOversNamedByArenaSuccessors(tco, collectedArgs);
+        CopyFreshFieldsNamedByArenaSuccessors(tco, collectedArgs);
         bool savedBackEdgeArguments = _loweringTcoBackEdgeArguments;
         int savedBackEdgeArgumentSlot = _loweringTcoBackEdgeArgumentSlot;
         TcoContext? savedGeneralRcBackEdgeLoop = _generalRcBackEdgeLoop;

@@ -58,6 +58,11 @@ public sealed partial class Lowering
                 {
                     _successorLetsBehindKeptCopy.Add((later, owned.Slot));
                 }
+
+                foreach (List<Expr> arguments in chain.SelfCalls)
+                {
+                    _selfCallsBehindKeptCopy.Add((arguments[^1], owned.Slot));
+                }
             }
         }
     }
