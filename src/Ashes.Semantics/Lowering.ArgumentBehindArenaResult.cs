@@ -34,7 +34,11 @@ public sealed partial class Lowering
             return false;
         }
 
-        KeepOwnerBehindArenaValue(temp, valueType, _finishingCallResultTemp);
+        if (!TryKeepArgumentUntilNextCall(temp, valueType))
+        {
+            KeepOwnerBehindArenaValue(temp, valueType, _finishingCallResultTemp);
+        }
+
         return true;
     }
 

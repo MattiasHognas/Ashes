@@ -15629,7 +15629,7 @@ public sealed partial class Lowering
             ? (LowerGeneralRcCallResult(callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, calleeReturnsOwned,
                 ArenaSuccessorKeepsPartOfCallResult(arenaSuccessorParameters, callResultType)), true, true)
             : LowerCallRestoreArenaFor(rootExpr, collectedArgs.Count, callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, runtimeManagedResult || stableReuseResult, runtimeManagedResultFlagTemp);
-        currentTemp = KeepHandedOverClosureResult(currentTemp, callResultType, RequestLeftByNormalization(closureResultRequest), runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp);
+        currentTemp = KeepHandedOverClosureResult(currentTemp, callResultType, RequestLeftByStaticOwner(RequestLeftByNormalization(closureResultRequest), callResultType, runtimeManagedResult), runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp);
         // An owned result of the general contract holds its own reference to every part it keeps.
         (resultCopySeversArgumentReferences, resultCopyFlagTemp) = DeepCopiedResultSevers(
             resultDeepCopied, generalRcResult ? -1 : runtimeManagedResultFlagTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);
@@ -20286,7 +20286,7 @@ public sealed partial class Lowering
         LoweredValueRequest cellRequest = transfersChildren
             ? request with { TransfersRuntimeManagedChildren = true }
             : request;
-        LoweredValue head = LowerSuccessorCellHead(
+        LoweredValue head = LowerConsHead(
             cons,
             cellRequest,
             expectedElementType);

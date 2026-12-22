@@ -41,6 +41,17 @@ public sealed partial class Lowering
         return answered ? null : request;
     }
 
+    private static bool StaticOwnedResultUnkeptEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_STATICOWNEDRESULTUNKEPT") is null;
+
+    // The request a slot is still to be filled by when the caller knows the callee returns its
+    // result owned: none, for the one reference the callee hands over is the one the caller owns
+    // already (`let own n = viaCapture(n)`, which forwards the request, in `let x = own(i) in ..`).
+    // Kept in a slot as well, it was released by the let and by the slot
+    // (GRC_NO_STATICOWNEDRESULTUNKEPT).
+    private TupleResultPartsRequest? RequestLeftByStaticOwner(TupleResultPartsRequest? request, TypeRef resultType, bool runtimeManagedResult)
+        => StaticOwnedResultUnkeptEnabled && runtimeManagedResult && RequestsClosureHolderResult(resultType) ? null : request;
+
     private static bool HandedOverArgumentResultReleaseEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_HANDEDOVERARGUMENTRESULTRELEASE") is null;
 
