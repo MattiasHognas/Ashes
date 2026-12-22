@@ -17,7 +17,14 @@ public sealed partial class Lowering
     private static bool CurryStageCallResultOwnerEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CURRYSTAGECALLRESULTOWNER") is null;
 
-    private readonly record struct CurryStageArgumentOwner(int ArgumentTemp, int Slot, TypeRef Type, int LambdaDepth);
+    // Temps and slots are numbered per function: an owner is only ever matched in the function it
+    // was noted in, the instruction list it loaded its argument into.
+    private readonly record struct CurryStageArgumentOwner(
+        int ArgumentTemp,
+        int Slot,
+        TypeRef Type,
+        List<IrInst> Frame,
+        IrInst Load);
 
     private readonly List<CurryStageArgumentOwner> _curryStageArgumentOwners = [];
 
@@ -49,8 +56,28 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(slot, argumentTemps.Original));
         int loaded = NewTemp();
         Emit(new IrInst.LoadLocal(loaded, slot));
-        _curryStageArgumentOwners.Add(new CurryStageArgumentOwner(loaded, slot, Prune(argumentType), _lambdaDepth));
+        _curryStageArgumentOwners.Add(new CurryStageArgumentOwner(loaded, slot, Prune(argumentType), _inst, _inst[^1]));
         return loaded;
+    }
+
+    // The owner was noted in the function being lowered, and its load is still there (a discarded
+    // specialization body removes its instructions and reuses their temp numbers).
+    private bool IsCurryStageArgumentOwnerOfThisFrame(CurryStageArgumentOwner owner)
+    {
+        if (!ReferenceEquals(owner.Frame, _inst))
+        {
+            return false;
+        }
+
+        for (int index = _inst.Count - 1; index >= 0; index--)
+        {
+            if (ReferenceEquals(_inst[index], owner.Load))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private int BeginCurryStageArgumentOwners() => _curryStageArgumentOwners.Count;
@@ -87,8 +114,13 @@ public sealed partial class Lowering
         for (int index = firstOwner; index < _curryStageArgumentOwners.Count; index++)
         {
             CurryStageArgumentOwner owner = _curryStageArgumentOwners[index];
+            if (!IsCurryStageArgumentOwnerOfThisFrame(owner))
+            {
+                continue;
+            }
+
             bool boundStage = stageCall is not null && stageCall.ArgTemp == owner.ArgumentTemp;
-            bool entryStage = !boundStage && owner.LambdaDepth == 0 && ProgramEntryOwnsCurryStageArgument;
+            bool entryStage = !boundStage && ProgramEntryOwnsCurryStageArgument;
             if ((boundStage || entryStage)
                 && GetOwnedTypeName(owner.Type) is { } typeName)
             {
