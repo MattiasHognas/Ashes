@@ -118,49 +118,162 @@ analysis is not repeated.
   Hoisting the copy to a loop prologue is not available: with the tuple in the arena the
   tail-modulo-cons transform is declined and the function is plain recursion. Admitting the variant as
   a counted loop parameter changes every loop that carries one.
-- **A successor closure capturing a tuple that holds a closure.** A tuple with a closure element has
-  no normalizer, so the successor is declined as a counted closure and stays in the arena inside a
-  counted slot. Needs tuple-with-closure normalization, or a demotion of the slot and the loop's result
-  contract when a successor is declined.
 - **Non-regular types.** A type whose parameter returns to itself wrapped has no finite counted
   representation; values of such types leak a fixed number of cells. Needs a counted representation
   that does not instantiate one layout per nesting depth.
 - **`exit` below the top level.** A function calling `Ashes.IO.exit` releases what it owns; its callers'
   frames do not unwind. Full unwinding to the entry point is the planned form.
-- **A let captured by a successor closure while a loop parameter it shares grows.** The let's counted
-  owner is copied into the arena for an arena successor closure. When the value shares structure with
-  a parameter that persists and grows (`let xs = push(x)(acc)`), the copy is taken every iteration and
-  memory is quadratic: 1,960 MB at 8,000 iterations where the loop without the copy is flat at 9 MB and
-  leaks four cells per iteration (`GRC_NO_ARENASUCCESSORLETCOPY=1` restores that). The remedy is to make
-  the chain counted so nothing is copied: a successor closure that captures a top-level function is
-  refused as counted today although an empty-environment capture needs no owner. Bounding the copy to
-  values of bounded size is the fallback.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
   closure of its function type has a complete copy. One helper whose capture has an unknown layout
   (`thunk f x = given (_u) -> f(x)`) therefore declines every type it is used at, program-wide, and
   closures of that type stay in the arena and can keep a few cells per call or per iteration. Admission
   per label set is sound for a capture bound to a `let` whose value is a lambda literal; closures held
-  inside data need a whole-program flow analysis with admission per flow class.
-- **A counted tuple with a function element.** Tuples admit no function element, so a loop returning
-  a pair of its closure parameters keeps both in the arena. Where the parameters are counted (curry
-  stage closures over a counted record, `pick(n - 1)(f)(a)`), the exit's arena tuple retains each
-  counted parameter, the parameter's own reference is released at the exit, and the caller's
-  normalization of the arena result retains each element again for its counted copy: the arena
-  tuple's reference is never released, four cells per returned closure (cell, environment, copied
-  prefix, record), whatever the iteration count. Needs a tuple element of an admitted function
-  type, released through the closure's dropper, or a hand-over mask for closure parts of an arena
-  tuple result (as the contract's tuple parts have) so the caller takes the exit's reference over.
-- **Appending inside a counted loop.** A loop that appends to a counted list each iteration copies the
-  list each time; time is quadratic in the list length. Needs a builder with a tail pointer, or
-  append fused into the loop.
+  inside data need a whole-program flow analysis with admission per flow class. Labels whose closures
+  are only ever called are already left out of the facts, so the decline needs a thunk stored in data.
+  Two shapes keep a leak only while their type is declined: a successor closure capturing a tuple of
+  closures (with the tuple's function types admitted, the tuple is copied whole), and a let an arena
+  successor closure captures while it shares a growing loop parameter (`let xs = push(x)(acc)`: the
+  arena copy of the let is taken only when it is bounded by the iteration's work,
+  `GRC_NO_ARENASUCCESSORLETCOPYBOUND`, so the loop is flat and keeps four cells per iteration).
+- **A loop exit tuple of closures the caller cannot take over.** A loop returning a tuple of its
+  counted closure parameters hands each closure's reference to the caller that copies the tuple
+  (`GRC_NO_CLOSURETUPLEEXITPARTS`), but only when every exit tuple stores each closure parameter once
+  and the caller asks for the parts. An exit tuple that also holds a closure built at the exit or a
+  scalar beside the parameters (`(a, emitAdd("x")(..))`, `(a, n + 5, b)`) is declined and leaks per
+  iteration of the loop that swaps the closures (133,332 cells at 100,000 iterations); a loop applied
+  through an unknown function (`apply3(pick)(3)(..)`) is never asked and keeps eight cells. Needs the
+  tuple-parts request extended to a fresh closure part and to mixed tuples, and asked through a
+  forwarding application.
 - **Successor loops demoted to the arena.** A loop whose successor is declined as counted keeps every
   iteration's value until the loop ends: memory is linear in the iteration count. A loop handing a
   curry stage closure to the next iteration where its function type is declined (a declining thunk
   elsewhere in the program) allocates the stage's environment and closure object in the arena each
   iteration, about 50 bytes; no reset is provable at the back edge, because the parameter of the
   next iteration is that arena closure and the bump arena cannot keep it while freeing the replaced
-  ones. Needs the closure admission above, after which the back edge copies the closure to the
-  counted heap and resets.
+  ones. The owners such a closure reads are kept in a slot of its parameter and released when a
+  back edge replaces it (`GRC_NO_LOOPKEPTSTAGECLOSUREOWNERSLOT`), so cells do not leak; only the
+  arena grows. Needs the closure admission above, after which the back edge copies the closure to
+  the counted heap and resets.
+- **Relowering for the closure data gate.** A function type is admitted to the counted heap only by
+  the label facts of a whole lowering, so a program whose first lowering asks the gate about a
+  function type is lowered a second time with those facts. A let whose literal captures a let the
+  accepted lowering relied on (`GRC_NO_LETLITERALCAPTURE`) can take a third and a fourth lowering
+  (`GRC_NO_LETLITERALFIXPOINT` stops at two), only while the accepted program has at most 1,000,000
+  lowered instructions. Tuples holding a closure of an admitted type (`GRC_NO_CLOSURETUPLEELEMENT`)
+  make the self-hosted compiler's own packages ask: the compiler is lowered twice, and its build
+  takes 77 minutes and a 29.65 GB peak where one lowering takes 38 to 41 minutes and 24.5 GiB.
+  `GRC_NO_CLOSURETUPLEELEMENT=1 GRC_NO_LETLITERALCAPTURE=1` restores the one-lowering compile.
+  The remedy is to collect the closure label facts in a cheap pre-pass instead of a full first
+  lowering, and to drop the first lowering's state once a relowering is accepted. The CLI lowers in
+  a method returning only the final IR and collects before the backend (frontend package peak
+  1.85 GB to 1.32 GB), but during the lowerings the outer lowering's tables stay reachable: the
+  language server, the REPL and test hooks read them after lowering, so clearing them needs a mode
+  flag or the state grouped into one object that can be dropped. The test runner's `CompileToImage`
+  keeps the lowering alive through the backend in the same way and is unchanged.
+- **A hand-over mask cell in the frame.** A caller asking its callee to hand a result over passes an
+  arena word for the mask. When an arena window that opened before the word is restored before the
+  mask is read, the word is allocated on the stack instead (`GRC_NO_HANDOVERMASKSTACKCELL`): the
+  restore can unmap the word's chunk. The backend emits no native tail call in a function holding a
+  stack allocation, so such a function loses its native tail calls (loops the lowering builds from
+  self tail calls are not affected); how many functions of the self-hosted compiler this reaches is
+  not measured. Needs a mask slot that survives the arena window without a stack allocation, or tail
+  calls allowed beside a stack cell that provably does not escape.
+- **Owning copies of a nested tuple result.** A tuple result holding a tuple is owned by a copy
+  before a consumed argument is released (`GRC_NO_NESTEDTUPLEOWNRESULT`). One call with a large
+  growing result peaks at 248 MB where it peaked at 156 MB at 800,000 elements (1.6 times, linear
+  both: the exit's independent clones and then the caller's owning copy); a caller loop falls from
+  123 MB to 20 MB. Letting the owning copy take over the exit's clones instead of copying them
+  again would remove the constant.
+- **Evidence-read closures in a constrained aggregate.** A constrained tuple or list literal value
+  hands the closures its evidence application built to the reading caller
+  (`GRC_NO_EVIDENCEAGGREGATETHUNK`): the stage copies its closure out at every read the caller asks,
+  about three times slower per read, with memory flat (8 MB where it grew linearly to 131 MB).
+  Handing the stage's closure over without the copy when the read is its only use is the likely
+  remedy; not tried.
+- **A closure join rebuilt fresh.** A self-call choosing between its closure parameter and a closure
+  literal places the position counted and copies the literal at the back edge
+  (`GRC_NO_FRESHCLOSUREJOIN`): memory goes from quadratic to flat, and a loop whose closure captures
+  the growing accumulator runs about four times slower (2.56 s where it took 0.61 s at 16,000
+  iterations, quadratic time both). Where the constant comes from is not traced.
+- **Strings of a captured let-bound literal.** A let-bound list literal of tuples a closure captures
+  copies its string parts into the iteration's arena (`GRC_NO_CAPTUREDLETBOUNDLITERAL`), so the
+  normalization of the closure's result copies those strings onto the counted heap instead of
+  retaining the shared one: 46.5 MB where 41.6 MB sufficed at 50,000 names, 165 MB where 146 MB did
+  at 200,000. Keeping the duplicate a retain when every closure capturing the literal is copied
+  before the window ends would remove it.
+- **Stages kept behind a closure result.** A dictionary entry's curried call keeps its intermediate
+  stages when the result's type may hold a closure (`Some(f)`, `(f, n)`): an arena closure a stage
+  built by applying a constrained function's evidence borrows that stage's captures, and releasing
+  the stage was a use after free (`GRC_NO_STAGERELEASECLOSURERESULT`). The kept stages leak six cells
+  per such call. Needs the stages in owned slots released through the stage releaser once the
+  result's closure holds references of its own.
+- **Closure captures of recursive types.** A capture whose type is recursive (a list of tuples over
+  a recursive pattern type) or a named type with a function field has no normalizer
+  (`CanRuntimeNormalizeClosureCapture` declines), so a staged renderer's closure stays in the arena,
+  the escaping-closure rule keeps the counted let it borrows, and nothing releases it (about 30 cells
+  per call). Admitting such a list as a contract capture leaked more: the stage then returned the
+  normalizer's counted copy, which the caller retained as borrowed. Needs a normalizer that walks a
+  recursive type with a visited set, or, narrower, a stage whose result is the counted copy of its
+  single arena literal counted as returning an owned closure; a capture whose type keeps a type
+  variable is not reached by the narrower form.
+- **An intermediate stage of an over-application.** A curry stage a function returns as a counted
+  copy and an unknown caller applies past it (`let nameOf g = g(1)(2)`), or a function returning a
+  stage applied to more arguments than it declares (`wrapIn(1)(20)` with `let wrapIn x = pairUp`),
+  leaves the intermediate stage unreleased: the closure, its environment and what it retains, three
+  or four cells per call. The caller cannot simply release it: a final stage may return a view of
+  its environment (a field read from the environment, with no reference of its own), and releasing
+  the stage frees the result. A stage may be released when the final stage function is known and its
+  result's reach provably excludes its environment, or the result is a scalar. For an unknown
+  caller the producer must hand the stage an arena copy of its argument, as a stage call in a
+  lambda's result position already gets (`GRC_NO_RESULTSTAGEARGUMENTARENACOPY`); for a let-bound
+  argument that needs two changes together: the stage call no longer copied to the counted heap,
+  and the lambda's arena window kept past its return.
+- **An arena aggregate holding a closure of a polymorphic label.** A closure a constrained function
+  builds (`a -> (a, Str)`, capturing its dictionary at the open type `a -> a -> a`) is counted, but a
+  list a generic dictionary-passing loop conses it onto, or an aggregate returned beside it, is
+  arena, and nothing releases the closure: three cells per element (300,001 at 100,000).
+  `DemoteOwnedClosureFieldsOfReturnedAggregate` skips loops and has no dispatcher twin for a
+  polymorphic label, and the gate rejects a dependency type that stays open, so the label is never
+  admitted. Needs a captured closure's open type judged by the facts with its variables as wildcards
+  (a sound over-approximation; open top-level types such as a library `List<a> -> b` must stay
+  rejected), and a counted list element for an open closure type in the loop.
+- **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
+  function field (an `Action` holding a closure) stays in the arena inside an arena constructor; the
+  whole-result path finds an arena result and both owners it reads stay (about 23 cells per call).
+  Needs a capture bound to a handed-over closure-holder slot treated as a handed-over function
+  capture is (the normalizer retains it when counted), so the closure and its constructor become
+  counted, answer the request themselves and the owners are released behind them.
+- **Joined list arms in a loop.** A loop whose list argument joins arms of different kinds (the tail
+  of the parameter's own `_ :: tail`, and a call such as `filter(known)`) is declined by the joined
+  rebuild (`GRC_NO_JOINEDLISTREBUILD`) and leaks per iteration (86,672 cells at 100,000). Needs a
+  per-iteration flag naming the arm that ran and an arm-indexed release at the back edge: none for
+  a kept arm, the consumed head cell only for the tail arm, the whole predecessor for the call arm
+  only when the call's result holds references of its own to the parts it shares.
+- **Owners kept behind escaping arena closures.** A let an arena closure borrows is kept for the rest
+  of the program when the function's result may hold that closure (`GRC_NO_ARENACLOSUREOWNERKEPT`;
+  turning it off crashes). Its value's type deciding this is too coarse: a let of a record type that
+  can hold a function, a list of stages whose picked stage's result may be an arena closure built
+  over the list, or a tuple of closures over a let, each keep tens of cells per call. Needs the
+  kept owner recorded per body and released behind the function's admitted result copy (which
+  copies the result with references of its own), with a zeroed slot for a let on one branch, and
+  declined inside a loop and in coroutines; one such program has a second keeping site not yet
+  found.
+- **Literal retains along single-use results.** A call reading a let-bound literal whose result does
+  not own itself (an arena closure over the literal, an arena tuple holding it) keeps the literal's
+  retains, since releasing them at that call frees what the result reads. Needs the retains carried
+  along a chain of results each read exactly once and not stored, to the first call whose result
+  owns itself, and released after it.
+- **Tuple parts from calls that are never asked.** A function asked for the parts of a tuple whose
+  element is the result of calling a closure parameter (`store f = (f(0), 1)`) does not ask that
+  call, since unknown callees are never asked, and the part keeps its reference. Asking is safe
+  with a zeroed mask cell (a callee that does not answer leaves it zero), with the element's part
+  bit taken from the callee's answer. A call matched as a scrutinee is not asked either: a function
+  returning a closure derived from such a call keeps the call's parts (201 cells in one program),
+  though the closure's counted copy owns its captures.
+- **Constrained curried calls.** A curried function specialized for its trait evidence whose stage
+  environment retains a list it reads keeps both intermediate stages when applied twice, and with
+  them the whole list (2,004 cells); which condition of the intermediate stage release declines is
+  not found. One more constrained shape leaks seven cells per iteration and is not diagnosed.
 - **A constructor cell over a prepended element as a loop accumulator.** `boxes(rest)(box(head) :: acc)`
   is rejected with "Unsupported runtime-managed TCO aggregate" instead of falling back to the arena.
 - **LLVM version check of the self-hosted compiler.** The expected version is read from the marker
