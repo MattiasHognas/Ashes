@@ -21,7 +21,7 @@ public sealed partial class Lowering
             || !HandedCountedClosureSlotRuleEnabled
             || valueType is not TypeRef.TFun
             || !IsClosureDataAdmissible(valueType)
-            || _inlinedCallResultTemps.Contains(temp)
+            || IsNotedFunctionTemp(_inlinedCallResultTemps, temp)
             || !_tempOwnershipFacts.TryGetValue(temp, out LoweredTempOwnershipFact? fact)
             || fact is not
             {

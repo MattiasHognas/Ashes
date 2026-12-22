@@ -261,7 +261,7 @@ public sealed partial class Lowering
     private bool CellTakesOverFreshHead(int headTemp)
         => Environment.GetEnvironmentVariable("GRC_NO_FRESHTAILCELLFRESHHEAD") is null
             && IsNewlyProducedRcTemp(headTemp)
-            && !_freshHeadsOwnedBySlot.Contains(headTemp);
+            && !IsNotedFunctionTemp(_freshHeadsOwnedBySlot, headTemp);
 
     /// <summary>
     /// A tail whose value can be a fresh reference-counted list: a call's owned result, or a cons

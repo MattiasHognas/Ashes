@@ -165,7 +165,7 @@ public sealed partial class Lowering
                 else
                 {
                     ReleasedPatternOwnerDuplicates.Add(temp);
-                    _unreadBranchReleasedLiteralMarkers.Add(temp);
+                    NoteFunctionTemp(_unreadBranchReleasedLiteralMarkers, temp);
                     Emit(new IrInst.RcDrop(temp, GetOwnedTypeName(type) ?? "PatternBinding"));
                 }
             }
@@ -174,7 +174,7 @@ public sealed partial class Lowering
 
     // Pattern-owner markers a branch released: the call reading the literal on another path
     // releases them too.
-    private readonly HashSet<int> _unreadBranchReleasedLiteralMarkers = [];
+    private readonly Dictionary<object, HashSet<int>> _unreadBranchReleasedLiteralMarkers = NewFunctionTempNotes();
 
     // Inside the let's body: the name resolves to the local the let stored the literal in.
     private bool IsInLetBoundLiteralScope(LetBoundLiteralHeldRetains held)

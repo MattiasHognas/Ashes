@@ -221,7 +221,7 @@ public sealed partial class Lowering
     }
 
     // The counted tokens a constructor took on some path.
-    private readonly HashSet<int> _consumedCountedTokenTemps = [];
+    private readonly Dictionary<object, HashSet<int>> _consumedCountedTokenTemps = NewFunctionTempNotes();
 
     // Whether the cell a token is rewritten into is allocated by the run-time test: a runtime-managed
     // or counted token, which may be 0.
@@ -229,7 +229,7 @@ public sealed partial class Lowering
     {
         if (token.Counted)
         {
-            _consumedCountedTokenTemps.Add(token.Temp);
+            NoteFunctionTemp(_consumedCountedTokenTemps, token.Temp);
         }
 
         return token.RuntimeManaged || token.Counted;
@@ -239,7 +239,7 @@ public sealed partial class Lowering
     // binders, so only the cell itself is released, when it is a counted cell.
     private void ReleaseUnconsumedCountedToken(ReuseToken token)
     {
-        if (_consumedCountedTokenTemps.Contains(token.Temp))
+        if (IsNotedFunctionTemp(_consumedCountedTokenTemps, token.Temp))
         {
             return;
         }

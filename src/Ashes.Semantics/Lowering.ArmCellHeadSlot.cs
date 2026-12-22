@@ -220,7 +220,7 @@ public sealed partial class Lowering
     private static bool ArmCellFreshHeadSlotRuleEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_ARMCELLFRESHHEADSLOT") is null;
 
-    private readonly HashSet<int> _freshHeadsOwnedBySlot = [];
+    private readonly Dictionary<object, HashSet<int>> _freshHeadsOwnedBySlot = NewFunctionTempNotes();
 
     // An arm's arena cell holding a value produced right there (`Ashes.Byte.allocate(1) :: pieces`)
     // is that value's only holder, and the join's copy of the cell takes a reference of its own to
@@ -234,7 +234,7 @@ public sealed partial class Lowering
             || !GeneralRcEnabled
             || cons.Head is Expr.Var or Expr.QualifiedVar
             || !IsNewlyProducedRcTemp(head.Temp)
-            || _freshHeadsOwnedBySlot.Contains(head.Temp)
+            || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)
             || CollectsCallArgumentRetain(head.Temp)
             || _armCellHeadSlots.ContainsKey(cellTemp)
             || _backEdgeArgumentPosition is not null
