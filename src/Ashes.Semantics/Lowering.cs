@@ -5784,7 +5784,7 @@ public sealed partial class Lowering
             return successorCopyTemp;
         }
 
-        bool copiesIntoArena = _arenaElementClosures.Contains(lambda)
+        bool copiesIntoArena = CopiesCountedCapturesIntoArena(lambda)
             && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             && LookupOwnedValue(capture) is { RuntimeManaged: true };
         if (copiesIntoArena)
@@ -5796,8 +5796,7 @@ public sealed partial class Lowering
             NoteArenaClosureBorrow(LookupOwnedValue(capture));
         }
 
-        return _arenaElementClosures.Contains(lambda)
-            && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
+        return copiesIntoArena
             && LookupOwnedValue(capture) is { RuntimeManaged: true, Type: { } ownedType }
                 ? CopyArenaElementCapture(capture, captureTemp, Prune(ownedType))
                 : captureTemp;
@@ -7024,6 +7023,7 @@ public sealed partial class Lowering
                     runtimeConstructor,
                     runtimeDeepUnique);
                 MarkOwnerViewedByResult(let, prunedValueType, runtimeManaged);
+                NoteCapturingLetClosures(let, prunedValueType, runtimeManaged);
                 if (runtimeManaged && IsTailForwardedBindingResult(let.Body, let.Name))
                 {
                     LookupOwnedValue(let.Name)!.ReleaseKind = ResourceReleaseKind.Moved;
