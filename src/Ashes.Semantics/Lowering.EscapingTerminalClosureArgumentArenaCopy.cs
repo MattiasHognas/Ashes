@@ -212,17 +212,19 @@ public sealed partial class Lowering
     // settled by the function's own result copy.
     private Expr? _functionBodyExpr;
 
-    private (int, TypeRef) WithFunctionBody(Expr body, Func<(int, TypeRef)> lower)
+    private TypeRef? _functionBodyResultType;
+
+    private (int, TypeRef) WithFunctionBody(Expr body, TypeRef resultType, Func<(int, TypeRef)> lower)
     {
-        Expr? outer = _functionBodyExpr;
-        _functionBodyExpr = body;
+        (Expr? outer, TypeRef? outerResultType) = (_functionBodyExpr, _functionBodyResultType);
+        (_functionBodyExpr, _functionBodyResultType) = (body, resultType);
         try
         {
             return lower();
         }
         finally
         {
-            _functionBodyExpr = outer;
+            (_functionBodyExpr, _functionBodyResultType) = (outer, outerResultType);
         }
     }
 

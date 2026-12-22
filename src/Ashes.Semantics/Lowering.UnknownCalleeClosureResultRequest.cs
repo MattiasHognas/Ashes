@@ -13,11 +13,31 @@ public sealed partial class Lowering
     private static bool UnknownCalleeClosureResultRequestEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNCALLEECLOSURERESULT") is null;
 
+#pragma warning disable MA0005, CA1825 // A distinct instance: the request is recognised by this array.
+    private static readonly int[] UnknownCalleeClosureResultParts = new int[0];
+#pragma warning restore MA0005, CA1825
+
     private int[]? UnknownCalleeClosureResultRequest(TypeRef resultType)
         => UnknownCalleeClosureResultRequestEnabled
             && TupleResultPartsSignalEnabled
             && !ContainsUnresolvedLayoutType(Prune(resultType), [])
             && (RequestsWholeClosureResult(resultType) || RequestsClosureHolderResult(resultType))
-            ? []
+            ? UnknownCalleeClosureResultParts
             : null;
+
+    // The whole-result request of a finished call. A result the caller already owns, known counted
+    // from the callee's type or summary, is moved into the cell storing it or released as that owned
+    // value; an owned slot for the same reference released it a second time, so the request of an
+    // unknown callee is withdrawn there.
+    private TupleResultPartsRequest? TakeFinishedCallClosureRequest(int resultTemp, TypeRef resultType, bool resultOwned)
+    {
+        TupleResultPartsRequest? request = TakeWholeClosureResultRequest(resultTemp, resultType);
+        if (request is null || !resultOwned || !ReferenceEquals(request.Parts, UnknownCalleeClosureResultParts))
+        {
+            return request;
+        }
+
+        WithdrawTakenTupleResultPartsRequest(request);
+        return null;
+    }
 }

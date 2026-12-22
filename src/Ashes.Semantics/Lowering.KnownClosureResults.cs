@@ -188,6 +188,7 @@ public sealed partial class Lowering
     {
         (int tailTemp, TypeRef tailType) = LowerExpr(cons.Tail, tailRequest).AsPair();
         (head, request) = OwnHeadOfCellOverFreshTail(cons, head, tailTemp, tailType, request);
+        request = KeepCellOverUncopyableAccumulatorInArena(head, request);
         return (tailTemp, tailType);
     }
 
