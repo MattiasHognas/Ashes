@@ -95,6 +95,7 @@ public sealed partial class Lowering
             return LocalStageCalleeResultParts(rootExpr, argumentCount, resultType)
                 ?? UnknownCalleeTupleResultParts(candidates, listHeads)
                 ?? UnknownCalleeClosureListRequest(resultType)
+                ?? UnknownCalleeClosureResultRequest(resultType)
                 ?? WrappedOwnFieldOnlyRequest(TupleResultPartsSignalEnabled && TakesWrappedOwnFieldResult(resultType))
                 ?? ProvisionalWrappedOwnFieldRequest(resultType);
         }
