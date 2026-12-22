@@ -16,6 +16,7 @@ public sealed partial class Lowering
     private LoweredValueRequest SequentialLetValueRequest(Expr.Let let, LoweredValueRequest request)
     {
         LoweredValueRequest valueRequest = LetValueRequest(request);
+        EnterSuccessorLetCells(let);
         if (!SuccessorLetOwnershipEnabled
             || !request.ConsumerCanOwn
             || _tcoCtx is not { } loop

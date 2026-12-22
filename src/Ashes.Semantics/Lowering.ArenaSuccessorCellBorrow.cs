@@ -45,13 +45,16 @@ public sealed partial class Lowering
 
     private void RecordArenaSuccessorCellHeadDuplicate(Expr.Cons cons, int cellTemp, int headDuplicate)
     {
+        (TcoContext Loop, int Slot)? destination = _tcoArgumentDestination is { } argumentDestination
+            && _tcoArgumentExpression is not null
+            && IsArenaSuccessorCell(StripOrSelf(_tcoArgumentExpression), cons)
+                ? argumentDestination
+                : SuccessorLetCellDestinationOf(cons);
         if (headDuplicate < 0
             || !ArenaSuccessorCellBorrowEnabled
             || !GeneralRcEnabled
-            || _tcoArgumentDestination is not (TcoContext loop, int slot)
+            || destination is not (TcoContext loop, int slot)
             || !ReferenceEquals(_tcoCtx, loop)
-            || _tcoArgumentExpression is null
-            || !IsArenaSuccessorCell(StripOrSelf(_tcoArgumentExpression), cons)
             || _callArgumentRetainFrame is not null
             || IsRuntimeManagedResultTemp(cellTemp)
             || DefinitionOf(cellTemp) is not IrInst.Alloc { RuntimeManaged: false }

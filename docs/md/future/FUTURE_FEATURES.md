@@ -142,13 +142,25 @@ analysis is not repeated.
   per label set is sound for a capture bound to a `let` whose value is a lambda literal; closures held
   inside data need a whole-program flow analysis with admission per flow class.
 - **A counted tuple with a function element.** Tuples admit no function element, so a loop returning
-  a pair of its closure parameters keeps both in the arena. Needs a tuple element of an admitted
-  function type, released through the closure's dropper.
+  a pair of its closure parameters keeps both in the arena. Where the parameters are counted (curry
+  stage closures over a counted record, `pick(n - 1)(f)(a)`), the exit's arena tuple retains each
+  counted parameter, the parameter's own reference is released at the exit, and the caller's
+  normalization of the arena result retains each element again for its counted copy: the arena
+  tuple's reference is never released, four cells per returned closure (cell, environment, copied
+  prefix, record), whatever the iteration count. Needs a tuple element of an admitted function
+  type, released through the closure's dropper, or a hand-over mask for closure parts of an arena
+  tuple result (as the contract's tuple parts have) so the caller takes the exit's reference over.
 - **Appending inside a counted loop.** A loop that appends to a counted list each iteration copies the
   list each time; time is quadratic in the list length. Needs a builder with a tail pointer, or
   append fused into the loop.
 - **Successor loops demoted to the arena.** A loop whose successor is declined as counted keeps every
-  iteration's value until the loop ends: memory is linear in the iteration count.
+  iteration's value until the loop ends: memory is linear in the iteration count. A loop handing a
+  curry stage closure to the next iteration where its function type is declined (a declining thunk
+  elsewhere in the program) allocates the stage's environment and closure object in the arena each
+  iteration, about 50 bytes; no reset is provable at the back edge, because the parameter of the
+  next iteration is that arena closure and the bump arena cannot keep it while freeing the replaced
+  ones. Needs the closure admission above, after which the back edge copies the closure to the
+  counted heap and resets.
 - **A constructor cell over a prepended element as a loop accumulator.** `boxes(rest)(box(head) :: acc)`
   is rejected with "Unsupported runtime-managed TCO aggregate" instead of falling back to the arena.
 - **LLVM version check of the self-hosted compiler.** The expected version is read from the marker

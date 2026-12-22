@@ -4365,6 +4365,7 @@ public sealed partial class Lowering
     // the value reads, if any.
     private int StoreSequentialLetValue(Expr.Let let, int valueTemp, TypeRef valueType)
     {
+        LeaveSuccessorLetCells();
         NoteGeneralRcOwnedSlotBinders(valueTemp, [let.Name]);
         NoteHandedOverClosureBinding(valueTemp, let.Name);
         int slot = NewLocal();
@@ -11810,10 +11811,12 @@ public sealed partial class Lowering
             ? default(LoweredValueRequest).WithExpectedType(resultType)
             : default;
         SelfProducerFrame? savedSelfProducer = EnterSelfProducerFrame(lam, selfName);
+        HashSet<Expr>? outerResultCalls = EnterFunctionResultCalls(lam);
         var (bodyTemp, bodyType) = AllowsAsyncIndependentRcPlacement
             && (AllowsOrdinaryRcPlacement || _loweringHandlerArmOwnResult)
             ? LowerEscapingResult(lam.Body, normalizeStaticString: true, request: bodyRequest)
             : LowerExpr(lam.Body, bodyRequest).AsPair();
+        LeaveFunctionResultCalls(outerResultCalls);
         ReleaseFunctionCurryStageArgumentOwners(lam, bodyTemp, bodyType);
         _selfProducer = savedSelfProducer;
         _ambientRow = savedAmbientRow;
