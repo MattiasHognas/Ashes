@@ -5,10 +5,6 @@ public sealed partial class Lowering
     private static bool ArgumentBehindArenaResultRuleEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTBEHINDARENARESULT") is null;
 
-    // The list of arguments kept behind a call's arena result, whatever its element type.
-    private static bool IsKeptArgumentList(GeneralRcOwnedSlot owned)
-        => ArgumentBehindArenaResultRuleEnabled && owned is { HandedOwnersOf: >= 0, Type: TypeRef.TList };
-
     // The result of the call being finished, as its last application produced it. A call is finished
     // after every one of its arguments is lowered and lowers none itself, so no other call's result
     // is ever read here.
@@ -38,24 +34,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        string doneLabel = NewLabel("argument_behind_arena_result_none");
-        EmitSkipUnlessReferenceCounted(temp, doneLabel);
-        int keptSlot = NewLocal();
-        TypeRef keptType = new TypeRef.TList(valueType);
-        int previousTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(previousTemp, keptSlot));
-        int keptTemp = NewTemp();
-        Emit(new IrInst.Alloc(keptTemp, 16, RuntimeManaged: true));
-        Emit(new IrInst.StoreMemOffset(keptTemp, 0, temp));
-        Emit(new IrInst.StoreMemOffset(keptTemp, 8, previousTemp));
-        Emit(new IrInst.StoreLocal(keptSlot, keptTemp));
-        Emit(new IrInst.Label(doneLabel));
-        _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(
-            keptSlot,
-            keptType,
-            Loop: null,
-            Branches: [],
-            HandedOwnersOf: _finishingCallResultTemp));
+        KeepOwnerBehindArenaValue(temp, valueType, _finishingCallResultTemp);
         return true;
     }
 }

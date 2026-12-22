@@ -23,7 +23,7 @@ public sealed partial class Lowering
             || _tcoArgumentDestination is not null
             || IsBackEdgeCopiedCell(cons)
             || cons.Head is Expr.Var or Expr.QualifiedVar
-            || IsFreshHeadOwnedBySlot(head.Temp)
+            || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)
             || !IsNewlyProducedRcTemp(head.Temp)
             || CollectsCallArgumentRetain(head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
@@ -35,7 +35,7 @@ public sealed partial class Lowering
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, head.Temp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type));
-        NoteFreshHeadOwnedBySlot(head.Temp);
+        NoteFunctionTemp(_freshHeadsOwnedBySlot, head.Temp);
     }
 
     private static bool ClosureHeadOverCountedCellEnabled

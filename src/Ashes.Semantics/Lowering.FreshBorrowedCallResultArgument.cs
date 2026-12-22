@@ -91,7 +91,7 @@ public sealed partial class Lowering
             && Prune(argumentType) is TypeRef.TNamedType
             && !IsGeneralRcValueType(argumentType)
             && GetCallCopyOutKind(argumentType, out _, out _) == CopyOutKind.Shallow
-            && !_inlinedCallResultTemps.Contains(argumentTemp)
+            && !IsNotedFunctionTemp(_inlinedCallResultTemps, argumentTemp)
             && _tempOwnershipFacts.TryGetValue(argumentTemp, out LoweredTempOwnershipFact? fact)
             && fact is
             {

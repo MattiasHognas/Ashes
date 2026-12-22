@@ -621,7 +621,7 @@ public sealed partial class Lowering
     /// </summary>
     private HashSet<int> ArenaDemotedSlots()
     {
-        var demoted = new HashSet<int>();
+        var demoted = new HashSet<int>(SharedEvidenceClosureCopySlots());
         if (!ArenaDemotedSlotsEnabled)
         {
             return demoted;
