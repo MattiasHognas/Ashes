@@ -127,10 +127,54 @@ public sealed partial class Lowering
             if (IsReferenceCountedJoinArm(arm))
             {
                 bool owned = IsOwnedJoinArm(arm);
+                MoveJoinArmStoreBehindArmRestores(arm.Store!);
                 ReplaceJoinArmStore(arm.Store!, source => EmitArenaCopyOfReferenceCounted(source, pruned, releasesSource: owned), runtimeManaged: false);
             }
         }
 
         return true;
+    }
+
+    // The arena copy of an arm's value must outlive the arm: an arm that produced a counted value
+    // resets its own arena windows right behind its store, and a copy written before those resets
+    // would be reclaimed with them (`let reaches = match known with | [] -> compute(..) | _ -> known`,
+    // the copy of the call's result read after the arm's reset). The store moves behind the run of resets
+    // that directly follows it, so the copy is allocated in the window the join's value lives in; the
+    // counted source survives those resets (GRC_NO_ARENAJOINCOPYBEHINDRESTORE).
+    private void MoveJoinArmStoreBehindArmRestores(IrInst.StoreLocal store)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENAJOINCOPYBEHINDRESTORE") is not null)
+        {
+            return;
+        }
+
+        int index = _inst.FindLastIndex(instruction => ReferenceEquals(instruction, store));
+        if (index < 0)
+        {
+            return;
+        }
+
+        int target = index;
+        for (int i = index + 1; i < _inst.Count; i++)
+        {
+            IrInst instruction = _inst[i];
+            if (instruction is IrInst.RestoreArenaState or IrInst.ReclaimArenaChunks)
+            {
+                target = i;
+                continue;
+            }
+
+            break;
+        }
+
+        if (target == index)
+        {
+            return;
+        }
+
+        _inst.RemoveAt(index);
+        _inst.Insert(target, store);
+        ShiftRecordedInstructionIndices(index, -1);
+        ShiftRecordedInstructionIndices(target - 1, 1);
     }
 }
