@@ -123,6 +123,31 @@ public sealed partial class Lowering
                 }
 
                 break;
+            case Expr.Call call when depth > 0 && ChainReachedArmCallArgumentArenaCopyEnabled:
+                CollectCallArgumentLambdas(call, closures);
+                break;
+        }
+    }
+
+    // An arm that is a call taking a closure literal (`thunk(given (s) -> s + tag)("t" + tag)`) may
+    // return a closure keeping the literal, which then escapes with the let as an arm's literal
+    // does: the literal was left borrowing the counted owners it captures, so they were kept for the
+    // rest of the program. It is registered alike, its captures copied into the arena
+    // (GRC_NO_CHAINREACHEDARMCALLARGUMENTARENACOPY).
+    private static bool ChainReachedArmCallArgumentArenaCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CHAINREACHEDARMCALLARGUMENTARENACOPY") is null;
+
+    private static void CollectCallArgumentLambdas(Expr.Call call, List<Expr.Lambda> closures)
+    {
+        Expr current = call;
+        while (current is Expr.Call application)
+        {
+            if (application.Arg is Expr.Lambda argument)
+            {
+                closures.Add(argument);
+            }
+
+            current = application.Func;
         }
     }
 
