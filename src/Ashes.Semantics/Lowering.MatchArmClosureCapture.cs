@@ -123,13 +123,22 @@ public sealed partial class Lowering
             || !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             || LookupOwnedValue(capture) is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, PerceusPatternOwner: false, Type: { } ownerType } owner
             || owner.FrameDepth != _lambdaDepth
-            || SlotBindingOf(capture) is not { } binding
-            || binding.Slot == owner.Slot)
+            || SlotBindingOf(capture) is not { } binding)
         {
             return null;
         }
 
         TypeRef type = Prune(binding.Type);
+        if (_runTimeRetainedCaptures?.Contains(capture) == true)
+        {
+            return type;
+        }
+
+        if (binding.Slot == owner.Slot)
+        {
+            return null;
+        }
+
         return _matchedPartSlots.Contains((owner, binding.Slot))
             || !string.Equals(Pretty(type), Pretty(Prune(ownerType)), StringComparison.Ordinal)
                 ? type
