@@ -20485,6 +20485,7 @@ public sealed partial class Lowering
 
         int headTemp = head.Temp;
         int ownedTemp = EmitReferenceOrCopy(headTemp, () => EmitRuntimeManagedTcoParamCopyByCopy(headTemp, headType));
+        ReleaseNormalizedFieldConstructorDuplicates(headTemp, ownedTemp, headType);
         NoteCopiedChainHead(cons, headTemp);
         MarkRuntimeManagedTemp(ownedTemp, type: headType);
         _patternOwnerNormalizedTemps.Add(ownedTemp);

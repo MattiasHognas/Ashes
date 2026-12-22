@@ -38,6 +38,22 @@ public sealed partial class Lowering
         }
     }
 
+    private static bool NormalizedFieldConstructorDuplicateReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDFIELDCONSTRUCTORDUP") is null;
+
+    // The same for an arena constructor built as a field of a reference-counted parent
+    // (`Instruction(instruction = Known(label), ..)`): the parent stores the normalized copy, so
+    // the arena constructor's retains are released once the copy is made.
+    private void ReleaseNormalizedFieldConstructorDuplicates(int constructorTemp, int normalizedTemp, TypeRef fieldType)
+    {
+        if (NormalizedFieldConstructorDuplicateReleaseEnabled
+            && normalizedTemp != constructorTemp
+            && Prune(fieldType) is TypeRef.TNamedType)
+        {
+            ReleaseNormalizedHeadConstructorDuplicates(constructorTemp);
+        }
+    }
+
     private void ReleaseNormalizedHeadConstructorDuplicates(int constructorTemp)
     {
         if (!NormalizedHeadConstructorDuplicateReleaseEnabled
@@ -66,6 +82,13 @@ public sealed partial class Lowering
             }
             else
             {
+                // An arena constructor stored in this one (`Tagged(label, Known(label))`) was
+                // copied with it, so its own retains are garbage too.
+                if (NormalizedFieldConstructorDuplicateReleaseEnabled && source != constructorTemp)
+                {
+                    ReleaseNormalizedHeadConstructorDuplicates(source);
+                }
+
                 continue;
             }
 
