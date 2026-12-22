@@ -5762,7 +5762,9 @@ public sealed partial class Lowering
     {
         int storedTemp = SuccessorClosureParameterCaptureType(capture, request) is { } parameterClosure
             ? RetainSuccessorClosureParameterCapture(captureTemp, parameterClosure)
-            : NormalizeArenaCapture(lambda, capture, captureTemp, request);
+            : TryCopyArenaSuccessorCellCapture(lambda, capture, captureTemp, request, out int cellCopyTemp)
+                ? cellCopyTemp
+                : NormalizeArenaCapture(lambda, capture, captureTemp, request);
         return _viewCopyingClosures.Contains(lambda)
             ? CopyViewCapture(lambda, capture, captureTemp, storedTemp, captureType, request)
             : storedTemp;

@@ -49,7 +49,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (owned is null || owned.ArenaCellRetainsKeptForever)
+            if (owned is null || owned.ArenaCellRetainsKeptForever || KeepsCellRetainsBesideArenaCopy(owned))
             {
                 continue;
             }
