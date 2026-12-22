@@ -227,48 +227,44 @@ analysis is not repeated.
   A capture whose type keeps a type variable is not reached: the staged renderer over such a list
   keeps 15 cells per iteration (`r41-s0-labelgate` worktree, `work/ls/adv/pre.ash`, loops
   `l_*.ash`). A named type with a function field is the closure-holder capture below.
-- **An intermediate stage of an over-application.** A curry stage a function returns as a counted
-  copy and an unknown caller applies past it (`let nameOf g = g(1)(2)`), or a function returning a
-  stage applied to more arguments than it declares (`wrapIn(1)(20)` with `let wrapIn x = pairUp`),
-  leaves the intermediate stage unreleased: the closure, its environment and what it retains, three
-  or four cells per call. The caller cannot simply release it: a final stage may return a view of
-  its environment (a field read from the environment, with no reference of its own), and releasing
-  the stage frees the result. A stage may be released when the final stage function is known and its
-  result's reach provably excludes its environment, or the result is a scalar. For an unknown
-  caller the producer must hand the stage an arena copy of its argument, as a stage call in a
-  lambda's result position already gets (`GRC_NO_RESULTSTAGEARGUMENTARENACOPY`); for a let-bound
-  argument that needs two changes together: the stage call no longer copied to the counted heap,
-  and the lambda's arena window kept past its return.
+- **An intermediate stage capturing a list, map or unknown closure, applied by an unknown caller.** A
+  generic function applying a closure past its first stage (`let use g = g(xs)(0)`) asks for the
+  stage as an arena copy, since its result may view the stage's environment
+  (`GRC_NO_UNKNOWNCALLERSTAGECOPY`). The copy is made only for a stage whose captures are scalars,
+  strings and constructors or tuples of those: a captured list or map would be copied whole on every
+  call. Such a stage still stays live with what it captures.
 - **An arena aggregate holding a closure of a polymorphic label.** A closure a constrained function
   builds (`a -> (a, Str)`, capturing its dictionary at the open type `a -> a -> a`) is counted. The
   gate now judges such an open captured type by the facts, its variables as wildcards
   (`GRC_NO_ABSTRACTCAPTUREDCLOSUREADMISSION`), and an arena cell, constructor or returned aggregate
   at a concrete type stores the closure's arena copy (`GRC_NO_ARENAELEMENTEVIDENCECLOSURECOPY`,
   `GRC_NO_EVIDENCERESULTSLOTDEMOTE`). A list a generic dictionary-passing loop conses it onto is
-  still arena, and its cells store the arena copy too (`GRC_NO_LOOPCELLEVIDENCECLOSUREHEAD`): 0 live,
+  still arena, and its cells store the arena copy too (`GRC_NO_LOOPCELLEVIDENCECLOSUREHEAD`,
+  and `GRC_NO_LOOPLETEVIDENCECLOSUREHEAD` for a head the loop bound with a let): 0 live,
   at about 320 bytes of arena per element where the counted closure took about 190 bytes. Counted
   cells would avoid the copy, but admitting the open element type as a counted list element left
   them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
   result at the concrete type.
 - **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
-  function field (an `Action` holding a closure) stays in the arena inside an arena constructor; the
-  whole-result path finds an arena result and both owners it reads stay (about 23 cells per call).
-  Needs a capture bound to a handed-over closure-holder slot treated as a handed-over function
-  capture is (the normalizer retains it when counted), so the closure and its constructor become
-  counted, answer the request themselves and the owners are released behind them.
+  function field (an `Action` holding a closure) is handed over inside its constructor as a counted
+  copy (`GRC_NO_HOLDERCAPTURERESULT`), except when it also captures a function whose own environment
+  is not empty, or when the captured value or a captured list lies in the arena at run time. Its
+  owners then stay. The first needs such a function capture shared or retained by the copy; the
+  second needs a complete copy of an arena value of the type, without copying a list on every call.
 - **Owners kept behind escaping arena closures.** A let an arena closure borrows is kept when the
   function's result may hold that closure (`GRC_NO_ARENACLOSUREOWNERKEPT`; turning it off crashes),
   and released behind the function's admitted result copy (`GRC_NO_KEPTOWNERBEHINDRESULTCOPY`),
   which is declined inside a loop, in coroutines and in async or parallel workers. A result chosen
   on one branch (`if n % 2 == 0 then viaField(n) else Name(..)`, `r41-s0-shapes` worktree
   `work/s12/t1.ash`) still keeps the owner: 3 cells at the top level, 628,567 in a loop of 100,000.
-- **Tuple parts from calls that are never asked.** A function asked for the parts of a tuple whose
-  element is the result of calling a closure parameter (`store f = (f(0), 1)`) does not ask that
-  call, since unknown callees are never asked, and the part keeps its reference. Asking is safe
-  with a zeroed mask cell (a callee that does not answer leaves it zero), with the element's part
-  bit taken from the callee's answer. A call matched as a scrutinee is not asked either: a function
-  returning a closure derived from such a call keeps the call's parts (201 cells in one program),
-  though the closure's counted copy owns its captures.
+- **Tuple parts holding a closure inside a cell.** A function returning a tuple whose element is a
+  constructor cell holding a closure (`store f = (f(0), 1)` with `f` returning `Action(Int -> Int)`)
+  owns that cell but has no way to hand it over with the tuple, and it is kept (13 cells in one
+  program). An element that is the closure itself is handed over.
+- **A closure derived from a matched call's parts.** A function matching a call's tuple result and
+  returning a closure over its parts keeps the parts when one of them is a list whose element type
+  is never fixed (`drive(n)(Map.empty)([])` consing `[]`: 201 cells in one program), or when the
+  closure's type is declined, though a counted copy of the closure would own its captures.
 - **A constructor cell over a prepended element as a loop accumulator.** `boxes(rest)(box(head) :: acc)`
   is rejected with "Unsupported runtime-managed TCO aggregate" instead of falling back to the arena.
 - **A sequential `both` of closure lists.** A `Parallel.both` whose thunk returns a list of closures
@@ -291,10 +287,13 @@ analysis is not repeated.
   (`stage(x) :: acc`, the type declined) is copied into the arena and the counted original released
   (`GRC_NO_ARENACELLFRESHCLOSUREHEAD`): about 2.3 times slower at large N, with less memory (385 MB
   where the leaking build took 610 MB).
-- **A record over an accumulating loop parameter captured by a successor closure.** When the
-  captured let record holds a parameter that grows every iteration (`registry` pushed onto), the
-  arena copy of `GRC_NO_ARENASUCCESSORCELLCOPY` is declined, since it would be quadratic, and the
-  record's retains are kept: 6,002 cells (`r41-s0-accreuse` worktree, `work/t23/d1.ash`).
+- **Cost of the owners kept beside a chain of successor closures.** When the captured let record
+  holds a parameter that grows every iteration (`registry` pushed onto), the arena copy of
+  `GRC_NO_ARENASUCCESSORCELLCOPY` would be quadratic, so the record's references are kept on a list
+  and handed to the caller with the chain (`GRC_NO_SUCCESSORCLOSURECELLOWNERS`): one more counted
+  cell per iteration, 138 MB at 400,000 iterations where the leaking build took 123 MB. A caller
+  that applies a function value asks for the list only when a function handing one on was lowered
+  before it, and otherwise the references stay unreleased. A chain built and dropped in every iteration of a caller's loop is released when that loop returns.
 - **Cost of the arena copy of a closure in a returned or consed pair.** A counted closure a call
   returned into a pair that a function returns or a loop conses onto its accumulator is copied into
   the arena and released (`GRC_NO_TRANSFERREDTUPLEFRESHCLOSURECOPY`): at 400,000 pairs about 0.2 s

@@ -44,7 +44,7 @@ public sealed partial class Lowering
     // whole, which is then taken as it is when its callee hands it over.
     private int ApplyStaticEvidenceValue(int functionTemp, List<int> evidenceTemps, TypeRef resultType, Expr? source = null, TraitDictionaryFunctionInfo? info = null)
     {
-        if (source is not null && IsElementEvidenceRead(source))
+        if (source is not null && IsElementEvidenceRead(source) && !LoopLetKeepsCountedClosure(source, resultType))
         {
             if (_elementEvidenceThunkElement.Literal is { } literal && evidenceTemps.Count > 0 && RequestsStaticEvidenceResultHandOver(resultType))
             {
