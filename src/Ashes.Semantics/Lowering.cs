@@ -13853,7 +13853,7 @@ public sealed partial class Lowering
             && tco.ParamFacts[tco.ParamSlots[index]].AffineConsList
             && (IsConsChainOverParameter(tco, argument, index) || IsFreshListConstructionExpressionCore(argument))
             && IsReleasableAffineConsElement(tco, index)
-            && BuildsRuntimeCellsOutsideHandlerContext;
+            && BuildsRuntimeCellsOutsideHandlerContext && !KeepsSuccessorCellsUnderNonRegularResult(tco);
         bool freshClosure = NoteArenaSuccessorClosureLambdas(argument, index < tco.ParamNames.Count
             && index < tco.ParamSlots.Count
             && tco.ParamFacts[tco.ParamSlots[index]].FreshClosureRebuild && !CountedClosurePositionDeclined(tco, index) && !ClosurePositionKeptInArena(tco, index)
