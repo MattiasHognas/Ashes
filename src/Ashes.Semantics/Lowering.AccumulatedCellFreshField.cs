@@ -106,19 +106,17 @@ public sealed partial class Lowering
             return false;
         }
 
-        HashSet<string> names = new(StringComparer.Ordinal) { let.Name };
-        foreach (Expr.Let later in chain.Lets.Skip(1))
-        {
-            if (FreeVars(later.Value, new HashSet<string>(StringComparer.Ordinal)).Overlaps(names))
-            {
-                names.Add(later.Name);
-            }
-        }
+        HashSet<string> names = CollectDerivedNames(let.Body, [let.Name], tco.ParamNames, tco.FlowPolicy);
+        return chain.SelfCalls.TrueForAll(arguments => AccumulatesNamedValue(arguments, names, tco));
+    }
 
-        List<int> positions = [.. Enumerable.Range(0, Math.Min(chain.Arguments.Count, tco.ParamSlots.Count)).Where(position =>
-            FreeVars(chain.Arguments[position], new HashSet<string>(StringComparer.Ordinal)).Overlaps(names))];
+    private bool AccumulatesNamedValue(List<Expr> arguments, HashSet<string> names, TcoContext tco)
+    {
+        List<int> positions = [.. Enumerable.Range(0, Math.Min(arguments.Count, tco.ParamSlots.Count)).Where(position =>
+            FreeVars(arguments[position], new HashSet<string>(StringComparer.Ordinal)).Overlaps(names)
+            && !(tco.ParamTypes.TryGetValue(position, out TypeRef? type) && CanArenaReset(Prune(type))))];
         return positions.Count > 0
             && positions.TrueForAll(position => !tco.IsRuntimeManagedSlot(tco.ParamSlots[position])
-                && IsAccumulatingArgument(chain.Arguments[position], tco, position));
+                && IsAccumulatingArgument(arguments[position], tco, position));
     }
 }
