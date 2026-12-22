@@ -95,6 +95,7 @@ public sealed partial class Lowering
     private OwnershipInfo[] ReleasableCapturedArenaCellOwners(IReadOnlyList<OwnershipInfo> iterationOwnedDrops, int[] newArgTemps, TcoContext tco)
     {
         List<OwnershipInfo> releasable = [];
+        _edgePathCache = null;
         foreach (OwnershipInfo owned in iterationOwnedDrops)
         {
             if (IsParkedArenaCellRetainOwner(owned)
@@ -139,7 +140,9 @@ public sealed partial class Lowering
         for (int index = 0; index < _inst.Count; index++)
         {
             IrInst instruction = _inst[index];
-            if (instruction is IrInst.MakeClosure || !StateMachineTransform.GetUsedTemps(instruction).Contains(closureTemp))
+            if (instruction is IrInst.MakeClosure
+                || !OnCurrentEdgePath(index)
+                || !StateMachineTransform.GetUsedTemps(instruction).Contains(closureTemp))
             {
                 continue;
             }

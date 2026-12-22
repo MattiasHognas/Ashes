@@ -95,11 +95,12 @@ public sealed partial class Lowering
         while (changed)
         {
             changed = false;
-            foreach (IrInst instruction in _inst)
+            for (int index = 0; index < _inst.Count; index++)
             {
+                IrInst instruction = _inst[index];
                 changed |= instruction switch
                 {
-                    IrInst.StoreLocal store when aliases.Contains(store.Source) => slots.Add(store.Slot),
+                    IrInst.StoreLocal store when aliases.Contains(store.Source) && OnCurrentEdgePath(index) => slots.Add(store.Slot),
                     IrInst.LoadLocal load when slots.Contains(load.Slot) => aliases.Add(load.Target),
                     IrInst.Borrow borrow when aliases.Contains(borrow.SourceTemp) => aliases.Add(borrow.Target),
                     _ => false,
@@ -112,8 +113,14 @@ public sealed partial class Lowering
 
     private bool ClosureAliasUsesAreCalls(string label, HashSet<int> aliases, HashSet<int> slots)
     {
-        foreach (IrInst instruction in _inst)
+        for (int index = 0; index < _inst.Count; index++)
         {
+            IrInst instruction = _inst[index];
+            if (!OnCurrentEdgePath(index))
+            {
+                continue;
+            }
+
             if (instruction is IrInst.StoreLocal store && slots.Contains(store.Slot) && !aliases.Contains(store.Source))
             {
                 return false;

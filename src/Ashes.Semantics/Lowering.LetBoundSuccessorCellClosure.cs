@@ -101,7 +101,9 @@ public sealed partial class Lowering
         for (int index = 0; index < _inst.Count; index++)
         {
             IrInst instruction = _inst[index];
-            if (instruction is IrInst.MakeClosure || !StateMachineTransform.GetUsedTemps(instruction).Any(aliases.Contains))
+            if (instruction is IrInst.MakeClosure
+                || !OnCurrentEdgePath(index)
+                || !StateMachineTransform.GetUsedTemps(instruction).Any(aliases.Contains))
             {
                 continue;
             }
