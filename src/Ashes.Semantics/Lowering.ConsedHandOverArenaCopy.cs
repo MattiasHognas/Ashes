@@ -230,7 +230,7 @@ public sealed partial class Lowering
                     temp = borrow.SourceTemp;
                     break;
                 case IrInst.LoadLocal load:
-                    return wholeSlots.Contains(load.Slot);
+                    return wholeSlots.Contains(load.Slot) || ReachesThroughJoins(temp, resultTemp);
                 default:
                     return false;
             }
@@ -289,6 +289,7 @@ public sealed partial class Lowering
         int presentTemp = NewTemp();
         Emit(new IrInst.CmpIntNe(presentTemp, cellTemp, zeroTemp));
         Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
+        EmitSkipUnlessNamesHoldKeptCell(cellTemp, names, doneLabel);
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, cellTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));

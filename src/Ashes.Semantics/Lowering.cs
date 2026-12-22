@@ -20676,6 +20676,11 @@ public sealed partial class Lowering
             return copiedCallResult;
         }
 
+        if (TryCopyInlineHandOverIntoArenaCell(cons, head, request) is { } copiedHandOver)
+        {
+            return copiedHandOver;
+        }
+
         LoweredValue copiedClosure = CopyFreshClosureHeadIntoArenaCell(cons, head, request, lateDuplicate);
         if (copiedClosure.Temp != head.Temp)
         {
