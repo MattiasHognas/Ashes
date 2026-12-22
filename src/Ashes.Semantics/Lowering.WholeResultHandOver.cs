@@ -83,6 +83,11 @@ public sealed partial class Lowering
             EmitWrappedResultHandOver(resultTemp, resultSlot, wrapper, wrapped, releasable, keepLabel, doneLabel);
         }
 
+        foreach (SeveralHeapFieldConstructor constructor in SeveralHeapFieldConstructors(resultType))
+        {
+            EmitSeveralHeapFieldHandOver(resultTemp, resultSlot, constructor, wrapped, releasable, keepLabel, doneLabel);
+        }
+
         Emit(new IrInst.Label(closureCopyLabel));
         if (closureCandidates.Count > 0)
         {

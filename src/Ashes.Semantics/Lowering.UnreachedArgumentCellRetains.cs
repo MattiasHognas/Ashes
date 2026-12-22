@@ -25,7 +25,7 @@ public sealed partial class Lowering
             || transfersChildren
             || _callArgumentRetainFrame is not { } frame
             || !ReferenceEquals(frame.Body, _inst)
-            || !_arenaCellRetains.Remove(argumentTemp, out List<(int Temp, TypeRef Type)>? retains))
+            || !_arenaCellRetains.Remove((TempNoteScopeKey, argumentTemp), out List<(int Temp, TypeRef Type)>? retains))
         {
             return;
         }

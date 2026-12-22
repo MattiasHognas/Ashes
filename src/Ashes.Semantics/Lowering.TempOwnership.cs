@@ -115,6 +115,12 @@ internal readonly record struct LoweredValueRequest(
 {
     public static LoweredValueRequest None => default;
 
+    /// <summary>
+    /// The captures without an owner that a reference-counted escaping closure holds references of its
+    /// own to (see <c>Lowering.EscapingClosureCanOwnUnownedCaptures</c>).
+    /// </summary>
+    public IReadOnlySet<string>? ClosureOwnedCaptures { get; init; }
+
     public static LoweredValueRequest OwnedRuntime(
         LoweredValueRuntimeRepresentation representation) =>
         new(

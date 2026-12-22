@@ -52,7 +52,7 @@ public sealed partial class Lowering
             reuseScrutineeName,
             runtimeReuseType,
             ShouldNormalizeStaticStringMatchJoin(match, request),
-            WithReconcilableFreshStringJoinRequest(match, request)));
+            WithCountedMatchArmClosures(match, valueTemp, savedTailPos, WithReconcilableFreshStringJoinRequest(match, request))));
 
         Emit(new IrInst.Label(noMatchLabel));
         EmitMatchExhaustivenessDiagnostics(match, diagnosticCases, valueType, hasAnyTuplePattern);
@@ -155,6 +155,11 @@ public sealed partial class Lowering
             || (uniform && joinArms is not null && TryTakeOverNilBesideFreshCells(joinArms))
             || (uniform && runtimeManagedResultArms is not null && NilBesideNewlyProducedArms(cases, runtimeManagedResultArms));
         RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged, allNewlyProduced);
+        if (!runtimeManaged && joinArms is not null)
+        {
+            KeepOwnedArmsOfMixedJoin(resultTemp, joinArms, resultType);
+        }
+
         return joinArms;
     }
 
@@ -946,11 +951,8 @@ public sealed partial class Lowering
             RegisterArmResultBranches(cases[i].Body, _ownershipScopes.Peek(), registeredArmResultBranches);
         }
 
-        var (bodyTemp, bodyType) = LowerMatchArmExpressionWithReuseContext(
-            cases[i].Body,
-            reuseContext.TokensBefore,
-            normalizeStaticStringArms,
-            request);
+        var (bodyTemp, bodyType) = WithMatchArmResultClosures(cases[i].Body, () => LowerMatchArmExpressionWithReuseContext(
+            cases[i].Body, reuseContext.TokensBefore, normalizeStaticStringArms, request));
         UnregisterArmResultBranches(registeredArmResultBranches);
         LeaveGeneralRcBranch();
         foreach (string name in reuseContext.AddedLinearNames)
@@ -974,6 +976,7 @@ public sealed partial class Lowering
         bodyTemp = NormalizeArmResultBorrowingArmOwner(cases[i].Body, bodyTemp, bodyType, savedTailPos, request, endLabel, i);
         Emit(new IrInst.StoreLocal(resultSlot, bodyTemp));
         IrInst.StoreLocal armStore = (IrInst.StoreLocal)_inst[^1];
+        KeepArmOwnersBorrowedByResultClosure((bodyTemp, bodyType));
         int armFinalTemp = PopOwnershipScope(bodyType, bodyTemp);
         if (armFinalTemp != bodyTemp)
         {
@@ -1798,6 +1801,7 @@ public sealed partial class Lowering
             if (!CanArenaReset(Prune(bindingType)) && !hasIndependentPatternOwner)
             {
                 SetScopedOwnershipAlias(bindingName, ownerName);
+                NoteMatchedPart(bindingName, ownerName);
             }
         }
     }

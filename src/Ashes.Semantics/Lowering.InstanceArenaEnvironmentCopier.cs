@@ -12,6 +12,13 @@ public sealed partial class Lowering
     private static bool InstanceArenaEnvironmentCopierEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_INSTANCEARENAENVIRONMENTCOPIER") is null;
 
+    // A counted closure a returned arena aggregate or a chain's next stage takes is copied through a
+    // dispatcher that leaves arena closures as they are; meeting such a label it needs the same
+    // copier, or the counted closure is kept for the rest of the program
+    // (GRC_NO_COUNTEDINSTANCEENVIRONMENTCOPIER).
+    private static bool CountedInstanceCopierEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDINSTANCEENVIRONMENTCOPIER") is null;
+
     // Copier labels by closure label and the dispatcher's printed type; null when none exists.
     private readonly Dictionary<string, string?> _instanceArenaEnvironmentCopierLabels = new(StringComparer.Ordinal);
 
@@ -20,7 +27,7 @@ public sealed partial class Lowering
     {
         List<(string ClosureLabel, string Copier)> candidates = [];
         if (!InstanceArenaEnvironmentCopierEnabled
-            || !_arenaAcceptingClosureCopyDispatchers.Contains(dispatcherLabel)
+            || !(_arenaAcceptingClosureCopyDispatchers.Contains(dispatcherLabel) || CountedInstanceCopierEnabled)
             || HasFreeTypeVariables(type))
         {
             return candidates;
