@@ -220,16 +220,7 @@ public sealed partial class Lowering
     private static bool ArmCellFreshHeadSlotRuleEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_ARMCELLFRESHHEADSLOT") is null;
 
-    // Temps are numbered per function, so a head is noted with the body it was produced in: another
-    // function's head of the same number is not owned (GRC_NO_FRESHHEADOWNERPERBODY).
-    private readonly HashSet<(List<IrInst>? Body, int Temp)> _freshHeadsOwnedBySlot = [];
-
-    private List<IrInst>? FreshHeadOwnerBody
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHHEADOWNERPERBODY") is null ? _inst : null;
-
-    private void NoteFreshHeadOwnedBySlot(int headTemp) => _freshHeadsOwnedBySlot.Add((FreshHeadOwnerBody, headTemp));
-
-    private bool IsFreshHeadOwnedBySlot(int headTemp) => _freshHeadsOwnedBySlot.Contains((FreshHeadOwnerBody, headTemp));
+    private readonly Dictionary<object, HashSet<int>> _freshHeadsOwnedBySlot = NewFunctionTempNotes();
 
     // An arm's arena cell holding a value produced right there (`Ashes.Byte.allocate(1) :: pieces`)
     // is that value's only holder, and the join's copy of the cell takes a reference of its own to
@@ -243,7 +234,7 @@ public sealed partial class Lowering
             || !GeneralRcEnabled
             || cons.Head is Expr.Var or Expr.QualifiedVar
             || !IsNewlyProducedRcTemp(head.Temp)
-            || IsFreshHeadOwnedBySlot(head.Temp)
+            || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)
             || CollectsCallArgumentRetain(head.Temp)
             || _armCellHeadSlots.ContainsKey(cellTemp)
             || _backEdgeArgumentPosition is not null

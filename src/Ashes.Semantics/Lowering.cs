@@ -20351,7 +20351,7 @@ public sealed partial class Lowering
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, head.Temp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type));
-        NoteFreshHeadOwnedBySlot(head.Temp);
+        NoteFunctionTemp(_freshHeadsOwnedBySlot, head.Temp);
     }
 
     // A successor cell the back edge copies borrows its parts: the copy takes references of its own
@@ -20587,7 +20587,7 @@ public sealed partial class Lowering
         => GeneralRcEnabled
             && Environment.GetEnvironmentVariable("GRC_NO_ARENACELLFRESHBYTES") is null
             && Prune(head.Type) is TypeRef.TBytes
-            && !IsFreshHeadOwnedBySlot(head.Temp);
+            && !IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp);
 
     // A head that is a retain the call's argument frame already collected (an alias's owner
     // retained for the cell) is released after the call, so it does not also go to a slot.
@@ -20607,7 +20607,7 @@ public sealed partial class Lowering
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, head.Temp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type));
-        NoteFreshHeadOwnedBySlot(head.Temp);
+        NoteFunctionTemp(_freshHeadsOwnedBySlot, head.Temp);
     }
 
     // An arena cell never releases its head, so a newly produced reference-counted string (a
@@ -20714,7 +20714,7 @@ public sealed partial class Lowering
     private LoweredValue? TryCopyFreshConstructorHeadIntoArenaCell(Expr cell, LoweredValue head, LoweredValueRequest request, bool lateDuplicate)
     {
         if (!CopiesFreshConstructorHeadIntoLoopCell(cell, head, request, lateDuplicate)
-            || IsFreshHeadOwnedBySlot(head.Temp)
+            || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)
             || Prune(head.Type) is not TypeRef.TNamedType named)
         {
             return null;
