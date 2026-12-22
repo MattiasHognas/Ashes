@@ -1119,6 +1119,7 @@ public sealed partial class Lowering
         {
             RegisterTraitDictionaryParameterMetadata(parameterNames[index], info.Dictionaries[index]);
         }
+        NoteEvidenceThunkLiteral(body, info);
         return PrependStaticEvidenceParameters(
             body,
             parameterNames,
@@ -2299,7 +2300,7 @@ public sealed partial class Lowering
             constraints,
             GetSpan(expression));
         TypeRef resultType = Prune(function.functionType);
-        return (ApplyStaticEvidenceValue(function.functionTemp, dictionaries, resultType, expression), resultType);
+        return (ApplyStaticEvidenceValue(function.functionTemp, dictionaries, resultType, expression, info), resultType);
     }
 
     private void PreconstrainKnownCallArgumentTypes(

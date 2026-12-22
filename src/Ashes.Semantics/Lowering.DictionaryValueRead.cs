@@ -65,6 +65,11 @@ public sealed partial class Lowering
 
         List<int> dictionaries = BuildResolvedTraitDictionaryArguments(name, info, instantiated.Constraints, GetSpan(reference));
         TypeRef resultType = Prune(instantiated.Body);
+        if (dictionaries.Count > 0 && EvidenceThunkLiteralParts(info, resultType) is { } thunk)
+        {
+            return (ApplyEvidenceAggregateThunk(functionTemp, dictionaries, resultType, thunk), resultType);
+        }
+
         // The value is made afresh by each read, as a dictionary call's result is, and taken the same
         // way: kept in an owned slot released at the function's exit.
         bool requestsHandOver = dictionaries.Count > 0 && ThreadedEvidenceHandOverEnabled && RequestsStaticEvidenceResultHandOver(resultType);
