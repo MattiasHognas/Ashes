@@ -19579,6 +19579,7 @@ public sealed partial class Lowering
         int[] elementTemps = [.. elements.Select(element => element.Temp)];
         bool runtimeManaged = PlaceRuntimeManagedTuple(elements, request, out bool[] normalized);
         ReleaseFieldsOfCopiedConstructorElements(tuple, elementTemps, elements, normalized);
+        ReleaseRetainsOfCopiedConsElements(tuple, elementTemps, elements, normalized);
         RecordLateCopiedHeadTupleDuplicates(tuple, duplicates, runtimeManaged);
         RecordCallArgumentTupleOwnerDuplicates(tuple, duplicates, runtimeManaged, copiedSuccessor);
         if (copiedSuccessor && runtimeManaged)
