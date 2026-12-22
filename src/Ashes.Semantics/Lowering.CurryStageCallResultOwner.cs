@@ -17,7 +17,7 @@ public sealed partial class Lowering
     private static bool CurryStageCallResultOwnerEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CURRYSTAGECALLRESULTOWNER") is null;
 
-    private readonly record struct CurryStageArgumentOwner(int ArgumentTemp, int Slot, TypeRef Type);
+    private readonly record struct CurryStageArgumentOwner(int ArgumentTemp, int Slot, TypeRef Type, int LambdaDepth);
 
     private readonly List<CurryStageArgumentOwner> _curryStageArgumentOwners = [];
 
@@ -49,7 +49,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(slot, argumentTemps.Original));
         int loaded = NewTemp();
         Emit(new IrInst.LoadLocal(loaded, slot));
-        _curryStageArgumentOwners.Add(new CurryStageArgumentOwner(loaded, slot, Prune(argumentType)));
+        _curryStageArgumentOwners.Add(new CurryStageArgumentOwner(loaded, slot, Prune(argumentType), _lambdaDepth));
         return loaded;
     }
 
@@ -87,13 +87,15 @@ public sealed partial class Lowering
         for (int index = firstOwner; index < _curryStageArgumentOwners.Count; index++)
         {
             CurryStageArgumentOwner owner = _curryStageArgumentOwners[index];
-            if (stageCall is not null
-                && stageCall.ArgTemp == owner.ArgumentTemp
+            bool boundStage = stageCall is not null && stageCall.ArgTemp == owner.ArgumentTemp;
+            bool entryStage = !boundStage && owner.LambdaDepth == 0 && ProgramEntryOwnsCurryStageArgument;
+            if ((boundStage || entryStage)
                 && GetOwnedTypeName(owner.Type) is { } typeName)
             {
                 string name = $"$curry_stage_argument_{_curryStageArgumentOwnerCount++}";
                 TrackOwnedValue(name, owner.Slot, typeName, isResource: false, definitionSpan: null, type: owner.Type, runtimeManaged: true);
                 NoteArenaClosureBorrow(LookupOwnedValue(name));
+                LookupOwnedValue(name)!.ResultMayViewValue |= entryStage;
                 if (!_curryStageArgumentOwnerNames.TryGetValue(let, out List<string>? names))
                 {
                     names = [];
@@ -106,6 +108,18 @@ public sealed partial class Lowering
 
         _curryStageArgumentOwners.RemoveRange(firstOwner, _curryStageArgumentOwners.Count - firstOwner);
     }
+
+    // In the program entry, a stage whose closure the let's value only passes on (`let h =
+    // pick(n)(emitAdd("z")(rtOf(x)))`) still had its argument unowned: the let's scope owns it too,
+    // its release placed at the scope's end, after every read of the let and of what it reached,
+    // and kept, as the bound stage's is, when the scope's result may hold the closure
+    // (GRC_NO_ENTRYCURRYSTAGEARGUMENTOWNER).
+    private bool ProgramEntryOwnsCurryStageArgument
+        => Environment.GetEnvironmentVariable("GRC_NO_ENTRYCURRYSTAGEARGUMENTOWNER") is null
+            && _lambdaDepth == 0
+            && _tcoCtx is null
+            && _inliningInProgress.Count == 0
+            && _activeFunctionOrigin is { Kind: IrFunctionOriginKind.ProgramEntry };
 
     // A stage result handed to the loop's next iteration outlives the let without being its
     // result: such an argument keeps no owner, as before.
