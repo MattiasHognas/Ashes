@@ -1646,6 +1646,7 @@ internal static partial class LlvmCodegen
         bool arm64UsesTlsArena = false,
         DebugInfoContext? debugContext = null)
     {
+        TraceHandOverMaskStackCells(function, isEntry);
         EmitFunctionBodySlots slots = EmitFunctionBodyAllocateSlots(target, llvmFunction, function, flavor, isEntry, debugContext);
 
         var state = new LlvmCodegenState(
