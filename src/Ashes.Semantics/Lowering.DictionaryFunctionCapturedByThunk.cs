@@ -1,0 +1,73 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+// A constrained function captured by another let-bound constrained value's dictionary-taking
+// closure (`let p = (pairUp, 1)` with `pairUp x = (x + x, tag)`: p's closure captures pairUp's
+// dictionary-taking closure to apply it to p's own dictionary) was a raw read, so `tag` was kept for
+// the rest of the program. The capture reads it raw only as far as its capturer is read raw: when
+// every reference to p applies p's evidence, pairUp's closure never leaves the scope inside p's
+// either, and the closures p's evidence builds hold references of their own or arena copies
+// (GRC_NO_DICTIONARYTHUNKCAPTUREBORROW).
+public sealed partial class Lowering
+{
+    private static bool DictionaryThunkCaptureBorrowEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYTHUNKCAPTUREBORROW") is null;
+
+    // The lambda whose environment is being filled.
+    private Expr.Lambda? _captureFillLambda;
+
+    // The definitions of the dictionary-taking closures that captured each constrained function.
+    private readonly Dictionary<(string Path, int Offset), List<(string Path, int Offset)>> _capturingDictionaryFunctions = [];
+
+    private (int Temp, TypeRef Type) LowerCaptureFillVar(Expr.Lambda lambda, string capture)
+    {
+        Expr.Lambda? saved = _captureFillLambda;
+        _captureFillLambda = lambda;
+        try
+        {
+            return LowerVar(new Expr.Var(capture));
+        }
+        finally
+        {
+            _captureFillLambda = saved;
+        }
+    }
+
+    private (string Path, int Offset)? CapturedByDictionaryFunctionLetLambda()
+        => DictionaryThunkCaptureBorrowEnabled
+            && _captureFillLambda is { } lambda
+            && _dictionaryFunctionLetLambdas.TryGetValue(lambda, out (string Path, int Offset) definition)
+                ? definition
+                : null;
+
+    private void AddCapturingDictionaryFunction((string Path, int Offset) captured, (string Path, int Offset) capturer)
+    {
+        if (!_capturingDictionaryFunctions.TryGetValue(captured, out List<(string Path, int Offset)>? capturers))
+        {
+            capturers = [];
+            _capturingDictionaryFunctions[captured] = capturers;
+        }
+
+        if (!capturers.Contains(capturer))
+        {
+            capturers.Add(capturer);
+        }
+    }
+
+    private bool IsRawReadThroughCapturers((string Path, int Offset) definition, HashSet<(string Path, int Offset)> visiting)
+    {
+        if (_rawReadDictionaryFunctions.Contains(definition))
+        {
+            return true;
+        }
+
+        if (!visiting.Add(definition))
+        {
+            return false;
+        }
+
+        return _capturingDictionaryFunctions.TryGetValue(definition, out List<(string Path, int Offset)>? capturers)
+            && capturers.Exists(capturer => IsRawReadThroughCapturers(capturer, visiting));
+    }
+}

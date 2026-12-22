@@ -10801,7 +10801,7 @@ public sealed partial class Lowering
                 _elementSpecializationCaptureFillDepth++;
                 try
                 {
-                    capture = LowerVar(new Expr.Var(captures[i]));
+                    capture = LowerCaptureFillVar(lam, captures[i]);
                 }
                 finally
                 {

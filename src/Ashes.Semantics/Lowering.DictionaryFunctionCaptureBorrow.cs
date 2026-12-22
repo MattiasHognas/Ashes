@@ -95,6 +95,12 @@ public sealed partial class Lowering
             && binding is Binding.Scheme or Binding.EnvScheme
             && TryGetTraitDictionaryInfo(reference.Name, binding, out TraitDictionaryFunctionInfo? info))
         {
+            if (CapturedByDictionaryFunctionLetLambda() is { } capturer)
+            {
+                AddCapturingDictionaryFunction(DictionaryFunctionDefinition(info!), capturer);
+                return;
+            }
+
             _rawReadDictionaryFunctions.Add(DictionaryFunctionDefinition(info!));
         }
     }
@@ -104,7 +110,7 @@ public sealed partial class Lowering
             && _arenaClosureBorrowers.TryGetValue(owner, out List<Expr.Lambda>? borrowers)
             && borrowers is { Count: > 0 }
             && borrowers.All(borrower => _dictionaryFunctionLetLambdas.TryGetValue(borrower, out (string Path, int Offset) definition)
-                && !_rawReadDictionaryFunctions.Contains(definition)
+                && !IsRawReadThroughCapturers(definition, [])
                 && _appliedLambdaLabels.TryGetValue(borrower, out string? label)
                 && _bodyRuntimeManagedByLabel.GetValueOrDefault(label));
 }
