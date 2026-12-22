@@ -2042,6 +2042,10 @@ public sealed partial class Lowering
             WithdrawLoopParameterRetainsOfCopiedConsHead(info.ArgTemps[index], BackEdgeLoopParameters(info));
             _consHeadWithdrawLoop = null;
         }
+        else if (info.RuntimeManagedArgResults[index] && info.ArgExpressions[index] is Expr.Cons)
+        {
+            WithdrawLoopParameterRetainsOfCopiedChainHeads(info, index);
+        }
 
         if (IsIdentityClosureSuccessorReference(info, index, argType))
         {
@@ -18527,6 +18531,7 @@ public sealed partial class Lowering
 
     private void SpliceDeferredPlaceholders(IReadOnlyList<IrInst> original, Action<IrInst> emit)
     {
+        _splicedBody = original;
         var renames = new Dictionary<int, int>();
         int pendingReloadSlot = -1;
         int pendingReloadSource = -1;
@@ -20269,6 +20274,7 @@ public sealed partial class Lowering
 
         int headTemp = head.Temp;
         int ownedTemp = EmitReferenceOrCopy(headTemp, () => EmitRuntimeManagedTcoParamCopyByCopy(headTemp, headType));
+        NoteCopiedChainHead(cons, headTemp);
         MarkRuntimeManagedTemp(ownedTemp, type: headType);
         _patternOwnerNormalizedTemps.Add(ownedTemp);
         return CreateLoweredValue(ownedTemp, head.Type);
