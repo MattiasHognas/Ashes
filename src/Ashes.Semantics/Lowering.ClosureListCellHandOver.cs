@@ -129,7 +129,39 @@ public sealed partial class Lowering
         => ClosureListResultCopyHandOverEnabled
             && resultTemp >= 0
             && ((resultTemp == _generalRcIndependentResultTemp && IsRuntimeManagedResultTemp(resultTemp))
-                || IsJoinOfMovedTailCopies(resultTemp));
+                || IsJoinOfMovedTailCopies(resultTemp)
+                || IsClosureListCallResultCopy(resultTemp));
+
+    private static bool ClosureListCallCopyHandOverEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTCALLCOPYHANDOVER") is null;
+
+    // A call's result the function copied out of the call onto the reference-counted heap (a
+    // counted whole retained, an arena list rebuilt with references of its own), returned as it is
+    // or through a join every arm of which stores such a copy, a moved-tail copy or the empty list:
+    // the function's own reference, which a caller copying the list out again only retained, so
+    // the reference was left behind at every level (GRC_NO_CLOSURELISTCALLCOPYHANDOVER).
+    private bool IsClosureListCallResultCopy(int resultTemp)
+    {
+        if (!ClosureListCallCopyHandOverEnabled)
+        {
+            return false;
+        }
+
+        if (GenericDeepCopiedListTemps.Contains(resultTemp))
+        {
+            return true;
+        }
+
+        if (DefinitionOf(resultTemp) is not IrInst.LoadLocal { Slot: int slot })
+        {
+            return false;
+        }
+
+        HashSet<int> moved = _movedTailJoinCopies.GetValueOrDefault(_inst, []);
+        List<int> sources = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot).Select(store => store.Source)];
+        return sources.Any(GenericDeepCopiedListTemps.Contains)
+            && sources.All(source => GenericDeepCopiedListTemps.Contains(source) || moved.Contains(source) || DefinitionOf(source) is IrInst.LoadConstInt { Value: 0 });
+    }
 
     // The cons tails being lowered, innermost last, with the list type of their cells.
     private readonly Stack<(Expr Tail, TypeRef ListType)> _closureListConsTails = new();
