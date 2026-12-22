@@ -15601,11 +15601,12 @@ public sealed partial class Lowering
             calleeCompiledResultVerifiedRuntimeManaged,
             runtimeManagedResultFlagTemp);
         TupleResultPartsRequest? closureResultRequest = generalRcResult ? null : TakeWholeClosureResultRequest(currentTemp, callResultType);
+        OfferHandOverRequestToNormalization(closureResultRequest);
         (currentTemp, bool resultNormalized, bool resultDeepCopied) = generalRcResult
             ? (LowerGeneralRcCallResult(callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, calleeReturnsOwned,
                 ArenaSuccessorKeepsPartOfCallResult(arenaSuccessorParameters, callResultType)), true, true)
             : LowerCallRestoreArenaFor(rootExpr, collectedArgs.Count, callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, runtimeManagedResult || stableReuseResult, runtimeManagedResultFlagTemp);
-        currentTemp = KeepHandedOverClosureResult(currentTemp, callResultType, closureResultRequest, runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp);
+        currentTemp = KeepHandedOverClosureResult(currentTemp, callResultType, RequestLeftByNormalization(closureResultRequest), runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp);
         // An owned result of the general contract holds its own reference to every part it keeps.
         (resultCopySeversArgumentReferences, resultCopyFlagTemp) = DeepCopiedResultSevers(
             resultDeepCopied, generalRcResult ? -1 : runtimeManagedResultFlagTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);
@@ -18446,6 +18447,7 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(runtimeManagedResultFlagTemp, copyLabel));
         Emit(new IrInst.Jump(ownedLabel));
         Emit(new IrInst.Label(copyLabel));
+        EmitJumpIfNormalizedResultHandedOver(ownedLabel);
         TupleResultPartsRequest? handedParts = TakePendingClosureTupleExitParts(currentTemp);
         (int MaskTemp, int[] PartTemps) handedPartTemps = LoadHandedOverTupleParts(currentTemp, handedParts);
         int copiedTemp = CopyReleasingHandedOverClosureParts(currentTemp, callResultType, () => EmitRuntimeManagedTcoParamCopyByCopy(currentTemp, Prune(callResultType)));
