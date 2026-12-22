@@ -48,7 +48,8 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (ConstructionFieldSource(cell, fieldIndex) is not int tupleTemp
+            if (ConstructionFieldSource(cell, fieldIndex) is not int storedTemp
+                || LetBoundTupleOrSelf(storedTemp, parameterSlots) is not int tupleTemp
                 || FindLastInstruction(instruction => instruction is IrInst.Alloc { RuntimeManaged: false } built && built.Target == tupleTemp) < 0
                 || !ArenaTupleStoresOwnedElements(tupleTemp, tuple))
             {
@@ -83,6 +84,68 @@ public sealed partial class Lowering
 
         NoteExitReleaseTuple(tupleTemp, tuple);
         return true;
+    }
+
+    // A field written as the name of a tuple its own `let` bound (`let t = (s, k + 1) in Full(t)`)
+    // stores a read of the let's slot: the tuple is the slot's one store, when the slot is read
+    // once, into this field alone (GRC_NO_ARENATUPLELETELEMENT).
+    private int? LetBoundTupleOrSelf(int storedTemp, HashSet<int> parameterSlots)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLELETELEMENT") is not null)
+        {
+            return storedTemp;
+        }
+
+        int temp = storedTemp;
+        int definition = FindLastInstruction(instruction => instruction is IrInst.Borrow borrow && borrow.Target == temp);
+        if (definition >= 0)
+        {
+            if (TempUseCount(temp, definition) != 1)
+            {
+                return storedTemp;
+            }
+
+            temp = ((IrInst.Borrow)_inst[definition]).SourceTemp;
+        }
+
+        int load = FindLastInstruction(instruction => instruction is IrInst.LoadLocal read && read.Target == temp);
+        if (load < 0
+            || _inst[load] is not IrInst.LoadLocal { Slot: int slot }
+            || parameterSlots.Contains(slot)
+            || TempUseCount(temp, load) != 1
+            || CountSlotReadsBesidesOwnerDrop(slot) != 1
+            || _inst.Where(instruction => instruction is IrInst.StoreLocal store && store.Slot == slot).ToList() is not [IrInst.StoreLocal only])
+        {
+            return storedTemp;
+        }
+
+        return only.Source;
+    }
+
+    // The reads of a slot, leaving out the one its own scope's end makes to drop the value it owns
+    // (no release for an arena tuple).
+    private int CountSlotReadsBesidesOwnerDrop(int slot)
+    {
+        int count = 0;
+        for (int index = 0; index < _inst.Count; index++)
+        {
+            if (_inst[index] is not IrInst.LoadLocal read || read.Slot != slot)
+            {
+                continue;
+            }
+
+            bool ownerDrop = index + 1 < _inst.Count
+                && _inst[index + 1] is IrInst.RcDrop { RuntimeManaged: false } drop
+                && drop.SourceTemp == read.Target
+                && drop.OwnerSlot == slot
+                && TempUseCount(read.Target, index) == 1;
+            if (!ownerDrop)
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     // A string literal stored as an element: static, not reference counted, so the release of
