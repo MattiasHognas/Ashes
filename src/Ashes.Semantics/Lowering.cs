@@ -5794,7 +5794,8 @@ public sealed partial class Lowering
             return EmitRuntimeManagedTcoDeepCopy(captureTemp, arenaCaptureType);
         }
 
-        if (TryCopyEscapingCaptureIntoArena(lambda, capture, captureTemp, request, out int escapingCopyTemp))
+        if (TryCopyEscapingCaptureIntoArena(lambda, capture, captureTemp, request, out int escapingCopyTemp)
+            || TryCopyArenaSuccessorClosureParameterCapture(lambda, capture, captureTemp, request, out escapingCopyTemp))
         {
             return escapingCopyTemp;
         }
