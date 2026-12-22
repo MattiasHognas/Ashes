@@ -54,11 +54,14 @@ public sealed partial class Lowering
             && !ContainsUnresolvedLayoutType(element, []);
 
     private int ReleaseRequestedChainStages(List<(int Stage, int MaskCell)> requestedStages, bool stringResult, bool tupleResult, int resultTemp, TypeRef resultType)
-        => tupleResult && requestedStages.Count > 0
+    {
+        ReceiveUnknownStageOwners(resultTemp);
+        return tupleResult && requestedStages.Count > 0
             ? Prune(resultType) is TypeRef.TTuple
                 ? ReleaseRequestedStagesBehindTuple(requestedStages, resultTemp, resultType)
                 : ReleaseRequestedStagesBehindConstructor(requestedStages, resultTemp, resultType)
             : ReleaseRequestedEvidenceStages(requestedStages, stringResult, resultTemp);
+    }
 
     // The requested stages' releases behind a tuple result, copied into the arena first when it is
     // an arena tuple; the stages are kept when a closure part could not be copied.
