@@ -1394,6 +1394,11 @@ public sealed partial class Lowering
         // Successors naming an arena closure value of the iteration (Lowering.LoopHandedStageClosureOwner.cs).
         public bool[] HandsOnArenaClosure { get; init; } = [];
 
+        // Per parameter with a kept-owner slot, per successor: whether the successor names a value
+        // derived from the parameter; and the owners a closure borrows that no successor handing on
+        // an arena closure reaches (Lowering.LoopKeptStageClosureOwnerSlot.cs).
+        public KeptOwnerEdgeFacts KeptOwnerEdge { get; init; } = new([], new HashSet<OwnershipInfo>());
+
         // Successors that are their own parameter or one of its pattern bindings: the cells the
         // parameter held stay where a sharing copy found them (Lowering.SharedNormalizer.cs).
         public bool[] SharedNormalizerStableParts { get; init; } = [];
@@ -1520,6 +1525,7 @@ public sealed partial class Lowering
     private void EmitTcoBackEdgeArenaBlock(PendingTcoReset info)
     {
         info = TcoBackEdgeRefreshRuntimeManagedParams(info);
+        EmitKeptOwnerSlotBackEdge(info);
         var argTypes = info.ArgTypes;
         int tcoPreRestoreEndSlot = NewLocal();
 
@@ -9721,6 +9727,7 @@ public sealed partial class Lowering
         int bodyTemp)
     {
         LowerLambdaCoreRefreshRuntimeManagedTcoParams(tco);
+        RecordKeptOwnerExitResult(tco, bodyTemp);
         FinalizePerceusPatternBindingOwners(tco);
         SettleLateCopiedHeadTupleDuplicates(tco);
         FinalizeTcoParameterAggregateRetains(tco);
@@ -11231,6 +11238,7 @@ public sealed partial class Lowering
             specElidedAccs);
         RecomputeTcoParameterFlow(tco, routed: true);
         PrepareExitParameterOwnFields(lam, tco);
+        PrepareKeptOwnerSlots(lam, tco, scope);
         LowerLambdaCoreEmitTcoLoopEntry(label, tco);
 
         tco.InTailPosition = true;
@@ -14671,6 +14679,7 @@ public sealed partial class Lowering
             SharedNormalizerStableParts = SharedNormalizerStableParts(tco, collectedArgs),
             SuccessorLetCells = SuccessorLetCellsOfTailCall(collectedArgs),
             HandsOnArenaClosure = HandedOnArenaClosureArguments(tco, collectedArgs, (newArgTemps, newArgTypes)),
+            KeptOwnerEdge = KeptOwnerEdgeAt(tco, collectedArgs, (newArgTemps, newArgTypes), iterationOwnedDrops),
         };
 
         // Every reset is resolved after the complete lambda body has been lowered: a later sibling branch can promote
