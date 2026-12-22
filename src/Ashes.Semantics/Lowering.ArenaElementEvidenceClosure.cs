@@ -21,7 +21,7 @@ public sealed partial class Lowering
 
     // The temps an element evidence read applied to its evidence, with the closure type they hold.
     // Taken by the arena cell right after the element is lowered; cleared there.
-    private readonly Dictionary<int, TypeRef> _elementEvidenceClosureResults = [];
+    private Dictionary<int, TypeRef> _elementEvidenceClosureResults = [];
 
     private bool _elementEvidenceArenaCell;
 
@@ -232,7 +232,7 @@ public sealed partial class Lowering
     // arena tuple as borrowed, so nothing released the closure. Unasked, the element is the arena
     // copy, the counted closure released; the tuple's lowering does it once it knows the tuple is
     // an arena one.
-    private readonly Dictionary<int, TypeRef> _unaskedEvidenceThunkElements = [];
+    private Dictionary<int, TypeRef> _unaskedEvidenceThunkElements = [];
 
     private void NoteEvidenceThunkElement(int resultTemp, TypeRef resultType)
     {

@@ -1485,7 +1485,7 @@ public sealed partial class Lowering
 
     private CapturedStringTaskSavedState LowerCapturedStringTaskSaveAndResetState()
     {
-        var savedInst = new List<IrInst>(_inst);
+        (List<IrInst> savedInst, Dictionary<int, LoweredTempOwnershipFact> savedTempOwnershipFacts) = TakeEnclosingBody();
         var savedTemp = _nextTempSlot;
         var savedLocal = _nextLocalSlot;
         var savedScopes = _scopes.ToArray();
@@ -1494,12 +1494,8 @@ public sealed partial class Lowering
         var savedTcoCtx = _tcoCtx;
         var savedLocalNames = new Dictionary<int, string>(_localNames);
         var savedLocalTypes = new Dictionary<int, TypeRef>(_localTypes);
-        Dictionary<int, LoweredTempOwnershipFact> savedTempOwnershipFacts =
-            SnapshotTempOwnershipFacts();
         _tcoCtx = null;
 
-        _inst.Clear();
-        _tempOwnershipFacts.Clear();
         _nextTempSlot = 0;
         var savedReuseTokenFieldBindings = new Dictionary<int, Dictionary<int, (int Slot, int TotalRefs)>>(_reuseTokenFieldBindings);
         var savedReuseBindingSeen = new Dictionary<int, int>(_reuseBindingSeenBySlot);
@@ -1609,9 +1605,7 @@ public sealed partial class Lowering
     private void LowerCapturedStringTaskRestoreState(CapturedStringTaskSavedState saved)
     {
         RestoreFunctionFrameCollections(saved.EnclosingCollections);
-        _inst.Clear();
-        _inst.AddRange(saved.Instructions);
-        RestoreTempOwnershipFacts(saved.TempOwnershipFacts);
+        PutBackEnclosingBody(saved.Instructions, saved.TempOwnershipFacts);
         _nextTempSlot = saved.NextTempSlot;
         _reuseTokenFieldBindings.Clear();
         foreach (var kv in saved.ReuseTokenFieldBindings) _reuseTokenFieldBindings[kv.Key] = kv.Value;

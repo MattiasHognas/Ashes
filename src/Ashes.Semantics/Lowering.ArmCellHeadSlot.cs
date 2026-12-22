@@ -28,7 +28,7 @@ public sealed partial class Lowering
     private static bool ArmCellHeadSlotRuleEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_ARMCELLHEADSLOT") is null;
 
-    private readonly Dictionary<int, ArmCellHeadSlot> _armCellHeadSlots = [];
+    private readonly Dictionary<(object Function, int CellTemp), ArmCellHeadSlot> _armCellHeadSlots = [];
 
     private readonly List<PendingArmCellHeadWrite> _pendingArmCellHeadWrites = [];
 
@@ -214,7 +214,7 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(headType));
-        _armCellHeadSlots[cellTemp] = new ArmCellHeadSlot(_inst, ownedSlot, duplicateTemp);
+        _armCellHeadSlots[(TempNoteScopeKey, cellTemp)] = new ArmCellHeadSlot(_inst, ownedSlot, duplicateTemp);
     }
 
     private static bool ArmCellFreshHeadSlotRuleEnabled =>
@@ -240,7 +240,7 @@ public sealed partial class Lowering
             || !IsNewlyProducedRcTemp(head.Temp)
             || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)
             || CollectsCallArgumentRetain(head.Temp)
-            || _armCellHeadSlots.ContainsKey(cellTemp)
+            || _armCellHeadSlots.ContainsKey((TempNoteScopeKey, cellTemp))
             || _backEdgeArgumentPosition is not null
             || _tcoArgumentDestination is not null
             || _callArgumentRetainFrame is not null
@@ -261,7 +261,7 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type));
-        _armCellHeadSlots[cellTemp] = new ArmCellHeadSlot(_inst, ownedSlot, head.Temp, Fresh: true);
+        _armCellHeadSlots[(TempNoteScopeKey, cellTemp)] = new ArmCellHeadSlot(_inst, ownedSlot, head.Temp, Fresh: true);
     }
 
     private static bool LoopResultLiteralParameterRetainRuleEnabled =>
@@ -306,12 +306,12 @@ public sealed partial class Lowering
     // The record of the arm cell `cellTemp` of the function being lowered, taken by its join.
     private ArmCellHeadSlot? TakeArmCellHeadSlot(int cellTemp)
     {
-        if (!_armCellHeadSlots.TryGetValue(cellTemp, out ArmCellHeadSlot? record) || !ReferenceEquals(record.Body, _inst))
+        if (!_armCellHeadSlots.TryGetValue((TempNoteScopeKey, cellTemp), out ArmCellHeadSlot? record) || !ReferenceEquals(record.Body, _inst))
         {
             return null;
         }
 
-        _armCellHeadSlots.Remove(cellTemp);
+        _armCellHeadSlots.Remove((TempNoteScopeKey, cellTemp));
         return record;
     }
 
@@ -426,7 +426,7 @@ public sealed partial class Lowering
             return;
         }
 
-        foreach ((int cellTemp, ArmCellHeadSlot record) in _armCellHeadSlots.ToList())
+        foreach (((object function, int cellTemp), ArmCellHeadSlot record) in _armCellHeadSlots.ToList())
         {
             if (!ReferenceEquals(record.Body, _inst))
             {
@@ -439,7 +439,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            _armCellHeadSlots.Remove(cellTemp);
+            _armCellHeadSlots.Remove((function, cellTemp));
             // The closing runs once the loop's retains are final, so a duplicate that is still a
             // real retain is written to its slot at once; any other retained nothing to release.
             if (DefinitionOf(record.Duplicate) is IrInst.RcDup { RuntimeManaged: true })
