@@ -75,7 +75,7 @@ public sealed partial class Lowering
                 && CollectDerivedNames(body, binders, tco.ParamNames, tco.FlowPolicy) is { } derived
                 && (ConsedHandOverDerivedNamesEnabled || derived.Count == binders.Count)
                 && ArenaSuccessorsNameTheResult(tco, arguments, derived)
-                && ResolveKeptResultNames(_ => arguments, derived, resultTemp, kept.CopyTemps) is { } names
+                && ResolveKeptResultNames(name => arguments.Exists(argument => ExprMentionsName(argument, name, 0)), derived, resultTemp, kept.CopyTemps) is { } names
                 && ArenaCopyableKeptConstructors(named) is { } constructors)
             {
                 EmitKeptHandOverArenaCopy(owned, named, constructors, names, kept.CopyTemps);
@@ -118,8 +118,8 @@ public sealed partial class Lowering
     // these: a name bound to anything else built from the cell (a constructor over a field, a
     // closure, a nested pattern's part) declines. A name the arguments do not mention is not
     // rebound, and nothing else holds its value.
-    // `readersOf` gives the expressions evaluated from here on that read a name as it is bound here.
-    private KeptResultNames? ResolveKeptResultNames(Func<string, List<Expr>> readersOf, HashSet<string> derived, int resultTemp, HashSet<int> copyTemps)
+    // `isRead` tells whether anything evaluated from here on reads a name as it is bound here.
+    private KeptResultNames? ResolveKeptResultNames(Func<string, bool> isRead, HashSet<string> derived, int resultTemp, HashSet<int> copyTemps)
     {
         Dictionary<string, int> storedTemps = new(StringComparer.Ordinal);
         Dictionary<string, int> slots = new(StringComparer.Ordinal);
@@ -158,7 +158,7 @@ public sealed partial class Lowering
             }
         }
 
-        bool resolved = derived.All(name => !readersOf(name).Exists(reader => ExprMentionsName(reader, name, 0))
+        bool resolved = derived.All(name => !isRead(name)
             || (slots.TryGetValue(name, out int slot) && (names.WholeSlots.Contains(slot) || names.PartSlots.Exists(part => part.Slot == slot))));
         return resolved && names.WholeSlots.Count > 0 ? names : null;
     }
