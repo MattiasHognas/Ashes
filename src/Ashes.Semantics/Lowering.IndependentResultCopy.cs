@@ -184,16 +184,24 @@ public sealed partial class Lowering
         return copyTemp;
     }
 
-    // The result's independent copy in place of the result, the owners and the owned closures
-    // released behind it; jumps to the label with nothing released when it has none.
-    private void EmitIndependentResultCopy(int resultTemp, TypeRef result, int resultSlot, List<GeneralRcOwnedSlot> slots, List<KeptOwnerAwaitingResultCopy> owners, string keptLabel)
+    // The plain owned values a copy releases. One stored beside a closure (`Held(tag)(same(p))`: the
+    // field's own reference to tag) is reason enough for the copy by itself: the aggregate is an
+    // arena cell that releases nothing (GRC_NO_INDEPENDENTRESULTCOPYVALUES).
+    private List<GeneralRcOwnedSlot> ValuesBehindIndependentCopy(List<GeneralRcOwnedSlot> kept, int ownerCount)
+        => IndependentResultCopyEnabled
+            && (ownerCount > 0 || Environment.GetEnvironmentVariable("GRC_NO_INDEPENDENTRESULTCOPYVALUES") is null)
+                ? [.. kept.Where(IsPlainOwnedValueSlot)]
+                : [];
+
+    // Nothing is copied on a path none of the slots holds a counted value on.
+    private void EmitSkipUnlessAnyKeptValue(List<int> slots, string keptLabel)
     {
         string ownedLabel = NewLabel("independent_result_copy");
-        foreach (KeptOwnerAwaitingResultCopy entry in owners)
+        foreach (int slot in slots)
         {
             string nextLabel = NewLabel("independent_result_copy_no_owner");
             int valueTemp = NewTemp();
-            Emit(new IrInst.LoadLocal(valueTemp, entry.Owner.Slot));
+            Emit(new IrInst.LoadLocal(valueTemp, slot));
             EmitSkipUnlessReferenceCounted(valueTemp, nextLabel);
             Emit(new IrInst.Jump(ownedLabel));
             Emit(new IrInst.Label(nextLabel));
@@ -201,6 +209,12 @@ public sealed partial class Lowering
 
         Emit(new IrInst.Jump(keptLabel));
         Emit(new IrInst.Label(ownedLabel));
+    }
+
+    // The result's independent copy in place of the result, the owners and the owned closures
+    // released behind it; jumps to the label with nothing released when it has none.
+    private void EmitIndependentResultCopy(int resultTemp, TypeRef result, int resultSlot, List<GeneralRcOwnedSlot> slots, List<KeptOwnerAwaitingResultCopy> owners, string keptLabel)
+    {
         if (result is TypeRef.TFun)
         {
             EmitJumpIfReferenceCounted(resultTemp, keptLabel);

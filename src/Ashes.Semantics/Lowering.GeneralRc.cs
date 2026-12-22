@@ -1422,7 +1422,7 @@ public sealed partial class Lowering
     {
         int returnedTemp = HandOverListBuilderHeads(label, ReleaseOwnedSlotsHandingOverResult(label, resultTemp, resultType, resultIndependent, inLoop), resultType);
         NoteStageOwnedLiteralCopy(label, bodyTemp, resultTemp, returnedTemp, inLoop);
-        return returnedTemp;
+        return ReturnStageToUnknownCaller(returnedTemp, resultType, inLoop);
     }
 
     private int ReleaseOwnedSlotsHandingOverResult(string label, int resultTemp, TypeRef resultType, bool resultIndependent, bool inLoop)
