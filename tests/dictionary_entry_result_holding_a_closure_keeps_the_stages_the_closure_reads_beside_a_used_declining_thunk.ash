@@ -2,8 +2,8 @@
 // A top-level value bound to a constrained function's result (`l = make(..)`, a function holding
 // a constrained local wrapped in `Some` by a constrained inner function) is a dictionary entry: the
 // call `l(1)` applies it to its evidence and then its argument. The closure in the `Some` is built
-// by the last stage from that stage's own captures, so the stages stay alive while the result is
-// read: it is called after further allocations. Beside a used declining thunk.
+// by the last stage from that stage's own captures, so the caller copies the result into the arena
+// before it releases the stages: it is called after further allocations. Beside a used declining thunk.
 let thunk f x =
     given (_u) -> f(x)
 

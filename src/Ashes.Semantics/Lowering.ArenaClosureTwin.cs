@@ -195,6 +195,7 @@ public sealed partial class Lowering
             }
         }
 
+        candidates.AddRange(InstanceArenaEnvironmentCopierCandidates(label, type, [.. candidates.Select(candidate => candidate.ClosureLabel)]));
         SynthesizedBodyState saved = BeginSynthesizedBody();
         NewLocal();
         int argumentSlot = NewLocal();
