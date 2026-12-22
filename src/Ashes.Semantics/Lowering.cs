@@ -18137,10 +18137,7 @@ public sealed partial class Lowering
                 runtimeManagedResultFlagTemp);
         }
 
-        if ((calleeResultElementIsGeneric || runtimeManagedResultFlagTemp >= 0)
-            && Prune(callResultType) is TypeRef.TList deepCopyResultList
-            && !CanArenaReset(Prune(deepCopyResultList.Element))
-            && CanEmitRuntimeManagedListElementDeepCopy(deepCopyResultList.Element))
+        if (DeepCopiedCallResultList(callResultType, calleeResultElementIsGeneric, runtimeManagedResultFlagTemp, out bool shareCountedSuffix) is { } deepCopyResultList)
         {
             resultNormalized = true;
             resultDeepCopied = true;
@@ -18150,7 +18147,8 @@ public sealed partial class Lowering
                 callPreRestoreEndSlot,
                 currentTemp,
                 deepCopyResultList.Element,
-                runtimeManagedResultFlagTemp);
+                runtimeManagedResultFlagTemp,
+                shareCountedSuffix);
             GenericDeepCopiedListTemps.Add(deepCopiedTemp);
             return deepCopiedTemp;
         }
@@ -18409,12 +18407,15 @@ public sealed partial class Lowering
         int callPreRestoreEndSlot,
         int currentTemp,
         TypeRef elementType,
-        int runtimeManagedResultFlagTemp)
+        int runtimeManagedResultFlagTemp,
+        bool shareCountedSuffix = false)
     {
         if (runtimeManagedResultFlagTemp < 0)
         {
             EmitPostGuardedArenaRestore(callWmCursorSlot, callWmEndSlot, callPreRestoreEndSlot);
-            int unconditionallyCopiedTemp = EmitRuntimeManagedCallResultListDeepCopy(currentTemp, elementType);
+            int unconditionallyCopiedTemp = shareCountedSuffix
+                ? EmitRuntimeManagedTcoListDeepCopy(currentTemp, elementType)
+                : EmitRuntimeManagedCallResultListDeepCopy(currentTemp, elementType);
             EmitPostGuardedArenaReclaim(callWmEndSlot, callPreRestoreEndSlot);
             return unconditionallyCopiedTemp;
         }

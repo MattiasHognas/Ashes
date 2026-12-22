@@ -1943,7 +1943,15 @@ kept when they differ (`GRC_NO_CLOSUREDATA` admits nothing; `ASHES_CLOSURE_DATA_
 admissions). `ASHES_RC_VERIFY=1` also checks bit 58 at every reference-counted closure copy. List
 cells take closure heads under this rule (`GRC_NO_CLOSURELISTHEAD`), and a curry stage's closure a
 `match` or `if` joins from its arms is copied out like a single stage's when its type is admitted
-(`GRC_NO_STAGECLOSUREJOIN`).
+(`GRC_NO_STAGECLOSUREJOIN`). A call's list of closures of an admitted type has no fixed copy-out,
+and a callee storing the closure it was handed in an arena cell (`one (f) = [f]`) left a fresh
+counted argument with no owner but the caller, who could not release it while the result read it.
+Such a result is copied onto the reference-counted heap at the call: an arena cell is rebuilt with
+a reference to its counted head or a counted copy of its arena head, the first counted cell is
+linked, retained, as the copy's tail (so a list consed onto a counted one costs its new cells
+only), and the caller's arguments are released behind the copy (`GRC_NO_CLOSURELISTCALLRESULT`,
+stage 0). A counted suffix the callee handed over in an arena cell is still retained by the copy
+and leaks, as it did before.
 Tuples, records and variants take closure fields of an admitted type as reference-counted children
 (`GRC_NO_CLOSUREFIELD`); a closure value on its own keeps the rules above. The rules that leave a
 parameter the caller's when only a closure-field record or variant reaches it (`GRC_NO_CLOSURERECORDPARAM`,
