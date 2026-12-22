@@ -945,10 +945,10 @@ function lambda_16  [SourceFunction from describe]
     CallClosure           Target=13 ClosureTemp=10 ArgTemp=12   (closure_environment_normalizes_record_of_list.ash:25:55)
     LoadConstInt          Target=14 Value=0   (closure_environment_normalizes_record_of_list.ash:25:68)
     CallClosure           Target=15 ClosureTemp=13 ArgTemp=14   (closure_environment_normalizes_record_of_list.ash:25:55)
+    RcDrop                SourceTemp=3 TypeName=List OwnerSlot=5
     RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=11
     ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=11
     AddInt                Target=16 Left=9 Right=15   (closure_environment_normalizes_record_of_list.ash:25:37)
-    RcDrop                SourceTemp=3 TypeName=List OwnerSlot=5
     StoreLocal            Slot=2 Source=16   (closure_environment_normalizes_record_of_list.ash:24:5)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=12
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=12

@@ -2,7 +2,7 @@ IR (lowered)
 ============
 
 function lambda_1  [ClosureHelper from apply]
-  locals=6 temps=9
+  locals=6 temps=16
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadEnv               Target=0 Index=0   (fresh_argument_released_behind_unproven_result.ash:8:17)
     LoadLocal             Target=1 Slot=1   (fresh_argument_released_behind_unproven_result.ash:8:19)
@@ -10,8 +10,15 @@ function lambda_1  [ClosureHelper from apply]
     LoadArgumentOwnership Target=6
     LoadConstInt          Target=7 Value=-2
     AndInt                Target=5 Left=6 Right=7
-    OrInt                 Target=8 Left=5 Right=3
-    CallClosure           Target=2 ClosureTemp=0 ArgTemp=1 RuntimeManagedArgumentFlagTemp=8   (fresh_argument_released_behind_unproven_result.ash:8:17)
+    LoadConstInt          Target=8 Value=1
+    ShrInt                Target=9 Left=5 Right=8
+    LoadConstInt          Target=10 Value=2
+    AndInt                Target=11 Left=9 Right=10
+    LoadConstInt          Target=12 Value=-3
+    OrInt                 Target=13 Left=12 Right=11
+    AndInt                Target=14 Left=3 Right=13
+    OrInt                 Target=15 Left=5 Right=14
+    CallClosure           Target=2 ClosureTemp=0 ArgTemp=1 RuntimeManagedArgumentFlagTemp=15   (fresh_argument_released_behind_unproven_result.ash:8:17)
     Return                Source=2   (fresh_argument_released_behind_unproven_result.ash:8:1)
 
 function lambda_0  [SourceFunction from apply]

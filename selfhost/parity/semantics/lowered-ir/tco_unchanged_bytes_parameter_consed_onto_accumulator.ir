@@ -1256,7 +1256,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=62 Slot=24   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     LoadConstInt          Target=63 Value=0   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     CmpIntNe              Target=64 Left=62 Right=63   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
-    JumpIfFalse           CondTemp=64 Target=rcdrop_list_end_146   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
+    JumpIfFalse           CondTemp=64 Target=_start_main_rc_edge_8_13   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     RcIsUnique            Target=65 SourceTemp=62
     JumpIfFalse           CondTemp=65 Target=rcdrop_list_shared_145   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     LoadMemOffset         Target=66 BasePtr=62 OffsetBytes=0   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
@@ -1267,10 +1267,10 @@ function _start_main  [ProgramEntry]
     Jump                  Target=rcdrop_list_144   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
   rcdrop_list_shared_145:
     RcDrop                SourceTemp=62 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=15 TypeName=List OwnerSlot=8
     Jump                  Target=rcdrop_list_end_146   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
   rcdrop_list_end_146:
     PrintInt              Source=61   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
-    RcDrop                SourceTemp=15 TypeName=List OwnerSlot=8
     AllocAdt              Target=68 Tag=0 FieldCount=0   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:18:1)
     StoreLocal            Slot=25 Source=68   (tco_unchanged_bytes_parameter_consed_onto_accumulator.ash:16:1)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=26
@@ -1304,4 +1304,7 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=7 Source=80
   general_rc_owned_absent_149:
     Return                Source=70
+  _start_main_rc_edge_8_13:
+    RcDrop                SourceTemp=15 TypeName=List OwnerSlot=8
+    Jump                  Target=rcdrop_list_end_146
 

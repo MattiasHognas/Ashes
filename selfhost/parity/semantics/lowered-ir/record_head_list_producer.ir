@@ -1583,10 +1583,10 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=38 ClosureTemp=35 ArgTemp=37   (record_head_list_producer.ash:31:16)
     LoadConstInt          Target=39 Value=0   (record_head_list_producer.ash:31:31)
     CallClosure           Target=40 ClosureTemp=38 ArgTemp=39   (record_head_list_producer.ash:31:16)
+    RcDrop                SourceTemp=34 TypeName=List OwnerSlot=12
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
     PrintInt              Source=40   (record_head_list_producer.ash:31:1)
-    RcDrop                SourceTemp=34 TypeName=List OwnerSlot=12
     AllocAdt              Target=41 Tag=0 FieldCount=0   (record_head_list_producer.ash:31:1)
     StoreLocal            Slot=16 Source=41   (record_head_list_producer.ash:29:1)
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=17

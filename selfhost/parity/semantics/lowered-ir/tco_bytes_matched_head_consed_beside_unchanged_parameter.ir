@@ -1033,7 +1033,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=39 Slot=15   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
     LoadConstInt          Target=40 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
     CmpIntNe              Target=41 Left=39 Right=40   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
-    JumpIfFalse           CondTemp=41 Target=rcdrop_list_end_105   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
+    JumpIfFalse           CondTemp=41 Target=_start_main_rc_edge_7_6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
     RcIsUnique            Target=42 SourceTemp=39
     JumpIfFalse           CondTemp=42 Target=rcdrop_list_shared_104   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
     LoadMemOffset         Target=43 BasePtr=39 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
@@ -1044,10 +1044,10 @@ function _start_main  [ProgramEntry]
     Jump                  Target=rcdrop_list_103   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
   rcdrop_list_shared_104:
     RcDrop                SourceTemp=39 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=13 TypeName=List OwnerSlot=7
     Jump                  Target=rcdrop_list_end_105   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
   rcdrop_list_end_105:
     PrintInt              Source=38   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
-    RcDrop                SourceTemp=13 TypeName=List OwnerSlot=7
     AllocAdt              Target=45 Tag=0 FieldCount=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
     StoreLocal            Slot=16 Source=45   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:11:1)
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=17
@@ -1081,4 +1081,7 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=6 Source=57
   general_rc_owned_absent_108:
     Return                Source=47
+  _start_main_rc_edge_7_6:
+    RcDrop                SourceTemp=13 TypeName=List OwnerSlot=7
+    Jump                  Target=rcdrop_list_end_105
 

@@ -665,10 +665,10 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=64 ClosureTemp=62 ArgTemp=63   (field_accessor_call_retains_result.ash:30:63)
     LoadConstInt          Target=65 Value=0   (field_accessor_call_retains_result.ash:30:82)
     CallClosure           Target=66 ClosureTemp=64 ArgTemp=65   (field_accessor_call_retains_result.ash:30:63)
+    RcDrop                SourceTemp=16 TypeName=Holder OwnerSlot=16
     RestoreArenaState     CursorLocalSlot=35 EndLocalSlot=36 PreRestoreEndSlot=37
     ReclaimArenaChunks    SavedEndSlot=36 PreRestoreEndSlot=37
     TextFromInt           Target=67 ValueTemp=66   (field_accessor_call_retains_result.ash:30:44)
-    RcDrop                SourceTemp=16 TypeName=Holder OwnerSlot=16
     ConcatStr             Target=68 Left=56 Right=67   (field_accessor_call_retains_result.ash:30:16)
     LoadConstStr          Target=69 StrLabel=str_0   (field_accessor_call_retains_result.ash:30:88)
     ConcatStr             Target=70 Left=68 Right=69   (field_accessor_call_retains_result.ash:30:16)

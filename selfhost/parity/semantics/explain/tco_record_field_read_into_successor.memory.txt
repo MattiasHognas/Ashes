@@ -32,6 +32,7 @@ Function: carry
     conservative unknown: 2
     region:               2
     runtime rc:           3
+    copy value:           1
   representation [lambda_8]
     region:               3
     copy value:           1

@@ -2291,10 +2291,10 @@ function lambda_26  [ClosureHelper from rounds]
     CallClosure           Target=27 ClosureTemp=24 ArgTemp=26   (tco_conditional_accumulator_beside_sibling.ash:46:62)
     LoadConstInt          Target=28 Value=0   (tco_conditional_accumulator_beside_sibling.ash:46:76)
     CallClosure           Target=29 ClosureTemp=27 ArgTemp=28   (tco_conditional_accumulator_beside_sibling.ash:46:62)
+    RcDrop                SourceTemp=18 TypeName=List OwnerSlot=21
     RestoreArenaState     CursorLocalSlot=23 EndLocalSlot=24 PreRestoreEndSlot=25
     ReclaimArenaChunks    SavedEndSlot=24 PreRestoreEndSlot=25
     AddInt                Target=30 Left=23 Right=29   (tco_conditional_accumulator_beside_sibling.ash:46:54)
-    RcDrop                SourceTemp=18 TypeName=List OwnerSlot=21
     SaveArenaState        CursorLocalSlot=26 EndLocalSlot=27
     LoadEnv               Target=31 Index=3   (tco_conditional_accumulator_beside_sibling.ash:46:81)
     LoadLocal             Target=32 Slot=22   (tco_conditional_accumulator_beside_sibling.ash:46:87)
@@ -2302,10 +2302,10 @@ function lambda_26  [ClosureHelper from rounds]
     CallClosure           Target=34 ClosureTemp=31 ArgTemp=33   (tco_conditional_accumulator_beside_sibling.ash:46:81)
     LoadConstInt          Target=35 Value=0   (tco_conditional_accumulator_beside_sibling.ash:46:100)
     CallClosure           Target=36 ClosureTemp=34 ArgTemp=35   (tco_conditional_accumulator_beside_sibling.ash:46:81)
+    RcDrop                SourceTemp=19 TypeName=List OwnerSlot=22
     RestoreArenaState     CursorLocalSlot=26 EndLocalSlot=27 PreRestoreEndSlot=28
     ReclaimArenaChunks    SavedEndSlot=27 PreRestoreEndSlot=28
     AddInt                Target=37 Left=30 Right=36   (tco_conditional_accumulator_beside_sibling.ash:46:54)
-    RcDrop                SourceTemp=19 TypeName=List OwnerSlot=22
     LoadLocal             Target=38 Slot=2   (tco_conditional_accumulator_beside_sibling.ash:46:40)
     LoadLocal             Target=39 Slot=1   (tco_conditional_accumulator_beside_sibling.ash:46:40)
     StoreLocal            Slot=2 Source=22   (tco_conditional_accumulator_beside_sibling.ash:46:40)

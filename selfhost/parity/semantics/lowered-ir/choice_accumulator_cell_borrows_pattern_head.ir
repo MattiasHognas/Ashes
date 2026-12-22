@@ -798,7 +798,7 @@ function lambda_8  [ClosureHelper from rounds]
     LoadLocal             Target=49 Slot=22   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
     LoadConstInt          Target=50 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
     CmpIntNe              Target=51 Left=49 Right=50   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    JumpIfFalse           CondTemp=51 Target=rcdrop_list_end_61   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    JumpIfFalse           CondTemp=51 Target=lambda_8_rc_edge_14_6   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
     RcIsUnique            Target=52 SourceTemp=49
     JumpIfFalse           CondTemp=52 Target=rcdrop_list_shared_60   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
     LoadMemOffset         Target=53 BasePtr=49 OffsetBytes=0   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
@@ -809,10 +809,10 @@ function lambda_8  [ClosureHelper from rounds]
     Jump                  Target=rcdrop_list_59   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
   rcdrop_list_shared_60:
     RcDrop                SourceTemp=49 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=22 TypeName=List OwnerSlot=14
     Jump                  Target=rcdrop_list_end_61   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
   rcdrop_list_end_61:
     AddInt                Target=55 Left=26 Right=48   (choice_accumulator_cell_borrows_pattern_head.ash:22:26)
-    RcDrop                SourceTemp=22 TypeName=List OwnerSlot=14
     LoadLocal             Target=56 Slot=2   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
     LoadLocal             Target=57 Slot=1   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
     StoreLocal            Slot=2 Source=25   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
@@ -830,6 +830,9 @@ function lambda_8  [ClosureHelper from rounds]
   endif_57:
     LoadLocal             Target=61 Slot=11   (choice_accumulator_cell_borrows_pattern_head.ash:18:5)
     Return                Source=61   (choice_accumulator_cell_borrows_pattern_head.ash:17:1)
+  lambda_8_rc_edge_14_6:
+    RcDrop                SourceTemp=22 TypeName=List OwnerSlot=14
+    Jump                  Target=rcdrop_list_end_61
 
 function __rc_cdrop_9  [RuntimeManagedClosureDropper]
   locals=2 temps=4

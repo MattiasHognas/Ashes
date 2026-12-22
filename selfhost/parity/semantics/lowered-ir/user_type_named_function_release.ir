@@ -250,68 +250,68 @@ function __deepcopy_list_7  [ListDeepCopier]
     Return                Source=11   (user_type_named_function_release.ash:7:1)
 
 function lambda_6  [SourceFunction from mark]
-  locals=53 temps=178
-    LoadLocal             Target=59 Slot=1   (user_type_named_function_release.ash:7:1)
-    LoadArgumentOwnership Target=60   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=61 Value=1   (user_type_named_function_release.ash:7:1)
-    AndInt                Target=62 Left=60 Right=61   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=62 Target=rc_arg_normalize_copy_44   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=35 Source=59   (user_type_named_function_release.ash:7:1)
+  locals=53 temps=181
+    LoadLocal             Target=62 Slot=1   (user_type_named_function_release.ash:7:1)
+    LoadArgumentOwnership Target=63   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=64 Value=1   (user_type_named_function_release.ash:7:1)
+    AndInt                Target=65 Left=63 Right=64   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=65 Target=rc_arg_normalize_copy_44   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=35 Source=62   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rc_arg_normalize_done_45   (user_type_named_function_release.ash:7:1)
   rc_arg_normalize_copy_44:
-    IsReferenceCounted    Target=63 SourceTemp=59
-    JumpIfFalse           CondTemp=63 Target=rc_representation_copy_46   (user_type_named_function_release.ash:7:1)
-    RcDup                 Target=64 SourceTemp=59 RuntimeManaged=true
-    StoreLocal            Slot=36 Source=64   (user_type_named_function_release.ash:7:1)
+    IsReferenceCounted    Target=66 SourceTemp=62
+    JumpIfFalse           CondTemp=66 Target=rc_representation_copy_46   (user_type_named_function_release.ash:7:1)
+    RcDup                 Target=67 SourceTemp=62 RuntimeManaged=true
+    StoreLocal            Slot=36 Source=67   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rc_representation_done_47   (user_type_named_function_release.ash:7:1)
   rc_representation_copy_46:
-    LoadConstInt          Target=66 Value=0   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=37 Source=59   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=38 Source=66   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=39 Source=66   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=69 Value=0   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=37 Source=62   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=38 Source=69   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=39 Source=69   (user_type_named_function_release.ash:7:1)
   rc_normalize_list_48:
-    LoadLocal             Target=67 Slot=37   (user_type_named_function_release.ash:7:1)
-    CmpIntNe              Target=68 Left=67 Right=66   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=68 Target=rc_normalize_list_end_49   (user_type_named_function_release.ash:7:1)
-    LoadMemOffset         Target=69 BasePtr=67 OffsetBytes=0   (user_type_named_function_release.ash:7:1)
-    LoadMemOffset         Target=70 BasePtr=67 OffsetBytes=8   (user_type_named_function_release.ash:7:1)
-    IsReferenceCounted    Target=71 SourceTemp=69
-    JumpIfFalse           CondTemp=71 Target=rc_representation_copy_50   (user_type_named_function_release.ash:7:1)
-    RcDup                 Target=72 SourceTemp=69 RuntimeManaged=true
-    StoreLocal            Slot=40 Source=72   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=70 Slot=37   (user_type_named_function_release.ash:7:1)
+    CmpIntNe              Target=71 Left=70 Right=69   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=71 Target=rc_normalize_list_end_49   (user_type_named_function_release.ash:7:1)
+    LoadMemOffset         Target=72 BasePtr=70 OffsetBytes=0   (user_type_named_function_release.ash:7:1)
+    LoadMemOffset         Target=73 BasePtr=70 OffsetBytes=8   (user_type_named_function_release.ash:7:1)
+    IsReferenceCounted    Target=74 SourceTemp=72
+    JumpIfFalse           CondTemp=74 Target=rc_representation_copy_50   (user_type_named_function_release.ash:7:1)
+    RcDup                 Target=75 SourceTemp=72 RuntimeManaged=true
+    StoreLocal            Slot=40 Source=75   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rc_representation_done_51   (user_type_named_function_release.ash:7:1)
   rc_representation_copy_50:
-    LoadConstInt          Target=74 Value=0   (user_type_named_function_release.ash:7:1)
-    CallKnown             Target=75 FuncLabel=__rcnorm_1 EnvTemp=74 ArgTemp=69   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=40 Source=75   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=77 Value=0   (user_type_named_function_release.ash:7:1)
+    CallKnown             Target=78 FuncLabel=__rcnorm_1 EnvTemp=77 ArgTemp=72   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=40 Source=78   (user_type_named_function_release.ash:7:1)
   rc_representation_done_51:
-    LoadLocal             Target=76 Slot=40   (user_type_named_function_release.ash:7:1)
-    Alloc                 Target=77 SizeBytes=16 RuntimeManaged=true   (user_type_named_function_release.ash:7:1)
-    StoreMemOffset        BasePtr=77 OffsetBytes=0 Source=76   (user_type_named_function_release.ash:7:1)
-    StoreMemOffset        BasePtr=77 OffsetBytes=8 Source=66   (user_type_named_function_release.ash:7:1)
-    LoadLocal             Target=78 Slot=38   (user_type_named_function_release.ash:7:1)
-    CmpIntNe              Target=79 Left=78 Right=66   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=79 Target=rc_normalize_list_first_52   (user_type_named_function_release.ash:7:1)
-    LoadLocal             Target=80 Slot=39   (user_type_named_function_release.ash:7:1)
-    StoreMemOffset        BasePtr=80 OffsetBytes=8 Source=77   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=79 Slot=40   (user_type_named_function_release.ash:7:1)
+    Alloc                 Target=80 SizeBytes=16 RuntimeManaged=true   (user_type_named_function_release.ash:7:1)
+    StoreMemOffset        BasePtr=80 OffsetBytes=0 Source=79   (user_type_named_function_release.ash:7:1)
+    StoreMemOffset        BasePtr=80 OffsetBytes=8 Source=69   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=81 Slot=38   (user_type_named_function_release.ash:7:1)
+    CmpIntNe              Target=82 Left=81 Right=69   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=82 Target=rc_normalize_list_first_52   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=83 Slot=39   (user_type_named_function_release.ash:7:1)
+    StoreMemOffset        BasePtr=83 OffsetBytes=8 Source=80   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rc_normalize_list_linked_53   (user_type_named_function_release.ash:7:1)
   rc_normalize_list_first_52:
-    StoreLocal            Slot=38 Source=77   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=38 Source=80   (user_type_named_function_release.ash:7:1)
   rc_normalize_list_linked_53:
-    StoreLocal            Slot=39 Source=77   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=37 Source=70   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=39 Source=80   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=37 Source=73   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rc_normalize_list_48   (user_type_named_function_release.ash:7:1)
   rc_normalize_list_end_49:
-    LoadLocal             Target=81 Slot=38   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=36 Source=81   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=84 Slot=38   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=36 Source=84   (user_type_named_function_release.ash:7:1)
   rc_representation_done_47:
-    LoadLocal             Target=82 Slot=36   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=35 Source=82   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=85 Slot=36   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=35 Source=85   (user_type_named_function_release.ash:7:1)
   rc_arg_normalize_done_45:
-    LoadLocal             Target=83 Slot=35   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=1 Source=83   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=84 Value=1   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=5 Source=84   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=86 Slot=35   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=1 Source=86   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=87 Value=1   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=5 Source=87   (user_type_named_function_release.ash:7:1)
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadConstInt          Target=0 Value=0   (user_type_named_function_release.ash:7:1)
     StoreLocal            Slot=4 Source=0   (user_type_named_function_release.ash:7:1)
@@ -345,9 +345,9 @@ function lambda_6  [SourceFunction from mark]
     GetAdtField           Target=11 Ptr=7 FieldIndex=0 Tagless=true   (user_type_named_function_release.ash:8:5)
     StoreLocal            Slot=18 Source=11   (user_type_named_function_release.ash:8:5)
     StoreLocal            Slot=19 Source=8   (user_type_named_function_release.ash:8:5)
-    LoadLocal             Target=57 Slot=18   (user_type_named_function_release.ash:7:1)
-    RcDup                 Target=58 SourceTemp=57 RuntimeManaged=true
-    StoreLocal            Slot=18 Source=58   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=60 Slot=18   (user_type_named_function_release.ash:7:1)
+    RcDup                 Target=61 SourceTemp=60 RuntimeManaged=true
+    StoreLocal            Slot=18 Source=61   (user_type_named_function_release.ash:7:1)
     LoadLocal             Target=12 Slot=18   (user_type_named_function_release.ash:10:63)
     Borrow                Target=13 SourceTemp=12
     RcDup                 Target=14 SourceTemp=13 RuntimeManaged=true
@@ -367,82 +367,85 @@ function lambda_6  [SourceFunction from mark]
     MakeClosure           Target=20 FuncLabel=lambda_6 EnvPtrTemp=21 EnvSizeBytes=0 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (user_type_named_function_release.ash:10:103)
     LoadLocal             Target=22 Slot=19   (user_type_named_function_release.ash:10:108)
     Borrow                Target=23 SourceTemp=22
-    CallClosure           Target=24 ClosureTemp=20 ArgTemp=23   (user_type_named_function_release.ash:10:103)
-    LoadLocal             Target=25 Slot=25   (user_type_named_function_release.ash:10:103)
-    StoreLocal            Slot=26 Source=25   (user_type_named_function_release.ash:10:103)
-    StoreLocal            Slot=25 Source=24   (user_type_named_function_release.ash:10:103)
+    LoadMemOffset         Target=24 BasePtr=20 OffsetBytes=16   (user_type_named_function_release.ash:10:103)
+    LoadConstInt          Target=25 Value=63   (user_type_named_function_release.ash:10:103)
+    ShrInt                Target=26 Left=24 Right=25   (user_type_named_function_release.ash:10:103)
+    CallClosure           Target=27 ClosureTemp=20 ArgTemp=23   (user_type_named_function_release.ash:10:103)
+    LoadLocal             Target=28 Slot=25   (user_type_named_function_release.ash:10:103)
+    StoreLocal            Slot=26 Source=28   (user_type_named_function_release.ash:10:103)
+    StoreLocal            Slot=25 Source=27   (user_type_named_function_release.ash:10:103)
     RestoreArenaState     CursorLocalSlot=22 EndLocalSlot=23 PreRestoreEndSlot=24
     ReclaimArenaChunks    SavedEndSlot=23 PreRestoreEndSlot=24
-    LoadConstInt          Target=26 Value=1   (user_type_named_function_release.ash:10:103)
-    StoreLocal            Slot=27 Source=26   (user_type_named_function_release.ash:10:103)
-    LoadLocal             Target=27 Slot=25   (user_type_named_function_release.ash:10:103)
-    Alloc                 Target=28 SizeBytes=16   (user_type_named_function_release.ash:10:47)
-    StoreMemOffset        BasePtr=28 OffsetBytes=0 Source=19   (user_type_named_function_release.ash:10:47)
-    StoreMemOffset        BasePtr=28 OffsetBytes=8 Source=27   (user_type_named_function_release.ash:10:47)
-    LoadConstInt          Target=33 Value=0   (user_type_named_function_release.ash:8:5)
-    StoreLocal            Slot=30 Source=28   (user_type_named_function_release.ash:8:5)
-    StoreLocal            Slot=31 Source=33   (user_type_named_function_release.ash:8:5)
-    StoreLocal            Slot=32 Source=33   (user_type_named_function_release.ash:8:5)
+    LoadConstInt          Target=29 Value=1   (user_type_named_function_release.ash:10:103)
+    StoreLocal            Slot=27 Source=29   (user_type_named_function_release.ash:10:103)
+    LoadLocal             Target=30 Slot=25   (user_type_named_function_release.ash:10:103)
+    Alloc                 Target=31 SizeBytes=16   (user_type_named_function_release.ash:10:47)
+    StoreMemOffset        BasePtr=31 OffsetBytes=0 Source=19   (user_type_named_function_release.ash:10:47)
+    StoreMemOffset        BasePtr=31 OffsetBytes=8 Source=30   (user_type_named_function_release.ash:10:47)
+    LoadConstInt          Target=36 Value=0   (user_type_named_function_release.ash:8:5)
+    StoreLocal            Slot=30 Source=31   (user_type_named_function_release.ash:8:5)
+    StoreLocal            Slot=31 Source=36   (user_type_named_function_release.ash:8:5)
+    StoreLocal            Slot=32 Source=36   (user_type_named_function_release.ash:8:5)
   rc_normalize_list_33:
-    LoadLocal             Target=34 Slot=30   (user_type_named_function_release.ash:8:5)
-    CmpIntNe              Target=35 Left=34 Right=33   (user_type_named_function_release.ash:8:5)
-    JumpIfFalse           CondTemp=35 Target=rc_normalize_list_end_34   (user_type_named_function_release.ash:8:5)
-    IsReferenceCounted    Target=36 SourceTemp=34
-    JumpIfFalse           CondTemp=36 Target=rc_normalize_list_cell_35   (user_type_named_function_release.ash:8:5)
-    StoreLocal            Slot=33 Source=34   (user_type_named_function_release.ash:8:5)
-    LoadLocal             Target=37 Slot=25   (user_type_named_function_release.ash:8:5)
-    CmpIntEq              Target=38 Left=37 Right=34   (user_type_named_function_release.ash:8:5)
-    JumpIfFalse           CondTemp=38 Target=rc_normalize_list_retain_suffix_36   (user_type_named_function_release.ash:8:5)
-    StoreLocal            Slot=25 Source=33   (user_type_named_function_release.ash:8:5)
+    LoadLocal             Target=37 Slot=30   (user_type_named_function_release.ash:8:5)
+    CmpIntNe              Target=38 Left=37 Right=36   (user_type_named_function_release.ash:8:5)
+    JumpIfFalse           CondTemp=38 Target=rc_normalize_list_end_34   (user_type_named_function_release.ash:8:5)
+    IsReferenceCounted    Target=39 SourceTemp=37
+    JumpIfFalse           CondTemp=39 Target=rc_normalize_list_cell_35   (user_type_named_function_release.ash:8:5)
+    StoreLocal            Slot=33 Source=37   (user_type_named_function_release.ash:8:5)
+    LoadLocal             Target=40 Slot=25   (user_type_named_function_release.ash:8:5)
+    CmpIntEq              Target=41 Left=40 Right=37   (user_type_named_function_release.ash:8:5)
+    JumpIfFalse           CondTemp=41 Target=rc_normalize_list_retain_suffix_36   (user_type_named_function_release.ash:8:5)
+    StoreLocal            Slot=25 Source=36   (user_type_named_function_release.ash:8:5)
     Jump                  Target=rc_normalize_list_link_suffix_37   (user_type_named_function_release.ash:8:5)
   rc_normalize_list_retain_suffix_36:
-    RcDup                 Target=39 SourceTemp=34 RuntimeManaged=true
-    StoreLocal            Slot=33 Source=39   (user_type_named_function_release.ash:8:5)
+    RcDup                 Target=42 SourceTemp=37 RuntimeManaged=true
+    StoreLocal            Slot=33 Source=42   (user_type_named_function_release.ash:8:5)
   rc_normalize_list_link_suffix_37:
-    LoadLocal             Target=40 Slot=33   (user_type_named_function_release.ash:8:5)
-    LoadLocal             Target=41 Slot=31   (user_type_named_function_release.ash:8:5)
-    CmpIntNe              Target=42 Left=41 Right=33   (user_type_named_function_release.ash:8:5)
-    JumpIfFalse           CondTemp=42 Target=rc_normalize_list_first_38   (user_type_named_function_release.ash:8:5)
-    LoadLocal             Target=43 Slot=32   (user_type_named_function_release.ash:8:5)
-    StoreMemOffset        BasePtr=43 OffsetBytes=8 Source=40   (user_type_named_function_release.ash:8:5)
+    LoadLocal             Target=43 Slot=33   (user_type_named_function_release.ash:8:5)
+    LoadLocal             Target=44 Slot=31   (user_type_named_function_release.ash:8:5)
+    CmpIntNe              Target=45 Left=44 Right=36   (user_type_named_function_release.ash:8:5)
+    JumpIfFalse           CondTemp=45 Target=rc_normalize_list_first_38   (user_type_named_function_release.ash:8:5)
+    LoadLocal             Target=46 Slot=32   (user_type_named_function_release.ash:8:5)
+    StoreMemOffset        BasePtr=46 OffsetBytes=8 Source=43   (user_type_named_function_release.ash:8:5)
     Jump                  Target=rc_normalize_list_linked_39   (user_type_named_function_release.ash:8:5)
   rc_normalize_list_first_38:
-    StoreLocal            Slot=31 Source=40   (user_type_named_function_release.ash:8:5)
+    StoreLocal            Slot=31 Source=43   (user_type_named_function_release.ash:8:5)
   rc_normalize_list_linked_39:
-    StoreLocal            Slot=32 Source=40   (user_type_named_function_release.ash:8:5)
+    StoreLocal            Slot=32 Source=43   (user_type_named_function_release.ash:8:5)
     Jump                  Target=rc_normalize_list_end_34   (user_type_named_function_release.ash:8:5)
   rc_normalize_list_cell_35:
-    LoadMemOffset         Target=44 BasePtr=34 OffsetBytes=0   (user_type_named_function_release.ash:8:5)
-    LoadMemOffset         Target=45 BasePtr=34 OffsetBytes=8   (user_type_named_function_release.ash:8:5)
-    IsReferenceCounted    Target=46 SourceTemp=44
-    JumpIfFalse           CondTemp=46 Target=rc_representation_copy_40   (user_type_named_function_release.ash:8:5)
-    RcDup                 Target=47 SourceTemp=44 RuntimeManaged=true
-    StoreLocal            Slot=34 Source=47   (user_type_named_function_release.ash:8:5)
+    LoadMemOffset         Target=47 BasePtr=37 OffsetBytes=0   (user_type_named_function_release.ash:8:5)
+    LoadMemOffset         Target=48 BasePtr=37 OffsetBytes=8   (user_type_named_function_release.ash:8:5)
+    IsReferenceCounted    Target=49 SourceTemp=47
+    JumpIfFalse           CondTemp=49 Target=rc_representation_copy_40   (user_type_named_function_release.ash:8:5)
+    RcDup                 Target=50 SourceTemp=47 RuntimeManaged=true
+    StoreLocal            Slot=34 Source=50   (user_type_named_function_release.ash:8:5)
     Jump                  Target=rc_representation_done_41   (user_type_named_function_release.ash:8:5)
   rc_representation_copy_40:
-    LoadConstInt          Target=49 Value=0   (user_type_named_function_release.ash:8:5)
-    CallKnown             Target=50 FuncLabel=__rcnorm_1 EnvTemp=49 ArgTemp=44   (user_type_named_function_release.ash:8:5)
-    StoreLocal            Slot=34 Source=50   (user_type_named_function_release.ash:8:5)
+    LoadConstInt          Target=52 Value=0   (user_type_named_function_release.ash:8:5)
+    CallKnown             Target=53 FuncLabel=__rcnorm_1 EnvTemp=52 ArgTemp=47   (user_type_named_function_release.ash:8:5)
+    StoreLocal            Slot=34 Source=53   (user_type_named_function_release.ash:8:5)
   rc_representation_done_41:
-    LoadLocal             Target=51 Slot=34   (user_type_named_function_release.ash:8:5)
-    Alloc                 Target=52 SizeBytes=16 RuntimeManaged=true   (user_type_named_function_release.ash:8:5)
-    StoreMemOffset        BasePtr=52 OffsetBytes=0 Source=51   (user_type_named_function_release.ash:8:5)
-    StoreMemOffset        BasePtr=52 OffsetBytes=8 Source=33   (user_type_named_function_release.ash:8:5)
-    LoadLocal             Target=53 Slot=31   (user_type_named_function_release.ash:8:5)
-    CmpIntNe              Target=54 Left=53 Right=33   (user_type_named_function_release.ash:8:5)
-    JumpIfFalse           CondTemp=54 Target=rc_normalize_list_first_42   (user_type_named_function_release.ash:8:5)
-    LoadLocal             Target=55 Slot=32   (user_type_named_function_release.ash:8:5)
-    StoreMemOffset        BasePtr=55 OffsetBytes=8 Source=52   (user_type_named_function_release.ash:8:5)
+    LoadLocal             Target=54 Slot=34   (user_type_named_function_release.ash:8:5)
+    Alloc                 Target=55 SizeBytes=16 RuntimeManaged=true   (user_type_named_function_release.ash:8:5)
+    StoreMemOffset        BasePtr=55 OffsetBytes=0 Source=54   (user_type_named_function_release.ash:8:5)
+    StoreMemOffset        BasePtr=55 OffsetBytes=8 Source=36   (user_type_named_function_release.ash:8:5)
+    LoadLocal             Target=56 Slot=31   (user_type_named_function_release.ash:8:5)
+    CmpIntNe              Target=57 Left=56 Right=36   (user_type_named_function_release.ash:8:5)
+    JumpIfFalse           CondTemp=57 Target=rc_normalize_list_first_42   (user_type_named_function_release.ash:8:5)
+    LoadLocal             Target=58 Slot=32   (user_type_named_function_release.ash:8:5)
+    StoreMemOffset        BasePtr=58 OffsetBytes=8 Source=55   (user_type_named_function_release.ash:8:5)
     Jump                  Target=rc_normalize_list_linked_43   (user_type_named_function_release.ash:8:5)
   rc_normalize_list_first_42:
-    StoreLocal            Slot=31 Source=52   (user_type_named_function_release.ash:8:5)
+    StoreLocal            Slot=31 Source=55   (user_type_named_function_release.ash:8:5)
   rc_normalize_list_linked_43:
-    StoreLocal            Slot=32 Source=52   (user_type_named_function_release.ash:8:5)
-    StoreLocal            Slot=30 Source=45   (user_type_named_function_release.ash:8:5)
+    StoreLocal            Slot=32 Source=55   (user_type_named_function_release.ash:8:5)
+    StoreLocal            Slot=30 Source=48   (user_type_named_function_release.ash:8:5)
     Jump                  Target=rc_normalize_list_33   (user_type_named_function_release.ash:8:5)
   rc_normalize_list_end_34:
-    LoadLocal             Target=56 Slot=31   (user_type_named_function_release.ash:8:5)
-    StoreLocal            Slot=11 Source=56   (user_type_named_function_release.ash:8:5)
+    LoadLocal             Target=59 Slot=31   (user_type_named_function_release.ash:8:5)
+    StoreLocal            Slot=11 Source=59   (user_type_named_function_release.ash:8:5)
     RcDrop                SourceTemp=8 TypeName=List OwnerSlot=19
     Jump                  Target=match_end_28   (user_type_named_function_release.ash:8:5)
   match_arm_cleanup_32:
@@ -450,222 +453,222 @@ function lambda_6  [SourceFunction from mark]
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=29
     Jump                  Target=match_none_29   (user_type_named_function_release.ash:8:5)
   match_none_29:
-    LoadConstInt          Target=31 Value=0   (user_type_named_function_release.ash:8:5)
-    StoreLocal            Slot=11 Source=31   (user_type_named_function_release.ash:8:5)
+    LoadConstInt          Target=34 Value=0   (user_type_named_function_release.ash:8:5)
+    StoreLocal            Slot=11 Source=34   (user_type_named_function_release.ash:8:5)
   match_end_28:
-    LoadLocal             Target=32 Slot=11   (user_type_named_function_release.ash:8:5)
-    StoreLocal            Slot=41 Source=32   (user_type_named_function_release.ash:7:1)
-    IsReferenceCounted    Target=85 SourceTemp=32
-    JumpIfFalse           CondTemp=85 Target=general_rc_result_arena_copy_54   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=35 Slot=11   (user_type_named_function_release.ash:8:5)
+    StoreLocal            Slot=41 Source=35   (user_type_named_function_release.ash:7:1)
+    IsReferenceCounted    Target=88 SourceTemp=35
+    JumpIfFalse           CondTemp=88 Target=general_rc_result_arena_copy_54   (user_type_named_function_release.ash:7:1)
     Jump                  Target=general_rc_result_already_owned_55   (user_type_named_function_release.ash:7:1)
   general_rc_result_arena_copy_54:
-    IsReferenceCounted    Target=86 SourceTemp=32
-    JumpIfFalse           CondTemp=86 Target=rc_representation_copy_56   (user_type_named_function_release.ash:7:1)
-    RcDup                 Target=87 SourceTemp=32 RuntimeManaged=true
-    StoreLocal            Slot=42 Source=87   (user_type_named_function_release.ash:7:1)
+    IsReferenceCounted    Target=89 SourceTemp=35
+    JumpIfFalse           CondTemp=89 Target=rc_representation_copy_56   (user_type_named_function_release.ash:7:1)
+    RcDup                 Target=90 SourceTemp=35 RuntimeManaged=true
+    StoreLocal            Slot=42 Source=90   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rc_representation_done_57   (user_type_named_function_release.ash:7:1)
   rc_representation_copy_56:
-    IsReferenceCounted    Target=89 SourceTemp=32
-    JumpIfFalse           CondTemp=89 Target=rc_representation_copy_58   (user_type_named_function_release.ash:7:1)
-    RcDup                 Target=90 SourceTemp=32 RuntimeManaged=true
-    StoreLocal            Slot=43 Source=90   (user_type_named_function_release.ash:7:1)
+    IsReferenceCounted    Target=92 SourceTemp=35
+    JumpIfFalse           CondTemp=92 Target=rc_representation_copy_58   (user_type_named_function_release.ash:7:1)
+    RcDup                 Target=93 SourceTemp=35 RuntimeManaged=true
+    StoreLocal            Slot=43 Source=93   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rc_representation_done_59   (user_type_named_function_release.ash:7:1)
   rc_representation_copy_58:
-    LoadConstInt          Target=91 Value=0   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=44 Source=32   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=45 Source=91   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=46 Source=91   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=94 Value=0   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=44 Source=35   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=45 Source=94   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=46 Source=94   (user_type_named_function_release.ash:7:1)
   rc_normalize_list_60:
-    LoadLocal             Target=92 Slot=44   (user_type_named_function_release.ash:7:1)
-    CmpIntNe              Target=93 Left=92 Right=91   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=93 Target=rc_normalize_list_end_61   (user_type_named_function_release.ash:7:1)
-    IsReferenceCounted    Target=94 SourceTemp=92
-    JumpIfFalse           CondTemp=94 Target=rc_normalize_list_cell_62   (user_type_named_function_release.ash:7:1)
-    RcDup                 Target=95 SourceTemp=92 RuntimeManaged=true
-    LoadLocal             Target=96 Slot=45   (user_type_named_function_release.ash:7:1)
-    CmpIntNe              Target=97 Left=96 Right=91   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=97 Target=rc_normalize_list_first_63   (user_type_named_function_release.ash:7:1)
-    LoadLocal             Target=98 Slot=46   (user_type_named_function_release.ash:7:1)
-    StoreMemOffset        BasePtr=98 OffsetBytes=8 Source=95   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=95 Slot=44   (user_type_named_function_release.ash:7:1)
+    CmpIntNe              Target=96 Left=95 Right=94   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=96 Target=rc_normalize_list_end_61   (user_type_named_function_release.ash:7:1)
+    IsReferenceCounted    Target=97 SourceTemp=95
+    JumpIfFalse           CondTemp=97 Target=rc_normalize_list_cell_62   (user_type_named_function_release.ash:7:1)
+    RcDup                 Target=98 SourceTemp=95 RuntimeManaged=true
+    LoadLocal             Target=99 Slot=45   (user_type_named_function_release.ash:7:1)
+    CmpIntNe              Target=100 Left=99 Right=94   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=100 Target=rc_normalize_list_first_63   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=101 Slot=46   (user_type_named_function_release.ash:7:1)
+    StoreMemOffset        BasePtr=101 OffsetBytes=8 Source=98   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rc_normalize_list_linked_64   (user_type_named_function_release.ash:7:1)
   rc_normalize_list_first_63:
-    StoreLocal            Slot=45 Source=95   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=45 Source=98   (user_type_named_function_release.ash:7:1)
   rc_normalize_list_linked_64:
-    StoreLocal            Slot=46 Source=95   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=46 Source=98   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rc_normalize_list_end_61   (user_type_named_function_release.ash:7:1)
   rc_normalize_list_cell_62:
-    LoadMemOffset         Target=99 BasePtr=92 OffsetBytes=0   (user_type_named_function_release.ash:7:1)
-    LoadMemOffset         Target=100 BasePtr=92 OffsetBytes=8   (user_type_named_function_release.ash:7:1)
-    IsReferenceCounted    Target=101 SourceTemp=99
-    JumpIfFalse           CondTemp=101 Target=rc_representation_copy_65   (user_type_named_function_release.ash:7:1)
-    RcDup                 Target=102 SourceTemp=99 RuntimeManaged=true
-    StoreLocal            Slot=47 Source=102   (user_type_named_function_release.ash:7:1)
+    LoadMemOffset         Target=102 BasePtr=95 OffsetBytes=0   (user_type_named_function_release.ash:7:1)
+    LoadMemOffset         Target=103 BasePtr=95 OffsetBytes=8   (user_type_named_function_release.ash:7:1)
+    IsReferenceCounted    Target=104 SourceTemp=102
+    JumpIfFalse           CondTemp=104 Target=rc_representation_copy_65   (user_type_named_function_release.ash:7:1)
+    RcDup                 Target=105 SourceTemp=102 RuntimeManaged=true
+    StoreLocal            Slot=47 Source=105   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rc_representation_done_66   (user_type_named_function_release.ash:7:1)
   rc_representation_copy_65:
-    LoadConstInt          Target=104 Value=0   (user_type_named_function_release.ash:7:1)
-    CallKnown             Target=105 FuncLabel=__rcnorm_1 EnvTemp=104 ArgTemp=99   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=47 Source=105   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=107 Value=0   (user_type_named_function_release.ash:7:1)
+    CallKnown             Target=108 FuncLabel=__rcnorm_1 EnvTemp=107 ArgTemp=102   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=47 Source=108   (user_type_named_function_release.ash:7:1)
   rc_representation_done_66:
-    LoadLocal             Target=106 Slot=47   (user_type_named_function_release.ash:7:1)
-    Alloc                 Target=107 SizeBytes=16 RuntimeManaged=true   (user_type_named_function_release.ash:7:1)
-    StoreMemOffset        BasePtr=107 OffsetBytes=0 Source=106   (user_type_named_function_release.ash:7:1)
-    StoreMemOffset        BasePtr=107 OffsetBytes=8 Source=91   (user_type_named_function_release.ash:7:1)
-    LoadLocal             Target=108 Slot=45   (user_type_named_function_release.ash:7:1)
-    CmpIntNe              Target=109 Left=108 Right=91   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=109 Target=rc_normalize_list_first_67   (user_type_named_function_release.ash:7:1)
-    LoadLocal             Target=110 Slot=46   (user_type_named_function_release.ash:7:1)
-    StoreMemOffset        BasePtr=110 OffsetBytes=8 Source=107   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=109 Slot=47   (user_type_named_function_release.ash:7:1)
+    Alloc                 Target=110 SizeBytes=16 RuntimeManaged=true   (user_type_named_function_release.ash:7:1)
+    StoreMemOffset        BasePtr=110 OffsetBytes=0 Source=109   (user_type_named_function_release.ash:7:1)
+    StoreMemOffset        BasePtr=110 OffsetBytes=8 Source=94   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=111 Slot=45   (user_type_named_function_release.ash:7:1)
+    CmpIntNe              Target=112 Left=111 Right=94   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=112 Target=rc_normalize_list_first_67   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=113 Slot=46   (user_type_named_function_release.ash:7:1)
+    StoreMemOffset        BasePtr=113 OffsetBytes=8 Source=110   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rc_normalize_list_linked_68   (user_type_named_function_release.ash:7:1)
   rc_normalize_list_first_67:
-    StoreLocal            Slot=45 Source=107   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=45 Source=110   (user_type_named_function_release.ash:7:1)
   rc_normalize_list_linked_68:
-    StoreLocal            Slot=46 Source=107   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=44 Source=100   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=46 Source=110   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=44 Source=103   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rc_normalize_list_60   (user_type_named_function_release.ash:7:1)
   rc_normalize_list_end_61:
-    LoadLocal             Target=111 Slot=45   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=43 Source=111   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=114 Slot=45   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=43 Source=114   (user_type_named_function_release.ash:7:1)
   rc_representation_done_59:
-    LoadLocal             Target=112 Slot=43   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=42 Source=112   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=115 Slot=43   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=42 Source=115   (user_type_named_function_release.ash:7:1)
   rc_representation_done_57:
-    LoadLocal             Target=113 Slot=42   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=41 Source=113   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=116 Slot=42   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=41 Source=116   (user_type_named_function_release.ash:7:1)
   general_rc_result_already_owned_55:
-    LoadLocal             Target=114 Slot=41   (user_type_named_function_release.ash:7:1)
-    LoadArgumentOwnership Target=115   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=116 Value=2   (user_type_named_function_release.ash:7:1)
-    ShrInt                Target=117 Left=115 Right=116   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=118 Value=1   (user_type_named_function_release.ash:7:1)
-    AndInt                Target=119 Left=117 Right=118   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=119 Target=independent_result_not_requested_69   (user_type_named_function_release.ash:7:1)
-    LoadArgumentOwnership Target=120   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=121 Value=-8   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=117 Slot=41   (user_type_named_function_release.ash:7:1)
+    LoadArgumentOwnership Target=118   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=119 Value=2   (user_type_named_function_release.ash:7:1)
+    ShrInt                Target=120 Left=118 Right=119   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=121 Value=1   (user_type_named_function_release.ash:7:1)
     AndInt                Target=122 Left=120 Right=121   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=123 Value=2305843009213693952   (user_type_named_function_release.ash:7:1)
-    StoreMemOffset        BasePtr=122 OffsetBytes=0 Source=123   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=122 Target=independent_result_not_requested_69   (user_type_named_function_release.ash:7:1)
+    LoadArgumentOwnership Target=123   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=124 Value=-8   (user_type_named_function_release.ash:7:1)
+    AndInt                Target=125 Left=123 Right=124   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=126 Value=2305843009213693952   (user_type_named_function_release.ash:7:1)
+    StoreMemOffset        BasePtr=125 OffsetBytes=0 Source=126   (user_type_named_function_release.ash:7:1)
   independent_result_not_requested_69:
-    LoadLocal             Target=124 Slot=20   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=125 Value=0   (user_type_named_function_release.ash:7:1)
-    CmpIntNe              Target=126 Left=124 Right=125   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=126 Target=general_rc_owned_absent_70   (user_type_named_function_release.ash:7:1)
-    IsReferenceCounted    Target=127 SourceTemp=124
-    JumpIfFalse           CondTemp=127 Target=general_rc_owned_absent_70   (user_type_named_function_release.ash:7:1)
-    RcDrop                SourceTemp=124 TypeName=String RuntimeManaged=true
-    StoreLocal            Slot=20 Source=125   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=127 Slot=20   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=128 Value=0   (user_type_named_function_release.ash:7:1)
+    CmpIntNe              Target=129 Left=127 Right=128   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=129 Target=general_rc_owned_absent_70   (user_type_named_function_release.ash:7:1)
+    IsReferenceCounted    Target=130 SourceTemp=127
+    JumpIfFalse           CondTemp=130 Target=general_rc_owned_absent_70   (user_type_named_function_release.ash:7:1)
+    RcDrop                SourceTemp=127 TypeName=String RuntimeManaged=true
+    StoreLocal            Slot=20 Source=128   (user_type_named_function_release.ash:7:1)
   general_rc_owned_absent_70:
-    LoadLocal             Target=128 Slot=25   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=129 Value=0   (user_type_named_function_release.ash:7:1)
-    CmpIntNe              Target=130 Left=128 Right=129   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=130 Target=general_rc_owned_absent_71   (user_type_named_function_release.ash:7:1)
-    IsReferenceCounted    Target=131 SourceTemp=128
-    JumpIfFalse           CondTemp=131 Target=general_rc_owned_absent_71   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=48 Source=128   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=131 Slot=25   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=132 Value=0   (user_type_named_function_release.ash:7:1)
+    CmpIntNe              Target=133 Left=131 Right=132   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=133 Target=general_rc_owned_absent_71   (user_type_named_function_release.ash:7:1)
+    IsReferenceCounted    Target=134 SourceTemp=131
+    JumpIfFalse           CondTemp=134 Target=general_rc_owned_absent_71   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=48 Source=131   (user_type_named_function_release.ash:7:1)
   rcdrop_list_72:
-    LoadLocal             Target=132 Slot=48   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=133 Value=0   (user_type_named_function_release.ash:7:1)
-    CmpIntNe              Target=134 Left=132 Right=133   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=134 Target=rcdrop_list_end_74   (user_type_named_function_release.ash:7:1)
-    RcIsUnique            Target=135 SourceTemp=132
-    JumpIfFalse           CondTemp=135 Target=rcdrop_list_shared_73   (user_type_named_function_release.ash:7:1)
-    LoadMemOffset         Target=136 BasePtr=132 OffsetBytes=0   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=137 Value=0   (user_type_named_function_release.ash:7:1)
-    CallKnown             Target=138 FuncLabel=__rcdrop_record_4 EnvTemp=137 ArgTemp=136   (user_type_named_function_release.ash:7:1)
-    LoadMemOffset         Target=139 BasePtr=132 OffsetBytes=8   (user_type_named_function_release.ash:7:1)
-    RcDrop                SourceTemp=132 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=48 Source=139   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=135 Slot=48   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=136 Value=0   (user_type_named_function_release.ash:7:1)
+    CmpIntNe              Target=137 Left=135 Right=136   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=137 Target=rcdrop_list_end_74   (user_type_named_function_release.ash:7:1)
+    RcIsUnique            Target=138 SourceTemp=135
+    JumpIfFalse           CondTemp=138 Target=rcdrop_list_shared_73   (user_type_named_function_release.ash:7:1)
+    LoadMemOffset         Target=139 BasePtr=135 OffsetBytes=0   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=140 Value=0   (user_type_named_function_release.ash:7:1)
+    CallKnown             Target=141 FuncLabel=__rcdrop_record_4 EnvTemp=140 ArgTemp=139   (user_type_named_function_release.ash:7:1)
+    LoadMemOffset         Target=142 BasePtr=135 OffsetBytes=8   (user_type_named_function_release.ash:7:1)
+    RcDrop                SourceTemp=135 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=48 Source=142   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rcdrop_list_72   (user_type_named_function_release.ash:7:1)
   rcdrop_list_shared_73:
-    RcDrop                SourceTemp=132 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=135 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_74   (user_type_named_function_release.ash:7:1)
   rcdrop_list_end_74:
-    StoreLocal            Slot=25 Source=129   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=25 Source=132   (user_type_named_function_release.ash:7:1)
   general_rc_owned_absent_71:
-    LoadLocal             Target=140 Slot=26   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=141 Value=0   (user_type_named_function_release.ash:7:1)
-    CmpIntNe              Target=142 Left=140 Right=141   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=142 Target=general_rc_owned_absent_75   (user_type_named_function_release.ash:7:1)
-    IsReferenceCounted    Target=143 SourceTemp=140
-    JumpIfFalse           CondTemp=143 Target=general_rc_owned_absent_75   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=49 Source=140   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=143 Slot=26   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=144 Value=0   (user_type_named_function_release.ash:7:1)
+    CmpIntNe              Target=145 Left=143 Right=144   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=145 Target=general_rc_owned_absent_75   (user_type_named_function_release.ash:7:1)
+    IsReferenceCounted    Target=146 SourceTemp=143
+    JumpIfFalse           CondTemp=146 Target=general_rc_owned_absent_75   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=49 Source=143   (user_type_named_function_release.ash:7:1)
   rcdrop_list_76:
-    LoadLocal             Target=144 Slot=49   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=145 Value=0   (user_type_named_function_release.ash:7:1)
-    CmpIntNe              Target=146 Left=144 Right=145   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=146 Target=rcdrop_list_end_78   (user_type_named_function_release.ash:7:1)
-    RcIsUnique            Target=147 SourceTemp=144
-    JumpIfFalse           CondTemp=147 Target=rcdrop_list_shared_77   (user_type_named_function_release.ash:7:1)
-    LoadMemOffset         Target=148 BasePtr=144 OffsetBytes=0   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=149 Value=0   (user_type_named_function_release.ash:7:1)
-    CallKnown             Target=150 FuncLabel=__rcdrop_record_4 EnvTemp=149 ArgTemp=148   (user_type_named_function_release.ash:7:1)
-    LoadMemOffset         Target=151 BasePtr=144 OffsetBytes=8   (user_type_named_function_release.ash:7:1)
-    RcDrop                SourceTemp=144 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=49 Source=151   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=147 Slot=49   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=148 Value=0   (user_type_named_function_release.ash:7:1)
+    CmpIntNe              Target=149 Left=147 Right=148   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=149 Target=rcdrop_list_end_78   (user_type_named_function_release.ash:7:1)
+    RcIsUnique            Target=150 SourceTemp=147
+    JumpIfFalse           CondTemp=150 Target=rcdrop_list_shared_77   (user_type_named_function_release.ash:7:1)
+    LoadMemOffset         Target=151 BasePtr=147 OffsetBytes=0   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=152 Value=0   (user_type_named_function_release.ash:7:1)
+    CallKnown             Target=153 FuncLabel=__rcdrop_record_4 EnvTemp=152 ArgTemp=151   (user_type_named_function_release.ash:7:1)
+    LoadMemOffset         Target=154 BasePtr=147 OffsetBytes=8   (user_type_named_function_release.ash:7:1)
+    RcDrop                SourceTemp=147 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=49 Source=154   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rcdrop_list_76   (user_type_named_function_release.ash:7:1)
   rcdrop_list_shared_77:
-    RcDrop                SourceTemp=144 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=147 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_78   (user_type_named_function_release.ash:7:1)
   rcdrop_list_end_78:
-    StoreLocal            Slot=26 Source=141   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=26 Source=144   (user_type_named_function_release.ash:7:1)
   general_rc_owned_absent_75:
-    LoadLocal             Target=152 Slot=1   (user_type_named_function_release.ash:7:1)
-    LoadLocal             Target=153 Slot=5   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=153 Target=rc_tco_exit_drop_inactive_79   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=50 Source=152   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=155 Slot=1   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=156 Slot=5   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=156 Target=rc_tco_exit_drop_inactive_79   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=50 Source=155   (user_type_named_function_release.ash:7:1)
   rcdrop_list_80:
-    LoadLocal             Target=154 Slot=50   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=155 Value=0   (user_type_named_function_release.ash:7:1)
-    CmpIntNe              Target=156 Left=154 Right=155   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=156 Target=rcdrop_list_end_82   (user_type_named_function_release.ash:7:1)
-    RcIsUnique            Target=157 SourceTemp=154
-    JumpIfFalse           CondTemp=157 Target=rcdrop_list_shared_81   (user_type_named_function_release.ash:7:1)
-    LoadMemOffset         Target=158 BasePtr=154 OffsetBytes=0   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=159 Value=0   (user_type_named_function_release.ash:7:1)
-    CallKnown             Target=160 FuncLabel=__rcdrop_record_4 EnvTemp=159 ArgTemp=158   (user_type_named_function_release.ash:7:1)
-    LoadMemOffset         Target=161 BasePtr=154 OffsetBytes=8   (user_type_named_function_release.ash:7:1)
-    RcDrop                SourceTemp=154 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=50 Source=161   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=157 Slot=50   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=158 Value=0   (user_type_named_function_release.ash:7:1)
+    CmpIntNe              Target=159 Left=157 Right=158   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=159 Target=rcdrop_list_end_82   (user_type_named_function_release.ash:7:1)
+    RcIsUnique            Target=160 SourceTemp=157
+    JumpIfFalse           CondTemp=160 Target=rcdrop_list_shared_81   (user_type_named_function_release.ash:7:1)
+    LoadMemOffset         Target=161 BasePtr=157 OffsetBytes=0   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=162 Value=0   (user_type_named_function_release.ash:7:1)
+    CallKnown             Target=163 FuncLabel=__rcdrop_record_4 EnvTemp=162 ArgTemp=161   (user_type_named_function_release.ash:7:1)
+    LoadMemOffset         Target=164 BasePtr=157 OffsetBytes=8   (user_type_named_function_release.ash:7:1)
+    RcDrop                SourceTemp=157 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=50 Source=164   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rcdrop_list_80   (user_type_named_function_release.ash:7:1)
   rcdrop_list_shared_81:
-    RcDrop                SourceTemp=154 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=157 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_82   (user_type_named_function_release.ash:7:1)
   rcdrop_list_end_82:
   rc_tco_exit_drop_inactive_79:
-    LoadArgumentOwnership Target=162   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=163 Value=1   (user_type_named_function_release.ash:7:1)
-    ShrInt                Target=164 Left=162 Right=163   (user_type_named_function_release.ash:7:1)
-    AndInt                Target=165 Left=164 Right=163   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=165 Target=rc_result_owned_83   (user_type_named_function_release.ash:7:1)
-    Alloc                 Target=166 SizeBytes=8   (user_type_named_function_release.ash:7:1)
-    MakeClosure           Target=167 FuncLabel=__deepcopy_list_7 EnvPtrTemp=166 EnvSizeBytes=8   (user_type_named_function_release.ash:7:1)
-    StoreMemOffset        BasePtr=166 OffsetBytes=0 Source=167   (user_type_named_function_release.ash:7:1)
-    CallClosure           Target=168 ClosureTemp=167 ArgTemp=114   (user_type_named_function_release.ash:7:1)
-    StoreLocal            Slot=52 Source=114   (user_type_named_function_release.ash:7:1)
+    LoadArgumentOwnership Target=165   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=166 Value=1   (user_type_named_function_release.ash:7:1)
+    ShrInt                Target=167 Left=165 Right=166   (user_type_named_function_release.ash:7:1)
+    AndInt                Target=168 Left=167 Right=166   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=168 Target=rc_result_owned_83   (user_type_named_function_release.ash:7:1)
+    Alloc                 Target=169 SizeBytes=8   (user_type_named_function_release.ash:7:1)
+    MakeClosure           Target=170 FuncLabel=__deepcopy_list_7 EnvPtrTemp=169 EnvSizeBytes=8   (user_type_named_function_release.ash:7:1)
+    StoreMemOffset        BasePtr=169 OffsetBytes=0 Source=170   (user_type_named_function_release.ash:7:1)
+    CallClosure           Target=171 ClosureTemp=170 ArgTemp=117   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=52 Source=117   (user_type_named_function_release.ash:7:1)
   rcdrop_list_85:
-    LoadLocal             Target=169 Slot=52   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=170 Value=0   (user_type_named_function_release.ash:7:1)
-    CmpIntNe              Target=171 Left=169 Right=170   (user_type_named_function_release.ash:7:1)
-    JumpIfFalse           CondTemp=171 Target=rcdrop_list_end_87   (user_type_named_function_release.ash:7:1)
-    RcIsUnique            Target=172 SourceTemp=169
-    JumpIfFalse           CondTemp=172 Target=rcdrop_list_shared_86   (user_type_named_function_release.ash:7:1)
-    LoadMemOffset         Target=173 BasePtr=169 OffsetBytes=0   (user_type_named_function_release.ash:7:1)
-    LoadConstInt          Target=174 Value=0   (user_type_named_function_release.ash:7:1)
-    CallKnown             Target=175 FuncLabel=__rcdrop_record_4 EnvTemp=174 ArgTemp=173   (user_type_named_function_release.ash:7:1)
-    LoadMemOffset         Target=176 BasePtr=169 OffsetBytes=8   (user_type_named_function_release.ash:7:1)
-    RcDrop                SourceTemp=169 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=52 Source=176   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=172 Slot=52   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=173 Value=0   (user_type_named_function_release.ash:7:1)
+    CmpIntNe              Target=174 Left=172 Right=173   (user_type_named_function_release.ash:7:1)
+    JumpIfFalse           CondTemp=174 Target=rcdrop_list_end_87   (user_type_named_function_release.ash:7:1)
+    RcIsUnique            Target=175 SourceTemp=172
+    JumpIfFalse           CondTemp=175 Target=rcdrop_list_shared_86   (user_type_named_function_release.ash:7:1)
+    LoadMemOffset         Target=176 BasePtr=172 OffsetBytes=0   (user_type_named_function_release.ash:7:1)
+    LoadConstInt          Target=177 Value=0   (user_type_named_function_release.ash:7:1)
+    CallKnown             Target=178 FuncLabel=__rcdrop_record_4 EnvTemp=177 ArgTemp=176   (user_type_named_function_release.ash:7:1)
+    LoadMemOffset         Target=179 BasePtr=172 OffsetBytes=8   (user_type_named_function_release.ash:7:1)
+    RcDrop                SourceTemp=172 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=52 Source=179   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rcdrop_list_85   (user_type_named_function_release.ash:7:1)
   rcdrop_list_shared_86:
-    RcDrop                SourceTemp=169 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=172 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_87   (user_type_named_function_release.ash:7:1)
   rcdrop_list_end_87:
-    StoreLocal            Slot=51 Source=168   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=51 Source=171   (user_type_named_function_release.ash:7:1)
     Jump                  Target=rc_result_done_84   (user_type_named_function_release.ash:7:1)
   rc_result_owned_83:
-    StoreLocal            Slot=51 Source=114   (user_type_named_function_release.ash:7:1)
+    StoreLocal            Slot=51 Source=117   (user_type_named_function_release.ash:7:1)
   rc_result_done_84:
-    LoadLocal             Target=177 Slot=51   (user_type_named_function_release.ash:7:1)
-    Return                Source=177   (user_type_named_function_release.ash:7:1)
+    LoadLocal             Target=180 Slot=51   (user_type_named_function_release.ash:7:1)
+    Return                Source=180   (user_type_named_function_release.ash:7:1)
 
 function lambda_9  [ClosureHelper from count]
   locals=31 temps=75

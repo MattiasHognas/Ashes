@@ -704,7 +704,7 @@ function lambda_8  [ClosureHelper from addKnown]
     Borrow                Target=25 SourceTemp=24
     LoadLocal             Target=26 Slot=16   (fresh_argument_released_when_result_cannot_hold_it.ash:20:42)
     Borrow                Target=27 SourceTemp=26
-    RcDup                 Target=28 SourceTemp=27 RuntimeManaged=true
+    RcDup                 Target=28 SourceTemp=27
     RcDrop                SourceTemp=12 TypeName=String OwnerSlot=16 RuntimeManaged=true
     LoadLocal             Target=29 Slot=22   (fresh_argument_released_when_result_cannot_hold_it.ash:20:48)
     Borrow                Target=30 SourceTemp=29
@@ -877,7 +877,6 @@ function lambda_8  [ClosureHelper from addKnown]
     RcDrop                SourceTemp=225 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_303
   rcdrop_list_end_303:
-    RcDrop                SourceTemp=28 TypeName=String RuntimeManaged=true
     StoreLocal            Slot=2 Source=35
     LoadConstInt          Target=233 Value=1
     StoreLocal            Slot=24 Source=233

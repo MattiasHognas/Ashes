@@ -118,7 +118,7 @@ function lambda_3  [ClosureHelper from appendTo]
     LoadConstInt          Target=18 Value=0   (taken_over_record_borrowed_arm_declines.ash:14:35)
     StoreLocal            Slot=22 Source=13   (taken_over_record_borrowed_arm_declines.ash:14:35)
     JumpIfFalse           CondTemp=18 Target=rc_call_argument_not_retained_10   (taken_over_record_borrowed_arm_declines.ash:14:35)
-    RcDup                 Target=19 SourceTemp=13 RuntimeManaged=true
+    RcDup                 Target=19 SourceTemp=13 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=22 Source=19   (taken_over_record_borrowed_arm_declines.ash:14:35)
   rc_call_argument_not_retained_10:
     LoadLocal             Target=20 Slot=22   (taken_over_record_borrowed_arm_declines.ash:14:35)
@@ -786,7 +786,7 @@ function lambda_17  [ClosureHelper from expandCases]
     LoadConstInt          Target=67 Value=0   (taken_over_record_borrowed_arm_declines.ash:34:37)
     StoreLocal            Slot=37 Source=62   (taken_over_record_borrowed_arm_declines.ash:34:37)
     JumpIfFalse           CondTemp=67 Target=rc_call_argument_not_retained_76   (taken_over_record_borrowed_arm_declines.ash:34:37)
-    RcDup                 Target=68 SourceTemp=62 RuntimeManaged=true
+    RcDup                 Target=68 SourceTemp=62 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=37 Source=68   (taken_over_record_borrowed_arm_declines.ash:34:37)
   rc_call_argument_not_retained_76:
     LoadLocal             Target=69 Slot=37   (taken_over_record_borrowed_arm_declines.ash:34:37)
@@ -810,7 +810,7 @@ function lambda_17  [ClosureHelper from expandCases]
     LoadConstInt          Target=82 Value=0   (taken_over_record_borrowed_arm_declines.ash:33:21)
     StoreLocal            Slot=42 Source=76   (taken_over_record_borrowed_arm_declines.ash:33:21)
     JumpIfFalse           CondTemp=82 Target=rc_call_argument_not_retained_77   (taken_over_record_borrowed_arm_declines.ash:33:21)
-    RcDup                 Target=83 SourceTemp=76 RuntimeManaged=true
+    RcDup                 Target=83 SourceTemp=76 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=42 Source=83   (taken_over_record_borrowed_arm_declines.ash:33:21)
   rc_call_argument_not_retained_77:
     LoadLocal             Target=84 Slot=42   (taken_over_record_borrowed_arm_declines.ash:33:21)
@@ -825,7 +825,7 @@ function lambda_17  [ClosureHelper from expandCases]
     LoadConstInt          Target=93 Value=0   (taken_over_record_borrowed_arm_declines.ash:33:21)
     StoreLocal            Slot=43 Source=87   (taken_over_record_borrowed_arm_declines.ash:33:21)
     JumpIfFalse           CondTemp=93 Target=rc_call_argument_not_retained_78   (taken_over_record_borrowed_arm_declines.ash:33:21)
-    RcDup                 Target=94 SourceTemp=87 RuntimeManaged=true
+    RcDup                 Target=94 SourceTemp=87 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=43 Source=94   (taken_over_record_borrowed_arm_declines.ash:33:21)
   rc_call_argument_not_retained_78:
     LoadLocal             Target=95 Slot=43   (taken_over_record_borrowed_arm_declines.ash:33:21)
@@ -995,10 +995,10 @@ function lambda_18  [SourceFunction from count]
     Borrow                Target=12 SourceTemp=11
     LoadConstInt          Target=14 Value=2   (taken_over_record_borrowed_arm_declines.ash:40:28)
     CallClosure           Target=13 ClosureTemp=9 ArgTemp=12 RuntimeManagedArgumentFlagTemp=14   (taken_over_record_borrowed_arm_declines.ash:40:28)
+    RcDrop                SourceTemp=7 TypeName=List OwnerSlot=9
     RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=12
     ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=12
     AddInt                Target=15 Left=8 Right=13   (taken_over_record_borrowed_arm_declines.ash:40:24)
-    RcDrop                SourceTemp=7 TypeName=List OwnerSlot=9
     StoreLocal            Slot=2 Source=15   (taken_over_record_borrowed_arm_declines.ash:38:5)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=13
