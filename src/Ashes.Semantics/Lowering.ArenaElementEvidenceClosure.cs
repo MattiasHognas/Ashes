@@ -214,6 +214,92 @@ public sealed partial class Lowering
         };
     }
 
+    // A constrained aggregate value's thunk element (`p = (pairUp, 1)` inside a constrained body): a
+    // caller that asked for the parts takes the counted closure over; one that did not reads the
+    // arena tuple as borrowed, so nothing released the closure. Unasked, the element is the arena
+    // copy, the counted closure released; the tuple's lowering does it once it knows the tuple is
+    // an arena one.
+    private readonly Dictionary<int, TypeRef> _unaskedEvidenceThunkElements = [];
+
+    private void NoteEvidenceThunkElement(int resultTemp, TypeRef resultType)
+    {
+        if (_elementEvidenceArenaCell
+            && ArenaElementEvidenceClosureCopyEnabled
+            && ArenaClosureTwinEnabled
+            && GeneralRcEnabled
+            && !_collectInferredTraitElaboration
+            && Prune(resultType) is TypeRef.TFun function)
+        {
+            TypeRef resolved = ResolveTypeDeep(function);
+            if (HasFreeTypeVariables(resolved))
+            {
+                _evidenceCaptureDispatcherTypes.Add(Pretty(resolved));
+            }
+
+            _unaskedEvidenceThunkElements[resultTemp] = resolved;
+        }
+    }
+
+    private int CopyUnaskedEvidenceThunkElementIntoArena(int resultTemp, TypeRef resolved)
+    {
+
+        int resultSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(resultSlot, resultTemp));
+        string askedLabel = NewLabel("evidence_thunk_element_asked");
+        int wordTemp = NewTemp();
+        Emit(new IrInst.LoadArgumentOwnership(wordTemp));
+        int bitTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(bitTemp, TupleResultPartsRequestBit));
+        int andTemp = NewTemp();
+        Emit(new IrInst.AndInt(andTemp, wordTemp, bitTemp));
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int unaskedTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(unaskedTemp, andTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(unaskedTemp, askedLabel));
+        _elementEvidenceClosureResults.Clear();
+        _elementEvidenceClosureResults[resultTemp] = resolved;
+        Emit(new IrInst.StoreLocal(resultSlot, CopyElementEvidenceClosureIntoArena(resultTemp)));
+        Emit(new IrInst.Label(askedLabel));
+        int loadedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(loadedTemp, resultSlot));
+        return loadedTemp;
+    }
+
+    // An arena tuple's elements, right before the tuple is allocated: each closure an element
+    // evidence read applied is replaced by its arena copy. A counted tuple owns them as they are.
+    private void CopyElementEvidenceClosuresIntoArenaTuple(List<LoweredValue> elements, bool runtimeManaged)
+    {
+        Dictionary<int, TypeRef> applied = new(_elementEvidenceClosureResults);
+        Dictionary<int, TypeRef> thunkElements = new(_unaskedEvidenceThunkElements);
+        _elementEvidenceClosureResults.Clear();
+        _unaskedEvidenceThunkElements.Clear();
+        if (runtimeManaged)
+        {
+            return;
+        }
+
+        for (int index = 0; index < elements.Count; index++)
+        {
+            int elementTemp = elements[index].Temp;
+            int thunkTemp = DefinitionOf(elementTemp) is IrInst.Borrow thunkBorrow ? thunkBorrow.SourceTemp : elementTemp;
+            if (thunkElements.TryGetValue(thunkTemp, out TypeRef? thunkType))
+            {
+                elements[index] = CreateLoweredValue(CopyUnaskedEvidenceThunkElementIntoArena(elementTemp, thunkType), elements[index].Type);
+                continue;
+            }
+
+            int appliedTemp = DefinitionOf(elementTemp) is IrInst.Borrow borrow && applied.ContainsKey(borrow.SourceTemp)
+                ? borrow.SourceTemp
+                : elementTemp;
+            if (applied.Remove(appliedTemp, out TypeRef? type))
+            {
+                _elementEvidenceClosureResults[appliedTemp] = type;
+                elements[index] = CreateLoweredValue(CopyElementEvidenceClosureIntoArena(elementTemp), elements[index].Type);
+            }
+        }
+    }
+
     // A list literal's arena cell already stores the head: the copy is written over it.
     private bool CopyArenaCellEvidenceClosureHead(int cellTemp, int headTemp, bool cellCounted)
     {

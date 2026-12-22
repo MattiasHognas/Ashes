@@ -41,7 +41,9 @@ public sealed partial class Lowering
         {
             if (_elementEvidenceThunkElement.Literal is { } literal && evidenceTemps.Count > 0 && RequestsStaticEvidenceResultHandOver(resultType))
             {
-                return ApplyHandingOverEvidenceThunkElement(functionTemp, evidenceTemps, literal, _elementEvidenceThunkElement.Index);
+                int thunkElement = ApplyHandingOverEvidenceThunkElement(functionTemp, evidenceTemps, literal, _elementEvidenceThunkElement.Index);
+                NoteEvidenceThunkElement(thunkElement, resultType);
+                return thunkElement;
             }
 
             int appliedElement = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps);
