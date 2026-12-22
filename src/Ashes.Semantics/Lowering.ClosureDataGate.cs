@@ -195,8 +195,8 @@ public sealed partial class Lowering
     // type and the second's labels agree with the admissions it used.
     private IrProgram LowerWithClosureDataAdmissions(Program program, IrProgram first, Func<Lowering> createRelowering)
     {
-        HashSet<LetLiteralKey> soundLetLiterals = _letLiteralCaptureQueried ? SoundLetLiterals() : [];
-        if ((!_closureDataQueried && soundLetLiterals.Count == 0)
+        HashSet<LetLiteralKey> soundLetLiterals = _queriedLetLiterals.Count > 0 ? SoundLetLiterals() : [];
+        if ((!_closureDataQueried && !QueriedLetLiteralIsSound(soundLetLiterals))
             || _closureLabelFacts is not null
             || _diag.StructuredErrors.Count > 0
             || _collectInferredTraitElaboration

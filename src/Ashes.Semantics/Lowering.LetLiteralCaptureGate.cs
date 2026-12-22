@@ -26,7 +26,9 @@ public sealed partial class Lowering
 
     // The lets a previous lowering found sound; null in a first lowering, which relies on none.
     private HashSet<LetLiteralKey>? _soundLetLiterals;
-    private bool _letLiteralCaptureQueried;
+
+    // The lets some capture was asked about: a second lowering can rely only on these.
+    private readonly HashSet<LetLiteralKey> _queriedLetLiterals = [];
 
     private static bool LetLiteralCaptureEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_LETLITERALCAPTURE") is null;
@@ -125,7 +127,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        _letLiteralCaptureQueried = true;
+        _queriedLetLiterals.Add(definition);
         if (_soundLetLiterals is null || !_soundLetLiterals.Contains(definition))
         {
             return false;
@@ -184,6 +186,12 @@ public sealed partial class Lowering
 
     private HashSet<LetLiteralKey> SoundLetLiterals()
         => [.. _letLiteralClosureLabels.Keys.Where(IsSoundLetLiteral)];
+
+    // Whether a capture this lowering asked about is bound to a let it found sound: only then can a
+    // second lowering rely on a let, and with no function type to admit either, it would lower the
+    // program again only to throw the result away.
+    private bool QueriedLetLiteralIsSound(HashSet<LetLiteralKey> sound)
+        => _queriedLetLiterals.Any(sound.Contains);
 
     // The function types a label's coverage still depends on through captures bound to lets of
     // lambda literals: none for a let found sound, the captured closure's type otherwise.
