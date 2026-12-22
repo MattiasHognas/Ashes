@@ -1604,8 +1604,7 @@ public sealed partial class Lowering
 
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
         int resultTemp = FinishDictionaryCallResultOfCall(rootExpression, () => FinishDictionaryCallResult(window, applied, resultType, handOverMaskCellTemp));
-        resultTemp = CopyCountedStringPartsOfArenaTuple(resultTemp, resultType, stringTupleResult && requestedStages.Count > 0);
-        resultTemp = ReleaseRequestedEvidenceStages(requestedStages, stringResult, resultTemp);
+        resultTemp = ReleaseRequestedChainStages(requestedStages, stringResult, stringTupleResult, resultTemp, resultType);
         if (releasesIntermediateStages)
         {
             ReleaseIntermediateStageClosures(rootExpression, stageTemps, resultType, dictionaryEntry: true);
