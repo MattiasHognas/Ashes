@@ -52,7 +52,7 @@ public sealed partial class Lowering
             reuseScrutineeName,
             runtimeReuseType,
             ShouldNormalizeStaticStringMatchJoin(match, request),
-            WithReconcilableFreshStringJoinRequest(match, request)));
+            WithCountedMatchArmClosures(match, valueTemp, WithReconcilableFreshStringJoinRequest(match, request))));
 
         Emit(new IrInst.Label(noMatchLabel));
         EmitMatchExhaustivenessDiagnostics(match, diagnosticCases, valueType, hasAnyTuplePattern);
