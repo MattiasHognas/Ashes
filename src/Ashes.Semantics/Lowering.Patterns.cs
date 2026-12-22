@@ -155,6 +155,11 @@ public sealed partial class Lowering
             || (uniform && joinArms is not null && TryTakeOverNilBesideFreshCells(joinArms))
             || (uniform && runtimeManagedResultArms is not null && NilBesideNewlyProducedArms(cases, runtimeManagedResultArms));
         RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged, allNewlyProduced);
+        if (!runtimeManaged && joinArms is not null)
+        {
+            KeepOwnedArmsOfMixedJoin(resultTemp, joinArms, resultType);
+        }
+
         return joinArms;
     }
 
