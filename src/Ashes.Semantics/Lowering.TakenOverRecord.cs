@@ -197,7 +197,12 @@ public sealed partial class Lowering
     private bool _takenOverSettleRound;
     private int _nextTakenOverSettleId;
     private readonly HashSet<Expr> _settledBehindCopy = new(ReferenceEqualityComparer.Instance);
-    private readonly List<(Expr.Call Call, int Temp, TypeRef Type)> _takenOverHeldResults = [];
+    private readonly List<(Expr.Call Call, int Temp, TypeRef Type, object Function)> _takenOverHeldResults = [];
+
+    // The held result of the call as the function being lowered made it: a body lowered again as a
+    // specialization shares its calls with the first lowering, whose temps are not its own.
+    private int FindTakenOverHeldResult(Expr.Call call)
+        => _takenOverHeldResults.FindIndex(held => ReferenceEquals(held.Call, call) && ReferenceEquals(held.Function, TempNoteScopeKey));
 
     private sealed record PendingTakenOverSettle(Expr.Call Call, string Label, TypeRef.TTuple? Tuple, FuncKey? Callee)
     {
@@ -312,7 +317,7 @@ public sealed partial class Lowering
             && ((Prune(lowered.Type) is TypeRef.TList { Element: var element } && Prune(element) is TypeRef.TTuple)
                 || (OwnFieldRecordRuleEnabled && OwnFieldResultType(lowered.Type, out _))))
         {
-            _takenOverHeldResults.Add((call, lowered.Temp, lowered.Type));
+            _takenOverHeldResults.Add((call, lowered.Temp, lowered.Type, TempNoteScopeKey));
         }
 
         return lowered;
@@ -327,8 +332,8 @@ public sealed partial class Lowering
 
         for (int index = _takenOverHeldResults.Count - 1; index >= 0; index--)
         {
-            (Expr.Call call, int temp, TypeRef heldType) = _takenOverHeldResults[index];
-            if (!ReferenceEquals(StripOrSelf(outer.Arg), call))
+            (Expr.Call call, int temp, TypeRef heldType, object function) = _takenOverHeldResults[index];
+            if (!ReferenceEquals(StripOrSelf(outer.Arg), call) || !ReferenceEquals(function, TempNoteScopeKey))
             {
                 continue;
             }
@@ -353,13 +358,13 @@ public sealed partial class Lowering
             return;
         }
 
-        int index = _takenOverHeldResults.FindIndex(held => ReferenceEquals(held.Call, valueCall));
+        int index = FindTakenOverHeldResult(valueCall);
         if (index < 0 || !_loweringFunctionLabels.TryPeek(out string? enclosingLabel))
         {
             return;
         }
 
-        (Expr.Call call, int temp, TypeRef heldType) = _takenOverHeldResults[index];
+        (Expr.Call call, int temp, TypeRef heldType, _) = _takenOverHeldResults[index];
         _takenOverHeldResults.RemoveAt(index);
         int settled = LetOwnerLoadForSettle(binding, temp);
         if (TryNewTakenOverSettle(call, heldType, out PendingTakenOverSettle? settle))

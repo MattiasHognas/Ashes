@@ -17,8 +17,8 @@ public sealed partial class Lowering
     // The retains of the constructor being prepared that nothing balances, while it is prepared.
     private List<(int Temp, TypeRef Type)>? _unbalancedArenaCellRetains;
 
-    // By arena cell temp: the retains it holds that nothing balances.
-    private readonly Dictionary<int, List<(int Temp, TypeRef Type)>> _arenaCellRetains = [];
+    // By function and arena cell temp: the retains it holds that nothing balances.
+    private readonly Dictionary<(object Function, int Temp), List<(int Temp, TypeRef Type)>> _arenaCellRetains = [];
 
     // Opened once a constructor's arguments are lowered, closed once its cell is allocated.
     private void BeginArenaCellRetains(bool runtimeManagedCandidate, IReadOnlyList<Expr> arguments)
@@ -35,7 +35,7 @@ public sealed partial class Lowering
         {
             foreach (int argumentTemp in argumentTemps)
             {
-                if (_arenaCellRetains.Remove(argumentTemp, out List<(int Temp, TypeRef Type)>? childRetains))
+                if (_arenaCellRetains.Remove((TempNoteScopeKey, argumentTemp), out List<(int Temp, TypeRef Type)>? childRetains))
                 {
                     inherited.AddRange(childRetains);
                 }
@@ -44,7 +44,7 @@ public sealed partial class Lowering
 
         if (_unbalancedArenaCellRetains is { Count: > 0 } retains)
         {
-            _arenaCellRetains[cellTemp] = retains;
+            _arenaCellRetains[(TempNoteScopeKey, cellTemp)] = retains;
         }
 
         NoteLetArenaCellsStoredIn(cellTemp);
@@ -74,7 +74,7 @@ public sealed partial class Lowering
     private void HandArenaCellRetainsToLetOwner(int valueTemp, OwnershipInfo owner)
     {
         HandStoredLetArenaCellsToLetOwner(valueTemp, owner);
-        if (_arenaCellRetains.Remove(valueTemp, out List<(int Temp, TypeRef Type)>? retains))
+        if (_arenaCellRetains.Remove((TempNoteScopeKey, valueTemp), out List<(int Temp, TypeRef Type)>? retains))
         {
             owner.ArenaCellRetains = retains;
         }

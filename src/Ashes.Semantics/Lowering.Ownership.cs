@@ -704,7 +704,7 @@ public sealed partial class Lowering
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(fieldType));
         if (!dup.RuntimeManaged)
         {
-            _markerIterationUpdateFieldOwners.Add((retainedTemp, ownedSlot));
+            _markerIterationUpdateFieldOwners.Add((TempNoteScopeKey, retainedTemp, ownedSlot));
         }
     }
 
@@ -714,7 +714,7 @@ public sealed partial class Lowering
     // Owned slots holding a retain that is still an RcDup marker of a loop parameter whose
     // placement is not known yet: FinalizeTcoParameterAggregateRetains erases the slot's store when
     // the parameter stays in the arena, so the slot stays empty and its release is skipped.
-    private readonly List<(int DupTemp, int OwnedSlot)> _markerIterationUpdateFieldOwners = [];
+    private readonly List<(object Function, int DupTemp, int OwnedSlot)> _markerIterationUpdateFieldOwners = [];
 
     private bool IsPendingTcoParameterAggregateRetain(int dupTemp)
         => MarkerIterationUpdateFieldRuleEnabled
@@ -724,7 +724,7 @@ public sealed partial class Lowering
     // its store becomes a dead constant and the slot stays empty.
     private void EraseMarkerIterationUpdateFieldOwner(int dupTemp)
     {
-        int ownerIndex = _markerIterationUpdateFieldOwners.FindIndex(owner => owner.DupTemp == dupTemp);
+        int ownerIndex = _markerIterationUpdateFieldOwners.FindIndex(owner => owner.DupTemp == dupTemp && ReferenceEquals(owner.Function, TempNoteScopeKey));
         if (ownerIndex < 0)
         {
             return;
@@ -1168,7 +1168,7 @@ public sealed partial class Lowering
     {
         if (resultTemp < 0
             || _ownershipScopes.Count == 0
-            || !_closureResourceCaptures.TryGetValue(resultTemp, out var captures))
+            || !_closureResourceCaptures.TryGetValue((TempNoteScopeKey, resultTemp), out var captures))
         {
             return;
         }
@@ -4543,20 +4543,19 @@ public sealed partial class Lowering
     /// </summary>
     private SynthesizedBodyState BeginSynthesizedBody()
     {
+        (List<IrInst> enclosingInstructions, Dictionary<int, LoweredTempOwnershipFact> enclosingTempFacts) = TakeEnclosingBody();
         var saved = new SynthesizedBodyState(
-            new List<IrInst>(_inst),
+            enclosingInstructions,
             _nextTempSlot,
             _nextLocalSlot,
             new Dictionary<int, string>(_localNames),
             new Dictionary<int, TypeRef>(_localTypes),
-            SnapshotTempOwnershipFacts(),
+            enclosingTempFacts,
             new Dictionary<int, Dictionary<int, (int Slot, int TotalRefs)>>(_reuseTokenFieldBindings),
             new Dictionary<int, int>(_reuseBindingSeenBySlot),
             new Dictionary<int, string>(_reuseTrackedSlotNames),
             _sharedNormalizerEnv);
         _sharedNormalizerEnv = null;
-        _inst.Clear();
-        _tempOwnershipFacts.Clear();
         _nextTempSlot = 0;
         _reuseTokenFieldBindings.Clear();
         _reuseBindingSeenBySlot.Clear();
@@ -4572,10 +4571,8 @@ public sealed partial class Lowering
     /// </summary>
     private void RestoreEnclosingBodyState(SynthesizedBodyState saved)
     {
-        _inst.Clear();
-        _inst.AddRange(saved.Instructions);
+        PutBackEnclosingBody(saved.Instructions, saved.TempOwnershipFacts);
         _sharedNormalizerEnv = saved.SharedNormalizerEnv;
-        RestoreTempOwnershipFacts(saved.TempOwnershipFacts);
         _nextTempSlot = saved.NextTempSlot;
         _reuseTokenFieldBindings.Clear();
         foreach (var kv in saved.ReuseTokenFieldBindings) _reuseTokenFieldBindings[kv.Key] = kv.Value;
@@ -5511,7 +5508,7 @@ public sealed partial class Lowering
     private void CheckClosureCapturesLiveAtApplication(Expr rootExpr, int closureTemp)
     {
         if (rootExpr is not Expr.Lambda
-            || !_closureResourceCaptures.TryGetValue(closureTemp, out var captures))
+            || !_closureResourceCaptures.TryGetValue((TempNoteScopeKey, closureTemp), out var captures))
         {
             return;
         }
