@@ -399,6 +399,11 @@ public sealed partial class Lowering
     // The arena copy of a counted capture of a registered closure that stays in the arena.
     private bool TryCopyEscapingCaptureIntoArena(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request, out int copyTemp)
     {
+        if (TryCopyMatchedPartCapture(lambda, capture, captureTemp, request, out copyTemp))
+        {
+            return true;
+        }
+
         copyTemp = captureTemp;
         bool copiesEveryCapture = _escapingArenaCopyClosures.ContainsKey(lambda);
         if (!copiesEveryCapture && !_closureCopyClosures.ContainsKey(lambda)
