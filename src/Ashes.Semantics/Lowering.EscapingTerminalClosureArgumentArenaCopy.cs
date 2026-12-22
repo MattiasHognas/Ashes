@@ -32,14 +32,15 @@ public sealed partial class Lowering
     // (GRC_NO_BYTELESSLETVIEW). Known once the let's value is lowered, so the scope's end asks again.
     private readonly HashSet<Expr.Let> _bytelessLetValues = new(ReferenceEqualityComparer.Instance);
 
-    private void NoteBytelessLetValue(Expr.Let let, TypeRef valueType)
+    private void NoteBytelessLetValue(Expr.Let let, int valueTemp, TypeRef valueType)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_BYTELESSLETVIEW") is null
             && EscapingTerminalClosureArgumentArenaCopyEnabled
             && !ContainsUnresolvedLayoutType(Prune(valueType), [])
             && !HasFreeTypeVariables(Prune(valueType))
-            && !TypeCarriesTextBytes(valueType, [])
-            && !ResultTypeMayHoldClosure(valueType, new HashSet<string>(StringComparer.Ordinal)))
+            && ((!TypeCarriesTextBytes(valueType, [])
+                    && !ResultTypeMayHoldClosure(valueType, new HashSet<string>(StringComparer.Ordinal)))
+                || IsCountedOwningClosureValue(valueTemp, valueType)))
         {
             _bytelessLetValues.Add(let);
         }
@@ -50,6 +51,15 @@ public sealed partial class Lowering
     }
 
     private bool IsBytelessLetValue(Expr.Let let) => _bytelessLetValues.Contains(let);
+
+    // A counted closure of a type admitted to counted data (`let f = headOf(xs)`) holds references of
+    // its own to what it captured (CountedResultOwnsItsClosures), so it names no bytes of the owner
+    // its call read either (GRC_NO_COUNTEDCLOSURELETVIEW).
+    private bool IsCountedOwningClosureValue(int valueTemp, TypeRef valueType)
+        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDCLOSURELETVIEW") is null
+            && Prune(valueType) is TypeRef.TFun
+            && IsRuntimeManagedResultTemp(valueTemp)
+            && CountedResultOwnsItsClosures(valueType, new HashSet<string>(StringComparer.Ordinal));
 
     // An `if` branch returning a counted closure owner of a declined type (`if c then f else g`,
     // `f = headOf(xs)` counted, `g` an arena closure) took a reference of its own for the join; a
