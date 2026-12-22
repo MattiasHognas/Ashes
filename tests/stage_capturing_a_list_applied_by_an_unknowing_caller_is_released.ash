@@ -1,10 +1,10 @@
-// expect: 1000 1000 c1 c1 1002 1003 1000 0 1000 1000000 c1 1000
+// expect: 1000 1000 c1 c1 1002 1003 1000 0 1000 1000000 c1 2000 1000
 // A generic function applying a closure to two arguments (`use g = g(counts)(0)`) whose stage
 // captures a list: the function's result may point into the stage, so only its caller, once it
 // holds the result, can release it. The stage, its environment and the whole list it retained
 // stayed live. Results that are an integer and a string of the captured list itself; the
 // arguments in the other order; a wrapper returning the string; 0, 1 and 1,000 calls; read after
-// 1,000 further allocations.
+// 1,000 further allocations. A loop keeps 1,000 of the string results in a list.
 let recursive churn n acc =
     if n == 0
     then acc
@@ -50,6 +50,18 @@ let recursive loop (i: Int) (acc: Int) =
     then acc
     else loop(i - 1)(acc + use(joined))
 
+let recursive keep (i: Int) (acc: List(Str)) =
+    if i == 0
+    then acc
+    else keep(i - 1)(useText(headOf) :: acc)
+
+let recursive width (xs: List(Str)) (acc: Int) =
+    match xs with
+        | [] -> acc
+        | x :: rest -> width(rest)(acc + Ashes.Text.byteLength(x))
+
+let held = keep(1000)([])
+
 let first = use(joined)
 
 let second = use(joined)
@@ -66,4 +78,4 @@ let noise = churn(1000)([])
 
 let late = useText(headOf)
 
-Ashes.IO.print(num(first) + " " + num(second) + " " + text + " " + again + " " + num(size) + " " + num(turned) + " " + num(Ashes.Collection.List.length(junk)) + " " + num(loop(0)(0)) + " " + num(loop(1)(0)) + " " + num(loop(1000)(0)) + " " + late + " " + num(Ashes.Collection.List.length(noise)))
+Ashes.IO.print(num(first) + " " + num(second) + " " + text + " " + again + " " + num(size) + " " + num(turned) + " " + num(Ashes.Collection.List.length(junk)) + " " + num(loop(0)(0)) + " " + num(loop(1)(0)) + " " + num(loop(1000)(0)) + " " + late + " " + num(width(held)(0)) + " " + num(Ashes.Collection.List.length(noise)))

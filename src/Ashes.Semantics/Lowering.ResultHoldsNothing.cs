@@ -196,7 +196,7 @@ public sealed partial class Lowering
             return target;
         }
 
-        bool asksForClosureToo = !requestsArenaResult && tupleResultParts is not { Length: > 0 } && AsksForClosureBesideKeptOwners(keptOwners?.ResultType);
+        bool asksForClosureToo = !requestsArenaResult && tupleResultParts is not { Length: > 0 } && AsksForClosureBesideKeptOwners(keptOwners?.ResultType, tupleResultParts);
         if (asksForClosureToo)
         {
             _closureRequestIdentity = keptOwners?.Contract.Identity;

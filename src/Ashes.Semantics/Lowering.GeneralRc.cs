@@ -306,6 +306,7 @@ public sealed partial class Lowering
         if (type is not null)
         {
             KeepUnreleasedPredecessorOfNonRegularLoop(predecessorSlot, ownedSlot, type);
+            KeepUnreleasedPredecessorOfClosureLoop(predecessorSlot, ownedSlot, type);
         }
 
         int previousTemp = NewTemp();
@@ -578,7 +579,7 @@ public sealed partial class Lowering
 
     private bool AllStoredIntoOwnedResults(HashSet<int> callTargets, List<GeneralRcOwnedSlot> loopSlots)
     {
-        HashSet<int> ownedResultSlots = loopSlots.Where(owned => !owned.Predecessor).Select(owned => owned.Slot).ToHashSet();
+        HashSet<int> ownedResultSlots = loopSlots.Where(owned => !owned.Predecessor && !HoldsClosureOnlyWhenHandedOver(owned)).Select(owned => owned.Slot).ToHashSet();
         HashSet<int> pending = CurriedChainEnabled ? [.. callTargets.Select(CurriedChainResult)] : [.. callTargets];
         foreach (IrInst inst in _inst)
         {
@@ -590,6 +591,14 @@ public sealed partial class Lowering
 
         return pending.Count == 0;
     }
+
+    // A closure result asked for whole goes to its slot only when the callee's mask says it was handed
+    // over. Otherwise it stays an arena closure that borrows its captures, so the slot does not prove
+    // that the result holds references of its own: what the closure was built from must outlive
+    // every successor holding it.
+    private bool HoldsClosureOnlyWhenHandedOver(GeneralRcOwnedSlot owned)
+        => Prune(owned.Type) is TypeRef.TFun
+            && Environment.GetEnvironmentVariable("GRC_NO_CONDITIONALLYOWNEDCLOSURERESULT") is null;
 
     private static bool CurriedChainEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_CURRIEDCHAINRESULT") is null;
@@ -1490,7 +1499,7 @@ public sealed partial class Lowering
         resultTemp = CopyResultAheadOfItsOwners(resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
-        HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
+        HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         int handedTemp = TryHandOverOwnedResultWhole(label, resultTemp, resultType, releasable, inLoop);
         if (handedTemp >= 0)
         {

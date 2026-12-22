@@ -69,10 +69,12 @@ public sealed partial class Lowering
             && (_typeSymbols.Values.Any(IsNonRegularTypeDeclaration)
                 || (SuccessorClosureCellOwnersEnabled && _keptOwnerContracts.Values.Any(contract => contract.ReturnsClosure)));
 
-    private bool AsksForClosureBesideKeptOwners(TypeRef? resultType)
+    // A list or tuple of closures is asked for the same way when the call asks for it whole.
+    private bool AsksForClosureBesideKeptOwners(TypeRef? resultType, int[]? tupleResultParts)
         => UnnamedClosureKeptOwnerEnabled
             && resultType is not null
-            && RequestsWholeClosureResult(resultType);
+            && (RequestsWholeClosureResult(resultType)
+                || (ClosureLoopKeptOwnerEnabled && tupleResultParts is { Length: 0 } && HoldsClosuresInSight(resultType)));
 
     // The request's cell when it asks for the owners too; false for any other request, whose cell
     // is one cleared word.
