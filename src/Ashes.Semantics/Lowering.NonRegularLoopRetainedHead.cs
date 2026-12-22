@@ -184,5 +184,5 @@ public sealed partial class Lowering
 
     // A list of owners kept behind an arena value, whatever the owners' type.
     private static bool IsOwnerListBehindArenaValue(GeneralRcOwnedSlot owned)
-        => owned is { HandedOwnersOf: >= 0, Type: TypeRef.TList };
+        => owned is { HandedOwnersOf: >= 0, Type: TypeRef.TList } or { KeptOf: >= 0, Type: TypeRef.TList };
 }
