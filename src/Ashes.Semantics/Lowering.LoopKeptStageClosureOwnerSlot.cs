@@ -265,12 +265,13 @@ public sealed partial class Lowering
         return mentions;
     }
 
-    private sealed record KeptOwnerEdgeFacts(bool[][] Mentions, IReadOnlySet<OwnershipInfo> Unreached);
+    private sealed record KeptOwnerEdgeFacts(bool[][] Mentions, IReadOnlySet<OwnershipInfo> Unreached, int[] BareParameters);
 
     private KeptOwnerEdgeFacts KeptOwnerEdgeAt(TcoContext tco, List<Expr> arguments, (int[] Temps, TypeRef[] Types) lowered, IReadOnlyList<OwnershipInfo> owners)
         => new(
             KeptOwnerMentionsAt(tco, arguments),
-            OwnersUnreachedByHandedClosures(tco, arguments, HandedOnArenaClosureArguments(tco, arguments, lowered), owners));
+            OwnersUnreachedByHandedClosures(tco, arguments, HandedOnArenaClosureArguments(tco, arguments, lowered), owners),
+            BareParameterArguments(tco, arguments));
 
     // At a back edge of a loop with slots: the owners a closure borrows that no successor handing on
     // an arena closure reaches, by any name derived from the owner's own. Such an owner is released
@@ -381,6 +382,8 @@ public sealed partial class Lowering
 
             tco.KeptOwnerPlans[i] = tco.KeptOwnerSlots[i] >= 0 && consistent ? plan : null;
         }
+
+        PropagateKeptOwnerPlans(tco, edges);
     }
 
     // Releases the owner a slot holds, when it holds one.
@@ -452,6 +455,11 @@ public sealed partial class Lowering
     private void EmitKeptOwnerSlotBackEdge(PendingTcoReset info)
     {
         TcoContext tco = info.Tco;
+        if (TryEmitKeptOwnerSlotMoves(info))
+        {
+            return;
+        }
+
         for (int i = 0; i < tco.KeptOwnerPlans.Length; i++)
         {
             if (tco.KeptOwnerPlans[i] is not { } plan)
