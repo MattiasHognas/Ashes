@@ -77,6 +77,11 @@ public sealed partial class Lowering
             EmitReleaseCopiedOwnedClosure(closureSlots[slot], copySlots[slot]);
         }
 
+        if (strings.Count > 0)
+        {
+            EmitGeneralRcOwnedSlotDrops(CopiedStringSlots(_generalRcOwnedSlots));
+        }
+
         Emit(new IrInst.Label(doneLabel));
     }
 

@@ -184,7 +184,7 @@ public sealed partial class Lowering
             return;
         }
 
-        bool returnsClosure = Prune(resultType) is TypeRef.TFun;
+        bool returnsClosure = IsClosureResultWithOwners(resultType);
         if (returnsClosure)
         {
             kept = [.. kept.Where(owned => owned.HandedOwnersOf >= 0)];

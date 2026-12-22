@@ -1,0 +1,44 @@
+namespace Ashes.Semantics;
+
+/// <summary>
+/// A join of a type with a function field, one arm owning its cell and the other a value a loop
+/// parameter owns (<c>let x = if c then own(i) else r in loop(r)(x :: acc)</c>). Both arms are
+/// counted, so the join was taken as one the let owns, and each iteration returning <c>r</c>
+/// released a reference the parameter held. The normalization that retains the borrowing arm asks
+/// for a type a counted copy exists for, which this one has not; with every arm counted no copy is
+/// needed, so the borrowing arm is retained and the join owns its value on every path
+/// (<c>GRC_NO_BORROWEDARMOFCOUNTEDJOIN</c>).
+/// </summary>
+public sealed partial class Lowering
+{
+    private static bool BorrowedArmOfCountedJoinEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_BORROWEDARMOFCOUNTEDJOIN") is null;
+
+    private bool RetainBorrowedArmsOfCountedJoin(IReadOnlyList<JoinArm> reaching, TypeRef resultType)
+    {
+        if (!BorrowedArmOfCountedJoinEnabled
+            || reaching.Count < 2
+            || reaching.Any(arm => arm.Store is null)
+            || !reaching.All(IsReferenceCountedJoinArm)
+            || !OwnedArmBesideBorrowedParameter(reaching)
+            || !RequestsClosureHolderResult(resultType))
+        {
+            return false;
+        }
+
+        foreach (JoinArm arm in reaching)
+        {
+            if (!IsOwnedJoinArm(arm))
+            {
+                ReplaceJoinArmStore(arm.Store!, source =>
+                {
+                    int retainedTemp = NewTemp();
+                    Emit(new IrInst.RcDup(retainedTemp, source, RuntimeManaged: true));
+                    return retainedTemp;
+                });
+            }
+        }
+
+        return true;
+    }
+}

@@ -74,10 +74,16 @@ public sealed partial class Lowering
         _ = _keptOwnersAwaitingResultCopy.RemoveAll(entry => ReferenceEquals(entry.Body, _inst));
         if (!admittedCopy)
         {
+            _ownersBehindIndependentCopy = mine.Count > 0 ? (_inst, mine) : null;
             return;
         }
 
-        foreach (KeptOwnerAwaitingResultCopy entry in mine)
+        EmitKeptOwnerDrops(mine);
+    }
+
+    private void EmitKeptOwnerDrops(List<KeptOwnerAwaitingResultCopy> owners)
+    {
+        foreach (KeptOwnerAwaitingResultCopy entry in owners)
         {
             int valueTemp = NewTemp();
             Emit(new IrInst.LoadLocal(valueTemp, entry.Owner.Slot));
