@@ -4242,7 +4242,7 @@ public sealed partial class Lowering
             if (frame.Kind == SequentialBindingKind.Ordinary && frame.Binding is Expr.Let settledLet)
             {
                 SettleLetScopedTakenOver(settledLet);
-                result = _ownedClosureJoinTerminals.Contains(current) ? result : OwnStageClosureLetResult(settledLet.Name, result);
+                result = SettleChainLetResult(settledLet, current, result);
                 KeepOwnerBorrowedByEscapingArenaClosure(settledLet.Name, result);
                 KeepCurryStageArgumentOwnersOfEscapingClosure(settledLet, result);
             }
