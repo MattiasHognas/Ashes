@@ -149,19 +149,23 @@ public sealed partial class Lowering
         Expr rootExpr,
         int closureTemp,
         int argumentTemp,
-        bool needsResultOwnership,
+        (bool NeedsResultOwnership, bool AsksArenaUnlessOwned) resultOwnership,
         bool requestsArenaResult,
         int[]? tupleResultParts,
         ref int runtimeManagedResultFlagTemp)
     {
         CheckClosureCapturesLiveAtApplication(rootExpr, closureTemp);
-        if (needsResultOwnership)
+        if (resultOwnership.NeedsResultOwnership)
         {
             runtimeManagedResultFlagTemp = EmitClosureReturnsRuntimeManagedFlag(closureTemp);
         }
 
+        // A result the header reads as an arena value is asked for in the arena, so a generic stage
+        // forwarding a trait method's counted result copies it there (RequestsArenaShallowUnlessOwned).
+        int ownershipWordTemp = EmitArenaRequestUnlessOwnedWord(
+            -1, runtimeManagedResultFlagTemp, resultOwnership.AsksArenaUnlessOwned && !requestsArenaResult && tupleResultParts is null);
         int target = NewTemp();
-        EmitClosureCall(target, closureTemp, argumentTemp, borrowsArgument: true,
+        EmitClosureCall(target, closureTemp, argumentTemp, borrowsArgument: true, ownershipWordTemp,
             requestsArenaResult: requestsArenaResult, tupleResultParts: tupleResultParts);
         return target;
     }
