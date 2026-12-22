@@ -1410,6 +1410,7 @@ public sealed partial class Lowering
 
         // Parked arena cell owners whose capturing closures only reach this back edge's successors.
         public OwnershipInfo[] ReleasableCapturedArenaCellOwners { get; init; } = [];
+        public ArenaCellEdgeCaptures ArenaCellEdgeCaptures { get; init; } = ArenaCellEdgeCaptures.None;
 
         // Per argument, the identity results and parameters it may be (IdentityClosureArgumentSources).
         public int[]?[] IdentityClosureSources { get; init; } = [];
@@ -14594,6 +14595,7 @@ public sealed partial class Lowering
             TransferredRootDrops = [.. _transferredRootDrops],
             LateCopiedHeadTupleDuplicates = TakeLateCopiedHeadTupleDuplicates(tco),
             ReleasableCapturedArenaCellOwners = ReleasableCapturedArenaCellOwners(iterationOwnedDrops, newArgTemps, tco),
+            ArenaCellEdgeCaptures = new(UncapturedArenaCellRetainsAtBackEdge(iterationOwnedDrops), ArenaCellClosuresAtBackEdge(iterationOwnedDrops)),
             IdentityClosureSources = IdentityClosureArgumentSources(tco, collectedArgs),
         };
 
@@ -14614,6 +14616,7 @@ public sealed partial class Lowering
         => [.. info.ArgTemps, .. info.OldRuntimeParamTemps,
             .. info.IterationOwnedDrops.SelectMany(owned => owned.ArenaCellRetains?.Select(retain => retain.Temp) ?? []),
             .. info.ReleasableCapturedArenaCellOwners.SelectMany(owned => owned.ParkedArenaCellRetains?.Select(retain => retain.Temp) ?? []),
+            .. info.ArenaCellEdgeCaptures.UncapturedRetains.Values.SelectMany(retains => retains.Select(retain => retain.Temp)),
             .. info.TransferredRootDrops.Select(drop => drop.Temp),
             .. info.LateCopiedHeadTupleDuplicates.Select(duplicate => duplicate.Temp)];
 

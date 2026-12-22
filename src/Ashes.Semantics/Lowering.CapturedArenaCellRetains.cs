@@ -99,7 +99,7 @@ public sealed partial class Lowering
         {
             if (IsParkedArenaCellRetainOwner(owned)
                 && owned.PendingArenaCellCaptures == 0
-                && owned.ArenaCellCapturingClosures is { Count: > 0 } closures
+                && ArenaCellClosuresReachingBackEdge(owned) is { Count: > 0 } closures
                 && closures.All(closure => IsSuccessorOnlyArenaClosure(closure.ClosureTemp, closure.Body, newArgTemps, tco)))
             {
                 releasable.Add(owned);
@@ -173,10 +173,15 @@ public sealed partial class Lowering
     // each capturing closure was copied into its successor by a normalizer owning every capture.
     private void EmitParkedArenaCellRetainReleases(PendingTcoReset info, OwnershipInfo owned, bool successorsNormalized)
     {
+        if (EmitUncapturedArenaCellRetainReleases(info, owned))
+        {
+            return;
+        }
+
         if (!successorsNormalized
             || !info.ReleasableCapturedArenaCellOwners.Contains(owned)
             || owned.ParkedArenaCellRetains is not { } retains
-            || owned.ArenaCellCapturingClosures is not { } closures
+            || (info.ArenaCellEdgeCaptures.Closures.GetValueOrDefault(owned) ?? owned.ArenaCellCapturingClosures) is not { } closures
             || !closures.All(closure => IsEnvironmentOwnedWhenCopiedLabel(closure.Label)
                 && SuccessorPositionsCopyClosure(info, closure.ClosureTemp)))
         {
