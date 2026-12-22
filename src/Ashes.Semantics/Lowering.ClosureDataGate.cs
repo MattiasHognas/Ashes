@@ -353,7 +353,7 @@ public sealed partial class Lowering
 
         _disagreeingClosureFacts = null;
         if (relowering._diag.StructuredErrors.Count > 0
-            || (relowering._closureDataAdmittedTypes.Count == 0 && relowering._reliedLetLiterals.Count == 0)
+            || (relowering._closureDataAdmittedTypes.Count == 0 && relowering._reliedLetLiterals.Count == 0 && !relowering._reliedOnDeclinedClosureType)
             || !relowering.AgreesWithLetLiteralCaptures())
         {
             return null;
