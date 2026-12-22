@@ -155,7 +155,7 @@ public sealed partial class Lowering
     private void SynthesizeEvidenceAwareEnvironmentCopier(string closureLabel, string label, string twin, List<TypeRef> plan)
     {
         bool saved = _evidenceBodyCopierActive;
-        _evidenceBodyCopierActive = IsEvidenceBodyTwinLabel(closureLabel);
+        _evidenceBodyCopierActive = IsEvidenceBodyTwinLabel(closureLabel) || IsDictionaryEntryTwinLabel(closureLabel);
         try
         {
             if (_evidenceBodyCopierActive)
