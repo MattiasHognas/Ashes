@@ -174,7 +174,8 @@ public sealed partial class Lowering
             foreach (int index in closureParameters)
             {
                 string name = tco.ParamNames[index];
-                if (exit is Expr.Var variable && string.Equals(variable.Name, name, StringComparison.Ordinal))
+                if (exit is Expr.Var variable && string.Equals(variable.Name, name, StringComparison.Ordinal)
+                    || IsOwnedTupleOfParametersHolding(tco, exit, name))
                 {
                     handedOn.Add(index);
                 }

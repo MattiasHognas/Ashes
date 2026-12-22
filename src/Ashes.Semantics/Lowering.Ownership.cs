@@ -2979,7 +2979,7 @@ public sealed partial class Lowering
         {
             TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt => true,
             TypeRef.TList list => CanRuntimeManageTcoListElement(list.Element),
-            TypeRef.TTuple tuple => CanRuntimeManageOwnedTupleType(tuple),
+            TypeRef.TTuple tuple => CanRuntimeManageOwnedTupleType(tuple) && !TupleHoldsClosure(tuple),
             TypeRef.TNamedType named =>
                 GetOrdinaryHeapLayoutCapability(named).OwnedChildrenDroppable,
             // A closure (TFun) result is deliberately NEVER trusted through this static path, even
