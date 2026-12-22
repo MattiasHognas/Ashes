@@ -223,6 +223,10 @@ public sealed partial class Lowering
         foreach ((string closureLabel, string copier) in candidates)
         {
             EmitArenaClosureCopyDispatchCase(closureLabel, copier, codeTemp, environmentTemp, resultSlot, doneLabel);
+            if (_arenaAcceptingClosureCopyDispatchers.Contains(label))
+            {
+                EmitArenaClosureCopyDispatchTwinCase(closureLabel, copier, codeTemp, environmentTemp, resultSlot, doneLabel);
+            }
         }
 
         Emit(new IrInst.Label(doneLabel));
