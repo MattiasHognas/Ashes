@@ -47,6 +47,14 @@ public sealed partial class Lowering
         kept.ResultTemps[owned.Slot] = resultTemp;
     }
 
+    private static bool ConsedHandOverDerivedNamesEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_CONSEDHANDOVERDERIVEDNAMES") is null;
+
+    // The slots of the names in scope that hold the kept cell itself, and of those holding one of
+    // its fields or a value read out of one (the binders of a pattern it was matched against): the
+    // field, and the reads that lead from it to the value.
+    private sealed record KeptResultNames(HashSet<int> WholeSlots, List<(int Slot, int Field, List<IrInst> Reads)> PartSlots);
+
     private void CopyKeptHandOversNamedByArenaSuccessors(TcoContext tco, List<Expr> arguments)
     {
         if (!ConsedHandOverArenaCopyEnabled
@@ -64,27 +72,28 @@ public sealed partial class Lowering
                 && owned.Binders is { Count: > 0 } binders
                 && kept.ResultTemps.TryGetValue(owned.Slot, out int resultTemp)
                 && Prune(owned.Type) is TypeRef.TNamedType named
-                && ArenaSuccessorsNameTheWholeResult(tco, body, arguments, binders)
-                && LetSlotsOfKeptResult(binders, resultTemp, kept.CopyTemps) is { } letSlots
+                && CollectDerivedNames(body, binders, tco.ParamNames, tco.FlowPolicy) is { } derived
+                && (ConsedHandOverDerivedNamesEnabled || derived.Count == binders.Count)
+                && ArenaSuccessorsNameTheResult(tco, arguments, derived)
+                && ResolveKeptResultNames(arguments, derived, resultTemp, kept.CopyTemps) is { } names
                 && ArenaCopyableKeptConstructors(named) is { } constructors)
             {
-                EmitKeptHandOverArenaCopy(owned, named, constructors, letSlots, kept.CopyTemps);
+                EmitKeptHandOverArenaCopy(owned, named, constructors, names, kept.CopyTemps);
             }
         }
     }
 
-    // Some successor may hold the result through one of its names, none of them sits at a
-    // parameter placed on the reference-counted heap (its normalization takes references of its
-    // own), and nothing in the body is bound from a value reading those names: the cell reaches
-    // the successors only through the names rebound here.
-    private static bool ArenaSuccessorsNameTheWholeResult(TcoContext tco, Expr body, List<Expr> arguments, HashSet<string> binders)
+    // Some successor may hold the result, or a part of it, through one of the names bound from it,
+    // and none of those successors sits at a parameter placed on the reference-counted heap (its
+    // normalization takes references of its own).
+    private static bool ArenaSuccessorsNameTheResult(TcoContext tco, List<Expr> arguments, HashSet<string> derived)
     {
         List<string> parameters = tco.ParamNames;
         bool named = false;
         for (int position = 0; position < arguments.Count; position++)
         {
             Expr argument = arguments[position];
-            if (!binders.Any(binder => FlowMentionsName(argument, binder, parameters, tco.FlowPolicy, 0)))
+            if (!derived.Any(name => FlowMentionsName(argument, name, parameters, tco.FlowPolicy, 0)))
             {
                 continue;
             }
@@ -99,34 +108,134 @@ public sealed partial class Lowering
             named = true;
         }
 
-        return named && CollectDerivedNames(body, binders, parameters, tco.FlowPolicy).Count == binders.Count;
+        return named;
     }
 
-    // The local slots of the names, each of which a let stored the call's result into and nothing
-    // but this rule's copies since; null when a name is bound to anything else (a pattern's part
-    // of the result, a shadowing binding).
-    private List<int>? LetSlotsOfKeptResult(HashSet<string> binders, int resultTemp, HashSet<int> copyTemps)
+    // What each name bound from the result holds where the self call stands, read off the one
+    // store into its slot: the cell itself (the let of the call, an alias of it, a pattern naming
+    // the whole scrutinee) or one field of the cell (a constructor pattern's binder). The
+    // arguments reach the cell only through names, so every name they mention must be one of
+    // these: a name bound to anything else built from the cell (a constructor over a field, a
+    // closure, a nested pattern's part) declines. A name the arguments do not mention is not
+    // rebound, and nothing else holds its value.
+    private KeptResultNames? ResolveKeptResultNames(List<Expr> arguments, HashSet<string> derived, int resultTemp, HashSet<int> copyTemps)
     {
-        List<int> slots = [];
-        foreach (string binder in binders)
+        Dictionary<string, int> storedTemps = new(StringComparer.Ordinal);
+        Dictionary<string, int> slots = new(StringComparer.Ordinal);
+        foreach (string name in derived)
         {
-            int slot = Lookup(binder) switch
+            int slot = Lookup(name) switch
             {
                 Binding.Local local => local.Slot,
                 Binding.Scheme { S.Quantified.Count: 0 } scheme => scheme.Slot,
                 _ => -1,
             };
-            if (slot < 0
-                || !_inst.Exists(instruction => instruction is IrInst.StoreLocal store && store.Slot == slot && store.Source == resultTemp)
-                || _inst.Exists(instruction => instruction is IrInst.StoreLocal store && store.Slot == slot && store.Source != resultTemp && !copyTemps.Contains(store.Source)))
+            if (slot >= 0 && SoleStoredTemp(slot, copyTemps) is { } storedTemp)
             {
-                return null;
+                slots[name] = slot;
+                storedTemps[name] = storedTemp;
             }
-
-            slots.Add(slot);
         }
 
-        return slots;
+        KeptResultNames names = new([], []);
+        bool changed = true;
+        while (changed)
+        {
+            changed = false;
+            foreach ((string name, int storedTemp) in storedTemps)
+            {
+                changed |= IsKeptCellTemp(storedTemp, names.WholeSlots, resultTemp) && names.WholeSlots.Add(slots[name]);
+            }
+        }
+
+        foreach ((string name, int storedTemp) in storedTemps)
+        {
+            if (!names.WholeSlots.Contains(slots[name])
+                && KeptCellFieldReads(storedTemp, names.WholeSlots, resultTemp) is { } path)
+            {
+                names.PartSlots.Add((slots[name], path.Field, path.Reads));
+            }
+        }
+
+        bool resolved = derived.All(name => !arguments.Exists(argument => ExprMentionsName(argument, name, 0))
+            || (slots.TryGetValue(name, out int slot) && (names.WholeSlots.Contains(slot) || names.PartSlots.Exists(part => part.Slot == slot))));
+        return resolved && names.WholeSlots.Count > 0 ? names : null;
+    }
+
+    // A value read out of the kept cell: the field of the cell it comes from and the reads below
+    // that field (a cons cell's head or tail, a tuple's element, a nested constructor's field),
+    // outermost first. The pattern that bound it has checked every cell on the way.
+    private (int Field, List<IrInst> Reads)? KeptCellFieldReads(int temp, HashSet<int> wholeSlots, int resultTemp)
+    {
+        List<IrInst> reads = [];
+        for (int depth = 0; depth < 8; depth++)
+        {
+            switch (DefinitionOf(temp))
+            {
+                case IrInst.GetAdtField { Tagless: false } field when IsKeptCellTemp(field.Ptr, wholeSlots, resultTemp):
+                    return (field.FieldIndex, reads);
+                case IrInst.GetAdtField nested:
+                    reads.Insert(0, nested);
+                    temp = nested.Ptr;
+                    break;
+                case IrInst.LoadMemOffset load:
+                    reads.Insert(0, load);
+                    temp = load.BasePtr;
+                    break;
+                case IrInst.Borrow borrow:
+                    temp = borrow.SourceTemp;
+                    break;
+                default:
+                    return null;
+            }
+        }
+
+        return null;
+    }
+
+    // The one value stored into the slot, this rule's own copies aside; null when there are several.
+    private int? SoleStoredTemp(int slot, HashSet<int> copyTemps)
+    {
+        int? stored = null;
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.StoreLocal store && store.Slot == slot && !copyTemps.Contains(store.Source))
+            {
+                if (stored is not null && stored != store.Source)
+                {
+                    return null;
+                }
+
+                stored = store.Source;
+            }
+        }
+
+        return stored;
+    }
+
+    // The call's result, or a read of a slot holding it, through borrows.
+    private bool IsKeptCellTemp(int temp, HashSet<int> wholeSlots, int resultTemp)
+    {
+        for (int depth = 0; depth < 8; depth++)
+        {
+            if (temp == resultTemp)
+            {
+                return true;
+            }
+
+            switch (DefinitionOf(temp))
+            {
+                case IrInst.Borrow borrow:
+                    temp = borrow.SourceTemp;
+                    break;
+                case IrInst.LoadLocal load:
+                    return wholeSlots.Contains(load.Slot);
+                default:
+                    return false;
+            }
+        }
+
+        return false;
     }
 
     // The constructors a kept cell can be, when an arena copy of each is complete: no function
@@ -163,7 +272,7 @@ public sealed partial class Lowering
             || (!MayHoldHiddenReference(pruned, new HashSet<string>(StringComparer.Ordinal)) && EmitDeepCopyIsComplete(pruned));
     }
 
-    private void EmitKeptHandOverArenaCopy(GeneralRcOwnedSlot owned, TypeRef.TNamedType named, List<ConstructorSymbol> constructors, List<int> letSlots, HashSet<int> copyTemps)
+    private void EmitKeptHandOverArenaCopy(GeneralRcOwnedSlot owned, TypeRef.TNamedType named, List<ConstructorSymbol> constructors, KeptResultNames names, HashSet<int> copyTemps)
     {
         string doneLabel = NewLabel("consed_hand_over_not_kept");
         string releaseLabel = NewLabel("consed_hand_over_copied");
@@ -195,13 +304,7 @@ public sealed partial class Lowering
         for (int i = 0; i < constructors.Count; i++)
         {
             Emit(new IrInst.Label(labels[i]));
-            int copyTemp = EmitArenaCopyOfKeptCell(cellTemp, named, constructors[i]);
-            copyTemps.Add(copyTemp);
-            foreach (int letSlot in letSlots)
-            {
-                Emit(new IrInst.StoreLocal(letSlot, copyTemp));
-            }
-
+            EmitArenaCopyOfKeptCell(cellTemp, named, constructors[i], names, copyTemps);
             Emit(new IrInst.Jump(releaseLabel));
         }
 
@@ -210,10 +313,14 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(doneLabel));
     }
 
-    private int EmitArenaCopyOfKeptCell(int cellTemp, TypeRef.TNamedType named, ConstructorSymbol constructor)
+    // The arena copy of a cell of this constructor, stored into every slot holding the cell, and
+    // its copied fields into the slots holding a field. A field binder in scope belongs to the
+    // constructor the cell is, so the stores under another constructor never run.
+    private void EmitArenaCopyOfKeptCell(int cellTemp, TypeRef.TNamedType named, ConstructorSymbol constructor, KeptResultNames names, HashSet<int> copyTemps)
     {
         int copyTemp = NewTemp();
         Emit(new IrInst.AllocAdt(copyTemp, GetConstructorTag(constructor), constructor.Arity));
+        copyTemps.Add(copyTemp);
         for (int index = 0; index < constructor.Arity; index++)
         {
             TypeRef fieldType = Prune(InstantiateConstructorParameterType(constructor, index, named));
@@ -223,8 +330,44 @@ public sealed partial class Lowering
                 ? fieldTemp
                 : EmitDeepCopyBehindRelease(fieldTemp, fieldType, IrInst.CopyOutPurpose.ArenaResultBoundary);
             Emit(new IrInst.SetAdtField(copyTemp, index, copiedTemp));
+            copyTemps.Add(copiedTemp);
+            foreach ((int slot, int field, List<IrInst> reads) in names.PartSlots)
+            {
+                if (field == index && (reads.Count == 0 || IsKeptField(fieldType)))
+                {
+                    int partTemp = EmitReadsBelowCopiedField(copiedTemp, reads);
+                    copyTemps.Add(partTemp);
+                    Emit(new IrInst.StoreLocal(slot, partTemp));
+                }
+            }
         }
 
-        return copyTemp;
+        foreach (int slot in names.WholeSlots)
+        {
+            Emit(new IrInst.StoreLocal(slot, copyTemp));
+        }
+    }
+
+    // A field read through further is a heap field; under a constructor where it is a scalar the
+    // binder is out of scope and the reads are left out.
+    private bool IsKeptField(TypeRef fieldType) => !CanArenaReset(fieldType);
+
+    // The same reads, made from the field's copy.
+    private int EmitReadsBelowCopiedField(int copiedFieldTemp, List<IrInst> reads)
+    {
+        int temp = copiedFieldTemp;
+        foreach (IrInst read in reads)
+        {
+            int next = NewTemp();
+            Emit(read switch
+            {
+                IrInst.GetAdtField field => field with { Target = next, Ptr = temp },
+                IrInst.LoadMemOffset load => load with { Target = next, BasePtr = temp },
+                _ => throw new InvalidOperationException("Unexpected read below a kept cell's field."),
+            });
+            temp = next;
+        }
+
+        return temp;
     }
 }
