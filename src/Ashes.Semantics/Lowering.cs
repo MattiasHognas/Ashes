@@ -15601,8 +15601,7 @@ public sealed partial class Lowering
             stableReuseResult,
             calleeCompiledResultVerifiedRuntimeManaged,
             runtimeManagedResultFlagTemp);
-        TupleResultPartsRequest? closureResultRequest = generalRcResult ? null : TakeWholeClosureResultRequest(currentTemp, callResultType);
-        OfferHandOverRequestToNormalization(closureResultRequest);
+        TupleResultPartsRequest? closureResultRequest = OfferHandOverRequestToNormalization(generalRcResult ? null : TakeWholeClosureResultRequest(currentTemp, callResultType));
         (currentTemp, bool resultNormalized, bool resultDeepCopied) = generalRcResult
             ? (LowerGeneralRcCallResult(callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, calleeReturnsOwned,
                 ArenaSuccessorKeepsPartOfCallResult(arenaSuccessorParameters, callResultType)), true, true)

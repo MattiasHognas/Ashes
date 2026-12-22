@@ -19,12 +19,16 @@ public sealed partial class Lowering
     // The hand-over request of the call result being normalized, until the normalization takes it.
     private TupleResultPartsRequest? _normalizedResultHandOverRequest;
 
-    private void OfferHandOverRequestToNormalization(TupleResultPartsRequest? request)
-        => _normalizedResultHandOverRequest = NormalizedResultHandOverEnabled
+    // Returns the request it was given.
+    private TupleResultPartsRequest? OfferHandOverRequestToNormalization(TupleResultPartsRequest? request)
+    {
+        _normalizedResultHandOverRequest = NormalizedResultHandOverEnabled
             && request is not null
             && !ReferenceEquals(request.Parts, ProvisionalWrappedOwnFieldParts)
             ? request
             : null;
+        return request;
+    }
 
     // The request a slot is still to be filled by: none when the normalization answered it.
     private TupleResultPartsRequest? RequestLeftByNormalization(TupleResultPartsRequest? request)
