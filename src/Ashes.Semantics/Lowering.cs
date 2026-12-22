@@ -14654,7 +14654,7 @@ public sealed partial class Lowering
             TransferredRootDrops = [.. _transferredRootDrops],
             LateCopiedHeadTupleDuplicates = TakeLateCopiedHeadTupleDuplicates(tco),
             ReleasableCapturedArenaCellOwners = ReleasableCapturedArenaCellOwners(iterationOwnedDrops, newArgTemps, tco),
-            ArenaCellEdgeCaptures = new(UncapturedArenaCellRetainsAtBackEdge(iterationOwnedDrops), ArenaCellClosuresAtBackEdge(iterationOwnedDrops)) { Settled = TakeSettledCellClosures() },
+            ArenaCellEdgeCaptures = new(UncapturedArenaCellRetainsAtBackEdge(iterationOwnedDrops), ArenaCellClosuresAtBackEdge(iterationOwnedDrops)) { Settled = TakeSettledCellClosures(), Hosted = TakeHostedCellClosures() },
             IdentityClosureSources = IdentityClosureArgumentSources(tco, collectedArgs),
             SharedNormalizerStableParts = SharedNormalizerStableParts(tco, collectedArgs),
             SuccessorLetCells = SuccessorLetCellsOfTailCall(collectedArgs),
