@@ -2428,6 +2428,7 @@ public sealed partial class Lowering
             // cloned into an owned graph, and the clone carries its own reference, so no
             // pattern-owner duplicate is taken on top of it.
             int normalizedTemp = EmitRuntimeManagedTcoDeepCopy(lowered.Temp, fieldType);
+            ReleaseNormalizedFieldConstructorDuplicates(lowered.Temp, normalizedTemp, fieldType);
             MarkRuntimeManagedTemp(normalizedTemp);
             _patternOwnerNormalizedTemps.Add(normalizedTemp);
             return (normalizedTemp, lowered.Type);
