@@ -1390,6 +1390,9 @@ public sealed partial class Lowering
         // parameter takes over.
         public bool[] TransferRetainedArgs { get; init; } = [];
 
+        // Successors naming an arena closure value of the iteration (Lowering.LoopHandedStageClosureOwner.cs).
+        public bool[] HandsOnArenaClosure { get; init; } = [];
+
         // Successors that are their own parameter or one of its pattern bindings: the cells the
         // parameter held stay where a sharing copy found them (Lowering.SharedNormalizer.cs).
         public bool[] SharedNormalizerStableParts { get; init; } = [];
@@ -1732,12 +1735,13 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (ArenaSuccessorMayHoldPartOf(info, owned, successorsNormalized, ref reachedSlots))
+            if (ArenaSuccessorMayHoldPartOf(info, owned, successorsNormalized, ref reachedSlots)
+                || KeptForHandedOnArenaClosure(info, owned))
             {
                 continue;
             }
 
-            EmitIterationOwnedDrop(owned);
+            EmitIterationOwnedDropBesideKeepingBackEdge(info, owned);
         }
     }
 
@@ -13336,7 +13340,10 @@ public sealed partial class Lowering
 
         foreach (OwnershipInfo owned in iterationOwnedDrops)
         {
-            EmitIterationOwnedDrop(owned);
+            if (!KeptForHandedOnArenaClosure(tco, collectedArgs, (newArgTemps, newArgTypes), owned))
+            {
+                EmitIterationOwnedDrop(owned);
+            }
         }
     }
 
@@ -14639,10 +14646,8 @@ public sealed partial class Lowering
             tco.ArenaEndSlot,
             tco.CoroutineLoopReset,
             tco.CompactionSizeSlot,
-            Enumerable.Range(0, collectedArgs.Count).Select(k =>
-                k < tco.ParamSlots.Count && tco.AffineResvSlots.TryGetValue(tco.ParamSlots[k], out var rp) ? rp.Start : -1).ToArray(),
-            Enumerable.Range(0, collectedArgs.Count).Select(k =>
-                k < tco.ParamSlots.Count && tco.AffineResvSlots.TryGetValue(tco.ParamSlots[k], out var rq) ? rq.End : -1).ToArray())
+            AffineReservationSlots(tco, collectedArgs.Count, start: true),
+            AffineReservationSlots(tco, collectedArgs.Count, start: false))
         {
             TransferRetainedArgs = newArgTemps.Select(IsTransferRetainedSuccessor).ToArray(),
             TransferDuplicatedChildren = newArgTemps.Select(TransferDuplicatedChildrenOf).ToArray(),
@@ -14658,6 +14663,7 @@ public sealed partial class Lowering
             IdentityClosureSources = IdentityClosureArgumentSources(tco, collectedArgs),
             SharedNormalizerStableParts = SharedNormalizerStableParts(tco, collectedArgs),
             SuccessorLetCells = SuccessorLetCellsOfTailCall(collectedArgs),
+            HandsOnArenaClosure = HandedOnArenaClosureArguments(tco, collectedArgs, (newArgTemps, newArgTypes)),
         };
 
         // Every reset is resolved after the complete lambda body has been lowered: a later sibling branch can promote
@@ -14672,6 +14678,12 @@ public sealed partial class Lowering
             PendingTcoResetUsedTemps(resetInfo),
             PendingTcoResetReadLocalSlots(resetInfo)));
     }
+
+    private static int[] AffineReservationSlots(TcoContext tco, int count, bool start)
+        => [.. Enumerable.Range(0, count).Select(k =>
+            k < tco.ParamSlots.Count && tco.AffineResvSlots.TryGetValue(tco.ParamSlots[k], out var reservation)
+                ? start ? reservation.Start : reservation.End
+                : -1)];
 
     private static int[] PendingTcoResetUsedTemps(PendingTcoReset info)
         => [.. info.ArgTemps, .. info.OldRuntimeParamTemps,
