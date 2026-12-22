@@ -559,13 +559,14 @@ public sealed partial class Lowering
         Emit(new IrInst.CmpIntNe(handedTemp, wholeTemp, zeroTemp));
         Emit(new IrInst.JumpIfFalse(handedTemp, keptLabel));
         EmitSkipIfAdoptedByHeader(adoptedFlagTemp, keptLabel);
-        EmitSkipUnlessWrappedConstructor(resultTemp, WrappedOwnFieldKeptConstructors(resultType), keptLabel);
+        EmitSkipUnlessWrappedConstructor(resultTemp, KeptCallResultConstructors(resultType), keptLabel);
         Emit(new IrInst.StoreLocal(ownedSlot, resultTemp));
         Emit(new IrInst.Label(keptLabel));
         _keptCallResultSlot = ownedSlot;
         HandedOverClosureResults().Temps.Add(resultTemp);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
         NoteHandedOverClosureResultSlot(owned);
+        NoteKeptCallResultSlot(owned);
         NoteWrappedOwnFieldSlotRequest(owned, resultTemp, request);
         NoteKeptClosureHolderResult(owned, resultTemp, resultType);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
