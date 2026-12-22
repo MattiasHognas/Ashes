@@ -2172,7 +2172,9 @@ public sealed partial class Lowering
             return bodyTemp;
         }
 
-        int duplicatedTemp = DuplicateRuntimeManagedMatchResult(bodyTemp, owner);
+        int duplicatedTemp = DeclinedBranchClosureType(owner, matchArm) is { } declined
+            ? EmitArenaClosureCaptureCopy(bodyTemp, declined)
+            : DuplicateRuntimeManagedMatchResult(bodyTemp, owner);
         if (!BranchMovesOwner(owner, matchArm, tailPosition && !TailBranchKeepsOwnerEnabled))
         {
             return duplicatedTemp;

@@ -22,6 +22,7 @@ public sealed partial class Lowering
     private (int Temp, TypeRef Type) LowerSequentialBindingChainResult(Expr terminal, SequentialBindingKind lastKind, LoweredValueRequest request)
     {
         (List<Expr.Lambda> Closures, List<Expr.Lambda> Elements)? escapingClosures = RegisterEscapingArenaCopyClosures(terminal);
+        List<Expr.Call> terminalCalls = EnterEscapingTerminalCalls(terminal);
         try
         {
             return lastKind != SequentialBindingKind.Recursive
@@ -30,6 +31,7 @@ public sealed partial class Lowering
         }
         finally
         {
+            LeaveEscapingTerminalCalls(terminalCalls);
             if (escapingClosures is { } registered)
             {
                 CountDown(_escapingArenaCopyClosures, registered.Closures);

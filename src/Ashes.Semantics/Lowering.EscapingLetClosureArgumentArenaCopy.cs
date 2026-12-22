@@ -105,7 +105,7 @@ public sealed partial class Lowering
     // viewed by no result.
     private void ClearViewsOfEscapingLetCopies()
     {
-        if (_viewFreeEscapingLets.Count == 0 || _ownershipScopes.Count == 0)
+        if ((_viewFreeEscapingLets.Count == 0 && _bytelessLetValues.Count == 0) || _ownershipScopes.Count == 0)
         {
             return;
         }
