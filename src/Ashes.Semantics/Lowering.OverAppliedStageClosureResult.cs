@@ -38,5 +38,6 @@ public sealed partial class Lowering
     private bool CallResultIsRuntimeManaged(Expr rootExpr, int argumentCount, TypeRef callResultType)
         => IsDirectRuntimeManagedFunctionCall(rootExpr, argumentCount, callResultType)
             || AppliedLambdaResultRuntimeManaged(rootExpr, argumentCount, callResultType)
-            || OverAppliedCallReturnsOwnedStageClosure(rootExpr, argumentCount, callResultType);
+            || OverAppliedCallReturnsOwnedStageClosure(rootExpr, argumentCount, callResultType)
+            || LetBoundStageCallReturnsOwnedClosure(rootExpr, argumentCount, callResultType);
 }

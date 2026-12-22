@@ -4367,6 +4367,7 @@ public sealed partial class Lowering
     {
         RecordSpecializableReferences(let.Name);
         RegisterLocalStageEntryLabel(let, slot, valueTemp);
+        RegisterLetBoundCallStageLabel(let, slot);
         if (_lambdaDepth == 0 && _depth0LambdaCount == depth0Before + 1 && _lastLoweredLambdaEmptyEnv)
         {
             _topLevelFunctionRefs[let.Name] = (_lastLoweredLambdaLabel, scheme);
