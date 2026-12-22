@@ -115,7 +115,8 @@ public sealed partial class Lowering
             TypeRef argumentType = Prune(info.ArgTypes[index]);
             if (!TypeMayHoldClosure(argumentType)
                 || argumentType is TypeRef.TFun && SuccessorHoldsOwnClosureReference(info, index, successorsNormalized)
-                || argumentType is TypeRef.TFun && SuccessorClosureNamesNoClosureBare(info, index))
+                || argumentType is TypeRef.TFun && SuccessorClosureNamesNoClosureBare(info, index)
+                || argumentType is TypeRef.TFun && IsParkFreeClosureSuccessor(info, index))
             {
                 continue;
             }
