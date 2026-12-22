@@ -156,6 +156,17 @@ public sealed partial class Lowering
         }
     }
 
+    private int CopyEscapingLetArgument(Expr.Var argument, int argumentTemp, TypeRef argumentType)
+    {
+        int copyTemp = CopyBorrowedArgumentKeptByDeclinedClosureResult(argument, argumentTemp, argumentType);
+        if (copyTemp != argumentTemp)
+        {
+            _escapingLetCopiedArguments.Add(argument);
+        }
+
+        return copyTemp;
+    }
+
     private bool IsEscapingLetDeclinedClosureCall(Expr.Call call, Expr argument, int argumentTemp, TypeRef argumentType, TypeRef finalResultType)
         => _escapingLetValueCalls.Contains(call)
             && argument is Expr.Var

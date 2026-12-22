@@ -3674,7 +3674,7 @@ public sealed partial class Lowering
             RecursiveGroupExpr group => LowerRecursiveGroup(group, request),
             Expr.If iff => LowerIf(iff, request),
             Expr.Lambda lam => LowerLambdaOrCountedExitLiteral(lam, request),
-            Expr.Call call => NoteTakenOverCallResult(call, LowerCall(call, request)),
+            Expr.Call call => NoteTakenOverCallResult(call, LowerCallOrRunTimeCountedArmCall(call, request)),
             Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(tuple, request)),
             Expr.ListLit list => SettleEvidenceThunkLiteral(list, LowerListLit(list, request)),
             Expr.Cons cons => LowerCons(cons, request),
