@@ -2530,7 +2530,7 @@ public sealed partial class Lowering
             || IsGeneralRcTcoVariantParameterType(named));
 
     private bool IsGeneralRcTcoVariantParameterType(TypeRef.TNamedType named) =>
-        named.TypeArgs.Count == 0
+        (named.TypeArgs.Count == 0 || IsGeneralRcTcoGenericWrapperParameterType(named))
         && Environment.GetEnvironmentVariable("GRC_NO_VARIANTPARAM") is null
         && !(named.Symbol.Constructors.Count == 1 && named.Symbol.Constructors[0].DeclaringSyntax.FieldNames.Count > 0);
 
