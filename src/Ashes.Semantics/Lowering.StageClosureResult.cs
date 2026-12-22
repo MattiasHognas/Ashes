@@ -8,6 +8,9 @@ public sealed partial class Lowering
     // normalizer, by the instruction that defines the call's result.
     private readonly HashSet<IrInst> _normalizableStageClosureResults = new(ReferenceEqualityComparer.Instance);
 
+    // The label of the closure each such call builds.
+    private readonly Dictionary<IrInst, string> _stageClosureResultLabels = new(ReferenceEqualityComparer.Instance);
+
     private static bool StageClosureResultOwnsRuleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURERESULTOWNS") is null;
 
@@ -55,6 +58,7 @@ public sealed partial class Lowering
         if (HasSoundClosureNormalizer(label))
         {
             _normalizableStageClosureResults.Add(definition);
+            _stageClosureResultLabels[definition] = label;
         }
         else
         {

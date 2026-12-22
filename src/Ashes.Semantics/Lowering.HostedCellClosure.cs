@@ -19,6 +19,18 @@ public sealed partial class Lowering
     private static bool CallArgumentCellClosureRuleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CALLARGUMENTCELLCLOSURE") is null;
 
+    // A probe copied onto the reference-counted heap where it is handed on
+    // (`match p with | (h, n) -> drive(..)(h)(i - 1)`, EmitStageClosureResultCopy): the copy's
+    // normalizer owns every capture, the copy's slot holds the copy and not the probe, and the copy's
+    // presence test yields a scalar, so the probe ends with the iteration
+    // (GRC_NO_STAGECOPIEDCELLCLOSURE).
+    private static bool StageCopiedCellClosureRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_STAGECOPIEDCELLCLOSURE") is null;
+
+    private bool IsStageCopySlot(int slot)
+        => StageCopiedCellClosureRuleEnabled
+            && _stageClosureResultCopies.Any(copy => copy is IrInst.LoadLocal load && load.Slot == slot);
+
     // Recorded at the tail call for that back edge alone, as the settled closures are: the arena
     // closures each hosted probe was stored into.
     private Dictionary<(List<IrInst> Body, int ClosureTemp), int[]> _hostedCellClosures = [];
@@ -39,7 +51,48 @@ public sealed partial class Lowering
         public HashSet<int> AggregateOffsets { get; } = [];
         public HashSet<int> Holders { get; } = [];
         public HashSet<int> Hosts { get; } = [];
+        public HashSet<int> CopiedHolders { get; } = [];
+        public HashSet<int> CopiedHolderSlots { get; } = [];
     }
+
+    // A call given the probe whose result is a curry stage's closure (`let q = compose(probe) in
+    // drive(..)(q)(i - 1)`), copied where it is handed on by the label's normalizer, which copies the
+    // probe with it: when the result is only bound, tested and copied, nothing of it outlives the
+    // iteration but the copy (GRC_NO_STAGECOPIEDHOLDER).
+    private static bool StageCopiedHolderRuleEnabled
+        => StageCopiedCellClosureRuleEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_STAGECOPIEDHOLDER") is null;
+
+    private bool IsOwnedCopyStageResult(int target)
+        => StageCopiedHolderRuleEnabled
+            && !CallResultHoldsClosure(target)
+            && DefinitionOf(target) is { } definition
+            && _stageClosureResultLabels.TryGetValue(definition, out string? label)
+            && IsEnvironmentOwnedWhenCopiedLabel(label);
+
+    private bool PropagateCopiedHolder(IrInst instruction, HostedClosureFlow flow, TcoContext tco)
+        => instruction switch
+        {
+            IrInst.CallClosure call when flow.Aliases.Contains(call.ArgTemp) && !flow.Aliases.Contains(call.ClosureTemp)
+                && IsOwnedCopyStageResult(call.Target) => flow.CopiedHolders.Add(call.Target),
+            IrInst.CallKnown call when flow.Aliases.Contains(call.ArgTemp) && IsOwnedCopyStageResult(call.Target)
+                => flow.CopiedHolders.Add(call.Target),
+            IrInst.StoreLocal store when flow.CopiedHolders.Contains(store.Source) && !tco.ParamSlots.Contains(store.Slot) && !IsStageCopySlot(store.Slot)
+                => flow.CopiedHolderSlots.Add(store.Slot),
+            IrInst.LoadLocal load when flow.CopiedHolderSlots.Contains(load.Slot) => flow.CopiedHolders.Add(load.Target),
+            IrInst.Borrow borrow when flow.CopiedHolders.Contains(borrow.SourceTemp) => flow.CopiedHolders.Add(borrow.Target),
+            _ => false,
+        };
+
+    private bool CopiedHolderUseAllowed(IrInst instruction, HostedClosureFlow flow)
+        => instruction switch
+        {
+            IrInst.StoreLocal store => flow.CopiedHolderSlots.Contains(store.Slot) || IsStageCopySlot(store.Slot),
+            IrInst.Borrow or IrInst.CleanupResource or IrInst.IsReferenceCounted or IrInst.CmpIntNe or IrInst.CmpIntEq => true,
+            IrInst.CopyOutClosure copy => copy is { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization },
+            IrInst.LoadMemOffset load => load.OffsetBytes == ClosureHeaderFlagsOffset,
+            _ => false,
+        };
 
     private bool NoteHostedCellClosure(string label, int closureTemp, List<IrInst> body, int[] newArgTemps, TcoContext tco)
     {
@@ -92,6 +145,7 @@ public sealed partial class Lowering
                 if (OnCurrentEdgePath(index))
                 {
                     changed |= PropagateHostedClosureAlias(_inst[index], flow, tco);
+                    changed |= PropagateCopiedHolder(_inst[index], flow, tco);
                 }
             }
         }
@@ -102,7 +156,8 @@ public sealed partial class Lowering
     private bool PropagateHostedClosureAlias(IrInst instruction, HostedClosureFlow flow, TcoContext tco)
         => instruction switch
         {
-            IrInst.StoreLocal store when flow.Aliases.Contains(store.Source) && !tco.ParamSlots.Contains(store.Slot) => flow.Slots.Add(store.Slot),
+            IrInst.StoreLocal store when flow.Aliases.Contains(store.Source) && !tco.ParamSlots.Contains(store.Slot) && !IsStageCopySlot(store.Slot)
+                => flow.Slots.Add(store.Slot),
             IrInst.StoreLocal store when flow.Aggregates.Contains(store.Source) && !tco.ParamSlots.Contains(store.Slot) => flow.AggregateSlots.Add(store.Slot),
             IrInst.LoadLocal load when flow.Slots.Contains(load.Slot) => flow.Aliases.Add(load.Target),
             IrInst.LoadLocal load when flow.AggregateSlots.Contains(load.Slot) => flow.Aggregates.Add(load.Target),
@@ -150,14 +205,16 @@ public sealed partial class Lowering
             HashSet<int> used = [.. StateMachineTransform.GetUsedTemps(instruction)];
             if (instruction is IrInst.StoreLocal slotStore
                 && (flow.Slots.Contains(slotStore.Slot) && !flow.Aliases.Contains(slotStore.Source)
-                    || flow.AggregateSlots.Contains(slotStore.Slot) && !flow.Aggregates.Contains(slotStore.Source)))
+                    || flow.AggregateSlots.Contains(slotStore.Slot) && !flow.Aggregates.Contains(slotStore.Source)
+                    || flow.CopiedHolderSlots.Contains(slotStore.Slot) && !flow.CopiedHolders.Contains(slotStore.Source)))
             {
                 return false;
             }
 
             if (used.Overlaps(flow.Aliases) && !HostedProbeUseAllowed(instruction, index, flow, returnsRuntimeManaged)
                 || used.Overlaps(flow.Aggregates) && !AggregateUseAllowed(instruction, flow, tco)
-                || used.Overlaps(flow.Holders) && !HolderUseAllowed(instruction, flow))
+                || used.Overlaps(flow.Holders) && !HolderUseAllowed(instruction, flow)
+                || used.Overlaps(flow.CopiedHolders) && !CopiedHolderUseAllowed(instruction, flow))
             {
                 return false;
             }
@@ -169,8 +226,9 @@ public sealed partial class Lowering
     private bool HostedProbeUseAllowed(IrInst instruction, int index, HostedClosureFlow flow, bool returnsRuntimeManaged)
         => instruction switch
         {
-            IrInst.StoreLocal store => flow.Slots.Contains(store.Slot),
+            IrInst.StoreLocal store => flow.Slots.Contains(store.Slot) || IsStageCopySlot(store.Slot),
             IrInst.Borrow or IrInst.CleanupResource or IrInst.IsReferenceCounted => true,
+            IrInst.CmpIntNe or IrInst.CmpIntEq => StageCopiedCellClosureRuleEnabled,
             IrInst.RcDup dup => GuardedByCountedCheck(dup),
             IrInst.LoadMemOffset load => flow.Aliases.Contains(load.BasePtr) && load.OffsetBytes == ClosureHeaderFlagsOffset
                 || flow.Aggregates.Contains(load.BasePtr),
@@ -180,7 +238,9 @@ public sealed partial class Lowering
             IrInst.CopyOutClosure copy => copy is { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization },
             IrInst.CallClosure call => flow.Aliases.Contains(call.ClosureTemp)
                 ? returnsRuntimeManaged && !flow.Aliases.Contains(call.ArgTemp)
-                : flow.Holders.Contains(call.Target) || CallArgumentCellClosureRuleEnabled && IsClosureFreeCallValue(call, flow),
+                : flow.Holders.Contains(call.Target) || flow.CopiedHolders.Contains(call.Target)
+                    || CallArgumentCellClosureRuleEnabled && IsClosureFreeCallValue(call, flow),
+            IrInst.CallKnown known => flow.CopiedHolders.Contains(known.Target) && !flow.Aliases.Contains(known.EnvTemp),
             _ => false,
         };
 
@@ -226,11 +286,19 @@ public sealed partial class Lowering
             _ => false,
         };
 
+    // The final application of a curried call passes no ownership word when the lowering already
+    // holds its result as a reference-counted value of its own (`apply2(probe)(i)(1)`, whose last
+    // stage copies the probe's result into a counted string): that value owns its bytes and reads
+    // nothing of the probe's environment (GRC_NO_COUNTEDFINALAPPLICATION).
+    private bool IsCountedFinalApplication(IrInst.CallClosure call)
+        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDFINALAPPLICATION") is null
+            && IsRuntimeManagedResultTemp(call.Target);
+
     // The final application's value: handed over by a callee that follows the ownership protocol,
     // and only bound by `let`s to a type no closure or cell can be part of.
     private bool IsClosureFreeCallValue(IrInst.CallClosure call, HostedClosureFlow flow)
     {
-        if (call.RuntimeManagedArgumentFlagTemp < 0 || flow.Holders.Contains(call.Target))
+        if (call.RuntimeManagedArgumentFlagTemp < 0 && !IsCountedFinalApplication(call) || flow.Holders.Contains(call.Target))
         {
             return false;
         }
