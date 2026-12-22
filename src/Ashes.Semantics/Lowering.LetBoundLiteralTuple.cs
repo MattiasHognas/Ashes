@@ -41,8 +41,14 @@ public sealed partial class Lowering
         bool runtimeManaged,
         bool copiedSuccessor)
     {
-        if (runtimeManaged || copiedSuccessor || !IsLetBoundLiteralElementTuple(tuple))
+        if (!IsLetBoundLiteralElementTuple(tuple))
         {
+            return;
+        }
+
+        if (runtimeManaged || copiedSuccessor)
+        {
+            _letBoundLiteralRetainsBuilding?.Declined = true;
             return;
         }
 
@@ -51,6 +57,10 @@ public sealed partial class Lowering
             if (Prune(type) is TypeRef.TStr or TypeRef.TBytes)
             {
                 DeferArenaCopyOfPatternPartDuplicate(temp, type);
+            }
+            else
+            {
+                HoldLetBoundLiteralTuplePartRetain(temp, type);
             }
         }
     }

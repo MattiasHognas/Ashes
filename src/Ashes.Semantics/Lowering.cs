@@ -14467,11 +14467,13 @@ public sealed partial class Lowering
 
         Expr.Cons? outerLetBoundExitCell = _letBoundExitCell;
         Expr.ListLit? outerLetBoundLiteral = EnterLetBoundLiteral(let);
+        LetBoundLiteralHeldRetains? outerHeldRetains = EnterLetBoundLiteralHeldRetains(let);
         _letBoundExitCell = LetBoundExitCellOf(let, inTailPosition);
         (int Temp, TypeRef Type) value = LowerTraitValidationAwareLetValue(
             let,
             request,
             out writtenRequirements);
+        LeaveLetBoundLiteralHeldRetains(outerHeldRetains, value.Temp);
         _letBoundExitCell = outerLetBoundExitCell;
         _letBoundLiteral = outerLetBoundLiteral;
         _affineAppendCtx = savedAffineCtx;
@@ -16304,6 +16306,7 @@ public sealed partial class Lowering
         _callArgumentCell = outerArgumentCell;
         _arenaKeptSuccessorLetLoop = outerKeptSuccessorLetLoop;
         EndCallArgumentRetains(previousRetainCollection);
+        TakeLetBoundLiteralHeldRetains(rootExpr, collectedArgs[i], argTemp);
         NoteUnreachedArgumentCellRetains(rootExpr, SummaryParameterIndex(collectedArgs, i), argTemp, argumentRequest.TransfersRuntimeManagedChildren);
         if (argumentRequest.TransfersRuntimeManagedChildren)
         {
