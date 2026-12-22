@@ -1539,7 +1539,7 @@ public sealed partial class Lowering
             instantiatedConstraints,
             span);
 
-        return ApplyTraitDictionaryCallChain(rootExpression, function.functionTemp, dictionaries, loweredArguments.Value);
+        return ApplyTraitDictionaryCallChain(rootExpression, function.functionTemp, dictionaries, loweredArguments.Value, functionType: function.functionType);
     }
 
     // The dictionary call's chain: the dictionaries, then the real arguments. Every closure the chain
@@ -1550,25 +1550,19 @@ public sealed partial class Lowering
         int functionTemp,
         List<int> dictionaries,
         (List<int> Temps, TypeRef Result, List<HandedOverDictionaryArgument> HandedOver) loweredArguments,
-        bool releasesIntermediateStages = true)
+        bool releasesIntermediateStages = true,
+        TypeRef? functionType = null)
     {
         TypeRef resultType = Prune(loweredArguments.Result);
-        bool arenaStringResult = loweredArguments.Temps.Count > 0
-            && RequestsStaticEvidenceStageHandOverForString(resultType);
-        bool stagesAskedFor = dictionaries.Count > 1 || !releasesIntermediateStages || !IntermediateStageReleaseAnswers(rootExpression, loweredArguments.Temps.Count);
-        bool stringResult = arenaStringResult && stagesAskedFor;
-        bool stringTupleResult = stagesAskedFor && loweredArguments.Temps.Count > 0
-            && (RequestsStringTupleStageHandOver(resultType) || RequestsClosureConstructorStageHandOver(resultType));
-        bool requestsStageHandOver = loweredArguments.Temps.Count > 0
-            && (RequestsStaticEvidenceResultHandOver(resultType)
-                || RequestsScalarChainStageHandOver(rootExpression, dictionaries.Count, loweredArguments.Temps.Count, releasesIntermediateStages, resultType)
-                || stringResult
-                || stringTupleResult);
+        ChainStageRequests requests = DecideChainStageRequests(rootExpression, dictionaries.Count, loweredArguments.Temps.Count, releasesIntermediateStages, resultType);
         // Without real arguments the last evidence application's closure is the result itself.
         bool resultIsEvidenceStage = loweredArguments.Temps.Count == 0;
-        bool requestsLastEvidence = requestsStageHandOver
+        bool requestsLastEvidence = requests.HandOver
+            || requests.CopiesStages
             || (resultIsEvidenceStage && dictionaries.Count > 0 && RequestsStaticEvidenceResultHandOver(resultType));
         int applied = ApplyStaticEvidenceArgumentsInWindow(resultType, functionTemp, dictionaries, requestsLastEvidence, out int stageMaskCellTemp, out DictionaryCallWindow window);
+        applied = CopyEvidenceStageIntoArena(requests, applied, functionType, ref stageMaskCellTemp);
+
         // A requested stage is the caller's to release when its callee hands it over; the
         // intermediate-stage release below never answers for these chains (their result is a
         // function, or they apply several dictionaries), so the two never release one stage.
@@ -1578,7 +1572,7 @@ public sealed partial class Lowering
         for (int i = 0; i < loweredArguments.Temps.Count; i++)
         {
             int next = NewTemp();
-            if (i == loweredArguments.Temps.Count - 1 && arenaStringResult && ArenaStringResultEnabled)
+            if (i == loweredArguments.Temps.Count - 1 && requests.ArenaStringResult && ArenaStringResultEnabled)
             {
                 // The string is asked for as an arena copy, which holds nothing of the stages.
                 EmitClosureCall(next, applied, loweredArguments.Temps[i], borrowsArgument: false, requestsArenaResult: true);
@@ -1587,9 +1581,13 @@ public sealed partial class Lowering
             {
                 handOverMaskCellTemp = EmitStaticEvidenceResultCall(next, applied, loweredArguments.Temps[i], resultType, takesOwnedResult: window.CursorSlot >= 0);
             }
-            else if (requestsStageHandOver && IntermediateEvidenceStageRequestEnabled)
+            else if (requests.HandOver && IntermediateEvidenceStageRequestEnabled)
             {
                 requestedStages.Add((next, EmitWholeResultRequestingClosureCall(next, applied, loweredArguments.Temps[i])));
+            }
+            else if (requests.CopiesStages && IntermediateEvidenceStageRequestEnabled)
+            {
+                next = ReplaceHandedOverStageByArenaCopy(next, EmitWholeResultRequestingClosureCall(next, applied, loweredArguments.Temps[i]), ChainStageType(functionType, i + 1));
             }
             else
             {
@@ -1605,10 +1603,10 @@ public sealed partial class Lowering
 
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
         int resultTemp = FinishDictionaryCallResultOfCall(rootExpression, () => FinishDictionaryCallResult(window, applied, resultType, handOverMaskCellTemp));
-        resultTemp = ReleaseRequestedChainStages(requestedStages, stringResult, stringTupleResult, resultTemp, resultType);
+        resultTemp = ReleaseRequestedChainStages(requestedStages, requests.StringResult, requests.TupleResult, resultTemp, resultType);
         if (releasesIntermediateStages)
         {
-            resultTemp = ReleaseIntermediateStagesOfDictionaryChain(rootExpression, stageTemps, resultTemp, resultType, stagesAskedFor);
+            resultTemp = ReleaseIntermediateStagesOfDictionaryChain(rootExpression, stageTemps, resultTemp, resultType, requests.StagesAskedFor);
         }
         return (resultTemp, resultType);
     }
@@ -2148,14 +2146,15 @@ public sealed partial class Lowering
                 instantiatedConstraints,
                 span));
         }
-        return ApplyExplicitTraitDictionaryChain(rootExpression, function.functionTemp, dictionaries, loweredArguments.Value);
+        return ApplyExplicitTraitDictionaryChain(rootExpression, function.functionTemp, dictionaries, loweredArguments.Value, exposedType);
     }
 
     private (int Temp, TypeRef Type) ApplyExplicitTraitDictionaryChain(
         Expr rootExpression,
         int functionTemp,
         List<int> dictionaries,
-        (List<int> Temps, TypeRef Result, List<HandedOverDictionaryArgument> HandedOver) loweredArguments)
+        (List<int> Temps, TypeRef Result, List<HandedOverDictionaryArgument> HandedOver) loweredArguments,
+        TypeRef functionType)
     {
         if (loweredArguments.Temps.Count == 0 && IsElementEvidenceRead(rootExpression))
         {
@@ -2163,7 +2162,7 @@ public sealed partial class Lowering
         }
         if (ThreadedEvidenceHandOverEnabled)
         {
-            return ApplyTraitDictionaryCallChain(rootExpression, functionTemp, dictionaries, loweredArguments, releasesIntermediateStages: false);
+            return ApplyTraitDictionaryCallChain(rootExpression, functionTemp, dictionaries, loweredArguments, releasesIntermediateStages: false, functionType: functionType);
         }
 
         int applied = ApplyStaticEvidenceArgumentsInWindow(Prune(loweredArguments.Result), functionTemp, dictionaries, requestLastHandOver: false, out _, out DictionaryCallWindow window);
