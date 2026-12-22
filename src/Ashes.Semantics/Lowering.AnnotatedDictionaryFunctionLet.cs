@@ -63,25 +63,30 @@ public sealed partial class Lowering
     // field, `[keep(h)]`, `[given (y) -> h(y)]`) keeps the wrapper: an arena literal returned with
     // the counted closure in it, directly or through an alias, a call or a capture, has no arena copy
     // of a constrained function's closure, whose code label is polymorphic, so the closure's slot
-    // was left unreleased.
+    // was left unreleased. Once the closure's type is admitted to counted data (a dictionary its
+    // copy captures is judged at its open type, IsCapturedClosureTypeAdmitted), the literal holding
+    // it is copied onto the counted heap like any admitted closure data, so only a closure literal
+    // stored in a literal keeps the wrapper: the arena closure capturing the counted one still has
+    // no arena copy of it (GRC_NO_ANNOTATEDEVIDENCELITERALSTORE keeps every literal store out).
     private (int Temp, TypeRef Type)? LowerAnnotatedEvidenceValue(Expr.Let let, Expr.Let valueLet, TypeRef? annotatedType)
         => AnnotatedEvidenceValueEnabled
             && !ReferenceEquals(let, valueLet)
             && annotatedType is not null
-            && !StoresValueInLiteral(let.Body)
+            && !StoresValueInLiteral(let.Body, Environment.GetEnvironmentVariable("GRC_NO_ANNOTATEDEVIDENCELITERALSTORE") is null)
                 ? TryLowerTraitDictionaryFunctionValue(let.Value, annotatedType)
                 : null;
 
-    private static bool StoresValueInLiteral(Expr expression)
+    private static bool StoresValueInLiteral(Expr expression, bool closureLiteralsOnly)
     {
+        Func<Expr, bool> stores = closureLiteralsOnly ? HoldsClosureLiteral : IsNotConstant;
         bool stored = expression switch
         {
-            Expr.TupleLit tuple => tuple.Elements.Any(IsNotConstant),
-            Expr.ListLit list => list.Elements.Any(IsNotConstant),
-            Expr.Cons cons => IsNotConstant(cons.Head) || IsNotConstant(cons.Tail),
-            Expr.RecordLit record => record.Fields.Any(field => IsNotConstant(field.Value)),
-            Expr.RecordUpdate update => update.Updates.Any(field => IsNotConstant(field.Value)),
-            Expr.Call { Func: Expr.Var { Name: [char first, ..] }, Arg: var argument } => char.IsUpper(first) && IsNotConstant(argument),
+            Expr.TupleLit tuple => tuple.Elements.Any(stores),
+            Expr.ListLit list => list.Elements.Any(stores),
+            Expr.Cons cons => stores(cons.Head) || stores(cons.Tail),
+            Expr.RecordLit record => record.Fields.Any(field => stores(field.Value)),
+            Expr.RecordUpdate update => update.Updates.Any(field => stores(field.Value)),
+            Expr.Call { Func: Expr.Var { Name: [char first, ..] }, Arg: var argument } => char.IsUpper(first) && stores(argument),
             _ => false,
         };
         if (stored)
@@ -92,10 +97,26 @@ public sealed partial class Lowering
         bool inChild = false;
         _ = MapChildExpressions(expression, child =>
         {
-            inChild |= StoresValueInLiteral(child);
+            inChild |= StoresValueInLiteral(child, closureLiteralsOnly);
             return child;
         });
         return inChild;
+    }
+
+    private static bool HoldsClosureLiteral(Expr expression)
+    {
+        if (expression is Expr.Lambda)
+        {
+            return true;
+        }
+
+        bool held = false;
+        _ = MapChildExpressions(expression, child =>
+        {
+            held |= HoldsClosureLiteral(child);
+            return child;
+        });
+        return held;
     }
 
     private static bool IsNotConstant(Expr expression)
