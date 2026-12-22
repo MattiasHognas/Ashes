@@ -59,7 +59,7 @@ public sealed partial class Lowering
         {
             EmitSkipUnlessAnyOwnedClosure(slots, doneLabel);
             Emit(new IrInst.StoreLocal(resultSlot, EmitReturnedAggregateCopy(resultTemp, result, slots.Count, doneLabel)));
-            EmitGeneralRcOwnedSlotDrops(slots);
+            EmitGeneralRcOwnedSlotDrops([.. slots, .. CopiedStringSlots(kept)]);
         }
 
         Emit(new IrInst.Label(doneLabel));
