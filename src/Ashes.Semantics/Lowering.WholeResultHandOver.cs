@@ -399,7 +399,7 @@ public sealed partial class Lowering
             return [];
         }
 
-        return [.. _generalRcOwnedSlots.Where(owned => !owned.Predecessor && owned.Loop is null && !releasable.Contains(owned))];
+        return [.. _generalRcOwnedSlots.Where(owned => !owned.Predecessor && owned.Loop is null && owned.HandedOwnersOf < 0 && !releasable.Contains(owned))];
     }
 
     private static bool OwnedClosureCaptureNormalizerEnabled =>

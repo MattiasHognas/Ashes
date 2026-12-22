@@ -149,8 +149,9 @@ public sealed partial class Lowering
     // Origin, on a predecessor, is the owned slot whose earlier value it holds. AliasTemp, on the
     // reference an escaping arena alias keeps of an owner it borrows, is the alias as it was stored.
     // KeptOf, on the list keeping a call's results until the function returns, is the slot each of
-    // them was stored in.
-    private sealed record GeneralRcOwnedSlot(int Slot, TypeRef Type, TcoContext? Loop, int FreshSlot = -1, bool Predecessor = false, GeneralRcBranch[]? Branches = null, HashSet<string>? Binders = null, int Origin = -1, bool HandedOverParts = false, bool PartDuplicate = false, int AliasTemp = -1, int KeptOf = -1);
+    // them was stored in. HandedOwnersOf, on the owners a callee handed over for its arena result,
+    // is that result.
+    private sealed record GeneralRcOwnedSlot(int Slot, TypeRef Type, TcoContext? Loop, int FreshSlot = -1, bool Predecessor = false, GeneralRcBranch[]? Branches = null, HashSet<string>? Binders = null, int Origin = -1, bool HandedOverParts = false, bool PartDuplicate = false, int AliasTemp = -1, int KeptOf = -1, int HandedOwnersOf = -1);
 
     // One arm of a match or branch of an if, by the join it belongs to.
     private readonly record struct GeneralRcBranch(string Join, int Arm);
@@ -1482,6 +1483,7 @@ public sealed partial class Lowering
         NoteOwnedSlotsKeptBehindAbstractResult(resultType, _generalRcOwnedSlots.Count - releasable.Count);
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
+        HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         int handedTemp = TryHandOverOwnedResultWhole(label, resultTemp, resultType, releasable, inLoop);
         if (handedTemp >= 0)
         {
