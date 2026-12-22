@@ -24,7 +24,12 @@ public sealed partial class Lowering
         if (!GeneralRcEnabled
             || !StageClosureResultOwnsRuleEnabled
             || Prune(resultType) is not TypeRef.TFun
-            || argumentCount == 0
+            || argumentCount == 0)
+        {
+            return;
+        }
+
+        if (NoteIdentityCallOfStageClosure(rootExpr, argumentCount, resultTemp)
             || !TryResolveKnownFunctionLabel(rootExpr, out string label))
         {
             return;
@@ -45,6 +50,41 @@ public sealed partial class Lowering
             _normalizableStageClosureResults.Add(definition);
         }
     }
+
+    // `same(countOf(xs))` with `same` of the scheme `forall a. a -> a`: its result is its argument,
+    // so it is the stage's closure when the argument is.
+    private readonly HashSet<IrInst> _identityCallsOfClosures = new(ReferenceEqualityComparer.Instance);
+
+    private bool NoteIdentityCallOfStageClosure(Expr rootExpr, int argumentCount, int resultTemp)
+    {
+        TypeScheme? scheme = rootExpr is Expr.Var { Name: var name }
+            ? Lookup(name) switch
+            {
+                Binding.Scheme bound => bound.S,
+                Binding.EnvScheme bound => bound.S,
+                _ => null,
+            }
+            : null;
+        if (!BorrowedStageClosureReadEnabled || argumentCount != 1 || scheme is null || !IsIdentityScheme(scheme))
+        {
+            return false;
+        }
+
+        if (DefinitionOf(resultTemp) is { } definition and (IrInst.CallClosure or IrInst.CallKnown))
+        {
+            _identityCallsOfClosures.Add(definition);
+        }
+
+        return true;
+    }
+
+    private static int IdentityCallArgument(IrInst call)
+        => call switch
+        {
+            IrInst.CallClosure closureCall => closureCall.ArgTemp,
+            IrInst.CallKnown knownCall => knownCall.ArgTemp,
+            _ => -1,
+        };
 
     // A result that reaches owned values of the function, copied so it holds references of its
     // own: a tuple the owned parts move into, or a curry stage's closure. -1 for any other result.
@@ -119,7 +159,7 @@ public sealed partial class Lowering
     private bool IsNormalizableStageClosureValue(int temp, TypeRef? joinType, int depth = 0)
     {
         IrInst? definition = DefinitionOf(temp);
-        if (definition is null || depth > 4)
+        if (definition is null || depth > (BorrowedStageClosureReadEnabled ? 8 : 4))
         {
             return false;
         }
@@ -127,6 +167,16 @@ public sealed partial class Lowering
         if (_normalizableStageClosureResults.Contains(definition))
         {
             return true;
+        }
+
+        if (BorrowedStageClosureReadEnabled && definition is IrInst.Borrow borrow)
+        {
+            return IsNormalizableStageClosureValue(borrow.SourceTemp, joinType, depth);
+        }
+
+        if (BorrowedStageClosureReadEnabled && _identityCallsOfClosures.Contains(definition))
+        {
+            return IsNormalizableStageClosureValue(IdentityCallArgument(definition), joinType, depth);
         }
 
         if (definition is not IrInst.LoadLocal { Slot: int slot })
@@ -182,11 +232,64 @@ public sealed partial class Lowering
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         MarkRuntimeManagedTemp(resultTemp, type: resultType);
+        _stageClosureResultCopies.Add(_inst[^1]);
         return resultTemp;
+    }
+
+    // The reads EmitStageClosureResultCopy yields: a closure retained on the reference-counted heap or
+    // copied there by its environment normalizer, which copied every text capture, so it names no
+    // bytes of an owner the scope releases.
+    private readonly HashSet<IrInst> _stageClosureResultCopies = new(ReferenceEqualityComparer.Instance);
+
+    private bool IsViewFreeStageClosureCopy(TypeRef resultType, int resultTemp)
+        => BorrowedStageClosureReadEnabled
+            && Prune(resultType) is TypeRef.TFun
+            && IsRuntimeManagedResultTemp(resultTemp)
+            && IsStageClosureCopyRead(resultTemp, 0);
+
+    // The copy itself, or a read of a slot every store of which is such a read (an inner `let`
+    // scope keeps its result in a slot across its releases).
+    private bool IsStageClosureCopyRead(int temp, int depth)
+    {
+        IrInst? definition = DefinitionOf(temp);
+        if (definition is null || depth > 8)
+        {
+            return false;
+        }
+
+        if (_stageClosureResultCopies.Contains(definition))
+        {
+            return true;
+        }
+
+        if (definition is not IrInst.LoadLocal { Slot: int slot })
+        {
+            return false;
+        }
+
+        bool stored = false;
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.StoreLocal store && store.Slot == slot)
+            {
+                stored = true;
+                if (!IsStageClosureCopyRead(store.Source, depth + 1))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return stored;
     }
 
     private bool StageClosureJoinAdmitted(TypeRef? type)
         => StageClosureJoinEnabled && type is not null && IsClosureDataAdmissible(type);
+
+    // A `let` that names the stage's closure is read back through a Borrow of the binding's temp
+    // (`let f = countOf(xs) in f`): the same closure (GRC_NO_BORROWEDSTAGECLOSUREREAD).
+    private static bool BorrowedStageClosureReadEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_BORROWEDSTAGECLOSUREREAD") is null;
 
     private static bool StageClosureJoinEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSUREJOIN") is null;
