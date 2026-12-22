@@ -3670,7 +3670,7 @@ public sealed partial class Lowering
             Expr.LetRecursive letRecursive => LowerLetRecursive(letRecursive, request),
             RecursiveGroupExpr group => LowerRecursiveGroup(group, request),
             Expr.If iff => LowerIf(iff, request),
-            Expr.Lambda lam => LowerLambda(lam, request: request),
+            Expr.Lambda lam => LowerLambdaOrCountedExitLiteral(lam, request),
             Expr.Call call => NoteTakenOverCallResult(call, LowerCall(call, request)),
             Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(tuple, request)),
             Expr.ListLit list => SettleEvidenceThunkLiteral(list, LowerListLit(list, request)),
@@ -15675,6 +15675,7 @@ public sealed partial class Lowering
         TakeClosureTupleExitPartsRequest(rootExpr, argumentCount, currentTemp, callResultType);
         TupleResultPartsRequest? keptParts = TakeEntryKeptTuplePartsRequest(rootExpr, argumentCount, currentTemp, callResultType);
         _closureListCellMaskTemp = keptParts is null && !runtimeManagedResult ? TakeClosureListCellMask(currentTemp, callResultType) : -1;
+        _closurePartsCopyRequest = keptParts is null ? TakeClosurePartsCopyRequest(currentTemp, callResultType) : null;
         if (keptParts is null)
         {
             TakeTupleResultPartsRequest(currentTemp, withdraw: true);
@@ -15693,6 +15694,7 @@ public sealed partial class Lowering
             out bool resultDeepCopied);
         _closureListCellMaskTemp = -1;
         WithdrawPendingClosureTupleExitParts();
+        WithdrawUnusedClosurePartsCopyRequest();
         NoteFunctionKeptTupleParts(currentTemp, callResultType, keptParts, KeepHandedOverTuplePartsInEntry(callResultType, keptParts, keptPartTemps));
         return (resultTemp, resultNormalized, resultDeepCopied);
     }
@@ -18409,7 +18411,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(copyLabel));
         TupleResultPartsRequest? handedParts = TakePendingClosureTupleExitParts(currentTemp);
         (int MaskTemp, int[] PartTemps) handedPartTemps = LoadHandedOverTupleParts(currentTemp, handedParts);
-        int copiedTemp = EmitRuntimeManagedTcoParamCopyByCopy(currentTemp, Prune(callResultType));
+        int copiedTemp = CopyReleasingHandedOverClosureParts(currentTemp, callResultType, () => EmitRuntimeManagedTcoParamCopyByCopy(currentTemp, Prune(callResultType)));
         Emit(new IrInst.StoreLocal(resultSlot, copiedTemp));
         ReleaseHandedOverTupleParts(callResultType, handedParts, handedPartTemps);
         Emit(new IrInst.Label(ownedLabel));
