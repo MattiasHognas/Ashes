@@ -312,7 +312,7 @@ public sealed partial class Lowering
             for (int field = 0; field < constructor.Arity && eligible; field++)
             {
                 TypeRef fieldType = Prune(InstantiateConstructorParameterType(constructor, field, named));
-                if ((IsGeneralRcValueType(fieldType) || (IsWrappedOwnFieldType(fieldType) && !HasFunctionField(named))) && contractField < 0)
+                if ((IsGeneralRcValueType(fieldType) || (IsWrappedOwnFieldType(fieldType) && !DeclinesFunctionFieldType(named))) && contractField < 0)
                 {
                     contractField = field;
                 }
@@ -461,7 +461,7 @@ public sealed partial class Lowering
         => RequestsWholeClosureResult(resultType) || TakesOwnedPartResult(resultType) || RequestsClosureHolderResult(resultType)
             || TakesWrappedOwnFieldResult(resultType)
             ? TakeTupleResultPartsRequest(resultTemp, withdraw: false)
-            : null;
+            : TakeProvisionalWrappedRequest(resultTemp, resultType);
 
     // A closure the callee handed over whole is the caller's own reference-counted value: kept in
     // an owned slot released at the function's exit (a loop releases the slot's earlier value at
@@ -472,6 +472,11 @@ public sealed partial class Lowering
         if (request is null)
         {
             return resultTemp;
+        }
+
+        if (ReferenceEquals(request.Parts, ProvisionalWrappedOwnFieldParts))
+        {
+            return KeepProvisionalWrappedResult(resultTemp, resultType, request);
         }
 
         int maskTemp = NewTemp();

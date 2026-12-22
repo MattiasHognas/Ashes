@@ -89,7 +89,8 @@ public sealed partial class Lowering
         {
             return LocalStageCalleeResultParts(rootExpr, argumentCount, resultType)
                 ?? UnknownCalleeTupleResultParts(candidates, listHeads)
-                ?? WrappedOwnFieldOnlyRequest(TupleResultPartsSignalEnabled && TakesWrappedOwnFieldResult(resultType));
+                ?? WrappedOwnFieldOnlyRequest(TupleResultPartsSignalEnabled && TakesWrappedOwnFieldResult(resultType))
+                ?? ProvisionalWrappedOwnFieldRequest(resultType);
         }
 
         for (int i = 1; i < argumentCount; i++)
@@ -139,7 +140,7 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         Emit(new IrInst.StoreMemOffset(maskCellTemp, 0, zeroTemp));
         int constantTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(constantTemp, TupleResultPartsRequestBit));
+        Emit(new IrInst.LoadConstInt(constantTemp, TupleResultPartsRequestConstant(parts)));
         int requestWordTemp = NewTemp();
         Emit(new IrInst.OrInt(requestWordTemp, constantTemp, maskCellTemp));
         request = new TupleResultPartsRequest(constantTemp, requestWordTemp, maskCellTemp, parts);

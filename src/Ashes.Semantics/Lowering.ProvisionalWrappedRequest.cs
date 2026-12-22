@@ -1,0 +1,151 @@
+namespace Ashes.Semantics;
+
+/// <summary>
+/// The wrapped own-field request of a call whose result type is still a variable where the call is
+/// lowered (<c>GRC_NO_PROVISIONALWRAPPEDREQUEST</c>): an unknown callee, a parameter say, applied
+/// before the match that pins its result to <c>Result(Str, List(Job))</c>. The call passes the
+/// request with its constant cleared, and the caller's keep of a handed-over cell is emitted
+/// beside it, unregistered. Once the function's body is lowered and the type is known, a request
+/// the caller can take is switched on (its constant set) and its slot registered, released at the
+/// function's exit like any kept cell; any other stays cleared, so the callee hands nothing over and
+/// the slot stays zero.
+/// </summary>
+public sealed partial class Lowering
+{
+    private static bool ProvisionalWrappedRequestEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_PROVISIONALWRAPPEDREQUEST") is null;
+
+#pragma warning disable MA0005, CA1825 // A distinct instance: the provisional request is recognised by this array.
+    private static readonly int[] ProvisionalWrappedOwnFieldParts = new int[0];
+#pragma warning restore MA0005, CA1825
+
+    private sealed record ProvisionalWrappedKeep(int Slot, int ResultTemp, TypeRef ResultType, TupleResultPartsRequest Request);
+
+    private readonly Dictionary<List<IrInst>, List<ProvisionalWrappedKeep>> _provisionalWrappedKeeps = new(ReferenceEqualityComparer.Instance);
+
+    // Outside any loop only: a loop's back edges are settled from the slots registered while its
+    // body is lowered, which a slot registered at the return would miss.
+    private bool IsProvisionalWrappedResultType(TypeRef resultType)
+        => ProvisionalWrappedRequestEnabled
+            && WrappedOwnFieldHandOverEnabled
+            && GeneralRcEnabled
+            && WholeResultHandOverEnabled
+            && !_inCoroutineBody
+            && (_tcoCtx ?? _generalRcBackEdgeLoop) is null
+            && Prune(resultType) is TypeRef.TVar;
+
+    private int[]? ProvisionalWrappedOwnFieldRequest(TypeRef resultType)
+        => TupleResultPartsSignalEnabled && IsProvisionalWrappedResultType(resultType) ? ProvisionalWrappedOwnFieldParts : null;
+
+    private static long TupleResultPartsRequestConstant(int[] parts)
+        => ReferenceEquals(parts, ProvisionalWrappedOwnFieldParts) ? 0 : TupleResultPartsRequestBit;
+
+    // The provisional request of the call producing the result, taken off the pending requests;
+    // null for any other request, which stays where it is.
+    private TupleResultPartsRequest? TakeProvisionalWrappedRequest(int resultTemp, TypeRef resultType)
+    {
+        if (!IsProvisionalWrappedResultType(resultType))
+        {
+            return null;
+        }
+
+        for (int i = _inst.Count - 1; i >= 0 && i >= _inst.Count - 64; i--)
+        {
+            if (_inst[i] is IrInst.CallClosure call && call.Target == resultTemp)
+            {
+                return _tupleResultPartsRequests.TryGetValue(call, out TupleResultPartsRequest? request)
+                    && ReferenceEquals(request.Parts, ProvisionalWrappedOwnFieldParts)
+                    && _tupleResultPartsRequests.Remove(call)
+                    ? request
+                    : null;
+            }
+        }
+
+        return null;
+    }
+
+    // The keep of KeepHandedOverClosureResult without its registration: the slot holds the cell
+    // only when the callee says it handed it over, which it cannot until the request is switched on.
+    private int KeepProvisionalWrappedResult(int resultTemp, TypeRef resultType, TupleResultPartsRequest request)
+    {
+        int maskTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(maskTemp, request.MaskCellTemp, 0));
+        int ownedSlot = NewLocal();
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
+        string keptLabel = NewLabel("provisional_result_not_handed_over");
+        int bitTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(bitTemp, WholeResultHandedOverBit));
+        int wholeTemp = NewTemp();
+        Emit(new IrInst.AndInt(wholeTemp, maskTemp, bitTemp));
+        int handedTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(handedTemp, wholeTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(handedTemp, keptLabel));
+        Emit(new IrInst.StoreLocal(ownedSlot, resultTemp));
+        Emit(new IrInst.Label(keptLabel));
+        if (!_provisionalWrappedKeeps.TryGetValue(_inst, out List<ProvisionalWrappedKeep>? keeps))
+        {
+            keeps = [];
+            _provisionalWrappedKeeps[_inst] = keeps;
+        }
+
+        keeps.Add(new ProvisionalWrappedKeep(ownedSlot, resultTemp, resultType, request));
+        return resultTemp;
+    }
+
+    // At the function's return, before its owned slots are settled: a keep whose call's type is now
+    // one the caller takes whole (no constructor filter needed) is switched on and its slot
+    // registered as a wrapped own-field keep: the return withdraws it again, as it does any such
+    // request, when the function's result may reach the cell. Answers the function's result type.
+    private TypeRef ActivateProvisionalWrappedRequests(TypeRef functionResultType)
+    {
+        if (!_provisionalWrappedKeeps.Remove(_inst, out List<ProvisionalWrappedKeep>? keeps))
+        {
+            return functionResultType;
+        }
+
+        foreach (ProvisionalWrappedKeep keep in keeps)
+        {
+            TypeRef resultType = Prune(keep.ResultType);
+            if (ContainsUnresolvedLayoutType(resultType, [])
+                || ContainsUnresolvedLayoutType(Prune(functionResultType), [])
+                || !TakesWrappedOwnFieldResult(resultType)
+                || !IsWrappedOwnFieldType(resultType))
+            {
+                RetireProvisionalRequest(keep.Request.MaskCellTemp);
+                continue;
+            }
+
+            int index = _inst.FindIndex(instruction => instruction is IrInst.LoadConstInt constant && constant.Target == keep.Request.ConstantTemp);
+            if (index < 0)
+            {
+                continue;
+            }
+
+            _inst[index] = ((IrInst.LoadConstInt)_inst[index]) with { Value = TupleResultPartsRequestBit };
+            HandedOverClosureResults().Temps.Add(keep.ResultTemp);
+            NoteWrappedOwnFieldSlotRequest(RegisterGeneralRcOwnedSlot(keep.Slot, resultType), keep.ResultTemp, keep.Request with { Parts = WrappedOwnFieldOnlyParts });
+        }
+
+        return functionResultType;
+    }
+
+    // A request left off costs nothing at run time: its mask cell is never allocated, written or
+    // read (the callee reads none without the request bit), so a generic function applying a
+    // parameter (`resolve(Unit)` in a body whose error type stays a variable) allocates nothing
+    // per call.
+    private void RetireProvisionalRequest(int maskCellTemp)
+    {
+        for (int index = 0; index < _inst.Count; index++)
+        {
+            _inst[index] = _inst[index] switch
+            {
+                IrInst.Alloc alloc when alloc.Target == maskCellTemp => new IrInst.LoadConstInt(maskCellTemp, 0) { Location = alloc.Location },
+                IrInst.StoreMemOffset store when store.BasePtr == maskCellTemp => new IrInst.LoadConstInt(NewTemp(), 0) { Location = store.Location },
+                IrInst.LoadMemOffset load when load.BasePtr == maskCellTemp => new IrInst.LoadConstInt(load.Target, 0) { Location = load.Location },
+                IrInst other => other,
+            };
+        }
+    }
+}
