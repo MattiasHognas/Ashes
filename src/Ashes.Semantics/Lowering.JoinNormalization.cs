@@ -36,6 +36,7 @@ public sealed partial class Lowering
             || ContainsUnresolvedLayoutType(pruned, [])
             || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsProducerChainJoin(reaching, pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned) || IsNormalizableBytesJoin(pruned)))
         {
+            ReleaseSuccessorLetCellsBehindOwnedArms(reaching);
             return false;
         }
 
@@ -55,8 +56,13 @@ public sealed partial class Lowering
             }
             else if (!IsOwnedJoinArm(arm) && !(consingOnly && arm.Body is { } nil && IsEmptyListLiteral(nil)))
             {
-                NormalizeJoinArmStore(arm.Store!, pruned, Environment.GetEnvironmentVariable("GRC_NO_FRESHARM") is null && arm.Body is { } body && ConstructsFreshCell(body));
+                int storeIndex = NormalizeJoinArmStore(arm.Store!, pruned, Environment.GetEnvironmentVariable("GRC_NO_FRESHARM") is null && arm.Body is { } body && ConstructsFreshCell(body));
                 RecordJoinCopiedArenaCell(arm.Store!.Source);
+                EmitSuccessorLetCellExitReleases(storeIndex, arm.Body);
+            }
+            else if (IsOwnedJoinArm(arm))
+            {
+                EmitSuccessorLetCellExitReleases(_inst.FindLastIndex(instruction => ReferenceEquals(instruction, arm.Store)), arm.Body);
             }
         }
 
@@ -1307,11 +1313,11 @@ public sealed partial class Lowering
 
     // Replaces the arm's store with a normalization of its value followed by the store of the
     // normalized value, emitted into a buffer and spliced where the store was.
-    private void NormalizeJoinArmStore(IrInst.StoreLocal store, TypeRef type, bool freshValue = false)
+    private int NormalizeJoinArmStore(IrInst.StoreLocal store, TypeRef type, bool freshValue = false)
     {
         List<IrInst> body = _inst;
         ArmCellHeadSlot? headSlot = TakeArmCellHeadSlot(store.Source);
-        ReplaceJoinArmStore(store, source =>
+        return ReplaceJoinArmStore(store, source =>
         {
             int normalized = freshValue
                 ? EmitFreshArmResultCopy(body, source, type)
@@ -1321,7 +1327,7 @@ public sealed partial class Lowering
         });
     }
 
-    private void ReplaceJoinArmStore(IrInst.StoreLocal store, Func<int, int> normalize, bool runtimeManaged = true)
+    private int ReplaceJoinArmStore(IrInst.StoreLocal store, Func<int, int> normalize, bool runtimeManaged = true)
     {
         int index = _inst.FindLastIndex(instruction => ReferenceEquals(instruction, store));
         if (index < 0)
@@ -1357,6 +1363,7 @@ public sealed partial class Lowering
         }
 
         sources.Add(store.Source);
+        return index + buffer.Count - 1;
     }
 
     // The arm values each function's join normalization retained or copied: the normalization keeps

@@ -36,7 +36,7 @@ public sealed partial class Lowering
     private readonly Dictionary<List<IrInst>, HashSet<int>> _successorOwnedLetSlotsByBody =
         new(ReferenceEqualityComparer.Instance);
 
-    private void NoteSuccessorOwnedLetSlot(Expr.Let let, int slot)
+    private void NoteSuccessorOwnedLetSlot(Expr.Let let, int slot, TypeRef type)
     {
         if (!_successorOwnedLets.Contains(let))
         {
@@ -50,6 +50,7 @@ public sealed partial class Lowering
         }
 
         slots.Add(slot);
+        NoteSuccessorLetCell(let, slot, type);
     }
 
     // The slots a loop result's copy does not follow when it withdraws the retains its cells were

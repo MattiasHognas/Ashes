@@ -73,12 +73,14 @@ public sealed partial class Lowering
             if (Prune(tuple.Elements[index]) is not TypeRef.TStr
                 || ConstructionWordSource(tupleTemp, index * 8) is not int stored
                 || !(IsDefinedByRealizedRetain(stored)
+                    || IsPendingRetainOfExitRelease(stored)
                     || FindLastInstruction(instruction => instruction is IrInst.ConcatStr concat && concat.Target == stored) >= 0))
             {
                 return false;
             }
         }
 
+        NoteExitReleaseTuple(tupleTemp, tuple);
         return true;
     }
 

@@ -1414,6 +1414,8 @@ public sealed partial class Lowering
         // Per argument, the identity results and parameters it may be (IdentityClosureArgumentSources).
         public int[]?[] IdentityClosureSources { get; init; } = [];
 
+        public SuccessorLetCell[] SuccessorLetCells { get; init; } = [];
+
         public bool MovesPredecessorIntoTail(int index)
             => SingleFreshCons[index] || (index < ConsChainOverParameter.Length && ConsChainOverParameter[index]);
     }
@@ -1602,6 +1604,7 @@ public sealed partial class Lowering
         }
 
         int[] normalizedTemps = TcoBackEdgeNormalizeAndReleaseRuntimeManagedArgs(info);
+        EmitSuccessorLetCellBackEdgeReleases(info);
 
         int resetCursorSlot = info.FixedCursorSlot >= 0 ? info.FixedCursorSlot : info.ArenaCursorSlot;
         int resetEndSlot = info.FixedEndSlot >= 0 ? info.FixedEndSlot : info.ArenaEndSlot;
@@ -4200,9 +4203,15 @@ public sealed partial class Lowering
                 // reads from the same moved-at-exit binding still borrow it.
                 MarkRuntimeManagedTemp(result.Temp, type: result.Type, ownership: LoweredTempOwnershipKind.NewlyProduced);
             }
+            bool ownedResult = IsRuntimeManagedResultTemp(result.Temp) || IsNormalizedJoinTemp(result.Temp);
+            int scopeEndStart = _inst.Count;
             result = frame.Kind == SequentialBindingKind.Ordinary
                 ? PopLetScope(result.Temp, result.Type, frame.SuppressArenaReclaim)
                 : PopRecursiveLetScope(result);
+            if (frame.Binding is Expr.Let closedLet)
+            {
+                ReleaseSuccessorLetCellAtScopeEnd(closedLet, scopeEndStart, ownedResult);
+            }
         }
         _currentSourceExpr = enclosingSourceExpr;
         return result;
@@ -4323,7 +4332,7 @@ public sealed partial class Lowering
         RecordLocalBytesProvenance(slot, valueTemp);
         RecordLocalDebugInfo(slot, let.Name, valueType);
         NoteUnresolvedLayoutLet(valueType);
-        NoteSuccessorOwnedLetSlot(let, slot);
+        NoteSuccessorOwnedLetSlot(let, slot, valueType);
         return slot;
     }
 
@@ -9676,6 +9685,7 @@ public sealed partial class Lowering
         WithdrawBorrowedScrutineeRetains(tco);
         WithdrawLetCopiedCellTailDuplicates(tco);
         WithdrawLetCopiedAggregateDuplicates(tco);
+        SettleSuccessorLetCellReleases(tco);
         SettlePendingArmCellHeadWrites();
         LowerLambdaCoreSpliceTcoEntryOwnership(
             reuseEntryCopies,
@@ -14592,6 +14602,7 @@ public sealed partial class Lowering
             LateCopiedHeadTupleDuplicates = TakeLateCopiedHeadTupleDuplicates(tco),
             ReleasableCapturedArenaCellOwners = ReleasableCapturedArenaCellOwners(iterationOwnedDrops, newArgTemps, tco),
             IdentityClosureSources = IdentityClosureArgumentSources(tco, collectedArgs),
+            SuccessorLetCells = SuccessorLetCellsOfTailCall(collectedArgs),
         };
 
         // Every reset is resolved after the complete lambda body has been lowered. A later sibling
@@ -18557,7 +18568,9 @@ public sealed partial class Lowering
             if (inst is IrInst.TcoResetPending p && _pendingTcoResets.TryGetValue(p.Id, out var info))
             {
                 _generalRcBackEdgeId = p.Id;
+                _resolvingBackEdgeLoop = info.Tco;
                 EmitTcoBackEdgeArenaBlock(info);
+                _resolvingBackEdgeLoop = null;
             }
             else if (inst is IrInst.CallResultCopyOutPending c
                 && _pendingCallResultCopyOuts.TryGetValue(c.Id, out var copyOut))

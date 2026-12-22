@@ -129,7 +129,7 @@ public sealed partial class Lowering
 
         HashSet<int> parameterSlots = [.. parameters.Select(parameter => parameter.Slot)];
         var visited = new HashSet<int>();
-        foreach (int cell in ArenaCellsCarrying(valueTemp, parameterSlots))
+        foreach (int cell in ArenaCellsCarrying(valueTemp, BorrowingCopyCarrierSlots(parameterSlots)))
         {
             CollectRetainsHeldByCell(cell, named, retains, visited);
         }
@@ -183,7 +183,7 @@ public sealed partial class Lowering
         HashSet<int> parameterSlots = [.. parameters.Select(parameter => parameter.Slot)];
         HashSet<int> heldSlots = ParametersHeldToTheEnd(parameters);
         var visited = new HashSet<int>();
-        foreach (int cell in ArenaCellsCarrying(valueTemp, resultCopy ? ResultCopyCarrierSlots(parameterSlots) : parameterSlots))
+        foreach (int cell in ArenaCellsCarrying(valueTemp, resultCopy ? ResultCopyCarrierSlots(parameterSlots) : BorrowingCopyCarrierSlots(parameterSlots)))
         {
             WithdrawLoopParameterRetainsOfCell(cell, heldSlots, visited, carrierSlots: parameterSlots);
         }
@@ -210,7 +210,7 @@ public sealed partial class Lowering
         HashSet<int> heldSlots = ParametersHeldToTheEnd(parameters);
         var visited = new HashSet<int>();
         int headOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListHeadIndex);
-        foreach (int cell in ArenaCellsCarrying(valueTemp, parameterSlots))
+        foreach (int cell in ArenaCellsCarrying(valueTemp, BorrowingCopyCarrierSlots(parameterSlots)))
         {
             foreach (IrInst.StoreMemOffset store in _inst.OfType<IrInst.StoreMemOffset>().Where(store => store.BasePtr == cell && store.OffsetBytes == headOffset).ToList())
             {
