@@ -351,19 +351,21 @@ public sealed partial class Lowering
             Console.Error.WriteLine($"closure-data let literals: relied {string.Join(" ", relowering._reliedLetLiterals.Select(let => let.Name))}; unsound {string.Join(" ", _letLiteralClosureLabels.Keys.Where(let => !soundLetLiterals.Contains(let) && !let.Name.StartsWith("Ashes_", StringComparison.Ordinal)).Select(let => let.Name))}");
         }
 
+        bool reliedBesideAdmissions = relowering._reliedLetLiterals.Count > 0 || relowering._reliedOnDeclinedClosureType;
         bool agreesWithLets = relowering._diag.StructuredErrors.Count == 0
-            && (relowering._closureDataAdmittedTypes.Count > 0 || relowering._reliedLetLiterals.Count > 0)
+            && (relowering._closureDataAdmittedTypes.Count > 0 || reliedBesideAdmissions)
             && relowering.AgreesWithLetLiteralCaptures();
         if (agreesWithLets && relowering.AgreesWithClosureDataAdmissions(second))
         {
             return (relowering, second);
         }
 
-        _onlyAdmissionsDisagreed = agreesWithLets && relowering._reliedLetLiterals.Count > 0;
+        _onlyAdmissionsDisagreed = agreesWithLets && reliedBesideAdmissions;
         return null;
     }
 
-    // The last rejected lowering relied on let literals and was rejected for its admissions alone.
+    // The last rejected lowering relied on let literals or on a declined type, and was rejected for
+    // its admissions alone.
     private bool _onlyAdmissionsDisagreed;
 
     // A lowering relying on the admissions can make a counted closure the first one did not, of a

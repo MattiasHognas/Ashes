@@ -142,8 +142,23 @@ public sealed partial class Lowering
     // The request each caller's slot was filled by, until the function returns.
     private readonly Dictionary<List<IrInst>, Dictionary<int, TupleResultPartsRequest>> _wrappedOwnFieldSlotRequests = new(ReferenceEqualityComparer.Instance);
 
+    private static bool KeptRequestForwardWithdrawnEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_KEPTREQUESTFORWARDWITHDRAWN") is null;
+
+    // A closure-holder result's request is recorded for the forwarding alone: left standing beside
+    // the forwarded one (`let own n = viaCapture(n)`), the call's word joined two mask addresses
+    // into one no cell has, and the callee wrote its mask there
+    // (GRC_NO_KEPTREQUESTFORWARDWITHDRAWN).
     private void NoteWrappedOwnFieldSlotRequest(GeneralRcOwnedSlot owned, int resultTemp, TupleResultPartsRequest request)
     {
+        if (KeptRequestForwardWithdrawnEnabled
+            && !ReferenceEquals(request.Parts, WrappedOwnFieldOnlyParts)
+            && RequestsClosureHolderResult(owned.Type)
+            && SoleCallThroughLocals(resultTemp) is { } keptCall)
+        {
+            _wrappedOwnFieldCallRequests[keptCall] = request;
+        }
+
         if (ReferenceEquals(request.Parts, WrappedOwnFieldOnlyParts))
         {
             if (!_wrappedOwnFieldSlotRequests.TryGetValue(_inst, out Dictionary<int, TupleResultPartsRequest>? requests))

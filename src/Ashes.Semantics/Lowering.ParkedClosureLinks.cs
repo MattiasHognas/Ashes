@@ -1,0 +1,163 @@
+namespace Ashes.Semantics;
+
+/// <summary>
+/// The links a loop over closures could not release at a back edge. A loop that parks the closure
+/// each iteration hands to a call (`match some(wrap(f)) with | Some(h) -> older(i - 1)(h)(f)`)
+/// releases the previous link where the run-time comparison proves it dead; a link it hands on
+/// under another parameter, skips every other step or stores in a list fails the comparison, and
+/// the next iteration's save overwrote it unreleased. Such a link is moved onto a list beside the
+/// loop instead, one cell per iteration, and settled at the return.
+/// </summary>
+public sealed partial class Lowering
+{
+    private static bool ParkedClosureLinksEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_PARKEDCLOSURELINKS") is null;
+
+    // The list slot behind each parked closure predecessor, and the one just emitted for the
+    // predecessor being registered.
+    private readonly Dictionary<GeneralRcOwnedSlot, int> _parkedClosureLinkSlots = new(ReferenceEqualityComparer.Instance);
+    private int _pendingParkedClosureLinkSlot = -1;
+
+    // Before the predecessor slot is stored again: the back edge clears the slot when it releases the
+    // link, so a link still there is moved onto the list.
+    private void KeepUnreleasedParkedClosureLink(int predecessorSlot)
+    {
+        _pendingParkedClosureLinkSlot = -1;
+        if (!ParkedClosureLinksEnabled || !GeneralRcEnabled || _inCoroutineBody || _tcoCtx is null)
+        {
+            return;
+        }
+
+        int listSlot = NewLocal();
+        int linkTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(linkTemp, predecessorSlot));
+        EmitOwnerListPush(linkTemp, listSlot);
+        _pendingParkedClosureLinkSlot = listSlot;
+    }
+
+    private void NoteParkedClosureLinkSlot(GeneralRcOwnedSlot predecessor)
+    {
+        if (_pendingParkedClosureLinkSlot >= 0)
+        {
+            _parkedClosureLinkSlots[predecessor] = _pendingParkedClosureLinkSlot;
+            _pendingParkedClosureLinkSlot = -1;
+        }
+    }
+
+    // At the return, with the result final. A result that can hold no closure outlives no link. A
+    // counted closure of an admitted type, or a counted list of them, owns every closure it reaches,
+    // so the links are released behind it; a result that is one of the links takes that link's
+    // reference over. Behind any other result (an arena closure borrows its captures) the links
+    // stay unreleased.
+    private void SettleParkedClosureLinksAtReturn(int resultTemp, TypeRef resultType)
+    {
+        TypeRef pruned = Prune(resultType);
+        bool holdsClosure = TypeMayHoldClosure(pruned);
+        if (holdsClosure && pruned is not TypeRef.TFun && !(pruned is TypeRef.TList && OwnsItsClosuresWhenCounted(pruned)))
+        {
+            return;
+        }
+
+        foreach (GeneralRcOwnedSlot predecessor in _generalRcOwnedSlots.Where(_parkedClosureLinkSlots.ContainsKey).ToList())
+        {
+            string keptLabel = NewLabel("parked_closure_links_kept");
+            string releasedLabel = NewLabel("parked_closure_links_released");
+            if (pruned is TypeRef.TList)
+            {
+                // The empty list holds nothing.
+                int zeroTemp = NewTemp();
+                Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+                int anyTemp = NewTemp();
+                Emit(new IrInst.CmpIntNe(anyTemp, resultTemp, zeroTemp));
+                Emit(new IrInst.JumpIfFalse(anyTemp, releasedLabel));
+            }
+
+            if (holdsClosure)
+            {
+                EmitSkipUnlessOwnsItsClosures(resultTemp, pruned, keptLabel);
+            }
+
+            Emit(new IrInst.Label(releasedLabel));
+            EmitParkedClosureLinkReleases(_parkedClosureLinkSlots[predecessor], pruned is TypeRef.TFun ? resultTemp : -1);
+            if (pruned is TypeRef.TList)
+            {
+                EmitGeneralRcOwnedSlotDrops([predecessor]);
+            }
+
+            Emit(new IrInst.Label(keptLabel));
+        }
+    }
+
+    // A counted list or tuple never points at an arena value, so every closure in it is counted, and
+    // a counted closure of an admitted type owns its captures.
+    private bool OwnsItsClosuresWhenCounted(TypeRef type)
+        => Prune(type) switch
+        {
+            TypeRef.TList list => OwnsItsClosuresWhenCounted(list.Element),
+            TypeRef.TTuple tuple => tuple.Elements.All(OwnsItsClosuresWhenCounted),
+            TypeRef.TFun function => IsClosureDataAdmissible(function),
+            TypeRef other => !TypeMayHoldClosure(other),
+        };
+
+    private void EmitSkipUnlessOwnsItsClosures(int resultTemp, TypeRef resultType, string skipLabel)
+    {
+        EmitSkipUnlessReferenceCounted(resultTemp, skipLabel);
+        if (resultType is TypeRef.TFun)
+        {
+            int dropperTemp = NewTemp();
+            Emit(new IrInst.LoadMemOffset(dropperTemp, resultTemp, 24));
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            int ownsTemp = NewTemp();
+            Emit(new IrInst.CmpIntNe(ownsTemp, dropperTemp, zeroTemp));
+            Emit(new IrInst.JumpIfFalse(ownsTemp, skipLabel));
+        }
+    }
+
+    // Releases the links newest first, so a link's release never cascades through the ones before
+    // it. The first link that is `movedTemp` keeps its reference for the result.
+    private void EmitParkedClosureLinkReleases(int listSlot, int movedTemp)
+    {
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int movedSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(movedSlot, zeroTemp));
+        string nextLabel = NewLabel("parked_closure_link");
+        string doneLabel = NewLabel("parked_closure_links_done");
+        string releaseLabel = NewLabel("parked_closure_link_release");
+        string cellLabel = NewLabel("parked_closure_link_cell");
+        Emit(new IrInst.Label(nextLabel));
+        int cellTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(cellTemp, listSlot));
+        int presentTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(presentTemp, cellTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
+        int linkTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(linkTemp, cellTemp, 0));
+        int restTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(restTemp, cellTemp, 8));
+        Emit(new IrInst.StoreLocal(listSlot, restTemp));
+        if (movedTemp >= 0)
+        {
+            int movedBeforeTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(movedBeforeTemp, movedSlot));
+            int firstTemp = NewTemp();
+            Emit(new IrInst.CmpIntEq(firstTemp, movedBeforeTemp, zeroTemp));
+            Emit(new IrInst.JumpIfFalse(firstTemp, releaseLabel));
+            int isResultTemp = NewTemp();
+            Emit(new IrInst.CmpIntEq(isResultTemp, linkTemp, movedTemp));
+            Emit(new IrInst.JumpIfFalse(isResultTemp, releaseLabel));
+            int oneTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(oneTemp, 1));
+            Emit(new IrInst.StoreLocal(movedSlot, oneTemp));
+            Emit(new IrInst.Jump(cellLabel));
+        }
+
+        Emit(new IrInst.Label(releaseLabel));
+        Emit(new IrInst.RcDrop(linkTemp, "Function", RuntimeManaged: true));
+        Emit(new IrInst.Label(cellLabel));
+        Emit(new IrInst.RcDrop(cellTemp, "List", RuntimeManaged: true));
+        Emit(new IrInst.Jump(nextLabel));
+        Emit(new IrInst.Label(doneLabel));
+    }
+}
