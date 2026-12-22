@@ -76,6 +76,7 @@ inference-environment|-|selfhost/tests/inference-environment/ashes.json|-|captur
 inference-fields|-|selfhost/tests/inference-fields/ashes.json|1|record field inference passed
 ir-program-parity|-|selfhost/tests/ir-program-parity/ashes.json|selfhost/parity/semantics/lowered-ir|-
 join-backedge-provenance|bash scripts/selfhost-dev/render-join-backedge-provenance.sh|work/join-backedge-provenance/ashes.json|1000|ok
+llvm-runtime-check|-|selfhost/tests/llvm-runtime-check/ashes.json|-|llvm runtime check ok
 lexer-unicode-classification|-|selfhost/tests/lexer-unicode-classification/ashes.json|@unicode-reference|all Unicode classifications match bundled PCRE2
 logical-not-inference|bash selfhost/tests/logical-not-inference/render.sh|work/logical-not-inference/ashes.json|-|logical-not inference passed
 logical-not-lifetime|bash selfhost/tests/logical-not-inference/render-lifetime.sh|work/logical-not-lifetime/ashes.json|1000|bindings passed

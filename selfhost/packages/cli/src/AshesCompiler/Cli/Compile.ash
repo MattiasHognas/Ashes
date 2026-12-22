@@ -40,6 +40,10 @@
 //   probing `lib/Ashes` beside the executable, beside its parent directory, and under the working
 //   directory, in that order. Any program shape the backend does not support yet surfaces exactly
 //   as `AshesCompiler.Backend.IrCodegen` reports it.
+// - Both commands refuse to compile, with exit code 1, unless the process runs against the
+//   `libLLVM.so` beside its own executable at the version the `llvm.version` marker there names
+//   (`AshesCompiler.Backend.LlvmRuntime`). The check runs once the input is resolved, so help,
+//   usage errors and a missing input are reported without it.
 
 import Ashes.Byte
 import Ashes.Ffi
@@ -49,6 +53,7 @@ import Ashes.IO.Path
 import AshesCompiler.Cli.DiagnosticIrDump
 import AshesCompiler.Cli.DiagnosticLlvmStats
 import AshesCompiler.Backend.Llvm
+import AshesCompiler.Backend.LlvmRuntime.checkLlvmRuntime
 import AshesCompiler.Backend.IrCodegen
 import AshesCompiler.Backend.ElfLinker
 import AshesCompiler.Backend.LinkNames
@@ -1113,10 +1118,15 @@ let compileProjectToExecutable (layout: ProjectLayout) outputPath (explain: Expl
     |> preparedProjectEmission(layout)(explain)
     |> compileProgramToExecutable(outputPath)
 
+// Every compilation starts here, and none starts against an LLVM other than the one staged beside
+// this executable: `checkLlvmRuntime` names the library the process loaded when it is another.
 let compileResolvedInput resolved outputPath (explain: ExplainRequest) (reuseEnabled: Bool) =
-    match resolved with
-        | ResolvedFileInput(inputPath) -> compileFileToExecutable(inputPath)(outputPath)(explain)(reuseEnabled)
-        | ResolvedProjectInput(layout) -> compileProjectToExecutable(layout)(outputPath)(explain)(reuseEnabled)
+    match checkLlvmRuntime(Unit) with
+        | Error(message) -> Error(message)
+        | Ok(_) ->
+            match resolved with
+                | ResolvedFileInput(inputPath) -> compileFileToExecutable(inputPath)(outputPath)(explain)(reuseEnabled)
+                | ResolvedProjectInput(layout) -> compileProjectToExecutable(layout)(outputPath)(explain)(reuseEnabled)
 
 // A project's output name: the manifest's name, or the entry file's stem when it names nothing.
 let projectOutputName (layout: ProjectLayout) =
