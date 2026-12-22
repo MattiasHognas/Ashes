@@ -19750,7 +19750,8 @@ public sealed partial class Lowering
         for (int i = 0; i < tuple.Elements.Count; i++)
         {
             Expr element = tuple.Elements[i];
-            LoweredValue loweredElement = LowerElementReadingEvidence(element, () => LowerTupleElement(element, elementRequest), tuple, i);
+            LoweredValueRequest readRequest = EvidenceReadTupleElementRequest(element, elementRequest, expectedRequest, tuple.Elements.Count, i);
+            LoweredValue loweredElement = LowerElementReadingEvidence(element, () => LowerTupleElement(element, readRequest), tuple, i);
             UnifyTupleElementWithExpected(loweredElement.Type, expectedRequest, tuple.Elements.Count, i);
             if (request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple))
             {
