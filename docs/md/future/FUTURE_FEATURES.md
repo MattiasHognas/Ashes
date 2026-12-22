@@ -245,7 +245,8 @@ analysis is not repeated.
   (`GRC_NO_ABSTRACTCAPTUREDCLOSUREADMISSION`), and an arena cell, constructor or returned aggregate
   at a concrete type stores the closure's arena copy (`GRC_NO_ARENAELEMENTEVIDENCECLOSURECOPY`,
   `GRC_NO_EVIDENCERESULTSLOTDEMOTE`). A list a generic dictionary-passing loop conses it onto is
-  still arena, and its cells store the arena copy too (`GRC_NO_LOOPCELLEVIDENCECLOSUREHEAD`): 0 live,
+  still arena, and its cells store the arena copy too (`GRC_NO_LOOPCELLEVIDENCECLOSUREHEAD`,
+  and `GRC_NO_LOOPLETEVIDENCECLOSUREHEAD` for a head the loop bound with a let): 0 live,
   at about 320 bytes of arena per element where the counted closure took about 190 bytes. Counted
   cells would avoid the copy, but admitting the open element type as a counted list element left
   them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's

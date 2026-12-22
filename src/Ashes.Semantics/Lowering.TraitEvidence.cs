@@ -2163,7 +2163,7 @@ public sealed partial class Lowering
         (List<int> Temps, TypeRef Result, List<HandedOverDictionaryArgument> HandedOver) loweredArguments,
         TypeRef functionType)
     {
-        if (loweredArguments.Temps.Count == 0 && IsElementEvidenceRead(rootExpression))
+        if (loweredArguments.Temps.Count == 0 && IsElementEvidenceRead(rootExpression) && !LoopLetKeepsCountedClosure(rootExpression, loweredArguments.Result))
         {
             // A function read this way with its evidence threaded syntactically (`clear` in `let h =
             // (clear, 1)`) goes into the aggregate as one whose evidence is resolved here does: its
