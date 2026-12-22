@@ -4359,6 +4359,7 @@ public sealed partial class Lowering
     // the value reads, if any.
     private int StoreSequentialLetValue(Expr.Let let, int valueTemp, TypeRef valueType)
     {
+        LeaveSuccessorLetCells();
         NoteGeneralRcOwnedSlotBinders(valueTemp, [let.Name]);
         NoteHandedOverClosureBinding(valueTemp, let.Name);
         int slot = NewLocal();
