@@ -54,11 +54,55 @@ public sealed partial class Lowering
         if (!ArmCellHeadTupleMarkerSlotRuleEnabled
             || !GeneralRcEnabled
             || _tcoCtx is not { InTailPosition: true }
-            || StripOrSelf(cons.Head) is not Expr.TupleLit
-            || !(StripOrSelf(cons.Tail) is Expr.Var || IsCallTailOfTupleHeadedResultCell(cons))
+            || !(StripOrSelf(cons.Tail) is Expr.Var || IsCallTailOfTupleHeadedResultCell(cons) || IsChainOverCallOrBinder(cons.Tail))
             || _backEdgeArgumentPosition is not null
             || _tcoArgumentDestination is not null
-            || _callArgumentRetainFrame is not null
+            || _callArgumentRetainFrame is not null)
+        {
+            return;
+        }
+
+        HandArenaCellHeadTupleDuplicates(cons, cellTemp, headTemp);
+        int tailOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex);
+        int headOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListHeadIndex);
+        for (Expr tail = StripOrSelf(cons.Tail); tail is Expr.Cons inner && IsChainOverCallOrBinder(inner); tail = StripOrSelf(inner.Tail))
+        {
+            if (StoredWordOf(cellTemp, tailOffset) is not int innerCell)
+            {
+                return;
+            }
+
+            if (StoredWordOf(innerCell, headOffset) is int innerHead)
+            {
+                HandArenaCellHeadTupleDuplicates(inner, innerCell, innerHead);
+            }
+
+            cellTemp = innerCell;
+        }
+    }
+
+    private static bool ArmCellHeadTupleChainRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_ARMCELLHEADTUPLECHAIN") is null;
+
+    // A chain of cells over a call's result or a matched tail (`(name, name) :: (name, "z") ::
+    // keep(name)(self(rest))`, `(name, name) :: first :: (name, name) :: more`): every cell is the
+    // result's, copied by the same normalizing copy, so each tuple head's pattern-owner duplicates
+    // are left behind as the outer head's are.
+    private bool IsChainOverCallOrBinder(Expr expression)
+        => ArmCellHeadTupleChainRuleEnabled
+            && StripOrSelf(expression) is Expr.Cons inner
+            && (StripOrSelf(inner.Tail) is Expr.Call or Expr.Var || IsChainOverCallOrBinder(inner.Tail));
+
+    // The one word stored at the offset of a cell this body built.
+    private int? StoredWordOf(int cellTemp, int offset)
+    {
+        List<IrInst.StoreMemOffset> stores = [.. _inst.OfType<IrInst.StoreMemOffset>().Where(store => store.BasePtr == cellTemp && store.OffsetBytes == offset)];
+        return stores.Count == 1 ? stores[0].Source : null;
+    }
+
+    private void HandArenaCellHeadTupleDuplicates(Expr.Cons cons, int cellTemp, int headTemp)
+    {
+        if (StripOrSelf(cons.Head) is not Expr.TupleLit
             || IsBackEdgeCopiedCell(cons)
             || _backEdgeLateCopiedCells.Contains(cons)
             || _backEdgeRecordFieldCells.Contains(cons)

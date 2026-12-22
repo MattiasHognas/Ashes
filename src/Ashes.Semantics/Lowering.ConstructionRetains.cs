@@ -218,7 +218,7 @@ public sealed partial class Lowering
                 {
                     WithdrawLoopParameterRetainsOfCell(store.Source, heldSlots, visited, keepPendingRetains: true);
                 }
-                else if (LetBoundConsHeadCell(store.Source, parameterSlots) is int letBoundHead)
+                else if (LetBoundConsHeadCell(store.Source, parameterSlots, BackEdgeCopiedHeadReads(store.Source)) is int letBoundHead)
                 {
                     WithdrawLoopParameterRetainsOfCell(letBoundHead, heldSlots, visited, keepPendingRetains: true);
                 }
