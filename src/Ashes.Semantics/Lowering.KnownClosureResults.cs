@@ -224,6 +224,7 @@ public sealed partial class Lowering
         if (!CanArenaReset(headType) && !CellTakesOverFreshHead(head.Temp))
         {
             int ownedHeadTemp = EmitRuntimeManagedTcoDeepCopy(head.Temp, headType);
+            ReleaseDuplicatesOfCopiedFreshTailTupleHead(head.Temp, ownedHeadTemp, headType);
             MarkRuntimeManagedTemp(ownedHeadTemp);
             head = CreateLoweredValue(ownedHeadTemp, head.Type);
         }
@@ -239,6 +240,20 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_FRESHTAILTUPLEHEAD") is null
             && headType is TypeRef.TTuple
             && CanEmitRuntimeManagedListElementDeepCopy(headType);
+
+    // The counted copy of an arena tuple literal takes references of its own to the elements, and the
+    // arena tuple is garbage once the cell stores the copy: the duplicates its pattern owners took for
+    // its elements (`(local, name) :: append(entries)(self(rest))` over a matched `name`) are released
+    // behind the copy, as a producer cell releases them (GRC_NO_FRESHTAILHEADTUPLEDUP).
+    private void ReleaseDuplicatesOfCopiedFreshTailTupleHead(int headTemp, int ownedHeadTemp, TypeRef headType)
+    {
+        if (headType is TypeRef.TTuple
+            && ownedHeadTemp != headTemp
+            && Environment.GetEnvironmentVariable("GRC_NO_FRESHTAILHEADTUPLEDUP") is null)
+        {
+            ReleaseNormalizedHeadTupleDuplicates(headTemp);
+        }
+    }
 
     // A head produced right there on the reference-counted heap (`Ashes.Byte.allocate(n) :: make(n)`)
     // has no other owner: the cell takes it over as it takes the tail, where a reference of the

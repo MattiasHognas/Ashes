@@ -1430,6 +1430,11 @@ public sealed partial class Lowering
         }
 
         List<GeneralRcOwnedSlot> releasable = OwnedSlotsOutOfResultReach(resultTemp, resultType, _generalRcOwnedSlots);
+        if (_forwardedResultCallTemp < 0 || inLoop)
+        {
+            NoteKeptFreshFieldSlots(label, releasable);
+        }
+
         ReleaseOwnedSlotsBehindIndependentForwardedResult(resultTemp, resultType, releasable, inLoop);
         NoteOwnedSlotsKeptBehindAbstractResult(resultType, _generalRcOwnedSlots.Count - releasable.Count);
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);

@@ -218,6 +218,10 @@ public sealed partial class Lowering
                 {
                     WithdrawLoopParameterRetainsOfCell(store.Source, heldSlots, visited, keepPendingRetains: true);
                 }
+                else if (LetBoundConsHeadCell(store.Source, parameterSlots) is int letBoundHead)
+                {
+                    WithdrawLoopParameterRetainsOfCell(letBoundHead, heldSlots, visited, keepPendingRetains: true);
+                }
             }
         }
     }
@@ -457,7 +461,7 @@ public sealed partial class Lowering
             return true;
         }
 
-        if (keepPendingRetains || PendingFieldRetainFlagIndex(index) is not int flagIndex)
+        if (PendingFieldRetainFlagIndex(index) is not int flagIndex || (keepPendingRetains && !WithdrawsPendingConsHeadRetain(index)))
         {
             return false;
         }
@@ -515,6 +519,16 @@ public sealed partial class Lowering
 
         return false;
     }
+
+    // A pending field retain in the head of a cons successor the back edge copies
+    // (`loop(rest)(next)(Slot(annotation = fixed, ..) :: reversed)`, `fixed` a parameter placed on the
+    // reference-counted heap only after the cell was built) is no retain a frame settles: nothing but
+    // the cell's slot reads it, the copy takes a reference of its own and the arena cell releases
+    // nothing, so it is withdrawn like a retain taken outright (`GRC_NO_CONSHEADPENDINGRETAIN`).
+    private bool WithdrawsPendingConsHeadRetain(int reloadIndex)
+        => Environment.GetEnvironmentVariable("GRC_NO_CONSHEADPENDINGRETAIN") is null
+            && _consHeadWithdrawLoop is not null
+            && TempUseCount(((IrInst.RcDup)_inst[reloadIndex - 3]).Target, reloadIndex - 3) == 1;
 
     // Each loop parameter's slot beside its active flag, -1 for one without.
     private static List<(int Slot, int ActiveSlot)> LoopParametersOf(TcoContext tco)

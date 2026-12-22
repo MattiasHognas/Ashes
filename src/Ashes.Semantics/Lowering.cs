@@ -2047,6 +2047,10 @@ public sealed partial class Lowering
             WithdrawLoopParameterRetainsOfCopiedConsHead(info.ArgTemps[index], BackEdgeLoopParameters(info));
             _consHeadWithdrawLoop = null;
         }
+        else if (info.RuntimeManagedArgResults[index] && info.ArgExpressions[index] is Expr.Cons)
+        {
+            WithdrawLoopParameterRetainsOfCopiedChainHeads(info, index);
+        }
 
         if (IsIdentityClosureSuccessorReference(info, index, argType))
         {
@@ -14412,12 +14416,14 @@ public sealed partial class Lowering
         }
 
         Expr.Cons? outerLetBoundExitCell = _letBoundExitCell;
+        Expr.ListLit? outerLetBoundLiteral = EnterLetBoundLiteral(let);
         _letBoundExitCell = LetBoundExitCellOf(let, inTailPosition);
         (int Temp, TypeRef Type) value = LowerTraitValidationAwareLetValue(
             let,
             request,
             out writtenRequirements);
         _letBoundExitCell = outerLetBoundExitCell;
+        _letBoundLiteral = outerLetBoundLiteral;
         _affineAppendCtx = savedAffineCtx;
         return value;
     }
@@ -18547,6 +18553,7 @@ public sealed partial class Lowering
 
     private void SpliceDeferredPlaceholders(IReadOnlyList<IrInst> original, Action<IrInst> emit)
     {
+        _splicedBody = original;
         var renames = new Dictionary<int, int>();
         int pendingReloadSlot = -1;
         int pendingReloadSource = -1;
@@ -19612,6 +19619,7 @@ public sealed partial class Lowering
         }
         RecordTupleElementProvenance(tupleTemp, elements);
         SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (savedTailPos || IsLoopResultLiteralElementTuple(tuple), copiedSuccessor));
+        DeferArenaCopiesOfLetBoundLiteralTupleParts(tuple, duplicates, runtimeManaged, copiedSuccessor);
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
@@ -20290,6 +20298,7 @@ public sealed partial class Lowering
 
         int headTemp = head.Temp;
         int ownedTemp = EmitReferenceOrCopy(headTemp, () => EmitRuntimeManagedTcoParamCopyByCopy(headTemp, headType));
+        NoteCopiedChainHead(cons, headTemp);
         MarkRuntimeManagedTemp(ownedTemp, type: headType);
         _patternOwnerNormalizedTemps.Add(ownedTemp);
         return CreateLoweredValue(ownedTemp, head.Type);
