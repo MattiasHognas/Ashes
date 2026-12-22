@@ -1,8 +1,8 @@
 // expect: 2a1!|b2?4|6c3|11d4!e5?2233f6|2000
 // A let owner read by a local function stays readable through the closure a call of that function
-// returns: released at the let's end when the closure retained it, kept when the closure reads it
-// through another local closure or a part of a list; bound and applied, and applied in the same
-// curried call, read after 1,000 further allocations.
+// returns: released at the let's end when the closure retained it or, reading it through another local
+// closure, was copied with that closure onto the counted heap; kept when the closure reads a part of a
+// list; bound and applied, and applied in the same curried call, read after 1,000 further allocations.
 let keepA (xs: List(Str)) =
     (let tag =
         match xs with
