@@ -94,6 +94,7 @@ public sealed partial class Lowering
         {
             return LocalStageCalleeResultParts(rootExpr, argumentCount, resultType)
                 ?? UnknownCalleeTupleResultParts(candidates, listHeads)
+                ?? UnknownCalleeClosureListRequest(resultType)
                 ?? WrappedOwnFieldOnlyRequest(TupleResultPartsSignalEnabled && TakesWrappedOwnFieldResult(resultType))
                 ?? ProvisionalWrappedOwnFieldRequest(resultType);
         }
@@ -132,6 +133,13 @@ public sealed partial class Lowering
 
     private static int[]? UnknownCalleeTupleResultParts(int[] candidates, bool listHeads)
         => TupleResultPartsSignalEnabled && (candidates.Length > 0 || listHeads) ? candidates : null;
+
+    // A callee this lowering cannot name whose result is a list of closures the caller copies out:
+    // asked for the whole result, a function returning its own counted copy says in the mask that it
+    // handed it over, and the caller takes it as it is; any other leaves the mask clear and is copied
+    // as before (GRC_NO_CLOSURELISTCALLCOPYHANDOVER).
+    private int[]? UnknownCalleeClosureListRequest(TypeRef resultType)
+        => TupleResultPartsSignalEnabled && ClosureListCallCopyHandOverEnabled && IsClosureListCellHandOverType(resultType) ? [] : null;
 
     // The contract elements of a tuple type, by index.
     private int[] ContractElementParts(TypeRef type)
