@@ -32,10 +32,19 @@ public sealed partial class Lowering
             return false;
         }
 
-        int ownedTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(ownedTemp, argumentSlot));
         int copyTemp = NewTemp();
-        Emit(new IrInst.CopyOutArena(copyTemp, ownedTemp, -1, RuntimeManaged: false, IrInst.CopyOutPurpose.IndependentClone));
+        int sharedSlot = ArenaCopySlotOfParameter(argumentSlot);
+        if (sharedSlot >= 0)
+        {
+            Emit(new IrInst.LoadLocal(copyTemp, sharedSlot));
+        }
+        else
+        {
+            int ownedTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(ownedTemp, argumentSlot));
+            Emit(new IrInst.CopyOutArena(copyTemp, ownedTemp, -1, RuntimeManaged: false, IrInst.CopyOutPurpose.IndependentClone));
+        }
+
         foreach (ArenaLiteralField field in parameterFields)
         {
             Emit(field.Adt
@@ -44,6 +53,27 @@ public sealed partial class Lowering
         }
 
         return true;
+    }
+
+    // The slot holding the arena copy a closure's environment was given of the parameter, made on
+    // every path to the return: the record shares it, so a long string is copied once per call. -1
+    // when there is none.
+    private int ArenaCopySlotOfParameter(int argumentSlot)
+    {
+        HashSet<int> demoted = ArenaDemotedSlots();
+        for (int index = 0; index < _inst.Count; index++)
+        {
+            if (_inst[index] is IrInst.StoreLocal store
+                && demoted.Contains(store.Slot)
+                && DefinitionOf(store.Source) is IrInst.LoadLocal { Slot: int source }
+                && source == argumentSlot
+                && BranchesClosedBetween(_inst, 0, index + 1))
+            {
+                return store.Slot;
+            }
+        }
+
+        return -1;
     }
 
     // The fields of the literal, and of the literals nested in it, that hold the parameter itself;
