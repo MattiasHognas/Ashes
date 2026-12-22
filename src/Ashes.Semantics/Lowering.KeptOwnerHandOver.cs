@@ -178,7 +178,7 @@ public sealed partial class Lowering
         if (!KeptOwnerHandOverEnabled
             || !GeneralRcEnabled
             || _inCoroutineBody
-            || !(ReachesNonRegularType(resultType) || HandsKeptOwnersOnWithClosure(resultType, kept) || HandsOwnersOnWithClosures(resultType, kept, inLoop)))
+            || !(ReachesNonRegularType(resultType) || HandsOwnersOnWithClosures(resultType, kept, inLoop) || HandsKeptOwnersOnWithClosure(resultType, kept)))
         {
             return;
         }
