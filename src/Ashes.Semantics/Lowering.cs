@@ -11807,6 +11807,7 @@ public sealed partial class Lowering
             && (AllowsOrdinaryRcPlacement || _loweringHandlerArmOwnResult)
             ? LowerEscapingResult(lam.Body, normalizeStaticString: true, request: bodyRequest)
             : LowerExpr(lam.Body, bodyRequest).AsPair();
+        ReleaseFunctionCurryStageArgumentOwners(lam, bodyTemp, bodyType);
         _selfProducer = savedSelfProducer;
         _ambientRow = savedAmbientRow;
         PopDictFnShadow(lam.ParamName, pushedDictShadow);

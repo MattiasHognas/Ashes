@@ -1361,7 +1361,8 @@ public sealed partial class Lowering
                 loadTemp,
                 info.TypeName,
                 info.ResultMayViewValue ? -1 : info.Slot,
-                info.RuntimeManaged));
+                info.RuntimeManaged,
+                MayBeEmpty: info.MayBeAbsent));
         }
     }
 
