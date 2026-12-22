@@ -40,7 +40,10 @@ public sealed partial class Lowering
     private void HandOverFreshClosureHolderResult(int resultTemp, TypeRef resultType)
     {
         if (!RequestsClosureHolderResult(resultType)
-            || !(IsFreshRuntimeManagedCell(resultTemp, 0) || IsOwnedClosureHolderResultCopy(resultTemp) || IsRetainedCaptureResult(resultTemp)))
+            || !(IsFreshRuntimeManagedCell(resultTemp, 0)
+                || IsOwnedClosureHolderResultCopy(resultTemp)
+                || IsRetainedCaptureResult(resultTemp)
+                || IsOwnedJoinOfCallResults(resultTemp)))
         {
             return;
         }
