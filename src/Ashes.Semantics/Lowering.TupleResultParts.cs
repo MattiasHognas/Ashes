@@ -305,7 +305,7 @@ public sealed partial class Lowering
             : [];
         if (parts.Length == 0)
         {
-            ForwardTupleResultPartsRequestThroughGenericResult(label, resultTemp, resultType);
+            ForwardTupleResultPartsRequestThroughGenericResult(label, resultTemp, resultType, inLoop);
             return false;
         }
 
@@ -516,7 +516,7 @@ public sealed partial class Lowering
     /// request and mask address are forwarded to that call beside whatever its word already passes.
     /// Whether the callee hands anything over is the mask's to say, so any callee may be asked.
     /// </summary>
-    private void ForwardTupleResultPartsRequestThroughGenericResult(string label, int resultTemp, TypeRef resultType)
+    private void ForwardTupleResultPartsRequestThroughGenericResult(string label, int resultTemp, TypeRef resultType, bool inLoop)
     {
         _forwardedResultCallTemp = -1;
         if (!TupleResultPartsEnabled
@@ -531,6 +531,11 @@ public sealed partial class Lowering
         if ((SoleCallThroughLocals(resultTemp) ?? CallThroughScratchAggregate(resultTemp)) is not { } call)
         {
             ForwardCallerArenaRequestIntoJoinedCalls(resultTemp);
+            if (!inLoop)
+            {
+                ForwardClosureHolderRequestIntoJoinedCalls(label, resultTemp, resultType);
+            }
+
             return;
         }
 

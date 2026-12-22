@@ -1425,7 +1425,7 @@ public sealed partial class Lowering
         SettleParkedClosurePredecessorsAtReturn(resultTemp, resultType);
         if (resultIndependent && ForwardsClosureHolderRequest(resultType))
         {
-            ForwardTupleResultPartsRequestThroughGenericResult(label, resultTemp, resultType);
+            ForwardTupleResultPartsRequestThroughGenericResult(label, resultTemp, resultType, inLoop);
         }
 
         if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, resultType, inLoop))
