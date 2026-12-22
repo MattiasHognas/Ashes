@@ -68,6 +68,7 @@ public sealed partial class Lowering
         if (loweredValue is Expr.Lambda lambda)
         {
             _dictionaryFunctionLetLambdas[lambda] = DictionaryFunctionDefinition(info);
+            RegisterDictionaryStageLambdas(lambda, info);
         }
     }
 
