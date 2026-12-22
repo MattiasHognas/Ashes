@@ -83,6 +83,11 @@ public sealed partial class Lowering
             return null;
         }
 
+        if (IsClosureListSelfCall(rootExpr, resultType))
+        {
+            return [];
+        }
+
         int[] candidates = ContractElementParts(resultType);
         bool listHeads = IsListHeadHandOverType(resultType);
         if (!TryResolveKnownFunctionLabel(rootExpr, out string label))
@@ -114,6 +119,7 @@ public sealed partial class Lowering
             || (_wholeResultHandOverLabels.Contains(label) && IsGeneralRcValueType(resultType))
             || (_wholeResultHandOverLabels.Contains(label) && (RequestsWholeClosureResult(resultType) || RequestsClosureHolderResult(resultType)))
             || RequestsOwnedPartResult(label, resultType)
+            || RequestsClosureListCellResult(label, resultType)
             || (listHeads && _listHeadHandOverLabels.Contains(label))
             ? parts
             : WrappedOwnFieldOnlyRequest(RequestsWrappedOwnFieldResult(label, resultType));
