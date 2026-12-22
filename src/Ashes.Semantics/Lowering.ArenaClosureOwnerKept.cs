@@ -39,8 +39,18 @@ public sealed partial class Lowering
                 KeepArenaCellRetainsWithCapture(LookupOwnedValue(variable.Name));
                 NoteArenaClosureBorrow(LookupOwnedValue(variable.Name));
             }
+            else if (argument is Expr.TupleLit tuple && TupleArgumentClosureBorrowEnabled)
+            {
+                NoteCallResultClosureBorrows([.. tuple.Elements], resultTemp, resultType);
+            }
         }
     }
+
+    // A tuple literal argument is an arena tuple holding its elements as they are: a closure the
+    // call builds over it (`capturePair((a, b))`) reads the let owners named in it, so they are
+    // borrowed as a variable argument is (GRC_NO_TUPLEARGUMENTCLOSUREBORROW).
+    private static bool TupleArgumentClosureBorrowEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_TUPLEARGUMENTCLOSUREBORROW") is null;
 
     private void KeepOwnerBorrowedByEscapingArenaClosure(string name, (int Temp, TypeRef Type) result)
     {
