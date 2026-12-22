@@ -407,9 +407,7 @@ public sealed partial class Lowering
                     : TcoRcEligibilityReason.LateClosureDeferred
                 : TcoRcEligibilityReason.FreshClosureNotProven;
             return new TcoRcEligibility(
-                facts.FreshClosureRebuild && includeFreshClosures
-                    && !SuccessorClosureStaysInArena(tco, facts.ParameterOrdinal, parameterType)
-                    && !CountedClosurePositionDeclined(tco, facts.ParameterOrdinal),
+                facts.FreshClosureRebuild && includeFreshClosures && !SuccessorClosureStaysInArena(tco, facts.ParameterOrdinal, parameterType) && !CountedClosurePositionDeclined(tco, facts.ParameterOrdinal),
                 ResolvedLayoutEligible: true,
                 TcoRuntimeManagedKind.Closure,
                 reason);

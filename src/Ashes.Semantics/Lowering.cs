@@ -14633,10 +14633,8 @@ public sealed partial class Lowering
             TransferRetainedArgs = newArgTemps.Select(IsTransferRetainedSuccessor).ToArray(),
             TransferDuplicatedChildren = newArgTemps.Select(TransferDuplicatedChildrenOf).ToArray(),
             ConsChainOverParameter = collectedArgs
-                .Select((argument, index) => ConsChainsGrowAccumulators
-                    && index < tco.ParamSlots.Count
-                    && tco.ParamFacts[tco.ParamSlots[index]].AffineConsList
-                    && IsConsChainOverParameter(tco, argument, index))
+                .Select((argument, index) => ConsChainsGrowAccumulators && index < tco.ParamSlots.Count
+                    && tco.ParamFacts[tco.ParamSlots[index]].AffineConsList && IsConsChainOverParameter(tco, argument, index))
                 .ToArray(),
             TailOwnedByExitCell = LetBoundExitCellArguments(collectedArgs),
             TransferredRootDrops = [.. _transferredRootDrops],
