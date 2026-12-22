@@ -58,7 +58,7 @@ public sealed partial class Lowering
 
         InstantiatedTypeScheme instantiated = InstantiateScheme(scheme);
         UnifyExpectedType(instantiated.Body, request);
-        PinDictionaryEvidenceTypes(reference, DictionaryValueReadSiteCount, instantiated.Constraints);
+        PinDictionaryEvidenceTypes(reference, DictionaryValueReadSiteCount, instantiated.Constraints, instantiated.Body);
         bool resolves = instantiated.Constraints.All(EvidenceResolvesHere);
         if (!resolves && !_collectInferredTraitElaboration)
         {
@@ -122,7 +122,7 @@ public sealed partial class Lowering
 
     // The discovery pass records the constraint types at the read; the emitting pass takes the ones
     // its whole-program substitution settled.
-    private void PinDictionaryEvidenceTypes(Expr reference, int siteCount, IReadOnlyList<TraitConstraint> constraints)
+    private void PinDictionaryEvidenceTypes(Expr reference, int siteCount, IReadOnlyList<TraitConstraint> constraints, TypeRef siteType)
     {
         if (CallResultTypeKey(reference, siteCount) is not { } key)
         {
@@ -133,18 +133,23 @@ public sealed partial class Lowering
         if (_collectInferredTraitElaboration)
         {
             _pendingConstrainedCallTypes.Add((key, types));
+            _pendingEvidenceSiteTypes.Add((key, siteType));
         }
         else if (_provenConstrainedCallTypes.TryGetValue(key, out List<TypeRef>? proven) && proven.Count == types.Count)
         {
+            List<TypeRef?>? aligned = AlignedDiscoveredEvidenceTypes(key, constraints, siteType);
             for (int index = 0; index < types.Count; index++)
             {
-                PinSettledParts(types[index], proven[index]);
+                PinSettledParts(types[index], aligned?[index] ?? proven[index]);
             }
         }
         else
         {
-            PinSharedBodyEvidenceTypes(reference, siteCount, types);
-            PinDiscoveredEvidenceVariables(key, constraints);
+            PinSharedBodyEvidenceTypes(reference, siteCount, constraints, siteType);
+            if (AlignedDiscoveredEvidenceTypes(key, constraints, siteType) is { } aligned)
+            {
+                PinDiscoveredEvidenceVariables(aligned, constraints);
+            }
         }
     }
 
@@ -153,11 +158,11 @@ public sealed partial class Lowering
     // discovery pass settled, as a value read does (GRC_NO_DICTIONARYCALLTYPES).
     private const int DictionaryCallConstraintSiteCount = -4;
 
-    private void PinDictionaryCallConstraintTypes(Expr rootExpression, IReadOnlyList<TraitConstraint> constraints)
+    private void PinDictionaryCallConstraintTypes(Expr rootExpression, IReadOnlyList<TraitConstraint> constraints, TypeRef calleeType)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCALLTYPES") is null)
         {
-            PinDictionaryEvidenceTypes(rootExpression, DictionaryCallConstraintSiteCount, constraints);
+            PinDictionaryEvidenceTypes(rootExpression, DictionaryCallConstraintSiteCount, constraints, calleeType);
         }
     }
 
@@ -179,7 +184,7 @@ public sealed partial class Lowering
         if (_collectInferredTraitElaboration
             && _instantiatedCallConstraints.TryGetValue(Prune(calleeType), out IReadOnlyList<TraitConstraint>? constraints))
         {
-            PinDictionaryCallConstraintTypes(rootExpression, constraints);
+            PinDictionaryCallConstraintTypes(rootExpression, constraints, calleeType);
         }
     }
 }

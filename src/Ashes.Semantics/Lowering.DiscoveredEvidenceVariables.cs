@@ -33,6 +33,7 @@ public sealed partial class Lowering
             _discoveredBindingConstraints[key] = constraints;
         }
 
+        CopyDiscoveredEvidenceSiteTypes(discovery);
         HashSet<string> conflicting = new(StringComparer.Ordinal);
         foreach ((string key, List<TypeRef> types) in discovery._pendingConstrainedCallTypes)
         {
@@ -74,11 +75,9 @@ public sealed partial class Lowering
         }
     }
 
-    private void PinDiscoveredEvidenceVariables(string siteKey, IReadOnlyList<TraitConstraint> constraints)
+    private void PinDiscoveredEvidenceVariables(List<TypeRef?> discovered, IReadOnlyList<TraitConstraint> constraints)
     {
-        if (!DiscoveredEvidenceVariablesEnabled
-            || !_discoveredAbstractEvidenceTypes.TryGetValue(siteKey, out List<TypeRef>? discovered)
-            || discovered.Count != constraints.Sum(constraint => constraint.TypeArgs.Count))
+        if (!DiscoveredEvidenceVariablesEnabled)
         {
             return;
         }
@@ -93,7 +92,7 @@ public sealed partial class Lowering
 
     // Only a constraint one of the parameters in force supplies takes its types: anywhere else (a copy
     // lowered at concrete types) the variables are the generic binding's and none of this read's.
-    private void PinDiscoveredConstraintVariables(TraitConstraint constraint, List<TypeRef> discovered)
+    private void PinDiscoveredConstraintVariables(TraitConstraint constraint, List<TypeRef?> discovered)
     {
         TypeRef[] types = new TypeRef[discovered.Count];
         for (int index = 0; index < types.Length; index++)

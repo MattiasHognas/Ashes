@@ -39,7 +39,8 @@ public sealed partial class Lowering
                 || !IsNewlyProducedRcTemp(argumentTemps[index])
                 || !IsWrappedOwnFieldType(fieldType) && !IsGeneralRcValueType(fieldType)
                 || MayHoldHiddenReference(fieldType, new HashSet<string>(StringComparer.Ordinal))
-                || !EmitDeepCopyIsComplete(fieldType))
+                || !EmitDeepCopyIsComplete(fieldType)
+                || (_loweringCallArgumentInsideSuccessor && !SuccessorCallResultMayHoldPartOf(fieldType)))
             {
                 continue;
             }
@@ -59,13 +60,43 @@ public sealed partial class Lowering
         return copiedTemp;
     }
 
-    // The constructor stands in a self call's argument that keeps the parameter it replaces, not in
-    // the argument of another call there.
+    private static bool AccumulatedCallCellFreshFieldEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_ACCUMULATEDCALLCELLFRESHFIELD") is null;
+
+    // The result type of the innermost call whose argument is being lowered, once it has all its
+    // arguments.
+    private TypeRef? _successorCallResultType;
+
+    private TypeRef? EnterSuccessorCallArgument(TypeRef.TFun function, int remainingArguments)
+    {
+        TypeRef? outer = _successorCallResultType;
+        TypeRef result = Prune(function.Ret);
+        for (int stage = 1; stage < remainingArguments && result is TypeRef.TFun next; stage++)
+        {
+            result = Prune(next.Ret);
+        }
+
+        _successorCallResultType = result;
+        return outer;
+    }
+
+    // Whether the call may answer a part of the field: the list, or one of its texts. The field of a
+    // cell handed to a call answering a number stays with its owned slot, which the back edge
+    // releases.
+    private bool SuccessorCallResultMayHoldPartOf(TypeRef fieldType)
+        => _successorCallResultType is not { } result
+            || HeapPartTypes(fieldType) is not { } parts
+            || parts.Exists(part => CallResultMayContainArgumentType(result, part, new HashSet<string>(StringComparer.Ordinal)));
+
+    // The constructor stands in a self call's argument that keeps the parameter it replaces. As the
+    // argument of another call there (`loop(keep(Jobs(churn(2)([]))) :: acc)`) its field may end up
+    // in that call's result, which the accumulator keeps just as long
+    // (GRC_NO_ACCUMULATEDCALLCELLFRESHFIELD).
     private bool BuildsAccumulatedArenaSuccessor()
         => GeneralRcEnabled
             && !_inCoroutineBody
             && _loweringTcoBackEdgeArguments
-            && !_loweringCallArgumentInsideSuccessor
+            && (!_loweringCallArgumentInsideSuccessor || AccumulatedCallCellFreshFieldEnabled)
             && _tcoCtx is { TmcShapePresent: false } tco
             && _tcoArgumentExpression is { } argument
             && _tcoArgumentDestination is { } destination
