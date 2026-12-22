@@ -2053,9 +2053,11 @@ public sealed partial class Lowering
                 info.ArgTemps[index], argType, alreadyRuntimeManaged: false, info.RuntimeManagedPredecessorAliases[index], consumedListTail: false));
         }
 
+        NoteEarlierSuccessorSources(info, index);
         int normalizedTemp = TcoBackEdgeNormalizeRuntimeManagedArg(
             info.ArgTemps[index], argType, info.RuntimeManagedArgResults[index],
             info.RuntimeManagedPredecessorAliases[index], info.ConsumedListTail[index], info.ArgExpressions[index]);
+        _earlierSuccessorSources = null;
         foreach ((int temp, TypeRef type) in heldPastCopy)
         {
             EmitRuntimeManagedChildDrop(temp, type);
@@ -2711,6 +2713,7 @@ public sealed partial class Lowering
         if (releaseSourceChildren)
         {
             IReadOnlyList<Expr>? fieldExpressions = ConstructorFieldExpressions(sourceExpression, constructor);
+            string? sharedCellLabel = BeginSharedSuccessorCellGuard(sourceTemp, fieldExpressions is null);
             foreach ((int childTemp, TypeRef childType, int index) in originalChildren)
             {
                 if (!TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null))
@@ -2718,6 +2721,8 @@ public sealed partial class Lowering
                     EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index));
                 }
             }
+
+            EndSharedSuccessorCellGuard(sharedCellLabel);
         }
 
         MarkRuntimeManagedTemp(resultTemp);
