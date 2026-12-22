@@ -8976,8 +8976,9 @@ public sealed partial class Lowering
         if (IsRuntimeManagedResultTemp(bodyTemp))
         {
             bool aggregatesRetain = !_normalizedParameterMovedLabels.Contains(label);
-            if ((Prune(parameterType) is TypeRef.TStr && StringParameterMayBeTakenOver(lambda, label))
-                || !ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: true, aggregatesRetain))
+            if (!TryRetainStringParameterStoredTwice(argumentSlot, parameterType)
+                && ((Prune(parameterType) is TypeRef.TStr && StringParameterMayBeTakenOver(lambda, label))
+                    || !ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: true, aggregatesRetain)))
             {
                 return bodyTemp;
             }
