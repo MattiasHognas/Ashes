@@ -1,8 +1,11 @@
-// expect: k7!=k7|k7=k7|m8!=m8|m8=m8|5000
-// A `let`-bound literal of tuples a closure of the body captures keeps the retains its tuples took of
-// the pattern part `name`: the environment copies what it captures. The kept list is read after 1,000
-// further allocations.
+// expect: 5 k7!=k7|k7=k7|m8!=m8|m8=m8|5000
 import Ashes.Collection.List.append as appendList
+let thunk f x =
+    given (_u) -> f(x)
+
+let usedThunk =
+    thunk(given (s: Str) -> s + "!")("used")
+
 let pick f (entries: List((Str, Str))) = f(entries)
 
 let recursive aliases (names: List(Str)) =
@@ -43,4 +46,6 @@ let burned =
     |> burn(1000)
     |> Ashes.Collection.List.length
 
-Ashes.IO.print(render(kept) + Ashes.Text.fromInt(total + burned))
+Ashes.IO.print(Ashes.Text.fromInt(0
+|> usedThunk
+|> Ashes.Text.length) + " " + render(kept) + Ashes.Text.fromInt(total + burned))

@@ -939,6 +939,7 @@ public sealed partial class Lowering
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
         var armCredits = BeginExclusiveBranch(cases.Where((_, j) => j != i).Select(c => c.Body));
         EnterGeneralRcBranch(endLabel, i);
+        ReleaseLetBoundLiteralRetainsUnreadInBranch(cases[i].Body, cases.Where((_, j) => j != i).Select(c => c.Body));
         List<Expr> registeredArmResultBranches = [];
         if (ArmResultCopyCandidate(savedTailPos, request) && _ownershipScopes.Count > 0)
         {
