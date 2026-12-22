@@ -113,7 +113,8 @@ public sealed partial class Lowering
             return scalarBuiltCopy;
         }
 
-        if (TryCopyClosureOwnersOfTupleArgument(argument, argumentTemp, finalResultType, out int tupleCopy))
+        if (TryCopyClosureOwnersOfTupleArgument(argument, argumentTemp, finalResultType, out int tupleCopy)
+            || TryCopyClosureArgumentOfArenaAggregateCall(argument, argumentTemp, argumentType, (finalResultType, partialApplication), out tupleCopy))
         {
             return tupleCopy;
         }

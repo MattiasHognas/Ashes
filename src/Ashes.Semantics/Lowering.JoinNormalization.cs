@@ -36,6 +36,11 @@ public sealed partial class Lowering
             || ContainsUnresolvedLayoutType(pruned, [])
             || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsProducerChainJoin(reaching, pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned) || IsNormalizableBytesJoin(pruned)))
         {
+            if (GeneralRcEnabled && RetainBorrowedArmsOfCountedJoin(reaching, pruned))
+            {
+                return true;
+            }
+
             ReleaseSuccessorLetCellsBehindOwnedArms(reaching);
             return false;
         }
@@ -1346,6 +1351,11 @@ public sealed partial class Lowering
         }
 
         MarkUniformRuntimeManagedResult(resultTemp, iff.Then, then.Temp, iff.Else, otherwise.Temp, resultType);
+        if (!IsRuntimeManagedResultTemp(resultTemp))
+        {
+            KeepOwnedArmsOfMixedJoin(resultTemp, arms, resultType);
+        }
+
         return arms;
     }
 

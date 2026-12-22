@@ -239,11 +239,11 @@ analysis is not repeated.
   (`GRC_NO_ABSTRACTCAPTUREDCLOSUREADMISSION`), and an arena cell, constructor or returned aggregate
   at a concrete type stores the closure's arena copy (`GRC_NO_ARENAELEMENTEVIDENCECLOSURECOPY`,
   `GRC_NO_EVIDENCERESULTSLOTDEMOTE`). A list a generic dictionary-passing loop conses it onto is
-  still arena, and nothing releases the closure: three cells per element (300,001 at 100,000 when
-  last measured, `r41-s0-oldred` worktree `work/ad22/v01.ash`). Admitting the open element type as
-  a counted list element made the cells counted but owned by nobody (400,001); needs the caller side
-  of the loop's result at the concrete type, or the evidence result stored into the arena cell as an
-  arena copy inside the generic loop.
+  still arena, and its cells store the arena copy too (`GRC_NO_LOOPCELLEVIDENCECLOSUREHEAD`): 0 live,
+  at about 320 bytes of arena per element where the counted closure took about 190 bytes. Counted
+  cells would avoid the copy, but admitting the open element type as a counted list element left
+  them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
+  result at the concrete type.
 - **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
   function field (an `Action` holding a closure) stays in the arena inside an arena constructor; the
   whole-result path finds an arena result and both owners it reads stay (about 23 cells per call).
@@ -256,17 +256,14 @@ analysis is not repeated.
   which is declined inside a loop, in coroutines and in async or parallel workers. A result chosen
   on one branch (`if n % 2 == 0 then viaField(n) else Name(..)`, `r41-s0-shapes` worktree
   `work/s12/t1.ash`) still keeps the owner: 3 cells at the top level, 628,567 in a loop of 100,000.
-- **Tuple parts from calls that are never asked.** A function asked for the parts of a tuple whose
-  element is the result of calling a closure parameter (`store f = (f(0), 1)`) does not ask that
-  call, since unknown callees are never asked, and the part keeps its reference. Asking is safe
-  with a zeroed mask cell (a callee that does not answer leaves it zero), with the element's part
-  bit taken from the callee's answer. A call matched as a scrutinee is not asked either: a function
-  returning a closure derived from such a call keeps the call's parts (201 cells in one program),
-  though the closure's counted copy owns its captures.
-- **Constrained curried calls.** A curried function specialized for its trait evidence whose stage
-  environment retains a list it reads keeps both intermediate stages when applied twice, and with
-  them the whole list (2,004 cells); which condition of the intermediate stage release declines is
-  not found.
+- **Tuple parts holding a closure inside a cell.** A function returning a tuple whose element is a
+  constructor cell holding a closure (`store f = (f(0), 1)` with `f` returning `Action(Int -> Int)`)
+  owns that cell but has no way to hand it over with the tuple, and it is kept (13 cells in one
+  program). An element that is the closure itself is handed over.
+- **A closure derived from a matched call's parts.** A function matching a call's tuple result and
+  returning a closure over its parts keeps the parts when one of them is a list whose element type
+  is never fixed (`drive(n)(Map.empty)([])` consing `[]`: 201 cells in one program), or when the
+  closure's type is declined, though a counted copy of the closure would own its captures.
 - **A constructor cell over a prepended element as a loop accumulator.** `boxes(rest)(box(head) :: acc)`
   is rejected with "Unsupported runtime-managed TCO aggregate" instead of falling back to the arena.
 - **A sequential `both` of closure lists.** A `Parallel.both` whose thunk returns a list of closures
@@ -293,11 +290,10 @@ analysis is not repeated.
   captured let record holds a parameter that grows every iteration (`registry` pushed onto), the
   arena copy of `GRC_NO_ARENASUCCESSORCELLCOPY` is declined, since it would be quadratic, and the
   record's retains are kept: 6,002 cells (`r41-s0-accreuse` worktree, `work/t23/d1.ash`).
-- **A fresh pair consed into a loop accumulator or returned.** A pair holding a counted closure a
-  call returned (`(mk(n), lit)`) is copied when an arena tuple is its only holder
-  (`GRC_NO_ARENATUPLEFRESHCLOSURECOPY`), but not when it is consed onto a loop accumulator or
-  returned by a function, where the tuple transfers its parts: 6 cells per iteration
-  (`r41-s0-accreuse` worktree, `work/t21/adv/b2_*.ash`, `b3_*.ash`).
+- **Cost of the arena copy of a closure in a returned or consed pair.** A counted closure a call
+  returned into a pair that a function returns or a loop conses onto its accumulator is copied into
+  the arena and released (`GRC_NO_TRANSFERREDTUPLEFRESHCLOSURECOPY`): at 400,000 pairs about 0.2 s
+  where the leaking build took 0.06 s (0.04 s against 0.02 s consed), with less memory.
 - **`both(xs)(xs)` with a later read.** A let owner passed twice to a two-argument stage of a
   declined closure type (`let g = both(xs)(xs)`, a local function, not `Parallel.both`) and read
   again after the stage call keeps the list: 300,010 cells at 100,000 calls (`r41-s0-accreuse`
