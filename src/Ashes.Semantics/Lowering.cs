@@ -8601,8 +8601,8 @@ public sealed partial class Lowering
             LowerLambdaCoreEnterFunctionPlacement(lam, label, originSeed);
         LowerLambdaCoreFrame savedFrame = LowerLambdaCoreSaveFrame(label, captures);
         _enclosingScopesByLabel[label] = savedFrame.Scopes;
-        string? twinSelfName = TwinSelfName(lam, selfName, selfAliases);
-        RecordArenaClosureTwinSource(label, lam, twinSelfName, !string.Equals(selfName, twinSelfName, StringComparison.Ordinal) || recursiveGroup is not null || _claimedSharedTraitMethodLambda || _elementSpecializationDepth > 0, captures, knownCaptureLabels, savedFrame);
+        (string? twinSelfName, bool twinExcluded) = ArenaTwinSelfReference(lam, selfName, selfAliases, recursiveGroup is not null);
+        RecordArenaClosureTwinSource(label, lam, twinSelfName, twinExcluded, captures, knownCaptureLabels, savedFrame);
         NoteLetBoundFunction(label);
         int argSlot = LowerLambdaCoreResetFrame();
         RecordLocalDebugInfo(argSlot, lam.ParamName, paramTy);
@@ -20353,7 +20353,7 @@ public sealed partial class Lowering
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, head.Temp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type));
-        NoteFreshHeadOwnedBySlot(head.Temp);
+        NoteFunctionTemp(_freshHeadsOwnedBySlot, head.Temp);
     }
 
     // A successor cell the back edge copies borrows its parts: the copy takes references of its own
@@ -20428,7 +20428,7 @@ public sealed partial class Lowering
             };
         }
 
-        head = CopyFreshStringHeadIntoArenaCell(cons, head, request, lateHeadDuplicate >= 0);
+        head = KeepRetainedHeadOfNonRegularLoopCell(cons, CopyFreshStringHeadIntoArenaCell(cons, head, request, lateHeadDuplicate >= 0), request, lateHeadDuplicate >= 0);
         (int cellTemp, TypeRef cellType) = LowerConsCell(
             head.Temp,
             tailTemp,
@@ -20541,6 +20541,11 @@ public sealed partial class Lowering
             return false;
         }
 
+        if (KeepsReferenceOfNonRegularLoopAccumulator(retainedTemp, Prune(tailType), retainedTemp))
+        {
+            return true;
+        }
+
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(tailType));
@@ -20568,7 +20573,7 @@ public sealed partial class Lowering
             // An arena cell that escapes carries a runtime-managed tail (an owned binding or a loop
             // parameter) out of the scope that owns it, exactly like an escaping arena tuple element.
             tailTemp = RetainEscapingArenaCellTail(cons.Tail, tailTemp, tailType);
-            if (!headCopiedIntoArena)
+            if (!headCopiedIntoArena && !KeepsFreshHeadOfNonRegularLoopAccumulator(head))
             {
                 KeepEscapingArenaCellFreshHeadOwned(head);
             }
@@ -20589,7 +20594,7 @@ public sealed partial class Lowering
         => GeneralRcEnabled
             && Environment.GetEnvironmentVariable("GRC_NO_ARENACELLFRESHBYTES") is null
             && Prune(head.Type) is TypeRef.TBytes
-            && !IsFreshHeadOwnedBySlot(head.Temp);
+            && !IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp);
 
     // A head that is a retain the call's argument frame already collected (an alias's owner
     // retained for the cell) is released after the call, so it does not also go to a slot.
@@ -20609,7 +20614,7 @@ public sealed partial class Lowering
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, head.Temp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type));
-        NoteFreshHeadOwnedBySlot(head.Temp);
+        NoteFunctionTemp(_freshHeadsOwnedBySlot, head.Temp);
     }
 
     // An arena cell never releases its head, so a newly produced reference-counted string (a
@@ -20716,7 +20721,7 @@ public sealed partial class Lowering
     private LoweredValue? TryCopyFreshConstructorHeadIntoArenaCell(Expr cell, LoweredValue head, LoweredValueRequest request, bool lateDuplicate)
     {
         if (!CopiesFreshConstructorHeadIntoLoopCell(cell, head, request, lateDuplicate)
-            || IsFreshHeadOwnedBySlot(head.Temp)
+            || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)
             || Prune(head.Type) is not TypeRef.TNamedType named)
         {
             return null;

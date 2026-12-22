@@ -100,6 +100,11 @@ public sealed partial class Lowering
             return copyTemp;
         }
 
+        if (TryCopyEvidenceClosureArgument(argumentTemp, argumentType, finalResultType, out int evidenceCopy))
+        {
+            return evidenceCopy;
+        }
+
         GeneralRcOwnedSlot? ownedSlot = OwnedSlotOfCallArgument(argument, argumentTemp);
         if (DeclinedClosureArgumentArenaCopyEnabled
             && (_appliedCallRequest is not { TransfersRuntimeManagedChildren: true } || (_tcoCtx is not null && ScalarBuiltLoopLetArgumentCopyEnabled))

@@ -483,7 +483,8 @@ public sealed partial class Lowering
             || _inst.Count == 0
             || _inst[^1] is not IrInst.RcDup { RuntimeManaged: true } retain
             || retain.Target != retainedTemp
-            || RecordCallArgumentArenaRetain(ownerTemp, retainedTemp, ownerType))
+            || RecordCallArgumentArenaRetain(ownerTemp, retainedTemp, ownerType)
+            || KeepsReferenceOfNonRegularLoopAccumulator(retainedTemp, Prune(ownerType), aliasTemp))
         {
             return;
         }

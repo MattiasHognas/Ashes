@@ -400,6 +400,7 @@ public sealed partial class Lowering
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
         _evidenceResultClosureSlots.Add(ownedSlot);
         NoteEvidenceResultCopySlot(owned, copiedFlagSlot);
+        _evidenceResultSourceTemps[owned] = resultTemp;
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
         int keptTemp = NewTemp();
         Emit(new IrInst.LoadLocal(keptTemp, ownedSlot));
