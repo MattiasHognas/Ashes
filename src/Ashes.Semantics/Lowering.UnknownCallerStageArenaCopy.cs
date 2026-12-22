@@ -27,7 +27,8 @@ public sealed partial class Lowering
             && Prune(stageResultType) is TypeRef.TFun
             && CallRoot(rootExpr) is Expr.Var
             && !TryResolveKnownFunctionLabel(rootExpr, out _)
-            && !AsksClosureVariableStage(rootExpr, argumentCount, index, stageResultType);
+            && !AsksClosureVariableStage(rootExpr, argumentCount, index, stageResultType)
+            && NoteUnknownStageApplied();
 
     // The function's result: its arena copy when the caller asked for one and the closure is one
     // the function made or copied for its caller.
@@ -41,8 +42,13 @@ public sealed partial class Lowering
             || resultType is not TypeRef.TFun function
             || HasFreeTypeVariables(function)
             || ContainsUnresolvedLayoutType(function, [])
-            || OwnedStageResultLabel(resultTemp, 0) is not { } label
-            || !CapturesOnlyFlatValues(label))
+            || OwnedStageResultLabel(resultTemp, 0) is not { } label)
+        {
+            return resultTemp;
+        }
+
+        HandStageToUnknownCallerWhole(resultTemp);
+        if (!CapturesOnlyFlatValues(label))
         {
             return resultTemp;
         }
