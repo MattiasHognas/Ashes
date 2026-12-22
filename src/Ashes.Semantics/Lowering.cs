@@ -8408,6 +8408,7 @@ public sealed partial class Lowering
         out IrInst.StoreLocal store)
     {
         var credits = BeginExclusiveBranch([sibling]);
+        ReleaseLetBoundLiteralRetainsUnreadInBranch(branch, [sibling]);
         var (temp, type) = expectedType is null
             ? LowerIfBranch(branch, request, normalizeStaticString)
             : LowerIfElseBranch(branch, request, expectedType, normalizeStaticString);

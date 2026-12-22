@@ -592,7 +592,8 @@ public sealed partial class Lowering
             || IsGeneralRcValueType(pruned);
         foreach ((int temp, TypeRef type, bool resultMayReach) in frame.PatternOwnerDuplicates)
         {
-            if ((!resultMayReach || resultOwnsItself) && ReleasedPatternOwnerDuplicates.Add(temp))
+            if ((!resultMayReach || resultOwnsItself)
+                && (ReleasedPatternOwnerDuplicates.Add(temp) || _unreadBranchReleasedLiteralMarkers.Remove(temp)))
             {
                 Emit(new IrInst.RcDrop(temp, GetOwnedTypeName(type) ?? "PatternBinding"));
             }

@@ -56,6 +56,7 @@ public sealed partial class Lowering
         {
             built.ValueTemp = valueTemp;
             _letBoundLiteralRetainsInScope.Add(built);
+            _letBoundLiteralRetainRecords.Add(built);
         }
 
         _letBoundLiteralRetainsBuilding = outer;
@@ -121,6 +122,82 @@ public sealed partial class Lowering
                 frame.PatternOwnerDuplicates.Add((temp, type, true));
             }
         }
+    }
+
+    private static bool UnreadBranchLiteralRetainsEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_UNREADBRANCHLITERALRETAINS") is null;
+
+    // Every literal whose retains were held, taken by a call or not, for the branches that never
+    // read it.
+    private readonly List<LetBoundLiteralHeldRetains> _letBoundLiteralRetainRecords = [];
+
+    /// <summary>
+    /// A branch of the let's body that does not read the literal, beside a sibling branch holding
+    /// its one read (`match acc with | [] -> append(entries)(acc) | _ -> loop(rest)(acc)`): on that
+    /// path nothing reads the literal again, so the retains its tuples hold are released as the
+    /// branch begins. A branch nested in a branch holding the read never qualifies, since its own
+    /// siblings hold no read, so each path releases them at most once.
+    /// </summary>
+    private void ReleaseLetBoundLiteralRetainsUnreadInBranch(Expr branch, IEnumerable<Expr> siblings)
+    {
+        if (!UnreadBranchLiteralRetainsEnabled || _letBoundLiteralRetainRecords.Count == 0)
+        {
+            return;
+        }
+
+        foreach (LetBoundLiteralHeldRetains held in _letBoundLiteralRetainRecords)
+        {
+            string name = held.Let.Name;
+            if (!ReferenceEquals(held.Body, _inst)
+                || !IsInLetBoundLiteralScope(held)
+                || CountNameOccurrences(branch, name) != 0
+                || !siblings.Any(sibling => CountNameOccurrences(sibling, name) > 0))
+            {
+                continue;
+            }
+
+            foreach ((int temp, TypeRef type, bool runtime) in held.Retains)
+            {
+                if (runtime)
+                {
+                    EmitRuntimeManagedChildDropUnlessAbsent(temp, type);
+                }
+                else
+                {
+                    ReleasedPatternOwnerDuplicates.Add(temp);
+                    _unreadBranchReleasedLiteralMarkers.Add(temp);
+                    Emit(new IrInst.RcDrop(temp, GetOwnedTypeName(type) ?? "PatternBinding"));
+                }
+            }
+        }
+    }
+
+    // Pattern-owner markers a branch released: the call reading the literal on another path
+    // releases them too.
+    private readonly HashSet<int> _unreadBranchReleasedLiteralMarkers = [];
+
+    // Inside the let's body: the name resolves to the local the let stored the literal in.
+    private bool IsInLetBoundLiteralScope(LetBoundLiteralHeldRetains held)
+        => Lookup(held.Let.Name) switch
+        {
+            Binding.Local local => local.Slot,
+            Binding.Scheme scheme => scheme.Slot,
+            _ => -1,
+        } is int slot and >= 0
+            && _inst.Exists(instruction => instruction is IrInst.StoreLocal store
+                && store.Slot == slot
+                && store.Source == held.ValueTemp);
+
+    private void EmitRuntimeManagedChildDropUnlessAbsent(int temp, TypeRef type)
+    {
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int presentTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(presentTemp, temp, zeroTemp));
+        string skipLabel = NewLabel("unread_literal_retain_absent");
+        Emit(new IrInst.JumpIfFalse(presentTemp, skipLabel));
+        EmitRuntimeManagedChildDrop(temp, type);
+        Emit(new IrInst.Label(skipLabel));
     }
 
     // Whether the argument is a read (through borrows) of the local the let stored its value in,
