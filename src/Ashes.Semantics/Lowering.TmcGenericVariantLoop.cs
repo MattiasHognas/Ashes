@@ -17,4 +17,21 @@ public sealed partial class Lowering
         => !summary.ResultPoisoned
             && summary.ResultReachFacts.ReachEnumerated
             && !summary.ResultReaches(parameter);
+
+    // The cells of a tail-modulo-cons loop whose result is a list of a type the contract admits
+    // whole (no type variable, every closure in it admitted to counted data) own every part of the
+    // parameter they hold: a counted cell holds its own reference to each child, and an arena
+    // cell's child read out of the counted parameter is a reference retained for that cell. The
+    // parameter's release at the exit then frees nothing the result still reads, so it is placed on
+    // the reference-counted heap even when the result reaches it
+    // (`(slot, reaches) :: loop(rest)(Some(reaches))` with `reaches` a part of the parameter on
+    // later iterations). Left in the arena, each successor `Some(reaches)` holds a reference nobody
+    // releases (GRC_NO_TMCOWNINGRESULTEXIT).
+    private bool TmcResultOwnsWhatItHolds(TcoContext tco)
+        => Environment.GetEnvironmentVariable("GRC_NO_TMCOWNINGRESULTEXIT") is null
+            && tco.TmcShapePresent
+            && tco.ResultType is { } resultType
+            && Prune(resultType) is TypeRef.TList list
+            && !ContainsUnresolvedLayoutType(list, [])
+            && IsGeneralRcAdmissible(list);
 }
