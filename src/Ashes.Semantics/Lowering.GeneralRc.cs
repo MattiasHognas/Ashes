@@ -2093,7 +2093,7 @@ public sealed partial class Lowering
                 || (index < unnamed.Length && unnamed[index])
                 || (parts is not null && parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))))
                 || (index < bare.Value.Length && bare.Value[index]))
-                || (predecessor.Origin >= 0 && SuccessorsHoldNoParameterPartBare(info, successorsNormalized));
+                || (predecessor.Origin >= 0 && SuccessorsHoldNoParameterPartBare(info, successorsNormalized, predecessor));
             if (unreachable)
             {
                 EmitGeneralRcOwnedSlotDrops([predecessor]);
@@ -2116,7 +2116,7 @@ public sealed partial class Lowering
     // own, and a name bound out of an owned call result is that result's part. When no successor names a
     // parameter part bare, whatever of the earlier value is still reachable is held by references of its own,
     // and the slot keeping it releases its reference.
-    private bool SuccessorsHoldNoParameterPartBare(PendingTcoReset info, bool successorsNormalized)
+    private bool SuccessorsHoldNoParameterPartBare(PendingTcoReset info, bool successorsNormalized, GeneralRcOwnedSlot predecessor)
     {
         if (!OwnedResultSuccessorPartsEnabled
             || info.Tco.Body is not { } body
@@ -2135,11 +2135,14 @@ public sealed partial class Lowering
             }
         }
 
+        RemovePartsOfOtherTypes(parameterParts, info, predecessor);
+
         for (int index = 0; index < info.ArgExpressions.Length; index++)
         {
             if (!CanArenaReset(Prune(info.ArgTypes[index]))
                 && !SuccessorNormalizedOntoCountedHeap(info, index, successorsNormalized)
-                && NamesPartBare(info.ArgExpressions[index], parameterParts, 0))
+                && !SuccessorIsEntryValue(info, index)
+                && NamesPartBare(info.ArgExpressions[index], parameterParts, 0, LoopOwnedSuccessorCalls(info.Tco)))
             {
                 return false;
             }
@@ -2156,7 +2159,7 @@ public sealed partial class Lowering
             && index < info.ParamPlacements.Length
             && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc;
 
-    private bool NamesPartBare(Expr expression, HashSet<string> parts, int depth)
+    private bool NamesPartBare(Expr expression, HashSet<string> parts, int depth, HashSet<Expr.Call>? ownedCalls = null)
     {
         if (depth > 256)
         {
@@ -2168,11 +2171,11 @@ public sealed partial class Lowering
             case Expr.Var variable:
                 return parts.Contains(variable.Name);
             case Expr.Cons or Expr.TupleLit or Expr.ListLit:
-                return EnumerateChildren(expression).Any(child => NamesPartBare(child, parts, depth + 1));
-            case Expr.Call call when IsOwnedResultCall(call):
+                return EnumerateChildren(expression).Any(child => NamesPartBare(child, parts, depth + 1, ownedCalls));
+            case Expr.Call call when IsOwnedResultCall(call) || ownedCalls?.Contains(call) == true:
                 return false;
             case Expr.Call when TryDescribeConstructorExpression(expression, out _, out List<Expr>? arguments, out _) && arguments is not null:
-                return arguments.Any(argument => NamesPartBare(argument, parts, depth + 1));
+                return arguments.Any(argument => NamesPartBare(argument, parts, depth + 1, ownedCalls));
             default:
                 return parts.Any(part => ExprMentionsName(expression, part, depth));
         }

@@ -13,12 +13,13 @@ public sealed partial class Lowering
 
     private int HandOverFreshClosureResult(int resultTemp, TypeRef resultType)
     {
+        bool besideNullArm = false;
         if (!FreshClosureResultHandOverEnabled
             || !TupleResultPartsEnabled
             || !WholeResultHandOverEnabled
             || _inCoroutineBody
             || resultType is not TypeRef.TFun
-            || !IsFreshRuntimeManagedClosure(resultTemp, 0))
+            || !(IsFreshRuntimeManagedClosure(resultTemp, 0) || IsFreshClosureBesideNullArm(resultTemp, out besideNullArm)))
         {
             return resultTemp;
         }
@@ -26,6 +27,11 @@ public sealed partial class Lowering
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, resultTemp));
         string keepLabel = NewLabel("fresh_closure_result_not_requested");
+        if (besideNullArm)
+        {
+            EmitJumpIfNullClosureResult(resultTemp, keepLabel);
+        }
+
         EmitJumpUnlessTuplePartsRequested(keepLabel);
         int copyTemp = NewTemp();
         Emit(new IrInst.CopyOutClosure(copyTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
