@@ -122,7 +122,7 @@ public sealed partial class Lowering
                 && !reset.PassThrough[ordinal]
                 && !reset.RuntimeManagedArgResults[ordinal]
                 && DefinitionOf(reset.ArgTemps[ordinal]) is IrInst.MakeClosure make
-                && !_runtimeManagedClosureNormalizerLabels.ContainsKey(make.FuncLabel))
+                && (!_runtimeManagedClosureNormalizerLabels.ContainsKey(make.FuncLabel) || _runTimeDecidedNormalizerLabels.Contains(make.FuncLabel)))
             {
                 declined = true;
                 break;
