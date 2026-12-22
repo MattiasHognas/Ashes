@@ -55,7 +55,7 @@ public sealed partial class Lowering
             || !GeneralRcEnabled
             || _tcoCtx is not { InTailPosition: true }
             || StripOrSelf(cons.Head) is not Expr.TupleLit
-            || StripOrSelf(cons.Tail) is not Expr.Var
+            || !(StripOrSelf(cons.Tail) is Expr.Var || IsCallTailOfTupleHeadedResultCell(cons))
             || _backEdgeArgumentPosition is not null
             || _tcoArgumentDestination is not null
             || _callArgumentRetainFrame is not null
@@ -90,6 +90,14 @@ public sealed partial class Lowering
 
         byTuple[headTemp] = kept;
     }
+
+    // The same cell over a call's result (`(name, name) :: keep(name)(self(rest))`): the tail is the
+    // call's own value, and the tuple's duplicates are left behind by the copy that normalizes the
+    // result exactly as over a tail matched out of the parameter
+    // (`GRC_NO_ARMCELLHEADTUPLECALLTAIL`).
+    private bool IsCallTailOfTupleHeadedResultCell(Expr.Cons cons)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARMCELLHEADTUPLECALLTAIL") is null
+            && StripOrSelf(cons.Tail) is Expr.Call;
 
     private static bool ArmCellTailMarkerSlotRuleEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_ARMCELLTAILMARKERSLOT") is null;
