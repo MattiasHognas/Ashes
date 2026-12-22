@@ -1,0 +1,72 @@
+namespace Ashes.Semantics;
+
+// A tuple literal holding a closure of a function type the closure data gate declines stays in the
+// arena, and an arena tuple releases nothing it holds. A counted closure a call produced right there
+// (`(mk(n), given (u) -> "M")`, mk returning a closure on the counted heap) had the tuple as its only
+// holder: the closure, its environment and every counted value it captured leaked once per tuple.
+// The tuple now stores the closure's arena copy, running the twin of its label
+// (Lowering.ArenaClosureTwin.cs) and made in the tuple's own arena window, and the counted closure is
+// released at once. A closure whose label has no copy is stored as before
+// (GRC_NO_ARENATUPLEFRESHCLOSURECOPY).
+public sealed partial class Lowering
+{
+    private static bool ArenaTupleFreshClosureCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLEFRESHCLOSURECOPY") is null;
+
+    private void CopyFreshClosuresIntoArenaTuple(List<LoweredValue> elements, bool runtimeManaged, LoweredValueRequest elementRequest)
+    {
+        if (runtimeManaged
+            || elementRequest.TransfersRuntimeManagedChildren
+            || !ArenaTupleFreshClosureCopyEnabled
+            || !ArenaClosureTwinEnabled
+            || !GeneralRcEnabled
+            || _collectInferredTraitElaboration
+            || _closureLabelFacts is null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < elements.Count; i++)
+        {
+            if (IsDeclinedFreshClosureElement(elements[i]) is { } function)
+            {
+                elements[i] = CreateLoweredValue(EmitFreshClosureArenaCopy(elements[i].Temp, function), elements[i].Type);
+            }
+        }
+    }
+
+    private TypeRef.TFun? IsDeclinedFreshClosureElement(LoweredValue element)
+        => IsNewlyProducedRcTemp(element.Temp)
+            && ResolveTypeDeep(element.Type) is TypeRef.TFun function
+            && !HasFreeTypeVariables(function)
+            && !ContainsUnresolvedLayoutType(function, [])
+            && !IsClosureTypeAdmitted(function)
+                ? function
+                : null;
+
+    // The arena copy of a counted closure, the counted original released; the closure itself when
+    // it is not counted or its label has no copy.
+    private int EmitFreshClosureArenaCopy(int closureTemp, TypeRef.TFun function)
+    {
+        int resultSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(resultSlot, closureTemp));
+        string doneLabel = NewLabel("arena_tuple_fresh_closure_kept");
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, closureTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
+        int copyTemp = NewTemp();
+        Emit(new IrInst.CallKnown(copyTemp, ArenaClosureCopyDispatcherLabel(function), zeroTemp, closureTemp));
+        _resultIndependentArgumentCalls.Add(_inst[^1]);
+        int copiedTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(copiedTemp, copyTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(copiedTemp, doneLabel));
+        Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        Emit(new IrInst.RcDrop(closureTemp, "Function", RuntimeManaged: true));
+        Emit(new IrInst.Label(doneLabel));
+        int resultTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        return resultTemp;
+    }
+}
