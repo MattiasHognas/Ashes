@@ -8484,19 +8484,19 @@ public sealed partial class Lowering
         if (isChainLambda) _tcoCtx!.DescendingChain = isChainLambda;
 
         bodyTemp = savedTcoCtx is { TmcActivated: true } tmc ? LowerLambdaCoreCloseTmcChain(tmc, bodyTemp) : bodyTemp;
-        bodyTemp = FinishLoopFunctionResult(label, ReleaseNormalizedParameterBehindResult(lam, label, argSlot, paramTy, KeepPredictedRuntimeManagedResult(label, FinalizeLambdaBodyOwnership(lam.Body, bodyTemp, bodyType, retTy), bodyType), bodyType, savedTcoCtx is null && !isChainLambda), bodyType, savedTcoCtx is { TmcActivated: true }, savedTcoCtx);
+        bodyTemp = WithBorrowedResultFunction(lam, savedTcoCtx, () => FinishLoopFunctionResult(label, ReleaseNormalizedParameterBehindResult(lam, label, argSlot, paramTy, KeepPredictedRuntimeManagedResult(label, FinalizeLambdaBodyOwnership(lam.Body, bodyTemp, bodyType, retTy), bodyType), bodyType, savedTcoCtx is null && !isChainLambda), bodyType, savedTcoCtx is { TmcActivated: true }, savedTcoCtx));
         RecordReturnedClosureLabel(label, bodyTemp);
         // Accurate regardless of *why* the result is RuntimeManaged (fresh construction, TCO accumulator
         // representation, closure capture — see _bodyRuntimeManagedByLabel's own doc). Threaded to this
         // lambda's own MakeClosure call below (read before RestoreFrame restores the enclosing temp facts)
         // and persisted by label for LowerVarUnbound/Binding.Self, which reconstruct a reference to this
         // same already-compiled function from a different scope later.
-        bool bodyRuntimeManaged = LambdaBodyResultRuntimeManaged(label, argSlot, bodyTemp, savedTcoCtx is null && !isChainLambda);
+        bool bodyRuntimeManaged = !ForgetCountedResultOfDeclinedSuccessorLoop(savedTcoCtx, bodyTemp, bodyType) && LambdaBodyResultRuntimeManaged(label, argSlot, bodyTemp, savedTcoCtx is null && !isChainLambda);
         _bodyRuntimeManagedByLabel[label] = bodyRuntimeManaged;
         BackfillSelfClosureResultOwnership(label, bodyRuntimeManaged);
         RecordTrivialParameterFieldAccessorLabel(label, argSlot, bodyTemp, bodyType);
         LowerLambdaCoreEmitTcoExitReleases(lam, savedTcoCtx, bodyTemp, bodyType, bodyRuntimeManaged);
-        Emit(new IrInst.Return(LowerLambdaCoreFinishStageResult(lam, bodyTemp, bodyType, bodyRuntimeManaged)));
+        Emit(new IrInst.Return(LowerLambdaCoreFinishStageResult(lam, OwnBorrowedClosureLoopResult(savedTcoCtx, bodyTemp, bodyType, bodyRuntimeManaged), bodyType, bodyRuntimeManaged)));
 
         IrFunction loweredFunction = LowerLambdaCoreFinishFunction(label, placementFrame.Origin);
         LowerLambdaCoreRestoreFrame(savedFrame);
@@ -9699,6 +9699,7 @@ public sealed partial class Lowering
             reuseEntryCopies,
             tco,
             reuseInsertIndex);
+        SpliceStoredClosureLoopParameterEntryReferences(lam, tco);
         LowerLambdaCoreRecordAccStableFold(lam, tco, specElidedAccs);
         LowerLambdaCoreRefreshRuntimeManagedTcoResult(tco, bodyTemp);
         SettleHandedOverMarkerSlots();
@@ -12132,6 +12133,7 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreLocal(transferSelectedSlot, oneTemp));
             Emit(new IrInst.Jump(doneLabel));
             Emit(new IrInst.Label(dropLabel));
+            EmitBorrowedClosureParameterExitRetain(tco, slot, sourceTemp, activeSlot, matchesResultTemp, transferSelectedSlot);
             EmitRuntimeManagedTcoExitParamDrop(tco, slot, sourceTemp, activeSlot);
             Emit(new IrInst.Label(doneLabel));
         }
