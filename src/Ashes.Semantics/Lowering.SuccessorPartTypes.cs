@@ -16,7 +16,7 @@ public sealed partial class Lowering
     {
         if (!SuccessorPartTypesRuleEnabled
             || info.Tco.Body is not { } body
-            || HeapPartTypes(predecessor.Type) is not { } parts
+            || SuccessorPartTypesOf(predecessor.Type) is not { } parts
             || !_backEdgeScopes.TryGetValue(_generalRcBackEdgeId, out System.Collections.Immutable.ImmutableSortedDictionary<string, Binding>? scope))
         {
             return;
@@ -34,4 +34,12 @@ public sealed partial class Lowering
             && scope.TryGetValue(name, out Binding? binding)
             && parts.TrueForAll(part => !CallResultMayContainArgumentType(binding.Type, part, new HashSet<string>(StringComparer.Ordinal))));
     }
+
+    // The part types a name must be unable to hold: a string inside the earlier value is retained
+    // wherever it is kept, so a name holding strings (the walked list `xs` and its head `x` beside
+    // a tree of strings) keeps each alive by itself.
+    private List<TypeRef>? SuccessorPartTypesOf(TypeRef predecessorType)
+        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORSTRINGPARTS") is null
+            ? PredecessorPartTypes(predecessorType)
+            : HeapPartTypes(predecessorType);
 }

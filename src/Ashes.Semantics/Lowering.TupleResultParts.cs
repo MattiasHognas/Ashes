@@ -109,7 +109,7 @@ public sealed partial class Lowering
         int[] parts = candidates.Length > 0 ? candidates : calleeParts;
         return parts.Length > 0
             || (_wholeResultHandOverLabels.Contains(label) && IsGeneralRcValueType(resultType))
-            || (_wholeResultHandOverLabels.Contains(label) && RequestsWholeClosureResult(resultType))
+            || (_wholeResultHandOverLabels.Contains(label) && (RequestsWholeClosureResult(resultType) || RequestsClosureHolderResult(resultType)))
             || RequestsOwnedPartResult(label, resultType)
             || (listHeads && _listHeadHandOverLabels.Contains(label))
             ? parts
