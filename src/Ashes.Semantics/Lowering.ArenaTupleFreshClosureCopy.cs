@@ -45,17 +45,18 @@ public sealed partial class Lowering
                 : null;
 
     // The arena copy of a counted closure, the counted original released; the closure itself when
-    // it is not counted or its label has no copy.
-    private int EmitFreshClosureArenaCopy(int closureTemp, TypeRef.TFun function)
+    // it is not counted or its label has no copy. A demoted copy is made through a slot the result
+    // reach walk does not follow (ArenaDemotedSlots), as an arena aggregate's element is.
+    private int EmitFreshClosureArenaCopy(int closureTemp, TypeRef.TFun function, bool demoted = false)
     {
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, closureTemp));
-        string doneLabel = NewLabel("arena_tuple_fresh_closure_kept");
-        int zeroTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        string doneLabel = NewLabel(demoted ? "rc_arena_demote_done" : "arena_tuple_fresh_closure_kept");
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, closureTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         int copyTemp = NewTemp();
         Emit(new IrInst.CallKnown(copyTemp, ArenaClosureCopyDispatcherLabel(function), zeroTemp, closureTemp));
         _resultIndependentArgumentCalls.Add(_inst[^1]);

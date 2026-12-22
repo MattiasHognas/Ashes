@@ -19397,6 +19397,7 @@ public sealed partial class Lowering
                 Unify(head.Type, elemType);
             }
             head = CopyFreshScalarListHeadIntoLiteralCell(list, head, request);
+            head = tailIsFreshCell ? head : CopyFreshClosureHeadIntoArenaCell(list, head, request, lateDuplicate: false);
             int headTemp = tailIsFreshCell
                 ? CopyArenaHeadOverReferenceCountedTail(head.Temp, elemType, request)
                 : CopyCoroutineArenaCellFreshHead(head, request);
@@ -20605,6 +20606,12 @@ public sealed partial class Lowering
         if (TryCopyOwnedCallResultHeadIntoArenaCell(cons, head, request, lateDuplicate) is { } copiedCallResult)
         {
             return copiedCallResult;
+        }
+
+        LoweredValue copiedClosure = CopyFreshClosureHeadIntoArenaCell(cons, head, request, lateDuplicate);
+        if (copiedClosure.Temp != head.Temp)
+        {
+            return copiedClosure;
         }
 
         bool retained = DefinitionOf(head.Temp) is IrInst.RcDup { RuntimeManaged: true };
