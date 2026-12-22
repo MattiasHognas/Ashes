@@ -221,12 +221,12 @@ analysis is not repeated.
   (`Some(given (y) -> pairUp(y + x))`, `r41-s0-oldred` worktree `work/ad27/a3.ash`, 13 cells) still
   keeps the stages, as does a loop capturing the top-level entry that runs no iteration
   (`work/ad27/v0.ash`, 4: the loop's copy of the entry).
-- **An intermediate stage capturing a list, map or unknown closure, applied by an unknown caller.** A
-  generic function applying a closure past its first stage (`let use g = g(xs)(0)`) asks for the
-  stage as an arena copy, since its result may view the stage's environment
-  (`GRC_NO_UNKNOWNCALLERSTAGECOPY`). The copy is made only for a stage whose captures are scalars,
-  strings and constructors or tuples of those: a captured list or map would be copied whole on every
-  call. Such a stage still stays live with what it captures.
+- **A second stage capturing a list, applied by an unknown caller.** A generic function applying a
+  closure past its first stage (`let use g = g(xs)(0)`) hands the stage on to a caller that names it
+  and takes a scalar or a string (`GRC_NO_UNKNOWNSTAGEOWNER`), and asks for an arena copy otherwise,
+  made only for captures of bounded size (`GRC_NO_UNKNOWNCALLERSTAGECOPY`). A stage capturing a list,
+  map or unknown closure still stays live when it is the second one of a call, when the call's result
+  is another type, when the caller cannot name the function, or in a loop of the function's own.
 - **An arena aggregate holding a closure of a polymorphic label.** A closure a constrained function
   builds (`a -> (a, Str)`, capturing its dictionary at the open type `a -> a -> a`) is counted. The
   gate now judges such an open captured type by the facts, its variables as wildcards

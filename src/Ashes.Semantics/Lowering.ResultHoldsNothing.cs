@@ -191,6 +191,11 @@ public sealed partial class Lowering
         int target = NewTemp();
         (KeptOwnerContract Contract, TypeRef ResultType, bool IsLastApplication)? keptOwners = _appliedKeptOwnerContract;
         _appliedKeptOwnerContract = null;
+        if (TryEmitUnknownStageCall(target, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp))
+        {
+            return target;
+        }
+
         bool asksForClosureToo = !requestsArenaResult && tupleResultParts is not { Length: > 0 } && AsksForClosureBesideKeptOwners(keptOwners?.ResultType, tupleResultParts);
         if (asksForClosureToo)
         {
