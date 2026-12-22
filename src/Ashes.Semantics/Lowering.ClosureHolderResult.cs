@@ -51,7 +51,8 @@ public sealed partial class Lowering
     }
 
     // A constructor cell allocated on the reference-counted heap by this function: allocated here,
-    // or stored once into the slot it is loaded from.
+    // or stored once into the slot it is loaded from, or a join every arm of which stores such a
+    // cell (a match's no-match path stores a zero).
     private bool IsFreshRuntimeManagedCell(int temp, int depth)
     {
         IrInst? definition = DefinitionOf(temp);
@@ -66,6 +67,21 @@ public sealed partial class Lowering
         }
 
         List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
-        return stores.Count == 1 && IsFreshRuntimeManagedCell(stores[0].Source, depth + 1);
+        if (stores.Count == 1)
+        {
+            return IsFreshRuntimeManagedCell(stores[0].Source, depth + 1);
+        }
+
+        return ClosureHolderJoinedCellsEnabled
+            && stores.Count > 1
+            && stores.All(store => IsNoMatchPlaceholder(store.Source) || IsFreshRuntimeManagedCell(store.Source, depth + 1))
+            && stores.Any(store => !IsNoMatchPlaceholder(store.Source));
     }
+
+    private static bool ClosureHolderJoinedCellsEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERJOINEDCELLS") is null;
+
+    // The zero a match stores into its join slot on the path where no arm matched.
+    private bool IsNoMatchPlaceholder(int temp)
+        => DefinitionOf(temp) is IrInst.LoadConstInt { Value: 0 };
 }
