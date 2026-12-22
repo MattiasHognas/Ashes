@@ -150,8 +150,9 @@ public sealed partial class Lowering
     // reference an escaping arena alias keeps of an owner it borrows, is the alias as it was stored.
     // KeptOf, on the list keeping a call's results until the function returns, is the slot each of
     // them was stored in. HandedOwnersOf, on the owners a callee handed over for its arena result,
-    // is that result.
-    private sealed record GeneralRcOwnedSlot(int Slot, TypeRef Type, TcoContext? Loop, int FreshSlot = -1, bool Predecessor = false, GeneralRcBranch[]? Branches = null, HashSet<string>? Binders = null, int Origin = -1, bool HandedOverParts = false, bool PartDuplicate = false, int AliasTemp = -1, int KeptOf = -1, int HandedOwnersOf = -1);
+    // is that result, and BehindHolderTuple tells a tuple holding closure cells from a value of a
+    // non-regular type.
+    private sealed record GeneralRcOwnedSlot(int Slot, TypeRef Type, TcoContext? Loop, int FreshSlot = -1, bool Predecessor = false, GeneralRcBranch[]? Branches = null, HashSet<string>? Binders = null, int Origin = -1, bool HandedOverParts = false, bool PartDuplicate = false, int AliasTemp = -1, int KeptOf = -1, int HandedOwnersOf = -1, bool BehindHolderTuple = false);
 
     // One arm of a match or branch of an if, by the join it belongs to.
     private readonly record struct GeneralRcBranch(string Join, int Arm);
@@ -306,6 +307,7 @@ public sealed partial class Lowering
         if (type is not null)
         {
             KeepUnreleasedPredecessorOfNonRegularLoop(predecessorSlot, ownedSlot, type);
+            KeepUnreleasedPredecessorOfClosureLoop(predecessorSlot, ownedSlot, type);
         }
 
         int previousTemp = NewTemp();
@@ -578,7 +580,7 @@ public sealed partial class Lowering
 
     private bool AllStoredIntoOwnedResults(HashSet<int> callTargets, List<GeneralRcOwnedSlot> loopSlots)
     {
-        HashSet<int> ownedResultSlots = loopSlots.Where(owned => !owned.Predecessor).Select(owned => owned.Slot).ToHashSet();
+        HashSet<int> ownedResultSlots = loopSlots.Where(owned => !owned.Predecessor && !HoldsClosureOnlyWhenHandedOver(owned)).Select(owned => owned.Slot).ToHashSet();
         HashSet<int> pending = CurriedChainEnabled ? [.. callTargets.Select(CurriedChainResult)] : [.. callTargets];
         foreach (IrInst inst in _inst)
         {
@@ -590,6 +592,14 @@ public sealed partial class Lowering
 
         return pending.Count == 0;
     }
+
+    // A closure result asked for whole goes to its slot only when the callee's mask says it was handed
+    // over. Otherwise it stays an arena closure that borrows its captures, so the slot does not prove
+    // that the result holds references of its own: what the closure was built from must outlive
+    // every successor holding it.
+    private bool HoldsClosureOnlyWhenHandedOver(GeneralRcOwnedSlot owned)
+        => Prune(owned.Type) is TypeRef.TFun
+            && Environment.GetEnvironmentVariable("GRC_NO_CONDITIONALLYOWNEDCLOSURERESULT") is null;
 
     private static bool CurriedChainEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_CURRIEDCHAINRESULT") is null;
@@ -1490,7 +1500,7 @@ public sealed partial class Lowering
         resultTemp = CopyResultAheadOfItsOwners(resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
-        HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
+        HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         int handedTemp = TryHandOverOwnedResultWhole(label, resultTemp, resultType, releasable, inLoop);
         if (handedTemp >= 0)
         {
