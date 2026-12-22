@@ -26,12 +26,13 @@ public sealed partial class Lowering
     // value holding the kept owners.
     private sealed record KeptOwnerContract(long Identity, TypeRef BagType);
 
-    // The request of the application being lowered: its cell, the call's result and the contract.
-    private sealed record KeptOwnerRequest(int CellTemp, int CallTemp, KeptOwnerContract Contract);
+    // The request of the application being lowered: its cell, the call's result and its type, the
+    // contract, and the parts of the result the callee may hand over beside the owners.
+    private sealed record KeptOwnerRequest(int CellTemp, int CallTemp, KeptOwnerContract Contract, TypeRef ResultType, int[] Parts);
 
     private readonly Dictionary<string, KeptOwnerContract> _keptOwnerContracts = new(StringComparer.Ordinal);
 
-    private KeptOwnerContract? _appliedKeptOwnerContract;
+    private (KeptOwnerContract Contract, TypeRef ResultType)? _appliedKeptOwnerContract;
 
     private KeptOwnerRequest? _keptOwnerRequest;
 
@@ -92,7 +93,10 @@ public sealed partial class Lowering
     // the argument's position in the callee's summary.
     private int NotingKeptOwnerContract(Expr rootExpr, List<Expr> arguments, int index, TypeRef resultType)
     {
-        _appliedKeptOwnerContract = index == arguments.Count - 1 ? KeptOwnerContractOf(rootExpr, arguments.Count, resultType) : null;
+        _appliedKeptOwnerContract = index == arguments.Count - 1
+            && (KeptOwnerContractOf(rootExpr, arguments.Count, resultType) ?? UnnamedKeptOwnerContract(resultType)) is { } contract
+            ? (contract, resultType)
+            : null;
         return SummaryParameterIndex(arguments, index);
     }
 
@@ -110,7 +114,9 @@ public sealed partial class Lowering
             return result;
         }
 
+        MoveRestoredHandOverMaskCellToStack(request.CellTemp);
         EmitKeptOwnerReceipt(request);
+        ReceivePartsBesideKeptOwners(request);
         return result;
     }
 
@@ -128,9 +134,10 @@ public sealed partial class Lowering
         int keptSlot = NewLocal();
         TypeRef keptType = request.Contract.BagType;
         int keptTemp = bagTemp;
-        if (_tcoCtx is not null)
+        if (_tcoCtx is not null || keptType is TypeRef.TFun)
         {
-            // A loop runs the call once per iteration: each answer is pushed onto a list.
+            // A loop runs the call once per iteration: each answer is pushed onto a list, and so is
+            // an owner of no known type, which is handed on as an element of one.
             keptType = new TypeRef.TList(keptType);
             int previousTemp = NewTemp();
             Emit(new IrInst.LoadLocal(previousTemp, keptSlot));
@@ -192,7 +199,7 @@ public sealed partial class Lowering
             }
         }
 
-        Emit(new IrInst.StoreMemOffset(cellTemp, 8, bagTemp));
+        Emit(new IrInst.StoreMemOffset(cellTemp, 8, EmitErasedKeptOwnerWhenUnnamed(cellTemp, bagTemp, bagType)));
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         foreach (GeneralRcOwnedSlot owned in lists)
@@ -237,9 +244,7 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadMemOffset(namedTemp, cellTemp, 8));
         int identityTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(identityTemp, contract.Identity));
-        int mineTemp = NewTemp();
-        Emit(new IrInst.CmpIntEq(mineTemp, namedTemp, identityTemp));
-        Emit(new IrInst.JumpIfFalse(mineTemp, skipLabel));
+        Emit(new IrInst.JumpIfFalse(EmitKeptOwnerNamedHere(namedTemp, identityTemp), skipLabel));
         return cellTemp;
     }
 }

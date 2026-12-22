@@ -16,12 +16,19 @@ public sealed partial class Lowering
     {
         int applied = functionTemp;
         handOverMaskCellTemp = -1;
+        bool releasesStages = ReleasesEvidenceApplicationStages(evidenceTemps.Count, requestLastHandOver);
+        List<(int StageTemp, int MaskCellTemp)> stages = [];
         for (int i = 0; i < evidenceTemps.Count; i++)
         {
             int next = NewTemp();
             if (requestLastHandOver && i == evidenceTemps.Count - 1)
             {
                 handOverMaskCellTemp = EmitWholeResultRequestingClosureCall(next, applied, evidenceTemps[i]);
+                ReleaseHandedOverEvidenceThunkStages(stages, handOverMaskCellTemp);
+            }
+            else if (releasesStages)
+            {
+                stages.Add((next, EmitWholeResultRequestingClosureCall(next, applied, evidenceTemps[i])));
             }
             else
             {
@@ -46,7 +53,7 @@ public sealed partial class Lowering
                 return thunkElement;
             }
 
-            int appliedElement = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps);
+            int appliedElement = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps, RequestsElementEvidenceHandOver(evidenceTemps.Count, resultType), out _);
             if (evidenceTemps.Count > 0)
             {
                 NoteElementEvidenceClosureResult(appliedElement, resultType);
@@ -99,12 +106,21 @@ public sealed partial class Lowering
     // (GRC_NO_TUPLEELEMENTEVIDENCETYPE).
     private LoweredValueRequest EvidenceReadTupleElementRequest(Expr element, LoweredValueRequest elementRequest, LoweredValueRequest tupleRequest, int elementCount, int index)
         => Environment.GetEnvironmentVariable("GRC_NO_TUPLEELEMENTEVIDENCETYPE") is null
-            && EvidenceValueReadRoot(element) is not null
+            && (EvidenceValueReadRoot(element) is not null || IsLambdaElementUnderEvidence(element))
             && tupleRequest.ExpectedType is { } expected
             && Prune(expected) is TypeRef.TTuple expectedTuple
             && expectedTuple.Elements.Count == elementCount
                 ? elementRequest.WithCallerReportedExpectedType(expectedTuple.Elements[index])
                 : elementRequest;
+
+    // A function literal in the tuple (`(given (y) -> y + y, x + x)`) meets its part first too: its
+    // operators choose their dictionary while its body is lowered, and with a fresh parameter type
+    // they matched none of several of one trait, so the program was rejected as ambiguous
+    // (GRC_NO_TUPLELAMBDAEVIDENCETYPE).
+    private bool IsLambdaElementUnderEvidence(Expr element)
+        => element is Expr.Lambda
+            && _activeTraitDictionaryParameters.Count > 0
+            && Environment.GetEnvironmentVariable("GRC_NO_TUPLELAMBDAEVIDENCETYPE") is null;
 
     // Lowers an aggregate's element (a tuple's, a list literal's, a constructor's field); the
     // aggregate and the element's index name it when the aggregate is a constrained value's literal.

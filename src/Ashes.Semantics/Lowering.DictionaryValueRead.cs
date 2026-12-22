@@ -62,6 +62,7 @@ public sealed partial class Lowering
         bool resolves = instantiated.Constraints.All(EvidenceResolvesHere);
         if (!resolves && !_collectInferredTraitElaboration)
         {
+            ReportUnsuppliedReadInTypeCopy(reference, instantiated.Constraints);
             return null;
         }
 
@@ -142,6 +143,7 @@ public sealed partial class Lowering
         }
         else
         {
+            PinSharedBodyEvidenceTypes(reference, siteCount, types);
             PinDiscoveredEvidenceVariables(key, constraints);
         }
     }

@@ -1032,6 +1032,7 @@ public sealed partial class Lowering
             bool releasesSource = IsNewlyProducedRcTemp(sourceTemp);
             bool defersRelease = releasesSource && deferredReleases is not null && !keepsReference && EmitDeepCopyIsComplete(type);
             int copiedTemp = EmitArenaCopyOfReferenceCounted(sourceTemp, type, releasesSource && !defersRelease, keepsReference: keepsReference);
+            HandArenaTupleReferenceToOwnedSlot(copiedTemp, type, keepsReference);
             if (defersRelease)
             {
                 deferredReleases!.Add((sourceTemp, type));
@@ -1160,8 +1161,11 @@ public sealed partial class Lowering
     // made the tuple's own. An element normalized here already holds the reference the tuple stores.
     private bool PlaceRuntimeManagedTuple(List<LoweredValue> elements, LoweredValueRequest request, out bool[] normalized, IReadOnlyList<Ashes.Frontend.Expr>? sources = null)
     {
-        bool holdsReferenceCounted = HoldsReferenceCountedElement(elements);
-        bool runtimeManaged = request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple)
+        // A constrained value's literal holding a closure its evidence applied stays in the arena:
+        // its caller takes the parts the mask names and never the tuple itself.
+        bool handsPartsOver = HoldsEvidenceThunkElement(elements);
+        bool holdsReferenceCounted = !handsPartsOver && HoldsReferenceCountedElement(elements);
+        bool runtimeManaged = (!handsPartsOver && request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple))
             || holdsReferenceCounted;
         for (int i = 0; i < elements.Count && runtimeManaged; i++)
         {
