@@ -8996,7 +8996,7 @@ public sealed partial class Lowering
 
         if (!CanOwnResultBehindNormalizedParameter(resultType))
         {
-            ReleaseNormalizedParameterAfterContractResult(argumentSlot, parameterType, ResolvePhantomResultLayout(label, resultType));
+            ReleaseNormalizedParameterAfterContractResult(argumentSlot, parameterType, ResolvePhantomResultLayout(label, resultType), bodyTemp);
             return bodyTemp;
         }
 
@@ -9082,8 +9082,15 @@ public sealed partial class Lowering
     // `Ok(state with ...)`) is still normalized into an owned value at the function's return, which
     // retains whatever it keeps of the parameter: the parameter becomes an owned slot released
     // there, after that normalization.
-    private void ReleaseNormalizedParameterAfterContractResult(int argumentSlot, TypeRef parameterType, TypeRef resultType)
+    // Behind any other record holding a closure it is kept for the caller.
+    private void ReleaseNormalizedParameterAfterContractResult(int argumentSlot, TypeRef parameterType, TypeRef resultType, int bodyTemp)
     {
+        if (!IsGeneralRcValueType(resultType))
+        {
+            KeepStringParameterBehindClosureRecord(argumentSlot, parameterType, bodyTemp, resultType);
+            return;
+        }
+
         if (GeneralRcEnabled
             && Environment.GetEnvironmentVariable("GRC_NO_CONTRACTPARAMRESULT") is null
             && IsGeneralRcValueType(resultType))

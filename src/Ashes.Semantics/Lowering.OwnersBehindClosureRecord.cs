@@ -1,0 +1,65 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+/// <summary>
+/// The owners behind an arena record holding a closure (`Box(names = h, run = (given (n) -> ...h...))`
+/// built over `[s, "z"]`). The record owns nothing, so the reference its argument took of a string,
+/// and a string parameter the function owns but cannot prove out of the record's reach, were left
+/// with nobody. Both are kept beside the record until the function returns, and handed to a caller
+/// that names the function when it returns the record.
+/// </summary>
+public sealed partial class Lowering
+{
+    private static bool OwnersBehindClosureRecordEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_OWNERSBEHINDCLOSURERECORD") is null;
+
+    // A named type with a function in one of its fields, directly or through other parts.
+    private bool IsRecordHoldingClosure(TypeRef type)
+        => OwnersBehindClosureRecordEnabled
+            && Prune(type) is TypeRef.TNamedType named
+            && HoldsClosureInField(named, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance));
+
+    private bool HoldsClosureInField(TypeRef type, HashSet<TypeSymbol> visited)
+        => Prune(type) switch
+        {
+            TypeRef.TFun => true,
+            TypeRef.TList list => HoldsClosureInField(list.Element, visited),
+            TypeRef.TTuple tuple => tuple.Elements.Any(element => HoldsClosureInField(element, visited)),
+            TypeRef.TNamedType named => visited.Add(named.Symbol)
+                && named.Symbol.Constructors.Any(constructor => Enumerable.Range(0, constructor.Arity)
+                    .Any(index => HoldsClosureInField(InstantiateConstructorParameterType(constructor, index, named), visited))),
+            _ => false,
+        };
+
+    // The references a call's arena argument took, when the call's result may still read them: they
+    // used to be kept for good.
+    private void KeepArgumentRetainsBehindClosureRecord(CallArgumentRetainFrame frame, (int Temp, TypeRef Type) result)
+    {
+        if (!GeneralRcEnabled || _inCoroutineBody || !IsRecordHoldingClosure(result.Type))
+        {
+            return;
+        }
+
+        foreach ((int temp, TypeRef type, int pendingSlot) in frame.Retains)
+        {
+            if (pendingSlot < 0 && !ContainsUnresolvedLayoutType(Prune(type), []) && !StoredIntoOwnedSlot(temp))
+            {
+                KeepOwnerBehindArenaValue(temp, Prune(type), result.Temp);
+            }
+        }
+    }
+
+    // At the return, an owned string parameter the record may hold or view.
+    private void KeepStringParameterBehindClosureRecord(int argumentSlot, TypeRef parameterType, int bodyTemp, TypeRef resultType)
+    {
+        if (!GeneralRcEnabled || _inCoroutineBody || Prune(parameterType) is not TypeRef.TStr || !IsRecordHoldingClosure(resultType))
+        {
+            return;
+        }
+
+        int ownedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(ownedTemp, argumentSlot));
+        KeepOwnerBehindArenaValue(ownedTemp, Prune(parameterType), bodyTemp);
+    }
+}
