@@ -247,18 +247,16 @@ public sealed partial class Lowering
         return closureField;
     }
 
-    private void EmitHolderCaptureResultHandOver(
-        int resultTemp,
-        int resultSlot,
-        TypeRef resultType,
-        List<GeneralRcOwnedSlot> candidates,
-        List<GeneralRcOwnedSlot> releasable,
-        string doneLabel)
+    // The result's copy at the return, the owners it was read from released behind it. Two copies can
+    // do so, and the kept let owners have one reference to give up: the counted one handed to a
+    // caller that asked is tried first and, made, jumps over the arena copy that shares nothing with
+    // the result (CopyOwnedClosurePartOfReturnedTuple), which takes the owners on every other path.
+    private int CopyResultAheadOfItsOwners(int resultTemp, TypeRef resultType, List<GeneralRcOwnedSlot> kept, bool inLoop)
     {
         List<ConstructorSymbol> constructors = HolderCaptureResultConstructors(resultTemp, resultType, out HashSet<string> closureLabels);
-        if (constructors.Count == 0 || Prune(resultType) is not TypeRef.TNamedType named)
+        if (inLoop || constructors.Count == 0 || Prune(resultType) is not TypeRef.TNamedType named)
         {
-            return;
+            return CopyOwnedClosurePartOfReturnedTuple(resultTemp, resultType, kept, inLoop);
         }
 
         foreach (string label in closureLabels)
@@ -266,8 +264,32 @@ public sealed partial class Lowering
             SynthesizeHolderClosureNormalizer(label, _holderClosurePlans[label]);
         }
 
+        int resultSlot = NewLocal();
         string keepLabel = NewLabel("holder_capture_result_kept");
+        string doneLabel = NewLabel("holder_capture_result_done");
+        EmitJumpUnlessTuplePartsRequested(keepLabel);
         EmitSkipUnlessPresent(resultTemp, keepLabel);
+        EmitJumpIfReferenceCounted(resultTemp, keepLabel);
+        EmitHolderCaptureResultHandOver(resultTemp, resultSlot, named, constructors, kept, keepLabel, doneLabel);
+        Emit(new IrInst.Label(keepLabel));
+        Emit(new IrInst.StoreLocal(resultSlot, CopyOwnedClosurePartOfReturnedTuple(resultTemp, resultType, kept, inLoop)));
+        Emit(new IrInst.Label(doneLabel));
+        int returnedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(returnedTemp, resultSlot));
+        return returnedTemp;
+    }
+
+    // The slots released here are zeroed, so whatever the return releases after it skips them.
+    private void EmitHolderCaptureResultHandOver(
+        int resultTemp,
+        int resultSlot,
+        TypeRef.TNamedType named,
+        List<ConstructorSymbol> constructors,
+        List<GeneralRcOwnedSlot> kept,
+        string keepLabel,
+        string doneLabel)
+    {
+        List<KeptOwnerAwaitingResultCopy> owners = _ownersBehindIndependentCopy is { } noted && ReferenceEquals(noted.Body, _inst) ? noted.Owners : [];
         foreach (ConstructorSymbol constructor in constructors)
         {
             string otherLabel = NewLabel("holder_capture_result_other_constructor");
@@ -284,14 +306,11 @@ public sealed partial class Lowering
 
             EmitHolderCaptureResultCopy(resultTemp, resultSlot, named, constructor, keepLabel);
             EmitResultHandOverMask(WholeResultHandedOverBit);
-            EmitGeneralRcOwnedSlotDrops([.. candidates.Where(IsKeptCallResultSlot)]);
-            EmitKeptOwnerDrops(_keptOwnersLeftAtReturn);
-            EmitGeneralRcOwnedSlotDrops(releasable);
+            EmitGeneralRcOwnedSlotDrops([.. kept.Where(IsKeptCallResultSlot)]);
+            EmitKeptOwnerDrops(owners);
             Emit(new IrInst.Jump(doneLabel));
             Emit(new IrInst.Label(otherLabel));
         }
-
-        Emit(new IrInst.Label(keepLabel));
     }
 
     private void EmitHolderCaptureResultCopy(int resultTemp, int resultSlot, TypeRef.TNamedType named, ConstructorSymbol constructor, string keepLabel)
@@ -345,7 +364,7 @@ public sealed partial class Lowering
     }
 
     private bool IsKeptCallResultSlot(GeneralRcOwnedSlot owned)
-        => _keptCallResultSlots.TryGetValue(_inst, out HashSet<int>? slots) && slots.Contains(owned.Slot);
+        => owned is { Predecessor: false, Loop: null } && _keptCallResultSlots.TryGetValue(_inst, out HashSet<int>? slots) && slots.Contains(owned.Slot);
 
     // The runtime filter of a kept call result lets a cell with a function field through as well:
     // the type is resolved and released through the live constructor's fields, and such a cell is
