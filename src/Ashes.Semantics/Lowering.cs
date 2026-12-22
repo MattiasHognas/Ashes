@@ -15547,7 +15547,13 @@ public sealed partial class Lowering
         int runtimeManagedResultFlagTemp)
     {
         // A result that is not copied out under the contract takes no parts over.
-        TakeTupleResultPartsRequest(currentTemp, withdraw: true);
+        TupleResultPartsRequest? keptParts = TakeEntryKeptTuplePartsRequest(rootExpr, argumentCount, currentTemp, callResultType);
+        if (keptParts is null)
+        {
+            TakeTupleResultPartsRequest(currentTemp, withdraw: true);
+        }
+
+        (int MaskTemp, int[] PartTemps) keptPartTemps = LoadHandedOverTupleParts(currentTemp, keptParts);
         int resultTemp = LowerCallRestoreArena(
             callWmCursorSlot,
             callWmEndSlot,
@@ -15558,6 +15564,7 @@ public sealed partial class Lowering
             IsCalleeResultListElementQuantifiedInScheme(rootExpr, argumentCount),
             out bool resultNormalized,
             out bool resultDeepCopied);
+        KeepHandedOverTuplePartsInEntry(callResultType, keptParts, keptPartTemps);
         return (resultTemp, resultNormalized, resultDeepCopied);
     }
 
