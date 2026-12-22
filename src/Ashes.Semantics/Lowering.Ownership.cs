@@ -5316,7 +5316,8 @@ public sealed partial class Lowering
             || resultTemp < 0
             || !ScopeReleasesViewedValue()
             || !(TypeCarriesTextBytes(resultType, []) || CapturesScopeViews(Prune(resultType)))
-            || (IsGeneralRcValueType(resultType) && IsRuntimeManagedResultTemp(resultTemp)))
+            || (IsGeneralRcValueType(resultType) && IsRuntimeManagedResultTemp(resultTemp))
+            || IsViewFreeStageClosureCopy(resultType, resultTemp))
         {
             return resultTemp;
         }
