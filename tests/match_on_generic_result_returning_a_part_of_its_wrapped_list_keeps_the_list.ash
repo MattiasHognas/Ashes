@@ -1,8 +1,9 @@
 // expect: 1 7 1000 | 825 1000 | 15 55 15
-// The match on a call returning `Ok(reverse(acc))` in an arena cell releases the list only when its
-// result cannot hold it: an arm returning an element of the list, or a closure over it, keeps the list,
-// and so does a callee whose other `Ok` wraps a list it borrowed. Each is read after 1,000 further
-// allocations.
+// The match on a call returning `Ok(reverse(acc))` in an arena cell cannot release the list at its end
+// when its result may hold it: an arm returning an element of the list, or a closure over it, and a
+// callee whose other `Ok` wraps a list it borrowed. The caller asks for the whole result instead and
+// owns the cell the callee hands over until its own result is copied. Each is read after 1,000
+// further allocations.
 external getpid() -> Int
 
 type Job =

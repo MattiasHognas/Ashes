@@ -42,7 +42,8 @@ public sealed partial class Lowering
     private int TryHandOverOwnedResultWhole(string label, int resultTemp, TypeRef resultType, List<GeneralRcOwnedSlot> releasable, bool inLoop)
     {
         List<GeneralRcOwnedSlot> candidates = WholeResultCandidates(releasable, inLoop);
-        if (candidates.Count == 0)
+        List<GeneralRcOwnedSlot> wrapped = [.. candidates, .. WrappedOwnFieldLoopCandidates(releasable)];
+        if (wrapped.Count == 0)
         {
             return -1;
         }
@@ -73,7 +74,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(arenaLabel));
         foreach (WrappedResultConstructor wrapper in wrappers)
         {
-            EmitWrappedResultHandOver(resultTemp, resultSlot, wrapper, candidates, releasable, keepLabel, doneLabel);
+            EmitWrappedResultHandOver(resultTemp, resultSlot, wrapper, wrapped, releasable, keepLabel, doneLabel);
         }
 
         Emit(new IrInst.Label(closureCopyLabel));
@@ -311,7 +312,7 @@ public sealed partial class Lowering
             for (int field = 0; field < constructor.Arity && eligible; field++)
             {
                 TypeRef fieldType = Prune(InstantiateConstructorParameterType(constructor, field, named));
-                if (IsGeneralRcValueType(fieldType) && contractField < 0)
+                if ((IsGeneralRcValueType(fieldType) || IsWrappedOwnFieldType(fieldType)) && contractField < 0)
                 {
                     contractField = field;
                 }
@@ -457,7 +458,7 @@ public sealed partial class Lowering
     // may hand an owned value's part of over (OwnedScrutineePart), taken off the pending
     // requests so the arena path does not withdraw it; null when it asked for none.
     private TupleResultPartsRequest? TakeWholeClosureResultRequest(int resultTemp, TypeRef resultType)
-        => RequestsWholeClosureResult(resultType) || TakesOwnedPartResult(resultType)
+        => RequestsWholeClosureResult(resultType) || TakesOwnedPartResult(resultType) || TakesWrappedOwnFieldResult(resultType)
             ? TakeTupleResultPartsRequest(resultTemp, withdraw: false)
             : null;
 
@@ -487,11 +488,13 @@ public sealed partial class Lowering
         int handedTemp = NewTemp();
         Emit(new IrInst.CmpIntNe(handedTemp, wholeTemp, zeroTemp));
         Emit(new IrInst.JumpIfFalse(handedTemp, keptLabel));
+        EmitSkipUnlessWrappedConstructor(resultTemp, WrappedOwnFieldKeptConstructors(resultType), keptLabel);
         Emit(new IrInst.StoreLocal(ownedSlot, resultTemp));
         Emit(new IrInst.Label(keptLabel));
         HandedOverClosureResults().Temps.Add(resultTemp);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
         NoteHandedOverClosureResultSlot(owned);
+        NoteWrappedOwnFieldSlotRequest(owned, resultTemp, request);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
         return resultTemp;
     }

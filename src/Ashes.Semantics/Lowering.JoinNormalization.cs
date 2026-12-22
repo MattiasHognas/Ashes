@@ -843,7 +843,9 @@ public sealed partial class Lowering
 
             int ownedSlot = NewLocal();
             Emit(new IrInst.StoreLocal(ownedSlot, argumentTemps[i]));
-            NoteFreshFieldOwnedSlot(RegisterGeneralRcOwnedSlot(ownedSlot, fieldType), arguments[i]);
+            GeneralRcOwnedSlot freshFieldSlot = RegisterGeneralRcOwnedSlot(ownedSlot, fieldType);
+            NoteFreshFieldOwnedSlot(freshFieldSlot, arguments[i]);
+            NoteFreshFieldHandOverSlot(freshFieldSlot);
             _ownedSlotConstructorArguments.Add(arguments[i]);
         }
     }
