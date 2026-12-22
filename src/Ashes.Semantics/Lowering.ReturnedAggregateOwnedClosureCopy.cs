@@ -37,7 +37,8 @@ public sealed partial class Lowering
 
         List<GeneralRcOwnedSlot> slots = CopiesReturnedAggregate(result, resultTemp) ? [.. kept.Where(HasArenaCopyOfOwnedClosureSlot)] : [];
         bool copiesClosures = slots.Count is > 0 and <= MaxReturnedAggregateOwnedClosures;
-        bool copiesAll = owners.Count is > 0 and <= MaxReturnedAggregateOwnedClosures && HoldsClosurePart(result, 0) && HasReturnedAggregateCopy(result, 0);
+        List<GeneralRcOwnedSlot> values = ValuesBehindIndependentCopy(kept, owners.Count);
+        bool copiesAll = owners.Count + values.Count is > 0 and <= MaxReturnedAggregateOwnedClosures && HoldsClosurePart(result, 0) && HasReturnedAggregateCopy(result, 0);
         if (!copiesClosures && !copiesAll)
         {
             return resultTemp;
@@ -49,7 +50,7 @@ public sealed partial class Lowering
         if (copiesAll)
         {
             string declinedLabel = NewLabel("independent_result_copy_declined");
-            List<GeneralRcOwnedSlot> values = [.. kept.Where(IsPlainOwnedValueSlot)];
+            EmitSkipUnlessAnyKeptValue([.. owners.Select(entry => entry.Owner.Slot), .. values.Select(owned => owned.Slot)], declinedLabel);
             EmitIndependentResultCopy(resultTemp, result, resultSlot, copiesClosures ? [.. slots, .. values] : values, owners, declinedLabel);
             Emit(new IrInst.Jump(doneLabel));
             Emit(new IrInst.Label(declinedLabel));

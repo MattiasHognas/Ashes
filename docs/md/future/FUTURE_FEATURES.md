@@ -239,7 +239,8 @@ analysis is not repeated.
   (`GRC_NO_ABSTRACTCAPTUREDCLOSUREADMISSION`), and an arena cell, constructor or returned aggregate
   at a concrete type stores the closure's arena copy (`GRC_NO_ARENAELEMENTEVIDENCECLOSURECOPY`,
   `GRC_NO_EVIDENCERESULTSLOTDEMOTE`). A list a generic dictionary-passing loop conses it onto is
-  still arena, and its cells store the arena copy too (`GRC_NO_LOOPCELLEVIDENCECLOSUREHEAD`): 0 live,
+  still arena, and its cells store the arena copy too (`GRC_NO_LOOPCELLEVIDENCECLOSUREHEAD`,
+  and `GRC_NO_LOOPLETEVIDENCECLOSUREHEAD` for a head the loop bound with a let): 0 live,
   at about 320 bytes of arena per element where the counted closure took about 190 bytes. Counted
   cells would avoid the copy, but admitting the open element type as a counted list element left
   them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
@@ -286,10 +287,13 @@ analysis is not repeated.
   (`stage(x) :: acc`, the type declined) is copied into the arena and the counted original released
   (`GRC_NO_ARENACELLFRESHCLOSUREHEAD`): about 2.3 times slower at large N, with less memory (385 MB
   where the leaking build took 610 MB).
-- **A record over an accumulating loop parameter captured by a successor closure.** When the
-  captured let record holds a parameter that grows every iteration (`registry` pushed onto), the
-  arena copy of `GRC_NO_ARENASUCCESSORCELLCOPY` is declined, since it would be quadratic, and the
-  record's retains are kept: 6,002 cells (`r41-s0-accreuse` worktree, `work/t23/d1.ash`).
+- **Cost of the owners kept beside a chain of successor closures.** When the captured let record
+  holds a parameter that grows every iteration (`registry` pushed onto), the arena copy of
+  `GRC_NO_ARENASUCCESSORCELLCOPY` would be quadratic, so the record's references are kept on a list
+  and handed to the caller with the chain (`GRC_NO_SUCCESSORCLOSURECELLOWNERS`): one more counted
+  cell per iteration, 138 MB at 400,000 iterations where the leaking build took 123 MB. A caller
+  that applies a function value asks for the list only when a function handing one on was lowered
+  before it, and otherwise the references stay unreleased. A chain built and dropped in every iteration of a caller's loop is released when that loop returns.
 - **Cost of the arena copy of a closure in a returned or consed pair.** A counted closure a call
   returned into a pair that a function returns or a loop conses onto its accumulator is copied into
   the arena and released (`GRC_NO_TRANSFERREDTUPLEFRESHCLOSURECOPY`): at 400,000 pairs about 0.2 s
