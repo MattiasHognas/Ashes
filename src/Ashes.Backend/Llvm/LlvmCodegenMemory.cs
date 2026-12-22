@@ -1419,7 +1419,8 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, growBlock);
         bool referenceCounted = cursorSlot.Ptr == state.RcArenaCursorSlot.Ptr;
-        LlvmValueHandle helper = GetOrEmitHeapGrowHelper(state, referenceCounted);
+        bool poisonFresh = PoisonsFreshArenaChunks(state, cursorSlot);
+        LlvmValueHandle helper = GetOrEmitHeapGrowHelper(state, referenceCounted, poisonFresh);
         LlvmApi.BuildCall2(
             builder,
             HeapGrowHelperType(state),
@@ -1438,9 +1439,9 @@ internal static partial class LlvmCodegen
             LlvmApi.VoidTypeInContext(state.Target.Context),
             [state.I64Ptr, state.I64Ptr, state.I64]);
 
-    private static LlvmValueHandle GetOrEmitHeapGrowHelper(LlvmCodegenState state, bool referenceCounted)
+    private static LlvmValueHandle GetOrEmitHeapGrowHelper(LlvmCodegenState state, bool referenceCounted, bool poisonFresh)
     {
-        string helperName = referenceCounted ? ReferenceCountedHeapGrowHelperName : HeapGrowHelperName;
+        string helperName = referenceCounted ? ReferenceCountedHeapGrowHelperName : poisonFresh ? ArenaPoisonHeapGrowHelperName : HeapGrowHelperName;
         LlvmValueHandle existing = LlvmApi.GetNamedFunction(state.Target.Module, helperName);
         if (existing.Ptr != 0)
         {
@@ -1472,7 +1473,8 @@ internal static partial class LlvmCodegen
             LlvmApi.GetParam(fn, 0),
             LlvmApi.GetParam(fn, 1),
             LlvmApi.GetParam(fn, 2),
-            referenceCounted);
+            referenceCounted,
+            poisonFresh);
         LlvmApi.BuildRetVoid(builder);
 
         LlvmApi.PositionBuilderAtEnd(builder, savedBlock);
@@ -1488,7 +1490,7 @@ internal static partial class LlvmCodegen
     /// <see cref="EmitRestoreArenaState"/> can walk back and reclaim abandoned chunks.
     /// </summary>
     private static void EmitHeapGrow(LlvmCodegenState state)
-        => EmitHeapGrow(state, state.HeapCursorSlot, state.HeapEndSlot, LlvmApi.ConstInt(state.I64, 0, 0), referenceCounted: false);
+        => EmitHeapGrow(state, state.HeapCursorSlot, state.HeapEndSlot, LlvmApi.ConstInt(state.I64, 0, 0), referenceCounted: false, poisonFresh: ArenaPoisonEnabled);
 
     /// <summary>
     /// Allocates a new heap chunk large enough to satisfy an allocation of <paramref name="neededBytes"/>
@@ -1497,7 +1499,7 @@ internal static partial class LlvmCodegen
     /// grows the chunk to <c>neededBytes + overhead</c> so the request fits — without this, the
     /// ensure-space loop would allocate one fixed chunk per iteration forever and exhaust memory.
     /// </summary>
-    private static void EmitHeapGrow(LlvmCodegenState state, LlvmValueHandle cursorSlot, LlvmValueHandle endSlot, LlvmValueHandle neededBytes, bool referenceCounted)
+    private static void EmitHeapGrow(LlvmCodegenState state, LlvmValueHandle cursorSlot, LlvmValueHandle endSlot, LlvmValueHandle neededBytes, bool referenceCounted, bool poisonFresh = false)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         // Header link = the current chunk's end (0 on the to-space's first grow — harmless, to-space is
@@ -1519,6 +1521,10 @@ internal static partial class LlvmCodegen
             : EmitAllocateOsMemory(state, chunkSize, "grow_heap");
         EmitHeapChunkInitCheck(state, chunkBase);
         EmitHeapChunkSetup(state, chunkBase, chunkSize, prevEnd, cursorSlot, endSlot, "grow_heap");
+        if (poisonFresh)
+        {
+            EmitArenaPoisonFreshChunk(state, chunkBase, chunkSize);
+        }
     }
 
     /// <summary>

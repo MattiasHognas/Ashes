@@ -8,7 +8,9 @@ namespace Ashes.Backend.Llvm;
 /// instead of the bytes that happened to survive. The restore records the cursor it abandons;
 /// the reclaim that follows it, after the copy-outs that still read the abandoned range, fills
 /// from the cursor those copy-outs left up to the recorded one. Chunks the reclaim returns to
-/// the operating system are not filled: a read there already faults.
+/// the operating system are not filled: a read there already faults. A chunk the arena maps later
+/// is filled before its first allocation, since the operating system may hand back the address
+/// range of a returned chunk, zeroed, and a stale read there would see an empty value.
 /// </summary>
 internal static partial class LlvmCodegen
 {
@@ -21,6 +23,25 @@ internal static partial class LlvmCodegen
     private static bool ArenaPoisonEnabled
         => string.Equals(Environment.GetEnvironmentVariable("ASHES_ARENA_POISON"), "1", StringComparison.Ordinal);
 
+    private const string ArenaPoisonHeapGrowHelperName = "__ashes_heap_grow_poisoned";
+
+    // Only the scope arena: the to-space and blob arenas are never restored, and the
+    // reference-counted region has its own poison.
+    private static bool PoisonsFreshArenaChunks(LlvmCodegenState state, LlvmValueHandle cursorSlot)
+        => ArenaPoisonEnabled && cursorSlot.Ptr == state.HeapCursorSlot.Ptr;
+
+    /// <summary>Fills the usable range of a chunk the arena just mapped.</summary>
+    private static void EmitArenaPoisonFreshChunk(LlvmCodegenState state, LlvmValueHandle chunkBase, LlvmValueHandle chunkSize)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle first = LlvmApi.BuildAdd(builder, chunkBase,
+            LlvmApi.ConstInt(state.I64, ChunkHeaderBytes, 0), "arena_poison_fresh_first");
+        LlvmApi.BuildMemSet(builder,
+            LlvmApi.BuildIntToPtr(builder, first, state.I8Ptr, "arena_poison_fresh_ptr"),
+            LlvmApi.ConstInt(state.I8, ArenaPoisonByte, 0),
+            LlvmApi.BuildSub(builder, chunkSize, LlvmApi.ConstInt(state.I64, ChunkOverheadBytes, 0), "arena_poison_fresh_size"),
+            1);
+    }
     private static LlvmTypeHandle ArenaPoisonHelperType(LlvmCodegenState state) =>
         LlvmApi.FunctionType(
             LlvmApi.VoidTypeInContext(state.Target.Context),
