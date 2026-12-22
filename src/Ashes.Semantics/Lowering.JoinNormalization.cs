@@ -987,7 +987,8 @@ public sealed partial class Lowering
     private bool[] DemoteElementsBesideAbstractSibling(
         List<LoweredValue> elements,
         bool runtimeManaged,
-        List<(int Temp, TypeRef Type)>? deferredReleases = null)
+        List<(int Temp, TypeRef Type)>? deferredReleases = null,
+        bool destructuredScrutinee = false)
     {
         bool[] demoted = new bool[elements.Count];
         if (runtimeManaged
@@ -1007,7 +1008,7 @@ public sealed partial class Lowering
         for (int i = 0; i < elements.Count; i++)
         {
             TypeRef type = Prune(elements[i].Type);
-            if ((besideArenaOnly && !IsDemotedBesideArenaOnlySibling(elements[i].Ownership.Representation))
+            if ((besideArenaOnly && !IsDemotedBesideArenaOnlySibling(elements[i].Ownership.Representation, destructuredScrutinee))
                 || CanArenaReset(type)
                 || type is TypeRef.TFun
                 || ContainsUnresolvedLayoutType(type, [])
@@ -1044,9 +1045,10 @@ public sealed partial class Lowering
     // at runtime, and uses an arena value as it is. Nothing releases that reference, but a copy
     // instead costs the value's whole size per tuple, quadratic when the value grows with the loop
     // (GRC_NO_DEMOTEUNKNOWNBESIDEARENA).
-    private static bool IsDemotedBesideArenaOnlySibling(LoweredTempRepresentation representation)
+    private static bool IsDemotedBesideArenaOnlySibling(LoweredTempRepresentation representation, bool destructuredScrutinee)
         => representation == LoweredTempRepresentation.RuntimeRc
             || (representation == LoweredTempRepresentation.Unknown
+                && !destructuredScrutinee
                 && Environment.GetEnvironmentVariable("GRC_NO_DEMOTEUNKNOWNBESIDEARENA") is null);
 
     // The duplicate a pattern-owner read took for the aggregate is not needed once the aggregate

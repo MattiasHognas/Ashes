@@ -81,7 +81,7 @@ public sealed partial class Lowering
         bool runtimeManaged)
     {
         List<(int Temp, TypeRef Type)>? deferredDemotionReleases = NewDeferredDemotionReleases();
-        bool[] demoted = DemoteElementsBesideAbstractSibling(elements, runtimeManaged, deferredDemotionReleases);
+        bool[] demoted = DemoteElementsBesideAbstractSibling(elements, runtimeManaged, deferredDemotionReleases, IsDestructuredScrutineeTuple(tuple));
         MaterializeEscapingArenaTupleElements(tuple, elements, request, runtimeManaged);
         if (!runtimeManaged)
         {

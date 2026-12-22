@@ -13,10 +13,7 @@ public sealed partial class Lowering
         var savedTailPos = _tcoCtx?.InTailPosition ?? false;
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
-        var (valueTemp, valueType) = ShouldStackAllocateImmediateMatchScrutinee(match)
-            && TryLowerConstructorExpression(match.Value, stackAllocate: true, out var loweredMatchValue)
-                ? loweredMatchValue
-                : LowerExpr(match.Value).AsPair();
+        var (valueTemp, valueType) = LowerMatchScrutinee(match);
 
         RecordBorrowedScrutinee(match, valueTemp, valueType);
         NoteMatchScrutineeBinders(match, valueTemp);
