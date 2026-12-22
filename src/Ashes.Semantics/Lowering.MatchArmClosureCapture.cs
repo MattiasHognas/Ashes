@@ -1,0 +1,182 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+// A match over a counted value owns it for the arm and releases it, parts included, where the arm
+// ends. A closure the arm returns (`match mk(n) with | (c, m) -> given (u) -> c + fromInt(m)`)
+// outlives that release, so an arena closure must not store a part of the value as it is: it stores
+// an arena copy of the part, of the part's own type (GRC_NO_MATCHARMCLOSURECAPTURECOPY). Any other
+// arena closure over the value that the arm's result can hold (one a call built over a part) keeps
+// the value unreleased, as a let owner is kept (GRC_NO_MATCHARMCLOSUREOWNERKEPT).
+public sealed partial class Lowering
+{
+    private static bool MatchArmClosureCaptureCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_MATCHARMCLOSURECAPTURECOPY") is null;
+
+    private static bool MatchArmClosureOwnerKeptEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_MATCHARMCLOSUREOWNERKEPT") is null;
+
+    // The closure literals the arms being lowered return, each with the ownership scope of its arm.
+    private readonly Dictionary<Expr.Lambda, Dictionary<string, OwnershipInfo>> _matchArmResultClosures = new(ReferenceEqualityComparer.Instance);
+
+    private T WithMatchArmResultClosures<T>(Expr body, Func<T> lower)
+    {
+        if (!MatchArmClosureCaptureCopyEnabled || !GeneralRcEnabled || _ownershipScopes.Count == 0)
+        {
+            return lower();
+        }
+
+        List<Expr.Lambda> closures = [];
+        CollectEscapingTerminalLambdas(body, closures, 0);
+        // A closure an enclosing arm returns too keeps the enclosing arm's registration.
+        List<Expr.Lambda> added = closures.FindAll(closure => _matchArmResultClosures.TryAdd(closure, _ownershipScopes.Peek()));
+        // A call the arm returns is handed arena copies of the parts it is passed as a chain's
+        // terminal call is of its let owners, instead of keeping the matched value.
+        List<Expr.Call> calls = EnterEscapingTerminalCalls(body);
+        try
+        {
+            return lower();
+        }
+        finally
+        {
+            LeaveEscapingTerminalCalls(calls);
+            foreach (Expr.Lambda closure in added)
+            {
+                _matchArmResultClosures.Remove(closure);
+            }
+        }
+    }
+
+    // The slot and type of a name bound in this frame: a pattern's binder, or a let naming one again.
+    private (int Slot, TypeRef Type)? SlotBindingOf(string name)
+        => Lookup(name) switch
+        {
+            Binding.Local local => (local.Slot, local.Type),
+            Binding.Scheme scheme => (scheme.Slot, scheme.S.Body),
+            _ => null,
+        };
+
+    private bool TryCopyMatchedPartCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request, out int copyTemp)
+    {
+        copyTemp = captureTemp;
+        if (!MatchArmClosureCaptureCopyEnabled
+            || request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
+            || !(_matchArmResultClosures.ContainsKey(lambda) || _escapingArenaCopyClosures.ContainsKey(lambda))
+            || LookupOwnedValue(capture) is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, IsDropped: false } owner
+            || owner.FrameDepth != _lambdaDepth
+            || SlotBindingOf(capture) is not { } binding)
+        {
+            return false;
+        }
+
+        // A let chain's closure outlives every owner the chain binds, and the chain's own rule copies
+        // a whole owner; an arm's closure outlives only the owners of the arm.
+        bool copied = _escapingArenaCopyClosures.ContainsKey(lambda)
+            ? binding.Slot != owner.Slot
+            : _matchArmResultClosures[lambda].ContainsValue(owner);
+        if (!copied)
+        {
+            return false;
+        }
+
+        TypeRef type = Prune(binding.Type);
+        if (ContainsUnresolvedLayoutType(type, []) || CanArenaReset(type))
+        {
+            return false;
+        }
+
+        if (type is TypeRef.TFun)
+        {
+            if (!ArenaClosureTwinEnabled || HasFreeTypeVariables(type))
+            {
+                return false;
+            }
+
+            HideArenaCopiedCapture(lambda, owner);
+            NoteArenaCopiedClosureOwner(lambda, owner);
+            copyTemp = EmitArenaClosureCaptureCopy(captureTemp, type);
+            return true;
+        }
+
+        return TryCopyEscapingOwnerIntoArena(lambda, owner, captureTemp, type, out copyTemp);
+    }
+
+    // The slots of the names an arm's pattern bound to parts of an owner.
+    private readonly HashSet<(OwnershipInfo Owner, int Slot)> _matchedPartSlots = [];
+
+    private void NoteMatchedPart(string binderName, string ownerName)
+    {
+        if (LookupOwnedValue(ownerName) is { } owner && Lookup(binderName) is Binding.Local local && local.Slot != owner.Slot)
+        {
+            _matchedPartSlots.Add((owner, local.Slot));
+        }
+    }
+
+    // A counted closure that captures a part of an owner took the owner over and released the part
+    // as a value of the owner's type (a string as the tuple holding it). It holds a reference of its
+    // own to the part instead, released as the part's type, and the owner stays with its scope
+    // (GRC_NO_COUNTEDCLOSUREPARTCAPTURE).
+    private TypeRef? CountedClosurePartCaptureType(string capture, LoweredValueRequest request)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_COUNTEDCLOSUREPARTCAPTURE") is not null
+            || !GeneralRcEnabled
+            || !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
+            || LookupOwnedValue(capture) is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, PerceusPatternOwner: false, Type: { } ownerType } owner
+            || owner.FrameDepth != _lambdaDepth
+            || SlotBindingOf(capture) is not { } binding
+            || binding.Slot == owner.Slot)
+        {
+            return null;
+        }
+
+        TypeRef type = Prune(binding.Type);
+        return _matchedPartSlots.Contains((owner, binding.Slot))
+            || !string.Equals(Pretty(type), Pretty(Prune(ownerType)), StringComparison.Ordinal)
+                ? type
+                : null;
+    }
+
+    private bool IsRetainableClosurePart(TypeRef type)
+        => !CanArenaReset(type)
+            && !ContainsUnresolvedLayoutType(type, [])
+            && (type is TypeRef.TFun ? !HasFreeTypeVariables(type) : DeepCopyIsComplete(type));
+
+    private int RetainCountedClosurePart(int captureTemp, TypeRef type)
+    {
+        if (!IsRetainableClosurePart(type))
+        {
+            return captureTemp;
+        }
+
+        int partTemp = NewTemp();
+        Emit(new IrInst.RcDup(partTemp, captureTemp, RuntimeManaged: true, MayBeEmpty: MayUseEmptyListRepresentation(type)));
+        return partTemp;
+    }
+
+    // A part whose type has no known layout cannot be retained: the owner is kept unreleased for it.
+    private void ClassifyCountedClosurePart(int envOffset, string capture, TypeRef type, List<(int EnvOffset, TypeRef Type)> runtimeManagedCaptures)
+    {
+        if (IsRetainableClosurePart(type))
+        {
+            runtimeManagedCaptures.Add((envOffset, type));
+        }
+        else if (!CanArenaReset(type) && LookupOwnedValue(capture) is { } owner)
+        {
+            owner.ReleaseKind = ResourceReleaseKind.Moved;
+        }
+    }
+
+    // At an arm's exit, before its scope releases the arm's owners.
+    private void KeepArmOwnersBorrowedByResultClosure((int Temp, TypeRef Type) result)
+    {
+        if (!MatchArmClosureOwnerKeptEnabled || !GeneralRcEnabled || _ownershipScopes.Count == 0)
+        {
+            return;
+        }
+
+        foreach (string name in _ownershipScopes.Peek().Keys.ToList())
+        {
+            KeepOwnerBorrowedByEscapingArenaClosure(name, result);
+        }
+    }
+}

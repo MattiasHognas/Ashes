@@ -5765,7 +5765,9 @@ public sealed partial class Lowering
             ? RetainSuccessorClosureParameterCapture(captureTemp, parameterClosure)
             : TryCopyArenaSuccessorCellCapture(lambda, capture, captureTemp, request, out int cellCopyTemp)
                 ? cellCopyTemp
-                : NormalizeArenaCapture(lambda, capture, captureTemp, request);
+                : CountedClosurePartCaptureType(capture, request) is { } partType
+                    ? RetainCountedClosurePart(captureTemp, partType)
+                    : NormalizeArenaCapture(lambda, capture, captureTemp, request);
         return _viewCopyingClosures.Contains(lambda)
             ? CopyViewCapture(lambda, capture, captureTemp, storedTemp, captureType, request)
             : storedTemp;
@@ -12534,6 +12536,10 @@ public sealed partial class Lowering
                     resourceCaptures.Add((ci * 8, ResolveOwnershipAlias(captures[ci]), owned.Type));
                 }
             }
+            else if (CountedClosurePartCaptureType(captures[ci], request) is { } partType)
+            {
+                ClassifyCountedClosurePart(ci * 8, captures[ci], partType, runtimeManagedCaptures);
+            }
             else if (runtimeManagedClosure && owned is { RuntimeManaged: true, Type: not null })
             {
                 if (!RetainsOuterFrameCapture(owned, request))
@@ -15862,7 +15868,7 @@ public sealed partial class Lowering
     {
         bool normalizedOwned = currentTemp == _normalizedOwnedCallResultTemp;
         _normalizedOwnedCallResultTemp = -1;
-        return normalizedOwned ? (true, -1, currentTemp) : (severs, flagTemp, -1);
+        return normalizedOwned ? (true, -1, _normalizedResultComparedWithArguments) : (severs, flagTemp, -1);
     }
 
     private static (bool Severs, int FlagTemp) DeepCopiedResultSevers(
@@ -17839,7 +17845,10 @@ public sealed partial class Lowering
             return;
         }
 
-        KeepHandedOverArgumentInOwnedSlot(temp, valueType, adoptionFlagTemp);
+        if (!KeepsHandedOverArgumentBehindUncopiedArenaResult(temp, valueType, adoptionFlagTemp, resultType))
+        {
+            KeepHandedOverArgumentInOwnedSlot(temp, valueType, adoptionFlagTemp);
+        }
     }
 
     // The owned slot a handed-over reference waits in until the function's result or the loop's
@@ -18447,13 +18456,14 @@ public sealed partial class Lowering
     {
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, currentTemp));
+        int comparedSlot = SaveResultComparedWithArguments(currentTemp);
 
         string copyLabel = NewLabel("call_normalize_arena_result");
         string ownedLabel = NewLabel("call_owned_result");
         Emit(new IrInst.JumpIfFalse(runtimeManagedResultFlagTemp, copyLabel));
         Emit(new IrInst.Jump(ownedLabel));
         Emit(new IrInst.Label(copyLabel));
-        EmitJumpIfNormalizedResultHandedOver(ownedLabel);
+        EmitJumpIfNormalizedResultHandedOver(ownedLabel, comparedSlot);
         TupleResultPartsRequest? handedParts = TakePendingClosureTupleExitParts(currentTemp);
         (int MaskTemp, int[] PartTemps) handedPartTemps = LoadHandedOverTupleParts(currentTemp, handedParts);
         int copiedTemp = CopyReleasingHandedOverClosureParts(currentTemp, callResultType, () => EmitRuntimeManagedTcoParamCopyByCopy(currentTemp, Prune(callResultType)));
@@ -18470,6 +18480,8 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         MarkRuntimeManagedTemp(resultTemp);
         _normalizedOwnedCallResultTemp = resultTemp;
+        NoteNormalizedOwnedCallResult(resultTemp);
+        NoteResultComparedWithArguments(comparedSlot, resultTemp);
         _lastNormalizedOwnedCallResult = (_inst, resultTemp);
         return resultTemp;
     }
