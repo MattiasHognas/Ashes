@@ -14,6 +14,13 @@ public sealed partial class Lowering
     private static bool LetSuccessorCellClosureRuleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_LETSUCCESSORCELLCLOSURE") is null;
 
+    // A call of the closure reads the ownership flags of its header (`let s = g(1) in .. drive(..)(g)`);
+    // the read yields a scalar, not the closure (GRC_NO_LETSUCCESSORHEADERLOAD).
+    private static bool LetSuccessorHeaderLoadRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_LETSUCCESSORHEADERLOAD") is null;
+
+    private const int ClosureHeaderFlagsOffset = 16;
+
     // By the body and the closure's creation temp: the temps the closure was read back into.
     private readonly Dictionary<(List<IrInst> Body, int ClosureTemp), HashSet<int>> _letSuccessorCellClosureAliases = [];
 
@@ -116,6 +123,7 @@ public sealed partial class Lowering
                 IrInst.RcDup dup => GuardedByCountedCheck(dup),
                 IrInst.StoreMemOffset envStore => aliases.Contains(envStore.BasePtr) && !aliases.Contains(envStore.Source),
                 IrInst.CallClosure call => returnsRuntimeManaged && aliases.Contains(call.ClosureTemp) && !aliases.Contains(call.ArgTemp),
+                IrInst.LoadMemOffset header => LetSuccessorHeaderLoadRuleEnabled && header.OffsetBytes == ClosureHeaderFlagsOffset,
                 IrInst.CopyOutClosure copy => copy is { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization },
                 _ => false,
             };
