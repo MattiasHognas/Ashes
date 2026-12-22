@@ -2168,7 +2168,14 @@ public sealed partial class Lowering
     {
         if (loweredArguments.Temps.Count == 0 && IsElementEvidenceRead(rootExpression))
         {
-            return (ApplyStaticEvidenceArguments(functionTemp, dictionaries), Prune(loweredArguments.Result));
+            // A function read this way with its evidence threaded syntactically (`clear` in `let h =
+            // (clear, 1)`) goes into the aggregate as one whose evidence is resolved here does: its
+            // counted closure was left to an arena aggregate that releases nothing
+            // (GRC_NO_THREADEDELEMENTEVIDENCEREAD).
+            TypeRef elementType = Prune(loweredArguments.Result);
+            return (Environment.GetEnvironmentVariable("GRC_NO_THREADEDELEMENTEVIDENCEREAD") is null && elementType is TypeRef.TFun
+                ? ApplyStaticEvidenceValue(functionTemp, dictionaries, elementType, rootExpression)
+                : ApplyStaticEvidenceArguments(functionTemp, dictionaries), elementType);
         }
         if (ThreadedEvidenceHandOverEnabled)
         {

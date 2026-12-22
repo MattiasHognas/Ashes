@@ -490,7 +490,7 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
-        int predecessorSlot = AliasOwnerPredecessorEnabled ? SaveGeneralRcOwnedPredecessor(ownedSlot) : -1;
+        int predecessorSlot = AliasOwnerPredecessorEnabled ? SaveGeneralRcOwnedPredecessor(ownedSlot, ownerType) : -1;
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(ownerType));
         if (AliasOwnerReachRuleEnabled)
