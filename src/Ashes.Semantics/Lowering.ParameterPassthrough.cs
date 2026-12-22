@@ -243,12 +243,46 @@ public sealed partial class Lowering
                 case var cell when IsConsChainCell(cell):
                     current = tailTemp;
                     break;
+                case IrInst.Alloc { RuntimeManaged: true } when IsFreshCountedChainTail(tailTemp):
+                    return -1;
                 default:
                     return -2;
             }
         }
 
         return -2;
+    }
+
+    // A cell the chain builds here on the reference-counted heap under its arena cells (`(a, p) ::
+    // (a + "+", p) :: self(more)`): the cell's one reference was created for the arena cell that
+    // stores it as its tail, and no local keeps it, so the copy of the chain takes that reference
+    // over instead of retaining the cell a second time (GRC_NO_FRESHCOUNTEDCHAINTAIL).
+    private bool IsFreshCountedChainTail(int cellTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_FRESHCOUNTEDCHAINTAIL") is null
+            && HeldOnlyAsTail(cellTemp);
+
+    private bool HeldOnlyAsTail(int cellTemp)
+    {
+        int uses = 0;
+        foreach (IrInst instruction in _inst)
+        {
+            switch (instruction)
+            {
+                case IrInst.StoreMemOffset { OffsetBytes: 8 } tail when tail.Source == cellTemp:
+                    uses++;
+                    break;
+                case IrInst.StoreLocal store when store.Source == cellTemp:
+                    return false;
+                case IrInst.StoreMemOffset other when other.Source == cellTemp:
+                    return false;
+                case IrInst.RcDup duplicate when duplicate.SourceTemp == cellTemp:
+                    return false;
+                case IrInst.RcDrop release when release.SourceTemp == cellTemp:
+                    return false;
+            }
+        }
+
+        return uses == 1;
     }
 
     // A cons cell the chain builds here: an arena cell, or a list cell built over a reuse token
