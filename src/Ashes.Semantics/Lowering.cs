@@ -17045,7 +17045,7 @@ public sealed partial class Lowering
             }
 
             consumedRuntimeArguments.Add(
-                new ConsumedRuntimeArgument(originalArgumentTemp, Prune(argumentType), calleeResultMayReachThisParameter));
+                new ConsumedRuntimeArgument(originalArgumentTemp, Prune(argumentType), calleeResultMayReachThisParameter || PoisonedCalleeResultMayCaptureArgumentPart(rootExpr)));
             return;
         }
 
