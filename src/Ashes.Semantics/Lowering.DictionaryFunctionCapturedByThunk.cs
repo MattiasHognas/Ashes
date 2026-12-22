@@ -37,9 +37,45 @@ public sealed partial class Lowering
     private (string Path, int Offset)? CapturedByDictionaryFunctionLetLambda()
         => DictionaryThunkCaptureBorrowEnabled
             && _captureFillLambda is { } lambda
-            && _dictionaryFunctionLetLambdas.TryGetValue(lambda, out (string Path, int Offset) definition)
+            && (_dictionaryFunctionLetLambdas.TryGetValue(lambda, out (string Path, int Offset) definition)
+                || _dictionaryStageLambdas.TryGetValue(lambda, out definition))
                 ? definition
                 : null;
+
+    // A value constrained over several variables (`let p = (pairUp2, 1)`) takes its dictionaries
+    // one closure at a time, and the closure each application but the last builds captures the
+    // constrained function too. It is applied to the next dictionary where it was built, so it reads
+    // the function no rawer than the value's own closure (GRC_NO_DICTIONARYSTAGETHUNKCAPTURE).
+    private readonly Dictionary<Expr.Lambda, (string Path, int Offset)> _dictionaryStageLambdas = new(ReferenceEqualityComparer.Instance);
+
+    private void RegisterDictionaryStageLambdas(Expr.Lambda first, TraitDictionaryFunctionInfo info)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYSTAGETHUNKCAPTURE") is not null)
+        {
+            return;
+        }
+
+        Expr current = first.Body;
+        for (int index = 1; index < info.Dictionaries.Count;)
+        {
+            switch (current)
+            {
+                case Expr.Lambda stage when string.Equals(stage.ParamName, TraitEvidenceParameterName(info, index), StringComparison.Ordinal):
+                    _dictionaryStageLambdas[stage] = DictionaryFunctionDefinition(info);
+                    current = stage.Body;
+                    index++;
+                    break;
+                case Expr.Match { Cases: [MatchCase only] }:
+                    current = only.Body;
+                    break;
+                case Expr.Let method:
+                    current = method.Body;
+                    break;
+                default:
+                    return;
+            }
+        }
+    }
 
     private void AddCapturingDictionaryFunction((string Path, int Offset) captured, (string Path, int Offset) capturer)
     {
