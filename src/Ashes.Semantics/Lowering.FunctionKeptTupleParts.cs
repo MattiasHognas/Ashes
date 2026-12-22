@@ -95,7 +95,12 @@ public sealed partial class Lowering
     private bool ContractResultOwnsItsParts(TypeRef resultType)
         => Environment.GetEnvironmentVariable("GRC_NO_CONTRACTRESULTKEPTTUPLEPARTS") is null
             && GeneralRcEnabled
-            && IsGeneralRcValueType(resultType);
+            && (IsGeneralRcValueType(resultType) || StringResultOwnsItsParts(resultType));
+
+    // A string result is likewise copied or retained at the return (GRC_NO_STRINGRESULTKEPTTUPLEPARTS).
+    private bool StringResultOwnsItsParts(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_STRINGRESULTKEPTTUPLEPARTS") is null
+            && Prune(resultType) is TypeRef.TStr;
 
     private bool ResultHoldsNoPartOf(TypeRef resultType, FunctionKeptTupleParts entry)
     {
