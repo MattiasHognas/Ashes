@@ -1477,6 +1477,16 @@ edge releases the accumulator it came from, so a sibling whose type an accumulat
 contain blocks the accumulator like one that may receive it whole
 (`GRC_NO_ACCUMULATORPARTSIBLING`, both stages).
 
+A self-call argument that is a choice, an `if` or a `match` (usually the value of a `let` the
+self-call passes on), is classified arm by arm, as that many self-calls would be: `let reaches =
+match known with [] -> compute(a) | _ -> if c then compute(b) else known` replaces the list with a
+call's result in two arms and hands it on in the third, an accumulator edge; arms that each build
+the list afresh (calls, literals, cons cells onto one) are a fresh rebuild; and a list of scalars
+built afresh or handed on is the handed-on fresh list above. Read as one unknown expression, the
+parameter stayed in the arena while the join handed it a reference-counted call result that no
+iteration released, every call's list leaking (`GRC_NO_JOINEDLISTREBUILD`, stage 0). An arm that
+hands on a part of the parameter (a matched tail) or a sibling parameter still declines the choice.
+
 A list parameter's placement decides who owns what a successor's cells store. A parameter on the
 reference-counted heap has its successor copied at the back edge, with references of its own,
 before the iteration's owners are released; a cell built for it therefore borrows its children,
