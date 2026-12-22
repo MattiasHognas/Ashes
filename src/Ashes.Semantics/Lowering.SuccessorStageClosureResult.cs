@@ -108,7 +108,16 @@ public sealed partial class Lowering
             && Prune(type) is TypeRef.TFun
             && !IsRuntimeManagedResultTemp(temp)
             && IsNormalizableStageClosureValue(temp, Prune(type))
-            && (!LetSuccessorNeedsStageClosureEnabled || ReachesStageClosureResult(temp, 0));
+            && (!LetSuccessorNeedsStageClosureEnabled
+                || ReachesStageClosureResult(temp, 0, TupleElementLetSuccessorCopyEnabled));
+
+    // A successor read out of a tuple by a pattern (`let p = (probe, i) in match p with | (h, n) ->
+    // drive(..)(h)(i - 1)`) reaches the back edge through the tuple's element load, which the let-cell
+    // successor rule does not follow, so the cell retains are not released behind the back edge's
+    // copy; such a successor is copied here, as the tuple-pattern rule's counted position expects
+    // (GRC_NO_TUPLEELEMENTLETSUCCESSORCOPY).
+    private static bool TupleElementLetSuccessorCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_TUPLEELEMENTLETSUCCESSORCOPY") is null;
 
     // A let whose every source is a closure literal of the body (`let g = given (k) -> nameOf(context)
     // + ... in go(n - 1)(g)`) names no curry stage's closure: the back edge copies such a successor
@@ -121,8 +130,8 @@ public sealed partial class Lowering
 
     // Whether a stage closure recorded by its call is among the values the temp may hold, through
     // the borrows, identity calls, tuple elements and slot stores IsNormalizableStageClosureValue
-    // follows.
-    private bool ReachesStageClosureResult(int temp, int depth)
+    // follows; with tupleElement, also whether the temp is read out of an arena tuple's element.
+    private bool ReachesStageClosureResult(int temp, int depth, bool tupleElement)
     {
         IrInst? definition = DefinitionOf(temp);
         if (definition is null || depth > 8)
@@ -137,12 +146,13 @@ public sealed partial class Lowering
 
         return definition switch
         {
-            IrInst.Borrow borrow => ReachesStageClosureResult(borrow.SourceTemp, depth),
-            _ when _identityCallsOfClosures.Contains(definition) => ReachesStageClosureResult(IdentityCallArgument(definition), depth),
-            IrInst.LoadMemOffset field => ArenaTupleElementStore(field) is int source && ReachesStageClosureResult(source, depth + 1),
+            IrInst.Borrow borrow => ReachesStageClosureResult(borrow.SourceTemp, depth, tupleElement),
+            _ when _identityCallsOfClosures.Contains(definition) => ReachesStageClosureResult(IdentityCallArgument(definition), depth, tupleElement),
+            IrInst.LoadMemOffset field => ArenaTupleElementStore(field) is int source
+                && (tupleElement || ReachesStageClosureResult(source, depth + 1, tupleElement)),
             IrInst.LoadLocal { Slot: int slot } => _inst.Any(instruction => instruction is IrInst.StoreLocal store
                 && store.Slot == slot
-                && ReachesStageClosureResult(store.Source, depth + 1)),
+                && ReachesStageClosureResult(store.Source, depth + 1, tupleElement)),
             _ => false,
         };
     }
