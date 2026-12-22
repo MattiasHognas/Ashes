@@ -1,3 +1,5 @@
+using Ashes.Frontend;
+
 namespace Ashes.Semantics;
 
 /// <summary>
@@ -39,6 +41,19 @@ public sealed partial class Lowering
             }
         }
     }
+
+    private static bool HoldingParameterPartsEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_HOLDINGPARAMETERPARTS") is null;
+
+    // A parameter that may hold a handed-over result of a type with a function field holds it in
+    // its parts too: a successor naming a name matched out of the parameter
+    // (<c>match p with | (a, b) -> loop((own(i), a))</c>) names the earlier value as much as one
+    // naming the parameter, and the back edge released the value while the tuple built from that
+    // name still held it (<c>GRC_NO_HOLDINGPARAMETERPARTS</c>).
+    private HashSet<string> WithPartsOfHoldingParameters(GeneralRcOwnedSlot predecessor, HashSet<string> named, Expr body, List<string> parameters, FlowCallPolicy policy)
+        => HoldingParameterPartsEnabled && RequestsClosureHolderResult(predecessor.Type)
+            ? CollectDerivedNames(body, named, parameters, policy)
+            : named;
 
     // The temp the instruction makes hold the value, a cell it is stored in or a part read out of
     // either; null for any other instruction. A call's result is not followed.
