@@ -12565,12 +12565,7 @@ public sealed partial class Lowering
             }
             else if (runtimeManagedClosure && owned is { RuntimeManaged: true, Type: not null })
             {
-                if (!RetainsOuterFrameCapture(owned, request))
-                {
-                    owned.CapturedByClosure = true;
-                    owned.ReleaseKind = ResourceReleaseKind.Moved;
-                }
-
+                TakeOverOrRetainOwnedCapture(owned, ci * 8, request);
                 runtimeManagedCaptures.Add((ci * 8, owned.Type));
             }
             else if (SuccessorClosureParameterCaptureType(captures[ci], request) is { } parameterClosureType)
