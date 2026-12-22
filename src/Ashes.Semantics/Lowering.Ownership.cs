@@ -4103,7 +4103,8 @@ public sealed partial class Lowering
 
     private void AttachRuntimeManagedClosureNormalizer(string closureLabel, IReadOnlyList<string> captures, IReadOnlyList<int>? recordOffsets = null)
     {
-        _closureLabelCoverage[closureLabel] = ClosureCoverageDependencies(captures);
+        _closureLabelCoverage[closureLabel] = ClosureCoverageDependencies(closureLabel, captures);
+        RecordClosureCapturesHoldNoClosure(closureLabel, captures);
         if (!TryLookupCaptureBindings(captures, out List<Binding> bindings))
         {
             return;
@@ -4197,6 +4198,13 @@ public sealed partial class Lowering
         if (!capturesSelf && type is TypeRef.TFun && CapturedClosureNormalizeEnabled && IsClosureTypeAdmitted(type))
         {
             return ClosureNormalizerCapture.NewlyNormalizedClosure;
+        }
+
+        // A captured closure bound to a let of a lambda literal whose every closure has a complete
+        // counted copy by itself is copied the same way, whatever its type's admission.
+        if (!capturesSelf && !capturesEvidence && CapturedClosureNormalizeEnabled && IsSoundLetLiteralCapture(binding, type))
+        {
+            return ClosureNormalizerCapture.Normalized;
         }
 
         if (!capturesSelf && IsResultCopyOnlyCapture(name, binding, type))

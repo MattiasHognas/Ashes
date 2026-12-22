@@ -791,11 +791,17 @@ public sealed partial class Lowering
         Args
     }
 
+
+    private readonly record struct LetLiteralKey(string Name, TextSpan NameSpan, TextSpan ValueSpan);
+
     // Binding kinds: local slot or captured env index
     private abstract record Binding(TypeRef Type)
     {
         public virtual TextSpan? DefinitionSpan => null;
         public int CoroutineHelperArity { get; init; }
+
+        // The `let` of a lambda literal this binding, or the binding it was captured from, was made for.
+        public LetLiteralKey? BoundLet { get; init; }
 
         public sealed record Local(int Slot, TypeRef T, TextSpan? Span = null) : Binding(T)
         {
