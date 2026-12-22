@@ -245,11 +245,11 @@ analysis is not repeated.
   (`GRC_NO_ABSTRACTCAPTUREDCLOSUREADMISSION`), and an arena cell, constructor or returned aggregate
   at a concrete type stores the closure's arena copy (`GRC_NO_ARENAELEMENTEVIDENCECLOSURECOPY`,
   `GRC_NO_EVIDENCERESULTSLOTDEMOTE`). A list a generic dictionary-passing loop conses it onto is
-  still arena, and nothing releases the closure: three cells per element (300,001 at 100,000 when
-  last measured, `r41-s0-oldred` worktree `work/ad22/v01.ash`). Admitting the open element type as
-  a counted list element made the cells counted but owned by nobody (400,001); needs the caller side
-  of the loop's result at the concrete type, or the evidence result stored into the arena cell as an
-  arena copy inside the generic loop.
+  still arena, and its cells store the arena copy too (`GRC_NO_LOOPCELLEVIDENCECLOSUREHEAD`): 0 live,
+  at about 320 bytes of arena per element where the counted closure took about 190 bytes. Counted
+  cells would avoid the copy, but admitting the open element type as a counted list element left
+  them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
+  result at the concrete type.
 - **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
   function field (an `Action` holding a closure) stays in the arena inside an arena constructor; the
   whole-result path finds an arena result and both owners it reads stay (about 23 cells per call).
