@@ -10,12 +10,17 @@ public sealed partial class Lowering
     // A function returning a closure over a part of an arena value (`match freshen(xs)([])(start)
     // with | (st, _) -> (given (u) -> ...st...)`): the closure borrows the owners the call handed
     // over with that value, and its own type says nothing of what it holds. Only owners received
-    // for an arena value of a non-regular type are handed on with it; a closure's other captures
+    // for an arena value of a non-regular type, or kept beside a loop's chain of successor closures
+    // (Lowering.SuccessorClosureCellOwners.cs), are handed on with it; a closure's other captures
     // are owned the ordinary way.
     private bool HandsKeptOwnersOnWithClosure(TypeRef resultType, List<GeneralRcOwnedSlot> kept)
         => ClosureResultKeptOwnerEnabled
-            && Prune(resultType) is TypeRef.TFun
+            && IsClosureResultWithOwners(resultType)
             && kept.Exists(owned => owned.HandedOwnersOf >= 0);
+
+    // A closure, or a list of closures that stay in the arena.
+    private bool IsClosureResultWithOwners(TypeRef resultType)
+        => Prune(resultType) is TypeRef.TFun || IsDeclinedClosureResultType(resultType);
 
     // The contract of the function the application of argument `index` calls, when that function
     // returns a closure with owners to hand on. An application that is not the call's last can ask
@@ -42,7 +47,8 @@ public sealed partial class Lowering
 /// first word) and have owners behind it as well, so its caller asks for both in one cell: the
 /// accept word, and a second word naming the function, or no one when it has no contract this
 /// lowering knows (a parameter returning a closure, a function handing such a closure on). Only a
-/// program declaring a non-regular type has such owners.
+/// program declaring a non-regular type, or with a function already found to hand such owners on
+/// with a closure, has them.
 /// </summary>
 public sealed partial class Lowering
 {
@@ -60,7 +66,8 @@ public sealed partial class Lowering
             && KeptOwnerHandOverEnabled
             && RequestsWholeClosureResult(resultType)
             && (isLastApplication || !TryResolveKnownFunctionLabel(rootExpr, out _))
-            && _typeSymbols.Values.Any(IsNonRegularTypeDeclaration);
+            && (_typeSymbols.Values.Any(IsNonRegularTypeDeclaration)
+                || (SuccessorClosureCellOwnersEnabled && _keptOwnerContracts.Values.Any(contract => contract.ReturnsClosure)));
 
     // A list or tuple of closures is asked for the same way when the call asks for it whole.
     private bool AsksForClosureBesideKeptOwners(TypeRef? resultType, int[]? tupleResultParts)

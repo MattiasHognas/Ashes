@@ -183,8 +183,8 @@ public sealed partial class Lowering
             return;
         }
 
-        bool returnsClosure = Prune(resultType) is TypeRef.TFun || (ClosureLoopKeptOwnerEnabled && !ReachesNonRegularType(resultType));
-        if (returnsClosure && !(inLoop && HoldsClosuresInSight(resultType)))
+        bool returnsClosure = IsClosureResultWithOwners(resultType) || (ClosureLoopKeptOwnerEnabled && !ReachesNonRegularType(resultType));
+        if (returnsClosure && !(ClosureLoopKeptOwnerEnabled && inLoop && HoldsClosuresInSight(resultType)))
         {
             kept = [.. kept.Where(owned => owned.HandedOwnersOf >= 0)];
         }

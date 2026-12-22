@@ -189,7 +189,7 @@ public sealed partial class Lowering
             .Order(StringComparer.Ordinal).ToList())
         {
             if (_closureLabelTypes.TryGetValue(closureLabel, out TypeRef? closureType)
-                && (TypesStructurallyEqual(ResolveTypeDeep(closureType), type) || EvidenceBodyLabelAnswersType(closureLabel, closureType, type) || EvidenceCaptureTypeAnswersLabel(type, closureType) || DictionaryEntryLabelAnswersType(closureLabel, closureType, type))
+                && (TypesStructurallyEqual(ResolveTypeDeep(closureType), type) || EvidenceBodyLabelAnswersType(closureLabel, closureType, type) || EvidenceCaptureTypeAnswersLabel(type, closureType) || DictionaryEntryLabelAnswersType(closureLabel, closureType, type) || OpenStageLabelAnswersType(closureLabel, closureType, type))
                 && ArenaEnvironmentCopierLabel(closureLabel) is { } copier)
             {
                 candidates.Add((closureLabel, copier));
@@ -482,7 +482,7 @@ public sealed partial class Lowering
             || !_closureLayoutsByLabel.TryGetValue(closureLabel, out (IReadOnlyList<string> Captures, int Records) layout)
             || !_closureLabelTypes.TryGetValue(closureLabel, out TypeRef? labelType)
             || ResolveTypeDeep(labelType) is not TypeRef.TFun functionType
-            || (HasFreeTypeVariables(functionType) && !IsEvidenceBodyTwinLabel(closureLabel) && !IsDictionaryEntryTwinLabel(closureLabel)))
+            || (HasFreeTypeVariables(functionType) && !IsEvidenceBodyTwinLabel(closureLabel) && !IsDictionaryEntryTwinLabel(closureLabel) && !_openStageTwinLabels.Contains(closureLabel)))
         {
             return null;
         }
