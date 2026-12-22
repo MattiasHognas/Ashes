@@ -4197,6 +4197,16 @@ public sealed partial class Lowering
         Expr first,
         LoweredValueRequest request)
     {
+        List<Expr.Lambda>? chainReachedClosures = RegisterChainReachedArenaCopyClosures(first);
+        (int Temp, TypeRef Type) result = LowerSequentialBindingChainFrames(first, request);
+        UnregisterChainReachedArenaCopyClosures(chainReachedClosures);
+        return result;
+    }
+
+    private (int Temp, TypeRef Type) LowerSequentialBindingChainFrames(
+        Expr first,
+        LoweredValueRequest request)
+    {
         List<SequentialBindingFrame> frames = [];
         Expr current = first;
         Expr? enclosingSourceExpr = _currentSourceExpr;
@@ -19774,7 +19784,8 @@ public sealed partial class Lowering
         for (int i = 0; i < tuple.Elements.Count; i++)
         {
             Expr element = tuple.Elements[i];
-            LoweredValue loweredElement = LowerElementReadingEvidence(element, () => LowerTupleElement(element, elementRequest), tuple, i);
+            LoweredValueRequest readRequest = EvidenceReadTupleElementRequest(element, elementRequest, expectedRequest, tuple.Elements.Count, i);
+            LoweredValue loweredElement = LowerElementReadingEvidence(element, () => LowerTupleElement(element, readRequest), tuple, i);
             UnifyTupleElementWithExpected(loweredElement.Type, expectedRequest, tuple.Elements.Count, i);
             if (request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple))
             {
