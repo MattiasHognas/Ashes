@@ -107,5 +107,43 @@ public sealed partial class Lowering
             && (_tcoCtx is not { } tco || !tco.ParamNames.Contains(name, StringComparer.Ordinal))
             && Prune(type) is TypeRef.TFun
             && !IsRuntimeManagedResultTemp(temp)
-            && IsNormalizableStageClosureValue(temp, Prune(type));
+            && IsNormalizableStageClosureValue(temp, Prune(type))
+            && (!LetSuccessorNeedsStageClosureEnabled || ReachesStageClosureResult(temp, 0));
+
+    // A let whose every source is a closure literal of the body (`let g = given (k) -> nameOf(context)
+    // + ... in go(n - 1)(g)`) names no curry stage's closure: the back edge copies such a successor
+    // itself, and the retains its captured arena cells hold are released behind that copy
+    // (Lowering.LetBoundSuccessorCellClosure.cs). Copied here instead, the successor was the copy
+    // and the cells' retains were never released, so the copy is made only when some source is a
+    // stage's closure (GRC_NO_LETSUCCESSORNEEDSSTAGECLOSURE).
+    private static bool LetSuccessorNeedsStageClosureEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_LETSUCCESSORNEEDSSTAGECLOSURE") is null;
+
+    // Whether a stage closure recorded by its call is among the values the temp may hold, through
+    // the borrows, identity calls, tuple elements and slot stores IsNormalizableStageClosureValue
+    // follows.
+    private bool ReachesStageClosureResult(int temp, int depth)
+    {
+        IrInst? definition = DefinitionOf(temp);
+        if (definition is null || depth > 8)
+        {
+            return false;
+        }
+
+        if (_normalizableStageClosureResults.Contains(definition))
+        {
+            return true;
+        }
+
+        return definition switch
+        {
+            IrInst.Borrow borrow => ReachesStageClosureResult(borrow.SourceTemp, depth),
+            _ when _identityCallsOfClosures.Contains(definition) => ReachesStageClosureResult(IdentityCallArgument(definition), depth),
+            IrInst.LoadMemOffset field => ArenaTupleElementStore(field) is int source && ReachesStageClosureResult(source, depth + 1),
+            IrInst.LoadLocal { Slot: int slot } => _inst.Any(instruction => instruction is IrInst.StoreLocal store
+                && store.Slot == slot
+                && ReachesStageClosureResult(store.Source, depth + 1)),
+            _ => false,
+        };
+    }
 }
