@@ -197,7 +197,7 @@ public sealed partial class Lowering
                         : CopyLetRecursiveSpans(recursive, recursive with { Body = body });
                 }
             case Expr.Call call:
-                return DistributeSelfCall(scope, call);
+                return DistributeSelfCallOverConsChoice(scope, call) ?? DistributeSelfCall(scope, call);
             default:
                 return expression;
         }

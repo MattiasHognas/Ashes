@@ -23,9 +23,19 @@ public sealed partial class Lowering
 
     private void NoteForwardedClosureResultBits(string label, IrInst.CallClosure call, TypeRef resultType)
     {
+        if (ForwardedClosureEnvIndex(call, resultType) is int index)
+        {
+            _forwardedClosureEnvIndexByLabel[label] = index;
+        }
+    }
+
+    // The environment index of the captured closure a call forwarding its caller's request applies,
+    // when the forwarding closure is to take that closure's result-ownership bits.
+    private int? ForwardedClosureEnvIndex(IrInst.CallClosure call, TypeRef resultType)
+    {
         if (!ForwarderResultBitsEnabled || Prune(resultType) is not TypeRef.TVar)
         {
-            return;
+            return null;
         }
 
         int temp = call.ClosureTemp;
@@ -37,13 +47,23 @@ public sealed partial class Lowering
                     temp = borrow.SourceTemp;
                     continue;
                 case IrInst.LoadEnv load:
-                    _forwardedClosureEnvIndexByLabel[label] = load.Index;
-                    return;
+                    return load.Index;
                 default:
-                    return;
+                    return null;
             }
         }
+
+        return null;
     }
+
+    // A forwarder taking the captured closure's bits must hand that closure exactly its caller's
+    // word: a caller reads the inherited bits as the captured closure's answer to its own request.
+    // The forwarder's own arena request, kept beside a caller's request for the result whole, had the
+    // captured closure answer with an arena copy that the inherited owned bit then handed over as
+    // owned, in a region the caller reclaimed (GRC_NO_TRANSPARENTFORWARDERWORD).
+    private bool ForwardsCallerWordAsIs(IrInst.CallClosure call, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_TRANSPARENTFORWARDERWORD") is null
+            && ForwardedClosureEnvIndex(call, resultType) is not null;
 
     /// <summary>
     /// A list result whose elements only the generic deep copy rebuilds (a list of tuples), of a call

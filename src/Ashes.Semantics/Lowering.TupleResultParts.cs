@@ -531,7 +531,7 @@ public sealed partial class Lowering
             return;
         }
 
-        if (ForwardCallerRequestIntoCall(call))
+        if (ForwardCallerRequestIntoCall(call, ForwardsCallerWordAsIs(call, resultType)))
         {
             NoteResultRequestForwarder(label);
             NoteForwardedClosureResultBits(label, call, resultType);
@@ -541,7 +541,7 @@ public sealed partial class Lowering
 
     // This function's own caller's request and mask address joined to whatever the call's word
     // already passes, so the callee answers that caller. False when the call is no longer emitted.
-    private bool ForwardCallerRequestIntoCall(IrInst.CallClosure call)
+    private bool ForwardCallerRequestIntoCall(IrInst.CallClosure call, bool withoutOwnArenaRequest = false)
     {
         int callIndex = _inst.FindLastIndex(instruction => ReferenceEquals(instruction, call));
         if (callIndex < 0)
@@ -554,7 +554,9 @@ public sealed partial class Lowering
         int wordTemp = requestTemp;
         if (call.RuntimeManagedArgumentFlagTemp >= 0)
         {
-            int callWordTemp = WithoutOwnArenaRequest(call.RuntimeManagedArgumentFlagTemp, requestTemp, forwarded);
+            int callWordTemp = withoutOwnArenaRequest
+                ? WithoutAnyOwnArenaRequest(call.RuntimeManagedArgumentFlagTemp, forwarded)
+                : WithoutOwnArenaRequest(call.RuntimeManagedArgumentFlagTemp, requestTemp, forwarded);
             wordTemp = NewTemp();
             forwarded.Add(new IrInst.OrInt(wordTemp, requestTemp, callWordTemp));
         }
@@ -591,6 +593,16 @@ public sealed partial class Lowering
 
         _inst.InsertRange(callIndex, forwarded);
         ShiftRecordedInstructionIndices(callIndex - 1, forwarded.Count);
+    }
+
+    // The call's own word with its arena request (bit 1) cleared whatever the caller asked.
+    private int WithoutAnyOwnArenaRequest(int callWordTemp, List<IrInst> forwarded)
+    {
+        int maskTemp = NewTemp();
+        forwarded.Add(new IrInst.LoadConstInt(maskTemp, ~ArenaResultRequestBit));
+        int maskedTemp = NewTemp();
+        forwarded.Add(new IrInst.AndInt(maskedTemp, callWordTemp, maskTemp));
+        return maskedTemp;
     }
 
     // The call's own word without its arena request (bit 1), which is kept when the forwarded caller
