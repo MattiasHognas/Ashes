@@ -196,7 +196,9 @@ public sealed partial class Lowering
             }
         }
 
-        candidates.AddRange(InstanceArenaEnvironmentCopierCandidates(label, type, [.. candidates.Select(candidate => candidate.ClosureLabel)]));
+        candidates = _independentClosureCopyDispatchers.Contains(label)
+            ? IndependentClosureCopyCandidates(type)
+            : [.. candidates, .. InstanceArenaEnvironmentCopierCandidates(label, type, [.. candidates.Select(candidate => candidate.ClosureLabel)])];
         SynthesizedBodyState saved = BeginSynthesizedBody();
         NewLocal();
         int argumentSlot = NewLocal();
@@ -216,7 +218,7 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         int environmentTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(environmentTemp, sourceTemp, 8));
-        EmitArenaClosureCopyOfEmptyEnvironment(sourceTemp, environmentTemp, zeroTemp, resultSlot, doneLabel);
+        EmitArenaClosureCopyOfEmptyEnvironment(sourceTemp, EmptyEnvironmentTestTemp(label, sourceTemp, environmentTemp), zeroTemp, resultSlot, doneLabel);
         Emit(new IrInst.StoreLocal(resultSlot, zeroTemp));
         int codeTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(codeTemp, sourceTemp, 0));
@@ -267,7 +269,9 @@ public sealed partial class Lowering
         Emit(new IrInst.CmpIntEq(matchesTemp, codeTemp, knownCodeTemp));
         Emit(new IrInst.JumpIfFalse(matchesTemp, nextLabel));
         int noEnvironmentTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(noEnvironmentTemp, 0));
+        // A dispatcher's own environment argument is zero, or the depth an independent copy may
+        // still go, which its copiers pass on.
+        Emit(new IrInst.LoadLocal(noEnvironmentTemp, 0));
         int copyTemp = NewTemp();
         Emit(new IrInst.CallKnown(copyTemp, copier, noEnvironmentTemp, environmentTemp));
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
@@ -331,7 +335,7 @@ public sealed partial class Lowering
                 Binding.EnvScheme scheme => scheme.S.Body,
                 _ => binding.Type,
             };
-            TypeRef resolved = Prune(ResolveTypeDeep(type));
+            TypeRef resolved = Prune(ResolveTypeDeep(ConstrainedValueCaptureType(binding, type)));
             if (!ArenaEnvironmentCaptureCopyable(resolved))
             {
                 return null;
@@ -412,6 +416,11 @@ public sealed partial class Lowering
         if (type is not TypeRef.TFun)
         {
             return EmitSharesNothingArenaCopy(fieldTemp, type);
+        }
+
+        if (_independentCopierActive)
+        {
+            return EmitIndependentCaptureCopy(fieldTemp, type, zeroTemp, noCopyLabel);
         }
 
         int copySlot = NewLocal();

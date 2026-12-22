@@ -256,13 +256,14 @@ analysis is not repeated.
   which is declined inside a loop, in coroutines and in async or parallel workers. A result chosen
   on one branch (`if n % 2 == 0 then viaField(n) else Name(..)`, `r41-s0-shapes` worktree
   `work/s12/t1.ash`) still keeps the owner: 3 cells at the top level, 628,567 in a loop of 100,000.
-- **Tuple parts from calls that are never asked.** A function asked for the parts of a tuple whose
-  element is the result of calling a closure parameter (`store f = (f(0), 1)`) does not ask that
-  call, since unknown callees are never asked, and the part keeps its reference. Asking is safe
-  with a zeroed mask cell (a callee that does not answer leaves it zero), with the element's part
-  bit taken from the callee's answer. A call matched as a scrutinee is not asked either: a function
-  returning a closure derived from such a call keeps the call's parts (201 cells in one program),
-  though the closure's counted copy owns its captures.
+- **Tuple parts holding a closure inside a cell.** A function returning a tuple whose element is a
+  constructor cell holding a closure (`store f = (f(0), 1)` with `f` returning `Action(Int -> Int)`)
+  owns that cell but has no way to hand it over with the tuple, and it is kept (13 cells in one
+  program). An element that is the closure itself is handed over.
+- **A closure derived from a matched call's parts.** A function matching a call's tuple result and
+  returning a closure over its parts keeps the parts when one of them is a list whose element type
+  is never fixed (`drive(n)(Map.empty)([])` consing `[]`: 201 cells in one program), or when the
+  closure's type is declined, though a counted copy of the closure would own its captures.
 - **A constructor cell over a prepended element as a loop accumulator.** `boxes(rest)(box(head) :: acc)`
   is rejected with "Unsupported runtime-managed TCO aggregate" instead of falling back to the arena.
 - **A sequential `both` of closure lists.** A `Parallel.both` whose thunk returns a list of closures

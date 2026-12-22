@@ -16015,7 +16015,8 @@ public sealed partial class Lowering
             return true;
         }
 
-        return IsConcretelyRuntimeManageableResultType(callResultType)
+        return SelfCallReturnsCountedClosure(rootExpr, argumentCount, callResultType)
+            || IsConcretelyRuntimeManageableResultType(callResultType)
             && TryResolveKnownFunctionLabel(rootExpr, out string resultLabel)
             && TryGetCompiledFunctionResultRuntimeManaged(
                 resultLabel,
@@ -17850,6 +17851,7 @@ public sealed partial class Lowering
     private void HandOverArgumentKeptByArenaResultToOwnedSlot(int temp, TypeRef valueType, int adoptionFlagTemp, TypeRef resultType, bool resultVerifiedRuntimeManaged)
     {
         KeepHandedOverCountedClosureCallResultInOwnedSlot(temp, valueType, adoptionFlagTemp);
+        ReleaseClosureArgumentBehindHandedOverResult(temp, valueType, adoptionFlagTemp);
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_HANDEDSLOT") is not null
             || resultVerifiedRuntimeManaged
@@ -17873,6 +17875,7 @@ public sealed partial class Lowering
     private void KeepHandedOverArgumentInOwnedSlot(int temp, TypeRef valueType, int adoptionFlagTemp, bool handedOverParts = false)
     {
         int ownedSlot = NewLocal();
+        int predecessorSlot = HandedOverClosurePredecessorSlot(ownedSlot, valueType);
         Emit(new IrInst.StoreLocal(ownedSlot, temp));
         string keptLabel = NewLabel("rc_handed_over_kept");
         Emit(new IrInst.JumpIfFalse(adoptionFlagTemp, keptLabel));
@@ -17885,6 +17888,8 @@ public sealed partial class Lowering
         {
             _generalRcOwnedSlots[_generalRcOwnedSlots.IndexOf(owned)] = owned with { HandedOverParts = true };
         }
+
+        RegisterHandedOverClosurePredecessor(predecessorSlot, valueType, owned);
     }
 
     // A reference handed over for the callee's result to keep, where the result's type has no place
