@@ -18626,14 +18626,14 @@ public sealed partial class Lowering
             if (inst is IrInst.TcoResetPending p && _pendingTcoResets.TryGetValue(p.Id, out var info))
             {
                 _generalRcBackEdgeId = p.Id;
-<<<<<<< HEAD
-                int backEdgeBlockStart = _inst.Count;
-                EmitTcoBackEdgeArenaBlock(info);
                 int backEdgeBlockStart = _inst.Count;
                 _resolvingBackEdgeLoop = info.Tco;
                 EmitTcoBackEdgeArenaBlock(info);
                 _resolvingBackEdgeLoop = null;
                 FlushSharedNormalizerTableBehindBackEdge(info, backEdgeBlockStart);
+            }
+            else if (inst is IrInst.CallResultCopyOutPending c
+                && _pendingCallResultCopyOuts.TryGetValue(c.Id, out var copyOut))
             {
                 if (!EmitDeferredCallResultCopyOut(copyOut)
                     && _inst.Count > 0
