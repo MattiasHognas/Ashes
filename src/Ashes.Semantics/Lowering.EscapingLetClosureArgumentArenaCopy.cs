@@ -33,6 +33,7 @@ public sealed partial class Lowering
             CollectEscapingValueCalls(let.Value, added, 0);
         }
 
+        NoteAggregateHeldClosureCalls(let, added);
         _escapingLetCopiedArguments.RemoveWhere(argument => added.Exists(call => ReferenceEquals(call.Arg, argument)));
         _viewFreeEscapingLets.RemoveWhere(entry => ReferenceEquals(entry.Let, let));
         return added;
@@ -45,6 +46,7 @@ public sealed partial class Lowering
         foreach (Expr.Call call in added)
         {
             _escapingLetValueCalls.Remove(call);
+            _aggregateHeldClosureCalls.Remove(call);
         }
 
         if (added.Count == 0 || _escapingLetCopiedArguments.Count == 0)
@@ -160,12 +162,8 @@ public sealed partial class Lowering
         => _escapingLetValueCalls.Contains(call)
             && argument is Expr.Var
             && DeclinedClosureArgumentArenaCopyEnabled
-            && _closureLabelFacts is not null
             && _tcoCtx is null
-            && ResolveTypeDeep(finalResultType) is TypeRef.TFun function
-            && !HasFreeTypeVariables(function)
-            && !ContainsUnresolvedLayoutType(function, [])
-            && !IsClosureTypeAdmitted(function)
+            && IsDeclinedClosureResult(finalResultType)
             && ArgumentArenaCopySharesNothing(Prune(argumentType))
             && !IsFreshRuntimeArgument(argument, argumentTemp);
 }
