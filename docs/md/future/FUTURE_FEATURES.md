@@ -274,10 +274,6 @@ analysis is not repeated.
   bit taken from the callee's answer. A call matched as a scrutinee is not asked either: a function
   returning a closure derived from such a call keeps the call's parts (201 cells in one program),
   though the closure's counted copy owns its captures.
-- **Constrained curried calls.** A curried function specialized for its trait evidence whose stage
-  environment retains a list it reads keeps both intermediate stages when applied twice, and with
-  them the whole list (2,004 cells); which condition of the intermediate stage release declines is
-  not found.
 - **A constructor cell over a prepended element as a loop accumulator.** `boxes(rest)(box(head) :: acc)`
   is rejected with "Unsupported runtime-managed TCO aggregate" instead of falling back to the arena.
 - **A sequential `both` of closure lists.** A `Parallel.both` whose thunk returns a list of closures
