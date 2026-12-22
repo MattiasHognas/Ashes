@@ -237,23 +237,17 @@ public sealed partial class Lowering
 
     // The first lowering's program, or a further lowering's when the first asked about a function
     // type and the second's labels agree with the admissions it used.
-    private IrProgram LowerWithClosureDataAdmissions(Program program, IrProgram first, Func<Lowering> createRelowering)
+    private IrProgram LowerWithClosureDataAdmissions(Program program, Func<Lowering> createRelowering)
     {
-        HashSet<LetLiteralKey> soundLetLiterals = _queriedLetLiterals.Count > 0 ? SoundLetLiterals() : [];
-        if (!_closureDataQueried
-            || _closureLabelFacts is not null
-            || _diag.StructuredErrors.Count > 0
-            || _collectInferredTraitElaboration
-            || _isTraitValidationSubpass)
+        // The first lowering's program is held only by the call below, so once a relowering is
+        // accepted this frame no longer keeps that program reachable while further lowerings run.
+        (Lowering? Lowering, IrProgram Program) outcome = LowerOnceThenWithClosureDataAdmissions(program, createRelowering, out List<ClosureLabelFact> facts);
+        if (outcome.Lowering is not { } relowering)
         {
-            return first;
+            return outcome.Program;
         }
 
-        List<ClosureLabelFact> facts = CollectClosureLabelFacts(first);
-        if (Relower(program, facts, soundLetLiterals, createRelowering) is not { } accepted)
-        {
-            return first;
-        }
+        (Lowering Lowering, IrProgram Program) accepted = (relowering, outcome.Program);
 
         // A let whose literal captures a let the accepted lowering relied on may be sound by that
         // lowering's labels; a further lowering relies on it too, and is kept when its own labels
@@ -272,6 +266,31 @@ public sealed partial class Lowering
 
         _closureDataRelowering = accepted.Lowering;
         return accepted.Program;
+    }
+
+    // The first lowering's program with no relowering, or the second lowering and its program when
+    // the first asked about a function type and the second agrees with the admissions it used.
+    private (Lowering? Lowering, IrProgram Program) LowerOnceThenWithClosureDataAdmissions(
+        Program program,
+        Func<Lowering> createRelowering,
+        out List<ClosureLabelFact> facts)
+    {
+        IrProgram first = LowerProgramOnce(program);
+        facts = [];
+        HashSet<LetLiteralKey> soundLetLiterals = _queriedLetLiterals.Count > 0 ? SoundLetLiterals() : [];
+        if (!_closureDataQueried
+            || _closureLabelFacts is not null
+            || _diag.StructuredErrors.Count > 0
+            || _collectInferredTraitElaboration
+            || _isTraitValidationSubpass)
+        {
+            return (null, first);
+        }
+
+        facts = CollectClosureLabelFacts(first);
+        return Relower(program, facts, soundLetLiterals, createRelowering) is { } accepted
+            ? accepted
+            : (null, first);
     }
 
     // A lowering with the first lowering's label facts and the lets found sound, when its labels
