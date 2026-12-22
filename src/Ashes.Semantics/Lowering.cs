@@ -16535,6 +16535,7 @@ public sealed partial class Lowering
 
     private bool RequestsArenaResultUnlessOwned(Expr rootExpr, int argumentCount, TypeRef resultType)
         => RequestsArenaStringUnlessOwned(rootExpr, argumentCount, resultType)
+            || RequestsArenaListUnlessOwned(rootExpr, argumentCount, resultType)
             || RequestsArenaShallowUnlessOwned(rootExpr, argumentCount, resultType);
 
     // The same for a constructor the call copies out shallow (`Box(Int)`): a generic stage whose
@@ -16806,6 +16807,7 @@ public sealed partial class Lowering
             && (!TryResolveKnownFunctionLabel(rootExpr, out string label)
                 || CalleeResultUnsettled(label, argumentCount)
                 || AppliesReturnedClosureForTuple(rootExpr, argumentCount, resultType))
+        || (!needsResultOwnership && RequestsArenaTupleThroughUnknownStages(rootExpr, argumentCount, resultType))
         || RequestsArenaScalarTupleResultFromUnknownCallee(rootExpr, argumentCount, resultType, needsResultOwnership);
 
     // A tuple of scalars from a callee no compiled result answers for is kept as an arena value: the
@@ -18243,6 +18245,7 @@ public sealed partial class Lowering
             runtimeManagedArgumentFlagTemp = EmitTupleResultPartsRequestWord(runtimeManagedArgumentFlagTemp, tupleResultParts, out tupleResultPartsRequest);
         }
 
+        runtimeManagedArgumentFlagTemp = EmitUnknownStageOwnersRequest(runtimeManagedArgumentFlagTemp, target, tupleResultPartsRequest?.MaskCellTemp ?? -1);
         var callInstruction = new IrInst.CallClosure(
             target,
             closureTemp,
