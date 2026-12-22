@@ -15680,8 +15680,14 @@ public sealed partial class Lowering
         => Prune(resultType) is TypeRef.TTuple tuple
             ? Environment.GetEnvironmentVariable("GRC_NO_TUPLEOWNRESULT") is null
                 && tuple.Elements.Any(element => !CanArenaReset(Prune(element)))
-                && tuple.Elements.All(element => CanArenaReset(Prune(element)) || CanNormalizeIntoOwnedRuntimeValue(element) || IsOwnableBytesTupleElement(element))
+                && tuple.Elements.All(IsOwnableResultTupleElement)
             : CanNormalizeIntoOwnedRuntimeValue(resultType);
+
+    private bool IsOwnableResultTupleElement(TypeRef element)
+        => CanArenaReset(Prune(element))
+            || CanNormalizeIntoOwnedRuntimeValue(element)
+            || IsOwnableBytesTupleElement(element)
+            || IsOwnableNestedResultTuple(element);
 
     /// <summary>
     /// Whether this call's result, once it reaches the caller, holds no reference to a consumed
@@ -19638,6 +19644,8 @@ public sealed partial class Lowering
     {
         var savedTailPos = _tcoCtx?.InTailPosition ?? false;
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
+        bool loopResult = TakeLoopResultTuple(tuple, savedTailPos);
+        RecordLoopResultNestedTuples(tuple, loopResult);
 
         // The tuple carries its children out of the scopes that own them when it is a function
         // result (the transfer flag, or the tail position of a TCO loop body, whose result request
@@ -19679,7 +19687,7 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreMemOffset(tupleTemp, i * 8, elements[i].Temp));
         }
         RecordTupleElementProvenance(tupleTemp, elements);
-        SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (savedTailPos || IsLoopResultLiteralElementTuple(tuple), copiedSuccessor));
+        SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (loopResult, copiedSuccessor));
         DeferArenaCopiesOfLetBoundLiteralTupleParts(tuple, duplicates, runtimeManaged, copiedSuccessor);
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
