@@ -1,0 +1,194 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+/// <summary>
+/// A call's counted result passed straight on to a curry stage whose result a let binds
+/// (`let f = emitAdd(name)(rtOf(runtime)) in f(1)`): the stage keeps the argument in an arena
+/// environment and takes no reference of its own, and the result of the call had no owner in the
+/// caller, so its one reference outlived the program. The argument is kept in a slot owned by the
+/// let's scope, as `let r = rtOf(runtime) in let f = emitAdd(name)(r) in ..` keeps it, and released
+/// when that scope ends (GRC_NO_CURRYSTAGECALLRESULTOWNER). Kept unreleased, as that let owner is,
+/// when the let's result may hold the stage's arena closure, and given no owner when the let's body
+/// hands the stage result to the loop's next iteration (the let owner frees it there too early).
+/// </summary>
+public sealed partial class Lowering
+{
+    private static bool CurryStageCallResultOwnerEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CURRYSTAGECALLRESULTOWNER") is null;
+
+    private readonly record struct CurryStageArgumentOwner(int ArgumentTemp, int Slot, TypeRef Type);
+
+    private readonly List<CurryStageArgumentOwner> _curryStageArgumentOwners = [];
+
+    private int _curryStageArgumentOwnerCount;
+
+    // Before the stage call: an unowned counted call result, passed borrowed and as it is, whose
+    // whole call is still a function is stored in a slot of its own and the call reads it from there,
+    // as it reads a let-bound argument; a let binding that call's result becomes the slot's owner.
+    private int OwnCurryStageCallResultArgument(
+        Expr argument,
+        (int Original, int Passed) argumentTemps,
+        TypeRef argumentType,
+        bool freshBorrowed,
+        List<ConsumedRuntimeArgument> consumedRuntimeArguments)
+    {
+        if (!CurryStageCallResultOwnerEnabled
+            || !freshBorrowed
+            || !GeneralRcEnabled
+            || argumentTemps.Original != argumentTemps.Passed
+            || _appliedCallFinalResultType is null
+            || Prune(_appliedCallFinalResultType) is not TypeRef.TFun
+            || !IsUnownedShallowCallResultArgument(argument, argumentTemps.Original, argumentType)
+            || consumedRuntimeArguments.Exists(consumed => consumed.Temp == argumentTemps.Original))
+        {
+            return argumentTemps.Passed;
+        }
+
+        int slot = NewLocal();
+        Emit(new IrInst.StoreLocal(slot, argumentTemps.Original));
+        int loaded = NewTemp();
+        Emit(new IrInst.LoadLocal(loaded, slot));
+        _curryStageArgumentOwners.Add(new CurryStageArgumentOwner(loaded, slot, Prune(argumentType)));
+        return loaded;
+    }
+
+    private int BeginCurryStageArgumentOwners() => _curryStageArgumentOwners.Count;
+
+    private readonly Dictionary<Expr.Let, List<string>> _curryStageArgumentOwnerNames =
+        new(ReferenceEqualityComparer.Instance);
+
+    // The let's own owner first, so its value is released before the argument it borrows.
+    private bool TrackLetAndCurryStageArgumentOwnership(
+        Expr.Let let,
+        int slot,
+        (int ValueTemp, TypeRef ValueType) value,
+        int firstCurryStageArgumentOwner)
+    {
+        bool transfersOwnedResult = TrackLetOwnership(let, slot, value.ValueTemp, value.ValueType);
+        TrackCurryStageArgumentOwners(let, firstCurryStageArgumentOwner, value.ValueTemp);
+        return transfersOwnedResult;
+    }
+
+    // After the let's value: the owners noted while lowering it are kept only when the bound value
+    // is the very stage call that took the argument; the rest are dropped from the list (their
+    // results stay as they were). The stage's arena closure reads the owner, so it is kept past
+    // the let when the let's result may hold that closure (Lowering.ArenaClosureOwnerKept).
+    private void TrackCurryStageArgumentOwners(Expr.Let let, int firstOwner, int valueTemp)
+    {
+        if (_curryStageArgumentOwners.Count <= firstOwner)
+        {
+            return;
+        }
+
+        IrInst.CallClosure? stageCall = _tcoCtx is { } tco && PassesNameToSelfCall(let.Body, tco.SelfName, let.Name)
+            ? null
+            : DefiningStageCall(valueTemp);
+        for (int index = firstOwner; index < _curryStageArgumentOwners.Count; index++)
+        {
+            CurryStageArgumentOwner owner = _curryStageArgumentOwners[index];
+            if (stageCall is not null
+                && stageCall.ArgTemp == owner.ArgumentTemp
+                && GetOwnedTypeName(owner.Type) is { } typeName)
+            {
+                string name = $"$curry_stage_argument_{_curryStageArgumentOwnerCount++}";
+                TrackOwnedValue(name, owner.Slot, typeName, isResource: false, definitionSpan: null, type: owner.Type, runtimeManaged: true);
+                NoteArenaClosureBorrow(LookupOwnedValue(name));
+                if (!_curryStageArgumentOwnerNames.TryGetValue(let, out List<string>? names))
+                {
+                    names = [];
+                    _curryStageArgumentOwnerNames[let] = names;
+                }
+
+                names.Add(name);
+            }
+        }
+
+        _curryStageArgumentOwners.RemoveRange(firstOwner, _curryStageArgumentOwners.Count - firstOwner);
+    }
+
+    // A stage result handed to the loop's next iteration outlives the let without being its
+    // result: such an argument keeps no owner, as before.
+    private static bool PassesNameToSelfCall(Expr body, string selfName, string name)
+    {
+        Stack<Expr> pending = new();
+        pending.Push(body);
+        while (pending.Count > 0)
+        {
+            Expr expression = pending.Pop();
+            if (expression is Expr.Call)
+            {
+                List<Expr> arguments = [];
+                if (CollectCallArgs(expression, arguments) is Expr.Var callee
+                    && string.Equals(callee.Name, selfName, StringComparison.Ordinal)
+                    && arguments.Exists(argument => MentionsOutsideCalleePosition(argument, name)))
+                {
+                    return true;
+                }
+            }
+
+            foreach (Expr child in BinderScanChildren(expression))
+            {
+                pending.Push(child);
+            }
+        }
+
+        return false;
+    }
+
+    // A read of the name other than as the function a call applies (`f(1)` hands on only the
+    // call's result).
+    private static bool MentionsOutsideCalleePosition(Expr root, string name)
+    {
+        Stack<Expr> pending = new();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            Expr expression = pending.Pop();
+            if (expression is Expr.Var variable && string.Equals(variable.Name, name, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            List<Expr> arguments = [];
+            if (expression is Expr.Call
+                && CollectCallArgs(expression, arguments) is Expr.Var callee
+                && string.Equals(callee.Name, name, StringComparison.Ordinal))
+            {
+                arguments.ForEach(pending.Push);
+                continue;
+            }
+
+            foreach (Expr child in BinderScanChildren(expression))
+            {
+                pending.Push(child);
+            }
+        }
+
+        return false;
+    }
+
+    private void KeepCurryStageArgumentOwnersOfEscapingClosure(Expr.Let let, (int Temp, TypeRef Type) result)
+    {
+        if (_curryStageArgumentOwnerNames.Remove(let, out List<string>? names))
+        {
+            foreach (string name in names)
+            {
+                KeepOwnerBorrowedByEscapingArenaClosure(name, result);
+            }
+        }
+    }
+
+    private IrInst.CallClosure? DefiningStageCall(int valueTemp)
+    {
+        for (int index = _inst.Count - 1; index >= Math.Max(0, _inst.Count - 256); index--)
+        {
+            if (_inst[index] is IrInst.CallClosure call && call.Target == valueTemp)
+            {
+                return call;
+            }
+        }
+
+        return null;
+    }
+}
