@@ -79,6 +79,10 @@ public sealed partial class Lowering
                 }
 
                 break;
+            case TypeRef.TNamedType named when IsNonRegularRecursiveType(named):
+                // Each step of a non-regular type instantiates a larger one, so the walk would never
+                // close: the type is left as a part no release by type reaches.
+                break;
             case TypeRef.TNamedType named:
                 foreach (ConstructorSymbol constructor in named.Symbol.Constructors)
                 {

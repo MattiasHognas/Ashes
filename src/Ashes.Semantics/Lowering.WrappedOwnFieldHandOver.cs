@@ -240,6 +240,7 @@ public sealed partial class Lowering
             TypeRef.TList list => MayHoldHiddenReference(list.Element, visiting),
             TypeRef.TTuple tuple => tuple.Elements.Any(element => MayHoldHiddenReference(element, visiting)),
             TypeRef.TNamedType named => BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+                || IsNonRegularRecursiveType(named)
                 || string.Equals(named.Symbol.Name, "Task", StringComparison.Ordinal)
                 || visiting.Add(Pretty(named))
                     && named.Symbol.Constructors.Any(constructor => Enumerable.Range(0, constructor.Arity).Any(index =>
