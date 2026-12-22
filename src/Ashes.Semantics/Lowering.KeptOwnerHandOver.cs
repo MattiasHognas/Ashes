@@ -40,7 +40,7 @@ public sealed partial class Lowering
     // what the function hands over.
     private KeptOwnerContract? KeptOwnerContractOf(Expr rootExpr, int argumentCount, TypeRef resultType)
     {
-        return ResultHandsKeptOwnersOver(resultType) || HoldsClosuresInSight(resultType) ? KeptOwnerContractAfter(rootExpr, argumentCount) : null;
+        return ResultHandsKeptOwnersOver(resultType) || HoldsClosuresInSight(resultType) || IsRecordHoldingClosure(resultType) ? KeptOwnerContractAfter(rootExpr, argumentCount) : null;
     }
 
     // The contract of the function reached once a named function is applied to its first arguments.
