@@ -1,3 +1,5 @@
+using Ashes.Frontend;
+
 namespace Ashes.Semantics;
 
 /// <summary>
@@ -97,7 +99,17 @@ public sealed partial class Lowering
             && Prune(resultType) is TypeRef.TNamedType named
             && !IsGeneralRcValueType(named)
             && GetCallCopyOutKind(named, out _, out _) == CopyOutKind.None
+            && !HasFunctionField(named)
             && (IsWrappedOwnFieldType(named) || WrappedResultConstructors(named).Count > 0);
+
+    // A type with a function field is the closure-holder hand-over's (RequestsClosureHolderResult):
+    // its by-type release reads the first constructor's fields from any cell, so a kept cell of
+    // another constructor (`Jobs(names)` beside `Act(f)`) would be released as the wrong one. This
+    // rule leaves such a type alone, and the two never both keep one result.
+    private bool HasFunctionField(TypeRef.TNamedType named)
+        => named.Symbol.Constructors.Any(constructor =>
+            Enumerable.Range(0, constructor.Arity).Any(index =>
+                Prune(InstantiateConstructorParameterType(constructor, index, named)) is TypeRef.TFun));
 
     // The constructors a handed-over cell of this type must be one of for the caller to keep it:
     // none when the whole type is released by type. A type with a part no release reaches (an
@@ -162,7 +174,7 @@ public sealed partial class Lowering
     // result may reach the cell (its type is still generic here), would hold a cell nothing
     // releases. Its call's request is withdrawn instead, so the callee keeps its arena cell and
     // the caller is where it was without the rule.
-    private void WithdrawKeptWrappedOwnFieldRequests(List<GeneralRcOwnedSlot> releasable)
+    private void WithdrawKeptWrappedOwnFieldRequests(List<GeneralRcOwnedSlot> releasable, TypeRef resultType)
     {
         if (!_wrappedOwnFieldSlotRequests.Remove(_inst, out Dictionary<int, TupleResultPartsRequest>? requests))
         {
@@ -179,9 +191,62 @@ public sealed partial class Lowering
                 continue;
             }
 
+            if (KeptWrappedCellOutOfResultReach(owned, resultType))
+            {
+                releasable.Add(owned);
+                continue;
+            }
+
             ZeroWrappedOwnFieldRequest(request);
         }
     }
+
+    private static bool WrappedCellReachByConstructorEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_WRAPPEDCELLREACHBYCONSTRUCTOR") is null;
+
+    // A slot kept only as a cell of a wrapper constructor (its type has a part still a variable, so
+    // EmitSkipUnlessWrappedConstructor filters what it holds), whose heap fields the function's
+    // result type has no place for: the flow test keeps it when the result is built from another
+    // constructor of the same value (`Error(message) -> Error(message)` beside `Ok(jobs)`), yet
+    // the cell the slot holds is never that constructor. The result cannot hold the cell itself
+    // (another type) nor its fields, so it is released behind the result. A result that may be or
+    // hold a closure, whose captures its type does not show, is never so judged.
+    private bool KeptWrappedCellOutOfResultReach(GeneralRcOwnedSlot owned, TypeRef resultType)
+    {
+        if (!WrappedCellReachByConstructorEnabled
+            || Prune(owned.Type) is not TypeRef.TNamedType named
+            || Prune(resultType) is TypeRef.TVar or TypeRef.TTypeParam
+            || MayHoldHiddenReference(resultType, new HashSet<string>(StringComparer.Ordinal)))
+        {
+            return false;
+        }
+
+        List<WrappedResultConstructor> kept = WrappedOwnFieldKeptConstructors(named);
+        if (kept.Count == 0)
+        {
+            return false;
+        }
+
+        HashSet<ConstructorSymbol> clear = ConstructorsOutOfMatchResultReach(named, resultType);
+        return kept.TrueForAll(wrapper => clear.Any(constructor => GetConstructorTag(constructor) == wrapper.Tag));
+    }
+
+    // A type whose values may hold a reference their type does not name: a closure's captures, a
+    // resource or a task.
+    private bool MayHoldHiddenReference(TypeRef type, HashSet<string> visiting)
+        => Prune(type) switch
+        {
+            TypeRef.TFun or TypeRef.TOpaque or TypeRef.TPtr => true,
+            TypeRef.TList list => MayHoldHiddenReference(list.Element, visiting),
+            TypeRef.TTuple tuple => tuple.Elements.Any(element => MayHoldHiddenReference(element, visiting)),
+            TypeRef.TNamedType named => BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+                || IsNonRegularRecursiveType(named)
+                || string.Equals(named.Symbol.Name, "Task", StringComparison.Ordinal)
+                || visiting.Add(Pretty(named))
+                    && named.Symbol.Constructors.Any(constructor => Enumerable.Range(0, constructor.Arity).Any(index =>
+                        MayHoldHiddenReference(InstantiateConstructorParameterType(constructor, index, named), visiting))),
+            _ => false,
+        };
 
     // Jumps to the label unless the cell is one of the constructors.
     private void EmitSkipUnlessWrappedConstructor(int resultTemp, List<WrappedResultConstructor> constructors, string skipLabel)
