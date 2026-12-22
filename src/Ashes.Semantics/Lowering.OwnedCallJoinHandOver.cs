@@ -110,24 +110,26 @@ public sealed partial class Lowering
     // the call's own cell or its copy, read back from the slot either was stored into. An arm
     // returning one (`if .. then pick(k)(r)(n) else r`, whose callee the lowering cannot name) owns
     // it as it owns a known callee's result (GRC_NO_NORMALIZEDCALLARMKEPT).
-    private readonly Dictionary<List<IrInst>, HashSet<int>> _normalizedOwnedCallResults = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<object, HashSet<int>> _normalizedOwnedCallResults = NewFunctionTempNotes();
 
     private void NoteNormalizedOwnedCallResult(int resultTemp)
-    {
-        if (!_normalizedOwnedCallResults.TryGetValue(_inst, out HashSet<int>? temps))
-        {
-            temps = [];
-            _normalizedOwnedCallResults[_inst] = temps;
-        }
-
-        temps.Add(resultTemp);
-    }
+        => NoteFunctionTemp(_normalizedOwnedCallResults, resultTemp);
 
     private bool IsNormalizedOwnedCallResult(int temp)
         => NormalizedCallArmKeptEnabled
             && IsRuntimeManagedResultTemp(temp)
-            && _normalizedOwnedCallResults.TryGetValue(_inst, out HashSet<int>? temps)
-            && temps.Contains(temp);
+            && IsNotedFunctionTemp(_normalizedOwnedCallResults, temp);
+
+    private static bool NormalizedReturnHandOverEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDRETURNHANDOVER") is null;
+
+    // A function returning such a result itself (`given (m) -> pick(k)(m + i)`) owns it on every
+    // path and announces it in its closure's header only. A caller that reaches the function through
+    // a forwarder (`app f = f(0)`) reads the mask, not that header, so the return answers there
+    // too; a caller that adopts by the header keeps no second reference
+    // (GRC_NO_NORMALIZEDRETURNHANDOVER).
+    private bool IsReturnedNormalizedCallResult(int temp)
+        => NormalizedReturnHandOverEnabled && IsNormalizedOwnedCallResult(temp);
 
     private static bool OwnedLetArmHandOverEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_OWNEDLETARMHANDOVER") is null;

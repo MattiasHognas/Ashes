@@ -48,9 +48,24 @@ public sealed partial class Lowering
     // result owned: none, for the one reference the callee hands over is the one the caller owns
     // already (`let own n = viaCapture(n)`, which forwards the request, in `let x = own(i) in ..`).
     // Kept in a slot as well, it was released by the let and by the slot
-    // (GRC_NO_STATICOWNEDRESULTUNKEPT).
-    private TupleResultPartsRequest? RequestLeftByStaticOwner(TupleResultPartsRequest? request, TypeRef resultType, bool runtimeManagedResult)
-        => StaticOwnedResultUnkeptEnabled && runtimeManagedResult && RequestsClosureHolderResult(resultType) ? null : request;
+    // (GRC_NO_STATICOWNEDRESULTUNKEPT). The request is withdrawn from the call, not only left
+    // unread: a function returning the call's result as it is passes its own caller's request on
+    // in its place, and one left standing would join two mask addresses into one no cell has.
+    private TupleResultPartsRequest? RequestLeftByStaticOwner(int resultTemp, TupleResultPartsRequest? request, TypeRef resultType, bool runtimeManagedResult)
+    {
+        if (request is null || !StaticOwnedResultUnkeptEnabled || !runtimeManagedResult || !RequestsClosureHolderResult(resultType))
+        {
+            return request;
+        }
+
+        ZeroWrappedOwnFieldRequest(request);
+        if (SoleCallThroughLocals(resultTemp) is { } call)
+        {
+            _withdrawnTupleResultPartsRequests[call] = request;
+        }
+
+        return null;
+    }
 
     private static bool HandedOverArgumentResultReleaseEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_HANDEDOVERARGUMENTRESULTRELEASE") is null;
