@@ -31,12 +31,14 @@ public sealed partial class Lowering
     private (int Temp, TypeRef Type) LowerArenaLetValue(Expr.Let let, LoweredValueRequest request)
     {
         List<Expr.Call> calls = EnterEscapingLetValueCalls(let);
+        List<Expr.Call> loopKeptCalls = EnterLoopKeptLetCalls(let);
         try
         {
             return LowerArenaLetValueCore(let, request);
         }
         finally
         {
+            _loopKeptClosureCalls.ExceptWith(loopKeptCalls);
             LeaveEscapingLetValueCalls(let, calls);
         }
     }

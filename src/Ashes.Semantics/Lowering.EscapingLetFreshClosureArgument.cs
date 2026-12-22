@@ -81,10 +81,9 @@ public sealed partial class Lowering
         NoteOwnedStringArgumentOfEscapingLet(call, argument, argumentTemp, argumentType, finalResultType);
         copyTemp = argumentTemp;
         TypeRef type = Prune(argumentType);
-        if (!_aggregateHeldClosureCalls.Contains(call)
+        if (!(_tcoCtx is null ? _aggregateHeldClosureCalls.Contains(call) : LoopKeepsClosureOf(call) && IsBuiltThisIteration(argument, 0))
             || !DeclinedClosureArgumentArenaCopyEnabled
             || _inCoroutineBody
-            || _tcoCtx is not null
             || argument is Expr.Var or Expr.Cons
             || !IsDeclinedClosureResult(finalResultType)
             || !ArgumentArenaCopySharesNothing(type))
