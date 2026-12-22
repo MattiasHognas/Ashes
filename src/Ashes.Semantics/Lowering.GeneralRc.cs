@@ -1488,7 +1488,7 @@ public sealed partial class Lowering
 
         ReleaseOwnedSlotsBehindIndependentForwardedResult(resultTemp, resultType, releasable, inLoop);
         NoteOwnedSlotsKeptBehindAbstractResult(resultType, _generalRcOwnedSlots.Count - releasable.Count);
-        resultTemp = CopyOwnedClosurePartOfReturnedTuple(resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
+        resultTemp = CopyResultAheadOfItsOwners(resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
