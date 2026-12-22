@@ -312,7 +312,7 @@ public sealed partial class Lowering
             for (int field = 0; field < constructor.Arity && eligible; field++)
             {
                 TypeRef fieldType = Prune(InstantiateConstructorParameterType(constructor, field, named));
-                if ((IsGeneralRcValueType(fieldType) || IsWrappedOwnFieldType(fieldType)) && contractField < 0)
+                if ((IsGeneralRcValueType(fieldType) || (IsWrappedOwnFieldType(fieldType) && !HasFunctionField(named))) && contractField < 0)
                 {
                     contractField = field;
                 }
