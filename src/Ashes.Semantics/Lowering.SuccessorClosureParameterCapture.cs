@@ -167,11 +167,11 @@ public sealed partial class Lowering
             || UnadmittedClosurePositionDeclined(tco, ordinal)
             || SuccessorClosureRetainsParameterEnabled
                 && Environment.GetEnvironmentVariable("GRC_NO_EXITKEPTCLOSUREPOSITION") is null
-                && AnyExitKeepsParameter(tco, ordinal);
+                && ExitKeepsParameterBesideCountedLiteral(tco, ordinal);
 
     private bool ChainedClosurePositionDeclined(TcoContext tco, int ordinal)
         => tco.ChainedFreshClosureOrdinals.Contains(ordinal)
-            && (AnyExitKeepsParameter(tco, ordinal)
+            && (ExitKeepsParameterBesideCountedLiteral(tco, ordinal)
             || !(tco.ParamTypes.TryGetValue(ordinal, out TypeRef? type)
                 && Prune(type) is TypeRef.TFun function
                 && !ContainsUnresolvedLayoutType(function, [])

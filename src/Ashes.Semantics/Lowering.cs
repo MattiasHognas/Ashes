@@ -3670,7 +3670,7 @@ public sealed partial class Lowering
             Expr.LetRecursive letRecursive => LowerLetRecursive(letRecursive, request),
             RecursiveGroupExpr group => LowerRecursiveGroup(group, request),
             Expr.If iff => LowerIf(iff, request),
-            Expr.Lambda lam => LowerLambda(lam, request: request),
+            Expr.Lambda lam => LowerLambdaOrCountedExitLiteral(lam, request),
             Expr.Call call => NoteTakenOverCallResult(call, LowerCall(call, request)),
             Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(tuple, request)),
             Expr.ListLit list => SettleEvidenceThunkLiteral(list, LowerListLit(list, request)),
