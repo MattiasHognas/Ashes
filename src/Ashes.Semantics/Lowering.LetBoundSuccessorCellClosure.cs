@@ -19,6 +19,21 @@ public sealed partial class Lowering
     private static bool LetSuccessorHeaderLoadRuleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_LETSUCCESSORHEADERLOAD") is null;
 
+    // A let-bound successor copied onto the reference-counted heap where it is passed
+    // (`let q = given (k) -> h(n + k) in .. drive(..)(q)(i - 1)`, EmitStageClosureResultCopy): the copy
+    // tests the closure for presence before its representation test, and the back edge stores the
+    // copy, read back from the copy's slot, into the parameter. The comparison yields a scalar, and
+    // the copy's normalizer owns every capture as the back edge's own copy would
+    // (GRC_NO_STAGECOPIEDLETSUCCESSOR).
+    private static bool StageCopiedLetSuccessorRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_STAGECOPIEDLETSUCCESSOR") is null;
+
+    private bool IsStageCopiedSuccessorArgument(HashSet<int> closureTemps, int argTemp)
+        => StageCopiedLetSuccessorRuleEnabled
+            && closureTemps.Contains(argTemp)
+            && DefinitionOf(argTemp) is { } definition
+            && _stageClosureResultCopies.Contains(definition);
+
     private const int ClosureHeaderFlagsOffset = 16;
 
     // By the body and the closure's creation temp: the temps the closure was read back into.
@@ -125,6 +140,7 @@ public sealed partial class Lowering
                 IrInst.CallClosure call => returnsRuntimeManaged && aliases.Contains(call.ClosureTemp) && !aliases.Contains(call.ArgTemp),
                 IrInst.LoadMemOffset header => LetSuccessorHeaderLoadRuleEnabled && header.OffsetBytes == ClosureHeaderFlagsOffset,
                 IrInst.CopyOutClosure copy => copy is { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization },
+                IrInst.CmpIntNe or IrInst.CmpIntEq => StageCopiedLetSuccessorRuleEnabled,
                 _ => false,
             };
             if (!allowed)
