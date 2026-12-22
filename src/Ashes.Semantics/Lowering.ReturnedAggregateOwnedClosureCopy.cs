@@ -24,19 +24,22 @@ public sealed partial class Lowering
     private int CopyOwnedClosurePartOfReturnedTuple(int resultTemp, TypeRef resultType, List<GeneralRcOwnedSlot> kept, bool inLoop)
     {
         TypeRef result = Prune(resultType);
+        List<KeptOwnerAwaitingResultCopy> owners = TakeOwnersBehindIndependentCopy(inLoop);
         if (!ReturnedTupleOwnedClosurePartCopyEnabled
             || !ArenaClosureTwinEnabled
             || !GeneralRcEnabled
             || inLoop
             || _inCoroutineBody
-            || !CopiesReturnedAggregate(result, resultTemp)
             || IsRuntimeManagedResultTemp(resultTemp))
         {
             return resultTemp;
         }
 
-        List<GeneralRcOwnedSlot> slots = [.. kept.Where(HasArenaCopyOfOwnedClosureSlot)];
-        if (slots.Count is 0 or > MaxReturnedAggregateOwnedClosures)
+        List<GeneralRcOwnedSlot> slots = CopiesReturnedAggregate(result, resultTemp) ? [.. kept.Where(HasArenaCopyOfOwnedClosureSlot)] : [];
+        bool copiesClosures = slots.Count is > 0 and <= MaxReturnedAggregateOwnedClosures;
+        List<GeneralRcOwnedSlot> values = ValuesBehindIndependentCopy(kept, owners.Count);
+        bool copiesAll = owners.Count + values.Count is > 0 and <= MaxReturnedAggregateOwnedClosures && HoldsClosurePart(result, 0) && HasReturnedAggregateCopy(result, 0);
+        if (!copiesClosures && !copiesAll)
         {
             return resultTemp;
         }
@@ -44,9 +47,22 @@ public sealed partial class Lowering
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, resultTemp));
         string doneLabel = NewLabel("returned_aggregate_closures_kept");
-        EmitSkipUnlessAnyOwnedClosure(slots, doneLabel);
-        Emit(new IrInst.StoreLocal(resultSlot, EmitReturnedAggregateCopy(resultTemp, result, slots.Count, doneLabel)));
-        EmitGeneralRcOwnedSlotDrops(slots);
+        if (copiesAll)
+        {
+            string declinedLabel = NewLabel("independent_result_copy_declined");
+            EmitSkipUnlessAnyKeptValue([.. owners.Select(entry => entry.Owner.Slot), .. values.Select(owned => owned.Slot)], declinedLabel);
+            EmitIndependentResultCopy(resultTemp, result, resultSlot, copiesClosures ? [.. slots, .. values] : values, owners, declinedLabel);
+            Emit(new IrInst.Jump(doneLabel));
+            Emit(new IrInst.Label(declinedLabel));
+        }
+
+        if (copiesClosures)
+        {
+            EmitSkipUnlessAnyOwnedClosure(slots, doneLabel);
+            Emit(new IrInst.StoreLocal(resultSlot, EmitReturnedAggregateCopy(resultTemp, result, slots.Count, doneLabel)));
+            EmitGeneralRcOwnedSlotDrops([.. slots, .. CopiedStringSlots(kept)]);
+        }
+
         Emit(new IrInst.Label(doneLabel));
         int returnedTemp = NewTemp();
         Emit(new IrInst.LoadLocal(returnedTemp, resultSlot));
@@ -136,7 +152,11 @@ public sealed partial class Lowering
         int copySlot = NewLocal();
         Emit(new IrInst.StoreLocal(copySlot, closureTemp));
         string storedLabel = NewLabel("returned_aggregate_closure_stored");
-        EmitSkipUnlessReferenceCounted(closureTemp, storedLabel);
+        if (!_independentReturnedCopy)
+        {
+            EmitSkipUnlessReferenceCounted(closureTemp, storedLabel);
+        }
+
         if (HasFreeTypeVariables(function))
         {
             _evidenceCaptureDispatcherTypes.Add(Pretty(ResolveTypeDeep(function)));
@@ -145,7 +165,15 @@ public sealed partial class Lowering
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         int copyTemp = NewTemp();
-        Emit(new IrInst.CallKnown(copyTemp, ArenaClosureCopyDispatcherLabel(function), zeroTemp, closureTemp));
+        string dispatcher = _independentReturnedCopy ? IndependentClosureCopyDispatcherLabel(function) : ArenaClosureCopyDispatcherLabel(function);
+        int depthTemp = zeroTemp;
+        if (_independentReturnedCopy)
+        {
+            depthTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(depthTemp, IndependentCopyDepth));
+        }
+
+        Emit(new IrInst.CallKnown(copyTemp, dispatcher, depthTemp, closureTemp));
         _resultIndependentArgumentCalls.Add(_inst[^1]);
         int copiedTemp = NewTemp();
         Emit(new IrInst.CmpIntNe(copiedTemp, copyTemp, zeroTemp));
