@@ -487,6 +487,14 @@ internal static partial class PerceusLifetimePlacement
                     continue;
                 }
 
+                if (instructions[i] is IrInst.StoreMemOffset envStore
+                    && aliases.Contains(envStore.Source)
+                    && IsCountedClosureEnvironment(instructions, envStore.BasePtr, i))
+                {
+                    AddInsertion(insertions, i, new IrInst.RcDup(tempCount++, envStore.Source, runtimeManaged, mayBeEmpty) { Location = envStore.Location });
+                    continue;
+                }
+
                 if (instructions[i] is IrInst.CallClosure call
                     && aliases.Contains(call.ArgTemp)
                     && (borrowedArgumentCalls is null || !borrowedArgumentCalls.Contains(call))
@@ -499,6 +507,44 @@ internal static partial class PerceusLifetimePlacement
                 }
             }
         }
+    }
+
+    // A reference-counted closure's environment owns what it stores, as a reference-counted record
+    // owns its fields: its dropper releases the capture. Lowering moves an owner into it by leaving
+    // the owner's release out; an owner whose release is still placed (another path keeps it, such
+    // as a loop's other back edge handing the previous closure on) stores a reference of its own
+    // (GRC_NO_CLOSUREENVSTOREDUP).
+    private static bool IsCountedClosureEnvironment(List<IrInst> instructions, int envTemp, int storeIndex)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSUREENVSTOREDUP") is not null)
+        {
+            return false;
+        }
+
+        bool countedAllocation = false;
+        for (int index = storeIndex - 1; index >= 0 && index >= storeIndex - 256; index--)
+        {
+            if (instructions[index] is IrInst.Alloc { RuntimeManaged: true } alloc && alloc.Target == envTemp)
+            {
+                countedAllocation = true;
+                break;
+            }
+        }
+
+        if (!countedAllocation)
+        {
+            return false;
+        }
+
+        for (int index = storeIndex + 1; index < instructions.Count && index <= storeIndex + 256; index++)
+        {
+            if (instructions[index] is IrInst.MakeClosure { RuntimeManaged: true } make && make.EnvPtrTemp == envTemp)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool CallDupMayBeEmpty(bool mayBeEmpty)
