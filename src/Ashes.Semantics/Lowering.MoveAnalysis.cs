@@ -3041,7 +3041,7 @@ public sealed partial class Lowering
                 ? TcoSelfCallArgumentShape.Mixed
                 : state.Observed[i] ?? local;
             RecordJoinedListRebuildEdge(state, i, local, structural, passesParameterItself, paramNames[i], parameterScope);
-            RecordResetSite(state, i, local, argument, parameterScope);
+            RecordResetSite(state, i, local, argument, parameterScope, HandsParameterToAnotherPosition(arguments, i, paramNames[i], letValues));
             state.FreshClosureRebuild[i] = FreshClosureRebuildAfter(state.FreshClosureRebuild[i], local, freshClosureRebuild);
             RecordFreshClosureCapturedParameters(state, i, structural, parameterScope);
             state.BytesProvenanceSafeListRebuild[i] =
@@ -3321,10 +3321,12 @@ public sealed partial class Lowering
         int ordinal,
         TcoSelfCallArgumentShape local,
         Expr argument,
-        IReadOnlyDictionary<string, int> parameterScope)
+        IReadOnlyDictionary<string, int> parameterScope,
+        bool handedToAnotherPosition)
     {
         if (local != TcoSelfCallArgumentShape.GrownCons
-            && (IsFreshResetList(argument, parameterScope) || IsParameterHeadResetList(argument) || IsEmptiedResetSite(argument)))
+            && (IsFreshResetList(argument, parameterScope)
+                || (!handedToAnotherPosition && (IsParameterHeadResetList(argument) || IsEmptiedResetSite(argument)))))
         {
             state.AnyResetSite[ordinal] = true;
             return;
@@ -3361,6 +3363,45 @@ public sealed partial class Lowering
     private static bool IsEmptiedResetSite(Expr expression)
         => Environment.GetEnvironmentVariable("GRC_NO_EMPTIEDRESETSITE") is null
             && expression is Expr.ListLit { Elements.Count: 0 };
+
+    // A site whose other arguments read the parameter, directly or through the lets they name
+    // (`let finished = component :: components in sccs(..)([])(finished)`), hands the predecessor to
+    // another position instead of dropping it: placed on the reference-counted heap beside such a
+    // site, the grown accumulator was stored into the other position's arena cells, which never
+    // release it, so the emptied list and the cells over a parameter's head are no reset site there
+    // (GRC_NO_HANDEDONRESETSITE).
+    private static bool HandsParameterToAnotherPosition(
+        List<Expr> arguments,
+        int ordinal,
+        string parameterName,
+        IReadOnlyDictionary<string, Expr> letValues)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_HANDEDONRESETSITE") is not null)
+        {
+            return false;
+        }
+
+        for (int index = 0; index < arguments.Count; index++)
+        {
+            if (index != ordinal && MentionsThroughLets(arguments[index], parameterName, letValues, 0))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool MentionsThroughLets(
+        Expr expression,
+        string parameterName,
+        IReadOnlyDictionary<string, Expr> letValues,
+        int letDepth)
+        => ExprMentionsName(expression, parameterName, 0)
+            || (letDepth < 8
+                && letValues.Any(entry => !string.Equals(entry.Key, parameterName, StringComparison.Ordinal)
+                    && ExprMentionsName(expression, entry.Key, 0)
+                    && MentionsThroughLets(entry.Value, parameterName, letValues, letDepth + 1)));
 
     private static bool ResetSitesKeepGrownAccumulatorsEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_RESETSITE") is null;
