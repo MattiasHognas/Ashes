@@ -71,10 +71,36 @@ public sealed partial class Lowering
     // its elements in the arena as a list parameter holds its cells, and leaves the loop through
     // the same boundary copy (GRC_NO_ARENASUCCESSORTUPLECELLBORROW).
     private bool IsArenaSuccessorCell(Expr argument, Expr.Cons cons)
-        => ReferenceEquals(argument, cons)
+        => IsArenaSuccessorChainCell(argument, cons)
             || (ArenaSuccessorTupleCellBorrowEnabled
                 && argument is Expr.TupleLit tuple
-                && tuple.Elements.Any(element => ReferenceEquals(StripOrSelf(element), cons)));
+                && tuple.Elements.Any(element => IsArenaSuccessorChainCell(StripOrSelf(element), cons)));
+
+    private static bool ArenaSuccessorChainCellBorrowEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCHAINCELLBORROW") is null;
+
+    // The cell is the successor expression itself, or an inner cell of a cons chain written in
+    // place as that successor (`x :: x :: acc`): every cell of the chain becomes part of the same
+    // arena parameter and leaves the loop through the same boundary copy
+    // (GRC_NO_ARENASUCCESSORCHAINCELLBORROW).
+    private bool IsArenaSuccessorChainCell(Expr successor, Expr.Cons cons)
+    {
+        Expr current = successor;
+        while (true)
+        {
+            if (ReferenceEquals(current, cons))
+            {
+                return true;
+            }
+
+            if (!ArenaSuccessorChainCellBorrowEnabled || current is not Expr.Cons outer)
+            {
+                return false;
+            }
+
+            current = StripOrSelf(outer.Tail);
+        }
+    }
 
     // True when a pattern owner's duplicate is an arena successor cell's head that stays a borrow:
     // the owner's root parameter and the cell's parameter both ended up in the arena.
