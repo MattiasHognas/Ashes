@@ -164,6 +164,7 @@ public sealed partial class Lowering
     // (GRC_NO_EXITKEPTCLOSUREPOSITION restores the counted placement for positions that are no chain).
     private bool CountedClosurePositionDeclined(TcoContext tco, int ordinal)
         => ChainedClosurePositionDeclined(tco, ordinal)
+            || UnadmittedClosurePositionDeclined(tco, ordinal)
             || SuccessorClosureRetainsParameterEnabled
                 && Environment.GetEnvironmentVariable("GRC_NO_EXITKEPTCLOSUREPOSITION") is null
                 && AnyExitKeepsParameter(tco, ordinal);
@@ -220,4 +221,120 @@ public sealed partial class Lowering
 
     private static bool IsNamed(Expr expression, string name)
         => expression is Expr.Var { Name: var variable } && string.Equals(variable, name, StringComparison.Ordinal);
+
+    // A closure position rebuilt as a closure literal, whose function type is not admitted to
+    // reference-counted data, cannot own what it did not build: the closure the caller passed may
+    // live in the caller's arena and has no complete counted copy. Two shapes let such a closure
+    // outlive that arena through a counted position: an exit handing the position's parameter on
+    // (when no back edge ran the caller's closure went out as the loop's reference-counted result),
+    // and a successor literal capturing a closure parameter (the counted wrapper held the caller's
+    // closure bare). Such a position stays in the arena, and the loop's closure parameters keep
+    // their arena placement with it, so nothing reference-counted holds the caller's closure
+    // (GRC_NO_UNADMITTEDCLOSUREPOSITIONARENA restores the counted placement).
+    private bool UnadmittedClosurePositionDeclined(TcoContext tco, int ordinal)
+    {
+        if (!SuccessorClosureRetainsParameterEnabled && !ChainedFreshClosureDeclineEnabled
+            || Environment.GetEnvironmentVariable("GRC_NO_UNADMITTEDCLOSUREPOSITIONARENA") is not null
+            || IsAdmittedOrNoClosureParameter(tco, ordinal))
+        {
+            return false;
+        }
+
+        if (tco.Body is not { } body || ordinal >= tco.ParamNames.Count)
+        {
+            return true;
+        }
+
+        List<Expr> exits = [];
+        CollectLoopExitLeaves(body, tco.SelfName, exits, 0);
+        return exits.Any(exit => IsNamed(exit, tco.ParamNames[ordinal]))
+            || SuccessorCapturesUnadmittedClosureParameter(tco, body, ordinal);
+    }
+
+    private bool SuccessorCapturesUnadmittedClosureParameter(TcoContext tco, Expr body, int ordinal)
+    {
+        List<string> unadmitted = [.. tco.ParamNames.Where((_, index) => !IsAdmittedOrNoClosureParameter(tco, index))];
+        foreach (Expr? node in EnumerateFlowNodes(body))
+        {
+            if (node is not null
+                && TryUnwindSelfCall(node, tco.SelfName, tco.ParamNames.Count, out List<Expr> arguments)
+                && ordinal < arguments.Count
+                && arguments[ordinal] is not Expr.Var)
+            {
+                HashSet<string> free = FreeVars(arguments[ordinal], new HashSet<string>(StringComparer.Ordinal));
+                if (unadmitted.Any(free.Contains))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private bool AnyUnadmittedClosurePositionDeclined(TcoContext tco)
+        => Enumerable.Range(0, Math.Min(tco.ParamNames.Count, tco.ParamSlots.Count))
+            .Any(ordinal => tco.ParamFacts[tco.ParamSlots[ordinal]].FreshClosureRebuild && UnadmittedClosurePositionDeclined(tco, ordinal));
+
+    private bool IsAdmittedOrNoClosureParameter(TcoContext tco, int index)
+        => tco.ParamTypes.TryGetValue(index, out TypeRef? type)
+            && Prune(type) switch
+            {
+                TypeRef.TFun function => !ContainsUnresolvedLayoutType(function, []) && IsClosureDataAdmissible(function),
+                TypeRef.TVar or TypeRef.TTypeParam => false,
+                _ => true,
+            };
+
+    // A closure position rebuilt as a closure literal, whose parameter an exit hands on, returns the
+    // closure the caller passed when no back edge runs, and the loop's result is recorded as
+    // reference-counted. A caller's arena closure is therefore copied onto the reference-counted
+    // heap when the loop is entered, where its function type is admitted to reference-counted data
+    // (the copy is complete), and the slot owns the copy: a back edge or the exit releases it, or the
+    // exit hands it on (GRC_NO_ENTRYCLOSURECOPY returns the caller's closure as it is).
+    private void CopyUncountedEntryClosureOfHandedOnPosition(TcoContext tco, int slot, int activeSlot)
+    {
+        int ordinal = tco.ParamSlots.IndexOf(slot);
+        if (Environment.GetEnvironmentVariable("GRC_NO_ENTRYCLOSURECOPY") is not null
+            || !GeneralRcEnabled
+            || !CanTestRepresentation
+            || ordinal < 0
+            || ordinal >= tco.ParamNames.Count
+            || !tco.ParamFacts[slot].FreshClosureRebuild
+            || !tco.ParamTypes.TryGetValue(ordinal, out TypeRef? type)
+            || Prune(type) is not TypeRef.TFun function
+            || ContainsUnresolvedLayoutType(function, [])
+            || !IsClosureDataAdmissible(function)
+            || tco.Body is not { } body)
+        {
+            return;
+        }
+
+        List<Expr> exits = [];
+        CollectLoopExitLeaves(body, tco.SelfName, exits, 0);
+        if (!exits.Any(exit => IsNamed(exit, tco.ParamNames[ordinal])))
+        {
+            return;
+        }
+
+        string doneLabel = NewLabel("rc_entry_closure_copy_done");
+        int entryTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(entryTemp, slot));
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int presentTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(presentTemp, entryTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, entryTemp));
+        int arenaTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(arenaTemp, countedTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(arenaTemp, doneLabel));
+        int copyTemp = NewTemp();
+        Emit(new IrInst.CopyOutClosure(copyTemp, entryTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        Emit(new IrInst.StoreLocal(slot, copyTemp));
+        int oneTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(oneTemp, 1));
+        Emit(new IrInst.StoreLocal(activeSlot, oneTemp));
+        Emit(new IrInst.Label(doneLabel));
+    }
 }

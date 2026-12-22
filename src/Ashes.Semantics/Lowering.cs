@@ -11699,6 +11699,7 @@ public sealed partial class Lowering
         {
             int activeSlot = NewLocal();
             Emit(new IrInst.StoreLocal(activeSlot, closureSlot == 1 ? EmitClosureSlotEntryActive(closureSlot) : compactionZero));
+            CopyUncountedEntryClosureOfHandedOnPosition(tco, closureSlot, activeSlot);
             tco.RuntimeManagedClosureActiveSlots[closureSlot] = activeSlot;
         }
 
@@ -11967,6 +11968,7 @@ public sealed partial class Lowering
                     && tco.RuntimeManagedClosureActiveSlots.TryGetValue(slot, out int activeSlot))
                 {
                     Emit(new IrInst.StoreLocal(activeSlot, EmitClosureSlotEntryActive(slot)));
+                    CopyUncountedEntryClosureOfHandedOnPosition(tco, slot, activeSlot);
                 }
                 continue;
             }
