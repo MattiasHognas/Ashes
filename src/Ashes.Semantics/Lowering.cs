@@ -5741,9 +5741,10 @@ public sealed partial class Lowering
                 || IsArenaClosureOfCoveredLabel(owned);
         }
 
-        return !capturesOwnedValue
+        return (!capturesOwnedValue
             || IsKnownCopyClosureResult(lambda.Body)
-            || escapes && capturesOnlyRuntimeManagedOwners && EscapingClosureOwnsCapturesEnabled;
+            || escapes && capturesOnlyRuntimeManagedOwners && EscapingClosureOwnsCapturesEnabled)
+            && (!escapes || EscapingClosureCanOwnUnownedCaptures(lambda, free));
     }
 
     private static bool EscapingClosureOwnsCapturesEnabled
@@ -5999,6 +6000,11 @@ public sealed partial class Lowering
 
     private TypeRef? NormalizedArenaCaptureType(string capture, LoweredValueRequest request)
     {
+        if (EscapingClosureOwnedCaptureType(capture, request) is { } unownedType)
+        {
+            return unownedType;
+        }
+
         if (!EscapingClosureOwnsCapturesEnabled
             || !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             || LookupOwnedValue(capture) is not { RuntimeManaged: false, IsResource: false, IsResourceBearing: false, Type: { } type })
@@ -8485,7 +8491,7 @@ public sealed partial class Lowering
             null,
             null,
             stackAllocateClosure,
-            request: request);
+            request: WithEscapingOwnedCaptures(lam, request));
     }
 
     private (int, TypeRef) LowerLambdaRecursive(
