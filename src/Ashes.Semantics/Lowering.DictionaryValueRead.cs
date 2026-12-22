@@ -140,6 +140,10 @@ public sealed partial class Lowering
                 PinSettledParts(types[index], proven[index]);
             }
         }
+        else
+        {
+            PinDiscoveredEvidenceVariables(key, constraints);
+        }
     }
 
     // A dictionary function whose constrained type occurs only in its result (`pairOf u = (double, 1)`)
