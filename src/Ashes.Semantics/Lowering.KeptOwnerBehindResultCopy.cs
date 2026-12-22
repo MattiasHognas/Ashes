@@ -72,12 +72,20 @@ public sealed partial class Lowering
         _admittedClosureResultCopied = false;
         List<KeptOwnerAwaitingResultCopy> mine = _keptOwnersAwaitingResultCopy.FindAll(entry => ReferenceEquals(entry.Body, _inst));
         _ = _keptOwnersAwaitingResultCopy.RemoveAll(entry => ReferenceEquals(entry.Body, _inst));
-        if (!admittedCopy)
+        _keptOwnersLeftAtReturn = admittedCopy ? [] : mine;
+        if (admittedCopy)
         {
-            return;
+            EmitKeptOwnerDrops(mine);
         }
+    }
 
-        foreach (KeptOwnerAwaitingResultCopy entry in mine)
+    // The owners the return being emitted leaves kept: a hand-over of the result as a copy of its
+    // own releases them on its path.
+    private List<KeptOwnerAwaitingResultCopy> _keptOwnersLeftAtReturn = [];
+
+    private void EmitKeptOwnerDrops(List<KeptOwnerAwaitingResultCopy> owners)
+    {
+        foreach (KeptOwnerAwaitingResultCopy entry in owners)
         {
             int valueTemp = NewTemp();
             Emit(new IrInst.LoadLocal(valueTemp, entry.Owner.Slot));
