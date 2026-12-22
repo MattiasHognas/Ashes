@@ -183,7 +183,7 @@ public sealed partial class Lowering
         _identityClosureExitCheckSuspended = true;
         try
         {
-            return handedOn.Any(index => !IsClosureLoopPositionAccepted(tco, index, [index]));
+            return handedOn.Any(index => !IsClosureLoopPositionAccepted(tco, index, [index]) && !IsCountedClosureLiteralPosition(tco, index));
         }
         finally
         {

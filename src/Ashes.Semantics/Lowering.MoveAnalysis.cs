@@ -1380,7 +1380,7 @@ public sealed partial class Lowering
                     paramNames[i],
                     shape,
                     state.ArenaSelfContainedListRebuild[i] == true,
-                    state.FreshClosureRebuild[i] == true && !CapturesFreshClosureParameter(state, i),
+                    state.FreshClosureRebuild[i] == true && !DeclinesChainedFreshClosure(function, state, i),
                     state.BytesProvenanceSafeListRebuild[i] == true,
                     shape == TcoSelfCallArgumentShape.ConsumedTail
                         && BorrowInspectOnly(function, info, i)

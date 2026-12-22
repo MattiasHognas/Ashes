@@ -345,6 +345,9 @@ public sealed partial class Lowering
 
         public Dictionary<int, int> RuntimeManagedParamActiveSlots { get; } = [];
         public Dictionary<int, int> RuntimeManagedClosureActiveSlots { get; } = [];
+
+        // Positions rebuilt as a closure literal that captures a fresh-closure parameter.
+        public IReadOnlySet<int> ChainedFreshClosureOrdinals { get; init; } = new HashSet<int>();
         // Closure placement may become concrete only after the loop body has been lowered. Those
         // active locals are allocated during the post-body refresh and initialized retroactively at
         // the same one-time entry insertion point as the other TCO ownership setup.

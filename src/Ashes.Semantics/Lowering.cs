@@ -5690,7 +5690,9 @@ public sealed partial class Lowering
     // releases. Null for a capture the closure borrows or takes over as it is.
     private int NormalizeLambdaCapture(Expr.Lambda lambda, string capture, int captureTemp, TypeRef captureType, LoweredValueRequest request)
     {
-        int storedTemp = NormalizeArenaCapture(lambda, capture, captureTemp, request);
+        int storedTemp = SuccessorClosureParameterCaptureType(capture, request) is { } parameterClosure
+            ? RetainSuccessorClosureParameterCapture(captureTemp, parameterClosure)
+            : NormalizeArenaCapture(lambda, capture, captureTemp, request);
         return _viewCopyingClosures.Contains(lambda)
             ? CopyViewCapture(lambda, capture, captureTemp, storedTemp, captureType, request)
             : storedTemp;
@@ -7775,6 +7777,9 @@ public sealed partial class Lowering
         {
             InTailPosition = false,
             OwnershipFunction = ownershipFunction,
+            ChainedFreshClosureOrdinals = ownershipFunction is { } chainOwner && _chainedFreshClosureOrdinals.TryGetValue(chainOwner, out HashSet<int>? chained)
+                ? Shift(chained)
+                : new HashSet<int>(),
         };
     }
 
@@ -12388,7 +12393,7 @@ public sealed partial class Lowering
         if (runtimeManagedCaptures.Count > 0)
         {
             _runtimeManagedCaptureLambdaLabels.Add(label);
-            string dropperLabel = SynthesizeRuntimeManagedClosureDropper(runtimeManagedCaptures);
+            string dropperLabel = SynthesizeRuntimeManagedClosureDropper(runtimeManagedCaptures, _guardedCaptureOffsets);
             int dropperTemp = NewTemp();
             Emit(new IrInst.LoadFuncAddr(dropperTemp, dropperLabel));
             Emit(new IrInst.StoreMemOffset(closureTemp, 24, dropperTemp));
@@ -12410,6 +12415,7 @@ public sealed partial class Lowering
     {
         var resourceCaptures = new List<(int EnvOffset, string Name, TypeRef Type)>();
         var runtimeManagedCaptures = new List<(int EnvOffset, TypeRef Type)>();
+        _guardedCaptureOffsets = [];
         bool runtimeManagedClosure = request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure);
         for (int ci = 0; ci < captures.Count; ci++)
         {
@@ -12435,6 +12441,11 @@ public sealed partial class Lowering
                 }
 
                 runtimeManagedCaptures.Add((ci * 8, owned.Type));
+            }
+            else if (SuccessorClosureParameterCaptureType(captures[ci], request) is { } parameterClosureType)
+            {
+                runtimeManagedCaptures.Add((ci * 8, parameterClosureType));
+                _guardedCaptureOffsets.Add(ci * 8);
             }
             else if (NormalizedArenaCaptureType(captures[ci], request) is { } arenaCaptureType)
             {
@@ -13743,7 +13754,7 @@ public sealed partial class Lowering
             && BuildsRuntimeCellsOutsideHandlerContext;
         bool freshClosure = NoteArenaSuccessorClosureLambdas(argument, index < tco.ParamNames.Count
             && index < tco.ParamSlots.Count
-            && tco.ParamFacts[tco.ParamSlots[index]].FreshClosureRebuild
+            && tco.ParamFacts[tco.ParamSlots[index]].FreshClosureRebuild && !CountedClosurePositionDeclined(tco, index)
             && IsRuntimeRcCopyClosureProducer(argument, escapes: SuccessorClosureOwnsLetCapturesEnabled)
             && ClosureCapturesOnlyRuntimeManagedOrCopyValues(argument));
         bool freshAdt = LowerCallTcoTryGetAdtArguments(argument, out List<Expr>? constructorArguments);
@@ -13780,7 +13791,7 @@ public sealed partial class Lowering
             {
                 request = request.WithCallerReportedExpectedType(expectedType);
             }
-            (int Temp, TypeRef Type) lowered = LowerTcoArgumentCollectingTransferChildren(tco, index, argument, request);
+            (int Temp, TypeRef Type) lowered = LowerSuccessorArgument(tco, index, argument, request, freshClosure);
             lowered.Temp = CopySuccessorIntoArenaSlot(tco, index, argument, lowered.Temp, lowered.Type);
             lowered.Temp = DuplicatePerceusPatternOwnerForAggregate(argument, lowered.Temp);
             int borrowedTemp = lowered.Temp;
