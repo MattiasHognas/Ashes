@@ -267,7 +267,7 @@ public sealed partial class Lowering
         int branching = -1;
         for (int i = 0; i < calls.Count; i++)
         {
-            if (calls[i].Arg is Expr.If)
+            if (calls[i].Arg is Expr.If || TupleIfElement(calls[i].Arg) >= 0)
             {
                 if (branching >= 0)
                 {
@@ -282,15 +282,52 @@ public sealed partial class Lowering
             }
         }
 
-        if (branching < 0 || !BranchNamesTailLet(scope, calls[branching].Arg) || HasScalarBranch(calls[branching].Arg))
+        if (branching < 0 || BranchingConditional(calls[branching].Arg) is not { } conditional
+            || !BranchNamesTailLet(scope, conditional) || HasScalarBranch(conditional))
         {
             return call;
         }
 
-        var conditional = (Expr.If)calls[branching].Arg;
-        Expr then = DistributeTail(scope, RebuildSelfCall(head, calls, branching, conditional.Then));
-        Expr otherwise = DistributeTail(scope, RebuildSelfCall(head, calls, branching, conditional.Else));
+        Expr then = DistributeTail(scope, RebuildSelfCall(head, calls, branching, BranchArgument(calls[branching].Arg, conditional.Then)));
+        Expr otherwise = DistributeTail(scope, RebuildSelfCall(head, calls, branching, BranchArgument(calls[branching].Arg, conditional.Else)));
         return WithSpanOf(conditional, conditional with { Then = then, Else = otherwise });
+    }
+
+    // A tuple argument one of whose elements is an `if`, every other a variable, a literal or
+    // arithmetic on them (`go(n - 1)((if c then f else best, k + 1))`): the call is distributed over
+    // that `if` too, each branch's call building its own tuple (GRC_NO_TAILCALLTUPLEIFDISTRIBUTION).
+    private static int TupleIfElement(Expr argument)
+    {
+        if (argument is not Expr.TupleLit tuple
+            || Environment.GetEnvironmentVariable("GRC_NO_TAILCALLTUPLEIFDISTRIBUTION") is not null)
+        {
+            return -1;
+        }
+
+        int[] branching = [.. Enumerable.Range(0, tuple.Elements.Count).Where(index => tuple.Elements[index] is Expr.If)];
+        return branching is [int only]
+            && Enumerable.Range(0, tuple.Elements.Count).All(index => index == only || IsDistributableArgument(tuple.Elements[index]))
+                ? only
+                : -1;
+    }
+
+    private static Expr.If? BranchingConditional(Expr argument)
+        => argument is Expr.If conditional
+            ? conditional
+            : TupleIfElement(argument) is int index and >= 0 ? (Expr.If)((Expr.TupleLit)argument).Elements[index] : null;
+
+    // The argument a branch's call passes: the branch itself, or the tuple with the branch in place
+    // of the `if` and its other elements cloned.
+    private static Expr BranchArgument(Expr argument, Expr branch)
+    {
+        if (argument is not Expr.TupleLit tuple)
+        {
+            return branch;
+        }
+
+        int index = TupleIfElement(argument);
+        List<Expr> elements = [.. tuple.Elements.Select((element, position) => position == index ? branch : CloneDistributableArgument(element))];
+        return WithSpanOf(tuple, tuple with { Elements = elements });
     }
 
     // Each branch's call gets nodes of its own: analyses key facts by the node.
