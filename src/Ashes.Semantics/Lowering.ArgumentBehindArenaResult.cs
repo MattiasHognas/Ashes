@@ -37,4 +37,41 @@ public sealed partial class Lowering
         KeepOwnerBehindArenaValue(temp, valueType, _finishingCallResultTemp);
         return true;
     }
+
+    private static bool HandedArgumentBehindArenaResultRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_HANDEDARGUMENTBEHINDARENARESULT") is null;
+
+    // The same for an argument handed over under the callee's adoption flag, because nothing is
+    // known of what the callee's result keeps (`bump(f)(range(50)([]))(state)`, where `f` decides
+    // whether the list is in the result). A callee that adopted the reference consumed it; any other
+    // one left it here. A plain owned slot keeps one such argument: in a loop, whose state holds
+    // the arena result, no back edge can release it and the next iteration's would overwrite it.
+    private bool KeepsHandedOverArgumentBehindUncopiedArenaResult(int temp, TypeRef valueType, int adoptionFlagTemp, TypeRef resultType)
+    {
+        if (!HandedArgumentBehindArenaResultRuleEnabled
+            || !GeneralRcEnabled
+            || _inCoroutineBody
+            || _finishingCallResultTemp < 0
+            || !ReachesNonRegularType(resultType)
+            || ReachesNonRegularType(valueType))
+        {
+            return false;
+        }
+
+        int leftSlot = NewLocal();
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        Emit(new IrInst.StoreLocal(leftSlot, zeroTemp));
+        string leftLabel = NewLabel("handed_argument_left");
+        string doneLabel = NewLabel("handed_argument_done");
+        Emit(new IrInst.JumpIfFalse(adoptionFlagTemp, leftLabel));
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(leftLabel));
+        Emit(new IrInst.StoreLocal(leftSlot, temp));
+        Emit(new IrInst.Label(doneLabel));
+        int leftTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(leftTemp, leftSlot));
+        KeepOwnerBehindArenaValue(leftTemp, valueType, _finishingCallResultTemp);
+        return true;
+    }
 }
