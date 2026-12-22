@@ -190,6 +190,16 @@ public sealed partial class Lowering
             return IsNormalizableStageClosureValue(IdentityCallArgument(definition), joinType, depth);
         }
 
+        if (depth > 0 && IsSelfOwningClosureLiteral(definition))
+        {
+            return true;
+        }
+
+        if (definition is IrInst.LoadMemOffset field)
+        {
+            return ArenaTupleElementStore(field) is int source && IsNormalizableStageClosureValue(source, joinType, depth + 1);
+        }
+
         if (definition is not IrInst.LoadLocal { Slot: int slot })
         {
             return false;
@@ -217,6 +227,62 @@ public sealed partial class Lowering
 
         return stored && StageClosureJoinAdmitted(joinType);
     }
+
+    // The element a tuple pattern read out of an arena tuple literal (`let p = (countOf(xs), 1) in
+    // match p with | (f, _) -> f`): the value the literal's only store at that offset wrote, when the
+    // tuple is reached through borrows and slots stored once (GRC_NO_TUPLEPATTERNSTAGECLOSURE).
+    private int? ArenaTupleElementStore(IrInst.LoadMemOffset field)
+    {
+        if (!TuplePatternStageClosureEnabled || !BorrowedStageClosureReadEnabled || field.OffsetBytes < 0)
+        {
+            return null;
+        }
+
+        int baseTemp = field.BasePtr;
+        for (int step = 0; step < 8; step++)
+        {
+            switch (DefinitionOf(baseTemp))
+            {
+                case IrInst.Borrow borrow:
+                    baseTemp = borrow.SourceTemp;
+                    continue;
+                case IrInst.LoadLocal { Slot: int slot }:
+                    List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
+                    if (stores.Count != 1)
+                    {
+                        return null;
+                    }
+
+                    baseTemp = stores[0].Source;
+                    continue;
+                case IrInst.Alloc { RuntimeManaged: false }:
+                    List<IrInst.StoreMemOffset> writes = [.. _inst.OfType<IrInst.StoreMemOffset>()
+                        .Where(store => store.BasePtr == baseTemp && store.OffsetBytes == field.OffsetBytes)];
+                    return writes.Count == 1 ? writes[0].Source : null;
+                default:
+                    return null;
+            }
+        }
+
+        return null;
+    }
+
+    // An arena closure literal of this body beside the stage's closure in a join, or in a tuple
+    // literal's element (`if b then f else given (u) -> r + f(u)`): its normalizer copies every
+    // capture into a reference the copy owns, so its copy needs nothing the scope releases
+    // (GRC_NO_JOINEDCLOSURELITERALCOPY).
+    private bool IsSelfOwningClosureLiteral(IrInst definition)
+        => JoinedClosureLiteralCopyEnabled
+            && BorrowedStageClosureReadEnabled
+            && definition is IrInst.MakeClosure { RuntimeManaged: false } make
+            && HasSoundClosureNormalizer(make.FuncLabel)
+            && IsEnvironmentOwnedWhenCopiedLabel(make.FuncLabel);
+
+    private static bool JoinedClosureLiteralCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_JOINEDCLOSURELITERALCOPY") is null;
+
+    private static bool TuplePatternStageClosureEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_TUPLEPATTERNSTAGECLOSURE") is null;
 
     private int EmitStageClosureResultCopy(int bodyTemp, TypeRef resultType)
     {
