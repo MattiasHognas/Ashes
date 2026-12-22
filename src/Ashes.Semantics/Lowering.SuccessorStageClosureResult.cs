@@ -55,6 +55,11 @@ public sealed partial class Lowering
 
     private int CountSuccessorStageClosureResult(Expr argument, int temp, TypeRef type)
     {
+        if (CountsLetBoundSuccessorStageClosure(argument, temp, type))
+        {
+            return EmitStageClosureResultCopy(temp, Prune(type));
+        }
+
         if (!GeneralRcEnabled
             || !StageClosureResultOwnsRuleEnabled
             || !SuccessorStageClosureCopyEnabled
@@ -87,4 +92,20 @@ public sealed partial class Lowering
 
         return EmitStageClosureResultCopy(temp, function);
     }
+
+    // The same closure named by a `let` of the iteration (`let f = emitAdd("p")(r) in go(n - 1)(f)`):
+    // the arena closure reads the iteration's owners the back edge releases, so the successor is
+    // the closure's counted copy, holding references of its own. The let may read the arena
+    // original elsewhere in the iteration, so the call's argument is not recorded as read by the copy
+    // alone (GRC_NO_LETSUCCESSORSTAGECLOSURECOPY).
+    private bool CountsLetBoundSuccessorStageClosure(Expr argument, int temp, TypeRef type)
+        => GeneralRcEnabled
+            && StageClosureResultOwnsRuleEnabled
+            && SuccessorStageClosureCopyEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_LETSUCCESSORSTAGECLOSURECOPY") is null
+            && argument is Expr.Var { Name: var name }
+            && (_tcoCtx is not { } tco || !tco.ParamNames.Contains(name, StringComparer.Ordinal))
+            && Prune(type) is TypeRef.TFun
+            && !IsRuntimeManagedResultTemp(temp)
+            && IsNormalizableStageClosureValue(temp, Prune(type));
 }

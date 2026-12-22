@@ -268,9 +268,10 @@ public sealed partial class Lowering
             }
 
             _pendingSuccessorLetCellReleases.RemoveAt(index);
-            if (pending.Tuples.TrueForAll(tuple => ArenaTupleStoresOwnedElements(tuple.Temp, tuple.Type))
+            if (WithParameterFieldRetains(pending.Tco, () =>
+                pending.Tuples.TrueForAll(tuple => ArenaTupleStoresOwnedElements(tuple.Temp, tuple.Type))
                 && pending.Lists.TrueForAll(list => ArenaConsStoresOwnedWords(list.Temp, list.Type, [.. pending.Tco.ParamSlots]))
-                && SuccessorLetCellsOwnTheirChildren(pending.CellTemp, pending.Type, pending.Tco))
+                && SuccessorLetCellsOwnTheirChildren(pending.CellTemp, pending.Type, pending.Tco)))
             {
                 continue;
             }
