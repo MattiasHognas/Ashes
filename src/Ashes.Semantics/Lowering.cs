@@ -2716,6 +2716,11 @@ public sealed partial class Lowering
             string? sharedCellLabel = BeginSharedSuccessorCellGuard(sourceTemp, fieldExpressions is null);
             foreach ((int childTemp, TypeRef childType, int index) in originalChildren)
             {
+                if (fieldExpressions is null && NamedSuccessorBorrowsChild(sourceTemp, constructor, index))
+                {
+                    continue;
+                }
+
                 if (!TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null))
                 {
                     EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index));
