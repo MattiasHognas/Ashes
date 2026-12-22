@@ -4218,7 +4218,7 @@ public sealed partial class Lowering
             _currentSourceExpr = current;
             if (current is Expr.Let binding)
             {
-                frames.Add((PushDispatchParameterAlias(binding) ?? PushSequentialLet(binding, request)) with { Binding = binding });
+                frames.Add(PushChainLet(binding, request) with { Binding = binding });
                 current = binding.Body;
             }
             else if (current is Expr.LetRecursive recursive)
@@ -4265,6 +4265,12 @@ public sealed partial class Lowering
         }
         _currentSourceExpr = enclosingSourceExpr;
         return result;
+    }
+
+    private SequentialBindingFrame PushChainLet(Expr.Let let, LoweredValueRequest request)
+    {
+        CopyKeptHandOversReadBySuccessorLet(let);
+        return PushDispatchParameterAlias(let) ?? PushSequentialLet(let, request);
     }
 
     private (int Temp, TypeRef Type) PopRecursiveLetScope((int Temp, TypeRef Type) result)
