@@ -284,4 +284,57 @@ public sealed partial class Lowering
                 TypeRef.TVar or TypeRef.TTypeParam => false,
                 _ => true,
             };
+
+    // A closure position rebuilt as a closure literal, whose parameter an exit hands on, returns the
+    // closure the caller passed when no back edge runs, and the loop's result is recorded as
+    // reference-counted. A caller's arena closure is therefore copied onto the reference-counted
+    // heap when the loop is entered, where its function type is admitted to reference-counted data
+    // (the copy is complete), and the slot owns the copy: a back edge or the exit releases it, or the
+    // exit hands it on (GRC_NO_ENTRYCLOSURECOPY returns the caller's closure as it is).
+    private void CopyUncountedEntryClosureOfHandedOnPosition(TcoContext tco, int slot, int activeSlot)
+    {
+        int ordinal = tco.ParamSlots.IndexOf(slot);
+        if (Environment.GetEnvironmentVariable("GRC_NO_ENTRYCLOSURECOPY") is not null
+            || !GeneralRcEnabled
+            || !CanTestRepresentation
+            || ordinal < 0
+            || ordinal >= tco.ParamNames.Count
+            || !tco.ParamFacts[slot].FreshClosureRebuild
+            || !tco.ParamTypes.TryGetValue(ordinal, out TypeRef? type)
+            || Prune(type) is not TypeRef.TFun function
+            || ContainsUnresolvedLayoutType(function, [])
+            || !IsClosureDataAdmissible(function)
+            || tco.Body is not { } body)
+        {
+            return;
+        }
+
+        List<Expr> exits = [];
+        CollectLoopExitLeaves(body, tco.SelfName, exits, 0);
+        if (!exits.Any(exit => IsNamed(exit, tco.ParamNames[ordinal])))
+        {
+            return;
+        }
+
+        string doneLabel = NewLabel("rc_entry_closure_copy_done");
+        int entryTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(entryTemp, slot));
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int presentTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(presentTemp, entryTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, entryTemp));
+        int arenaTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(arenaTemp, countedTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(arenaTemp, doneLabel));
+        int copyTemp = NewTemp();
+        Emit(new IrInst.CopyOutClosure(copyTemp, entryTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        Emit(new IrInst.StoreLocal(slot, copyTemp));
+        int oneTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(oneTemp, 1));
+        Emit(new IrInst.StoreLocal(activeSlot, oneTemp));
+        Emit(new IrInst.Label(doneLabel));
+    }
 }
