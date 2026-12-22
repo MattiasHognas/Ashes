@@ -1,0 +1,162 @@
+namespace Ashes.Semantics;
+
+// Two more closures over a let-bound arena cell leave the cell's retains releasable at the back edge
+// (GRC_NO_CALLONLYCELLCLOSURE):
+// - a closure created reference-counted in the loop body: each capture was normalized as the
+//   environment was filled (the cell itself into a copy of its own), so the closure never reads the
+//   arena cell, as the label's normalizer would have it after a back-edge copy;
+// - a closure of the loop body that is only called there (`let probe = given (j) -> nameOf(context)
+//   in .. probe(i) ..`), whose results the callee hands over as values of their own: once the
+//   iteration reaches its back edge, nothing can call it again.
+public sealed partial class Lowering
+{
+    private static bool CallOnlyCellClosureRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CALLONLYCELLCLOSURE") is null;
+
+    // Recorded at the tail call, while the loop body is the body being lowered, for the back edge.
+    private readonly HashSet<(List<IrInst> Body, int ClosureTemp)> _settledCellClosures = [];
+
+    private bool NoteCellClosureSettledInBody(string label, int closureTemp, List<IrInst> body)
+    {
+        if (!CallOnlyCellClosureRuleEnabled
+            || !ReferenceEquals(body, _inst)
+            || !(IsCountedCellClosureOfBody(label, closureTemp) || IsCallOnlyClosureOfBody(label, closureTemp)))
+        {
+            return false;
+        }
+
+        _settledCellClosures.Add((body, closureTemp));
+        return true;
+    }
+
+    private bool IsCountedCellClosureOfBody(string label, int closureTemp)
+    {
+        int creations = 0;
+        foreach (IrInst instruction in _inst)
+        {
+            if (!StateMachineTransform.GetDefinedTemps(instruction).Contains(closureTemp))
+            {
+                continue;
+            }
+
+            if (instruction is not IrInst.MakeClosure { RuntimeManaged: true })
+            {
+                return false;
+            }
+
+            creations++;
+        }
+
+        return creations == 1 && IsEnvironmentOwnedWhenCopiedLabel(label);
+    }
+
+    private bool IsCallOnlyClosureOfBody(string label, int closureTemp)
+    {
+        int creations = 0;
+        foreach (IrInst instruction in _inst)
+        {
+            if (!StateMachineTransform.GetDefinedTemps(instruction).Contains(closureTemp))
+            {
+                continue;
+            }
+
+            if (instruction is not (IrInst.MakeClosure { RuntimeManaged: false, ReturnsRuntimeManaged: true }
+                or IrInst.MakeClosureStack { ReturnsRuntimeManaged: true }))
+            {
+                return false;
+            }
+
+            creations++;
+        }
+
+        return creations == 1 && ClosureAliasUsesAreCalls(label, CallOnlyClosureAliases(closureTemp, out HashSet<int> slots), slots);
+    }
+
+    // The temps holding the closure: its own, the loads of the let slots it is stored into, and their
+    // borrows.
+    private HashSet<int> CallOnlyClosureAliases(int closureTemp, out HashSet<int> slots)
+    {
+        HashSet<int> aliases = [closureTemp];
+        slots = [];
+        bool changed = true;
+        while (changed)
+        {
+            changed = false;
+            foreach (IrInst instruction in _inst)
+            {
+                changed |= instruction switch
+                {
+                    IrInst.StoreLocal store when aliases.Contains(store.Source) => slots.Add(store.Slot),
+                    IrInst.LoadLocal load when slots.Contains(load.Slot) => aliases.Add(load.Target),
+                    IrInst.Borrow borrow when aliases.Contains(borrow.SourceTemp) => aliases.Add(borrow.Target),
+                    _ => false,
+                };
+            }
+        }
+
+        return aliases;
+    }
+
+    private bool ClosureAliasUsesAreCalls(string label, HashSet<int> aliases, HashSet<int> slots)
+    {
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.StoreLocal store && slots.Contains(store.Slot) && !aliases.Contains(store.Source))
+            {
+                return false;
+            }
+
+            if (instruction is IrInst.MakeClosure or IrInst.MakeClosureStack
+                || !StateMachineTransform.GetUsedTemps(instruction).Any(aliases.Contains))
+            {
+                continue;
+            }
+
+            bool allowed = instruction switch
+            {
+                IrInst.StoreLocal slotStore => _tcoCtx is not { } tco || !tco.ParamSlots.Contains(slotStore.Slot),
+                IrInst.Borrow => true,
+                IrInst.CleanupResource => true,
+                IrInst.IsReferenceCounted => true,
+                IrInst.RcDup dup => GuardedByCountedCheck(dup),
+                IrInst.CopyOutClosure copy => copy is { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization }
+                    && IsEnvironmentOwnedWhenCopiedLabel(label),
+                IrInst.CallClosure call => aliases.Contains(call.ClosureTemp) && !aliases.Contains(call.ArgTemp)
+                    || !aliases.Contains(call.ClosureTemp) && _successorCopiedStageCallArguments.Contains((_inst, call.ArgTemp)),
+                IrInst.CallKnown known => !aliases.Contains(known.EnvTemp) && _successorCopiedStageCallArguments.Contains((_inst, known.ArgTemp)),
+                IrInst.LoadMemOffset load => aliases.Contains(load.BasePtr),
+                IrInst.StoreMemOffset envStore => aliases.Contains(envStore.BasePtr) && !aliases.Contains(envStore.Source),
+                _ => false,
+            };
+            if (!allowed)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // A retain of the arena closure runs only on the branch of a representation test of the same
+    // temp that found it reference-counted, which the arena closure never takes.
+    private bool GuardedByCountedCheck(IrInst.RcDup dup)
+    {
+        int dupIndex = _inst.IndexOf(dup);
+        for (int index = dupIndex - 1; index >= 0 && index >= dupIndex - 4; index--)
+        {
+            if (_inst[index] is IrInst.JumpIfFalse jump
+                && DefinitionOf(jump.CondTemp) is IrInst.IsReferenceCounted test
+                && test.SourceTemp == dup.SourceTemp)
+            {
+                return true;
+            }
+
+            if (_inst[index] is IrInst.Label or IrInst.Jump)
+            {
+                return false;
+            }
+        }
+
+        return false;
+    }
+}

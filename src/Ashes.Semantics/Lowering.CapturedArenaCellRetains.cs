@@ -100,7 +100,8 @@ public sealed partial class Lowering
             if (IsParkedArenaCellRetainOwner(owned)
                 && owned.PendingArenaCellCaptures == 0
                 && ArenaCellClosuresReachingBackEdge(owned) is { Count: > 0 } closures
-                && closures.All(closure => IsSuccessorOnlyArenaClosure(closure.ClosureTemp, closure.Body, newArgTemps, tco)))
+                && closures.All(closure => IsSuccessorOnlyArenaClosure(closure.ClosureTemp, closure.Body, newArgTemps, tco)
+                    || NoteCellClosureSettledInBody(closure.Label, closure.ClosureTemp, closure.Body)))
             {
                 releasable.Add(owned);
             }
@@ -182,7 +183,8 @@ public sealed partial class Lowering
             || !info.ReleasableCapturedArenaCellOwners.Contains(owned)
             || owned.ParkedArenaCellRetains is not { } retains
             || (info.ArenaCellEdgeCaptures.Closures.GetValueOrDefault(owned) ?? owned.ArenaCellCapturingClosures) is not { } closures
-            || !closures.All(closure => IsEnvironmentOwnedWhenCopiedLabel(closure.Label)
+            || !closures.All(closure => _settledCellClosures.Contains((closure.Body, closure.ClosureTemp))
+                || IsEnvironmentOwnedWhenCopiedLabel(closure.Label)
                 && SuccessorPositionsCopyClosure(info, closure.ClosureTemp)))
         {
             return;
