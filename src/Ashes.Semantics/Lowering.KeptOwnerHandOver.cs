@@ -23,8 +23,8 @@ public sealed partial class Lowering
     private const long KeptOwnerAcceptWord = 1L << 57;
 
     // What a function hands over: its identity (odd, so never a cell's address) and the type of the
-    // value holding the kept owners.
-    private sealed record KeptOwnerContract(long Identity, TypeRef BagType);
+    // value holding the kept owners; whether it returns a closure they stand behind.
+    private sealed record KeptOwnerContract(long Identity, TypeRef BagType, bool ReturnsClosure = false);
 
     // The request of the application being lowered: its cell, the call's result and its type, the
     // contract, and the parts of the result the callee may hand over beside the owners.
@@ -32,7 +32,7 @@ public sealed partial class Lowering
 
     private readonly Dictionary<string, KeptOwnerContract> _keptOwnerContracts = new(StringComparer.Ordinal);
 
-    private (KeptOwnerContract Contract, TypeRef ResultType)? _appliedKeptOwnerContract;
+    private (KeptOwnerContract Contract, TypeRef ResultType, bool IsLastApplication)? _appliedKeptOwnerContract;
 
     private KeptOwnerRequest? _keptOwnerRequest;
 
@@ -40,11 +40,16 @@ public sealed partial class Lowering
     // what the function hands over.
     private KeptOwnerContract? KeptOwnerContractOf(Expr rootExpr, int argumentCount, TypeRef resultType)
     {
+        return ReachesNonRegularType(resultType) ? KeptOwnerContractAfter(rootExpr, argumentCount) : null;
+    }
+
+    // The contract of the function reached once a named function is applied to its first arguments.
+    private KeptOwnerContract? KeptOwnerContractAfter(Expr rootExpr, int argumentCount)
+    {
         if (!KeptOwnerHandOverEnabled
             || !GeneralRcEnabled
             || _inCoroutineBody
             || _keptOwnerContracts.Count == 0
-            || !ReachesNonRegularType(resultType)
             || !TryResolveKnownFunctionLabel(rootExpr, out string label))
         {
             return null;
@@ -93,10 +98,16 @@ public sealed partial class Lowering
     // the argument's position in the callee's summary.
     private int NotingKeptOwnerContract(Expr rootExpr, List<Expr> arguments, int index, TypeRef resultType)
     {
-        _appliedKeptOwnerContract = index == arguments.Count - 1
-            && (KeptOwnerContractOf(rootExpr, arguments.Count, resultType) ?? UnnamedKeptOwnerContract(resultType)) is { } contract
-            ? (contract, resultType)
+        bool isLast = index == arguments.Count - 1;
+        KeptOwnerContract? asked = isLast ? KeptOwnerContractOf(rootExpr, arguments.Count, resultType) ?? UnnamedKeptOwnerContract(resultType) : null;
+        _appliedKeptOwnerContract = (asked ?? ClosureResultKeptOwnerContract(rootExpr, index)) is { } contract
+            ? (contract, resultType, isLast)
             : null;
+        if (_appliedKeptOwnerContract is null && AsksOwnersBehindUnnamedClosure(rootExpr, isLast, resultType))
+        {
+            _appliedKeptOwnerContract = (ErasedKeptOwnerContract, resultType, isLast);
+        }
+
         return SummaryParameterIndex(arguments, index);
     }
 
@@ -167,9 +178,15 @@ public sealed partial class Lowering
         if (!KeptOwnerHandOverEnabled
             || !GeneralRcEnabled
             || _inCoroutineBody
-            || !ReachesNonRegularType(resultType))
+            || !(ReachesNonRegularType(resultType) || HandsKeptOwnersOnWithClosure(resultType, kept)))
         {
             return;
+        }
+
+        bool returnsClosure = IsClosureResultWithOwners(resultType);
+        if (returnsClosure)
+        {
+            kept = [.. kept.Where(owned => owned.HandedOwnersOf >= 0)];
         }
 
         List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsGeneralRcValueType(owned.Type) || IsOwnerListBehindArenaValue(owned)))];
@@ -181,7 +198,7 @@ public sealed partial class Lowering
         TypeRef bagType = lists.Count == 1 ? HandedOwnerType(lists[0]) : new TypeRef.TTuple([.. lists.Select(HandedOwnerType)]);
         if (!_keptOwnerContracts.TryGetValue(label, out KeptOwnerContract? contract))
         {
-            contract = new KeptOwnerContract((2L * (_keptOwnerContracts.Count + 1)) + 1, bagType);
+            contract = new KeptOwnerContract((2L * (_keptOwnerContracts.Count + 1)) + 1, bagType, returnsClosure);
             _keptOwnerContracts[label] = contract;
         }
 

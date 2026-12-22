@@ -532,6 +532,7 @@ public sealed partial class Lowering
     // nothing.
     private int KeepHandedOverClosureResult(int resultTemp, TypeRef resultType, TupleResultPartsRequest? request, int adoptedFlagTemp = -1)
     {
+        _keptCallResultSlot = -1;
         if (request is null)
         {
             return resultTemp;
@@ -560,6 +561,7 @@ public sealed partial class Lowering
         EmitSkipUnlessWrappedConstructor(resultTemp, WrappedOwnFieldKeptConstructors(resultType), keptLabel);
         Emit(new IrInst.StoreLocal(ownedSlot, resultTemp));
         Emit(new IrInst.Label(keptLabel));
+        _keptCallResultSlot = ownedSlot;
         HandedOverClosureResults().Temps.Add(resultTemp);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
         NoteHandedOverClosureResultSlot(owned);

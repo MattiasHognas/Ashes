@@ -95,6 +95,7 @@ public sealed partial class Lowering
             return LocalStageCalleeResultParts(rootExpr, argumentCount, resultType)
                 ?? UnknownCalleeTupleResultParts(candidates, listHeads)
                 ?? UnknownCalleeClosureListRequest(resultType)
+                ?? UnknownCalleeClosureResultRequest(resultType)
                 ?? WrappedOwnFieldOnlyRequest(TupleResultPartsSignalEnabled && TakesWrappedOwnFieldResult(resultType))
                 ?? ProvisionalWrappedOwnFieldRequest(resultType);
         }
@@ -154,10 +155,14 @@ public sealed partial class Lowering
     private int EmitTupleResultPartsRequestWord(int ownershipWordTemp, int[] parts, out TupleResultPartsRequest request)
     {
         int maskCellTemp = NewTemp();
-        Emit(new IrInst.Alloc(maskCellTemp, 8));
-        int zeroTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
-        Emit(new IrInst.StoreMemOffset(maskCellTemp, 0, zeroTemp));
+        if (!EmitOwnersRequestCellBesideClosure(maskCellTemp))
+        {
+            Emit(new IrInst.Alloc(maskCellTemp, 8));
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            Emit(new IrInst.StoreMemOffset(maskCellTemp, 0, zeroTemp));
+        }
+
         int constantTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(constantTemp, TupleResultPartsRequestConstant(parts)));
         int requestWordTemp = NewTemp();

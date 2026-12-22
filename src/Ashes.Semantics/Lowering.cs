@@ -1426,6 +1426,9 @@ public sealed partial class Lowering
         public OwnershipInfo[] ReleasableCapturedArenaCellOwners { get; init; } = [];
         public ArenaCellEdgeCaptures ArenaCellEdgeCaptures { get; init; } = ArenaCellEdgeCaptures.None;
 
+        // The lists keeping those cells' references when the closures stay in the arena.
+        public Dictionary<OwnershipInfo, KeptCellRetain[]> SuccessorClosureCellOwners { get; init; } = [];
+
         // Per argument, the identity results and parameters it may be (IdentityClosureArgumentSources).
         public int[]?[] IdentityClosureSources { get; init; } = [];
 
@@ -4218,7 +4221,7 @@ public sealed partial class Lowering
             _currentSourceExpr = current;
             if (current is Expr.Let binding)
             {
-                frames.Add((PushDispatchParameterAlias(binding) ?? PushSequentialLet(binding, request)) with { Binding = binding });
+                frames.Add(PushChainLet(binding, request) with { Binding = binding });
                 current = binding.Body;
             }
             else if (current is Expr.LetRecursive recursive)
@@ -4265,6 +4268,12 @@ public sealed partial class Lowering
         }
         _currentSourceExpr = enclosingSourceExpr;
         return result;
+    }
+
+    private SequentialBindingFrame PushChainLet(Expr.Let let, LoweredValueRequest request)
+    {
+        CopyKeptHandOversReadBySuccessorLet(let);
+        return PushDispatchParameterAlias(let) ?? PushSequentialLet(let, request);
     }
 
     private (int Temp, TypeRef Type) PopRecursiveLetScope((int Temp, TypeRef Type) result)
@@ -4789,7 +4798,7 @@ public sealed partial class Lowering
             : ApplyInferenceSeedType(request, inferenceSeedType);
         (int valueTemp, TypeRef runtimeValueType) = usesTraitDictionary
             ? LowerExpr(loweredValue, valueRequest).AsPair()
-            : LowerAnnotatedEvidenceValue(let, valueLet, annotatedLetType) ?? WithAliasLetValue(valueLet, () => LowerLetValue(valueLet, valueRequest));
+            : LowerAnnotatedEvidenceValue(let, valueLet, annotatedLetType) ?? WithAliasLetValue(valueLet, () => LowerLoopLetValue(valueLet, valueRequest));
         RestoreLetRecursiveAnnotationSeed(savedAnnotationSeed);
 
         TypeRef valueType = runtimeValueType;
@@ -14743,7 +14752,7 @@ public sealed partial class Lowering
         // more parameters to runtime RC, and an earlier emit would freeze an incomplete ownership set across its reset.
         _transferredRootDrops.Clear();
         int pendingId = _nextTcoResetId++;
-        _pendingTcoResets[pendingId] = resetInfo;
+        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco) };
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
         Emit(new IrInst.TcoResetPending(
@@ -14776,6 +14785,7 @@ public sealed partial class Lowering
         AddPendingTcoResetSlots(slots, info.IterationOwnedDrops.Select(owned => owned.ExcludedDropFieldsTransferFlagSlot));
         AddPendingTcoResetSlots(slots, info.ArgResvStartSlots);
         AddPendingTcoResetSlots(slots, info.ArgResvEndSlots);
+        AddPendingTcoResetSlots(slots, info.SuccessorClosureCellOwners.Values.SelectMany(kept => kept.Select(retain => retain.Slot)));
         AddPendingTcoResetSlots(slots,
             [info.FixedCursorSlot, info.FixedEndSlot, info.ArenaCursorSlot, info.ArenaEndSlot, info.CompactionSizeSlot]);
         return [.. slots];
@@ -16009,7 +16019,8 @@ public sealed partial class Lowering
             return true;
         }
 
-        return IsConcretelyRuntimeManageableResultType(callResultType)
+        return SelfCallReturnsCountedClosure(rootExpr, argumentCount, callResultType)
+            || IsConcretelyRuntimeManageableResultType(callResultType)
             && TryResolveKnownFunctionLabel(rootExpr, out string resultLabel)
             && TryGetCompiledFunctionResultRuntimeManaged(
                 resultLabel,
@@ -16497,7 +16508,7 @@ public sealed partial class Lowering
         currentTemp = LowerAppliedClosureCall(
             rootExpr, collectedArgs[i], NotingKeptOwnerContract(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership,
-            RequestsArenaResult(funType.Ret)
+            RequestsArenaResult(funType.Ret) || RequestsArenaStageOfUnknownCallee(rootExpr, collectedArgs.Count, i, resultType)
                 || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
             AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership && IsNormalizableUncoveredRecord(resultType),
@@ -17844,6 +17855,7 @@ public sealed partial class Lowering
     private void HandOverArgumentKeptByArenaResultToOwnedSlot(int temp, TypeRef valueType, int adoptionFlagTemp, TypeRef resultType, bool resultVerifiedRuntimeManaged)
     {
         KeepHandedOverCountedClosureCallResultInOwnedSlot(temp, valueType, adoptionFlagTemp);
+        ReleaseClosureArgumentBehindHandedOverResult(temp, valueType, adoptionFlagTemp);
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_HANDEDSLOT") is not null
             || resultVerifiedRuntimeManaged
@@ -17867,6 +17879,7 @@ public sealed partial class Lowering
     private void KeepHandedOverArgumentInOwnedSlot(int temp, TypeRef valueType, int adoptionFlagTemp, bool handedOverParts = false)
     {
         int ownedSlot = NewLocal();
+        int predecessorSlot = HandedOverClosurePredecessorSlot(ownedSlot, valueType);
         Emit(new IrInst.StoreLocal(ownedSlot, temp));
         string keptLabel = NewLabel("rc_handed_over_kept");
         Emit(new IrInst.JumpIfFalse(adoptionFlagTemp, keptLabel));
@@ -17879,6 +17892,8 @@ public sealed partial class Lowering
         {
             _generalRcOwnedSlots[_generalRcOwnedSlots.IndexOf(owned)] = owned with { HandedOverParts = true };
         }
+
+        RegisterHandedOverClosurePredecessor(predecessorSlot, valueType, owned);
     }
 
     // A reference handed over for the callee's result to keep, where the result's type has no place
@@ -20280,7 +20295,7 @@ public sealed partial class Lowering
         LoweredValueRequest cellRequest = transfersChildren
             ? request with { TransfersRuntimeManagedChildren = true }
             : request;
-        LoweredValue head = LowerSuccessorCellHead(
+        LoweredValue head = LowerConsHead(
             cons,
             cellRequest,
             expectedElementType);
