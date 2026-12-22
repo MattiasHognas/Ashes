@@ -1,0 +1,127 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+/// <summary>
+/// A cell of a type with a function field over a fresh counted value that replaces a loop parameter
+/// (<c>let w = Jobs(churn(3)([])) in loop(i + 1)(w)</c>). The arena cell releases nothing and the
+/// value's owned slot was overwritten by the next iteration's, so only the last one was released.
+/// Before the slot is stored it now hands what it holds, the value the earlier iteration's cell
+/// gave the parameter, to a slot of its own, which a back edge releases once no successor can hold
+/// it: none names a parameter the cell may have been handed to, or a name bound from one
+/// (<c>GRC_NO_REPLACEDCELLFRESHFIELD</c>). The value is not copied, so a loop that keeps one cell
+/// keeps one list.
+/// </summary>
+public sealed partial class Lowering
+{
+    private static bool ReplacedCellFreshFieldEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_REPLACEDCELLFRESHFIELD") is null;
+
+    // Where a cell enters the loop's parameters: through the let bound to it, or built in the self
+    // call's argument at a position.
+    private sealed record ReplacedCellEntry(TcoContext Loop, string? LetName, int Position);
+
+    // Kept by loop and slot: a back edge's releases are emitted into an instruction list of their
+    // own, and slots are numbered per function.
+    private readonly Dictionary<(TcoContext Loop, int Slot), ReplacedCellEntry> _replacedCellPredecessors = [];
+
+    // The let whose value is being lowered, when that value is a constructor applied in tail
+    // position of a loop.
+    private Expr.Let? _loopCellLet;
+
+    private Expr.Let? EnterLoopCellLet(Expr.Let let)
+    {
+        Expr.Let? outer = _loopCellLet;
+        _loopCellLet = ReplacedCellFreshFieldEnabled && _tcoCtx is { InTailPosition: true } && IsConstructorExpression(let.Value) ? let : null;
+        return outer;
+    }
+
+    private ReplacedCellEntry? ReplacedCellEntryOf(TypeRef cellType, IReadOnlyList<Expr> arguments)
+    {
+        if (!ReplacedCellFreshFieldEnabled
+            || !GeneralRcEnabled
+            || _inCoroutineBody
+            || _tcoCtx is not { TmcShapePresent: false, Body: not null } tco
+            || !RequestsClosureHolderResult(cellType))
+        {
+            return null;
+        }
+
+        if (_loopCellLet is { } let && IsConstructionOf(let.Value, arguments))
+        {
+            return new ReplacedCellEntry(tco, let.Name, -1);
+        }
+
+        return _loweringTcoBackEdgeArguments
+            && _tcoArgumentDestination is { } destination
+            && ReferenceEquals(destination.Loop, tco)
+            && tco.ParamSlots.IndexOf(destination.Slot) is >= 0 and int position
+            ? new ReplacedCellEntry(tco, null, position)
+            : null;
+    }
+
+    // Before the owned slot of the cell's field is stored; -1 for any other cell.
+    private int SaveReplacedCellField(ReplacedCellEntry? entry, int ownedSlot)
+        => entry is null ? -1 : SaveGeneralRcOwnedPredecessor(ownedSlot);
+
+    // The origin ties the predecessor to its owned slot at the return: a result that reaches this
+    // iteration's value reaches the earlier one the same way. At a back edge the rules for call
+    // results do not judge it: the owned slot is never read (the cell holds the value itself), which
+    // they would take for a value out of reach.
+    private void NoteReplacedCellPredecessor(ReplacedCellEntry? entry, int predecessorSlot, int ownedSlot, TypeRef type)
+    {
+        if (entry is not null && predecessorSlot >= 0)
+        {
+            RegisterGeneralRcOwnedPredecessor(predecessorSlot, type, binders: null, origin: ownedSlot);
+            _replacedCellPredecessors[(entry.Loop, predecessorSlot)] = entry;
+        }
+    }
+
+    // Whether the predecessor is such a cell's: released here when out of reach, else left alone.
+    private bool SettledReplacedCellPredecessor(PendingTcoReset info, GeneralRcOwnedSlot predecessor)
+    {
+        if (!_replacedCellPredecessors.TryGetValue((info.Tco, predecessor.Slot), out ReplacedCellEntry? entry))
+        {
+            return false;
+        }
+
+        if (IsReplacedCellOutOfReach(info, entry))
+        {
+            EmitGeneralRcOwnedSlotDrops([predecessor]);
+        }
+
+        return true;
+    }
+
+    private bool IsReplacedCellOutOfReach(PendingTcoReset info, ReplacedCellEntry entry)
+    {
+        if (info.Tco.Body is not { } body
+            || info.Tco.SelfCallParameterFlow is not { } flow)
+        {
+            return false;
+        }
+
+        List<string> parameters = info.Tco.ParamNames;
+        HashSet<int> holders = entry.LetName is { } name
+            ? CollectSelfCallPositionsMentioning(info.Tco.SelfName, parameters, body, CollectDerivedNames(body, [name], parameters, info.Tco.FlowPolicy), info.Tco.FlowPolicy)
+            : [entry.Position];
+        bool changed = true;
+        while (changed)
+        {
+            changed = false;
+            foreach ((int position, HashSet<int> sources) in flow)
+            {
+                changed |= sources.Overlaps(holders) && holders.Add(position);
+            }
+        }
+
+        HashSet<string> holding = CollectDerivedNames(
+            body,
+            holders.Where(position => position < parameters.Count).Select(position => parameters[position]),
+            parameters,
+            info.Tco.FlowPolicy);
+        return Enumerable.Range(0, info.ArgExpressions.Length).All(index =>
+            CanArenaReset(Prune(info.ArgTypes[index]))
+            || !FreeVars(info.ArgExpressions[index], new HashSet<string>(StringComparer.Ordinal)).Overlaps(holding));
+    }
+}

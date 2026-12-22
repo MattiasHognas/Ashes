@@ -99,9 +99,10 @@ public sealed partial class Lowering
             return CopyEscapingLetArgument((Expr.Var)argument, argumentTemp, argumentType);
         }
 
-        if (TryCopyEvidenceClosureArgument(argumentTemp, argumentType, finalResultType, out int evidenceCopy))
+        if (TryCopyFreshArgumentOfAggregateHeldClosure(call, argument, argumentTemp, argumentType, finalResultType, out int freshCopy)
+            || TryCopyEvidenceClosureArgument(argumentTemp, argumentType, finalResultType, out freshCopy))
         {
-            return evidenceCopy;
+            return freshCopy;
         }
 
         GeneralRcOwnedSlot? ownedSlot = OwnedSlotOfCallArgument(argument, argumentTemp);

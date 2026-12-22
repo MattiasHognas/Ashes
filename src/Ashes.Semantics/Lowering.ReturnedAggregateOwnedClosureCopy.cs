@@ -36,9 +36,12 @@ public sealed partial class Lowering
         }
 
         List<GeneralRcOwnedSlot> slots = CopiesReturnedAggregate(result, resultTemp) ? [.. kept.Where(HasArenaCopyOfOwnedClosureSlot)] : [];
-        bool copiesClosures = slots.Count is > 0 and <= MaxReturnedAggregateOwnedClosures;
+        List<GeneralRcOwnedSlot> applied = AppliedOwnedClosureSlots(slots);
+        List<GeneralRcOwnedSlot> plain = applied.Count == 0 ? slots : [.. slots.Except(applied)];
+        bool copiesClosures = plain.Count > 0 && slots.Count <= MaxReturnedAggregateOwnedClosures;
         List<GeneralRcOwnedSlot> values = ValuesBehindIndependentCopy(kept, owners.Count);
-        bool copiesAll = owners.Count + values.Count is > 0 and <= MaxReturnedAggregateOwnedClosures && HoldsClosurePart(result, 0) && HasReturnedAggregateCopy(result, 0);
+        int independentOnly = owners.Count + values.Count + (IndependentResultCopyEnabled ? applied.Count : 0);
+        bool copiesAll = independentOnly is > 0 and <= MaxReturnedAggregateOwnedClosures && HoldsClosurePart(result, 0) && HasReturnedAggregateCopy(result, 0);
         if (!copiesClosures && !copiesAll)
         {
             return resultTemp;
@@ -50,17 +53,17 @@ public sealed partial class Lowering
         if (copiesAll)
         {
             string declinedLabel = NewLabel("independent_result_copy_declined");
-            EmitSkipUnlessAnyKeptValue([.. owners.Select(entry => entry.Owner.Slot), .. values.Select(owned => owned.Slot)], declinedLabel);
-            EmitIndependentResultCopy(resultTemp, result, resultSlot, copiesClosures ? [.. slots, .. values] : values, owners, declinedLabel);
+            EmitSkipUnlessAnyKeptValue([.. owners.Select(entry => entry.Owner.Slot), .. values.Select(owned => owned.Slot), .. applied.Select(owned => owned.Slot)], declinedLabel);
+            EmitIndependentResultCopy(resultTemp, result, resultSlot, slots.Count is > 0 and <= MaxReturnedAggregateOwnedClosures ? [.. slots, .. values] : values, owners, declinedLabel);
             Emit(new IrInst.Jump(doneLabel));
             Emit(new IrInst.Label(declinedLabel));
         }
 
         if (copiesClosures)
         {
-            EmitSkipUnlessAnyOwnedClosure(slots, doneLabel);
+            EmitSkipUnlessAnyOwnedClosure(plain, doneLabel);
             Emit(new IrInst.StoreLocal(resultSlot, EmitReturnedAggregateCopy(resultTemp, result, slots.Count, doneLabel)));
-            EmitGeneralRcOwnedSlotDrops([.. slots, .. CopiedStringSlots(kept)]);
+            EmitGeneralRcOwnedSlotDrops([.. plain, .. CopiedStringSlots(kept)]);
         }
 
         Emit(new IrInst.Label(doneLabel));

@@ -1595,6 +1595,7 @@ public sealed partial class Lowering
             return (argTemps[0], resultType);
         }
         stackAllocate = stackAllocate && !StackCellWouldHoldFreshCountedField(args, argTemps, argTypes);
+        CopyFreshFieldsOfAccumulatedArenaCell(args, argTemps, argTypes, resultType, runtimeManagedCandidate || stackAllocate);
         runtimeManagedCandidate = runtimeManagedCandidate || PlacesCellOwningFreshChildren(args, argTemps, argTypes, resultType, stackAllocate);
         KeepLoopResultPartDuplicatesOfArenaCell(partDuplicates, runtimeManagedCandidate);
         PrepareConstructorArgumentOwnership(

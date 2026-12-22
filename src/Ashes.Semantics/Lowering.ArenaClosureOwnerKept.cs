@@ -63,7 +63,8 @@ public sealed partial class Lowering
             || ResultIsRetainingClosureOfLocalCall(result.Temp, result.Type)
             || ResultIsRetainingClosureJoin(result.Temp, result.Type)
             || ResultIsTupleOfRetainingClosures(result.Temp, result.Type)
-            || BorrowersAllApplyTheirEvidence(owner))
+            || BorrowersAllApplyTheirEvidence(owner)
+            || TryKeepAppliedClosureInOwnedSlot(owner))
         {
             return;
         }
