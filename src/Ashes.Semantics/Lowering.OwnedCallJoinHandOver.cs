@@ -84,6 +84,9 @@ public sealed partial class Lowering
             case IrInst.RcDup { RuntimeManaged: true } retain when depth > 0 && IsRuntimeManagedResultTemp(temp):
                 arms.Add((temp, retain));
                 break;
+            case IrInst.LoadLocal normalized when depth > 0 && IsNormalizedOwnedCallResult(temp):
+                arms.Add((temp, normalized));
+                break;
             case IrInst.Borrow borrow when UseCountOfTemp(borrow.SourceTemp) == 1:
                 CollectOwnedArmsReturnedThroughJoins(borrow.SourceTemp, arms, depth + 1);
                 break;
@@ -100,6 +103,32 @@ public sealed partial class Lowering
         }
     }
 
+    private static bool NormalizedCallArmKeptEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDCALLARMKEPT") is null;
+
+    // The results LowerCallConditionalNormalizeResult made owned on every path, by function body:
+    // the call's own cell or its copy, read back from the slot either was stored into. An arm
+    // returning one (`if .. then pick(k)(r)(n) else r`, whose callee the lowering cannot name) owns
+    // it as it owns a known callee's result (GRC_NO_NORMALIZEDCALLARMKEPT).
+    private readonly Dictionary<List<IrInst>, HashSet<int>> _normalizedOwnedCallResults = new(ReferenceEqualityComparer.Instance);
+
+    private void NoteNormalizedOwnedCallResult(int resultTemp)
+    {
+        if (!_normalizedOwnedCallResults.TryGetValue(_inst, out HashSet<int>? temps))
+        {
+            temps = [];
+            _normalizedOwnedCallResults[_inst] = temps;
+        }
+
+        temps.Add(resultTemp);
+    }
+
+    private bool IsNormalizedOwnedCallResult(int temp)
+        => NormalizedCallArmKeptEnabled
+            && IsRuntimeManagedResultTemp(temp)
+            && _normalizedOwnedCallResults.TryGetValue(_inst, out HashSet<int>? temps)
+            && temps.Contains(temp);
+
     private bool EveryJoinedStoreIsAnOwnedCallResult(int temp, int depth)
     {
         if (depth >= 16)
@@ -111,6 +140,8 @@ public sealed partial class Lowering
         {
             case IrInst.CallClosure:
                 return depth > 0 && IsRuntimeManagedResultTemp(temp);
+            case IrInst.LoadLocal when depth > 0 && IsNormalizedOwnedCallResult(temp):
+                return true;
             case IrInst.LoadLocal load:
                 List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == load.Slot)];
                 return stores.Count > 0

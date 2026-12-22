@@ -18469,6 +18469,7 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         MarkRuntimeManagedTemp(resultTemp);
         _normalizedOwnedCallResultTemp = resultTemp;
+        NoteNormalizedOwnedCallResult(resultTemp);
         NoteResultComparedWithArguments(comparedSlot, resultTemp);
         _lastNormalizedOwnedCallResult = (_inst, resultTemp);
         return resultTemp;
