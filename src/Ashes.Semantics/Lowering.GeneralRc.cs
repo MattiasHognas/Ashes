@@ -1360,7 +1360,7 @@ public sealed partial class Lowering
             Unify(bodyType, committed);
         }
 
-        TypeRef pruned = SettleFunctionKeptTupleParts(ResolvePhantomNormalizedResultLayout(label, ResolvePhantomResultLayout(label, bodyType)));
+        TypeRef pruned = KeepOwnedCallArmsBesideKeptResults(bodyTemp, SettleFunctionKeptTupleParts(ResolvePhantomNormalizedResultLayout(label, ResolvePhantomResultLayout(label, bodyType))), loopTco is not null);
         _enclosingScopesByLabel.Remove(label);
         if (!GeneralRcEnabled)
         {
@@ -1481,6 +1481,7 @@ public sealed partial class Lowering
 
         ReleaseOwnedSlotsBehindIndependentForwardedResult(resultTemp, resultType, releasable, inLoop);
         NoteOwnedSlotsKeptBehindAbstractResult(resultType, _generalRcOwnedSlots.Count - releasable.Count);
+        resultTemp = CopyOwnedClosurePartOfReturnedTuple(resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);

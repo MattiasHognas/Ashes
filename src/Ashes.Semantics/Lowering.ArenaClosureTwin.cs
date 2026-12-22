@@ -223,6 +223,10 @@ public sealed partial class Lowering
         foreach ((string closureLabel, string copier) in candidates)
         {
             EmitArenaClosureCopyDispatchCase(closureLabel, copier, codeTemp, environmentTemp, resultSlot, doneLabel);
+            if (_arenaAcceptingClosureCopyDispatchers.Contains(label))
+            {
+                EmitArenaClosureCopyDispatchTwinCase(closureLabel, copier, codeTemp, environmentTemp, resultSlot, doneLabel);
+            }
         }
 
         Emit(new IrInst.Label(doneLabel));
@@ -479,17 +483,13 @@ public sealed partial class Lowering
         Dictionary<Expr.Lambda, string> appliedLabels = new(_appliedLambdaLabels, ReferenceEqualityComparer.Instance);
         ElementSpecializationSavedContext saved = EnterElementSpecializationContext([]);
         SpecializationOwnershipSnapshot? ownership = SpecializationOwnershipScopeEnabled ? null : EnterTwinOwnershipScope();
-        _scopes.Clear();
-        for (int index = source.Scopes.Length - 1; index >= 0; index--)
-        {
-            _scopes.Push(source.Scopes[index]);
-        }
-
+        EnterTwinScopes(source);
         _forcedCopyCaptures = layout.Captures;
         _forcedCopyKnownCaptureLabels = source.KnownCaptureLabels;
         _definitionScopeKnownLabels = source.DefinitionKnownLabels;
         _forcedCaptureLabels.Add(twin);
         Dictionary<string, List<ActiveTraitDictionaryParameter>>? savedDictionaries = EnterEvidenceBodyTwinDictionaries(closureLabel);
+        SeedEvidenceTwinParameterTypes(closureLabel, source.Lambda, functionType);
         try
         {
             LowerLambdaCore(
@@ -523,6 +523,15 @@ public sealed partial class Lowering
             {
                 _appliedLambdaLabels[lambda] = label;
             }
+        }
+    }
+
+    private void EnterTwinScopes(ArenaClosureTwinSource source)
+    {
+        _scopes.Clear();
+        for (int index = source.Scopes.Length - 1; index >= 0; index--)
+        {
+            _scopes.Push(source.Scopes[index]);
         }
     }
 

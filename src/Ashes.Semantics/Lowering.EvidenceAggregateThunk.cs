@@ -342,6 +342,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(takenLabel));
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, type);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, type, owned.Binders, ownedSlot);
+        NoteEvidenceThunkElementSlot(ownedSlot);
         int keptTemp = NewTemp();
         Emit(new IrInst.LoadLocal(keptTemp, ownedSlot));
         return keptTemp;

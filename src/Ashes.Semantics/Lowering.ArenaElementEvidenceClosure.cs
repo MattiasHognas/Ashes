@@ -32,13 +32,26 @@ public sealed partial class Lowering
             && ArenaClosureTwinEnabled
             && GeneralRcEnabled
             && !_collectInferredTraitElaboration
-            && Prune(resultType) is TypeRef.TFun function
-            && !HasFreeTypeVariables(function)
-            && !ContainsUnresolvedLayoutType(function, []))
+            && Prune(resultType) is TypeRef.TFun function)
         {
-            _elementEvidenceClosureResults[appliedTemp] = function;
+            if (!HasFreeTypeVariables(function) && !ContainsUnresolvedLayoutType(function, []))
+            {
+                _elementEvidenceClosureResults[appliedTemp] = function;
+            }
+            else if (ArenaElementGenericEvidenceClosureCopyEnabled && ResolveTypeDeep(function) is TypeRef.TFun resolved)
+            {
+                _evidenceCaptureDispatcherTypes.Add(Pretty(resolved));
+                _elementEvidenceClosureResults[appliedTemp] = resolved;
+            }
         }
     }
+
+    // Inside a constrained body the element's closure type keeps the body's type variables
+    // (`Some(pairUp)` in `make`, itself over Add): the closure is copied through the dispatcher of
+    // that type, which meets every label of an instance of it, as a constrained value's thunk
+    // element is (GRC_NO_ARENAELEMENTGENERICEVIDENCECLOSURECOPY).
+    private static bool ArenaElementGenericEvidenceClosureCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTGENERICEVIDENCECLOSURECOPY") is null;
 
     // The applied closure an element temp holds: itself, or the closure it borrows.
     private int AppliedElementTemp(int elementTemp)
@@ -345,6 +358,27 @@ public sealed partial class Lowering
             IrInst.CallClosure call => IsMadeWithoutLocalSlots(call.ClosureTemp, depth + 1) && IsMadeWithoutLocalSlots(call.ArgTemp, depth + 1),
             _ => false,
         };
+
+    // The tuple's elements that are closures an evidence read applied. Such a closure is not the
+    // constrained function it was read from (`top` in `(top, clear)`, a counted value of an outer
+    // let): the tuple holds the closure's own reference or its arena copy, so it takes no
+    // reference on behalf of the function's owner (GRC_NO_APPLIEDEVIDENCEELEMENTRETAIN).
+    private bool[] AppliedEvidenceElements(List<LoweredValue> elements)
+        => [.. elements.Select(element => Environment.GetEnvironmentVariable("GRC_NO_APPLIEDEVIDENCEELEMENTRETAIN") is null
+            && (IsAppliedEvidenceTemp(element.Temp)
+                || (DefinitionOf(element.Temp) is IrInst.Borrow borrow && IsAppliedEvidenceTemp(borrow.SourceTemp))))];
+
+    // Whether the tuple is a constrained value's literal with such an element: taken for a counted
+    // tuple because the function was a counted value (`(top, top)`), it was one its caller, reading
+    // an arena tuple and its parts, never released (GRC_NO_ARENAEVIDENCETHUNKTUPLE).
+    private bool HoldsEvidenceThunkElement(List<LoweredValue> elements)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENAEVIDENCETHUNKTUPLE") is null
+            && _unaskedEvidenceThunkElements.Count > 0
+            && elements.Exists(element => _unaskedEvidenceThunkElements.ContainsKey(
+                DefinitionOf(element.Temp) is IrInst.Borrow borrow ? borrow.SourceTemp : element.Temp));
+
+    private bool IsAppliedEvidenceTemp(int temp)
+        => _elementEvidenceClosureResults.ContainsKey(temp) || _unaskedEvidenceThunkElements.ContainsKey(temp);
 
     // An arena tuple's elements, right before the tuple is allocated: each closure an element
     // evidence read applied is replaced by its arena copy. A counted tuple owns them as they are.

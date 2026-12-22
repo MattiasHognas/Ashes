@@ -16,12 +16,19 @@ public sealed partial class Lowering
     {
         int applied = functionTemp;
         handOverMaskCellTemp = -1;
+        bool releasesStages = ReleasesEvidenceApplicationStages(evidenceTemps.Count, requestLastHandOver);
+        List<(int StageTemp, int MaskCellTemp)> stages = [];
         for (int i = 0; i < evidenceTemps.Count; i++)
         {
             int next = NewTemp();
             if (requestLastHandOver && i == evidenceTemps.Count - 1)
             {
                 handOverMaskCellTemp = EmitWholeResultRequestingClosureCall(next, applied, evidenceTemps[i]);
+                ReleaseHandedOverEvidenceThunkStages(stages, handOverMaskCellTemp);
+            }
+            else if (releasesStages)
+            {
+                stages.Add((next, EmitWholeResultRequestingClosureCall(next, applied, evidenceTemps[i])));
             }
             else
             {
@@ -46,7 +53,7 @@ public sealed partial class Lowering
                 return thunkElement;
             }
 
-            int appliedElement = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps);
+            int appliedElement = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps, RequestsElementEvidenceHandOver(evidenceTemps.Count, resultType), out _);
             if (evidenceTemps.Count > 0)
             {
                 NoteElementEvidenceClosureResult(appliedElement, resultType);
@@ -400,6 +407,7 @@ public sealed partial class Lowering
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
         _evidenceResultClosureSlots.Add(ownedSlot);
         NoteEvidenceResultCopySlot(owned, copiedFlagSlot);
+        _evidenceResultSourceTemps[owned] = resultTemp;
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
         int keptTemp = NewTemp();
         Emit(new IrInst.LoadLocal(keptTemp, ownedSlot));
