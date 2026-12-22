@@ -20,11 +20,18 @@ public sealed partial class Lowering
     // Inside a loop the parked closure slot is stored again by every iteration, and the closure an
     // earlier iteration parked (handed on as a successor, `go(i - 1)(same(mk(i)))`) was overwritten
     // unreleased. The slot's earlier value becomes a predecessor, released at the back edge where
-    // no successor can name it, as any other owned slot's (`GRC_NO_PARKEDCLOSUREPREDECESSOR`).
+    // no successor can name it, as any other owned slot's (`GRC_NO_PARKEDCLOSUREPREDECESSOR`). Any
+    // other parked argument (the list a let-bound stage `renderer(makeCases(n))` keeps, the stage
+    // applied for a closure the loop conses onto its accumulator) is overwritten the same way, and
+    // its earlier value becomes an ordinary predecessor, released at the back edge where no
+    // successor can reach it (`GRC_NO_PARKEDSTAGEARGUMENTPREDECESSOR`).
     private int ParkedClosurePredecessorSlot(int ownedSlot, TypeRef valueType)
         => valueType is TypeRef.TFun
-            && ParksHandedOverClosureArgument
-            && Environment.GetEnvironmentVariable("GRC_NO_PARKEDCLOSUREPREDECESSOR") is null
+            ? ParksHandedOverClosureArgument
+                && Environment.GetEnvironmentVariable("GRC_NO_PARKEDCLOSUREPREDECESSOR") is null
+                    ? SaveGeneralRcOwnedPredecessor(ownedSlot)
+                    : -1
+            : Environment.GetEnvironmentVariable("GRC_NO_PARKEDSTAGEARGUMENTPREDECESSOR") is null
                 ? SaveGeneralRcOwnedPredecessor(ownedSlot)
                 : -1;
 
@@ -33,7 +40,7 @@ public sealed partial class Lowering
 
     private void NoteParkedClosurePredecessor(int predecessorSlot)
     {
-        if (predecessorSlot >= 0)
+        if (predecessorSlot >= 0 && _generalRcOwnedSlots[^1].Type is TypeRef.TFun)
         {
             _parkedClosurePredecessors.Add(_generalRcOwnedSlots[^1]);
         }
