@@ -5,6 +5,8 @@ ulimit -s 1048576
 out=work/reach-count-index
 cli=${ASHES_COUNT_TEST_CLI:?Set ASHES_COUNT_TEST_CLI to a validated stage0 compiler}
 s1=${ASHES_COUNT_TEST_S1:-}
+. scripts/selfhost-dev/llvm-runtime.sh
+if [[ -n $s1 ]]; then stage_repo_llvm "$s1"; fi
 scope() { local cap=$1 tag=$2; shift 2; bash /home/mattias/.claude/jobs/heavy2.sh systemd-run --user --scope -q -p MemoryMax="$cap" -p MemorySwapMax=0 /usr/bin/time -v -o "$out/$tag.time" "$@" >"$out/$tag.stdout" 2>"$out/$tag.stderr"; }
 for file in selfhost/packages/semantics/src/AshesCompiler/Semantics/ResultReachSummaries.ash "$out/Main.ash" "$out/CountQueries.ash" "$out/ReferenceResultReachSummaries.ash"; do scope 8G "format-$(basename "$file")" "$cli" fmt "$file" -w; done
 for mode in "$@"; do

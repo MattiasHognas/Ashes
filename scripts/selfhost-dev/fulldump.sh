@@ -4,6 +4,7 @@
 # k * 256 MB) up to [GB] (default 8), skipping chunks gdb cannot read.
 . "$(dirname "$0")/env.sh"
 bin=$1; module=$2; at=$3; gb=${4:-8}
+stage_repo_llvm "$bin" || exit 1
 printf 'import %s\nimport Ashes.IO as io\n\nio.print("probe")\n' "$module" > "$J/probe2/src/Main.ash"
 rm -rf "$J/probe2/out" "$T"/full-*.bin
 base=$((0x100000000000))

@@ -7,6 +7,7 @@
 # describe the leaked incarnation; the last <tail-events> events are printed.
 . "$(dirname "$0")/env.sh"
 bin=$1; src=$2; cell=$3; stops=${4:-80}; frames=${5:-5}; tailn=${6:-14}
+stage_repo_llvm "$bin" || exit 1
 {
     echo "set pagination off"
     echo "set confirm off"

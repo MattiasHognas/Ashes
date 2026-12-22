@@ -373,7 +373,7 @@ directory that cannot be created falls back to the in-process path, which gives 
 
 | Dependency | Source | Purpose |
 |------------|--------|---------|
-| libLLVM (native) | Downloaded via `scripts/download-llvm-native.*` | LLVM C API (`libLLVM.so` / `libLLVM.dll`) |
+| libLLVM (native) | Downloaded via `scripts/download-llvm-native.sh` at the exact version `<LlvmVersion>` in `Directory.Build.props` | LLVM C API (`libLLVM.so` / `libLLVM.dll`) |
 | Mbed TLS (bitcode) | Vendored under `runtimes/` (refreshed via `scripts/download-mbedtls.sh`) | TLS runtime for `Ashes.Net.Http` / `Ashes.Net.Tls` (`libmbedtls.bc`), linked into programs that use it |
 | openlibm (bitcode) | Vendored under `runtimes/` (refreshed via `scripts/download-openlibm.sh`) | Transcendental math for `Ashes.Number.Math` Layer 2 (`libopenlibm.bc`), linked into programs that use it |
 | PCRE2 (bitcode) | Vendored under `runtimes/` (refreshed via `scripts/download-pcre2.sh`) | Regular-expression engine for `Ashes.Text.Regex` (`libpcre2.bc`, 8-bit + Unicode, JIT off), linked into programs that use it |
@@ -389,7 +389,7 @@ and are provisioned for build/publish with the following scripts:
 
 | Dependency | Linux / WSL | Windows (run from WSL) |
 |------------|-------------|------------------------|
-| libLLVM | `./scripts/download-llvm-native.sh [MAJOR]` (default 22) | `./scripts/download-llvm-native.sh --all [LLVM_VERSION]` |
+| libLLVM | `./scripts/download-llvm-native.sh` (host arch), `--linux-x64` / `--linux-arm64`, or `--all` | `./scripts/download-llvm-native.sh --win-x64` / `--win-arm64`, or `--all` |
 | Mbed TLS | `./scripts/download-mbedtls.sh` (host arch) or `./scripts/download-mbedtls.sh --all` | `./scripts/download-mbedtls.sh --all` (all targets build on one host with clang) |
 | openlibm | `./scripts/download-openlibm.sh` (host arch) or `./scripts/download-openlibm.sh --all` | `./scripts/download-openlibm.sh --all` (all targets build on one host with clang) |
 | PCRE2 | `./scripts/download-pcre2.sh` (host arch) or `./scripts/download-pcre2.sh --all` | `./scripts/download-pcre2.sh --all` (all targets build on one host with clang) |
@@ -399,6 +399,17 @@ Mbed TLS payload exist for the active RID. LLVM is copied into the
 build output root, while `libmbedtls.bc` and `mbedtls.version` are
 copied under `runtimes/<rid>/`; `Directory.Build.targets` reapplies the
 RID-specific copies during `dotnet publish`.
+
+libLLVM is not committed. Its version is `<LlvmVersion>` in `Directory.Build.props`, the same on
+all four host RIDs, and `scripts/download-llvm-native.sh` holds the sources of exactly that
+version: each archive by URL and sha256, checked after the download. The Linux libraries are
+Debian's `libllvm23` taken from `snapshot.debian.org` (apt.llvm.org keeps only the newest build of
+a major, and the upstream Linux release ships no `libLLVM.so`); the Windows libraries are
+`LLVM-C.dll` from the upstream release. `libLLVM.so`'s own shared-library dependencies are
+vendored beside it with an `$ORIGIN` RUNPATH. The script writes `runtimes/<rid>/llvm.version`, and
+the build fails when that marker is missing or differs from `<LlvmVersion>`. To change the
+version, change `<LlvmVersion>`, replace the LLVM rows of the script's sources table, and
+re-provision every checkout.
 
 The Mbed TLS `libmbedtls.bc` payloads are committed to the repository.
 Re-run `scripts/download-mbedtls.sh` only when updating `MbedTlsVersion`

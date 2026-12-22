@@ -9,6 +9,12 @@ directory: `artifacts/selfhost-dev/` by default (ignored by git), or `ASHES_SELF
 directory can be deleted at any time. Logs go to its `logs/`. The scripts print every exit status and abort on a
 failed build, so a stale binary or a crash cannot pass for a result.
 
+Every script that runs a self-hosted binary calls `stage_repo_llvm <binary>` first (`llvm-runtime.sh`, sourced
+by `env.sh`): the binary gets links to `runtimes/<rid>/lib*.so*` beside it, and the script stops unless the
+loader resolves `libLLVM.so` to that copy at the pinned version. The rule and its reason are in
+[SELF_HOSTING.md](../../docs/md/future/SELF_HOSTING.md#how-a-round-is-run). A new script that runs a stage binary
+does the same.
+
 Run one heavy script at a time. Memory is capped with a cgroup (`systemd-run --user --scope -p MemoryMax=40G`),
 never with `ulimit -v`. Self-hosted binaries run under `ulimit -s 1048576`: the compiler recurses deeply.
 

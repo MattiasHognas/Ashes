@@ -4,6 +4,7 @@
 . "$(dirname "$0")/env.sh"
 printf 'import AshesCompiler.Backend.IrCodegen\nimport Ashes.IO as io\n\nio.print("probe")\n' > "$J/probe2/src/Main.ash"
 for bin in "$@"; do
+    stage_repo_llvm "$bin" || exit 1
     rm -rf "$J/probe2/out"
     systemd-run --user --scope -q -p MemoryMax=40G -p MemorySwapMax=0 \
         /usr/bin/time -f '%e %M' -o "$J/probepeak.time" bash -c "ulimit -s 1048576; '$bin' compile --project '$J/probe2/ashes.json'" > "$J/probepeak.log" 2>&1

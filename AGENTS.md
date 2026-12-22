@@ -50,6 +50,12 @@ backend-related:
 bash scripts/download-llvm-native.sh --all   # provisions all four targets, win-arm64 included
 ```
 
+The LLVM version is `<LlvmVersion>` in `Directory.Build.props`, the same exact version on all four
+targets; the script fetches it from checksummed sources and the build refuses a `runtimes/<rid>/`
+provisioned at another version, so re-run the script in every checkout when `<LlvmVersion>` changes.
+Self-hosted binaries (`selfhost/`) run against that same `runtimes/<rid>/libLLVM.so` staged beside
+them, never the system's: scripts call `stage_repo_llvm` from `scripts/selfhost-dev/llvm-runtime.sh`.
+
 The Mbed TLS bitcode payloads (used by `Ashes.Net.Tls` / `Ashes.Net.Http`) are vendored under
 `runtimes/` and normally don't need fetching. Refresh them only when `<MbedTlsVersion>` in
 `Directory.Build.props` changes:

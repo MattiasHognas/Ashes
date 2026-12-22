@@ -3,6 +3,7 @@
 # its memory mappings: where the reference-counted region, the arenas and the stack lie, and how large each is.
 . "$(dirname "$0")/env.sh"
 bin=$(readlink -f "$1"); at=$2
+stage_repo_llvm "$bin" || exit 1
 printf 'import AshesCompiler.Backend.IrCodegen\nimport Ashes.IO as io\n\nio.print("probe")\n' > "$J/probe2/src/Main.ash"
 rm -rf "$J/probe2/out"
 {

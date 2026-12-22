@@ -175,6 +175,7 @@ Run the self-hosted `fmt` command tests with:
 dotnet run --project src/Ashes.Cli -- compile \
   --project selfhost/tests/cli/ashes.json \
   -o /tmp/ashes-selfhost-cli-tests
+( . scripts/selfhost-dev/llvm-runtime.sh && stage_repo_llvm /tmp/ashes-selfhost-cli-tests ) &&
 /tmp/ashes-selfhost-cli-tests
 ```
 
@@ -184,7 +185,7 @@ Run the self-hosted backend (LLVM bindings and IR codegen) tests with:
 dotnet run --project src/Ashes.Cli -- compile \
   --project selfhost/tests/backend/ashes.json \
   -o /tmp/ashes-selfhost-backend-tests
-cp runtimes/linux-x64/lib*.so* /tmp/
+( . scripts/selfhost-dev/llvm-runtime.sh && stage_repo_llvm /tmp/ashes-selfhost-backend-tests ) &&
 /tmp/ashes-selfhost-backend-tests lib/Ashes
 ```
 
@@ -193,9 +194,10 @@ every `<Module.Path>.ash` there once and resolves each test program's `import As
 against those texts through `AshesCompiler.Semantics.ShippedModuleStitching`, the same
 plan-and-stitch path a multi-module project takes.
 
-Unlike every other selfhost test, this one links against `libLLVM` at runtime, so the vendored
-`.so` files (`libLLVM.so` and its own dependencies — see `LLVM_DEPENDENCY_PACKAGES` in
-`scripts/download-llvm-native.sh`) need to sit next to the compiled binary: it carries a `$ORIGIN`
-RUNPATH, but nothing copies the library there automatically (see
-`AshesCompiler.Backend.Llvm`'s own header comment for why that is this binary's own
-responsibility, not the compiler's).
+This suite links against `libLLVM` at runtime, so the repository's `libLLVM.so` and its dependencies
+(`runtimes/<rid>/lib*.so*`, provisioned by `scripts/download-llvm-native.sh`) must sit beside the
+compiled binary: it carries a `$ORIGIN` RUNPATH, the compiler does not place the library there
+(see `AshesCompiler.Backend.Llvm`'s header comment), and a binary with nothing beside it runs
+against the system's LLVM instead. `stage_repo_llvm` links the runtime there and refuses any other
+library; the same holds for the `cli` suite and for the self-hosted compiler itself
+([SELF_HOSTING.md](../docs/md/future/SELF_HOSTING.md#how-a-round-is-run)).

@@ -4,6 +4,7 @@
 # the input of reachcensus. The core is $T/probe.core, the mappings $T/probe.maps.
 . "$(dirname "$0")/env.sh"
 bin=$(readlink -f "$1"); at=$2; project=${3:-$J/probe2/ashes.json}
+stage_repo_llvm "$bin" || exit 1
 if [ -z "$3" ]; then
     printf 'import AshesCompiler.Backend.IrCodegen\nimport Ashes.IO as io\n\nio.print("probe")\n' > "$J/probe2/src/Main.ash"
     rm -rf "$J/probe2/out"

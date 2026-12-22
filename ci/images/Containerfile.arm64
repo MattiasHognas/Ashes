@@ -16,8 +16,8 @@
 #
 # Based on dotnet `runtime-deps` (the native deps for a self-contained .NET app).
 # The published arm64 `ashes` bundles libLLVM.so AND its own shared-library
-# dependencies (libffi/libedit/libz3/zlib/zstd/xml2 and libxml2's own further
-# transitive deps — see LLVM_DEPENDENCY_PACKAGES in scripts/download-llvm-native.sh)
+# dependencies (libffi/libedit/libz3/zlib/zstd/xml2 and their own further
+# transitive deps — see the sources table in scripts/download-llvm-native.sh)
 # in runtimes/linux-arm64/ with a matching $ORIGIN RPATH, so none of them need to be
 # installed here — installing them as system packages was the very bug that
 # investigation fixed (a vendored libLLVM.so silently drifting out of sync with

@@ -10,4 +10,5 @@ echo "build exit=$?"
 BIN=$(ls selfhost/packages/cli/out/ 2>/dev/null | head -1)
 [ -z "$BIN" ] && { tail -3 "$T/debugstage1-$tag.log"; exit 1; }
 cp "selfhost/packages/cli/out/$BIN" "$J/s1-$tag-debug"
+stage_repo_llvm "$J/s1-$tag-debug" || exit 1
 echo "$J/s1-$tag-debug"

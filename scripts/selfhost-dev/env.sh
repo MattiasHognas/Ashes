@@ -6,8 +6,12 @@
 #   J     the scratch directory (override with ASHES_SELFHOST_SCRATCH); everything the scripts build or measure
 #         lands here, and it can be deleted at any time
 #   T     the scratch directory's logs
+#
+# Also brings in llvm-runtime.sh: `stage_repo_llvm <binary>` puts the repository's LLVM beside a self-hosted binary
+# and refuses to go on when the loader would take any other.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 R="$(cd "$HERE/../.." && pwd)"
+. "$HERE/llvm-runtime.sh"
 J="${ASHES_SELFHOST_SCRATCH:-$R/artifacts/selfhost-dev}"
 T="$J/logs"
 mkdir -p "$J" "$T" "$J/tiny"

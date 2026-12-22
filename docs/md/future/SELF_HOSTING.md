@@ -158,6 +158,18 @@ trailers, and do not push. A round on the integration worktree (`step-f-round3`)
 
 Limits and rules:
 
+- Every self-hosted stage runs against the repository's LLVM, `runtimes/<rid>/libLLVM.so`, staged
+  beside the binary: never the system's. A stage binary has `NEEDED libLLVM.so` and RUNPATH
+  `$ORIGIN`, and with nothing beside it the loader silently takes `/usr/lib/libLLVM.so`, whose
+  code generation changes with every system package revision. Before running a stage-1, stage-2
+  or stage-3 binary, or a suite that links the self-hosted backend, call
+  `stage_repo_llvm <binary>` (`scripts/selfhost-dev/llvm-runtime.sh`, sourced by `env.sh`): it
+  links the runtime beside the binary and stops, naming the library the loader would have used,
+  unless `libLLVM.so` resolves to the repository's copy at the pinned `<LlvmVersion>`. The
+  scripts under `scripts/selfhost-dev/` and `selfhost/tests/` that take a stage binary do this.
+- A reference stage-2 binary is comparable only under the same LLVM build: the same
+  `runtimes/<rid>/libLLVM.so` bytes, not merely the same version number. After `<LlvmVersion>`
+  changes, rebuild the reference.
 - Stage 3 runs under `MemoryMax=40G MemorySwapMax=32G`; sample `VmRSS` and `VmSwap` together.
 - At most two compiler builds at once on this 60 GiB machine; anything above 8 GiB starts only
   when 35 GiB is available and at most one other compiler build is running.

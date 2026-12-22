@@ -1,557 +1,326 @@
 #!/usr/bin/env bash
 # download-llvm-native.sh
-# Provisions LLVM native libraries for Ashes development on Linux (and CI).
+# Provisions the LLVM native library the compiler loads, for each host RID, into runtimes/<rid>/.
 #
-# Works on:
-#   - Native Linux x86_64 and aarch64 (CI or dev machine)
-#   - Cross-architecture download (e.g. arm64 .so on x64 host)
-#   - WSL on Windows (for Windows devs who need the Linux .so)
+# The LLVM version is <LlvmVersion> in Directory.Build.props, and nowhere else. This script holds
+# the sources of that one version: every archive it fetches is named by an exact URL and a sha256,
+# checked after the download, so a moved or rebuilt archive fails here instead of silently changing
+# the code the compiler generates. Nothing is resolved through a moving package index, and nothing
+# comes from the host's package manager, so every machine provisions the same bytes.
 #
-# When running under WSL the script detects the Windows-side repo path and
-# copies (not symlinks) libLLVM-<major>.so into runtimes/linux-{x64,arm64}/libLLVM.so
-# so that dotnet on Windows can include it in cross-builds.
+# Where each target's library comes from:
+#   linux-x64, linux-arm64   libllvm23 from Debian, through snapshot.debian.org (an immutable
+#                            archive addressed by timestamp). apt.llvm.org is not used: it keeps
+#                            only the newest build of a major, so an exact version cannot be asked
+#                            of it, and the upstream Linux release archive ships no libLLVM.so.
+#   win-x64, win-arm64       LLVM-C.dll from the upstream release archive on GitHub.
 #
-# Every Linux .so (libLLVM itself and its six non-universal shared-library dependencies,
-# see LLVM_DEPENDENCY_PACKAGES below) is downloaded directly from Debian-style package
-# archives (apt.llvm.org, archive.ubuntu.com, ports.ubuntu.com) and extracted with `ar`/`tar`,
-# regardless of the host's own OS or package manager — this script never runs `apt-get
-# install`/`pacman -S` for any of them, so the vendored files are reproducible byte-for-byte
-# from any dev machine or CI runner and are never tied to (or left stale by) whatever the
-# local system's package manager happens to have installed. Running `ashes` — the vendored
-# libLLVM.so and its dependencies are only ever loaded by the *compiler itself*, never by a
-# compiled program — must not require anything from this script's own build-time toolchain
-# (wget/ar/tar/patchelf) or any of these packages to be present system-wide; that is the whole
-# point of vendoring them into runtimes/<target>/ with an $ORIGIN RPATH on libLLVM.so.
+# libLLVM.so needs shared libraries beyond the baseline every Linux host has (libc, libm,
+# libstdc++, libgcc_s, the loader). They are vendored beside it, each with an $ORIGIN RUNPATH, so
+# the compiler never loads a system copy of any of them: libxml2 from the same Debian snapshot
+# (libLLVM is linked against its libxml2.so.16), the rest from Ubuntu 24.04's release pocket, which
+# is frozen and asks for no newer glibc than libLLVM itself does.
+#
+# Each provisioned directory gets an llvm.version marker, which the build compares with
+# <LlvmVersion>.
 #
 # Usage:
-#   ./scripts/download-llvm-native.sh              # default LLVM major = 23, auto-detect arch
-#   ./scripts/download-llvm-native.sh 23            # specify a different major
-#   ./scripts/download-llvm-native.sh 23 arm64      # cross-download arm64 .so on x64 host
-#   ./scripts/download-llvm-native.sh 23 x64        # cross-download x64 .so on arm64 host
-#   ./scripts/download-llvm-native.sh --win-x64     # download Windows x64 DLL only
-#   ./scripts/download-llvm-native.sh --win-x64 23.1.4
-#   ./scripts/download-llvm-native.sh --win-arm64   # download Windows ARM64 DLL only
-#   ./scripts/download-llvm-native.sh --win-arm64 23.1.4
-#   ./scripts/download-llvm-native.sh --all         # download all four: linux-x64, linux-arm64, win-x64, win-arm64
-#   ./scripts/download-llvm-native.sh --all 23.1.4  # specify full LLVM version for the Windows DLLs
+#   ./scripts/download-llvm-native.sh                # the host's Linux RID
+#   ./scripts/download-llvm-native.sh --linux-x64    # one target; flags can be combined
+#   ./scripts/download-llvm-native.sh --linux-arm64
+#   ./scripts/download-llvm-native.sh --win-x64
+#   ./scripts/download-llvm-native.sh --win-arm64
+#   ./scripts/download-llvm-native.sh --all          # all four
 #
-# Prerequisites: wget, ar (binutils), tar, patchelf, root access (directly or via sudo, only to
-# auto-install patchelf if it's missing)
+# Environment:
+#   ASHES_LLVM_CACHE_DIR   keep the downloaded archives in this directory and reuse them (each is
+#                          still checked against its sha256 before use)
+#
+# Prerequisites: wget, sha256sum, ar, readelf and strings (binutils), tar, xz, zstd, patchelf. A
+# missing one is installed through apt or pacman when root or sudo is available.
+# Under WSL the files land in the repository's runtimes/ directory as regular files, so a build on
+# the Windows side sees them.
 
 set -euo pipefail
-
-ALL_MODE=false
-WIN_X64_MODE=false
-WIN_ARM64_MODE=false
-LLVM_MAJOR="23"
-LLVM_FULL_VERSION="23.1.4"
-TARGET_ARCH=""
-
-if [ "${1:-}" = "--all" ] || [ "${1:-}" = "-a" ]; then
-    ALL_MODE=true
-    if [ -n "${2:-}" ]; then
-        LLVM_FULL_VERSION="$2"
-        LLVM_MAJOR="${LLVM_FULL_VERSION%%.*}"
-    fi
-elif [ "${1:-}" = "--win-x64" ]; then
-    WIN_X64_MODE=true
-    if [ -n "${2:-}" ]; then
-        LLVM_FULL_VERSION="$2"
-        LLVM_MAJOR="${LLVM_FULL_VERSION%%.*}"
-    fi
-elif [ "${1:-}" = "--win-arm64" ]; then
-    WIN_ARM64_MODE=true
-    if [ -n "${2:-}" ]; then
-        LLVM_FULL_VERSION="$2"
-        LLVM_MAJOR="${LLVM_FULL_VERSION%%.*}"
-    fi
-else
-    LLVM_MAJOR="${1:-23}"
-    TARGET_ARCH="${2:-}"
-fi
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 LIB_DIR="$REPO_ROOT/runtimes"
 
-# libLLVM.so's six shared-library dependencies beyond the universal Linux baseline
-# (libc/libm/libstdc++/libgcc_s/the dynamic loader itself, which every dynamically-linked
-# ELF binary already assumes). Each is used only by an LLVM feature ordinary Ashes codegen
-# never exercises (Z3 constraint solving, libedit command-line editing for lli/opt-style
-# REPL tools, libxml2 coverage-format support), but the dynamic loader still requires every
-# one to be openable at process startup regardless of whether its code ever runs. Confirmed
-# against a clean `mcr.microsoft.com/dotnet/runtime-deps:10.0` image (ci/images/Containerfile.base
-# only lists six of these, because `apt-get install`ing them there lets apt's own dependency
-# resolver silently pull in the rest transitively — this script has no such resolver and must
-# vendor the complete closure explicitly, one level of transitive dependency deeper than that
-# Containerfile spells out) — a bare Linux host cannot be assumed to have any of them.
-# "package:file[,file...]" — the Ubuntu binary package to fetch, and the exact runtime .so
-# filename(s) to extract from it (most packages ship exactly one; libicu74 ships two: the
-# actual code libxml2 links against, plus the data blob that code itself depends on).
-LLVM_DEPENDENCY_PACKAGES=(
-    "libffi8:libffi.so.8"
-    "libedit2:libedit.so.2"
-    "libz3-4:libz3.so.4"
-    "zlib1g:libz.so.1"
-    "libzstd1:libzstd.so.1"
-    "libxml2:libxml2.so.2"
-    "libicu74:libicuuc.so.74,libicudata.so.74"
-    "liblzma5:liblzma.so.5"
-    "libtinfo6:libtinfo.so.6"
-    "libbsd0:libbsd.so.0"
-    "libmd0:libmd.so.0"
-)
+LLVM_VERSION="$(sed -n 's:.*<LlvmVersion>\(.*\)</LlvmVersion>.*:\1:p' "$REPO_ROOT/Directory.Build.props" | head -n 1)"
 
-if [ "$(id -u)" -eq 0 ]; then
-    SUDO=()
-elif command -v sudo >/dev/null 2>&1; then
-    SUDO=(sudo)
-else
-    SUDO=()
-fi
+# The version the table below provisions. Changing <LlvmVersion> means replacing every LLVM row
+# (URL and sha256) and this line with it.
+LLVM_SOURCES_VERSION="23.1.7"
 
-as_root() {
-    if [ "${#SUDO[@]}" -eq 0 ]; then
-        "$@"
-    else
-        "${SUDO[@]}" "$@"
-    fi
+# One archive per line: <rid> <sha256> <url> <file>[,<file>...]
+# A file is the name to take out of the archive, optionally followed by =<name to install it as>.
+llvm_sources() {
+    cat <<'SOURCES'
+linux-x64 3d061c7c9f54b8a2cc8ea5db737b527777c9d35248dade0d7d2f3985201a78f7 https://snapshot.debian.org/archive/debian/20261203T023642Z/pool/main/l/llvm-toolchain-23/libllvm23_23.1.7-1_amd64.deb libLLVM.so.23.1=libLLVM.so
+linux-x64 f2b4d9acff743ff71f5409ae301452ebbb37d0d8709cf46fc9ec755d7df803ff https://snapshot.debian.org/archive/debian/20261203T023642Z/pool/main/libx/libxml2/libxml2-16_2.15.4+dfsg-1+b1_amd64.deb libxml2.so.16
+linux-x64 637e6a7744de08cd331a41f4efd0d24e6ea9064843dea9d1c6ca87bdb5f038a2 https://archive.ubuntu.com/ubuntu/pool/main/libf/libffi/libffi8_3.4.6-1build1_amd64.deb libffi.so.8
+linux-x64 3afbc8ddf835049dd4d88275b9d13680e4c4cdd59e191cbd63424152cc08e00e https://archive.ubuntu.com/ubuntu/pool/main/libe/libedit/libedit2_3.1-20230828-1build1_amd64.deb libedit.so.2
+linux-x64 67ceb432593fe62afbaf3bd85c73d46c66fa19433a6b58326a3248162f139b19 https://archive.ubuntu.com/ubuntu/pool/universe/z/z3/libz3-4_4.8.12-3.1build1_amd64.deb libz3.so.4
+linux-x64 0b93d16d7498f092fa3070fbbad28cdbc6b3d640f1a7681b96fc37f20d1219f1 https://archive.ubuntu.com/ubuntu/pool/main/z/zlib/zlib1g_1.3.dfsg-3.1ubuntu2_amd64.deb libz.so.1
+linux-x64 4dcc3ba9606a5837a55248d08162a5b426dd621f75c0eb24d86409e0d0e71d52 https://archive.ubuntu.com/ubuntu/pool/main/libz/libzstd/libzstd1_1.5.5+dfsg2-2build1_amd64.deb libzstd.so.1
+linux-x64 53e1e1753729d04cf65b05e6e58abe06e2bb76cc07eff0e1b2a638a638ca209b https://archive.ubuntu.com/ubuntu/pool/main/n/ncurses/libtinfo6_6.4+20240113-1ubuntu2_amd64.deb libtinfo.so.6
+linux-x64 8e97b7d541416512a81e7845c5f21910344c9c5c610893cf265d3298e0caad6b https://archive.ubuntu.com/ubuntu/pool/main/libb/libbsd/libbsd0_0.12.1-1build1_amd64.deb libbsd.so.0
+linux-x64 77f8cdbf03a43656bbf6604e18bd16834fc8bf2c949d4fbdf24ac297869b667a https://archive.ubuntu.com/ubuntu/pool/main/libm/libmd/libmd0_1.1.0-2build1_amd64.deb libmd.so.0
+linux-arm64 9dd8b7e0bb015c9de82cd81b6803e6537ec004d7ea9fd4186878a05783702614 https://snapshot.debian.org/archive/debian/20261203T023642Z/pool/main/l/llvm-toolchain-23/libllvm23_23.1.7-1_arm64.deb libLLVM.so.23.1=libLLVM.so
+linux-arm64 06acef645b03587c3c848c4c5859d9c29f1e2bbfe76b5e64f12838398c523f22 https://snapshot.debian.org/archive/debian/20261203T023642Z/pool/main/libx/libxml2/libxml2-16_2.15.4+dfsg-1+b1_arm64.deb libxml2.so.16
+linux-arm64 a4d4607144bc599328a913d7312761fd8f4a650d67c7d5058f1f3667d771d37c https://ports.ubuntu.com/ubuntu-ports/pool/main/libf/libffi/libffi8_3.4.6-1build1_arm64.deb libffi.so.8
+linux-arm64 cf642fec16d86517e0e715520c3a7cdaee650e7ae8a4993f82d0e1e7a5883efb https://ports.ubuntu.com/ubuntu-ports/pool/main/libe/libedit/libedit2_3.1-20230828-1build1_arm64.deb libedit.so.2
+linux-arm64 7297a82d2c3eee4909108ddfb4d11a04cae10868ad03ee469efed0e9f8250959 https://ports.ubuntu.com/ubuntu-ports/pool/universe/z/z3/libz3-4_4.8.12-3.1build1_arm64.deb libz3.so.4
+linux-arm64 66aaebb68401a88b4f70a5f48e1a516b611fdcaae15208d8aee677c556d2cf01 https://ports.ubuntu.com/ubuntu-ports/pool/main/z/zlib/zlib1g_1.3.dfsg-3.1ubuntu2_arm64.deb libz.so.1
+linux-arm64 98568129024af1a71702d5a13f2e01c53afd5e2c3f71b2ee97fdd9a19cd97eda https://ports.ubuntu.com/ubuntu-ports/pool/main/libz/libzstd/libzstd1_1.5.5+dfsg2-2build1_arm64.deb libzstd.so.1
+linux-arm64 e8d06277be81d0f6e7d49ce796a477a9fc88e755bf3048e0afe44fc14a310b72 https://ports.ubuntu.com/ubuntu-ports/pool/main/n/ncurses/libtinfo6_6.4+20240113-1ubuntu2_arm64.deb libtinfo.so.6
+linux-arm64 6200ae28cdd976f9bf98571e4f7d49f9c632cfbc7eba241a3fed0f21ec8fe3ca https://ports.ubuntu.com/ubuntu-ports/pool/main/libb/libbsd/libbsd0_0.12.1-1build1_arm64.deb libbsd.so.0
+linux-arm64 9d957330c83693dfd870a56794317395b9519b385a69933828ff8e8e14829aa0 https://ports.ubuntu.com/ubuntu-ports/pool/main/libm/libmd/libmd0_1.1.0-2build1_arm64.deb libmd.so.0
+win-x64 525654af41500b4ead89a02f1657d23fc1351ffb3950a936155fd19bf77c5322 https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/clang+llvm-23.1.7-x86_64-pc-windows-msvc.tar.zst LLVM-C.dll=libLLVM.dll
+win-arm64 2e4f02678e1c895e9fcc86b2da544fb35b3622d8b2dc46a591b54980ed462d7b https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/clang+llvm-23.1.7-aarch64-pc-windows-msvc.tar.zst LLVM-C.dll=libLLVM.dll
+SOURCES
 }
 
-# Installs $2 (a package name) via whichever of apt/pacman is present, only if $1 (a command
-# name) isn't already on PATH. Used solely for build-time tooling this script itself needs
-# (e.g. patchelf) — never for anything the compiled `ashes` executable depends on at runtime.
-ensure_command_any_package_manager() {
-    local command_name="$1"
-    local package_name="$2"
+# The shared libraries every Linux host is taken to have; anything else a vendored library needs
+# must itself be vendored.
+LINUX_BASELINE_LIBRARIES="libc.so.6 libm.so.6 libstdc++.so.6 libgcc_s.so.1 libdl.so.2 libpthread.so.0 librt.so.1 ld-linux-x86-64.so.2 ld-linux-aarch64.so.1"
 
-    if command -v "$command_name" >/dev/null 2>&1; then
-        return
-    fi
-
-    echo "Installing missing prerequisite: $package_name"
-    if command -v apt-get >/dev/null 2>&1; then
-        as_root apt-get install -y -qq "$package_name"
-    elif command -v pacman >/dev/null 2>&1; then
-        as_root pacman -Sy --noconfirm --needed "$package_name"
-    else
-        echo "ERROR: Unsupported package manager. Install '$package_name' manually and retry." >&2
-        exit 1
-    fi
-}
-
-ensure_command() {
-    local command_name="$1"
-    local package_name="$2"
-
-    if ! command -v "$command_name" >/dev/null 2>&1; then
-        echo "Installing missing prerequisite: $package_name"
-        as_root apt-get install -y -qq "$package_name"
-    fi
-}
-
-require_command() {
-    local command_name="$1"
-    local hint="${2:-}"
-
-    if ! command -v "$command_name" >/dev/null 2>&1; then
-        if [ -n "$hint" ]; then
-            echo "ERROR: Required command '$command_name' is missing. $hint" >&2
-        else
-            echo "ERROR: Required command '$command_name' is missing." >&2
-        fi
-        exit 1
-    fi
-}
-
-is_valid_codename() {
-    local codename="$1"
-    case "$codename" in
-        ""|n/a|N/A|na|NA|rolling|arch|cachyos|unknown)
-            return 1
-            ;;
-        *)
-            return 0
-            ;;
-    esac
-}
-
-resolve_llvm_apt_codename() {
-    local llvm_major="$1"
-
-    local candidates=()
-
-    local lsb_codename
-    lsb_codename=$(lsb_release -cs 2>/dev/null || true)
-    if is_valid_codename "$lsb_codename"; then
-        candidates+=("$lsb_codename")
-    fi
-
-    if [ -r /etc/os-release ]; then
-        # shellcheck disable=SC1091
-        . /etc/os-release
-        if is_valid_codename "${UBUNTU_CODENAME:-}"; then
-            candidates+=("$UBUNTU_CODENAME")
-        fi
-        if is_valid_codename "${VERSION_CODENAME:-}"; then
-            candidates+=("$VERSION_CODENAME")
-        fi
-    fi
-
-    # Known apt.llvm.org suites likely to exist for LLVM 23.
-    candidates+=("noble" "jammy" "bookworm" "bullseye")
-
-    local seen=""
-    local codename
-    for codename in "${candidates[@]}"; do
-        case " $seen " in
-            *" $codename "*)
-                continue
-                ;;
-        esac
-        seen="$seen $codename"
-
-        local suite="llvm-toolchain-${codename}-${llvm_major}"
-        local url_plain="https://apt.llvm.org/${codename}/dists/${suite}/main/binary-amd64/Packages"
-        local url_gz="${url_plain}.gz"
-
-        if wget -q --spider "$url_plain" || wget -q --spider "$url_gz"; then
-            echo "$codename"
-            return
-        fi
-    done
-
-    echo "ERROR: Could not resolve a valid apt.llvm.org codename for LLVM ${llvm_major}." >&2
+fail() {
+    echo "ERROR: $*" >&2
     exit 1
 }
 
-# Resolve target architecture
-resolve_arch() {
-    local arch="$1"
-    case "$arch" in
-        x86_64|amd64|x64)
-            echo "x64"
-            ;;
-        aarch64|arm64)
-            echo "arm64"
-            ;;
-        *)
-            echo "ERROR: Unsupported architecture: $arch" >&2
-            exit 1
-            ;;
-    esac
+usage() {
+    sed -n '/^# Usage:/,/^# Prerequisites:/p' "$0" | sed 's/^# \{0,1\}//' >&2
+    exit 2
 }
 
-HOST_ARCH="$(uname -m)"
-HOST_NORMALIZED=$(resolve_arch "$HOST_ARCH")
+# Makes the command $1 available: installs the package $2 (apt name) or $3 (pacman name) when it is
+# missing and a package manager and root are at hand, and fails otherwise. This covers only the
+# tools this script runs; nothing the compiler loads is ever taken from a package manager.
+require_command() {
+    local command_name="$1" apt_package="$2" pacman_package="${3:-$2}"
+    command -v "$command_name" >/dev/null 2>&1 && return
 
-# Downloads a single .deb from $1 and extracts its data.tar.* payload into $2 (created if
-# missing). Uses only `ar`/`tar`, never `dpkg-deb` — `dpkg-deb` isn't installed by default on
-# non-Debian-family hosts (e.g. Arch/CachyOS), and this script must work identically on every
-# supported dev environment, not just Debian-family ones.
-extract_deb_payload() {
-    local deb_url="$1"
-    local extract_dir="$2"
-
-    require_command ar "Install binutils and retry."
-    require_command tar "Install tar and retry."
-
-    local tmpdir
-    tmpdir=$(mktemp -d)
-    local deb_file="$tmpdir/package.deb"
-
-    wget -q -O "$deb_file" "$deb_url"
-
-    local data_member
-    data_member=$(ar t "$deb_file" | grep -E '^data\.tar\.(xz|gz|zst)$' | head -1 || true)
-    if [ -z "$data_member" ]; then
-        echo "ERROR: Could not find a data.tar.* member in $deb_url" >&2
-        rm -rf "$tmpdir"
-        exit 1
+    local -a as_root=()
+    if [ "$(id -u)" -ne 0 ]; then
+        command -v sudo >/dev/null 2>&1 || fail "Required command '$command_name' is missing. Install it and retry."
+        as_root=(sudo)
     fi
 
-    local data_tar="$tmpdir/$data_member"
-    ar p "$deb_file" "$data_member" > "$data_tar"
+    echo "Installing missing prerequisite: $command_name"
+    if command -v apt-get >/dev/null 2>&1; then
+        "${as_root[@]}" apt-get install -y -qq "$apt_package"
+    elif command -v pacman >/dev/null 2>&1; then
+        "${as_root[@]}" pacman -S --noconfirm --needed "$pacman_package"
+    else
+        fail "Required command '$command_name' is missing. Install it and retry."
+    fi
+}
+
+# Fetches $2 into the file $3 and checks it against the sha256 $1. With ASHES_LLVM_CACHE_DIR set, an
+# archive already there under its checksum is reused, and a fresh download is kept there.
+fetch_verified() {
+    local sha256="$1" url="$2" destination="$3"
+    local cached=""
+
+    if [ -n "${ASHES_LLVM_CACHE_DIR:-}" ]; then
+        mkdir -p "$ASHES_LLVM_CACHE_DIR"
+        cached="$ASHES_LLVM_CACHE_DIR/$sha256"
+        if [ -f "$cached" ] && [ "$(sha256sum "$cached" | cut -d' ' -f1)" = "$sha256" ]; then
+            echo "  Cached      $url"
+            cp -f "$cached" "$destination"
+            return
+        fi
+    fi
+
+    echo "  Downloading $url"
+    wget -q -O "$destination" "$url" || fail "Could not download $url"
+
+    local actual
+    actual="$(sha256sum "$destination" | cut -d' ' -f1)"
+    if [ "$actual" != "$sha256" ]; then
+        fail "Checksum mismatch for $url
+  expected sha256 $sha256
+  actual   sha256 $actual
+The archive at that address is not the one this script was written against. Nothing was installed from it."
+    fi
+
+    if [ -n "$cached" ]; then
+        cp -f "$destination" "$cached.partial" && mv -f "$cached.partial" "$cached"
+    fi
+}
+
+# Unpacks the payload of the .deb $1 into the directory $2, with `ar` and `tar` only: dpkg-deb is
+# not there on a host outside the Debian family.
+extract_deb_payload() {
+    local deb_file="$1" extract_dir="$2"
+
+    local data_member
+    data_member="$(ar t "$deb_file" | grep -E '^data\.tar\.(xz|gz|zst)$' | head -1 || true)"
+    [ -n "$data_member" ] || fail "No data.tar.* member in $deb_file"
 
     mkdir -p "$extract_dir"
     case "$data_member" in
-        *.tar.xz)
-            tar -xJf "$data_tar" -C "$extract_dir"
-            ;;
-        *.tar.gz)
-            tar -xzf "$data_tar" -C "$extract_dir"
-            ;;
-        *.tar.zst)
-            tar --zstd -xf "$data_tar" -C "$extract_dir"
-            ;;
-        *)
-            echo "ERROR: Unsupported data archive format: $data_member" >&2
-            rm -rf "$tmpdir"
-            exit 1
-            ;;
+        *.tar.xz) ar p "$deb_file" "$data_member" | tar -xJf - -C "$extract_dir" ;;
+        *.tar.gz) ar p "$deb_file" "$data_member" | tar -xzf - -C "$extract_dir" ;;
+        *.tar.zst) ar p "$deb_file" "$data_member" | zstd -dc | tar -xf - -C "$extract_dir" ;;
     esac
-
-    rm -rf "$tmpdir"
 }
 
-# Resolves a Debian-style package's Filename: field from a dists Packages index (plain text,
-# falling back to gzip-compressed), trying each given component in order. Echoes the
-# archive-relative path (e.g. "pool/universe/z/z3/libz3-4_..._amd64.deb") on success.
-# $1 = base archive URL (e.g. https://apt.llvm.org/noble or https://archive.ubuntu.com/ubuntu)
-# $2 = dists path segment (e.g. llvm-toolchain-noble-22, or noble)
-# $3 = deb_arch (amd64 | arm64)
-# $4 = package name
-# $5.. = component candidates to try in order (e.g. main universe)
-resolve_deb_filename() {
-    local base_url="$1" dists="$2" deb_arch="$3" package="$4"
-    shift 4
-    local components=("$@")
-
-    local component
-    for component in "${components[@]}"; do
-        local index_plain_url="${base_url}/dists/${dists}/${component}/binary-${deb_arch}/Packages"
-        local index_gz_url="${index_plain_url}.gz"
-        local tmpdir
-        tmpdir=$(mktemp -d)
-        local index_file="$tmpdir/Packages"
-
-        if wget -q -O "$index_file" "$index_plain_url" 2>/dev/null; then
-            :
-        elif wget -q -O "$tmpdir/Packages.gz" "$index_gz_url" 2>/dev/null; then
-            require_command gzip "Install gzip and retry."
-            gzip -dc "$tmpdir/Packages.gz" > "$index_file"
-        else
-            rm -rf "$tmpdir"
-            continue
-        fi
-
-        local filename
-        filename=$(awk -v pkg="$package" '
-            $1 == "Package:" { in_pkg = ($2 == pkg) }
-            in_pkg && $1 == "Filename:" { print $2 }
-        ' "$index_file" | head -1)
-        rm -rf "$tmpdir"
-
-        if [ -n "$filename" ]; then
-            echo "$filename"
-            return
-        fi
-    done
-
-    echo "ERROR: Could not locate package '${package}' for ${deb_arch} under dists/${dists} (tried components: ${components[*]})." >&2
-    exit 1
+# Puts the file $1 at $2 by rename, so a destination that is a link to a file elsewhere is replaced
+# and the file it points at is left alone.
+install_file() {
+    local source="$1" destination="$2"
+    cp -fL "$source" "$destination.partial"
+    chmod u+w "$destination.partial"
+    mv -f "$destination.partial" "$destination"
 }
 
-# Downloads libLLVM.so for $2 directly from apt.llvm.org's package archive (never via the
-# local system's package manager, and identically whether $2 matches the host arch or not),
-# so the vendored file is fully reproducible from any dev machine or CI runner and is never
-# tied to whatever a particular machine's package manager happens to have installed at the
-# moment the script runs.
-download_linux_llvm() {
-    local llvm_major="$1"
-    local target_normalized="$2"
-    local codename="$3"
-    local rid deb_arch
-
-    case "$target_normalized" in
-        x64) rid="linux-x64"; deb_arch="amd64" ;;
-        arm64) rid="linux-arm64"; deb_arch="arm64" ;;
-    esac
-
-    echo ""
-    echo "=== Downloading LLVM ${llvm_major} shared library for $rid ==="
-
-    local suite="llvm-toolchain-${codename}-${llvm_major}"
-    local base_url="https://apt.llvm.org/${codename}"
-
-    local deb_rel_path
-    deb_rel_path=$(resolve_deb_filename "$base_url" "$suite" "$deb_arch" "libllvm${llvm_major}" "main")
-
-    local extract_dir
-    extract_dir=$(mktemp -d)
-    echo "  Downloading ${base_url}/${deb_rel_path} ..."
-    extract_deb_payload "${base_url}/${deb_rel_path}" "$extract_dir"
-
-    local so_path
-    so_path=$(find -L "$extract_dir" -type f \( -name "libLLVM-${llvm_major}.so" -o -name "libLLVM.so.${llvm_major}*" -o -name "libLLVM-${llvm_major}.so.*" \) 2>/dev/null | sort -V | tail -1 || true)
-    if [ -z "$so_path" ]; then
-        echo "ERROR: libLLVM for ${deb_arch} not found in extracted libllvm${llvm_major} package." >&2
-        find "$extract_dir" -iname 'libLLVM*' >&2 || true
-        rm -rf "$extract_dir"
-        exit 1
-    fi
-
-    local linux_out="$LIB_DIR/$rid"
-    mkdir -p "$linux_out"
-    cp -f "$so_path" "$linux_out/libLLVM.so"
-    echo "  -> $linux_out/libLLVM.so ($(du -Lh "$linux_out/libLLVM.so" | cut -f1))"
-
-    rm -rf "$extract_dir"
-
-    if grep -qi microsoft /proc/version 2>/dev/null; then
-        echo ""
-        echo "  (WSL detected — file was copied, not symlinked, so it is"
-        echo "   accessible from the Windows side via the repo's runtimes/ directory.)"
+# Fails unless the library file $1 says it is LLVM_VERSION.
+check_llvm_version() {
+    local library="$1"
+    local reported
+    reported="$(strings -a "$library" | grep -m1 -oE 'LLVM version [0-9]+\.[0-9]+\.[0-9]+' || true)"
+    if [ "$reported" != "LLVM version $LLVM_VERSION" ]; then
+        fail "$library reports '${reported:-no LLVM version}', expected 'LLVM version $LLVM_VERSION'."
     fi
 }
 
-# Downloads libLLVM.so's six non-universal shared-library dependencies (LLVM_DEPENDENCY_PACKAGES
-# above) straight from Ubuntu's package archive, and sets an $ORIGIN RPATH on the vendored
-# libLLVM.so so it resolves them from runtimes/<target>/ first, every time — never falling
-# back to whatever (if anything) happens to be installed system-wide, on any host.
-download_linux_llvm_dependencies() {
-    local target_normalized="$1"
-    local codename="$2"
-    local rid deb_arch archive_base
-
-    case "$target_normalized" in
-        x64) rid="linux-x64"; deb_arch="amd64"; archive_base="https://archive.ubuntu.com/ubuntu" ;;
-        arm64) rid="linux-arm64"; deb_arch="arm64"; archive_base="https://ports.ubuntu.com/ubuntu-ports" ;;
-    esac
-
-    echo ""
-    echo "=== Downloading libLLVM's native dependencies for $rid ==="
-
-    ensure_command_any_package_manager patchelf patchelf
-
-    local linux_out="$LIB_DIR/$rid"
-    mkdir -p "$linux_out"
-
-    local entry package want_sos want_so deb_rel_path extract_dir found_so
-    for entry in "${LLVM_DEPENDENCY_PACKAGES[@]}"; do
-        package="${entry%%:*}"
-        IFS=',' read -r -a want_sos <<< "${entry#*:}"
-
-        deb_rel_path=$(resolve_deb_filename "$archive_base" "$codename" "$deb_arch" "$package" "main" "universe")
-
-        extract_dir=$(mktemp -d)
-        echo "  Downloading ${archive_base}/${deb_rel_path} ..."
-        extract_deb_payload "${archive_base}/${deb_rel_path}" "$extract_dir"
-
-        for want_so in "${want_sos[@]}"; do
-            found_so=$(find -L "$extract_dir" -type f -name "$want_so" 2>/dev/null | head -1 || true)
-            if [ -z "$found_so" ]; then
-                echo "ERROR: ${want_so} not found in extracted ${package} package." >&2
-                find "$extract_dir" -iname "lib*" >&2 || true
-                rm -rf "$extract_dir"
-                exit 1
+# Fails when a vendored library of $1 needs a shared library that is neither vendored beside it nor
+# part of the Linux baseline: the loader would take that one from the host system.
+check_linux_closure() {
+    local out_dir="$1"
+    local library needed
+    for library in "$out_dir"/lib*.so*; do
+        for needed in $(readelf -d "$library" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p'); do
+            if [ -e "$out_dir/$needed" ]; then
+                continue
             fi
-
-            cp -f "$found_so" "$linux_out/$want_so"
-            echo "  -> $linux_out/$want_so"
-
-            # Each vendored file needs its OWN $ORIGIN RPATH, not just libLLVM.so's: the loader
-            # resolves a library's transitive dependencies (e.g. libedit.so.2 -> libtinfo.so.6,
-            # libxml2.so.2 -> libicuuc.so.74) using THAT library's own RPATH, never the RPATH of
-            # whatever loaded it — so every link in the chain must point back at this directory.
-            patchelf --set-rpath '$ORIGIN' "$linux_out/$want_so"
+            case " $LINUX_BASELINE_LIBRARIES " in
+                *" $needed "*) ;;
+                *) fail "$(basename "$library") needs $needed, which is not vendored in $out_dir. Add its package to the sources table." ;;
+            esac
         done
-        rm -rf "$extract_dir"
     done
-
-    patchelf --set-rpath '$ORIGIN' "$linux_out/libLLVM.so"
-    echo "  -> Set \$ORIGIN RPATH on libLLVM.so and all its vendored dependencies"
 }
 
-# Helper: download everything needed for one Linux target (libLLVM.so + its six dependencies),
-# identically regardless of the host's own architecture or package manager.
-download_linux() {
-    local llvm_major="$1"
-    local target_normalized="$2"
-
-    local codename
-    codename=$(resolve_llvm_apt_codename "$llvm_major")
-
-    download_linux_llvm "$llvm_major" "$target_normalized" "$codename"
-    download_linux_llvm_dependencies "$target_normalized" "$codename"
-}
-
-# Helper: download a Windows LLVM-C.dll from the GitHub release.
-# $1 = full LLVM version, $2 = LLVM host triple arch (x86_64 | aarch64), $3 = Ashes rid (win-x64 | win-arm64).
-download_windows_dll_arch() {
-    local llvm_version="$1" llvm_arch="$2" rid="$3"
+provision() {
+    local rid="$1"
+    local out_dir="$LIB_DIR/$rid"
 
     echo ""
-    echo "=== Downloading LLVM ${llvm_version} ${rid} DLL ==="
+    echo "=== LLVM $LLVM_VERSION for $rid ==="
 
-    ensure_command xz xz-utils
+    local work_dir
+    work_dir="$(mktemp -d)"
+    # shellcheck disable=SC2064
+    trap "rm -rf '$work_dir'" EXIT
 
-    local win_url="https://github.com/llvm/llvm-project/releases/download/llvmorg-${llvm_version}/clang+llvm-${llvm_version}-${llvm_arch}-pc-windows-msvc.tar.xz"
-    local win_out="$LIB_DIR/${rid}"
-    mkdir -p "$win_out"
+    mkdir -p "$out_dir"
+    # A library an earlier version needed and this one does not would otherwise stay and ship.
+    rm -f "$out_dir"/lib*.so* "$out_dir/libLLVM.dll" "$out_dir/llvm.version"
 
-    local tmpdir
-    tmpdir=$(mktemp -d)
+    local source_rid sha256 url files index=0
+    while read -r source_rid sha256 url files; do
+        [ "$source_rid" = "$rid" ] || continue
+        index=$((index + 1))
 
-    echo "  Downloading from $win_url ..."
-    wget -q --show-progress -O "$tmpdir/llvm-win.tar.xz" "$win_url"
+        local archive="$work_dir/archive-$index"
+        local extract_dir="$work_dir/extract-$index"
+        fetch_verified "$sha256" "$url" "$archive"
 
-    echo "  Extracting LLVM-C.dll..."
-    mkdir -p "$tmpdir/win"
-    tar -xf "$tmpdir/llvm-win.tar.xz" -C "$tmpdir/win"
+        mkdir -p "$extract_dir"
+        case "$url" in
+            *.deb) extract_deb_payload "$archive" "$extract_dir" ;;
+            *.tar.zst) zstd -dc --long=31 "$archive" | tar -xf - -C "$extract_dir" --wildcards '*/bin/LLVM-C.dll' ;;
+            *) fail "Do not know how to unpack $url" ;;
+        esac
 
-    local llvm_c_dll
-    llvm_c_dll=$(find "$tmpdir/win" -name 'LLVM-C.dll' -print -quit)
-    if [ -z "$llvm_c_dll" ]; then
-        echo "ERROR: Could not find LLVM-C.dll in ${rid} archive" >&2
-        rm -rf "$tmpdir"
-        exit 1
-    fi
+        local entry wanted installed found
+        local -a entries
+        IFS=',' read -r -a entries <<< "$files"
+        for entry in "${entries[@]}"; do
+            wanted="${entry%%=*}"
+            installed="${entry#*=}"
+            found="$(find -L "$extract_dir" -type f -name "$wanted" 2>/dev/null | head -1 || true)"
+            [ -n "$found" ] || fail "$wanted not found in $url"
+            install_file "$found" "$out_dir/$installed"
+            echo "  -> $out_dir/$installed"
+        done
 
-    cp -f "$llvm_c_dll" "$win_out/libLLVM.dll"
-    local size
-    size=$(du -h "$win_out/libLLVM.dll" | cut -f1)
-    echo "  -> $win_out/libLLVM.dll ($size)"
+        rm -rf "$archive" "$extract_dir"
+    done < <(llvm_sources)
 
-    rm -rf "$tmpdir"
-}
+    [ "$index" -gt 0 ] || fail "No sources listed for $rid."
 
-# Helper: download Windows x64 DLL from GitHub release.
-download_windows_dll() {
-    download_windows_dll_arch "$1" "x86_64" "win-x64"
-}
-
-# Helper: download Windows ARM64 DLL from GitHub release.
-download_windows_arm64_dll() {
-    download_windows_dll_arch "$1" "aarch64" "win-arm64"
-}
-
-# Main
-if [ "$ALL_MODE" = true ]; then
-    # Download all four runtimes: linux-x64, linux-arm64, win-x64, win-arm64
-    download_linux "$LLVM_MAJOR" "x64"
-    download_linux "$LLVM_MAJOR" "arm64"
-    download_windows_dll "$LLVM_FULL_VERSION"
-    download_windows_arm64_dll "$LLVM_FULL_VERSION"
-
-    echo ""
-    echo "=== Done (LLVM ${LLVM_MAJOR}, all runtimes: linux-x64, linux-arm64, win-x64, win-arm64) ==="
-elif [ "$WIN_X64_MODE" = true ]; then
-    download_windows_dll "$LLVM_FULL_VERSION"
-
-    echo ""
-    echo "=== Done (LLVM ${LLVM_FULL_VERSION}, win-x64) ==="
-elif [ "$WIN_ARM64_MODE" = true ]; then
-    download_windows_arm64_dll "$LLVM_FULL_VERSION"
-
-    echo ""
-    echo "=== Done (LLVM ${LLVM_FULL_VERSION}, win-arm64) ==="
-else
-    # Single-target mode (original behavior)
-    if [ -n "$TARGET_ARCH" ]; then
-        TARGET_NORMALIZED=$(resolve_arch "$TARGET_ARCH")
-    else
-        TARGET_NORMALIZED="$HOST_NORMALIZED"
-    fi
-
-    download_linux "$LLVM_MAJOR" "$TARGET_NORMALIZED"
-
-    local_rid=""
-    case "$TARGET_NORMALIZED" in
-        x64) local_rid="linux-x64" ;;
-        arm64) local_rid="linux-arm64" ;;
+    case "$rid" in
+        linux-*)
+            # Each file carries its own $ORIGIN RUNPATH: the loader resolves a library's dependencies
+            # (libedit.so.2 -> libtinfo.so.6, say) with that library's own search path, never with
+            # the path of whatever loaded it.
+            local library
+            for library in "$out_dir"/lib*.so*; do
+                patchelf --set-rpath '$ORIGIN' "$library"
+            done
+            check_linux_closure "$out_dir"
+            check_llvm_version "$out_dir/libLLVM.so"
+            ;;
+        win-*)
+            check_llvm_version "$out_dir/libLLVM.dll"
+            ;;
     esac
 
-    echo ""
-    echo "=== Done (LLVM ${LLVM_MAJOR}, $local_rid) ==="
+    printf '%s\n' "$LLVM_VERSION" > "$out_dir/llvm.version"
+    echo "  -> $out_dir/llvm.version ($LLVM_VERSION)"
+
+    rm -rf "$work_dir"
+    trap - EXIT
+}
+
+host_linux_rid() {
+    case "$(uname -m)" in
+        x86_64|amd64) echo "linux-x64" ;;
+        aarch64|arm64) echo "linux-arm64" ;;
+        *) fail "Unsupported host architecture: $(uname -m)" ;;
+    esac
+}
+
+TARGETS=()
+for argument in "$@"; do
+    case "$argument" in
+        --all|-a) TARGETS=(linux-x64 linux-arm64 win-x64 win-arm64) ;;
+        --linux-x64|--linux-arm64|--win-x64|--win-arm64) TARGETS+=("${argument#--}") ;;
+        --help|-h) usage ;;
+        *)
+            echo "ERROR: Unknown argument '$argument'. The LLVM version is <LlvmVersion> in Directory.Build.props and cannot be given here." >&2
+            usage
+            ;;
+    esac
+done
+if [ "${#TARGETS[@]}" -eq 0 ]; then
+    TARGETS=("$(host_linux_rid)")
 fi
+
+[ -n "$LLVM_VERSION" ] || fail "Could not read <LlvmVersion> from $REPO_ROOT/Directory.Build.props."
+if [ "$LLVM_VERSION" != "$LLVM_SOURCES_VERSION" ]; then
+    fail "Directory.Build.props asks for LLVM $LLVM_VERSION, but this script's sources table is for LLVM $LLVM_SOURCES_VERSION. Replace the table's LLVM rows (URL and sha256) and LLVM_SOURCES_VERSION."
+fi
+
+require_command wget wget
+require_command sha256sum coreutils
+require_command ar binutils
+require_command readelf binutils
+require_command strings binutils
+require_command tar tar
+require_command xz xz-utils xz
+require_command zstd zstd
+require_command patchelf patchelf
+
+for rid in "${TARGETS[@]}"; do
+    provision "$rid"
+done
+
+echo ""
+echo "=== Done (LLVM $LLVM_VERSION: ${TARGETS[*]}) ==="
