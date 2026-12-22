@@ -419,6 +419,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, isImmortal, mergeBlock, incBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, incBlock);
+        EmitFreedCellCheck(state, count, "rc_dup");
         LlvmValueHandle incremented = LlvmApi.BuildAdd(builder, count,
             LlvmApi.ConstInt(state.I64, 1, 0), "rc_dup_incremented");
         StoreMemory(state, allocationBase, HeapLayouts.RcHeader.ReferenceCountOffsetBytes,
@@ -471,6 +472,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, isImmortal, continueBlock, checkLastBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, checkLastBlock);
+        EmitFreedCellCheck(state, count, "rc_drop");
         LlvmApi.BuildCondBr(builder, isLast, releaseBlock, retainBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, retainBlock);
@@ -508,8 +510,8 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, cacheBlock);
         // Debugging aid (compiling with ASHES_RC_POISON=1): overwrite a freed block's payload, so a
-        // read after free shows.
-        if (string.Equals(Environment.GetEnvironmentVariable("ASHES_RC_POISON"), "1", StringComparison.Ordinal))
+        // read after free shows. A second release shows by the count word (EmitFreedCellCheck).
+        if (RcPoisonEnabled)
         {
             LlvmValueHandle payload = LlvmApi.BuildIntToPtr(builder,
                 LlvmApi.BuildAdd(builder, allocationBase, LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0), "rc_poison_addr"),
@@ -519,19 +521,33 @@ internal static partial class LlvmCodegen
             LlvmApi.BuildMemSet(builder, payload, LlvmApi.ConstInt(state.I8, 0xDD, 0), payloadSize, 1);
         }
 
-        LlvmValueHandle freeListSlot = EmitRuntimeRcFreeListBinSlot(
-            state, allocationSize, "rc_drop");
-        LlvmValueHandle freeListHead = LlvmApi.BuildLoad2(builder, state.I64,
-            freeListSlot, "rc_drop_free_list");
-        StoreMemory(state, allocationBase, HeapLayouts.RcHeader.ReferenceCountOffsetBytes,
-            freeListHead, "rc_drop_next");
-        LlvmApi.BuildStore(builder, allocationBase, freeListSlot);
+        EmitCacheFreedBlock(state, allocationBase, allocationSize);
         LlvmApi.BuildBr(builder, continueBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, freeBlock);
         (LlvmValueHandle largeBase, LlvmValueHandle largeSize) = AllocationSiteLargeMapping(state, allocationBase, allocationSize);
         EmitFreeOsMemory(state, largeBase, largeSize, "rc_drop_large");
         LlvmApi.BuildBr(builder, continueBlock);
+    }
+
+    // Links a freed block into its free list through its count word; a quarantined block keeps a
+    // count of 0 instead and is never handed out again.
+    private static void EmitCacheFreedBlock(LlvmCodegenState state, LlvmValueHandle allocationBase, LlvmValueHandle allocationSize)
+    {
+        if (RcQuarantineEnabled)
+        {
+            StoreMemory(state, allocationBase, HeapLayouts.RcHeader.ReferenceCountOffsetBytes,
+                LlvmApi.ConstInt(state.I64, 0, 0), "rc_drop_quarantined");
+            return;
+        }
+
+        LlvmValueHandle freeListSlot = EmitRuntimeRcFreeListBinSlot(
+            state, allocationSize, "rc_drop");
+        LlvmValueHandle freeListHead = LlvmApi.BuildLoad2(state.Target.Builder, state.I64,
+            freeListSlot, "rc_drop_free_list");
+        StoreMemory(state, allocationBase, HeapLayouts.RcHeader.ReferenceCountOffsetBytes,
+            freeListHead, "rc_drop_next");
+        LlvmApi.BuildStore(state.Target.Builder, allocationBase, freeListSlot);
     }
 
     private static LlvmValueHandle EmitRuntimeDropReuse(LlvmCodegenState state, LlvmValueHandle valuePtr)
@@ -565,6 +581,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, continueBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, checkUniqueBlock);
+        EmitFreedCellCheck(state, count, "drop_reuse");
         LlvmApi.BuildCondBr(builder, isUnique, uniqueBlock, sharedBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, uniqueBlock);

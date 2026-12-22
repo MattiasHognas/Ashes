@@ -29,7 +29,7 @@ public sealed partial class Lowering
         => valueType is TypeRef.TFun
             ? ParksHandedOverClosureArgument
                 && Environment.GetEnvironmentVariable("GRC_NO_PARKEDCLOSUREPREDECESSOR") is null
-                    ? SaveGeneralRcOwnedPredecessor(ownedSlot)
+                    ? SaveGeneralRcOwnedPredecessor(ownedSlot, parksClosure: true)
                     : -1
             : Environment.GetEnvironmentVariable("GRC_NO_PARKEDSTAGEARGUMENTPREDECESSOR") is null
                 ? SaveGeneralRcOwnedPredecessor(ownedSlot)
@@ -43,6 +43,7 @@ public sealed partial class Lowering
         if (predecessorSlot >= 0 && _generalRcOwnedSlots[^1].Type is TypeRef.TFun)
         {
             _parkedClosurePredecessors.Add(_generalRcOwnedSlots[^1]);
+            NoteParkedClosureLinkSlot(_generalRcOwnedSlots[^1]);
         }
     }
 
@@ -141,6 +142,7 @@ public sealed partial class Lowering
     private void SettleParkedClosurePredecessorsAtReturn(int resultTemp, TypeRef resultType)
     {
         TypeRef pruned = Prune(resultType);
+        SettleParkedClosureLinksAtReturn(resultTemp, pruned);
         if (!TypeMayHoldClosure(pruned))
         {
             return;

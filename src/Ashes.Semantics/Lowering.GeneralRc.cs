@@ -218,6 +218,7 @@ public sealed partial class Lowering
         List<GeneralRcOwnedSlot> loopSlots = _generalRcOwnedSlots
             .Where(owned => !owned.Predecessor && ReferenceEquals(owned.Loop, loop))
             .ToList();
+        NoteBindersOfJoinedHandOvers(valueTemp, loopSlots, names);
         int slot = OwnedSlotReadInto(valueTemp, loopSlots, parts: false);
         if (slot < 0)
         {
@@ -295,7 +296,7 @@ public sealed partial class Lowering
     // a value an earlier iteration left to a successor (a parameter threaded through a call) that
     // no back edge released. Returns that slot, or -1 outside a loop. With the value's type given, a
     // loop over a non-regular type keeps what that slot still holds itself.
-    private int SaveGeneralRcOwnedPredecessor(int ownedSlot, TypeRef? type = null)
+    private int SaveGeneralRcOwnedPredecessor(int ownedSlot, TypeRef? type = null, bool parksClosure = false)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_PREDECESSOR") is not null
             || (_tcoCtx ?? _generalRcBackEdgeLoop) is null)
@@ -308,6 +309,11 @@ public sealed partial class Lowering
         {
             KeepUnreleasedPredecessorOfNonRegularLoop(predecessorSlot, ownedSlot, type);
             KeepUnreleasedPredecessorOfClosureLoop(predecessorSlot, ownedSlot, type);
+        }
+
+        if (parksClosure)
+        {
+            KeepUnreleasedParkedClosureLink(predecessorSlot);
         }
 
         int previousTemp = NewTemp();
@@ -670,6 +676,7 @@ public sealed partial class Lowering
         }
 
         AddCallResultSuccessorPositions(predecessor.Origin, callTargets, info.ParamSlots, positions);
+        AddKeptResultSuccessorPositions(predecessor, predecessor.Origin, info.ParamSlots, positions);
         return positions;
     }
 
@@ -2142,7 +2149,13 @@ public sealed partial class Lowering
         int[] argumentSlots = _generalRcBackEdgeArgumentPartSlots.GetValueOrDefault(_generalRcBackEdgeId, []);
         foreach (GeneralRcOwnedSlot predecessor in predecessors)
         {
-            if (TryEmitParkedClosurePredecessorDrop(info, predecessor, successorsNormalized))
+            if (TryEmitParkedClosurePredecessorDrop(info, predecessor, successorsNormalized)
+                || KeepsParkedStageArgument(info, predecessor))
+            {
+                continue;
+            }
+
+            if (SettledReplacedCellPredecessor(info, predecessor))
             {
                 continue;
             }
