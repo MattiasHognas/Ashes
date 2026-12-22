@@ -2280,6 +2280,7 @@ public sealed partial class Lowering
         // their type arguments.
         UnifyExpectedType(instantiated.Body, request);
         if (instantiated.Constraints.Count != info!.Dictionaries.Count
+            || HasRequirementSettledElsewhere(reference, instantiated.Constraints)
             || instantiated.Constraints.Any(constraint =>
                 FindActiveTraitDictionaryParameter(constraint) is null))
         {

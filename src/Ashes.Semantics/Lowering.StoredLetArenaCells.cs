@@ -12,7 +12,7 @@ public sealed partial class Lowering
     // capture of it keeps their retains as a capture of their own would
     // (GRC_NO_STOREDLETCELLRETAIN).
     private List<OwnershipInfo>? _storedLetArenaCells;
-    private readonly Dictionary<int, List<OwnershipInfo>> _letArenaCellsStoredIn = [];
+    private readonly Dictionary<(object Function, int Temp), List<OwnershipInfo>> _letArenaCellsStoredIn = [];
 
     private static bool StoredLetCellRetainRuleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_STOREDLETCELLRETAIN") is null;
@@ -42,7 +42,7 @@ public sealed partial class Lowering
     {
         if (_storedLetArenaCells is { } stored)
         {
-            _letArenaCellsStoredIn[cellTemp] = stored;
+            _letArenaCellsStoredIn[(TempNoteScopeKey, cellTemp)] = stored;
         }
 
         _storedLetArenaCells = null;
@@ -50,7 +50,7 @@ public sealed partial class Lowering
 
     private void HandStoredLetArenaCellsToLetOwner(int valueTemp, OwnershipInfo owner)
     {
-        if (_letArenaCellsStoredIn.Remove(valueTemp, out List<OwnershipInfo>? stored))
+        if (_letArenaCellsStoredIn.Remove((TempNoteScopeKey, valueTemp), out List<OwnershipInfo>? stored))
         {
             owner.InnerArenaCellOwners = stored;
         }

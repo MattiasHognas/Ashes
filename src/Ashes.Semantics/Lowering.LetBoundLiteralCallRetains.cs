@@ -113,6 +113,7 @@ public sealed partial class Lowering
         _letBoundLiteralRetainsInScope.RemoveAt(index);
         foreach ((int temp, TypeRef type, bool runtime) in taken.Retains)
         {
+            frame.LiteralRetains.Add((temp, type));
             if (runtime)
             {
                 frame.Retains.Add((temp, type, -1));
