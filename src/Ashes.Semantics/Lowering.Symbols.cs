@@ -1586,12 +1586,7 @@ public sealed partial class Lowering
         bool runtimeReuseRequest = resultType is TypeRef.TNamedType reuseNamed
             && RuntimeReuseAllocationMatches(reuseNamed, request);
         bool runtimeManagedCandidate = resultType is TypeRef.TNamedType named
-            && IsRuntimeManagedConstructorCandidate(
-                ctor,
-                args,
-                named,
-                runtimeReuseRequest,
-                request);
+            && IsRuntimeManagedConstructorCandidate(ctor, args, named, runtimeReuseRequest, request);
 
         (List<int> argTemps, List<TypeRef> argTypes, List<(int Temp, TypeRef Type)> partDuplicates) =
             LowerConstructorArgumentsKeepingPartDuplicates(ctor, args, resultType, runtimeManagedCandidate, request);
@@ -1609,6 +1604,7 @@ public sealed partial class Lowering
             runtimeManagedCandidate,
             request.RuntimeAdtChildBindings);
         CloneNormalizedStringParameterIntoArenaCell(args, argTemps, argTypes, resultType, runtimeManagedCandidate);
+        CopyRequestedResultPartsIntoArenaCell(argTemps, argTypes, runtimeManagedCandidate || stackAllocate);
 
         int tag = GetConstructorTag(ctor);
 

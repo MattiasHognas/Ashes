@@ -5795,7 +5795,7 @@ public sealed partial class Lowering
         }
 
         if (TryCopyEscapingCaptureIntoArena(lambda, capture, captureTemp, request, out int escapingCopyTemp)
-            || TryCopyArenaSuccessorClosureParameterCapture(lambda, capture, captureTemp, request, out escapingCopyTemp))
+            || TryCopyArenaParameterOrResultPartCapture(lambda, capture, captureTemp, request, out escapingCopyTemp))
         {
             return escapingCopyTemp;
         }
