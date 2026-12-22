@@ -179,6 +179,11 @@ public sealed partial class Lowering
             return IsNormalizableStageClosureValue(IdentityCallArgument(definition), joinType, depth);
         }
 
+        if (depth > 0 && IsSelfOwningClosureLiteral(definition))
+        {
+            return true;
+        }
+
         if (definition is IrInst.LoadMemOffset field)
         {
             return ArenaTupleElementStore(field) is int source && IsNormalizableStageClosureValue(source, joinType, depth + 1);
@@ -250,6 +255,20 @@ public sealed partial class Lowering
 
         return null;
     }
+
+    // An arena closure literal of this body beside the stage's closure in a join, or in a tuple
+    // literal's element (`if b then f else given (u) -> r + f(u)`): its normalizer copies every
+    // capture into a reference the copy owns, so its copy needs nothing the scope releases
+    // (GRC_NO_JOINEDCLOSURELITERALCOPY).
+    private bool IsSelfOwningClosureLiteral(IrInst definition)
+        => JoinedClosureLiteralCopyEnabled
+            && BorrowedStageClosureReadEnabled
+            && definition is IrInst.MakeClosure { RuntimeManaged: false } make
+            && HasSoundClosureNormalizer(make.FuncLabel)
+            && IsEnvironmentOwnedWhenCopiedLabel(make.FuncLabel);
+
+    private static bool JoinedClosureLiteralCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_JOINEDCLOSURELITERALCOPY") is null;
 
     private static bool TuplePatternStageClosureEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_TUPLEPATTERNSTAGECLOSURE") is null;
