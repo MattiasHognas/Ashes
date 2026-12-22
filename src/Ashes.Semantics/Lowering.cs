@@ -15679,8 +15679,14 @@ public sealed partial class Lowering
         => Prune(resultType) is TypeRef.TTuple tuple
             ? Environment.GetEnvironmentVariable("GRC_NO_TUPLEOWNRESULT") is null
                 && tuple.Elements.Any(element => !CanArenaReset(Prune(element)))
-                && tuple.Elements.All(element => CanArenaReset(Prune(element)) || CanNormalizeIntoOwnedRuntimeValue(element) || IsOwnableBytesTupleElement(element))
+                && tuple.Elements.All(IsOwnableResultTupleElement)
             : CanNormalizeIntoOwnedRuntimeValue(resultType);
+
+    private bool IsOwnableResultTupleElement(TypeRef element)
+        => CanArenaReset(Prune(element))
+            || CanNormalizeIntoOwnedRuntimeValue(element)
+            || IsOwnableBytesTupleElement(element)
+            || IsOwnableNestedResultTuple(element);
 
     /// <summary>
     /// Whether this call's result, once it reaches the caller, holds no reference to a consumed
