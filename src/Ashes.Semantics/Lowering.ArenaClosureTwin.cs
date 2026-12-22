@@ -29,7 +29,25 @@ public sealed partial class Lowering
         Expr.Lambda Lambda,
         ImmutableSortedDictionary<string, Binding>[] Scopes,
         IReadOnlyDictionary<string, string> KnownCaptureLabels,
-        IReadOnlyDictionary<int, string> DefinitionKnownLabels);
+        IReadOnlyDictionary<int, string> DefinitionKnownLabels,
+        string? SelfName);
+
+    // A self-recursive function of one parameter whose body has no loop (no tail or cons self-call,
+    // so no loop context was opened for it), with no other name for itself and outside a coroutine
+    // helper, has a twin too: the twin binds the function's name to itself, so its own calls run the
+    // twin over the same arena environment. Before, a counted closure of such a function (a
+    // top-level helper copied onto the counted heap by the normalizer of a closure capturing it)
+    // had no arena copy, so neither had any closure capturing it, and an arena closure capturing one
+    // kept a reference of its own to it that nothing released (GRC_NO_SELFRECURSIVEARENATWIN).
+    private string? TwinSelfName(Expr.Lambda lambda, string? selfName, IReadOnlyList<string>? selfAliases)
+        => selfName is not null
+            && Environment.GetEnvironmentVariable("GRC_NO_SELFRECURSIVEARENATWIN") is null
+            && selfAliases is not { Count: > 0 }
+            && _tcoCtx is null
+            && _pendingHelperCoroutine is null
+            && lambda.Body is not Expr.Lambda
+                ? selfName
+                : null;
 
     private readonly Dictionary<string, ArenaClosureTwinSource> _arenaClosureTwinSources = new(StringComparer.Ordinal);
 
@@ -59,6 +77,7 @@ public sealed partial class Lowering
     private void RecordArenaClosureTwinSource(
         string label,
         Expr.Lambda lambda,
+        string? selfName,
         bool selfOrGroup,
         IReadOnlyList<string> captures,
         IReadOnlyDictionary<int, string> knownCaptureLabels,
@@ -82,7 +101,7 @@ public sealed partial class Lowering
             }
         }
 
-        _arenaClosureTwinSources[label] = new ArenaClosureTwinSource(lambda, enclosing.Scopes, known, enclosing.KnownFunctionLabelsBySlot);
+        _arenaClosureTwinSources[label] = new ArenaClosureTwinSource(lambda, enclosing.Scopes, known, enclosing.KnownFunctionLabelsBySlot, selfName);
     }
 
     // A counted closure owner an arena closure may store an arena copy of.
@@ -467,8 +486,8 @@ public sealed partial class Lowering
         {
             LowerLambdaCore(
                 source.Lambda,
-                selfName: null,
-                selfType: null,
+                selfName: source.SelfName,
+                selfType: source.SelfName is null ? null : functionType,
                 stackAllocateClosure: false,
                 forcedLabel: twin,
                 request: LoweredValueRequest.None with { ExpectedType = functionType });
