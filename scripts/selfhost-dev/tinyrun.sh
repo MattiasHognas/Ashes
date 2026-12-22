@@ -3,6 +3,7 @@
 # status, elapsed time and peak RSS.
 . "$(dirname "$0")/env.sh"
 bin=$1; src=$2
+stage_repo_llvm "$bin" || exit 1
 rm -f "$J/tiny.out"
 start=$(date +%s.%N)
 systemd-run --user --scope -q -p MemoryMax=40G -p MemorySwapMax=0 bash -c \

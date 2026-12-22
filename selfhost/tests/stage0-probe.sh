@@ -10,6 +10,8 @@ set -uo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 stage0=${1:?usage: stage0-probe.sh <stage0> [<stage1>]}
 stage1=${2:-}
+. scripts/selfhost-dev/llvm-runtime.sh
+if [ -n "$stage1" ]; then stage_repo_llvm "$stage1" || exit 1; fi
 out=work/stage0-probe
 mkdir -p "$out"
 ulimit -c 0

@@ -3,6 +3,8 @@
 set -euo pipefail
 binary=$(realpath "$1")
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+. "$repo/scripts/selfhost-dev/llvm-runtime.sh"
+stage_repo_llvm "$binary"
 mkdir -p "$repo/work"
 out=$(mktemp -d "$repo/work/diagnostic-ir-dump.XXXXXX")
 ulimit -s 1048576

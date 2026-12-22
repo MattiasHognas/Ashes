@@ -469,6 +469,9 @@ for compiler in "$stage0" "$stage1"; do
         exit 2
     fi
 done
+# Stage 1 calls libLLVM; it is run against the repository's copy or not at all.
+. "$repo_root/scripts/selfhost-dev/llvm-runtime.sh"
+stage_repo_llvm "$stage1" || exit 2
 if [[ -n $baseline && ! -f $baseline ]]; then
     printf 'Baseline not found: %s\n' "$baseline" >&2
     exit 2

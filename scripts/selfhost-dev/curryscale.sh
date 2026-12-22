@@ -4,6 +4,7 @@
 # RSS and exit status per k. Exponential growth in k means the body is re-lowered once per nesting level.
 . "$(dirname "$0")/env.sh"
 bin=$1; shift
+stage_repo_llvm "$bin" || exit 1
 for k in "$@"; do
     params=""; sum="0"; args=""
     for i in $(seq 1 "$k"); do params="$params p$i"; sum="$sum + p$i"; args="$args(1)"; done
