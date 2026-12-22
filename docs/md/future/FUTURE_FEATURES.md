@@ -264,8 +264,6 @@ analysis is not repeated.
   returning a closure over its parts keeps the parts when one of them is a list whose element type
   is never fixed (`drive(n)(Map.empty)([])` consing `[]`: 201 cells in one program), or when the
   closure's type is declined, though a counted copy of the closure would own its captures.
-- **A constructor cell over a prepended element as a loop accumulator.** `boxes(rest)(box(head) :: acc)`
-  is rejected with "Unsupported runtime-managed TCO aggregate" instead of falling back to the arena.
 - **A sequential `both` of closure lists.** A `Parallel.both` whose thunk returns a list of closures
   that a call copies onto the counted heap is lowered as the tuple literal of its two applications,
   which owns both results (`GRC_NO_SEQUENTIALBOTHCLOSURELIST`); with the list on the left, the right
