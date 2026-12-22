@@ -17850,6 +17850,7 @@ public sealed partial class Lowering
     private void HandOverArgumentKeptByArenaResultToOwnedSlot(int temp, TypeRef valueType, int adoptionFlagTemp, TypeRef resultType, bool resultVerifiedRuntimeManaged)
     {
         KeepHandedOverCountedClosureCallResultInOwnedSlot(temp, valueType, adoptionFlagTemp);
+        ReleaseClosureArgumentBehindHandedOverResult(temp, valueType, adoptionFlagTemp);
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_HANDEDSLOT") is not null
             || resultVerifiedRuntimeManaged
