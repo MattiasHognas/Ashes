@@ -114,6 +114,7 @@ public sealed partial class Lowering
             || (_wholeResultHandOverLabels.Contains(label) && IsGeneralRcValueType(resultType))
             || (_wholeResultHandOverLabels.Contains(label) && (RequestsWholeClosureResult(resultType) || RequestsClosureHolderResult(resultType)))
             || RequestsOwnedPartResult(label, resultType)
+            || RequestsClosureListCellResult(label, resultType)
             || (listHeads && _listHeadHandOverLabels.Contains(label))
             ? parts
             : WrappedOwnFieldOnlyRequest(RequestsWrappedOwnFieldResult(label, resultType));

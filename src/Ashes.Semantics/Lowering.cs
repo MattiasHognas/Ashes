@@ -15648,6 +15648,7 @@ public sealed partial class Lowering
     {
         // A result that is not copied out under the contract takes no parts over.
         TupleResultPartsRequest? keptParts = TakeEntryKeptTuplePartsRequest(rootExpr, argumentCount, currentTemp, callResultType);
+        _closureListCellMaskTemp = keptParts is null && !runtimeManagedResult ? TakeClosureListCellMask(currentTemp, callResultType) : -1;
         if (keptParts is null)
         {
             TakeTupleResultPartsRequest(currentTemp, withdraw: true);
@@ -15664,6 +15665,7 @@ public sealed partial class Lowering
             IsCalleeResultListElementQuantifiedInScheme(rootExpr, argumentCount),
             out bool resultNormalized,
             out bool resultDeepCopied);
+        _closureListCellMaskTemp = -1;
         NoteFunctionKeptTupleParts(currentTemp, callResultType, keptParts, KeepHandedOverTuplePartsInEntry(callResultType, keptParts, keptPartTemps));
         return (resultTemp, resultNormalized, resultDeepCopied);
     }
@@ -18454,6 +18456,7 @@ public sealed partial class Lowering
         int runtimeManagedResultFlagTemp,
         bool shareCountedSuffix = false)
     {
+        runtimeManagedResultFlagTemp = ClosureListCopyOutFlag(runtimeManagedResultFlagTemp);
         if (runtimeManagedResultFlagTemp < 0)
         {
             EmitPostGuardedArenaRestore(callWmCursorSlot, callWmEndSlot, callPreRestoreEndSlot);

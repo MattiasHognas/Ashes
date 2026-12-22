@@ -1402,7 +1402,7 @@ public sealed partial class Lowering
             return resultTemp;
         }
 
-        int handedTemp = HandOverFreshClosureResult(resultTemp, resultType);
+        int handedTemp = HandOverClosureListCell(label, HandOverFreshClosureResult(resultTemp, resultType), resultType);
         HandOverFreshClosureHolderResult(handedTemp, resultType);
         NoteFreshClosureHandOverLabel(label, handedTemp, resultTemp);
         return handedTemp;
