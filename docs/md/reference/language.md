@@ -630,18 +630,18 @@ From lowest precedence to highest:
 | 1     | `|>`, `|?>`, `|!>`             | left          |
 | 2     | `\|\|`                         | left          |
 | 3     | `&&`                           | left          |
-| 4     | `>=`, `<=`, `==`, `!=`         | left          |
+| 4     | `<`, `>`, `>=`, `<=`, `==`, `!=` | left        |
 | 5     | `\|`                           | left          |
 | 6     | `^`                            | left          |
 | 7     | `&`                            | left          |
 | 8     | `::`                           | right         |
 | 9     | `<<`, `>>`                     | left          |
 | 10    | `+`, `-`                       | left          |
-| 11    | `*`, `/`                       | left          |
+| 11    | `*`, `/`, `%`                  | left          |
 | 12    | unary `-`, `!`, `~`            | right         |
 | 13    | function application           | left          |
 
-`>=`, `<=`, `==`, and `!=` share the same precedence level in the current grammar.
+`<`, `>`, `>=`, `<=`, `==`, and `!=` share the same precedence level in the current grammar.
 Function application (both `f(x)` and `f x` whitespace syntax) binds tighter than
 all operators above.
 
