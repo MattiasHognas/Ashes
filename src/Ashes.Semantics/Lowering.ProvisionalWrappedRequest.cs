@@ -94,6 +94,27 @@ public sealed partial class Lowering
         return resultTemp;
     }
 
+    private static bool RetiredKeepStoreRemovalEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_RETIREDKEEPSTOREREMOVAL") is null;
+
+    // A retired keep's store of the call result into its slot, never reached once the mask reads
+    // zero, taken out: left in, it was a second reader of the result, so a function returning that
+    // result through a join (`if flag then f(x) else x`) no longer saw the call as its result and
+    // left it asking for an arena result of its own, a copy in the region its caller reclaims.
+    private void RemoveRetiredKeepStore(ProvisionalWrappedKeep keep)
+    {
+        if (!RetiredKeepStoreRemovalEnabled)
+        {
+            return;
+        }
+
+        int index = _inst.FindIndex(instruction => instruction is IrInst.StoreLocal store && store.Slot == keep.Slot && store.Source == keep.ResultTemp);
+        if (index >= 0)
+        {
+            _inst[index] = new IrInst.LoadConstInt(NewTemp(), 0) { Location = _inst[index].Location };
+        }
+    }
+
     // At the function's return, before its owned slots are settled: a keep whose call's type is now
     // one the caller takes whole (no constructor filter needed) is switched on and its slot
     // registered as a wrapped own-field keep: the return withdraws it again, as it does any such
@@ -114,6 +135,7 @@ public sealed partial class Lowering
                 || !IsWrappedOwnFieldType(resultType))
             {
                 RetireProvisionalRequest(keep.Request.MaskCellTemp);
+                RemoveRetiredKeepStore(keep);
                 continue;
             }
 
