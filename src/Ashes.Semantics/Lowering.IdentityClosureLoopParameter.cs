@@ -149,6 +149,11 @@ public sealed partial class Lowering
             return ExitMayHoldClosureParameter(tco);
         }
 
+        if (AnyUnadmittedClosurePositionDeclined(tco))
+        {
+            return true;
+        }
+
         if (_identityClosureExitCheckSuspended)
         {
             return false;
