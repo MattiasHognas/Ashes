@@ -16,12 +16,19 @@ public sealed partial class Lowering
     {
         int applied = functionTemp;
         handOverMaskCellTemp = -1;
+        bool releasesStages = ReleasesEvidenceApplicationStages(evidenceTemps.Count, requestLastHandOver);
+        List<(int StageTemp, int MaskCellTemp)> stages = [];
         for (int i = 0; i < evidenceTemps.Count; i++)
         {
             int next = NewTemp();
             if (requestLastHandOver && i == evidenceTemps.Count - 1)
             {
                 handOverMaskCellTemp = EmitWholeResultRequestingClosureCall(next, applied, evidenceTemps[i]);
+                ReleaseHandedOverEvidenceThunkStages(stages, handOverMaskCellTemp);
+            }
+            else if (releasesStages)
+            {
+                stages.Add((next, EmitWholeResultRequestingClosureCall(next, applied, evidenceTemps[i])));
             }
             else
             {
@@ -46,7 +53,7 @@ public sealed partial class Lowering
                 return thunkElement;
             }
 
-            int appliedElement = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps);
+            int appliedElement = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps, RequestsElementEvidenceHandOver(evidenceTemps.Count, resultType), out _);
             if (evidenceTemps.Count > 0)
             {
                 NoteElementEvidenceClosureResult(appliedElement, resultType);

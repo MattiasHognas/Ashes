@@ -41,9 +41,50 @@ public sealed partial class Lowering
         return answered ? null : request;
     }
 
+    private static bool HandedOverArgumentResultReleaseEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_HANDEDOVERARGUMENTRESULTRELEASE") is null;
+
+    // An argument that is the normalized result itself keeps the reference it was passed with, so
+    // it is not released behind the call. That holds only for a result the header announces and the
+    // mask does not: a cell handed over whole carries a reference of its own beside the argument's,
+    // even when it is that argument (a parameter returned on one arm of a join whose other arm owns
+    // its cell), and a copy is never the argument. The value arguments are compared with is held in
+    // a slot, cleared in both cases (GRC_NO_HANDEDOVERARGUMENTRESULTRELEASE); -1 when the result
+    // itself is compared.
+    private int SaveResultComparedWithArguments(int resultTemp)
+    {
+        if (!HandedOverArgumentResultReleaseEnabled || _normalizedResultHandOverRequest is not { } request)
+        {
+            return -1;
+        }
+
+        int comparedSlot = NewLocal();
+        int noneTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(noneTemp, 0));
+        Emit(new IrInst.StoreLocal(comparedSlot, noneTemp));
+        string handedLabel = NewLabel("normalized_result_owns_reference");
+        EmitJumpIfWholeResultHandedOver(EmitHandOverMaskLoad(request.MaskCellTemp), handedLabel);
+        Emit(new IrInst.StoreLocal(comparedSlot, resultTemp));
+        Emit(new IrInst.Label(handedLabel));
+        return comparedSlot;
+    }
+
+    // The value the arguments of the last normalized call are compared with.
+    private int _normalizedResultComparedWithArguments = -1;
+
+    private void NoteResultComparedWithArguments(int comparedSlot, int resultTemp)
+    {
+        _normalizedResultComparedWithArguments = resultTemp;
+        if (comparedSlot >= 0)
+        {
+            _normalizedResultComparedWithArguments = NewTemp();
+            Emit(new IrInst.LoadLocal(_normalizedResultComparedWithArguments, comparedSlot));
+        }
+    }
+
     // On the path of a result the header does not announce as owned: one the mask says was handed
     // over whole is the owned result already.
-    private void EmitJumpIfNormalizedResultHandedOver(string ownedLabel)
+    private void EmitJumpIfNormalizedResultHandedOver(string ownedLabel, int comparedSlot)
     {
         if (_normalizedResultHandOverRequest is not { } request)
         {
@@ -51,6 +92,13 @@ public sealed partial class Lowering
         }
 
         _normalizedResultHandOverRequest = null;
+        if (comparedSlot >= 0)
+        {
+            int noneTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(noneTemp, 0));
+            Emit(new IrInst.StoreLocal(comparedSlot, noneTemp));
+        }
+
         EmitJumpIfWholeResultHandedOver(EmitHandOverMaskLoad(request.MaskCellTemp), ownedLabel);
     }
 }
