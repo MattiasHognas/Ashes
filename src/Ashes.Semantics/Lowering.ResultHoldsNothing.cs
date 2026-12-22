@@ -191,7 +191,13 @@ public sealed partial class Lowering
         int target = NewTemp();
         (KeptOwnerContract Contract, TypeRef ResultType, bool IsLastApplication)? keptOwners = _appliedKeptOwnerContract;
         _appliedKeptOwnerContract = null;
-        if (keptOwners is var (contract, resultType, _) && !requestsArenaResult && AsksForKeptOwnersInsteadOfParts(tupleResultParts, resultType))
+        bool asksForClosureToo = !requestsArenaResult && tupleResultParts is not { Length: > 0 } && AsksForClosureBesideKeptOwners(keptOwners?.ResultType);
+        if (asksForClosureToo)
+        {
+            _closureRequestIdentity = keptOwners?.Contract.Identity;
+            tupleResultParts ??= [];
+        }
+        else if (keptOwners is var (contract, resultType, _) && !requestsArenaResult && AsksForKeptOwnersInsteadOfParts(tupleResultParts, resultType))
         {
             runtimeManagedArgumentFlagTemp = EmitKeptOwnerRequestWord(runtimeManagedArgumentFlagTemp, contract, out int cellTemp);
             _keptOwnerRequest = new KeptOwnerRequest(cellTemp, target, contract, resultType, tupleResultParts ?? []);
@@ -199,6 +205,11 @@ public sealed partial class Lowering
         }
 
         EmitClosureCall(target, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp, requestsArenaResult, tupleResultParts);
+        if (asksForClosureToo && keptOwners is var (closureContract, closureType, _))
+        {
+            NoteOwnersRequestBesideClosure(target, closureContract, closureType);
+        }
+
         ReceiveOwnersOfIntermediateClosure(keptOwners?.IsLastApplication ?? true);
         NoteResultIndependentArgumentCall(rootExpr, argumentIndex, target, borrowsOnly);
         return target;

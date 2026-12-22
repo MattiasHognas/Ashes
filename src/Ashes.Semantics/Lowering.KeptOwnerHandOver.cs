@@ -103,6 +103,11 @@ public sealed partial class Lowering
         _appliedKeptOwnerContract = (asked ?? ClosureResultKeptOwnerContract(rootExpr, index)) is { } contract
             ? (contract, resultType, isLast)
             : null;
+        if (_appliedKeptOwnerContract is null && AsksOwnersBehindUnnamedClosure(rootExpr, isLast, resultType))
+        {
+            _appliedKeptOwnerContract = (ErasedKeptOwnerContract, resultType, isLast);
+        }
+
         return SummaryParameterIndex(arguments, index);
     }
 
