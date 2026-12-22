@@ -82,12 +82,14 @@ public sealed partial class Lowering
     // The reference an escaping arena alias keeps of an owner it borrows sits in a slot of its own,
     // which no value flowing into the result is read from: the alias points at the owner's value
     // while the slot alone holds it. A result reaching the alias reaches that slot, so the owner is
-    // not released while the result still points into it.
+    // not released while the result still points into it. The owners a callee handed over for its
+    // arena result sit the same way beside that result, which points into them.
     private static void AddAliasOwnerRetainsOfReachedAliases(HashSet<int> reached, HashSet<int> visitedTemps, List<GeneralRcOwnedSlot> ownedSlots)
     {
         foreach (GeneralRcOwnedSlot owned in ownedSlots)
         {
-            if (owned.AliasTemp >= 0 && visitedTemps.Contains(owned.AliasTemp))
+            if ((owned.AliasTemp >= 0 && visitedTemps.Contains(owned.AliasTemp))
+                || (owned.HandedOwnersOf >= 0 && visitedTemps.Contains(owned.HandedOwnersOf)))
             {
                 reached.Add(owned.Slot);
             }

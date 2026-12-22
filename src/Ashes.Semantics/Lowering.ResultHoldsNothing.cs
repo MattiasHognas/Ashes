@@ -189,6 +189,14 @@ public sealed partial class Lowering
         int[]? tupleResultParts)
     {
         int target = NewTemp();
+        KeptOwnerContract? keptOwners = _appliedKeptOwnerContract;
+        _appliedKeptOwnerContract = null;
+        if (keptOwners is not null && !requestsArenaResult && tupleResultParts is null)
+        {
+            runtimeManagedArgumentFlagTemp = EmitKeptOwnerRequestWord(runtimeManagedArgumentFlagTemp, keptOwners, out int cellTemp);
+            _keptOwnerRequest = new KeptOwnerRequest(cellTemp, target, keptOwners);
+        }
+
         EmitClosureCall(target, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp, requestsArenaResult, tupleResultParts);
         NoteResultIndependentArgumentCall(rootExpr, argumentIndex, target, borrowsOnly);
         return target;

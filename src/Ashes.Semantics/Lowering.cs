@@ -15356,7 +15356,7 @@ public sealed partial class Lowering
                 consumedRuntimeArguments,
                 runtimeManagedResultFlagTemp,
                 _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call))));
-            FinishCallStageClosures(rootExpr, stageClosures, collectedArgs.Count, result.Value);
+            FinishCallStageClosures(rootExpr, stageClosures, collectedArgs.Count, ReceiveKeptOwners(result.Value));
             return result.Value;
         }
         finally
@@ -16470,7 +16470,7 @@ public sealed partial class Lowering
             IsPartialApplicationOfKnownFunction(rootExpr, collectedArgs.Count), call);
         NoteArenaCopiedArgument(uncopiedArgTemp, argTemp);
         currentTemp = LowerAppliedClosureCall(
-            rootExpr, collectedArgs[i], SummaryParameterIndex(collectedArgs, i),
+            rootExpr, collectedArgs[i], NotingKeptOwnerContract(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership,
             RequestsArenaResult(funType.Ret)
                 || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
