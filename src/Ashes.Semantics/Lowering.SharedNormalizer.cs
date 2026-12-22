@@ -244,6 +244,7 @@ public sealed partial class Lowering
         int typeIndex = _sharedNormalizerTypes.Count;
 
         SynthesizedBodyState saved = BeginSynthesizedBody();
+        Dictionary<int, List<GeneralRcOwnedSlot>>? enclosingLiteralHeads = TakeEnclosingLiteralHeadOwners();
         _sharedNormalizerEnv = () =>
         {
             int tableTemp = NewTemp();
@@ -257,8 +258,28 @@ public sealed partial class Lowering
         int resultTemp = EmitReferenceOrCopy(sourceTemp, () => EmitSharedAdtCopy(sourceTemp, named, typeIndex));
         Emit(new IrInst.Return(resultTemp));
         AddSharedNormalizerFunction(label, key + " shared", CompilerFunctionOwnerKind.Type, key);
+        RestoreEnclosingLiteralHeadOwners(enclosingLiteralHeads);
         RestoreEnclosingBodyState(saved);
         return label;
+    }
+
+    // The owners of a list literal's heads are kept per instruction list and temp, and a
+    // synthesized body shares the list of the function it is synthesized from and numbers its
+    // temps from zero: the body is emitted with none, so no copy in it releases, or forgets, an
+    // owner of that function's frame.
+    private Dictionary<int, List<GeneralRcOwnedSlot>>? TakeEnclosingLiteralHeadOwners()
+    {
+        _literalHeadOwnersByBody.Remove(_inst, out Dictionary<int, List<GeneralRcOwnedSlot>>? enclosing);
+        return enclosing;
+    }
+
+    private void RestoreEnclosingLiteralHeadOwners(Dictionary<int, List<GeneralRcOwnedSlot>>? enclosing)
+    {
+        _literalHeadOwnersByBody.Remove(_inst);
+        if (enclosing is not null)
+        {
+            _literalHeadOwnersByBody[_inst] = enclosing;
+        }
     }
 
     private void AddSharedNormalizerFunction(string label, string discriminator, CompilerFunctionOwnerKind ownerKind, string owner)
@@ -485,10 +506,12 @@ public sealed partial class Lowering
     private void SynthesizeSharedNormalizerHelper(string label, Action emitBody)
     {
         SynthesizedBodyState saved = BeginSynthesizedBody();
+        Dictionary<int, List<GeneralRcOwnedSlot>>? enclosingLiteralHeads = TakeEnclosingLiteralHeadOwners();
         NewLocal(); // slot 0: env
         NewLocal(); // slot 1: argument
         emitBody();
         AddSharedNormalizerFunction(label, label, CompilerFunctionOwnerKind.Program, "shared normalizer table");
+        RestoreEnclosingLiteralHeadOwners(enclosingLiteralHeads);
         RestoreEnclosingBodyState(saved);
     }
 
