@@ -221,56 +221,40 @@ analysis is not repeated.
   (`Some(given (y) -> pairUp(y + x))`, `r41-s0-oldred` worktree `work/ad27/a3.ash`, 13 cells) still
   keeps the stages, as does a loop capturing the top-level entry that runs no iteration
   (`work/ad27/v0.ash`, 4: the loop's copy of the entry).
-- **Closure captures of open types.** A list or tuple capture of reference-counted values is copied
-  by the contract normalizer, and a stage returning the counted copy of its single arena literal
-  returns an owned closure (`GRC_NO_CONTRACTCOMPOSITECAPTURE`, `GRC_NO_LETBOUNDSTAGELITERALCOPY`).
-  A capture whose type keeps a type variable is not reached: the staged renderer over such a list
-  keeps 15 cells per iteration (`r41-s0-labelgate` worktree, `work/ls/adv/pre.ash`, loops
-  `l_*.ash`). A named type with a function field is the closure-holder capture below.
-- **An intermediate stage of an over-application.** A curry stage a function returns as a counted
-  copy and an unknown caller applies past it (`let nameOf g = g(1)(2)`), or a function returning a
-  stage applied to more arguments than it declares (`wrapIn(1)(20)` with `let wrapIn x = pairUp`),
-  leaves the intermediate stage unreleased: the closure, its environment and what it retains, three
-  or four cells per call. The caller cannot simply release it: a final stage may return a view of
-  its environment (a field read from the environment, with no reference of its own), and releasing
-  the stage frees the result. A stage may be released when the final stage function is known and its
-  result's reach provably excludes its environment, or the result is a scalar. For an unknown
-  caller the producer must hand the stage an arena copy of its argument, as a stage call in a
-  lambda's result position already gets (`GRC_NO_RESULTSTAGEARGUMENTARENACOPY`); for a let-bound
-  argument that needs two changes together: the stage call no longer copied to the counted heap,
-  and the lambda's arena window kept past its return.
+- **A second stage capturing a list, applied by an unknown caller.** A generic function applying a
+  closure past its first stage (`let use g = g(xs)(0)`) hands the stage on to a caller that names it
+  and takes a scalar or a string (`GRC_NO_UNKNOWNSTAGEOWNER`), and asks for an arena copy otherwise,
+  made only for captures of bounded size (`GRC_NO_UNKNOWNCALLERSTAGECOPY`). A stage capturing a list,
+  map or unknown closure still stays live when it is the second one of a call, when the call's result
+  is another type, when the caller cannot name the function, or in a loop of the function's own.
 - **An arena aggregate holding a closure of a polymorphic label.** A closure a constrained function
   builds (`a -> (a, Str)`, capturing its dictionary at the open type `a -> a -> a`) is counted. The
   gate now judges such an open captured type by the facts, its variables as wildcards
   (`GRC_NO_ABSTRACTCAPTUREDCLOSUREADMISSION`), and an arena cell, constructor or returned aggregate
   at a concrete type stores the closure's arena copy (`GRC_NO_ARENAELEMENTEVIDENCECLOSURECOPY`,
   `GRC_NO_EVIDENCERESULTSLOTDEMOTE`). A list a generic dictionary-passing loop conses it onto is
-  still arena, and its cells store the arena copy too (`GRC_NO_LOOPCELLEVIDENCECLOSUREHEAD`): 0 live,
+  still arena, and its cells store the arena copy too (`GRC_NO_LOOPCELLEVIDENCECLOSUREHEAD`,
+  and `GRC_NO_LOOPLETEVIDENCECLOSUREHEAD` for a head the loop bound with a let): 0 live,
   at about 320 bytes of arena per element where the counted closure took about 190 bytes. Counted
   cells would avoid the copy, but admitting the open element type as a counted list element left
   them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
   result at the concrete type.
 - **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
-  function field (an `Action` holding a closure) stays in the arena inside an arena constructor; the
-  whole-result path finds an arena result and both owners it reads stay (about 23 cells per call).
-  Needs a capture bound to a handed-over closure-holder slot treated as a handed-over function
-  capture is (the normalizer retains it when counted), so the closure and its constructor become
-  counted, answer the request themselves and the owners are released behind them.
+  function field (an `Action` holding a closure) is handed over inside its constructor as a counted
+  copy (`GRC_NO_HOLDERCAPTURERESULT`), except when it also captures a function whose own environment
+  is not empty, or when the captured value or a captured list lies in the arena at run time. Its
+  owners then stay. The first needs such a function capture shared or retained by the copy; the
+  second needs a complete copy of an arena value of the type, without copying a list on every call.
 - **Owners kept behind escaping arena closures.** A let an arena closure borrows is kept when the
   function's result may hold that closure (`GRC_NO_ARENACLOSUREOWNERKEPT`; turning it off crashes),
   and released behind the function's admitted result copy (`GRC_NO_KEPTOWNERBEHINDRESULTCOPY`),
   which is declined inside a loop, in coroutines and in async or parallel workers. A result chosen
   on one branch (`if n % 2 == 0 then viaField(n) else Name(..)`, `r41-s0-shapes` worktree
   `work/s12/t1.ash`) still keeps the owner: 3 cells at the top level, 628,567 in a loop of 100,000.
-- **Tuple parts from calls that are never asked.** A function asked for the parts of a tuple whose
-  element is the result of calling a closure parameter (`store f = (f(0), 1)`) does not ask that
-  call, since unknown callees are never asked, and the part keeps its reference. Asking is safe
-  with a zeroed mask cell (a callee that does not answer leaves it zero), with the element's part
-  bit taken from the callee's answer. A call matched as a scrutinee is not asked either: a function
-  returning a closure derived from such a call keeps the call's parts (201 cells in one program),
-  though the closure's counted copy owns its captures.
-- **A constructor cell over a prepended element as a loop accumulator.** `boxes(rest)(box(head) :: acc)`
-  is rejected with "Unsupported runtime-managed TCO aggregate" instead of falling back to the arena.
+- **A closure derived from a matched call's parts.** A function matching a call's tuple result and
+  returning a closure over its parts keeps the parts when one of them is a list whose element type
+  is never fixed (`drive(n)(Map.empty)([])` consing `[]`: 201 cells in one program), or when the
+  closure's type is declined, though a counted copy of the closure would own its captures.
 - **A sequential `both` of closure lists.** A `Parallel.both` whose thunk returns a list of closures
   that a call copies onto the counted heap is lowered as the tuple literal of its two applications,
   which owns both results (`GRC_NO_SEQUENTIALBOTHCLOSURELIST`); with the list on the left, the right

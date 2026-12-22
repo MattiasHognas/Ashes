@@ -80,7 +80,7 @@ public sealed partial class Lowering
     }
 
     // Every capture of the label's closure is the let itself, a value whose type cannot hold the
-    // record's type, or a known function whose own captures are, recursively, the same.
+    // record's type, a value that predates the let, or a known function whose own captures are, recursively, the same.
     private bool ClosureCapturesHoldNoRecord(string closureLabel, Binding letBinding, TypeRef recordType, ref bool capturesLet, HashSet<string> visiting)
     {
         if (!visiting.Add(closureLabel))
@@ -107,7 +107,7 @@ public sealed partial class Lowering
             {
                 capturesLet = true;
             }
-            else if (ContainsResolvedType(binding.Type, recordType, new HashSet<string>(StringComparer.Ordinal))
+            else if (!PredatesTheLet(binding) && ContainsResolvedType(binding.Type, recordType, new HashSet<string>(StringComparer.Ordinal))
                 && (functionLabel is null || !ClosureCapturesHoldNoRecord(functionLabel, letBinding, recordType, ref capturesLet, visiting)))
             {
                 return false;
@@ -116,6 +116,14 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // A value read from the function's environment was built before the let's: it can share a record
+    // with the let's cells, never point into them, and whoever keeps it holds the record without the
+    // reference those cells took (`rendererDirect cases` reading `cases` beside the list expanded
+    // from it).
+    private static bool PredatesTheLet(Binding binding)
+        => binding is Binding.Env
+            && Environment.GetEnvironmentVariable("GRC_NO_CAPTUREPREDATESTHELET") is null;
 
     // Whether the arena copy of a value copied whole (a capture, an argument) shares nothing with it,
     // by ArenaCopySharesNothing below: a list whose elements are

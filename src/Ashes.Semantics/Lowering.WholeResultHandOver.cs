@@ -69,7 +69,7 @@ public sealed partial class Lowering
         {
             int valueTemp = NewTemp();
             Emit(new IrInst.LoadLocal(valueTemp, candidate.Slot));
-            EmitHandOverIfSame(resultTemp, valueTemp, releasable, doneLabel, () => { }, () => EmitOtherClosureCandidateDrops(resultTemp, resultType, candidate, candidates));
+            EmitHandOverIfSame(resultTemp, valueTemp, releasable, HandedOverValueLabel(resultType, candidates, doneLabel), () => { }, () => EmitOtherClosureCandidateDrops(resultTemp, resultType, candidate, candidates));
         }
 
         EmitOwnedPartResultHandOvers(label, resultTemp, resultType, candidates, releasable, doneLabel);
@@ -96,6 +96,7 @@ public sealed partial class Lowering
 
         Emit(new IrInst.Label(keepLabel));
         EmitGeneralRcOwnedSlotDrops(releasable);
+        EmitOtherResultValueReleases(resultTemp, resultType, candidates, doneLabel);
         Emit(new IrInst.Label(doneLabel));
         _wholeResultHandOverLabels.Add(label);
         _tupleResultPartLabels.TryAdd(label, []);
@@ -532,6 +533,7 @@ public sealed partial class Lowering
     // nothing.
     private int KeepHandedOverClosureResult(int resultTemp, TypeRef resultType, TupleResultPartsRequest? request, int adoptedFlagTemp = -1)
     {
+        _keptCallResultSlot = -1;
         if (request is null)
         {
             return resultTemp;
@@ -557,12 +559,14 @@ public sealed partial class Lowering
         Emit(new IrInst.CmpIntNe(handedTemp, wholeTemp, zeroTemp));
         Emit(new IrInst.JumpIfFalse(handedTemp, keptLabel));
         EmitSkipIfAdoptedByHeader(adoptedFlagTemp, keptLabel);
-        EmitSkipUnlessWrappedConstructor(resultTemp, WrappedOwnFieldKeptConstructors(resultType), keptLabel);
+        EmitSkipUnlessWrappedConstructor(resultTemp, KeptCallResultConstructors(resultType), keptLabel);
         Emit(new IrInst.StoreLocal(ownedSlot, resultTemp));
         Emit(new IrInst.Label(keptLabel));
+        _keptCallResultSlot = ownedSlot;
         HandedOverClosureResults().Temps.Add(resultTemp);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
         NoteHandedOverClosureResultSlot(owned);
+        NoteKeptCallResultSlot(owned);
         NoteWrappedOwnFieldSlotRequest(owned, resultTemp, request);
         NoteKeptClosureHolderResult(owned, resultTemp, resultType);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);

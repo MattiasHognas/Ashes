@@ -4273,7 +4273,10 @@ public sealed partial class Lowering
     private SequentialBindingFrame PushChainLet(Expr.Let let, LoweredValueRequest request)
     {
         CopyKeptHandOversReadBySuccessorLet(let);
-        return PushDispatchParameterAlias(let) ?? PushSequentialLet(let, request);
+        Expr? outerAccumulatedValue = EnterAccumulatedLetValue(let);
+        SequentialBindingFrame frame = PushDispatchParameterAlias(let) ?? PushSequentialLet(let, request);
+        _accumulatedLetValue = outerAccumulatedValue;
+        return frame;
     }
 
     private (int Temp, TypeRef Type) PopRecursiveLetScope((int Temp, TypeRef Type) result)
@@ -4798,7 +4801,7 @@ public sealed partial class Lowering
             : ApplyInferenceSeedType(request, inferenceSeedType);
         (int valueTemp, TypeRef runtimeValueType) = usesTraitDictionary
             ? LowerExpr(loweredValue, valueRequest).AsPair()
-            : LowerAnnotatedEvidenceValue(let, valueLet, annotatedLetType) ?? WithAliasLetValue(valueLet, () => LowerLetValue(valueLet, valueRequest));
+            : LowerAnnotatedEvidenceValue(let, valueLet, annotatedLetType) ?? WithAliasLetValue(valueLet, () => LowerLoopLetValue(valueLet, valueRequest));
         RestoreLetRecursiveAnnotationSeed(savedAnnotationSeed);
 
         TypeRef valueType = runtimeValueType;
@@ -9306,7 +9309,7 @@ public sealed partial class Lowering
         _normalizedParameterClonedIntoArenaTuple = false;
         int outerMoveNest = SuspendNormalizedParameterMoveNest();
         bool outerStringTakeOver = BeginNormalizedStringParameterTakeOverScope();
-        (int, TypeRef) body = WithFunctionBody(lam.Body, () => LowerLambdaCoreLowerBody(lam, rowTy, resultType, selfName));
+        (int, TypeRef) body = WithFunctionBody(lam.Body, resultType, () => LowerLambdaCoreLowerBody(lam, rowTy, resultType, selfName));
         EndNormalizedStringParameterTakeOverScope(label, outerStringTakeOver);
         ResumeNormalizedParameterMoveNest(outerMoveNest);
         if (_normalizedParameterMovedIntoAggregate)
@@ -13558,6 +13561,7 @@ public sealed partial class Lowering
         List<Expr> collectedArgs)
     {
         CopyKeptHandOversNamedByArenaSuccessors(tco, collectedArgs);
+        CopyFreshFieldsNamedByArenaSuccessors(tco, collectedArgs);
         bool savedBackEdgeArguments = _loweringTcoBackEdgeArguments;
         int savedBackEdgeArgumentSlot = _loweringTcoBackEdgeArgumentSlot;
         TcoContext? savedGeneralRcBackEdgeLoop = _generalRcBackEdgeLoop;
@@ -15630,7 +15634,7 @@ public sealed partial class Lowering
             stableReuseResult,
             calleeCompiledResultVerifiedRuntimeManaged,
             runtimeManagedResultFlagTemp);
-        TupleResultPartsRequest? closureResultRequest = OfferHandOverRequestToNormalization(generalRcResult ? null : TakeWholeClosureResultRequest(currentTemp, callResultType));
+        TupleResultPartsRequest? closureResultRequest = OfferHandOverRequestToNormalization(generalRcResult ? null : TakeFinishedCallClosureRequest(currentTemp, callResultType, runtimeManagedResult));
         (currentTemp, bool resultNormalized, bool resultDeepCopied) = generalRcResult
             ? (LowerGeneralRcCallResult(callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, calleeReturnsOwned,
                 ArenaSuccessorKeepsPartOfCallResult(arenaSuccessorParameters, callResultType)), true, true)
@@ -15662,7 +15666,7 @@ public sealed partial class Lowering
         RecordCallResultTempOwnership(currentTemp, callResultType, runtimeManagedResult,
             normalizesRuntimeManagedResult, GetKnownFunctionBytesProvenance(rootExpr, collectedArgs.Count));
         RecordScalarResultCallBorrowsArgument(currentTemp, callResultType);
-        NoteCallResultClosureBorrows(collectedArgs, currentTemp, callResultType);
+        NoteCallClosureBorrows(rootExpr, collectedArgs, currentTemp, callResultType);
 
         return (currentTemp, currentType);
     }
@@ -16021,7 +16025,8 @@ public sealed partial class Lowering
             return true;
         }
 
-        return IsConcretelyRuntimeManageableResultType(callResultType)
+        return SelfCallReturnsCountedClosure(rootExpr, argumentCount, callResultType)
+            || IsConcretelyRuntimeManageableResultType(callResultType)
             && TryResolveKnownFunctionLabel(rootExpr, out string resultLabel)
             && TryGetCompiledFunctionResultRuntimeManaged(
                 resultLabel,
@@ -16509,7 +16514,7 @@ public sealed partial class Lowering
         currentTemp = LowerAppliedClosureCall(
             rootExpr, collectedArgs[i], NotingKeptOwnerContract(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership,
-            RequestsArenaResult(funType.Ret)
+            RequestsArenaResult(funType.Ret) || RequestsArenaStageOfUnknownCallee(rootExpr, collectedArgs.Count, i, resultType)
                 || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
             AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership && IsNormalizableUncoveredRecord(resultType),
@@ -16780,13 +16785,16 @@ public sealed partial class Lowering
             && rootExpr is not Expr.Lambda
             && (Prune(resultType) is TypeRef.TNamedType
                 || (Prune(resultType) is TypeRef.TList && !TryResolveKnownFunctionLabel(rootExpr, out _))
-                || (UnknownCalleeTupleArenaEnabled && Prune(resultType) is TypeRef.TTuple && !TryResolveKnownFunctionLabel(rootExpr, out _)))
+                || (UnknownCalleeTupleArenaEnabled && Prune(resultType) is TypeRef.TTuple && !TryResolveKnownFunctionLabel(rootExpr, out _))
+                || AppliesReturnedClosureForTuple(rootExpr, argumentCount, resultType))
             && !CanArenaReset(Prune(resultType))
             && !ContainsUnresolvedLayoutType(resultType, [])
             && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.None
             && !IsGeneralRcValueType(resultType)
             && CanNormalizeRuntimeManagedResultIntoArena(resultType)
-            && (!TryResolveKnownFunctionLabel(rootExpr, out string label) || CalleeResultUnsettled(label, argumentCount))
+            && (!TryResolveKnownFunctionLabel(rootExpr, out string label)
+                || CalleeResultUnsettled(label, argumentCount)
+                || AppliesReturnedClosureForTuple(rootExpr, argumentCount, resultType))
         || RequestsArenaScalarTupleResultFromUnknownCallee(rootExpr, argumentCount, resultType, needsResultOwnership);
 
     // A tuple of scalars from a callee no compiled result answers for is kept as an arena value: the
@@ -17856,6 +17864,7 @@ public sealed partial class Lowering
     private void HandOverArgumentKeptByArenaResultToOwnedSlot(int temp, TypeRef valueType, int adoptionFlagTemp, TypeRef resultType, bool resultVerifiedRuntimeManaged)
     {
         KeepHandedOverCountedClosureCallResultInOwnedSlot(temp, valueType, adoptionFlagTemp);
+        ReleaseClosureArgumentBehindHandedOverResult(temp, valueType, adoptionFlagTemp);
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_HANDEDSLOT") is not null
             || resultVerifiedRuntimeManaged
@@ -17879,6 +17888,7 @@ public sealed partial class Lowering
     private void KeepHandedOverArgumentInOwnedSlot(int temp, TypeRef valueType, int adoptionFlagTemp, bool handedOverParts = false)
     {
         int ownedSlot = NewLocal();
+        int predecessorSlot = HandedOverClosurePredecessorSlot(ownedSlot, valueType);
         Emit(new IrInst.StoreLocal(ownedSlot, temp));
         string keptLabel = NewLabel("rc_handed_over_kept");
         Emit(new IrInst.JumpIfFalse(adoptionFlagTemp, keptLabel));
@@ -17891,6 +17901,8 @@ public sealed partial class Lowering
         {
             _generalRcOwnedSlots[_generalRcOwnedSlots.IndexOf(owned)] = owned with { HandedOverParts = true };
         }
+
+        RegisterHandedOverClosurePredecessor(predecessorSlot, valueType, owned);
     }
 
     // A reference handed over for the callee's result to keep, where the result's type has no place

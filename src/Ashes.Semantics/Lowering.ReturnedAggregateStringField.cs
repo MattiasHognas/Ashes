@@ -76,6 +76,16 @@ public sealed partial class Lowering
             _ => null,
         };
 
+    // The owned slots holding a string (a call's result, `Kept(label = held(6), run = held)`): with
+    // every string of the returned aggregate copied into the arena and every closure too, the result
+    // holds none of them, and they are released behind the copies as the closures' slots are. The
+    // result reached them, so nothing else released them (GRC_NO_COPIEDSTRINGSLOTRELEASE).
+    private List<GeneralRcOwnedSlot> CopiedStringSlots(List<GeneralRcOwnedSlot> owned)
+        => Environment.GetEnvironmentVariable("GRC_NO_COPIEDSTRINGSLOTRELEASE") is null
+            ? [.. owned.Where(slot => Prune(slot.Type) is TypeRef.TStr
+                && slot is { Predecessor: false, Loop: null, PartDuplicate: false, HandedOverParts: false, AliasTemp: < 0, KeptOf: < 0, HandedOwnersOf: < 0 })]
+            : [];
+
     // The string fields' arena copies, stored into the literal.
     private void CopyArenaLiteralStringFields(List<ArenaLiteralField> strings)
     {
