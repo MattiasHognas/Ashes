@@ -1,0 +1,67 @@
+// expect: 1 lit3p12312 20000100002 1lit3p 2893
+// A loop rebuilds its closure parameter as a closure calling the previous one: each link takes a
+// reference to its predecessor, and the first link, the caller's arena closure, is copied. The
+// chains are kept in lets and run after 1,000 further allocations; one is never run.
+let recursive build (i: Int) acc =
+    if i <= 0
+    then acc
+    else build(i - 1)(Ashes.Text.fromInt(i) :: acc)
+
+let recursive joinAll acc xs =
+    match xs with
+        | [] -> acc
+        | x :: rest -> joinAll(acc + x)(rest)
+
+let same x = x
+
+let noise (k: Int) =
+    []
+    |> build(k)
+    |> joinAll("")
+    |> Ashes.Text.length
+
+let mk (n: Int) =
+    (let xs = build(n)([])
+    in
+        given (u: Unit) -> joinAll("")(xs))
+
+let recursive s2 (i: Int) (acc: Unit -> Str) =
+    if i <= 0
+    then acc
+    else
+        let next =
+            i % 3 + 1
+            |> mk
+            |> same
+        in
+            s2(i - 1)(given (u: Unit) -> acc(u) + next(u))
+
+let recursive s2i (i: Int) (f: Int -> Int) =
+    if i <= 0
+    then f
+    else
+        s2i(i - 1)(given (x: Int) -> f(x) + i)
+
+let lit =
+    "lit" + Ashes.Text.fromInt(noise(3))
+
+let first =
+    1
+    |> mk
+    |> same
+
+let plain =
+    given (u: Unit) -> lit + "p"
+
+let none = s2(0)(first)
+
+let two = s2(2)(plain)
+
+let unread = s2(200000)(first)
+
+let sum =
+    s2i(200000)(given (x: Int) -> x + 1)
+
+let count = noise(1000)
+
+none(Unit) + " " + two(Unit) + " " + Ashes.Text.fromInt(sum(1)) + " " + first(Unit) + plain(Unit) + " " + Ashes.Text.fromInt(count) |> Ashes.IO.print
