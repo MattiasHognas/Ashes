@@ -219,6 +219,11 @@ public sealed partial class Lowering
         int slot = OwnedSlotReadInto(valueTemp, loopSlots, parts: false);
         if (slot < 0)
         {
+            slot = OwnedSlotStoredFrom(valueTemp, loopSlots);
+        }
+
+        if (slot < 0)
+        {
             return;
         }
 
@@ -230,6 +235,29 @@ public sealed partial class Lowering
                 return;
             }
         }
+    }
+
+    // A value a slot keeps as it is (a call's result the callee handed over, stored into the slot only
+    // when the mask says so) is bound by the names of the value itself, not of a read of the slot: the
+    // names hold the slot's value as much as a read would (GRC_NO_KEPTSLOTVALUEBINDERS).
+    private int OwnedSlotStoredFrom(int valueTemp, List<GeneralRcOwnedSlot> loopSlots)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_KEPTSLOTVALUEBINDERS") is not null)
+        {
+            return -1;
+        }
+
+        for (int i = _inst.Count - 1; i >= 0; i--)
+        {
+            if (_inst[i] is IrInst.StoreLocal store
+                && store.Source == valueTemp
+                && loopSlots.Exists(owned => owned.Slot == store.Slot))
+            {
+                return store.Slot;
+            }
+        }
+
+        return -1;
     }
 
     private static bool ResolvedMatchBindersRuleEnabled =>
