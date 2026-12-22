@@ -40,7 +40,7 @@ public sealed partial class Lowering
             || !FreshBorrowedCallResultArgumentReleaseEnabled
             || !GeneralRcEnabled
             || !IsUnownedShallowCallResultArgument(argument, argumentTemp, argumentType)
-            || GetOwnershipSummaryForCallRoot(rootExpr) is not { ResultPoisoned: false }
+            || !CalleeResultCannotHoldFreshBorrowedArgument(rootExpr, argumentType)
             || _appliedCallFinalResultType is null
             || Prune(_appliedCallFinalResultType) is TypeRef.TFun or TypeRef.TVar
             || consumedRuntimeArguments.Exists(consumed => consumed.Temp == argumentTemp))
@@ -50,6 +50,19 @@ public sealed partial class Lowering
 
         consumedRuntimeArguments.Add(new ConsumedRuntimeArgument(argumentTemp, Prune(argumentType), PreserveEscapedChildren: false));
     }
+
+    private static bool UnholdingResultFreshBorrowedArgumentReleaseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_UNHOLDINGRESULTFRESHBORROWEDARG") is null;
+
+    // The callee's reach account is complete, or the whole call's result is of a type no part of the
+    // argument fits in (an opaque handle from a callee whose account an unknown call inside it
+    // spoiled): either way the result holds nothing of the argument.
+    private bool CalleeResultCannotHoldFreshBorrowedArgument(Expr rootExpr, TypeRef argumentType)
+        => GetOwnershipSummaryForCallRoot(rootExpr) is { } summary
+            && (!summary.ResultPoisoned
+                || UnholdingResultFreshBorrowedArgumentReleaseEnabled
+                    && _appliedCallFinalResultType is { } finalResultType
+                    && !ResultTypeMayHoldPartOf(finalResultType, argumentType));
 
     // A call's newly produced counted result that no owned slot of the caller keeps: a record or
     // constructor outside the general contract, not an inlined call's result (released by its own rule).
