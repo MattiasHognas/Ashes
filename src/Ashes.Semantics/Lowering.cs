@@ -12366,6 +12366,7 @@ public sealed partial class Lowering
         _elementSpecializationActiveLabels.Remove(label);
         SettlePromotedConcatOwnerReleases();
         TurnOnAcceptedReplacedCellGuards();
+        TurnOnClosureTupleExitGuards();
         _promotedConcatOwnerSlotsByBody.Remove(_inst);
         var func = new IrFunction(
             Label: label,
@@ -15657,6 +15658,7 @@ public sealed partial class Lowering
         int runtimeManagedResultFlagTemp)
     {
         // A result that is not copied out under the contract takes no parts over.
+        TakeClosureTupleExitPartsRequest(rootExpr, argumentCount, currentTemp, callResultType);
         TupleResultPartsRequest? keptParts = TakeEntryKeptTuplePartsRequest(rootExpr, argumentCount, currentTemp, callResultType);
         if (keptParts is null)
         {
@@ -15674,6 +15676,7 @@ public sealed partial class Lowering
             IsCalleeResultListElementQuantifiedInScheme(rootExpr, argumentCount),
             out bool resultNormalized,
             out bool resultDeepCopied);
+        WithdrawPendingClosureTupleExitParts();
         NoteFunctionKeptTupleParts(currentTemp, callResultType, keptParts, KeepHandedOverTuplePartsInEntry(callResultType, keptParts, keptPartTemps));
         return (resultTemp, resultNormalized, resultDeepCopied);
     }
@@ -18388,8 +18391,11 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(runtimeManagedResultFlagTemp, copyLabel));
         Emit(new IrInst.Jump(ownedLabel));
         Emit(new IrInst.Label(copyLabel));
+        TupleResultPartsRequest? handedParts = TakePendingClosureTupleExitParts(currentTemp);
+        (int MaskTemp, int[] PartTemps) handedPartTemps = LoadHandedOverTupleParts(currentTemp, handedParts);
         int copiedTemp = EmitRuntimeManagedTcoParamCopyByCopy(currentTemp, Prune(callResultType));
         Emit(new IrInst.StoreLocal(resultSlot, copiedTemp));
+        ReleaseHandedOverTupleParts(callResultType, handedParts, handedPartTemps);
         Emit(new IrInst.Label(ownedLabel));
         // The copy walks the result's children, and a child's own normalization allocates: the arena
         // is rewound only once every path is past that, or the rewound cursor would hand the copy

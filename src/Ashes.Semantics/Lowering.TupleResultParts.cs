@@ -104,6 +104,11 @@ public sealed partial class Lowering
             label = nextLabel;
         }
 
+        if (ClosureTupleExitParts(label, resultType) is { } closureParts)
+        {
+            return closureParts;
+        }
+
         if (!_tupleResultPartLabels.TryGetValue(label, out int[]? calleeParts))
         {
             return null;
