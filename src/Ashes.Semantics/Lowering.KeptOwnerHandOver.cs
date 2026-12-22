@@ -44,7 +44,7 @@ public sealed partial class Lowering
             || !GeneralRcEnabled
             || _inCoroutineBody
             || _keptOwnerContracts.Count == 0
-            || !ReachesNonRegularType(resultType)
+            || !(ReachesNonRegularType(resultType) || IsDeclinedClosureResultType(resultType))
             || !TryResolveKnownFunctionLabel(rootExpr, out string label))
         {
             return null;
@@ -67,14 +67,7 @@ public sealed partial class Lowering
     // bit, beside whatever the call already passes.
     private int EmitKeptOwnerRequestWord(int ownershipWordTemp, KeptOwnerContract contract, out int cellTemp)
     {
-        cellTemp = NewTemp();
-        Emit(new IrInst.Alloc(cellTemp, 16));
-        int acceptTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(acceptTemp, KeptOwnerAcceptWord));
-        Emit(new IrInst.StoreMemOffset(cellTemp, 0, acceptTemp));
-        int identityTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(identityTemp, contract.Identity));
-        Emit(new IrInst.StoreMemOffset(cellTemp, 8, identityTemp));
+        cellTemp = EmitKeptOwnerCell(contract);
         int requestTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(requestTemp, TupleResultPartsRequestBit));
         int requestWordTemp = NewTemp();
@@ -87,6 +80,20 @@ public sealed partial class Lowering
         int wordTemp = NewTemp();
         Emit(new IrInst.OrInt(wordTemp, requestWordTemp, ownershipWordTemp));
         return wordTemp;
+    }
+
+    // The request cell: the accept word, then the identity of the function asked.
+    private int EmitKeptOwnerCell(KeptOwnerContract contract)
+    {
+        int cellTemp = NewTemp();
+        Emit(new IrInst.Alloc(cellTemp, 16));
+        int acceptTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(acceptTemp, KeptOwnerAcceptWord));
+        Emit(new IrInst.StoreMemOffset(cellTemp, 0, acceptTemp));
+        int identityTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(identityTemp, contract.Identity));
+        Emit(new IrInst.StoreMemOffset(cellTemp, 8, identityTemp));
+        return cellTemp;
     }
 
     // Notes the contract of the callee the application of argument `index` may ask, and answers
@@ -164,10 +171,20 @@ public sealed partial class Lowering
     {
         if (!KeptOwnerHandOverEnabled
             || !GeneralRcEnabled
-            || _inCoroutineBody
-            || !ReachesNonRegularType(resultType))
+            || _inCoroutineBody)
         {
             return;
+        }
+
+        if (!ReachesNonRegularType(resultType))
+        {
+            if (!IsDeclinedClosureResultType(resultType))
+            {
+                return;
+            }
+
+            // Behind a closure of a declined type only the owners kept or received for one.
+            kept = kept.FindAll(owned => owned.HandedOwnersOf >= 0);
         }
 
         List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsGeneralRcValueType(owned.Type) || IsOwnerListBehindArenaValue(owned)))];

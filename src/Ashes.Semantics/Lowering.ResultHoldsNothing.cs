@@ -198,6 +198,7 @@ public sealed partial class Lowering
             tupleResultParts = null;
         }
 
+        AskForKeptOwnersBesideClosureResult(target, requestsArenaResult || tupleResultParts is null ? null : keptOwners);
         EmitClosureCall(target, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp, requestsArenaResult, tupleResultParts);
         NoteResultIndependentArgumentCall(rootExpr, argumentIndex, target, borrowsOnly);
         return target;

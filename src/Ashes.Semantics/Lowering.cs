@@ -1426,6 +1426,9 @@ public sealed partial class Lowering
         public OwnershipInfo[] ReleasableCapturedArenaCellOwners { get; init; } = [];
         public ArenaCellEdgeCaptures ArenaCellEdgeCaptures { get; init; } = ArenaCellEdgeCaptures.None;
 
+        // The lists keeping those cells' references when the closures stay in the arena.
+        public Dictionary<OwnershipInfo, KeptCellRetain[]> SuccessorClosureCellOwners { get; init; } = [];
+
         // Per argument, the identity results and parameters it may be (IdentityClosureArgumentSources).
         public int[]?[] IdentityClosureSources { get; init; } = [];
 
@@ -14734,7 +14737,7 @@ public sealed partial class Lowering
         // more parameters to runtime RC, and an earlier emit would freeze an incomplete ownership set across its reset.
         _transferredRootDrops.Clear();
         int pendingId = _nextTcoResetId++;
-        _pendingTcoResets[pendingId] = resetInfo;
+        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco) };
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
         Emit(new IrInst.TcoResetPending(
@@ -14767,6 +14770,7 @@ public sealed partial class Lowering
         AddPendingTcoResetSlots(slots, info.IterationOwnedDrops.Select(owned => owned.ExcludedDropFieldsTransferFlagSlot));
         AddPendingTcoResetSlots(slots, info.ArgResvStartSlots);
         AddPendingTcoResetSlots(slots, info.ArgResvEndSlots);
+        AddPendingTcoResetSlots(slots, info.SuccessorClosureCellOwners.Values.SelectMany(kept => kept.Select(retain => retain.Slot)));
         AddPendingTcoResetSlots(slots,
             [info.FixedCursorSlot, info.FixedEndSlot, info.ArenaCursorSlot, info.ArenaEndSlot, info.CompactionSizeSlot]);
         return [.. slots];

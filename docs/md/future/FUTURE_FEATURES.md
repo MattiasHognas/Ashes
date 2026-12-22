@@ -300,10 +300,13 @@ analysis is not repeated.
   (`stage(x) :: acc`, the type declined) is copied into the arena and the counted original released
   (`GRC_NO_ARENACELLFRESHCLOSUREHEAD`): about 2.3 times slower at large N, with less memory (385 MB
   where the leaking build took 610 MB).
-- **A record over an accumulating loop parameter captured by a successor closure.** When the
-  captured let record holds a parameter that grows every iteration (`registry` pushed onto), the
-  arena copy of `GRC_NO_ARENASUCCESSORCELLCOPY` is declined, since it would be quadratic, and the
-  record's retains are kept: 6,002 cells (`r41-s0-accreuse` worktree, `work/t23/d1.ash`).
+- **Cost of the owners kept beside a chain of successor closures.** When the captured let record
+  holds a parameter that grows every iteration (`registry` pushed onto), the arena copy of
+  `GRC_NO_ARENASUCCESSORCELLCOPY` would be quadratic, so the record's references are kept on a list
+  and handed to the caller with the chain (`GRC_NO_SUCCESSORCLOSURECELLOWNERS`): one more counted
+  cell per iteration, 138 MB at 400,000 iterations where the leaking build took 123 MB. A caller
+  that does not name the loop does not receive the list, and the references stay unreleased. A
+  chain built and dropped in every iteration of a caller's loop is released when that loop returns.
 - **Cost of the arena copy of a closure in a returned or consed pair.** A counted closure a call
   returned into a pair that a function returns or a loop conses onto its accumulator is copied into
   the arena and released (`GRC_NO_TRANSFERREDTUPLEFRESHCLOSURECOPY`): at 400,000 pairs about 0.2 s
