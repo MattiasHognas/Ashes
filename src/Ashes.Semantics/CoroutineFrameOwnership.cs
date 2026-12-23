@@ -73,6 +73,12 @@ internal enum CoroutineFrameSlotReason
     /// </summary>
     SharedWithTaskResult,
 
+    /// <summary>
+    /// The word is an owned slot of the body under the ownership contract: the body releases it
+    /// at its end, and the frame releases it when the task ends while suspended.
+    /// </summary>
+    ContractOwnedSlot,
+
     /// <summary>No ownership fact was established for the value.</summary>
     NoOwnershipFact,
 }

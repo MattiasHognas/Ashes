@@ -1627,11 +1627,31 @@ nothing it holds is alive across an `await`: it is lowered under the ownership
 contract of ordinary code, for its callers in tasks and outside them
 (`GRC_NO_ASYNCCALLEECONTRACT=1` restores the earlier rule, which placed every
 function reachable from an `async` body as coroutine code and left the lists it
-built to nobody). The body receives such a callee's reference-counted result as
-its own: a result bound across an `await` is a frame word the dropper releases,
-and a list the body returns is copied into the task's region and released cell
-by cell behind the copy (`GRC_NO_TASKRESULTLISTCELLS`), an empty list having no
-cell to release (`GRC_NO_EMPTYTASKRESULTLIST`).
+built to nobody).
+
+A suspending body follows the contract too (`GRC_NO_ASYNCBODYCONTRACT=1` restores
+the older rules there). A call's owned result sits in an owned slot of the body.
+At its end the body makes its value independent of the slots, as a function
+does at its return, releases them, and copies the value into the task's region,
+releasing the reference-counted original: nobody owns a task's result. An owned
+slot alive across an `await` is a saved local of the frame; the frame dropper
+releases it, behind the same test of its representation the body uses, when the
+task ends while suspended (a race loser, a cancelled or reaped task). Resuming
+clears the frame word, so the body and the dropper never both release it. Under
+the contract a reference-counted value in a saved word can be borrowed (a view
+of an owned text, a part read out of an owned record), so its representation no
+longer says that the frame owns it: a saved temp or local is frame-owned only
+when the body itself releases it, by a release of that temp, a synthesized
+dropper called on it, or a release loop walking it. A viewing builtin's new
+argument is not bound by a let of its own in a body: as the value of another let
+it left the text and its view each owning the same cell. Three
+bodies stay with the older rules: one that completes without suspending, the
+looping coroutine of an async `let recursive` helper, and a body created in a
+function a parallel worker may run, because a frame resumed on another thread
+than the one that counted its cells would release nothing. Under the older
+rules a list the body returns is copied into the task's region and released
+cell by cell behind the copy (`GRC_NO_TASKRESULTLISTCELLS`), an empty list
+having no cell to release (`GRC_NO_EMPTYTASKRESULTLIST`).
 
 A coroutine is placed before its state machine transform rather than by the
 program-wide pass. On the linear body an `AwaitTask` is an ordinary control-flow
