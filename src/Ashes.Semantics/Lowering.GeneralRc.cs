@@ -1535,6 +1535,7 @@ public sealed partial class Lowering
         resultTemp = HandOverStringTuple(label, resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
+        OfferLoopParametersBehindClosure(resultTemp, resultType);
         _keptOwnerHandOverResultTemp = resultTemp;
         HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         _keptOwnerHandOverResultTemp = -1;

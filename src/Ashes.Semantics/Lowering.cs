@@ -12363,7 +12363,11 @@ public sealed partial class Lowering
         int sourceTemp,
         int activeSlot)
     {
-        if (_loopExitParametersKept.Remove(slot))
+        if (_loopParametersHandedOn.ContainsKey((_inst, slot)))
+        {
+            EmitUnlessHandedOn(slot, () => EmitRuntimeManagedTcoExitParamDrop(tco, slot, sourceTemp, activeSlot));
+        }
+        else if (_loopExitParametersKept.Remove(slot))
         {
             EmitUnlessSoleHolder(sourceTemp, () => EmitRuntimeManagedTcoExitParamDrop(tco, slot, sourceTemp, activeSlot));
         }
