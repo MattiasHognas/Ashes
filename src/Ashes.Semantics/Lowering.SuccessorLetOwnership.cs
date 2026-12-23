@@ -41,6 +41,7 @@ public sealed partial class Lowering
     {
         if (!_successorOwnedLets.Contains(let))
         {
+            NoteReadLetTuple(let, slot, type);
             return;
         }
 
@@ -52,6 +53,18 @@ public sealed partial class Lowering
 
         slots.Add(slot);
         NoteSuccessorLetCell(let, slot, type);
+    }
+
+    // A pair a loop builds over names matched out of its parameter only to read it (`| (_, h :: t) ->
+    // let w = (h, t) in size(w)`) holds the same references as one it hands on, and no owner:
+    // released as a successor's cell is, wherever the `let` ends without handing it on
+    // (GRC_NO_READLETTUPLE).
+    private void NoteReadLetTuple(Expr.Let let, int slot, TypeRef type)
+    {
+        if (let.Value is Expr.TupleLit && Environment.GetEnvironmentVariable("GRC_NO_READLETTUPLE") is null)
+        {
+            NoteSuccessorLetCell(let, slot, type);
+        }
     }
 
     // The slots a loop result's copy does not follow when it withdraws the retains its cells were

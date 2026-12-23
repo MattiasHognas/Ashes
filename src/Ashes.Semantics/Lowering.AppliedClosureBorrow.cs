@@ -18,6 +18,7 @@ public sealed partial class Lowering
     private void NoteCallClosureBorrows(Expr rootExpr, List<Expr> arguments, int resultTemp, TypeRef resultType)
     {
         _notingSelfCallArguments = IsOwnSelfCall(rootExpr, arguments.Count);
+        NoteSelfCallResultType(resultType);
         NoteCallResultClosureBorrows(arguments, resultTemp, resultType);
         _notingSelfCallArguments = false;
         if (AppliedClosureBorrowEnabled
