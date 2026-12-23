@@ -122,18 +122,7 @@ public sealed partial class Lowering
         }
 
         string sharedLabel = NewLabel("holder_closure_captures_shared");
-        foreach (HolderClosureCapture capture in plan.HeapCaptures.Where(capture => capture.MustBeCounted))
-        {
-            EmitSkipIfArenaValue(captureTemps[capture.EnvOffset / 8], sharedLabel);
-        }
-
-        foreach (HolderClosureCapture capture in plan.HeapCaptures)
-        {
-            int captureTemp = captureTemps[capture.EnvOffset / 8];
-            int ownedTemp = capture.MustBeCounted ? EmitRuntimeManagedNullableDup(captureTemp) : EmitRuntimeManagedTcoDeepCopy(captureTemp, capture.Type);
-            Emit(new IrInst.StoreMemOffset(targetEnvTemp, capture.EnvOffset, ownedTemp));
-        }
-
+        EmitHolderClosureCaptureCopies(plan, captureTemps, targetEnvTemp, sharedLabel);
         int dropperTemp = NewTemp();
         Emit(new IrInst.LoadFuncAddr(dropperTemp, dropperLabel));
         Emit(new IrInst.Return(dropperTemp));
