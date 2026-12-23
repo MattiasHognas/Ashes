@@ -1126,7 +1126,7 @@ public sealed partial class Lowering
         var resolved = ResolveOwnershipAlias(name);
         if (_ownedValuesByName.TryGetValue(resolved, out List<OwnershipInfo>? resolvedValues)
             && resolvedValues.Count > 0
-            && !OwnerOfShadowingFrame(FrameOwnerQuestionName(name, resolved), resolvedValues[^1])
+            && !(OwnerOfShadowingFrame(name, resolvedValues[^1]) && !IsPartOfCapturedValue(name, resolved))
             && !IsArenaCopiedCaptureView(resolvedValues[^1]))
         {
             return resolvedValues[^1];
@@ -1138,17 +1138,20 @@ public sealed partial class Lowering
     // An enclosing function's owner of the same source name says nothing about a local of the
     // function being lowered (a binder or parameter shadowing it), whose slot belongs to another
     // frame; a captured name still finds the owner of the value its environment holds.
-    // The name the frame question is put to. A binder that is a part of a captured value
-    // (`given (v) -> match pair with | (a, _) -> a`) is a local itself, but the owner found for it is
-    // the captured value's, so the question is about that name: asked of the binder, the part passed
-    // for unowned and the closure returned it with no reference (GRC_NO_FRAMEOWNEROFRESOLVEDNAME).
-    private static string FrameOwnerQuestionName(string name, string resolved)
-        => Environment.GetEnvironmentVariable("GRC_NO_FRAMEOWNEROFRESOLVEDNAME") is null ? resolved : name;
-
     private bool OwnerOfShadowingFrame(string name, OwnershipInfo owner)
         => owner.FrameDepth != _lambdaDepth
             && Environment.GetEnvironmentVariable("GRC_NO_FRAMEOWNERLOOKUP") is null
             && Lookup(name) is Binding.Local or Binding.Scheme;
+
+    // A binder that is a part of a captured value (`given (v) -> match pair with | (a, _) -> a`) is a
+    // local itself, but the owner found for it is the captured value's, in the enclosing frame: taken
+    // for unowned, the part was returned with no reference. The name the binder stands for has to be
+    // a capture of the function being lowered. One that is not visible in it, or a local of its own,
+    // leads to an owner whose slot belongs to another frame (GRC_NO_FRAMEOWNEROFRESOLVEDNAME).
+    private bool IsPartOfCapturedValue(string name, string resolved)
+        => Environment.GetEnvironmentVariable("GRC_NO_FRAMEOWNEROFRESOLVEDNAME") is null
+            && !string.Equals(name, resolved, StringComparison.Ordinal)
+            && Lookup(resolved) is Binding.Env or Binding.EnvScheme;
 
     /// <summary>
     /// Marks an owned value as dropped (explicitly closed / released).
