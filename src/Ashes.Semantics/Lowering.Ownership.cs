@@ -4173,6 +4173,7 @@ public sealed partial class Lowering
             {
                 case ClosureNormalizerCapture.Rejected:
                     NoteHolderClosurePlan(closureLabel, captures, bindings, capturesSelf || capturesEvidence);
+                    NoteCapturedClosureOfDeclinedTypePlan(closureLabel, captures, bindings, capturesSelf || capturesEvidence);
                     return;
                 case ClosureNormalizerCapture.Shared:
                     sharedCaptureOffsets.Add(index * 8);
