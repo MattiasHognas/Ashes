@@ -38,7 +38,8 @@ public sealed partial class Lowering
     // A bag of several places none of which holds anything is not handed over: the caller keeps
     // whatever bag it gets, and one whose own result may still read the call's never releases it.
     // Each application of a stage with a place to fill in later cost a tuple, its wrapper and the
-    // list cell the caller put it in (GRC_NO_EMPTYOWNERBAG).
+    // list cell the caller put it in. Only a bag whose later places are closures', which are handed
+    // on in a bag of their own when none was made (GRC_NO_EMPTYOWNERBAG).
     private void EmitSkipEmptyKeptOwnerBag(IReadOnlyList<int> valueTemps, string skipLabel)
     {
         if (!EmptyKeptOwnerBagSkipped)
