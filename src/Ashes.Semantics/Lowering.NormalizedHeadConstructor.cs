@@ -64,6 +64,7 @@ public sealed partial class Lowering
     private void ReleaseNormalizedHeadConstructorDuplicates(int constructorTemp, bool exceptKept = false)
     {
         if (!NormalizedHeadConstructorDuplicateReleaseEnabled
+            || ReleaseRetainsOfJoinedPart(constructorTemp)
             || DefinitionOf(constructorTemp) is not IrInst.AllocAdt { RuntimeManaged: false }
             || !IsArenaCellConstruction(constructorTemp))
         {
