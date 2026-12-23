@@ -208,7 +208,7 @@ public sealed partial class Lowering
                 return true;
             case IrInst.LoadConstInt { Value: 0 }:
                 return true;
-            case IrInst.LoadLocal load when depth <= 16:
+            case IrInst.LoadLocal load when depth <= 16 && !IsLoopParameterRead(load.Slot):
                 List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == load.Slot)];
                 return stores.Count > 0 && stores.TrueForAll(store => CollectBuiltResultCells(store.Source, cells, depth + 1));
             default:
