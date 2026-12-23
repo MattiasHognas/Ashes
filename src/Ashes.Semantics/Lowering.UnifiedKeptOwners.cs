@@ -114,6 +114,39 @@ public sealed partial class Lowering
             && IsPlainSlotBehindArenaResult(owned)
             && BorrowsOwnersBehindDeclinedClosure(resultType);
 
+    // A call's closure result handed over whole sits in the slot the hand-over keeps it in
+    // (KeepHandedOverClosureResult) and may sit in a second owned slot the constructor storing it
+    // made: one reference, two slots. Where both are handed to the caller, the hand-over's slot is
+    // emptied when it holds the value of another closure slot handed over, so the caller releases
+    // the reference once (GRC_NO_ONEOWNERPERSHAREDCLOSURERESULT).
+    private void EmitOneOwnerPerSharedClosureResult(List<GeneralRcOwnedSlot> handed)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ONEOWNERPERSHAREDCLOSURERESULT") is not null)
+        {
+            return;
+        }
+
+        HashSet<int> resultSlots = [.. _handedOverClosureResultSlots.Where(entry => ReferenceEquals(entry.Key.Body, _inst)).Select(entry => entry.Value)];
+        foreach (GeneralRcOwnedSlot shared in handed.Where(owned => resultSlots.Contains(owned.Slot) && Prune(owned.Type) is TypeRef.TFun))
+        {
+            foreach (GeneralRcOwnedSlot other in handed.Where(owned => owned.Slot != shared.Slot && Prune(owned.Type) is TypeRef.TFun && IsPlainSlotBehindArenaResult(owned)))
+            {
+                string distinctLabel = NewLabel("closure_result_slots_distinct");
+                int sharedTemp = NewTemp();
+                Emit(new IrInst.LoadLocal(sharedTemp, shared.Slot));
+                int otherTemp = NewTemp();
+                Emit(new IrInst.LoadLocal(otherTemp, other.Slot));
+                int sameTemp = NewTemp();
+                Emit(new IrInst.CmpIntEq(sameTemp, sharedTemp, otherTemp));
+                Emit(new IrInst.JumpIfFalse(sameTemp, distinctLabel));
+                int zeroTemp = NewTemp();
+                Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+                Emit(new IrInst.StoreLocal(shared.Slot, zeroTemp));
+                Emit(new IrInst.Label(distinctLabel));
+            }
+        }
+    }
+
     // The slots KeepLetOwnersBehindUncopiedResult made, by the body they belong to.
     private readonly HashSet<(List<IrInst> Body, int Slot)> _letOwnerSlotsBehindResult = [];
 
