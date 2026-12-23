@@ -33,7 +33,7 @@ public sealed partial class Lowering
     {
         if (!_keepingMatchArmOwners
             || !MatchArmOwnerInOwnedSlotEnabled
-            || (_tcoCtx ?? _generalRcBackEdgeLoop) is not null
+            || ((_tcoCtx ?? _generalRcBackEdgeLoop) is not null && !MatchArmLeavesLoop())
             || (_lambdaDepth == 0 && !IsProgramEntryMatchOwnerKept())
             || _inCoroutineBody
             || owner.FrameDepth != _lambdaDepth
