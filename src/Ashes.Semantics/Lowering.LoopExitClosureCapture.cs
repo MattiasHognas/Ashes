@@ -172,7 +172,7 @@ public sealed partial class Lowering
         }
 
         List<int> parameters = [.. tco.RuntimeManagedSlotsInOrder.Where(slot => tco.TryGetRuntimeManagedActiveSlot(slot, out _))];
-        HashSet<int> settledTemps = [.. _loopExitClosureCaptures.Where(capture => ReferenceEquals(capture.Tco, tco)).Select(capture => capture.CaptureTemp)];
+        HashSet<int> settledTemps = [.. _loopExitClosureCaptures.Where(capture => ReferenceEquals(capture.Tco, tco) && IsSettledAtLoopExit(capture)).Select(capture => capture.CaptureTemp)];
         AddReferencesKeptBesideLoop(tco, settledTemps);
         return parameters.Count == 0 || ParametersReachedThroughArenaClosures(bodyTemp, resultType, parameters, settledTemps).Count == 0
             ? -1
@@ -194,14 +194,25 @@ public sealed partial class Lowering
         }
     }
 
+    // A capture the exit can store no arena copy of (a list of closures, `given (u) -> .. length(fs)`
+    // over the loop's own closure list) is not settled there: taken as settled, the result was not
+    // copied, the exit kept the parameter the function alone held, and nobody released it
+    // (GRC_NO_UNSETTLEDLOOPEXITCAPTURE).
+    private bool IsSettledAtLoopExit(LoopExitClosureCapture capture)
+        => Environment.GetEnvironmentVariable("GRC_NO_UNSETTLEDLOOPEXITCAPTURE") is not null
+            || CanArenaReset(Prune(capture.Type))
+            || HasArenaCopyForLoopExit(Prune(capture.Type));
+
+    private bool HasArenaCopyForLoopExit(TypeRef type)
+        => !ContainsUnresolvedLayoutType(type, [])
+            && (type is TypeRef.TFun
+                ? ArenaClosureTwinEnabled && !HasFreeTypeVariables(type)
+                : ArenaDeepCopyCoversValue(type) || ArenaCopySharesNothingValue(type));
+
     private void CopyLoopExitClosureCapture(LoopExitClosureCapture capture, List<int> parameters, HashSet<int> independentTemps)
     {
         TypeRef type = Prune(capture.Type);
-        if (CanArenaReset(type)
-            || ContainsUnresolvedLayoutType(type, [])
-            || !(type is TypeRef.TFun
-                ? ArenaClosureTwinEnabled && !HasFreeTypeVariables(type)
-                : ArenaDeepCopyCoversValue(type) || ArenaCopySharesNothingValue(type)))
+        if (CanArenaReset(type) || !HasArenaCopyForLoopExit(type))
         {
             return;
         }
