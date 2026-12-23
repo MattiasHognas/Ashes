@@ -5539,7 +5539,7 @@ public sealed partial class Lowering
             }
             var prunedType = Prune(type);
             var ownedTypeName = GetOwnedTypeName(prunedType);
-            if (ownedTypeName is not null)
+            if (ownedTypeName is not null && !IsBorrowedResourceBinder(matchValue, prunedType))
             {
                 // Look up the slot from the current scope
                 if (Lookup(name) is Binding.Local local)

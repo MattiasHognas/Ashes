@@ -198,6 +198,28 @@ analysis is not repeated.
   A reference a top-level region closure takes to a counted closure without an arena copy
   (`let g = hold(1)` then `let pick v = g`) is owned by a slot of the program entry and released at
   its normal end (`GRC_NO_ENTRYKEPTCLOSURECAPTURE`); inside a function it still has no owner.
+- **A resource inside a value is not yet owned across a call, and a consumed value can be read
+  again.** The language reference §16.3.1 gives a value holding a resource one owner (its binding,
+  or the caller for an unnamed argument). Built so far: a named value matched by arms that only
+  read what they take out keeps its owner, which closes the resource once at the end of its scope
+  (`GRC_NO_BORROWEDRESOURCEARM`); before, a second match read a closed file and closed it again.
+  A second match of a value an arm of an earlier match consumed (closed, returned, stored, captured
+  or handed on a resource it took out) is an `ASH008` (`GRC_NO_CONSUMEDRESOURCEVALUEMATCH`); it
+  compiled and read the closed file. Not built:
+
+  | Shape | Today | By the reference |
+  |---|---|---|
+  | `use(open(..))`, `let r = open(..) in use(r)`, `use(r) + use(r)`, where `use` matches and only reads | stays open | closed once by the caller behind the call(s) |
+  | `use(take(open(..)))`, `hold(open(..))` | stays open | closed by the caller, or by the function's last holder |
+  | the value passed to a function, then matched or passed again | compiles | `ASH008` when the callee is not proven to borrow |
+  | a match whose arm mentions the matched binding itself, or one of the patterns below, then a second match | compiles; the second arm may read a closed file | `ASH008` when the first consumed |
+  | a pattern the borrow walk does not see through (an or-pattern, a record pattern, a list cell) matched twice | closed twice | borrowed |
+
+  The callee side needs a summary bit per parameter ("only reads the resources inside it") beside
+  the one a direct resource parameter has, and a caller-side owner for an unnamed argument. A
+  parameter's type is usually still a variable when its arms are lowered, which is the only reason
+  an arm over a parameter binds no owner today; a parameter whose type is already known there would
+  close the caller's resource.
   The earlier last-holder proof (`GRC_NO_UNPROVENCLOSUREOWNER`, `GRC_NO_SCOPERESULTCLOSURECLEANUP`)
   still decides the closures that hold a resource without a keeper.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
