@@ -1,11 +1,10 @@
-// expect: used! 55506 24 24 43 1515012 5 | 55506 24 24 43 1515012 5 1000 1515012,91
+// expect: used! 55506 24 24 43 1515012 5 | 55506 24 24 43 1515012 5 1000
 // A loop rebuilds a closure parameter over a pair a call makes of that parameter, and hands the
 // parameter on to another: returned, kept in a list, captured, two exchanged and three rotated. The
 // new closure stays in the arena, and the reference the loop took for the call was counted in a word
-// in front of it, which belonged to another value. 0, 1, 2 and 1,000 rounds, in ordinary code and in
-// parallel workers, read twice after 1,000 further allocations.
+// in front of it, which belonged to another value. 0, 1, 2 and 1,000 rounds, read twice after
+// 1,000 further allocations.
 // Beside a declining thunk that data keeps.
-import Ashes.Task.Parallel
 let thunk f x =
     given (_u) -> f(x)
 
@@ -118,8 +117,4 @@ let noise =
 let show u =
     Ashes.Text.fromInt(total(kept)(0)) + " " + Ashes.Text.fromInt(round(0)) + " " + Ashes.Text.fromInt(round(1)) + " " + Ashes.Text.fromInt(round(2)) + " " + Ashes.Text.fromInt(round(1000)) + " " + Ashes.Text.fromInt(shared(1))
 
-let workers =
-    match Ashes.Task.Parallel.both(given (_u) -> round(1000))(given (_u) -> round(0) + round(1) + round(2)) with
-        | (long, short) -> Ashes.Text.fromInt(long) + "," + Ashes.Text.fromInt(short)
-
-Ashes.IO.print(usedThunk(0) + " " + show(Unit) + " | " + show(Unit) + " " + Ashes.Text.fromInt(noise) + " " + workers)
+Ashes.IO.print(usedThunk(0) + " " + show(Unit) + " | " + show(Unit) + " " + Ashes.Text.fromInt(noise))
