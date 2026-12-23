@@ -418,6 +418,15 @@ analysis is not repeated.
   iterations, 8 MB with the call in a function of its own). A back edge could release the owners of a
   call none of its successors reaches. A list literal passed as an argument
   (`keep(n)([two(1)(1)])`) still leaves such an element, 8 cells, to nobody.
+- **A let-bound closure a call's closure borrows, kept for the whole loop.** A loop that hands on a
+  closure a call built over a `let` of the iteration (`let made = mk(xs) in let next = both(g)(made)
+  in loop(i - 1)(given (k) -> next(k) + ".")`) puts a second reference to the `let` on the list the
+  loop releases at its return (`GRC_NO_CALLCLOSUREBORROWKEPT`, `GRC_NO_CALLCLOSUREBORROWPARKED`),
+  since the copy of the call's closure borrows the `let` as the original did; without it the next
+  round read a freed closure. Each round's closure therefore lives until the loop returns, though
+  only the last round's is still reachable: nothing is left at exit, but memory grows with the loop
+  (127 MB at 400,000 rounds). The copy of the call's closure taking references of its own to what
+  its environment holds would let the back edge release each round's `let`.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
   the value (`GRC_NO_ESCAPINGCELLCHILDREN`). The let copies the cell onto the reference-counted heap
