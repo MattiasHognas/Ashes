@@ -124,7 +124,10 @@ public sealed partial class Lowering
     // (see AllowsOrdinaryRcPlacement): a program where any function may do so keeps the contract
     // off everywhere. Declared capabilities alone (a `provide`, an operation no `handle` catches)
     // leave nothing pending. The inferred-trait discovery pass runs before the handler analysis and
-    // keeps the conservative answer.
+    // keeps the conservative answer. This holds for the first lowering only: a program a handle
+    // can leave a post in is lowered a second time with every post owning its captures
+    // (LowerWithOwnedPosts), where no handle seeds the analysis and the contract is on, and that
+    // lowering is the one kept unless some post could not be made to own what it captures.
     private bool ProgramMayRunUnderLiveHandlerPost =>
         CapabilityGlobalCount > 0
         && (_collectInferredTraitElaboration
