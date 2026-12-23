@@ -8312,7 +8312,7 @@ public sealed partial class Lowering
 
         return result switch
         {
-            Expr.Var variable => Lookup(variable.Name) is Binding.Local local && IsRuntimeManagedTcoParamSlot(local)
+            Expr.Var variable => Lookup(variable.Name) is Binding.Local local && IsRuntimeManagedTcoParamSlot(local) && !IsClosureParameterCountedOnPromise(local, resultType)
                 || IsRuntimeManagedPatternOwnerOfTcoParameter(variable),
             Expr.ListLit { Elements.Count: 0 } => Prune(resultType) is TypeRef.TList,
             _ => false,

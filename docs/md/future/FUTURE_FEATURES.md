@@ -623,6 +623,18 @@ analysis is not repeated.
   the handed-over pairs onto its accumulator at 37 / 66 / 123 MB (there the successor does hold the
   value). A borrowed list parameter the loop walks (`loop(rest)(..)`) is in neither group and
   needs the successor's reach.
+- **Parked lists of a loop that replaces its closure.** A loop making its closure parameter anew
+  each round over a list a call returned releases the list of the round before last at the back
+  edge only where no successor reads a parameter that can hold a closure: 16 / 25 / 41 MB at
+  100,000 / 200,000 / 400,000 rounds, against 29 / 49 / 90 MB while it leaked. Where a successor
+  may be the parameter itself (`if c then f else adder(..)`, two parameters swapping, the closure
+  consed onto an accumulator) every list is kept until the loop returns, with one list cell each:
+  29 / 53 / 102 MB, more than the leak it replaces. Releasing there needs to know at run time
+  which closure the successor is. The growth that remains in the proven case is not counted memory
+  and was not traced. Two neighbours still leak: the same loop with the list bound by a let first
+  (`let xs = churn(2)([]) in go(i + 1)(n)(if c then adder(xs)(i) else f)`, 2 cells a round), and
+  two parameters swapping in a program that also has a loop capturing its closure parameter in
+  the next one (7 cells a round).
 - **Cost of handing on a closure a captured pair keeps.** A closure capturing a pair of closures over
   a long shared list (`cap((mk(xs), mk(xs)))`) no longer leaks the closures the pair stores uncopied:
   each goes onto a list handed to the caller with the capturing closure. A loop keeping 400,000
