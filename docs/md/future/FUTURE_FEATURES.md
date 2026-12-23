@@ -241,6 +241,18 @@ analysis is not repeated.
   measured (shift, gather, stay, wrap, pairs, a closure kept in a list or pair beside the parameter,
   and a successor chosen by a call), singly or together; they are kept for the parameters the rule
   does not reach (open types, coroutine bodies, programs with capability handlers).
+- **Closures replaced beside an arena wrapper live until the loop returns.** A loop handing on a new
+  closure each round beside a wrapper closure calling the old one
+  (`go(i - 1)(next)(given (u) -> a(u) + ".")`) keeps the wrapper in the arena when its function type
+  is declined, so the loop never resets its region and never normalizes its successors. It leaks
+  nothing: the old closure's reference is parked on a list until the loop returns, because a
+  wrapper may hold the closure, and a wrapper that could not copy it (a long shared list) keeps a
+  reference of its own on a second list. Each round therefore costs the closure it replaced, two
+  list cells and the wrapper: 37 MB at 100,000 rounds, 70 MB at 200,000 and 127 MB at 400,000 for
+  two such loops over a 500-element list, linear, against 16, 25 and 37 MB where the wrapper is
+  built counted and released at the back edge, about 3.4 times. Needs the wrapper counted where it
+  captures only the loop's closure parameters, so the predecessor is released at the back edge and
+  the region is reset.
 - **Relowering for the closure data gate.** A function type is admitted to the counted heap only by
   the label facts of a whole lowering, so a program whose first lowering asks the gate about a
   function type is lowered a second time with those facts. A let whose literal captures a let the

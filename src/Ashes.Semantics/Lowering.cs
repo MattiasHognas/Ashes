@@ -1538,12 +1538,7 @@ public sealed partial class Lowering
             return;
         }
 
-        // The RC-normalizing paths above must establish successor ownership before releasing these
-        // locals. Every other reset path preserves the historical ordering and releases them before
-        // deciding whether an arena reset can run.
-        EmitDeferredTransferredRootDrops(info);
-        EmitDeferredTcoBackEdgeOwnedDrops(info, successorsNormalized: false);
-        EmitGeneralRcBackEdgeDrops(info, successorsNormalized: false);
+        EmitBackEdgeDropsWithoutNormalizedSuccessors(info);
 
         if (TcoBackEdgeTryEmitPlainReset(info, tcoPreRestoreEndSlot))
         {
