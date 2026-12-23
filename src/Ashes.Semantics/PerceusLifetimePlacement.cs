@@ -40,7 +40,7 @@ internal static partial class PerceusLifetimePlacement
             return function;
         }
 
-        LifetimePlacementResult placed = Place([.. function.Instructions], function.TempCount, function.Label, borrowedArgumentCalls, function.LocalCount, resultIndependentCalls);
+        LifetimePlacementResult placed = Place([.. function.Instructions], function.TempCount, function.Label, borrowedArgumentCalls, function.LocalCount, resultIndependentCalls, function.ReturnsScalar);
         return function with
         {
             Instructions = placed.Instructions,
@@ -61,7 +61,8 @@ internal static partial class PerceusLifetimePlacement
         string functionLabel,
         IReadOnlySet<IrInst>? borrowedArgumentCalls = null,
         int localCount = -1,
-        IReadOnlySet<IrInst>? resultIndependentCalls = null)
+        IReadOnlySet<IrInst>? resultIndependentCalls = null,
+        bool returnsScalar = false)
     {
         List<IrInst> instructions = [.. body];
         int tempCount = bodyTempCount;
@@ -86,7 +87,7 @@ internal static partial class PerceusLifetimePlacement
             PlaceOwner(
                 instructions, ownerSlot, anchor, anchorIndex,
                 ref tempCount, ref localCount, ref dominators, usedTempsByInstruction,
-                functionLabel, borrowedArgumentCalls, arenaAdtCells, resultIndependentCalls);
+                functionLabel, borrowedArgumentCalls, arenaAdtCells, resultIndependentCalls, returnsScalar);
         }
 
         return new LifetimePlacementResult(instructions, tempCount, localCount);
@@ -155,7 +156,8 @@ internal static partial class PerceusLifetimePlacement
         string functionLabel,
         IReadOnlySet<IrInst>? borrowedArgumentCalls,
         HashSet<int> arenaAdtCells,
-        IReadOnlySet<IrInst>? resultIndependentCalls = null)
+        IReadOnlySet<IrInst>? resultIndependentCalls,
+        bool returnsScalar)
     {
         if (!TryRemoveLexicalAnchor(instructions, ownerSlot, anchor, anchorIndex, out OwnerRegion owner))
         {
@@ -207,7 +209,7 @@ internal static partial class PerceusLifetimePlacement
         Dictionary<int, List<IrInst>> insertions = CollectInsertions(
             instructions, blocks, region, definitionBlock, owner, ownerSlot, anchor, functionLabel, borrowedArgumentCalls, borrowingArenaCells, retargets, ref tempCount);
         AddRetainingCellReleases(
-            instructions, blocks, retain, escapeLoad, ownerAliases, arenaAdtCells, anchor, functionLabel, insertions, ref tempCount, ref localCount);
+            instructions, blocks, retain, escapeLoad, ownerAliases, arenaAdtCells, anchor, functionLabel, returnsScalar, insertions, ref tempCount, ref localCount);
         ApplyEdits(instructions, retargets, insertions);
     }
 

@@ -246,6 +246,7 @@ internal static partial class PerceusLifetimePlacement
         HashSet<int> arenaAdtCells,
         IrInst.RcDrop anchor,
         string functionLabel,
+        bool returnsScalar,
         Dictionary<int, List<IrInst>> insertions,
         ref int tempCount,
         ref int localCount)
@@ -256,7 +257,7 @@ internal static partial class PerceusLifetimePlacement
         if (retain != ArenaCellRetain.Borrow && !escapedReleased)
         {
             AddReturnedCellReleases(
-                instructions, ownerAliases, arenaAdtCells, anchor, functionLabel, insertions, ref tempCount, ref localCount);
+                instructions, ownerAliases, arenaAdtCells, anchor, functionLabel, returnsScalar, insertions, ref tempCount, ref localCount);
         }
     }
 
@@ -271,6 +272,7 @@ internal static partial class PerceusLifetimePlacement
         HashSet<int> arenaAdtCells,
         IrInst.RcDrop anchor,
         string functionLabel,
+        bool returnsScalar,
         Dictionary<int, List<IrInst>> insertions,
         ref int tempCount,
         ref int localCount)
@@ -313,11 +315,17 @@ internal static partial class PerceusLifetimePlacement
         {
             if (instructions[index] is IrInst.Return ret)
             {
-                AddReturnedCellRelease(insertions, index, ret.Source, pendingSlots, anchor, $"{functionLabel}_returned_cell_{anchor.OwnerSlot}_{index}", ref tempCount);
+                string skipLabel = returnsScalar && Environment.GetEnvironmentVariable("GRC_NO_SCALARRETURNEDCELLRELEASE") is null
+                    ? ""
+                    : $"{functionLabel}_returned_cell_{anchor.OwnerSlot}_{index}";
+                AddReturnedCellRelease(insertions, index, ret.Source, pendingSlots, anchor, skipLabel, ref tempCount);
             }
         }
     }
 
+    // Behind a counted result only, tested at run time, unless the skip label is empty: a function
+    // returning a scalar reaches no cell through its result, whose word tests as uncounted
+    // (GRC_NO_SCALARRETURNEDCELLRELEASE).
     private static void AddReturnedCellRelease(
         Dictionary<int, List<IrInst>> insertions,
         int returnIndex,
@@ -327,9 +335,14 @@ internal static partial class PerceusLifetimePlacement
         string skipLabel,
         ref int tempCount)
     {
-        int counted = tempCount++;
-        AddInsertion(insertions, returnIndex, new IrInst.IsReferenceCounted(counted, returnedTemp));
-        AddInsertion(insertions, returnIndex, new IrInst.JumpIfFalse(counted, skipLabel));
+        bool tested = skipLabel.Length > 0;
+        if (tested)
+        {
+            int counted = tempCount++;
+            AddInsertion(insertions, returnIndex, new IrInst.IsReferenceCounted(counted, returnedTemp));
+            AddInsertion(insertions, returnIndex, new IrInst.JumpIfFalse(counted, skipLabel));
+        }
+
         foreach (int slot in pendingSlots)
         {
             int pending = tempCount++;
@@ -337,7 +350,10 @@ internal static partial class PerceusLifetimePlacement
             AddInsertion(insertions, returnIndex, anchor with { SourceTemp = pending, OwnerSlot = -1, MayBeEmpty = true });
         }
 
-        AddInsertion(insertions, returnIndex, new IrInst.Label(skipLabel));
+        if (tested)
+        {
+            AddInsertion(insertions, returnIndex, new IrInst.Label(skipLabel));
+        }
     }
 
     // A branch to a label defined at or before it (a tail-call loop's back edge), or an await. The
