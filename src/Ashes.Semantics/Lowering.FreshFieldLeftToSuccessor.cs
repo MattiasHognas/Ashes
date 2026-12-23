@@ -31,4 +31,17 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(heldTemp, ownedSlot));
         KeepOwnerBehindArenaValue(heldTemp, fieldType, valueTemp);
     }
+
+    // A name matched out of the loop's parameter and written into the cell that replaces it
+    // (<c>| Jobs(h :: t) -> loop(i + 1)(n)(Name(h))</c>) is retained for the arena cell, and that
+    // reference waits in an owned slot the same way. No back edge releases it, since the successor
+    // holds it, so the next turn through the arm stored over it; it is kept as a fresh field is
+    // (<c>GRC_NO_PROMOTEDMARKERLEFTTOSUCCESSOR</c>).
+    private void KeepPromotedMarkerLeftToSuccessor(int ownedSlot, TypeRef fieldType, int markerTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_PROMOTEDMARKERLEFTTOSUCCESSOR") is null)
+        {
+            KeepFreshFieldLeftToSuccessor(ownedSlot, -1, fieldType, markerTemp);
+        }
+    }
 }

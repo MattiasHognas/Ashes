@@ -212,6 +212,17 @@ analysis is not repeated.
   successor closure captures while it shares a growing loop parameter (`let xs = push(x)(acc)`: the
   arena copy of the let is taken only when it is bounded by the iteration's work,
   `GRC_NO_ARENASUCCESSORLETCOPYBOUND`, so the loop is flat and keeps four cells per iteration).
+- **A local function without annotations declines every type its closure could have.** A `let f n =
+  given (acc) -> ...` inside a function is generalized, so the closure it returns is recorded at its
+  open type (`a -> a`) with a capture of an abstract type, which no normalizer can copy. That label
+  declines every function type it could be an instance of, `Int -> Int` included, for the whole
+  program, although `f` is applied at one type only. Closures of a declined type that capture
+  another closure and are stored in a list are then not released: a map over such a function
+  keeps 6 to 11 cells per element, and `Ashes.Task.Parallel.map` keeps the same. Annotating the
+  parameter (`let f (n: Int) = ...`) admits the type and the leak is gone. The remedy is to record
+  such a label at the instances its binding is applied at when the binding does not escape its
+  scope (one label per instance, as element specialization does for top-level functions), so the
+  capture has a concrete type; until then the decline is sound and costs the cells above.
 - **Closures of a program too large to lower more than twice.** Where the lowering made with the
   closure-data gate's admissions is rejected, one with every function type declined is tried
   (`GRC_NO_DECLINEDRETRYWITHOUTLETS`), but not for a program of more than a million lowered
@@ -457,10 +468,21 @@ analysis is not repeated.
   (`GRC_NO_FRESHCALLRESULTFORARENAPARAMETER`): nothing is left at exit, but every round's value
   lives until the loop returns, one list cell a round beside it. A reference-counted parameter whose
   arena constructor takes a reference the back edge releases with the constructor would free each
-  round's value as soon as no successor holds it; so would an arena the back edge resets. The same
-  loop with the call's result bound by a `let` first (`let more = grow(prev)(i) in loop(..)(more)`)
-  still leaves the round's cells to nobody: the `let` owner is moved into the successor and the
-  self call does not see a call result.
+  round's value as soon as no successor holds it; so would an arena the back edge resets. A list a
+  `let` names first (`let more = grow(prev)(i) in loop(..)(more)`) is kept the same way
+  (`GRC_NO_RETAINEDOWNERFORARENAPARAMETER`), and so is the reference a constructor consed onto an
+  arena accumulator takes of such a list in the same round
+  (`let more = grow(prev)(i) in loop(..)(more)(Cell(more) :: acc)`, `GRC_NO_HANDEDONLETOWNERKEPT`):
+  one more list cell a round.
+- **A pair's list a later turn still holds, kept for the whole loop.** A loop generic in one part of
+  a pair keeps the pair in the arena. A new list in it that a later turn carries on (the pair
+  written again around it, the old pair handed on in place of the new one, or shifted into a second
+  parameter) is kept until the loop returns once the next new list takes its slot
+  (`GRC_NO_REPLACEDTUPLEELEMENTKEPT`): nothing is left at exit, but peak memory grows with the turns
+  (25 / 41 / 78 MB at 100,000 / 200,000 / 400,000 turns of a loop shifting the pair, 12 / 25 / 45 MB
+  before closures of such types were counted, when the lists lived in the loop's arena). An owner
+  that moves with the parameters at the back edge would release each list in the turn that drops
+  it.
 - **A let-bound closure a call's closure borrows, kept for the whole loop.** A loop that hands on a
   closure a call built over a `let` of the iteration (`let made = mk(xs) in let next = both(g)(made)
   in loop(i - 1)(given (k) -> next(k) + ".")`) puts a second reference to the `let` on the list the
@@ -620,6 +642,13 @@ analysis is not repeated.
   (`GRC_NO_FRESHFIELDLEFTTOSUCCESSOR`). An arena copy of the list where it alone owns its cells, as a
   cell consed directly takes (`GRC_NO_ACCUMULATEDCELLFRESHFIELD`), would free the counted cells each
   turn and need no list; it needs the matched part rebuilt over the copy.
+- **A matched name a loop writes into the cell that replaces its parameter.** `| Jobs(h :: t) ->
+  loop(i + 1)(n)(Name(h))`: the reference taken for the new cell is kept on the same kind of list,
+  one cell and one text a turn, until the function returns
+  (`GRC_NO_PROMOTEDMARKERLEFTTOSUCCESSOR`); measured 41 MB against 29 MB leaked before at 800,000
+  turns. The value lives one or two turns only. Releasing it when the parameter that holds it is
+  replaced needs the owner of a value to follow the cell it was written into, which is the
+  one-turn-owner proposal.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.

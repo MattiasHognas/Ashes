@@ -43,6 +43,7 @@ public sealed partial class Lowering
     // parameters takes the name of the one at this position, and its body does not read it.
     private bool CalleeNeverNamesParameter(Expr rootExpr, int argumentIndex)
     {
+        rootExpr = RoutedRootOrigin(rootExpr);
         if (rootExpr is not Expr.Var callee
             || GetOwnershipSummaryForCallRoot(rootExpr) is not { } summary
             || TopLevelFunctionLambda(callee.Name) is not { } lambda
@@ -64,6 +65,20 @@ public sealed partial class Lowering
         return parameters.Count(name => string.Equals(name, parameter, StringComparison.Ordinal)) == 1
             && !FreeVars(GetInnermostBody(lambda), []).Contains(parameter);
     }
+
+    // The function a call routed to a copy compiled for its element types was written to call, by the
+    // name the copy's closure is bound to at the call.
+    private readonly Dictionary<string, Expr> _routedRootOrigins = new(StringComparer.Ordinal);
+
+    // Such a copy (`lp(0)(0)(churn(2)([]))(held)` resulting in a list of `held`) has the body of the
+    // function it was made from, so a parameter that body never names is unused in the copy too, and
+    // the question is asked of the function itself (GRC_NO_UNUSEDPARAMETEROFROUTEDCALLEE).
+    private Expr RoutedRootOrigin(Expr rootExpr)
+        => Environment.GetEnvironmentVariable("GRC_NO_UNUSEDPARAMETEROFROUTEDCALLEE") is null
+            && rootExpr is Expr.Var routed
+            && _routedRootOrigins.TryGetValue(routed.Name, out Expr? origin)
+                ? origin
+                : rootExpr;
 
     private Expr.Lambda? TopLevelFunctionLambda(string name)
         => _specializableFunctions.TryGetValue(name, out (Expr.Lambda Lambda, string LinearParam, int ArgCount) recursive)

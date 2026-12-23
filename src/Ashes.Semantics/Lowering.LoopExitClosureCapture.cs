@@ -172,7 +172,7 @@ public sealed partial class Lowering
         }
 
         List<int> parameters = [.. tco.RuntimeManagedSlotsInOrder.Where(slot => tco.TryGetRuntimeManagedActiveSlot(slot, out _))];
-        HashSet<int> settledTemps = [.. _loopExitClosureCaptures.Where(capture => ReferenceEquals(capture.Tco, tco)).Select(capture => capture.CaptureTemp)];
+        HashSet<int> settledTemps = [.. _loopExitClosureCaptures.Where(capture => ReferenceEquals(capture.Tco, tco) && IsSettledAtLoopExit(capture)).Select(capture => capture.CaptureTemp)];
         AddReferencesKeptBesideLoop(tco, settledTemps);
         return parameters.Count == 0 || ParametersReachedThroughArenaClosures(bodyTemp, resultType, parameters, settledTemps).Count == 0
             ? -1
@@ -194,14 +194,25 @@ public sealed partial class Lowering
         }
     }
 
+    // A capture the exit can store no arena copy of (a list of closures, `given (u) -> .. length(fs)`
+    // over the loop's own closure list) is not settled there: taken as settled, the result was not
+    // copied, the exit kept the parameter the function alone held, and nobody released it
+    // (GRC_NO_UNSETTLEDLOOPEXITCAPTURE).
+    private bool IsSettledAtLoopExit(LoopExitClosureCapture capture)
+        => Environment.GetEnvironmentVariable("GRC_NO_UNSETTLEDLOOPEXITCAPTURE") is not null
+            || CanArenaReset(Prune(capture.Type))
+            || HasArenaCopyForLoopExit(Prune(capture.Type));
+
+    private bool HasArenaCopyForLoopExit(TypeRef type)
+        => !ContainsUnresolvedLayoutType(type, [])
+            && (type is TypeRef.TFun
+                ? ArenaClosureTwinEnabled && !HasFreeTypeVariables(type)
+                : ArenaDeepCopyCoversValue(type) || ArenaCopySharesNothingValue(type));
+
     private void CopyLoopExitClosureCapture(LoopExitClosureCapture capture, List<int> parameters, HashSet<int> independentTemps)
     {
         TypeRef type = Prune(capture.Type);
-        if (CanArenaReset(type)
-            || ContainsUnresolvedLayoutType(type, [])
-            || !(type is TypeRef.TFun
-                ? ArenaClosureTwinEnabled && !HasFreeTypeVariables(type)
-                : ArenaDeepCopyCoversValue(type) || ArenaCopySharesNothingValue(type)))
+        if (CanArenaReset(type) || !HasArenaCopyForLoopExit(type))
         {
             return;
         }
@@ -274,6 +285,8 @@ public sealed partial class Lowering
             }
         }
 
+        AddDemotedClosureCaptures(independentTemps);
+
         // A counted parameter holds references of its own: what an earlier iteration built its value
         // from is no part of the result.
         HashSet<int> visited = [];
@@ -295,6 +308,28 @@ public sealed partial class Lowering
         HashSet<int> reached = builders.Count == 0 ? [] : LocalSlotsReachingTemps(builders, independentTemps: independentTemps);
         reached.IntersectWith(parameters);
         return reached;
+    }
+
+    // A counted closure parameter an arena closure captures (`go(i - 1)(next)(given (u) -> a(u) + w(u))`
+    // beside a declining thunk) is stored as its arena copy, or with a reference of its own when its
+    // label has no copy (EmitDemotedClosureArenaCopy): either way the stored value does not need the
+    // parameter. Taken as reading it, the exit kept a parameter the function alone held, a closure
+    // with all it captures per call (GRC_NO_LOOPEXITDEMOTEDCAPTURE).
+    private void AddDemotedClosureCaptures(HashSet<int> independentTemps)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITDEMOTEDCAPTURE") is not null)
+        {
+            return;
+        }
+
+        Dictionary<int, int> joins = CopiedClosureJoins();
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.LoadLocal load && joins.ContainsKey(load.Slot))
+            {
+                independentTemps.Add(load.Target);
+            }
+        }
     }
 
     // A result holding what the function's own call returned (`(given (u) -> .. s) :: go(n - 1)(Some(s))`)
