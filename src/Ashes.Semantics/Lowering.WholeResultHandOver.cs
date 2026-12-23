@@ -535,7 +535,9 @@ public sealed partial class Lowering
         => RequestsWholeClosureResult(resultType) || TakesOwnedPartResult(resultType) || RequestsClosureHolderResult(resultType)
             || TakesWrappedOwnFieldResult(resultType)
             ? TakeTupleResultPartsRequest(resultTemp, withdraw: false)
-            : TakeWholeStringTupleRequest(resultTemp) ?? TakeProvisionalWrappedRequest(resultTemp, resultType);
+            : TakeRequestMadeWith(resultTemp, WholeStringTupleParts)
+                ?? TakeRequestMadeWith(resultTemp, FreshClosureTupleParts)
+                ?? TakeProvisionalWrappedRequest(resultTemp, resultType);
 
     // A closure the callee handed over whole is the caller's own reference-counted value: kept in
     // an owned slot released at the function's exit (a loop releases the slot's earlier value at
@@ -580,6 +582,7 @@ public sealed partial class Lowering
         NoteWrappedOwnFieldSlotRequest(owned, resultTemp, request);
         NoteKeptClosureHolderResult(owned, resultTemp, resultType);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
+        KeepClosureTuplePartsHandedOver(resultTemp, resultType, request);
         return resultTemp;
     }
 
