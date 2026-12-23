@@ -1,8 +1,9 @@
-// expect: ++1,2/#1000#++1,2/c;4;+1,2+1,2/t:1/#1000#c;4;+1,2+1,2/t:1/++s:1,2/#1000#++s:1,2/c;4;+1,2+1,2/t:1/#1000#c;4;+1,2+1,2/t:1/++1,2/1,2/1,2/#1000#++1,2/1,2/1,2/f1,2#1000#f1,2;++#1000#++c;1;+1,2+1,2/t:1/#1000#c;1;+1,2+1,2/t:1/++s:1,2/#1000#++s:1,2/++#1000#++++#1000#++d++1,2/#1000#d++1,2/;++#1000#++c1;5;+1,2+1,2/t:1/#1000#c1;5;+1,2+1,2/t:1/+1+s:1,2/#1000#+1+s:1,2/++#1000#++++1,2/1,2/1,2/1,2/#1000#++1,2/1,2/1,2/1,2/d++1,2/#1000#d++1,2/;45984
+// expect: ++1,2/#1000#++1,2/c;4;+1,2+1,2/t:1/#1000#c;4;+1,2+1,2/t:1/++s:1,2/#1000#++s:1,2/c;4;+1,2+1,2/t:1/#1000#c;4;+1,2+1,2/t:1/++1,2/1,2/1,2/#1000#++1,2/1,2/1,2/++1,2/#1000#++1,2/f1,2#1000#f1,2;++#1000#++c;1;+1,2+1,2/t:1/#1000#c;1;+1,2+1,2/t:1/++s:1,2/#1000#++s:1,2/++#1000#++++#1000#++++#1000#++d++1,2/#1000#d++1,2/;++#1000#++c1;5;+1,2+1,2/t:1/#1000#c1;5;+1,2+1,2/t:1/+1+s:1,2/#1000#+1+s:1,2/++#1000#++++1,2/1,2/1,2/1,2/#1000#++1,2/1,2/1,2/1,2/++#1000#++d++1,2/#1000#d++1,2/;49328
 // A function returns an arena value of a type whose one field is a list of cells with a function
 // field and whose other fields hold counted values (`All([])([])([Jobs(names)])`). The counted cell
 // in the list, and the list it took over, are handed to the caller with the result: from an `if`,
-// beside lists and closures, through a let, out of a loop, and inside a further constructor. Read before and after 1,000 allocations, 300 calls.
+// beside lists and closures, through a let, out of a loop, through a function that cannot name the
+// callee, and inside a further constructor. Read before and after 1,000 allocations, 300 calls.
 type R =
     | Jobs(List(Str))
     | Two(Str, List(Str))
@@ -176,7 +177,7 @@ let showD d =
         | Flat(xs) -> "f" + join(xs)
 
 let run i =
-    twice(showAll)(bb(i)) + twice(showAll)(bc(i)) + twice(showAll)(bd(i)) + twice(showAll)(be(i)) + twice(showAll)(bl(0)(i)([])) + twice(showD)(dd(i))
+    twice(showAll)(bb(i)) + twice(showAll)(bc(i)) + twice(showAll)(bd(i)) + twice(showAll)(be(i)) + twice(showAll)(bl(0)(i)([])) + twice(showAll)(through(bb)(i)) + twice(showD)(dd(i))
 
 let recursive runs k acc =
     if k == 0
