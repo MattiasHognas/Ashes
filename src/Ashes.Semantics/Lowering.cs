@@ -1016,7 +1016,13 @@ public sealed partial class Lowering
     /// primary entry point for compiling a source unit.
     /// </summary>
     public IrProgram Lower(Program program)
-        => LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, CreateRelowering), CreateRelowering);
+    {
+        int errorsBefore = _diag.StructuredErrors.Count;
+        IrProgram lowered = LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, CreateRelowering), CreateRelowering);
+        return SettledLocalFunctionsFailed(errorsBefore)
+            ? LowerAgainWithoutSettledLocalFunctions(program, errorsBefore, CreateRelowering)
+            : lowered;
+    }
 
     private Lowering CreateRelowering()
     {
@@ -1034,6 +1040,7 @@ public sealed partial class Lowering
             _isTraitValidationSubpass);
         CopySourceContextTo(relowering);
         relowering._ownedPostsLowering = _ownedPostsLowering;
+        relowering._settlesNoLocalFunctions = _settlesNoLocalFunctions;
         return relowering;
     }
 
@@ -8304,15 +8311,10 @@ public sealed partial class Lowering
     // join's RC marking, the exit transfer never engages, and the parameter it returns is released.
     private bool BranchJoinsRuntimeManagedResult(Expr branch, TypeRef resultType)
     {
-        Expr result = branch;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(branch);
         return result switch
         {
-            Expr.Var variable => Lookup(variable.Name) is Binding.Local local && IsRuntimeManagedTcoParamSlot(local)
+            Expr.Var variable => Lookup(variable.Name) is Binding.Local local && IsRuntimeManagedTcoParamSlot(local) && !IsClosureParameterCountedOnPromise(local, resultType)
                 || IsRuntimeManagedPatternOwnerOfTcoParameter(variable),
             Expr.ListLit { Elements.Count: 0 } => Prune(resultType) is TypeRef.TList,
             _ => false,
@@ -8398,12 +8400,7 @@ public sealed partial class Lowering
     // binding's release follows the whole `if` and code after it may read the binding.
     private int TransferDirectRuntimeManagedBranchResult(Expr branch, int branchTemp, bool tailPosition, bool matchArm)
     {
-        Expr result = branch;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(branch);
         if (IsSettledLoopHeadBranch(result))
         {
             return branchTemp;
@@ -9771,12 +9768,7 @@ public sealed partial class Lowering
 
     private int RetainDirectCapturedRuntimeManagedLambdaResult(Expr body, int bodyTemp)
     {
-        Expr result = body;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(body);
         if (result is not Expr.Var variable
             || Lookup(variable.Name) is not (Binding.Env or Binding.EnvScheme)
             || LookupOwnedValue(variable.Name) is not
@@ -12197,6 +12189,11 @@ public sealed partial class Lowering
 
             int sourceTemp = NewTemp();
             Emit(new IrInst.LoadLocal(sourceTemp, slot));
+            if (TryBorrowUncountedInvariantTextParameter(tco, slot, sourceTemp))
+            {
+                continue;
+            }
+
             int normalizedTemp = slot == 1
                 ? EmitRuntimeManagedTcoArgumentNormalization(sourceTemp, tco.GetRuntimeManagedType(slot))
                 : EmitRuntimeManagedTcoParamCopy(sourceTemp, tco.GetRuntimeManagedType(slot));
@@ -12331,7 +12328,7 @@ public sealed partial class Lowering
 
         int transferSelectedSlot = -1;
         int zeroTemp = -1;
-        if (TcoExitResultMayBeParameter(lam, tco, bodyTemp))
+        if (TcoExitResultMayBeParameter(lam, tco, bodyTemp) && !ExitNamesOnlyCallerHeldParameters(lam, tco))
         {
             transferSelectedSlot = NewLocal();
             zeroTemp = NewTemp();
@@ -21156,7 +21153,7 @@ public sealed partial class Lowering
         }
 
         tailTemp = PrepareRuntimeRcListTail(tail, tailTemp, request);
-        bool namedTail = CountedCellOwnsNamedTail(tail, request);
+        bool namedTail = CountedCellOwnsNamedTail(tail, request) && !PatternDuplicateOwnsNamedTail(tailTemp);
         if (request.RuntimeListTailBinding is not null
             || !(IsRecursiveProducerTail(tail) || namedTail)
             || (namedTail && TryOwnLoopParameterTail(tail, ref tailTemp, tailType)))

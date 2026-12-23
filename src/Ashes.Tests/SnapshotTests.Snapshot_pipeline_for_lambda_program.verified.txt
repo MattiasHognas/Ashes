@@ -287,7 +287,8 @@
         },
         {
           SourceTemp: 9,
-          TypeName: Function
+          TypeName: Function,
+          KeepsResources: false
         },
         {
           EndLocalSlot: 1,
@@ -337,7 +338,8 @@
           Name: program entry
         }
       },
-      LifetimesPlaced: true
+      LifetimesPlaced: true,
+      ReturnsScalar: false
     },
     Functions: [
       {
@@ -375,7 +377,8 @@
           ParentGeneratedLabel: lambda_0,
           StableDiscriminator: lambda:23:18:y
         },
-        LifetimesPlaced: true
+        LifetimesPlaced: true,
+        ReturnsScalar: true
       },
       {
         Label: lambda_1$env_normalize,
@@ -412,7 +415,8 @@
           ParentGeneratedLabel: lambda_1,
           StableDiscriminator: 0:Int
         },
-        LifetimesPlaced: true
+        LifetimesPlaced: true,
+        ReturnsScalar: false
       },
       {
         Label: lambda_0,
@@ -459,7 +463,8 @@
             DeclarationOffset: 4
           }
         },
-        LifetimesPlaced: true
+        LifetimesPlaced: true,
+        ReturnsScalar: false
       }
     ],
     UsesPrintInt: true,
@@ -473,5 +478,5 @@
       lambda_1
     ]
   },
-  ElfSha256: 0D07CE264CBD3807319F3BE375F435906C0FD24783BE19F9A566042FE712E641
+  ElfSha256: 40FFE21A16DDF8B7CCC873A326E5D25E8CB80080A70CFEC19E73B59C24B982E4
 }
