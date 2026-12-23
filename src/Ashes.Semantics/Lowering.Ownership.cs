@@ -5438,7 +5438,9 @@ public sealed partial class Lowering
         if (resultType is null
             || resultTemp < 0
             || !ScopeReleasesViewedValue()
-            || !(TypeCarriesTextBytes(resultType, []) || CapturesScopeViews(Prune(resultType)))
+            || !(TypeCarriesTextBytes(resultType, [])
+                || CapturesScopeViews(Prune(resultType))
+                || (!CanArenaReset(Prune(resultType)) && ScopeResultMayHoldPartOfOwner()))
             || (IsGeneralRcValueType(resultType) && IsRuntimeManagedResultTemp(resultTemp))
             || IsViewFreeStageClosureCopy(resultType, resultTemp))
         {
