@@ -2269,6 +2269,12 @@ public sealed record IrFunction(
     /// placement must not run again over its state-dispatch form.
     /// </summary>
     public bool LifetimesPlaced { get; init; }
+
+    /// <summary>
+    /// True when the function returns a scalar: one word that points at nothing, so no value the
+    /// function holds is reachable from its result.
+    /// </summary>
+    public bool ReturnsScalar { get; init; }
 }
 
 /// <summary>A stable description of one hidden trait dictionary parameter in the evidence ABI.</summary>

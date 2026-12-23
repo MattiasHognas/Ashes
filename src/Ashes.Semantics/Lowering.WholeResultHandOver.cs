@@ -523,7 +523,7 @@ public sealed partial class Lowering
     // requests so the arena path does not withdraw it; null when it asked for none.
     private TupleResultPartsRequest? TakeWholeClosureResultRequest(int resultTemp, TypeRef resultType)
         => RequestsWholeClosureResult(resultType) || TakesOwnedPartResult(resultType) || RequestsClosureHolderResult(resultType)
-            || TakesWrappedOwnFieldResult(resultType)
+            || TakesWrappedOwnFieldResult(resultType) || TakesStringTupleResult(resultType)
             ? TakeTupleResultPartsRequest(resultTemp, withdraw: false)
             : TakeProvisionalWrappedRequest(resultTemp, resultType);
 
