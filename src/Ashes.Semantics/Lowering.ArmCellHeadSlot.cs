@@ -278,16 +278,15 @@ public sealed partial class Lowering
     // and an arena cell releases nothing, so the retain goes to an owned slot released behind that
     // copy. The write is settled once the loop's retains are final, so a retain a later rule
     // withdraws leaves the slot zero.
-    private void KeepLoopResultLiteralParameterRetainOwned(Expr element, LoweredValue head, bool inTailPosition)
+    private void KeepLoopResultLiteralParameterRetainOwned(Expr element, LoweredValue head, bool isLoopResult)
     {
         if (!LoopResultLiteralParameterRetainRuleEnabled
             || !GeneralRcEnabled
-            || !inTailPosition
+            || !isLoopResult
             || _tcoCtx is null
             || _tcoArgumentDestination is not null
             || _backEdgeArgumentPosition is not null
             || _callArgumentRetainFrame is not null
-            || _constructorFieldArgument is not null
             || element is not Expr.Var variable
             || Lookup(variable.Name) is not Binding.Local local
             || !_tcoCtx.ParamSlots.Contains(local.Slot)
