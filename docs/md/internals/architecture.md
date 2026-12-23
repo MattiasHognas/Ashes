@@ -2451,7 +2451,9 @@ The function cannot release them behind the result, so it hands them to its call
   set, the cell starts with the accept word, and its second word names this function or nobody. It
   writes the owners into the second word and clears the slots that held them. A function that is
   not asked keeps its owners unreleased: a leak, never a release under the result. The result
-  itself can be handed over through the same cell, by the mask in its first word.
+  itself can be handed over through the same cell, by the mask in its first word. The mask
+  replaces the accept word, so a return that does both writes its owners first: after the mask the
+  cell no longer accepts any.
 - **The forms of the bag.** One owner goes as its own value, of the contract's type. A plain owned
   slot's value goes as a list of one, empty when the slot holds nothing counted. Several owners go
   as a counted tuple with one place each, and not at all when every place is empty
