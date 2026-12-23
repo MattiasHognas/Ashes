@@ -351,7 +351,13 @@ analysis is not repeated.
 - **Code outside the general ownership contract.** The contract is off in code a parallel worker may
   run, in coroutine bodies, and in a whole program some handler of which can leave a post that owns
   nothing. Counted values are released there only by the older rules, so programs leak that are at
-  zero otherwise. Eleven closure-loop shapes, run on small inputs, with no crash in any:
+  zero otherwise. A thunk handed to `Ashes.Task.Parallel.both` directly, or through
+  `bothWithWorkers`, and everything it calls is such code too: it used to be lowered under the
+  contract and counted, from two threads, values both hold (`GRC_NO_PARALLELBOTHWORKERSEED`). Every
+  zero measured before that with `Parallel.both` was therefore not a worker result, the `both` half
+  of the first row below included; two loop tests that ended with no live cell end with 278,758 and
+  408,088 as worker code. A function such a thunk reaches is outside the contract for every caller,
+  ordinary code included. Eleven closure-loop shapes, run on small inputs, with no crash in any:
 
   | Context | Live cells at exit |
   |---|---|

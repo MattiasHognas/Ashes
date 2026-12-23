@@ -85,7 +85,7 @@ public sealed partial class Lowering
             && RequestsWholeClosureResult(resultType)
             && (isLastApplication || !TryResolveKnownFunctionLabel(rootExpr, out _))
             && (_typeSymbols.Values.Any(IsNonRegularTypeDeclaration)
-                || (SuccessorClosureCellOwnersEnabled && _keptOwnerContracts.Values.Any(contract => contract.ReturnsClosure)));
+                || (SuccessorClosureCellOwnersEnabled && _keptOwnerContracts.Any(contract => contract.Value.ReturnsClosure && !IsDeclinedCopyContractOnly(contract.Key))));
 
     // A list or tuple of closures is asked for the same way when the call asks for it whole.
     private bool AsksForClosureBesideKeptOwners(TypeRef? resultType, int[]? tupleResultParts)

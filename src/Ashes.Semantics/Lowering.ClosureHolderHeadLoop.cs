@@ -64,9 +64,10 @@ public sealed partial class Lowering
         return SettleLoopHeadJoin(joined, branches, endings.Count);
     }
 
-    // A parameter of a type with several constructors is not placed on the counted heap in a loop
-    // building a list. A new value handed to it (`f :: go(rest)(Some(reaches))`) stays an arena cell
-    // whose references no back edge gives up, while the caller of a recursive call still holds them.
+    // A parameter of a type with several constructors is not always placed on the counted heap in a
+    // loop building a list (Lowering.TmcGenericVariantLoop.cs). Where it is not, a new value handed to
+    // it (`f :: go(rest)(Some(reaches))`) stays an arena cell whose references no back edge gives up,
+    // while the caller of a recursive call still holds them.
     private bool HandsLoopUnplacedVariant(Expr selfCall)
     {
         List<Expr> arguments = [];
@@ -93,7 +94,10 @@ public sealed partial class Lowering
             TypeRef? type = _scopes.SelectMany(scope => scope.Values).OfType<Binding.Local>().FirstOrDefault(binding => binding.Slot == slot)?.T;
             if (type is null
                 || Prune(type) is TypeRef.TVar
-                || (loop.ParamFacts.TryGetValue(slot, out TcoParamStaticFacts? facts) && IsUnplaceableGeneralRcVariantParameter(loop, facts, Prune(type))))
+                || (loop.ParamFacts.TryGetValue(slot, out TcoParamStaticFacts? facts)
+                    && IsUnplaceableGeneralRcVariantParameter(loop, facts, Prune(type))
+                    && !loop.IsRuntimeManagedSlot(slot)
+                    && !IsGeneralRcGenericVariantLoopParameter(loop, facts, type, requireExitContract: false)))
             {
                 return true;
             }
