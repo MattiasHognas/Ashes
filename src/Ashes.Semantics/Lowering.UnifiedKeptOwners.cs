@@ -74,11 +74,22 @@ public sealed partial class Lowering
         => Prune(type) switch
         {
             TypeRef.TNamedType named => Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREINFIELD") is null
-                && HoldsDeclinedClosureBesideCountedFields(named, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance) { named.Symbol }),
+                && (HoldsDeclinedClosureBesideCountedFields(named, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance) { named.Symbol })
+                    || HoldsMixedHolderAsTypeArgument(named, depth)),
             TypeRef.TList list => MixedHolderInAggregateEnabled(depth) && HoldsMixedHolder(list.Element, depth + 1),
             TypeRef.TTuple tuple => MixedHolderInAggregateEnabled(depth) && tuple.Elements.Any(element => HoldsMixedHolder(element, depth + 1)),
             _ => false,
         };
+
+    // Inside a list or a pair, a value of a parameterized type over such a type (`[Some(Cell(xs))]`
+    // with `Cell(List(Str))` beside `Fn(Int -> Int)`) is an arena cell around the holder as the
+    // list's cell is: the function's kept slots are handed over behind it the same way
+    // (GRC_NO_MIXEDHOLDERASTYPEARGUMENT).
+    private bool HoldsMixedHolderAsTypeArgument(TypeRef.TNamedType named, int depth)
+        => depth > 0
+            && MixedHolderInAggregateEnabled(depth)
+            && Environment.GetEnvironmentVariable("GRC_NO_MIXEDHOLDERASTYPEARGUMENT") is null
+            && named.TypeArgs.Any(argument => HoldsMixedHolder(argument, depth + 1));
 
     private static bool MixedHolderInAggregateEnabled(int depth)
         => depth < 4 && Environment.GetEnvironmentVariable("GRC_NO_MIXEDHOLDERINAGGREGATE") is null;
