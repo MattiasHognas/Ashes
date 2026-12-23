@@ -862,6 +862,7 @@ public sealed partial class Lowering
             NoteReplacedCellPredecessor(replaced, predecessorSlot, ownedSlot, fieldType);
             NoteFreshFieldOwnedSlot(freshFieldSlot, arguments[i]);
             NoteFreshFieldHandOverSlot(freshFieldSlot);
+            NoteSlotHeldFieldValue(argumentTemps[i]);
             _ownedSlotConstructorArguments.Add(arguments[i]);
         }
     }
