@@ -28,7 +28,7 @@ public sealed partial class Lowering
             return null;
         }
 
-        if ((calleeResultElementIsGeneric || runtimeManagedResultFlagTemp >= 0)
+        if ((calleeResultElementIsGeneric || runtimeManagedResultFlagTemp >= 0 || (_closureListCellMaskTemp >= 0 && IsCountedListHandOverType(list)))
             && CanEmitRuntimeManagedListElementDeepCopy(list.Element))
         {
             return list;
