@@ -11375,6 +11375,7 @@ public sealed partial class Lowering
             reuseEntryCopies,
             specElidedAccs);
         RecomputeTcoParameterFlow(tco, routed: true);
+        WithdrawPlacementsTheBodysFlowBlocks(scope, tco);
         PrepareExitParameterOwnFields(lam, tco);
         PrepareKeptOwnerSlots(lam, tco, scope);
         LowerLambdaCoreEmitTcoLoopEntry(label, tco);

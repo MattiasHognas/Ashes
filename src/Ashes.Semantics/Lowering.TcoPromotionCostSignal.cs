@@ -265,7 +265,7 @@ public sealed partial class Lowering
         tco.ApplyPlacementDecision(slot, decision, runtime ? acceptedType : null);
         if (!runtime && wasRuntime)
         {
-            AssertOnlyClosureLeavesTheHeap(facts, type);
+            AssertOnlyClosureLeavesTheHeap(facts, type, resolutionPoint);
             ClearTcoRuntimeManagedActivity(tco, slot);
         }
     }
