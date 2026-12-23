@@ -304,7 +304,7 @@ public sealed partial class Lowering
     // a value an earlier iteration left to a successor (a parameter threaded through a call) that
     // no back edge released. Returns that slot, or -1 outside a loop. With the value's type given, a
     // loop over a non-regular type keeps what that slot still holds itself.
-    private int SaveGeneralRcOwnedPredecessor(int ownedSlot, TypeRef? type = null, bool parksClosure = false)
+    private int SaveGeneralRcOwnedPredecessor(int ownedSlot, TypeRef? type = null, bool parksClosure = false, TypeRef? replacedFieldType = null)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_PREDECESSOR") is not null
             || (_tcoCtx ?? _generalRcBackEdgeLoop) is null)
@@ -323,6 +323,11 @@ public sealed partial class Lowering
         if (parksClosure)
         {
             KeepUnreleasedParkedClosureLink(predecessorSlot);
+        }
+
+        if (replacedFieldType is not null)
+        {
+            KeepUnreleasedReplacedCellField(predecessorSlot, ownedSlot, replacedFieldType);
         }
 
         int previousTemp = NewTemp();
@@ -1431,6 +1436,7 @@ public sealed partial class Lowering
             DemoteOwnedValuesOfReturnedResult(bodyTemp, pruned, loopTco is not null);
         }
 
+        KeepCapturedCellRetainsBehindIndependentResult(loopTco);
         AnchorLetSettlesBehindResultCopy(label, (bodyTemp, _generalRcIndependentResultTemp), pruned, loopTco is not null);
         if (contractResult)
         {
@@ -1535,6 +1541,7 @@ public sealed partial class Lowering
         resultTemp = HandOverStringTuple(label, resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
+        OfferLoopParametersBehindClosure(resultTemp, resultType);
         _keptOwnerHandOverResultTemp = resultTemp;
         HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         _keptOwnerHandOverResultTemp = -1;
@@ -1967,7 +1974,11 @@ public sealed partial class Lowering
     // arena result borrows its children ahead of the loop's exit releases.
     private int EmitGeneralRcOwnedFunctionResult(int bodyTemp, TypeRef pruned, bool contractResult, bool closesProducerChain, TcoContext? loopTco)
     {
-        if (contractResult && loopTco is not null)
+        // A result copied only because the function owns values beside it is copied the same way: the
+        // copy takes a reference to every counted part, and the exit's list or constructor over the
+        // loop's parameters (`then [older, last]`) held one of its own to each
+        // (GRC_NO_OWNEDSLOTCOPYRETAINS).
+        if (loopTco is not null && (contractResult || Environment.GetEnvironmentVariable("GRC_NO_OWNEDSLOTCOPYRETAINS") is null))
         {
             WithdrawLoopParameterRetainsOfCopiedCells(bodyTemp, LoopParametersOf(loopTco), resultCopy: true);
         }
@@ -2151,7 +2162,8 @@ public sealed partial class Lowering
             }
 
             if (NoSuccessorCanHoldPartOf(info, owned.Type, parameterParts, successorsNormalized, useParameterParts: true)
-                || NoSuccessorNamesPartOf(info, owned, successorsNormalized))
+                || NoSuccessorNamesPartOf(info, owned, successorsNormalized)
+                || UnnamedValueReachesNoSuccessor(info, owned, successorsNormalized))
             {
                 int freshTemp = NewTemp();
                 Emit(new IrInst.LoadLocal(freshTemp, owned.FreshSlot));

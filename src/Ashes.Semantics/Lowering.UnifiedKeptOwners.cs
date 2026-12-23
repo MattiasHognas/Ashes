@@ -60,13 +60,12 @@ public sealed partial class Lowering
     // slot of the function that returns the closure. The slot could not be released behind the
     // result and was left to nobody; it is handed over like the owners a function received for an
     // arena value. A closure that is itself the result has rules of its own
-    // (Lowering.ClosureResultKeptOwner.cs) and is not answered for here, and neither is a type with
-    // a variable in it: a caller that cannot see the closure in its result's type does not ask.
+    // (Lowering.ClosureResultKeptOwner.cs) and is not answered for here, and neither is a type with a
+    // part whose type nothing says (HasKnownPartsBesideClosures).
     private bool BorrowsOwnersBehindDeclinedClosure(TypeRef resultType)
         => UnifiedKeptOwnersEnabled
             && Prune(resultType) is not TypeRef.TFun
-            && !HasFreeTypeVariables(resultType)
-            && !ContainsUnresolvedLayoutType(Prune(resultType), [])
+            && HasKnownPartsBesideClosures(resultType)
             && (HoldsDeclinedClosure(resultType) || HoldsMixedHolder(resultType, 0));
 
     // A user type with a declined closure beside counted fields, as the type itself or inside a

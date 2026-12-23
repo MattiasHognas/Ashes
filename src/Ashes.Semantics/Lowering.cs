@@ -1328,6 +1328,7 @@ public sealed partial class Lowering
         if (!_collectInferredTraitElaboration && _diag.StructuredErrors.Count == 0)
         {
             ResolveDeferredTcoResets();
+            RemoveWithdrawnCellRetainStores();
             ResolveDeferredTupleMaterializations();
         }
         SynthesizeSharedNormalizerHelpers();
@@ -1538,12 +1539,7 @@ public sealed partial class Lowering
             return;
         }
 
-        // The RC-normalizing paths above must establish successor ownership before releasing these
-        // locals. Every other reset path preserves the historical ordering and releases them before
-        // deciding whether an arena reset can run.
-        EmitDeferredTransferredRootDrops(info);
-        EmitDeferredTcoBackEdgeOwnedDrops(info, successorsNormalized: false);
-        EmitGeneralRcBackEdgeDrops(info, successorsNormalized: false);
+        EmitBackEdgeDropsWithoutNormalizedSuccessors(info);
 
         if (TcoBackEdgeTryEmitPlainReset(info, tcoPreRestoreEndSlot))
         {
@@ -3786,7 +3782,7 @@ public sealed partial class Lowering
         var ownerInfo = LookupOwnedValue(v.Name);
         bool runtimeManagedResult = ownerInfo is { RuntimeManaged: true }
             || IsStableRuntimePatternTransfer(b)
-            || b is Binding.Local runtimeLocal && IsRuntimeManagedTcoParamSlot(runtimeLocal);
+            || b is Binding.Local runtimeLocal && IsRuntimeManagedTcoParamSlot(runtimeLocal) && !IsEarlyPlacedClosureParameter(runtimeLocal);
         if (runtimeManagedResult)
         {
             MarkRuntimeManagedTemp(result.Temp, ownership: (b is Binding.Scheme && !_tempOwnershipFacts.ContainsKey(result.Temp)) || IsBorrowedCaptureRead(b)
@@ -7147,6 +7143,7 @@ public sealed partial class Lowering
     // exit copies the result before releasing it.
     private void MarkOwnerViewedByResult(Expr.Let let, TypeRef valueType, bool runtimeManaged)
     {
+        MarkOwnerReadThroughClosureCall(let, runtimeManaged);
         if (runtimeManaged
             && TypeCarriesTextBytes(valueType, [])
             && ResultMayViewCallArgument(let.Body, let.Name)
@@ -12261,7 +12258,8 @@ public sealed partial class Lowering
     // the general contract normalized, one just produced, or a join every arm of which hands over
     // a reference of its own holds its own reference, so every parameter goes.
     private bool TcoExitResultMayBeParameter(Expr.Lambda lam, TcoContext tco, int bodyTemp)
-        => bodyTemp != _generalRcIndependentResultTemp
+        => ClosureCopyMayBeLoopParameter(tco, bodyTemp)
+            || bodyTemp != _generalRcIndependentResultTemp
             && !IsNormalizedJoinTemp(bodyTemp)
             && !IsRetainedArmJoinTemp(bodyTemp)
             && !(ExitResultOwnsItsReference && (IsNewlyProducedRcTemp(bodyTemp) || IsOwnedScopeJoinTemp(bodyTemp)))
@@ -12367,7 +12365,11 @@ public sealed partial class Lowering
         int sourceTemp,
         int activeSlot)
     {
-        if (_loopExitParametersKept.Remove(slot))
+        if (_loopParametersHandedOn.ContainsKey((_inst, slot)))
+        {
+            EmitUnlessHandedOn(slot, () => EmitRuntimeManagedTcoExitParamDrop(tco, slot, sourceTemp, activeSlot));
+        }
+        else if (_loopExitParametersKept.Remove(slot))
         {
             EmitUnlessSoleHolder(sourceTemp, () => EmitRuntimeManagedTcoExitParamDrop(tco, slot, sourceTemp, activeSlot));
         }
@@ -15742,7 +15744,7 @@ public sealed partial class Lowering
         bool resultDiscarded = false,
         IReadOnlyList<int>? arenaSuccessorParameters = null)
     {
-        _finishingCallResultTemp = currentTemp;
+        NoteFinishingCallResult(rootExpr, collectedArgs.Count, currentTemp, currentType);
         UnifyExpectedType(currentType, request);
         RecordOrPinCallResultType(rootExpr, collectedArgs.Count, currentType);
         TypeRef callResultType = NoteScalarResultCall(currentTemp, ResolveCallPhantomResultLayout(rootExpr, collectedArgs.Count, Prune(currentType)));
@@ -17496,7 +17498,7 @@ public sealed partial class Lowering
             {
                 int acceptsFlagTemp = flagTemp;
                 flagTemp = EmitForcedRetainFlag();
-                if (RecordsPendingArgumentRetain(Prune(argumentType)))
+                if (RecordsPendingArgumentRetain(Prune(argumentType)) || IsEarlyPlacedClosureArgument(pendingParameterSlot))
                 {
                     retainedAdoptionFlagTemp = EmitPendingRetainAdoptionFlag(acceptsFlagTemp, flagTemp);
                     pendingRetainedForCalleeResult = true;
@@ -17788,7 +17790,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        if (tco.IsRuntimeManagedSlot(parameter.Slot))
+        if (tco.IsRuntimeManagedSlot(parameter.Slot) && !IsEarlyPlacedClosurePosition(tco, parameter.Slot))
         {
             return true;
         }
@@ -18141,6 +18143,10 @@ public sealed partial class Lowering
         {
             Emit(new IrInst.CleanupResource(temp, "Function"));
             Emit(new IrInst.RcDrop(temp, "Function", RuntimeManaged: true));
+        }
+        else if (preserveEscapedChildren && !calleeCompiledResultVerifiedRuntimeManaged && !resultDeepCopied && !resultCopiedWithElements && KeepsArgumentBehindDeclinedClosure(temp, valueType, resultType))
+        {
+            // Kept whole until the result that may read its parts is used up.
         }
         else if (preserveEscapedChildren && KeepsArgumentBehindUncopiedArenaResult(temp, valueType, resultType))
         {
@@ -19628,8 +19634,9 @@ public sealed partial class Lowering
             {
                 KeepArenaListLiteralFreshHeadOwned(head);
                 KeepEscapingArenaCellNamedHeadOwned(list.Elements[i], head);
-                KeepLoopResultLiteralParameterRetainOwned(list.Elements[i], head, savedTailPos);
-                KeepLoopResultLiteralBindingRetainOwned(list.Elements[i], head, savedTailPos);
+                bool isLoopResult = IsLoopResultLiteral(list, savedTailPos);
+                KeepLoopResultLiteralParameterRetainOwned(list.Elements[i], head, isLoopResult);
+                KeepLoopResultLiteralBindingRetainOwned(list.Elements[i], head, isLoopResult);
             }
         }
 
@@ -20009,7 +20016,7 @@ public sealed partial class Lowering
         RecordArenaSuccessorTupleElementDuplicates(tuple, tupleTemp, duplicates, elements);
         SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (loopResult, copiedSuccessor));
         DeferArenaCopiesOfLetBoundLiteralTupleParts(tuple, duplicates, runtimeManaged, copiedSuccessor);
-
+        KeepMatchedPartsOfBranchTupleOwned(tuple, duplicates, runtimeManaged);
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
         return (
@@ -20546,7 +20553,7 @@ public sealed partial class Lowering
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_COPIEDCELLFRESHHEAD") is not null
             || headExpression is Expr.Var or Expr.QualifiedVar
-            || !IsNewlyProducedRcTemp(head.Temp))
+            || !(IsNewlyProducedRcTemp(head.Temp) || IsOwnedBranchResult(headExpression, head.Temp)))
         {
             return;
         }
@@ -20805,6 +20812,7 @@ public sealed partial class Lowering
         KeepArenaCellFreshClosureHeadOwned(cons, head, headCopiedIntoArena);
         KeepBackEdgeCellOwnedCallTailOwned(cons, tailTemp, tailType);
         KeepInnerCellMatchedHeadOwned(cons, head);
+        KeepMatchedPartsOfNestedCellOwned(cons, head, tailTemp, tailType);
         return tailTemp;
     }
 
@@ -20850,7 +20858,7 @@ public sealed partial class Lowering
             || _tcoArgumentDestination is not null
             || !IsCellReferenceOfCountedLet(headExpression, head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
-            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsEscapingCellNamedClosureHead(head.Type)))
+            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsEscapingCellNamedClosureHead(head.Type) || IsEscapingCellNamedTextHead(head.Type)))
         {
             return;
         }
@@ -20900,6 +20908,7 @@ public sealed partial class Lowering
             || Prune(head.Type) is not TypeRef.TStr
             || lateDuplicate
             || !(IsNewlyProducedRcTemp(head.Temp) || retained)
+            || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)
             || IsBackEdgeCopiedCell(cons)
             || (request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
                 && IsRuntimeManageableListElement(head.Type, head.Temp)))
@@ -20932,6 +20941,7 @@ public sealed partial class Lowering
     {
         if (!CopiesFreshScalarListHeadIntoLoopCell(head)
             || lateDuplicate
+            || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)
             || IsBackEdgeCopiedCell(cell)
             || (request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
                 && IsRuntimeManageableListElement(head.Type, head.Temp)))

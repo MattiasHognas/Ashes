@@ -16,11 +16,19 @@ public sealed partial class Lowering
 
     private void KeepOwnedArmsOfMixedJoin(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType)
     {
-        if (OwnedArmOfMixedJoinEnabled && GeneralRcEnabled && RequestsClosureHolderResult(resultType))
+        if (OwnedArmOfMixedJoinEnabled && GeneralRcEnabled && (RequestsClosureHolderResult(resultType) || JoinsClosureTuples(resultType)))
         {
             KeepOwnedArms(resultTemp, arms, resultType);
         }
     }
+
+    // A tuple with a closure in it mixes too (`if c then run(make) else make(2)`): the tuple a named
+    // function returned is this function's, the one an unknown closure made belongs to whoever keeps
+    // its parts, and the join was read as borrowed, so a function returning it retained it once more
+    // and left its own reference behind (GRC_NO_OWNEDTUPLEARMOFMIXEDJOIN).
+    private bool JoinsClosureTuples(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDTUPLEARMOFMIXEDJOIN") is null
+            && TakesFreshClosureTuple(resultType);
 
     // A closure join mixes the same way (`if c then mk(n) else over(g)(xs)`, or a match with an arm
     // calling a function beside arms of arena closures): the counted closure one arm's call returned
@@ -45,7 +53,7 @@ public sealed partial class Lowering
     private void KeepOwnedArms(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType)
     {
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
-        List<IrInst.StoreLocal> ownedStores = reaching.Select(arm => arm.Store).OfType<IrInst.StoreLocal>().Where(IsOwnedArmReadByJoinOnly).ToList();
+        List<IrInst.StoreLocal> ownedStores = reaching.Select(arm => arm.Store).OfType<IrInst.StoreLocal>().Where(store => IsOwnedArmReadByJoinOnly(store) || IsBuiltTupleArmReadByJoinOnly(store, resultType)).ToList();
         if (ownedStores.Count == 0 || ownedStores.Count == reaching.Count)
         {
             return;
@@ -77,6 +85,16 @@ public sealed partial class Lowering
         NoteKeptClosureHolderResult(owned, resultTemp, resultType);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
     }
+
+    // A tuple an arm builds on the counted heap around a counted closure of its own
+    // (`let f = counter(n) in (f, "s")`) is the function's as well, beside an arm whose tuple holds
+    // a closure literal and stays in the arena (GRC_NO_BUILTTUPLEARMOFMIXEDJOIN).
+    private bool IsBuiltTupleArmReadByJoinOnly(IrInst.StoreLocal store, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_BUILTTUPLEARMOFMIXEDJOIN") is null
+            && JoinsClosureTuples(resultType)
+            && IsFreshRuntimeManagedCell(store.Source, 0)
+            && UseCountOfTemp(store.Source) == 1
+            && _inst.Exists(instruction => ReferenceEquals(instruction, store));
 
     // An arm whose value the function owns and only the join reads; one read elsewhere may already
     // have another owner.

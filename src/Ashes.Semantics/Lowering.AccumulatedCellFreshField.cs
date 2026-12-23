@@ -157,6 +157,7 @@ public sealed partial class Lowering
         _successorCallResultType = null;
         SequentialBindingFrame frame = lower();
         ForgetOwnersOfCopiedLetCell(let, _accumulatedLet);
+        ForgetOwnersOfReplacedLetCell(let);
         (_accumulatedLet, _successorCallResultType) = (outerLet, outerCallResult);
         return frame;
     }

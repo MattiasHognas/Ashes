@@ -1259,6 +1259,9 @@ public sealed partial class Lowering
         // In a match arm over a let-bound tuple literal: the element each tuple pattern binder names.
         public IReadOnlyDictionary<string, Expr> TuplePatternElementValues { get; set; } = new Dictionary<string, Expr>(StringComparer.Ordinal);
 
+        // The parameters that count: numbers, which no list's cell can lose with a predecessor.
+        public HashSet<int> Counters { get; } = [];
+
         public required TcoSelfCallArgumentShape?[] Observed { get; init; }
         public required bool?[] ArenaSelfContainedListRebuild { get; init; }
         public required bool?[] FreshOrHandedOnListRebuild { get; init; }
@@ -1349,6 +1352,7 @@ public sealed partial class Lowering
     {
         var paramNames = info.Params;
         TcoParamFactsState state = TcoParamFactsState.ForParameters(paramNames.Count, _maKeyName[function]);
+        state.Counters.UnionWith(LoopCounters(_maKeyName[function], paramNames, info.Body));
 
         // Use the same body-entry scope recorded by call census. It contains this binding's own name
         // only for recursive definitions; a plain local function whose body refers to an outer
@@ -3246,7 +3250,7 @@ public sealed partial class Lowering
         IReadOnlyDictionary<string, int> parameterScope)
     {
         bool consedTail = Environment.GetEnvironmentVariable("GRC_NO_CONSEDTAILREBUILD") is null
-            && IsConsedTailArgument(state, ordinal, structural, tailOwners, parameterScope);
+            && IsConsedTailArgument(state, ordinal, structural, tailOwners, WithoutLoopCounters(state, parameterScope));
         // A helper refill (or cells consed onto one) composes with the already-proven
         // consumed-tail/cons-tail edges.
         // The existing placement gates still decide whether this element graph can be owned;
@@ -3483,13 +3487,13 @@ public sealed partial class Lowering
                 || (local != TcoSelfCallArgumentShape.ConsumedTail
                     && local != TcoSelfCallArgumentShape.UnchangedPassthrough
                     && structural is Expr.Cons or Expr.ListLit { Elements.Count: > 0 }
-                    && IsFreshResetList(structural, parameterScope)));
+                    && IsFreshResetList(structural, WithoutLoopCounters(state, parameterScope))));
         // A cell consed onto the consumed tail pops and pushes in one edge, alongside an edge consing
         // onto a call's refill.
         bool poppedAndPushed = WalkRefillConsOntoCallEnabled
             && local != TcoSelfCallArgumentShape.ConsumedTail
             && local != TcoSelfCallArgumentShape.UnchangedPassthrough
-            && IsConsedTailArgument(state, ordinal, structural, tailOwners, parameterScope);
+            && IsConsedTailArgument(state, ordinal, structural, tailOwners, WithoutLoopCounters(state, parameterScope));
         bool walk = local == TcoSelfCallArgumentShape.ConsumedTail || poppedAndPushed;
         bool refill = local != TcoSelfCallArgumentShape.ConsumedTail
             && local != TcoSelfCallArgumentShape.UnchangedPassthrough
@@ -3502,7 +3506,10 @@ public sealed partial class Lowering
             && (walk || refill || emptied || push || local == TcoSelfCallArgumentShape.UnchangedPassthrough);
         state.AnyWalkEdge[ordinal] |= walk;
         state.AnyRefillEdge[ordinal] |= refill;
-        state.AnyPushEdge[ordinal] |= push && local == TcoSelfCallArgumentShape.GrownCons;
+        // Replacing the first cell (`(i, s) :: rest`) pushes as much as it pops: a loop that starts its
+        // list afresh when it is empty has no other push (GRC_NO_POPPEDANDPUSHEDSTACK).
+        state.AnyPushEdge[ordinal] |= (push && local == TcoSelfCallArgumentShape.GrownCons)
+            || (poppedAndPushed && Environment.GetEnvironmentVariable("GRC_NO_POPPEDANDPUSHEDSTACK") is null);
     }
 
     // Cells consed onto a call's result (`walk(root :: append(arguments)(rest))`): the call refills the

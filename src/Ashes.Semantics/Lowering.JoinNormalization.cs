@@ -36,7 +36,9 @@ public sealed partial class Lowering
             || ContainsUnresolvedLayoutType(pruned, [])
             || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsProducerChainJoin(reaching, pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned) || IsNormalizableBytesJoin(pruned)))
         {
-            if (GeneralRcEnabled && RetainBorrowedArmsOfCountedJoin(reaching, pruned))
+            if (GeneralRcEnabled
+                ? RetainBorrowedArmsOfCountedJoin(reaching, pruned)
+                : RetainParameterArmsOutsideContract(reaching, pruned))
             {
                 return true;
             }
@@ -385,6 +387,16 @@ public sealed partial class Lowering
 
         RecordRetainedArmJoin(resultTemp, arms);
     }
+
+    // A match whose arms return a part of the value matched (`byteLength(match pair(n) with | (s, _) ->
+    // s)`) takes a reference to the part, and the value matched is released: the join's value is
+    // nobody else's, so the read that consumes it releases it as it does any fresh value
+    // (GRC_NO_OWNEDUNIFORMJOINFRESH).
+    private bool OwnedUniformJoinIsFresh(int resultTemp, IReadOnlyList<JoinArm>? arms)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDUNIFORMJOINFRESH") is null
+            && arms is not null
+            && IsOwnedScopeJoinTemp(resultTemp)
+            && arms.Any(arm => arm.Store is { } store && IsRuntimeRetainTemp(store.Source));
 
     // The joins every reaching arm of which stores a retain it just took, even of a value a loop
     // parameter owns: the join holds a reference of its own, so a loop exit returning one releases
@@ -904,6 +916,7 @@ public sealed partial class Lowering
             if (IsArenaCellPatternOwnerMarker(argumentTemps[i]) && IsBorrowedRetainableParameterType(fieldType))
             {
                 HandArenaCellMarkerToOwnedSlot(argumentTemps[i], fieldType);
+                NoteLoopExitCellFieldSlot(cellType, _generalRcOwnedSlots[^1]);
                 if (Environment.GetEnvironmentVariable("GRC_NO_CTORMARKERSKIP") is null)
                 {
                     // The slot releases the promoted retain, so a release of the cell's children
@@ -914,16 +927,19 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (!(IsFreshOwnedConstructorArgument(arguments[i], argumentTemps[i]) || IsArenaCellRetainHandedToSlot(argumentTemps[i])))
+            if (!(IsFreshOwnedConstructorArgument(arguments[i], argumentTemps[i])
+                || IsArenaCellRetainHandedToSlot(argumentTemps[i])
+                || IsRetainedFieldOfReplacedCell(replaced, arguments, i, argumentTemps[i])))
             {
                 continue;
             }
 
             int ownedSlot = NewLocal();
-            int predecessorSlot = SaveReplacedCellField(replaced, ownedSlot);
+            int predecessorSlot = SaveReplacedCellField(replaced, ownedSlot, fieldType);
             Emit(new IrInst.StoreLocal(ownedSlot, argumentTemps[i]));
             GeneralRcOwnedSlot freshFieldSlot = RegisterGeneralRcOwnedSlot(ownedSlot, fieldType);
             NoteReplacedCellPredecessor(replaced, predecessorSlot, ownedSlot, fieldType);
+            NoteLoopExitCellFieldSlot(cellType, freshFieldSlot);
             NoteFreshFieldOwnedSlot(freshFieldSlot, arguments[i]);
             NoteFreshFieldHandOverSlot(freshFieldSlot);
             NoteSlotHeldFieldValue(argumentTemps[i]);

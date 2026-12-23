@@ -82,9 +82,14 @@ public sealed partial class Lowering
     // `holderTemp` names the arena tuple the result is stored in: the reference a kept closure takes
     // is then released at this function's return unless its result reaches the tuple, and handed
     // on with a result that does (GRC_NO_DEMOTEDCLOSUREKEPTOWNER). Without a holder nothing
-    // releases it.
+    // releases it. `DemotedClosureIsItsOwnHolder` names the returned temp itself as the holder: the
+    // value a closure's environment stores, where no aggregate exists yet.
+    private const int DemotedClosureIsItsOwnHolder = -2;
+
     private int EmitDemotedClosureArenaCopy(int closureTemp, TypeRef closureType, int holderTemp = -1)
     {
+        int resultTemp = NewTemp();
+        holderTemp = holderTemp == DemotedClosureIsItsOwnHolder ? resultTemp : holderTemp;
         int slot = NewLocal();
         string doneLabel = NewLabel("rc_arena_demote_done");
         Emit(new IrInst.StoreLocal(slot, closureTemp));
@@ -112,7 +117,6 @@ public sealed partial class Lowering
         }
 
         Emit(new IrInst.Label(doneLabel));
-        int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, slot));
         return resultTemp;
     }
