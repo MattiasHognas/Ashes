@@ -44,8 +44,56 @@ public sealed partial class Lowering
         }
     }
 
-    // The field of a returned arena cell the slot's value was stored into, its only use.
-    private IrInst.SetAdtField? SoleReturnedConstructorField(GeneralRcOwnedSlot owned, List<int> results, HashSet<int> handedWhole)
+    // Where the slot's value was stored, its only use, and the returned cell that store belongs to.
+    private readonly record struct ReturnedCellStore(IrInst Store, int ResultCell);
+
+    // The one instruction that stores a value into a cell, with that cell; the value is used nowhere
+    // else but in the given number of other places.
+    private (IrInst Store, int Cell)? SoleCellStoreOf(int value, int otherUses)
+        => _inst.FindAll(instruction => instruction switch
+        {
+            IrInst.SetAdtField field => field.Source == value,
+            IrInst.StoreMemOffset cell => cell.Source == value,
+            _ => false,
+        }) is [{ } store] && UseCountOfTemp(value) == otherUses + 1
+            ? (store, store is IrInst.SetAdtField { Ptr: int holder } ? holder : ((IrInst.StoreMemOffset)store).BasePtr)
+            : null;
+
+    // `Full([s])(given (k) -> ..)`: the value sits in a cell of the constructor's field, not in the
+    // field itself. Followed outwards through arena cells each stored in one place, the search ends at
+    // a constructor the function returns (GRC_NO_RETURNEDCONSTRUCTORNESTEDCOPY).
+    private ReturnedCellStore? SoleReturnedNestedCell(int value, List<int> results)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCONSTRUCTORNESTEDCOPY") is not null
+            || SoleCellStoreOf(value, otherUses: 1) is not { } first)
+        {
+            return null;
+        }
+
+        int cell = first.Cell;
+        for (int depth = 0; depth < 8; depth++)
+        {
+            IrInst? definition = DefinitionOf(cell);
+            if (definition is IrInst.AllocAdt { RuntimeManaged: false } && results.Contains(cell))
+            {
+                return depth == 0 ? null : new ReturnedCellStore(first.Store, cell);
+            }
+
+            int ownStores = _inst.Count(instruction => instruction is IrInst.StoreMemOffset store && store.BasePtr == cell
+                || instruction is IrInst.SetAdtField field && field.Ptr == cell);
+            if (definition is not (IrInst.Alloc { RuntimeManaged: false } or IrInst.AllocAdt { RuntimeManaged: false })
+                || SoleCellStoreOf(cell, ownStores) is not { } outer)
+            {
+                return null;
+            }
+
+            cell = outer.Cell;
+        }
+
+        return null;
+    }
+
+    private ReturnedCellStore? SoleReturnedConstructorField(GeneralRcOwnedSlot owned, List<int> results, HashSet<int> handedWhole)
     {
         TypeRef type = Prune(owned.Type);
         if (type is TypeRef.TFun
@@ -56,30 +104,28 @@ public sealed partial class Lowering
             return null;
         }
 
-        return _inst.FindAll(instruction => StateMachineTransform.GetUsedTemps(instruction).Contains(value)
-                && instruction is not IrInst.StoreLocal) is [IrInst.SetAdtField { Source: int source } field]
-            && source == value
-            && results.Contains(field.Ptr)
-            && UseCountOfTemp(value) == 2
-            && DefinitionOf(field.Ptr) is IrInst.AllocAdt { RuntimeManaged: false } cell
-            && !handedWhole.Contains(cell.Tag)
-                ? field
-                : null;
+        return SoleCellStoreOf(value, otherUses: 1) is (IrInst.SetAdtField field, int holder)
+            && results.Contains(holder)
+            && DefinitionOf(holder) is IrInst.AllocAdt { RuntimeManaged: false } cell
+                ? handedWhole.Contains(cell.Tag) ? null : new ReturnedCellStore(field, holder)
+                : SoleReturnedNestedCell(value, results);
     }
 
     // The slot is empty on a path that did not build the cell, so the cell is compared behind it.
-    private void EmitReturnedConstructorFieldCopy(GeneralRcOwnedSlot owned, IrInst.SetAdtField field, int resultTemp)
+    private void EmitReturnedConstructorFieldCopy(GeneralRcOwnedSlot owned, ReturnedCellStore stored, int resultTemp)
     {
         string doneLabel = NewLabel("returned_constructor_field_kept");
         int valueTemp = NewTemp();
         Emit(new IrInst.LoadLocal(valueTemp, owned.Slot));
         EmitSkipUnlessReferenceCounted(valueTemp, doneLabel);
         int returnedTemp = NewTemp();
-        Emit(new IrInst.CmpIntEq(returnedTemp, resultTemp, field.Ptr));
+        Emit(new IrInst.CmpIntEq(returnedTemp, resultTemp, stored.ResultCell));
         Emit(new IrInst.JumpIfFalse(returnedTemp, doneLabel));
         EmitSkipUnlessSoleOwner(valueTemp, owned.Type, doneLabel);
         int copyTemp = EmitSharesNothingArenaCopy(valueTemp, owned.Type);
-        Emit(new IrInst.SetAdtField(field.Ptr, field.FieldIndex, copyTemp, field.Tagless));
+        Emit(stored.Store is IrInst.SetAdtField field
+            ? field with { Source = copyTemp }
+            : (IrInst.StoreMemOffset)stored.Store with { Source = copyTemp });
         EmitRuntimeManagedChildDrop(valueTemp, owned.Type);
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
