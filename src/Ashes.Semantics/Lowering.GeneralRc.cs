@@ -2138,6 +2138,15 @@ public sealed partial class Lowering
     /// reference-counted heap, or a parameter handed on unchanged. Otherwise they are left to leak,
     /// since an arena successor may name them without a reference.
     /// </summary>
+    // A successor that holds no part of the iteration's owned values without a reference of its
+    // own: of a type an arena reset may run over, the parameter handed on as it is, a part of a
+    // parameter of a loop with a constructor accumulator, or normalized onto the counted heap.
+    private bool SuccessorOwnsItsParts(PendingTcoReset info, int index, bool[] parameterParts, bool successorsNormalized)
+        => CanArenaReset(Prune(info.ArgTypes[index]))
+            || info.PassThrough[index]
+            || (info.Tco.TmcShapePresent && index < parameterParts.Length && parameterParts[index])
+            || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc);
+
     private void EmitGeneralRcBackEdgeDrops(PendingTcoReset info, bool successorsNormalized)
     {
         List<GeneralRcOwnedSlot> capturedSlots = ReleaseUnstartedTasksOfBackEdge();
@@ -2156,10 +2165,7 @@ public sealed partial class Lowering
         bool[] parameterParts = _generalRcBackEdgeParameterParts.GetValueOrDefault(_generalRcBackEdgeId, []);
 
         bool successorsOwnTheirParts = Enumerable.Range(0, info.ArgTypes.Length).All(index =>
-            CanArenaReset(Prune(info.ArgTypes[index]))
-            || info.PassThrough[index]
-            || (info.Tco.TmcShapePresent && index < parameterParts.Length && parameterParts[index])
-            || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc));
+            SuccessorOwnsItsParts(info, index, parameterParts, successorsNormalized));
         if (successorsOwnTheirParts)
         {
             EmitGeneralRcOwnedSlotDrops(iterationSlots);
@@ -2194,10 +2200,12 @@ public sealed partial class Lowering
                 EmitGeneralRcOwnedSlotDrops([owned]);
                 Emit(new IrInst.Label(staleLabel));
             }
+            else
+            {
+                EmitOwnedClosureDropBehindCountedAnswers(info, owned, parameterParts, successorsNormalized);
+            }
 
-            int zeroTemp = NewTemp();
-            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
-            Emit(new IrInst.StoreLocal(owned.FreshSlot, zeroTemp));
+            EmitStoreZero(owned.FreshSlot);
         }
     }
 

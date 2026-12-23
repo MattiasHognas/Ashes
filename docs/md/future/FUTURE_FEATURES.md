@@ -272,13 +272,6 @@ analysis is not repeated.
   that borrow nothing, since no analysis says which results hold a capture. The remedy is a
   per-label fact "the result holds no capture it does not own" (then the let releases as before),
   or a result copy that takes its own references to the counted parts, as closure results get.
-- **A loop whose state is the closure a matched closure answered keeps every iteration's
-  closure.** `match [deep(2)] with | f :: _ -> go(i + 1)(n)(f(1))` with a state of type
-  `Int -> Int` leaves 13 cells an iteration live at exit (main: none), with or without
-  `GRC_NO_CLOSURERESULTOFOWNEDCLOSURE`: the owned slot of the list element is left unreleased at
-  the back edge because the successor may borrow from it, although the successor now holds a
-  reference of its own. Peak memory grows linearly on main as well (164 MB against 217 MB at
-  400,000 iterations).
 - **A queued reduce keeps every operand until the program ends.** The reduce queue publishes
   `f(element)` and `combine(left)(right)` into item slots and nothing releases a slot's value: a
   reduce over N elements of a counted type leaves 2N-1 values in the workers' chunks (N = 13, 26,
