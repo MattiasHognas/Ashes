@@ -744,7 +744,7 @@ public sealed partial class Lowering
             NormalizePlacedConstructorFields(arguments, argumentTemps, argumentTypes);
         }
 
-        return anyFresh;
+        return anyFresh || KeepMatchedPartsOfLoopResultNestedCell(arguments, argumentTemps, argumentTypes);
     }
 
     // Whether a heap constructor cell is placed on the reference-counted heap to own the fresh

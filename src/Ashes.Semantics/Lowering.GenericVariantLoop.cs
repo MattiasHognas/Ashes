@@ -49,7 +49,7 @@ public sealed partial class Lowering
 
         if (tco.TmcShapePresent)
         {
-            return TmcGenericVariantResultNeverReaches(summary, facts.ParamName) || TmcResultOwnsWhatItHolds(tco);
+            return (!requireExitContract && TmcVariantReservationEnabled) || TmcGenericVariantResultNeverReaches(summary, facts.ParamName) || TmcResultOwnsWhatItHolds(tco);
         }
 
         foreach (TcoParamStructuralFacts structural in summary.TcoParamFacts)

@@ -15,6 +15,13 @@ public sealed partial class Lowering
     // when there is none.
     private int _forwardedKeptOwnerCallTemp = -1;
 
+    // The slot for a call's whole result, filled when the call answers this function's own request.
+    // With that request replaced by the caller's it is never filled, and gives nothing to hand on.
+    private bool HoldsForwardedCallsResultOnly(GeneralRcOwnedSlot owned)
+        => _forwardedKeptOwnerCallTemp >= 0
+            && _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == owned.Slot).All(store =>
+                store.Source == _forwardedKeptOwnerCallTemp || DefinitionOf(store.Source) is IrInst.LoadConstInt { Value: 0 });
+
     private bool AnswersWithForwardedCallsContract(string label, List<GeneralRcOwnedSlot> lists)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDKEPTOWNERCONTRACT") is not null

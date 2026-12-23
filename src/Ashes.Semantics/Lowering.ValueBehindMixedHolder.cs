@@ -31,33 +31,6 @@ public sealed partial class Lowering
             ? owned with { AliasTemp = -1 }
             : owned)];
 
-    // On a path that released its values already (`| 0 -> Name(..)` beside arms that use `names`)
-    // every slot is empty. The bag of several would still be a cell of its own, which a forwarder
-    // whose caller asked another function cannot hand on: none is made, and the caller finds its
-    // request as it wrote it. A bag with places filled in later is made whole
-    // (GRC_NO_EMPTYBAGSKIPPED).
-    private void EmitSkipUnlessAnyOwner(int[] valueTemps, int bagSlot, string skipLabel)
-    {
-        if (bagSlot >= 0 || Environment.GetEnvironmentVariable("GRC_NO_EMPTYBAGSKIPPED") is not null)
-        {
-            return;
-        }
-
-        int anyTemp = valueTemps[0];
-        foreach (int valueTemp in valueTemps.Skip(1))
-        {
-            int joinedTemp = NewTemp();
-            Emit(new IrInst.OrInt(joinedTemp, anyTemp, valueTemp));
-            anyTemp = joinedTemp;
-        }
-
-        int zeroTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
-        int presentTemp = NewTemp();
-        Emit(new IrInst.CmpIntNe(presentTemp, anyTemp, zeroTemp));
-        Emit(new IrInst.JumpIfFalse(presentTemp, skipLabel));
-    }
-
     // `if c then doubled(n) else other(n)`: a callee hands its owners over and then answers with a
     // counted copy of its result, or the function's own join made one. A counted value owns what it
     // holds, so the owners a call handed over have nothing left to keep. They are not handed on
