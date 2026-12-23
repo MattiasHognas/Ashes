@@ -3937,7 +3937,7 @@ public sealed partial class Lowering
                 break;
             case Binding.Self self:
                 int envTemp = NewTemp();
-                Emit(new IrInst.LoadLocal(envTemp, 0));
+                Emit(new IrInst.LoadLocal(envTemp, self.EnvSlot));
                 Emit(new IrInst.MakeClosure(temp, self.FuncLabel, envTemp, self.EnvSizeBytes,
                     ReturnsRuntimeManaged: _bodyRuntimeManagedByLabel.GetValueOrDefault(self.FuncLabel)));
                 RequireTraitConstraints(self.Requirements ?? []);
@@ -8527,7 +8527,6 @@ public sealed partial class Lowering
         _declinedBranchSibling = sibling;
         temp = TransferDirectRuntimeManagedBranchResult(branch, temp, _tcoCtx?.InTailPosition ?? false, matchArm: false);
         _declinedBranchSibling = outerSibling;
-        temp = ArenaCopyOfDeclinedArgumentReturnedByCall(branch, sibling, temp, type);
         Emit(new IrInst.StoreLocal(slot, temp));
         store = (IrInst.StoreLocal)_inst[^1];
         return (temp, Prune(type));
@@ -9463,6 +9462,7 @@ public sealed partial class Lowering
             Emit(new IrInst.AndInt(requestedTemp, shiftedTemp, requestShiftTemp));
         }
 
+        requestedTemp = WithoutAnsweredCountedListRequest(requestedTemp, ownershipWordTemp);
         int resultSlot = NewLocal();
         string ownedLabel = NewLabel("rc_result_owned");
         string doneLabel = NewLabel("rc_result_done");
@@ -12838,7 +12838,7 @@ public sealed partial class Lowering
             return tailCallResult;
         }
 
-        if ((TryLowerCoroutineHelperCall(call, rootExpr, collectedArgs, request) ?? TryLowerOwnEvidenceStageCall(call, rootExpr, collectedArgs, request)) is { } helperResult)
+        if ((TryLowerCoroutineHelperCall(call, rootExpr, collectedArgs, request) ?? TryLowerOwnEvidenceStageCall(call, rootExpr, collectedArgs, request) ?? TryLowerOwnStageEnvironmentCall(call, rootExpr, collectedArgs, request)) is { } helperResult)
         {
             return helperResult;
         }
@@ -17877,9 +17877,6 @@ public sealed partial class Lowering
         int normalizedOwnedResultTemp = -1,
         bool resultDiscarded = false)
     {
-        consumedRuntimeArguments = SettleArgumentsHeldByResultSlots(consumedRuntimeArguments, single => LowerCallDropConsumedRuntimeArguments(
-            resultType, single, calleeCompiledResultVerifiedRuntimeManaged, resultNormalized, resultDeepCopied, calleeResultPoisoned, elementCopyingFlagTemp,
-            resultCopiedWithElements, resultCopySeversArgumentReferences, resultCopyFlagTemp, normalizedOwnedResultTemp, resultDiscarded));
         if (Prune(resultType) is TypeRef.TFun)
         {
             ParkArgumentsHandedToCurryStage(consumedRuntimeArguments);
@@ -18139,6 +18136,10 @@ public sealed partial class Lowering
         {
             Emit(new IrInst.CleanupResource(temp, "Function"));
             Emit(new IrInst.RcDrop(temp, "Function", RuntimeManaged: true));
+        }
+        else if (preserveEscapedChildren && !calleeCompiledResultVerifiedRuntimeManaged && !resultDeepCopied && !resultCopiedWithElements && KeepsArgumentBehindDeclinedClosure(temp, valueType, resultType))
+        {
+            // Kept whole until the result that may read its parts is used up.
         }
         else if (preserveEscapedChildren && KeepsArgumentBehindUncopiedArenaResult(temp, valueType, resultType))
         {
@@ -20466,6 +20467,7 @@ public sealed partial class Lowering
             expectedElementType);
         TypeRef listType = new TypeRef.TList(head.Type);
         head = OwnContractHeadForTmcCell(tmcCandidate && cons.Head is Expr.Call, request, head);
+        head = OwnClosureHolderHeadForTmcCell(tmcCandidate && cons.Head is Expr.Call, request, head);
         head = OwnBorrowedHeadForProducerCell(tmcCandidate || IsRecursiveProducerTail(cons.Tail), request, head);
         if (tmcCandidate && CanBuildRuntimeManagedCell(request, head))
         {
@@ -20805,6 +20807,7 @@ public sealed partial class Lowering
 
         KeepArenaCellFreshClosureHeadOwned(cons, head, headCopiedIntoArena);
         KeepBackEdgeCellOwnedCallTailOwned(cons, tailTemp, tailType);
+        KeepInnerCellMatchedHeadOwned(cons, head);
         return tailTemp;
     }
 
@@ -20846,15 +20849,11 @@ public sealed partial class Lowering
     {
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCELLNAMEDHEAD") is not null
-            || headExpression is not Expr.Var variable
             || _backEdgeArgumentPosition is not null
             || _tcoArgumentDestination is not null
-            || LookupOwnedValue(variable.Name) is not { RuntimeManaged: true, PerceusPatternOwner: false, IsResource: false, IsResourceBearing: false }
-            || DefinitionOf(head.Temp) is not IrInst.RcDup { RuntimeManaged: true }
-            || CollectsCallArgumentRetain(head.Temp)
-            || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)
+            || !IsCellReferenceOfCountedLet(headExpression, head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
-            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type))))
+            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsEscapingCellNamedClosureHead(head.Type)))
         {
             return;
         }
