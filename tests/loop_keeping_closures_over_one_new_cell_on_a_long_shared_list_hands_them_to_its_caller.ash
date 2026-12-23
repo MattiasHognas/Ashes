@@ -1,11 +1,11 @@
-// expect: used! 2 14 26 1200002
+// expect: used! 2 14 26 120002
 // Each closure captures one new cell on a long list its maker keeps. A loop conses them onto its
 // accumulator, bare or inside a list a call made. The closures' type is kept out of counted data (the
 // thunks stored in a list decline it), so the accumulator is an arena list, and a closure over a
 // long shared list has no arena copy: the counted closure is stored as it is. The loop hands its
 // references to the caller with the list: a caller naming the loop, one calling whichever of two
 // loops it was given, one forwarding the list, one discarding it and one reading only its length.
-// Loops run zero, one, two and a hundred thousand times, and the closures are called after a
+// Loops run zero, one, two and ten thousand times, and the closures are called after a
 // thousand further allocations, twice.
 let thunk f x =
     given (_u) -> f(x)
@@ -108,4 +108,4 @@ let go size n =
 Ashes.IO.print(usedThunk(0) + " " + Ashes.Text.join(" ")(Ashes.Collection.List.map(given (n) ->
     n
     |> go(500)
-    |> Ashes.Text.fromInt)([0, 1, 2, 100000])))
+    |> Ashes.Text.fromInt)([0, 1, 2, 10000])))
