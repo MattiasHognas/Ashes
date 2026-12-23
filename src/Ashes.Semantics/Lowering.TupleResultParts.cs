@@ -547,6 +547,11 @@ public sealed partial class Lowering
             return;
         }
 
+        if (AsksKeptOwnersInItsOwnCell(call, resultType))
+        {
+            return;
+        }
+
         WithdrawWrappedOwnFieldRequestOfForwardedCall(call);
         if (_tupleResultPartsRequests.ContainsKey(call))
         {

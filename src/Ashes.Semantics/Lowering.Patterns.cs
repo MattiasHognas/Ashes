@@ -37,7 +37,7 @@ public sealed partial class Lowering
         // list exactly as before (this is a pure lowering/codegen optimization, invisible to
         // diagnostics: it only ever fires on a prefix already proven exhaustive, so the
         // exhaustiveness diagnostic below sees the same "nothing missing" verdict either way).
-        match = match with { Cases = TrimProvablyUnreachableTrailingCases(match.Cases, valueType) };
+        match = BindResourceKeepers(match with { Cases = TrimProvablyUnreachableTrailingCases(match.Cases, valueType) }, valueType);
 
         // In-place reuse (#2): if we're matching a linear (uniquely-owned, deep-copied-at-entry)
         // accumulator, its deconstructed node becomes a reuse token for same-arity constructions in

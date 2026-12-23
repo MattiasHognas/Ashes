@@ -2,7 +2,7 @@
 // A match arm or a loop's exit returns a closure over a name it matched, and a loop keeps its closure
 // parameter in a list. The closures are called after the matched value's scope and 200 further
 // allocations, in a program one of whose parallel workers installs a handler that works on after resuming.
-// Outside the general contract: some of the closures are not released.
+// Outside the general contract; every closure is released all the same.
 let recursive build (i: Int) acc =
     if i <= 0
     then acc

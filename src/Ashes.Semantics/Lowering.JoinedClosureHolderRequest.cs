@@ -47,4 +47,21 @@ public sealed partial class Lowering
             }
         }
     }
+
+    // The targets of the calls of a function that ask for their callee's kept owners in a cell of
+    // their own.
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<List<IrInst>, HashSet<int>> _keptOwnerRequestCallTargets = new();
+
+    // A call asking for the kept owners in its own cell (`through f n stop = f(0)(n)(stop)(Wrap(..))`,
+    // whose result of a type with a function field may borrow from what the callee owned) keeps
+    // its word where the function returns the result as it is: the forwarded word named this
+    // function's caller's cell and this function's contract, which the callee does not answer, and
+    // the cell the call reads afterwards was passed to nobody, so a loop behind `f` kept the owners
+    // of its last turn's parameter for a caller that never took them
+    // (GRC_NO_KEPTOWNERREQUESTNOTFORWARDED).
+    private bool AsksKeptOwnersInItsOwnCell(IrInst.CallClosure call, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_KEPTOWNERREQUESTNOTFORWARDED") is null
+            && !IsGenericResultForwardedAsIs(resultType)
+            && _keptOwnerRequestCallTargets.TryGetValue(_inst, out HashSet<int>? targets)
+            && targets.Contains(call.Target);
 }
