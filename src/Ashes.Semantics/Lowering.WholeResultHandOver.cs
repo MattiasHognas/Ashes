@@ -85,6 +85,7 @@ public sealed partial class Lowering
         }
 
         Emit(new IrInst.Label(keepLabel));
+        EmitFillValuePlacesBehindKeptArenaResult(resultTemp, candidates);
         EmitGeneralRcOwnedSlotDrops(releasable);
         EmitOtherResultValueReleases(resultTemp, resultType, candidates, doneLabel);
         Emit(new IrInst.Label(doneLabel));
