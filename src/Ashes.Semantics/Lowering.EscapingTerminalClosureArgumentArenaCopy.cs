@@ -229,6 +229,7 @@ public sealed partial class Lowering
     {
         (Expr? outer, TypeRef? outerResultType) = (_functionBodyExpr, _functionBodyResultType);
         (_functionBodyExpr, _functionBodyResultType) = (body, resultType);
+        NoteNamedCallResultsOf(body);
         try
         {
             return lower();

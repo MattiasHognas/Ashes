@@ -293,6 +293,11 @@ analysis is not repeated.
   at the self call that builds the let again (`GRC_NO_REBUILTSUCCESSORNAME`) and the list keeping a
   loop's earlier holders (`GRC_NO_CLOSUREHOLDERLOOPPREDECESSORKEEP`) cover its test between them. Remove
   it once a program is found that needs it, or none is.
+- **Older checks beside the proof of a successor's children.** The copy of a named loop successor
+  releases a child only when the cell is known to hold a reference of its own to it
+  (`GRC_NO_PROVENSUCCESSORCHILD`). The checks written before it for a bare field read, a retain left
+  without effect and a value an owned slot holds are part of that proof, so the separate test ahead
+  of it can go once the proof has been in use for a while.
 - **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
   function field (an `Action` holding a closure) is handed over inside its constructor as a counted
   copy (`GRC_NO_HOLDERCAPTURERESULT`), except when it also captures a local function whose own

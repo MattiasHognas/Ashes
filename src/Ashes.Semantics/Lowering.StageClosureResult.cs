@@ -284,6 +284,9 @@ public sealed partial class Lowering
     {
         switch (DefinitionOf(temp))
         {
+            // A copy the body made of one branch's closure, or a closure it made counted.
+            case { } definition when depth > 0 && (IsFreshOwningClosure(definition) || (ClosureSelfCallAsksEnabled && _stageClosureResultCopies.Contains(definition))):
+                return true;
             case IrInst.RcDup { RuntimeManaged: true }:
                 return depth > 0 && !StoredIntoOwnedSlot(temp);
             case IrInst.CallClosure { RuntimeManagedArgumentFlagTemp: < 0 }:
@@ -493,6 +496,7 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
         RetainBorrowedClosureStageResult(bodyTemp);
         MoveParkedClosureSlotsHeldByResult(bodyTemp, answersCaller);
+        AnswerCallerWithRetainedJoinArm(bodyTemp, answersCaller);
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));
         int copyTemp = NewTemp();
