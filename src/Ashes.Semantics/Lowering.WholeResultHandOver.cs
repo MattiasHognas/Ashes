@@ -111,9 +111,17 @@ public sealed partial class Lowering
     // The owned closures a function result that is none of them may still point into: the closures
     // a function applied to its static evidence keeps, say, while returning another closure.
     private List<GeneralRcOwnedSlot> ClosureResultCopyCandidates(TypeRef resultType, List<GeneralRcOwnedSlot> candidates)
-        => ClosureResultCopyEnabled && Prune(resultType) is TypeRef.TFun
+    {
+        List<GeneralRcOwnedSlot> closures = ClosureResultCopyEnabled && Prune(resultType) is TypeRef.TFun
             ? [.. candidates.Where(candidate => candidate.Type is TypeRef.TFun)]
             : [];
+        if (closures.Count > 0)
+        {
+            DemandCountedCopyOfClosureType(resultType);
+        }
+
+        return closures;
+    }
 
     // A requested closure result that is none of the owned closures: copied onto the
     // reference-counted heap, where it holds its own references to whatever it captured, so the
