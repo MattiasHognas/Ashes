@@ -2746,7 +2746,7 @@ public sealed partial class Lowering
             string? sharedCellLabel = BeginSharedSuccessorCellGuard(sourceTemp, fieldExpressions is null);
             foreach ((int childTemp, TypeRef childType, int index) in originalChildren)
             {
-                if (fieldExpressions is null && NamedSuccessorBorrowsChild(sourceTemp, constructor, index))
+                if (fieldExpressions is null && NamedSuccessorBorrowsChild(sourceTemp, constructor, index, childType))
                 {
                     continue;
                 }
@@ -4455,6 +4455,11 @@ public sealed partial class Lowering
         RegisterLocalStageEntryLabel(let, slot, valueTemp);
         RegisterLetBoundCallStageLabel(let, slot);
         RegisterLetLiteralClosureLabel(let, scheme, valueTemp);
+        if (!LetValueIsTheLambdaLoweredLast(let, valueTemp))
+        {
+            return;
+        }
+
         if (_lambdaDepth == 0 && _depth0LambdaCount == depth0Before + 1 && _lastLoweredLambdaEmptyEnv)
         {
             _topLevelFunctionRefs[let.Name] = (_lastLoweredLambdaLabel, scheme);
@@ -16557,7 +16562,7 @@ public sealed partial class Lowering
         // handler post (where ordinary, scope-tied placement is not). Excluding it here left
         // the callee's genuinely reference-counted result copied at ArenaCallBoundary instead
         // of adopted, leaking the original once nothing released it.
-        TypeRef resultType = Prune(funType.Ret);
+        TypeRef resultType = i == collectedArgs.Count - 1 ? AppliedCallResultType(call, funType.Ret) : Prune(funType.Ret);
         bool needsResultOwnership = AllowsAsyncIndependentRcPlacement
             && i == collectedArgs.Count - 1
             && !TryResolveKnownFunctionResultOwnership(rootExpr, collectedArgs.Count, resultType, out _)
