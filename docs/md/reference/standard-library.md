@@ -857,6 +857,10 @@ exit cancels and drains every unjoined child before its own result becomes obser
 when the child result is required. Prefer this API for ordinary application concurrency, retaining
 `spawn` only for intentionally detached infrastructure.
 
+Cancelling a task that is waiting on a socket (the loser of a `race`, an unjoined child at scope
+exit) closes that socket: a send or receive cut off part-way leaves the stream in no usable state,
+so later operations on it fail.
+
 Supported on Linux x64, Linux arm64, and Windows x64 (run-queue scheduler on all three).
 
 ### `Ashes.Task.Parallel`

@@ -498,6 +498,14 @@ race's result with the cancelled loser's `Ok(0)` and enqueued the race again, so
 a race won at once by a task behind a parked one returned 0, and three such
 tasks spun forever (`GRC_NO_COMPLETEDWAITERSKIP=1`, read by the backend at
 compile time, restores that).
+`Ashes.Task.fork` puts its child on the ready queue at once and marks it
+(`SchedulerFlagForked` in the flag word). A task that later waits for a marked
+child that has not completed (`join`, also as an element of `all` or `race`)
+only becomes its waiter; the child is not queued a second time. Queued twice,
+it was stepped before what it awaited had finished, so the join returned 0 or
+the program crashed (`GRC_NO_FORKEDCHILDQUEUEDONCE=1` restores that). A sleep
+task zeroes its scheduler fields like every other task, since its memory may be
+a reused arena range holding another task's flags.
 `Ashes.Task.spawn` enqueues a detached task with a **private region**
 (`ArenaOwner` = itself): each scheduler step installs the owning task's arena
 cursor as the global bump allocator and writes it back after, sub-tasks inherit

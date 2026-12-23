@@ -44,7 +44,7 @@ public sealed partial class Lowering
         _countedSuccessorClosureLoop = countedClosure ? tco : null;
         try
         {
-            return LowerTcoArgumentCollectingTransferChildren(tco, index, argument, request);
+            return LowerJoinSuccessorArgument(tco, argument, () => LowerTcoArgumentCollectingTransferChildren(tco, index, argument, request));
         }
         finally
         {

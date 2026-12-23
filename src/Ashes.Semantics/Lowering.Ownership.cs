@@ -196,7 +196,7 @@ public sealed partial class Lowering
         {
             Expr.Var variable => variable.Name,
             Expr.QualifiedVar qualified when IsHeapTemp(argumentTemp) => qualified.Module,
-            _ => null,
+            _ => VariableBehindLetChain(argument),
         };
         if (ownerName is null
             || LookupOwnedValue(ownerName) is not
@@ -305,7 +305,7 @@ public sealed partial class Lowering
                     && !TryGetTraitMethod(qualified, out _, out _)
                     && !_capabilitySymbols.ContainsKey(qualified.Module)
                 => qualified.Module,
-            _ => null,
+            _ => VariableBehindLetChain(argument),
         };
         if (ownerName is null
             || LookupOwnedValue(ownerName) is not { RuntimeManaged: true, PerceusPatternOwner: false } owner
@@ -566,7 +566,7 @@ public sealed partial class Lowering
     /// parameter's own binding rather than a module, a trait, or a capability). A field read is a
     /// borrow of a child the parameter owns, so only a heap-typed field counts.
     /// </summary>
-    private Binding.Local? TryResolveTcoParameterRead(Expr element, TypeRef elementType, out bool isFieldRead)
+    private Binding.Local? TryResolveTcoParameterRead(Expr element, TypeRef elementType, out bool isFieldRead, bool throughLetChain = false)
     {
         isFieldRead = false;
         if (_tcoCtx is not { } tco)
@@ -582,7 +582,7 @@ public sealed partial class Lowering
                     && !TryGetTraitMethod(qualified, out _, out _)
                     && !_capabilitySymbols.ContainsKey(qualified.Module)
                 => qualified.Module,
-            _ => null,
+            _ => throughLetChain ? VariableBehindLetChain(element) : null,
         };
         if (ownerName is null
             || Lookup(ownerName) is not Binding.Local local
@@ -609,7 +609,7 @@ public sealed partial class Lowering
     // structural walk, so a borrowed child would be freed twice.
     private int DuplicateRuntimeManagedTcoParameterForAggregate(Expr element, int elementTemp, TypeRef elementType)
     {
-        if (TryResolveTcoParameterRead(element, elementType, out bool isFieldRead) is not { } local
+        if (TryResolveTcoParameterRead(element, elementType, out bool isFieldRead, throughLetChain: true) is not { } local
             || !isFieldRead && _loweringTcoBackEdgeArguments && local.Slot == _loweringTcoBackEdgeArgumentSlot
             || IsParameterReadNormalizationCopy(elementTemp))
         {
