@@ -290,13 +290,15 @@ public sealed partial class Lowering
     // reference-counted. A caller's arena closure is therefore copied onto the reference-counted
     // heap when the loop is entered, where its function type is admitted to reference-counted data
     // (the copy is complete), and the slot owns the copy: a back edge or the exit releases it, or the
-    // exit hands it on (GRC_NO_ENTRYCLOSURECOPY returns the caller's closure as it is).
+    // exit hands it on (GRC_NO_ENTRYCLOSURECOPY returns the caller's closure as it is). The slot is
+    // counted outside the general contract too, in code a parallel worker may run, and the copy
+    // takes no reference to anything there, so it is made there as well: the caller reclaimed the
+    // arena under the closure it got back (ClosureSlotRulesApply).
     private void CopyUncountedEntryClosureOfHandedOnPosition(TcoContext tco, int slot, int activeSlot)
     {
         int ordinal = tco.ParamSlots.IndexOf(slot);
         if (Environment.GetEnvironmentVariable("GRC_NO_ENTRYCLOSURECOPY") is not null
-            || !GeneralRcEnabled
-            || !CanTestRepresentation
+            || !ClosureSlotRulesApply
             || ordinal < 0
             || ordinal >= tco.ParamNames.Count
             || !tco.ParamFacts[slot].FreshClosureRebuild

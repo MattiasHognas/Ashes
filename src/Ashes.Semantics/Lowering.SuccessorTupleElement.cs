@@ -18,8 +18,18 @@ public sealed partial class Lowering
             TypeRef.TStr => true,
             TypeRef.TList list => SuccessorTupleElementRuleEnabled && Prune(list.Element) is not TypeRef.TFun && CanRuntimeManageTcoListElement(list.Element),
             TypeRef.TNamedType named => SuccessorTupleElementRuleEnabled && CanRuntimeManageTcoAdt(named),
+            TypeRef.TFun function => IsReleasableClosureElement(function),
             _ => false,
         };
+
+    // A closure matched out of the parameter is an element like a list is
+    // (`| (f, i) :: rest -> let p = (f, i + 1) in loop(rest)(p :: acc)`), when its type is admitted to
+    // counted data: the cell the pair is consed into then holds a copy with a reference of its own
+    // (GRC_NO_LETTUPLECLOSUREELEMENT). The admission is read, which calls for no second lowering.
+    private bool IsReleasableClosureElement(TypeRef.TFun function)
+        => SuccessorTupleElementRuleEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_LETTUPLECLOSUREELEMENT") is null
+            && IsClosureTypeAdmitted(function);
 
     // The parts of an arena tuple hold their references apart from each other: `(h, t)` over a
     // parameter handed on as it was takes one to the text `h` and only reads the list `t`. Judged as

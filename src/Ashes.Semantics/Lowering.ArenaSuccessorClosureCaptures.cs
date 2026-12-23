@@ -30,9 +30,24 @@ public sealed partial class Lowering
                     && !IsCapturedArenaCellRetainSettled(owner)
                     && !_arenaSuccessorCopiedOwners.Contains(owner))
                 {
+                    NoteOwnerKeptAtBackEdge(owner);
                     _ = drops.Remove(owner);
                 }
             }
+        }
+    }
+
+    // An owner one back edge keeps and another releases
+    // (`if c then go(i - 1)(given (x) -> next(x)) else go(i - 1)(f)`): lifetime placement carried the
+    // release onto the keeping edge too, where the successor still calls `next`. Its releases are
+    // placed where they are (GRC_NO_KEPTBACKEDGEOWNERPINNED).
+    private readonly HashSet<OwnershipInfo> _ownersKeptAtBackEdge = new(ReferenceEqualityComparer.Instance);
+
+    private void NoteOwnerKeptAtBackEdge(OwnershipInfo owner)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_KEPTBACKEDGEOWNERPINNED") is null)
+        {
+            _ = _ownersKeptAtBackEdge.Add(owner);
         }
     }
 
