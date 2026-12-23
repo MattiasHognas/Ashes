@@ -43,17 +43,18 @@ public sealed partial class Lowering
     private static readonly int[] WholeStringTupleParts = new int[0];
 #pragma warning restore MA0005, CA1825
 
-    // The request such a call made, taken off the pending requests. A call of the same result type
-    // that asked for the tuple's parts instead (`f(n)` over a constrained `f x = (x + x, tag)`) is
-    // answered with the parts, and its request stays for the path releasing them.
-    private TupleResultPartsRequest? TakeWholeStringTupleRequest(int resultTemp)
+    // The request a call made with one of these arrays, taken off the pending requests. A call of the
+    // same result type that asked for the tuple's parts instead (`f(n)` over a constrained
+    // `f x = (x + x, tag)`) is answered with the parts, and its request stays for the path releasing
+    // them.
+    private TupleResultPartsRequest? TakeRequestMadeWith(int resultTemp, int[] parts)
     {
         for (int index = _inst.Count - 1; index >= 0 && index >= _inst.Count - 64; index--)
         {
             if (_inst[index] is IrInst.CallClosure call && call.Target == resultTemp)
             {
                 return _tupleResultPartsRequests.TryGetValue(call, out TupleResultPartsRequest? request)
-                    && ReferenceEquals(request.Parts, WholeStringTupleParts)
+                    && ReferenceEquals(request.Parts, parts)
                     && _tupleResultPartsRequests.Remove(call)
                     ? request
                     : null;
