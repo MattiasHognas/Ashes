@@ -5817,7 +5817,7 @@ public sealed partial class Lowering
             return RetainMovedCapture(captureTemp, movedOwner);
         }
 
-        if ((NormalizedArenaCaptureType(capture, request) ?? CountedClosureDictionaryCaptureType(capture, request)) is { } arenaCaptureType)
+        if ((NormalizedArenaCaptureType(capture, request) ?? CountedClosureDictionaryCaptureType(capture, request) ?? CountedClosureSelfCaptureType(capture, request)) is { } arenaCaptureType)
         {
             return EmitRuntimeManagedTcoDeepCopy(captureTemp, arenaCaptureType);
         }
@@ -12628,7 +12628,7 @@ public sealed partial class Lowering
             {
                 runtimeManagedCaptures.Add((ci * 8, arenaCaptureType));
             }
-            else if (CountedClosureDictionaryCaptureType(captures[ci], request) is { } dictionaryType)
+            else if ((CountedClosureDictionaryCaptureType(captures[ci], request) ?? CountedClosureSelfCaptureType(captures[ci], request)) is { } dictionaryType)
             {
                 runtimeManagedCaptures.Add((ci * 8, dictionaryType));
             }
