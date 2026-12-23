@@ -6,7 +6,7 @@ namespace Ashes.Semantics;
 /// byteLength(h)))`: the record's field and the closure's environment), both released it, and the
 /// second release freed the caller's string under it. Every such store takes a reference of its
 /// own instead, and the function releases the one it owns, which balances on every path however
-/// many of the stores it runs.
+/// many of the stores it runs (GRC_NO_STRINGPARAMETERSTOREDTWICE).
 /// </summary>
 public sealed partial class Lowering
 {

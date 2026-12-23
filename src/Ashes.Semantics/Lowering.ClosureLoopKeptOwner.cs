@@ -5,7 +5,8 @@ namespace Ashes.Semantics;
 /// open type (a stage of a generic function over its `cases`) stays an arena value with no
 /// normalizer: it borrows the call result it was made over, no back edge can release that result,
 /// and the loop returns the closures without it. Such a loop keeps every iteration's result and
-/// hands them to a caller that names it, as a loop over a non-regular type does.
+/// hands them to a caller that names it, as a loop over a non-regular type does
+/// (GRC_NO_CLOSURELOOPKEPTOWNER).
 /// </summary>
 public sealed partial class Lowering
 {
