@@ -86,19 +86,7 @@ public sealed partial class Lowering
             : EmitDeepCopy(resultTemp, tuple, IrInst.CopyOutPurpose.ArenaResultBoundary);
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
         Emit(new IrInst.Label(countedLabel));
-        string keptLabel = NewLabel("evidence_tuple_result_stages_kept");
-        int releaseTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(releaseTemp, releaseSlot));
-        Emit(new IrInst.JumpIfFalse(releaseTemp, keptLabel));
-        foreach ((int stage, int maskCell) in requestedStages)
-        {
-            ReleaseHandedOverEvidenceStage(stage, maskCell);
-        }
-
-        Emit(new IrInst.Label(keptLabel));
-        int copiedTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(copiedTemp, resultSlot));
-        return copiedTemp;
+        return ReleaseOrKeepRequestedStages(requestedStages, resultSlot, releaseSlot, "evidence_tuple_result_stages_kept");
     }
 
     // A new arena tuple of the parts: strings copied, closures copied through their label's twin.

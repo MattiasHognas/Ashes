@@ -477,11 +477,15 @@ public sealed partial class Lowering
     /// and the predecessor is released, as the reset path does, only without the reset. The
     /// iteration's owned drops follow the successors, which may borrow from them. A loop whose
     /// only such parameters are closures gains nothing: with no reset, the closure each iteration
-    /// builds stays in the arena beside the copy made of it.
+    /// builds stays in the arena beside the copy made of it. Parameters are placed there outside the
+    /// general contract too, where an arena successor went into the counted slot as it was and the
+    /// next iteration's retain, or the exit's release, wrote into the arena
+    /// (GRC_NO_BACKEDGERCOUTSIDECONTRACT).
     /// </summary>
     private bool TcoBackEdgeTryEmitRuntimeManagedSuccessorsWithoutReset(PendingTcoReset info)
     {
-        if (!GeneralRcEnabled || Environment.GetEnvironmentVariable("GRC_NO_BACKEDGERC") is not null
+        if (!GeneralRcEnabled && Environment.GetEnvironmentVariable("GRC_NO_BACKEDGERCOUTSIDECONTRACT") is not null
+            || Environment.GetEnvironmentVariable("GRC_NO_BACKEDGERC") is not null
             || info.CoroutineLoop
             || !Enumerable.Range(0, info.ArgTypes.Length).Any(i =>
                 info.ParamPlacements[i]?.Representation == TcoPlacementRepresentation.RuntimeRc

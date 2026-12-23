@@ -43,6 +43,7 @@ public sealed partial class Lowering
         }
 
         return !_freshClosureHandOverLabels.Contains(label)
+            && !AnswersCallerWithClosureCopy(label)
             && !_tupleResultPartLabels.ContainsKey(label)
             && !_wholeResultHandOverLabels.Contains(label);
     }
