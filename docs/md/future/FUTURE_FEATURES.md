@@ -247,6 +247,18 @@ analysis is not repeated.
   decline `List<Int> -> List<Int>` in any program that uses them). The remedy for those is one
   label per instance, as element specialization makes for top-level functions; until then the
   decline is sound and costs the cells above.
+- **A queued reduce keeps every operand until the program ends.** The reduce queue publishes
+  `f(element)` and `combine(left)(right)` into item slots and nothing releases a slot's value: a
+  reduce over N elements of a counted type leaves 2N-1 values in the workers' chunks (N = 13, 26,
+  52, 104 strings leave 25, 51, 103, 207; `ASHES_RC_LEAKCHECK=2` reports them as
+  `ashes-rc-worker-live`), and the root is copied to the caller. The queue runtime has no types, so
+  it cannot drop a value, and a result's ownership is known only from the producing closure's
+  owned-result bit. The remedy is in the lowering: pass the queue wrappers of `f` and `combine`
+  that normalize each result to an owned cell of the running thread and, in `combine`'s wrapper,
+  drop both operands after the merge. Under the worker owner rule that releases the operands the
+  combining thread allocated itself; an operand another thread allocated needs a list of cells per
+  descriptor that its owner drains before it claims the next task, with the same wrapper as the
+  dropper.
 - **Closures of a program too large to lower more than twice.** Where the lowering made with the
   closure-data gate's admissions is rejected, one with every function type declined is tried
   (`GRC_NO_DECLINEDRETRYWITHOUTLETS`), but not for a program of more than a million lowered
@@ -439,8 +451,12 @@ analysis is not repeated.
   - a record a loop binds before an await and hands on or drops after it: 24 cells in one body, where
     the older rules left 7 and the same loop outside a task leaves none;
   - 7 cells in one more of the fourteen bodies (texts held across awaits);
-  - a body that completes without suspending, and a body made in code a parallel worker may run,
-    neither of which is under the contract;
+  - a body that completes without suspending is not under the contract: it asks its callees for
+    arena results (`GRC_NO_OLDERRULEBODYARENARESULT`), one copy of each call result, where a body
+    under the contract would take the counted result as it is;
+  - a text a call builds for a runtime operation whose task is bound or passed on before it is
+    awaited (`let t = Ashes.Net.Tcp.send(sock)(render(x)) in await t`): one cell a task. Written as
+    the operand of the `await` it is released behind it (`GRC_NO_AWAITEDOPERATIONTEXT`);
   - a spawned task still suspended when the program ends: its frame is never dropped, so every owned
     value it holds stays (2 cells a task for two texts).
 
@@ -521,13 +537,14 @@ analysis is not repeated.
   only the last round's is still reachable: nothing is left at exit, but memory grows with the loop
   (127 MB at 400,000 rounds). The copy of the call's closure taking references of its own to what
   its environment holds would let the back edge release each round's `let`.
-- **A call result an arena closure of the round borrows, in a loop that returns the closure inside
-  another value.** `latest(n - 1)(Some(two(t)(g(Unit))))` beside a stored declining thunk keeps the
-  text `g(Unit)` returned in an owned slot the closure borrows, and the slot holding the round
-  before's text is stored again unreleased: one text for each such round is left at exit (49,998 at
-  100,000 rounds; the released compiler read a freed text there). The older text is dead once the
-  closure that borrowed it is replaced, which the back edge does not prove; parking it on the list
-  the loop hands its caller, as a closure link is, would release it with the result.
+- **A call result an arena closure of the round borrows, kept for the whole loop.**
+  `latest(n - 1)(Some(two(t)(g(Unit))))` beside a stored declining thunk parks the text `g(Unit)`
+  returned in an owned slot the closure borrows. Where the back edge cannot prove the round before's
+  text dead (here the other arm passes the old closure through), it goes onto a list the loop
+  keeps until its return (`GRC_NO_OVERWRITTENPREDECESSORKEPT`): nothing is left at exit, but one
+  text and one list cell live for each such round, though only the last closure is reachable. The
+  released compiler lost them outright. A proof per arm, not per loop, would release them at the
+  back edges that rebuild the closure.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
   the value (`GRC_NO_ESCAPINGCELLCHILDREN`). The let copies the cell onto the reference-counted heap
@@ -645,6 +662,18 @@ analysis is not repeated.
   the handed-over pairs onto its accumulator at 37 / 66 / 123 MB (there the successor does hold the
   value). A borrowed list parameter the loop walks (`loop(rest)(..)`) is in neither group and
   needs the successor's reach.
+- **Parked lists of a loop that replaces its closure.** A loop making its closure parameter anew
+  each round over a list a call returned releases the list of the round before last at the back
+  edge only where no successor reads a parameter that can hold a closure: 16 / 25 / 41 MB at
+  100,000 / 200,000 / 400,000 rounds, against 29 / 49 / 90 MB while it leaked. Where a successor
+  may be the parameter itself (`if c then f else adder(..)`, two parameters swapping, the closure
+  consed onto an accumulator) every list is kept until the loop returns, with one list cell each:
+  29 / 53 / 102 MB, more than the leak it replaces. Releasing there needs to know at run time
+  which closure the successor is. The growth that remains in the proven case is not counted memory
+  and was not traced. Two neighbours still leak: the same loop with the list bound by a let first
+  (`let xs = churn(2)([]) in go(i + 1)(n)(if c then adder(xs)(i) else f)`, 2 cells a round), and
+  two parameters swapping in a program that also has a loop capturing its closure parameter in
+  the next one (7 cells a round).
 - **Cost of handing on a closure a captured pair keeps.** A closure capturing a pair of closures over
   a long shared list (`cap((mk(xs), mk(xs)))`) no longer leaks the closures the pair stores uncopied:
   each goes onto a list handed to the caller with the capturing closure. A loop keeping 400,000
