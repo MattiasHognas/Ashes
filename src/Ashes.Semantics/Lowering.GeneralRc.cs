@@ -1392,11 +1392,8 @@ public sealed partial class Lowering
         }
 
         bool contractResult = DropPartDuplicateSlotsWhenTheResultCopiesAnyway(bodyTemp, ActivateProvisionalWrappedRequests(pruned), IsGeneralRcValueType(pruned));
-        bool normalizesOwnedResult = !contractResult
-            && _generalRcOwnedSlots.Count > 0
-            && !CanArenaReset(pruned)
-            && !ContainsUnresolvedLayoutType(pruned, [])
-            && (CanNormalizeIntoOwnedRuntimeValue(pruned) || HasFixedArenaCopyOut(pruned)) && !KeepsUnreachedResultInPlace(bodyTemp, pruned);
+        bool handsStringTuple = LeavesStringTupleToItsReturn(pruned);
+        bool normalizesOwnedResult = !contractResult && !handsStringTuple && NormalizesResultBesideOwnedSlots(bodyTemp, pruned);
         int resultTemp = bodyTemp;
         // Any other result is copied into the arena, where the caller takes it like any fresh
         // result: a copy on the reference-counted heap would be owned by a caller that does not
@@ -1416,7 +1413,7 @@ public sealed partial class Lowering
             resultTemp = EmitGeneralRcOwnedFunctionResult(bodyTemp, pruned, contractResult, closesProducerChain || bodyTemp == ownedParameterTemp, loopTco);
             _generalRcIndependentResultTemp = resultTemp;
         }
-        else if (OwnedCopyOfReachingResult(bodyTemp, pruned) is int ownedCopyTemp and >= 0)
+        else if (!handsStringTuple && OwnedCopyOfReachingResult(bodyTemp, pruned) is int ownedCopyTemp and >= 0)
         {
             resultTemp = ownedCopyTemp;
             _generalRcIndependentResultTemp = resultTemp;
@@ -1435,6 +1432,15 @@ public sealed partial class Lowering
         bool resultIndependent = ReleaseKeptNamedSuccessors(loopTco, contractResult || normalizesOwnedResult || CanArenaReset(pruned) || IsRuntimeManagedResultTemp(resultTemp));
         return HandOverReturnedResult(label, bodyTemp, resultTemp, pruned, resultIndependent, loopTco is not null);
     }
+
+    // Whether a result outside the contract's own types is copied free of the owned slots it may
+    // have been read from.
+    private bool NormalizesResultBesideOwnedSlots(int bodyTemp, TypeRef resultType)
+        => _generalRcOwnedSlots.Count > 0
+            && !CanArenaReset(resultType)
+            && !ContainsUnresolvedLayoutType(resultType, [])
+            && (CanNormalizeIntoOwnedRuntimeValue(resultType) || HasFixedArenaCopyOut(resultType))
+            && !KeepsUnreachedResultInPlace(bodyTemp, resultType);
 
     private int HandOverReturnedResult(string label, int bodyTemp, int resultTemp, TypeRef resultType, bool resultIndependent, bool inLoop)
     {
@@ -1506,6 +1512,7 @@ public sealed partial class Lowering
         ReleaseOwnedSlotsBehindIndependentForwardedResult(resultTemp, resultType, releasable, inLoop);
         NoteOwnedSlotsKeptBehindAbstractResult(resultType, _generalRcOwnedSlots.Count - releasable.Count);
         resultTemp = CopyResultAheadOfItsOwners(resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
+        resultTemp = HandOverStringTuple(label, resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);

@@ -9011,6 +9011,7 @@ public sealed partial class Lowering
         if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
             || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
         {
+            _clonedStringParameterLabels.Add(label);
             EmitNormalizedParameterRelease(argumentSlot, parameterType);
             return bodyTemp;
         }
@@ -9068,7 +9069,8 @@ public sealed partial class Lowering
         }
 
         return body is Expr.TupleLit tuple
-            && tuple.Elements.All(element => IsVariableNamed(element, name) || !ExprMentionsName(element, name, 0) || IsClosureElementHoldingParameterCopy(element));
+            ? tuple.Elements.All(element => IsVariableNamed(element, name) || !ExprMentionsName(element, name, 0) || IsClosureElementHoldingParameterCopy(element))
+            : StringTupleHandOverEnabled && EveryArmClonesParameter(body, name);
     }
 
     // The same for an arena constructor cell of a type with no layout yet, which stores an arena copy
@@ -9106,6 +9108,12 @@ public sealed partial class Lowering
     // Behind any other record holding a closure it is kept for the caller.
     private void ReleaseNormalizedParameterAfterContractResult(int argumentSlot, TypeRef parameterType, TypeRef resultType, int bodyTemp)
     {
+        if (OwnsStringParameterBehindTuple(parameterType, resultType))
+        {
+            KeepStringParameterBehindTuple(argumentSlot, parameterType);
+            return;
+        }
+
         if (!IsGeneralRcValueType(resultType))
         {
             KeepStringParameterBehindClosureRecord(argumentSlot, parameterType, bodyTemp, resultType);
@@ -20024,7 +20032,12 @@ public sealed partial class Lowering
         {
             if (EscapingTupleElementNeedsOwnedCopy(tuple.Elements[i], elements[i].Type))
             {
-                _normalizedParameterClonedIntoArenaTuple |= IsNormalizedAlwaysReturnedParameterRead(tuple.Elements[i]);
+                if (IsNormalizedAlwaysReturnedParameterRead(tuple.Elements[i]))
+                {
+                    _normalizedParameterClonedIntoArenaTuple = true;
+                    NoteParameterClonedIntoTuple(tuple);
+                }
+
                 int copiedTemp = EmitDeepCopy(elements[i].Temp, elements[i].Type);
                 elements[i] = CreateLoweredValue(copiedTemp, elements[i].Type);
             }

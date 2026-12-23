@@ -172,8 +172,11 @@ analysis is not repeated.
   registered since its mark: every arena shape is covered, but a copy into an outer arena has to move
   the registration, and a resource can stay open longer than its last use. (A) makes cleanup depend on
   reference counts, which the language reference excludes for resources, so it changes that promise.
-  One early close is left: a `let` bound to a call that returns a closure it was given
-  (`let f = same(g) in f(2)`) closes the resource of `g`.
+  Three costs stay until one of them is built. A `let` bound to a call that returns a closure it was
+  given (`let f = same(g) in f(2)`) still closes the resource of `g` early. A match on a fresh result
+  holding the same closure twice (`match share(n) with | f :: g :: _`, `share` returning `[f, f]`)
+  closes the resource twice in a row. The same list matched through a name closes nothing, so 200
+  rounds of it fail under a limit of 100 open files.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
   closure of its function type has a complete copy. One helper whose capture has an unknown layout
   (`thunk f x = given (_u) -> f(x)`) therefore declines every type it is used at, program-wide, and
