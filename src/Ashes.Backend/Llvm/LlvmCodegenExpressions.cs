@@ -3246,6 +3246,9 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, layout.LoopBlock);
     }
 
+    private static bool CompletedWaiterSkipEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDWAITERSKIP") is null;
+
     private static void EmitSchedulerCompletePhase(LlvmCodegenState state, LlvmValueHandle taskSlot, in SchedulerRunLayout layout)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
@@ -3267,6 +3270,13 @@ internal static partial class LlvmCodegen
         // so an awaited spawn currently leaks; fire-and-forget spawns take the no-waiter path and reap.)
         LlvmApi.PositionBuilderAtEnd(builder, layout.DeliverBlock);
         LlvmValueHandle waiterState = LoadMemory(state, waiter, TaskStructLayout.StateIndex, "sched_waiter_state");
+        // A waiter that is itself complete waits for nothing: a race that resolved and finished, or a
+        // cancelled loser whose awaited sub-task is found complete later. Delivering to it would
+        // replace its result with the cancelled task's and enqueue it a second time.
+        LlvmBasicBlockHandle liveWaiterBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_live_waiter");
+        LlvmValueHandle waiterIsDone = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, waiterState, LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateCompleted), 1), "sched_waiter_is_done");
+        LlvmApi.BuildCondBr(builder, waiterIsDone, CompletedWaiterSkipEnabled ? layout.LoopBlock : liveWaiterBlock, liveWaiterBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, liveWaiterBlock);
         LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, waiterState, LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateAllComposite), 1), "sched_waiter_is_all"), layout.AllWaiterBlock, layout.NotAllWaiterBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, layout.AllWaiterBlock);
