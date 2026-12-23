@@ -32,7 +32,7 @@ public sealed partial class Lowering
         CollectOwnersOfResultPosition(armBody, new Dictionary<string, Expr>(StringComparer.Ordinal), false, owners);
         _ownersReadByArmResult.UnionWith(owners.Where(owner =>
             _ownershipScopes.Peek().Values.Any(scoped => ReferenceEquals(scoped, owner))));
-        MarkOuterOwnersReadThroughLetsOfArm(owners, resultType);
+        MarkOuterOwnersReadThroughLetsOfArm(owners);
     }
 
     // `let w = ls(i) in match w with | s :: _ -> (let a = Some(s) in a) | [] -> st`: the owner the
@@ -40,26 +40,32 @@ public sealed partial class Lowering
     // arm's exit keeps nothing of it, and that scope's exit released the list under the cell it
     // answers. Such an owner is one its scope's result may view: the exit copies the result onto
     // the counted heap before the release, or keeps the owner behind a result it cannot copy
-    // (GRC_NO_LETBOUNDARMRESULTOUTEROWNER).
-    private void MarkOuterOwnersReadThroughLetsOfArm(List<OwnershipInfo> owners, TypeRef resultType)
+    // (GRC_NO_LETBOUNDARMRESULTOUTEROWNER). The part need not be a text: the tail of a list of
+    // integers or an inner list is released with the owner as well, so the owner is also marked as
+    // one whose part the result may hold, which the exit takes for a view whatever the result's type.
+    private void MarkOuterOwnersReadThroughLetsOfArm(List<OwnershipInfo> owners)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDARMRESULTOUTEROWNER") is not null
-            || !GeneralRcEnabled
-            || !TypeCarriesTextBytes(resultType, []))
+            || !GeneralRcEnabled)
         {
             return;
         }
 
         foreach (OwnershipInfo owner in owners)
         {
-            if (owner is { RuntimeManaged: true, PerceusPatternOwner: false, IsDropped: false, ResultMayViewValue: false }
+            if (owner is { RuntimeManaged: true, PerceusPatternOwner: false, IsDropped: false }
                 && owner.FrameDepth == _lambdaDepth
                 && !_ownershipScopes.Peek().Values.Any(scoped => ReferenceEquals(scoped, owner)))
             {
                 owner.ResultMayViewValue = true;
+                owner.ResultMayHoldPart = true;
             }
         }
     }
+
+    private bool ScopeResultMayHoldPartOfOwner()
+        => _ownershipScopes.Count > 0
+            && _ownershipScopes.Peek().Values.Any(info => info is { IsDropped: false, ResultMayHoldPart: true });
 
     // The values the enclosing `let`s bound are in `bound`; `throughLet` says the expression is itself
     // such a value, whose own reads count. A name is followed once on a path, so one bound again over
