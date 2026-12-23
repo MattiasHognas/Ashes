@@ -55,6 +55,21 @@ public sealed partial class Lowering
         }
     }
 
+    // A capture stored as a complete copy: the closure names nothing the captured value was built
+    // from. Taken as reading it, a chain of closures over a record of the loop's parameter (`let
+    // context = Context(registry, i) in drive(fresh(i))(given (k) -> .. context ..)`) reached the
+    // parameter, and the exit kept its last value (GRC_NO_COMPLETECAPTURECOPY).
+    private void NoteCompleteCaptureCopy(int copyStart, int captureTemp, TypeRef captureType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_COMPLETECAPTURECOPY") is null
+            && GeneralRcEnabled
+            && !ContainsUnresolvedLayoutType(Prune(captureType), [])
+            && EmitDeepCopyIsComplete(captureType))
+        {
+            NoteCopierCallsResultIndependent(copyStart, captureTemp);
+        }
+    }
+
     // Every closure literal of a part of the body that does not go on: such a part runs once, so a
     // copy made there is made once for the whole loop.
     private static void CollectLoopExitClosures(Expr expression, string selfName, HashSet<Expr.Lambda> closures)

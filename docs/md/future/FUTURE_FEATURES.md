@@ -197,6 +197,9 @@ analysis is not repeated.
   keeps what it built (a record with a list of 100 texts leaves 400 cells per call). Needs the loop
   that made the arena copy to say that the closure's captures are its own, so that no second copy is
   needed.
+- **The open type of an empty-list arm at a join.** When one arm is `[]` and the other's type is not yet
+  unified with it, the join reads the element type as one no value has and would copy a list as
+  scalars; no program is known where the copied list is not empty.
 - **A loop exit tuple of closures the caller cannot take over.** A loop returning a tuple of its
   counted closure parameters hands each closure's reference to the caller that copies the tuple
   (`GRC_NO_CLOSURETUPLEEXITPARTS`), but only when every exit tuple stores each closure parameter once
