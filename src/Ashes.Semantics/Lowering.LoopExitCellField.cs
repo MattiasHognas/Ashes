@@ -106,11 +106,46 @@ public sealed partial class Lowering
         }
     }
 
-    // The slot's one read is handed on once, on the way to the result.
+    // The slot's one read is handed on once, on the way to the result, or is the result itself, which
+    // nothing reads yet.
     private bool IsReadByResultOnly(int temp, int slot)
         => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITLETRESULT") is null
-            && _inst.Count(instruction => instruction is IrInst.LoadLocal read && read.Slot == slot) == 1
-            && UseCountOfTemp(temp) == 1;
+            && ReadersBesideRelease(temp) <= 1
+            && _inst.OfType<IrInst.LoadLocal>().Where(read => read.Slot == slot && read.Target != temp).All(read => IsReadToReleaseOnly(read.Target));
+
+    // The end of a name's scope reads its slot to release it, which does nothing to an arena value.
+    private bool IsReadToReleaseOnly(int temp)
+        => UseCountOfTemp(temp) > 0 && ReadersBesideRelease(temp) == 0;
+
+    private int ReadersBesideRelease(int temp)
+        => _inst.Count(instruction => !(instruction is IrInst.RcDrop { RuntimeManaged: false } release && release.SourceTemp == temp)
+            && StateMachineTransform.GetUsedTemps(instruction).Contains(temp));
+
+    // The slots given to a reference only the result can reach, by loop. A cell built ahead of the
+    // exit's test (`let t = (let c = mk(n) in (c, a)) in if n <= 0 then t else go(n - 1)(b)(a)`) takes
+    // one on every round, and on a round that goes on the cell is dead: the back edge releases the
+    // slot, empty where the round built none. The loop's parameters keep references of their own.
+    private readonly Dictionary<TcoContext, List<GeneralRcOwnedSlot>> _exitOnlyRetainSlots = new(ReferenceEqualityComparer.Instance);
+
+    private void NoteExitOnlyRetainSlot(TcoContext tco, GeneralRcOwnedSlot owned)
+    {
+        if (!_exitOnlyRetainSlots.TryGetValue(tco, out List<GeneralRcOwnedSlot>? slots))
+        {
+            slots = [];
+            _exitOnlyRetainSlots[tco] = slots;
+        }
+
+        slots.Add(owned);
+    }
+
+    private void ReleaseExitOnlyRetains(TcoContext tco)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_EXITONLYRETAINRELEASE") is null
+            && _exitOnlyRetainSlots.TryGetValue(tco, out List<GeneralRcOwnedSlot>? slots))
+        {
+            EmitGeneralRcOwnedSlotDrops(slots);
+        }
+    }
 
     // The type of the loop parameter the temp is a read of.
     private TypeRef? LoopParameterReadBy(int temp, TcoContext tco)
@@ -144,6 +179,10 @@ public sealed partial class Lowering
         _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(ownedSlot, type, Loop: null, Branches: []));
         _ = _replacedCellFieldSlots.Add((_inst, ownedSlot));
         _loopExitRetainOwners.Add((_inst, ownedSlot, retained));
+        if ((_tcoCtx ?? _generalRcBackEdgeLoop) is { } tco)
+        {
+            NoteExitOnlyRetainSlot(tco, _generalRcOwnedSlots[^1]);
+        }
     }
 
     // Once the function's retains are final: a retain a later rule withdrew leaves its slot empty.

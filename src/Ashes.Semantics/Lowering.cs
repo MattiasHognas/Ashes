@@ -10028,6 +10028,9 @@ public sealed partial class Lowering
             {
                 switch (_inst[i])
                 {
+                    case IrInst.RcDup copied when aliases.Contains(copied.SourceTemp) && ArenaSuccessorCopiesDuplicate(tco, site, copied):
+                        _inst[i] = ArenaCopyOfDuplicate(copied, site);
+                        break;
                     case IrInst.RcDup duplicate when aliases.Contains(duplicate.SourceTemp)
                         && (duplicate.RuntimeManaged || !ArenaSuccessorCellBorrowsDuplicate(tco, site, duplicate.Target)):
                         if (!duplicate.RuntimeManaged)
@@ -14053,7 +14056,7 @@ public sealed partial class Lowering
             }
             (int Temp, TypeRef Type) lowered = LowerSuccessorArgument(tco, index, argument, request, freshClosure);
             lowered.Temp = CopySuccessorIntoArenaSlot(tco, index, argument, CountSuccessorStageClosureResult(argument, lowered.Temp, lowered.Type), lowered.Type);
-            lowered.Temp = DuplicatePerceusPatternOwnerForAggregate(argument, lowered.Temp);
+            lowered.Temp = DuplicatePatternOwnerForSuccessor(tco, index, argument, lowered.Temp);
             int borrowedTemp = lowered.Temp;
             lowered.Temp = DuplicateRuntimeManagedOwnedValueForTransfer(argument, lowered.Temp, lowered.Type);
             RecordTransferRetainedSuccessor(borrowedTemp, lowered.Temp);
@@ -14494,6 +14497,8 @@ public sealed partial class Lowering
         _arenaSuccessorJoin = index < tco.ParamSlots.Count && !tco.IsRuntimeManagedSlot(tco.ParamSlots[index]) ? SuccessorJoinOf(argument) : null;
         bool outerCallArgumentInsideSuccessor = _loweringCallArgumentInsideSuccessor;
         _loweringCallArgumentInsideSuccessor = false;
+        int outerSuccessorScopes = _successorOwnershipScopes;
+        _successorOwnershipScopes = _ownershipScopes.Count;
         try
         {
             NoteExitParameterReplacingArgument(tco, index, argument);
@@ -14508,6 +14513,7 @@ public sealed partial class Lowering
             _tcoArgumentExpression = savedArgumentExpression;
             _arenaSuccessorJoin = outerSuccessorJoin;
             _loweringCallArgumentInsideSuccessor = outerCallArgumentInsideSuccessor;
+            _successorOwnershipScopes = outerSuccessorScopes;
         }
     }
 
@@ -18978,6 +18984,7 @@ public sealed partial class Lowering
                 _generalRcBackEdgeId = p.Id;
                 int backEdgeBlockStart = _inst.Count;
                 _resolvingBackEdgeLoop = info.Tco;
+                ReleaseExitOnlyRetains(info.Tco);
                 EmitTcoBackEdgeArenaBlock(info);
                 _resolvingBackEdgeLoop = null;
                 FlushSharedNormalizerTableBehindBackEdge(info, backEdgeBlockStart);
