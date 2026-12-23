@@ -21,14 +21,7 @@ public sealed partial class Lowering
             || !HandedCountedClosureSlotRuleEnabled
             || valueType is not TypeRef.TFun
             || !IsClosureDataAdmissible(valueType)
-            || IsNotedFunctionTemp(_inlinedCallResultTemps, temp)
-            || !_tempOwnershipFacts.TryGetValue(temp, out LoweredTempOwnershipFact? fact)
-            || fact is not
-            {
-                Representation: LoweredTempRepresentation.RuntimeRc,
-                Ownership: LoweredTempOwnershipKind.NewlyProduced,
-                Reason: LoweredTempOwnershipReason.KnownCallResult,
-            })
+            || !(IsClosureRetainedForResult(temp) || IsKnownCallCountedResult(temp)))
         {
             return;
         }

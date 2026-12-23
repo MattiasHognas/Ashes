@@ -17277,6 +17277,11 @@ public sealed partial class Lowering
                 && runtimeManagedArgumentFlagTemp >= 0
                 && !IsKnownRuntimeNormalizedFunctionArgument(rootExpr, argumentIndex)))
         {
+            if (retainedForCalleeResult)
+            {
+                NoteArgumentRetainedForResult(argumentTemp, argumentType);
+            }
+
             consumedRuntimeArguments.Add(
                 new ConsumedRuntimeArgument(
                     argumentTemp,
@@ -17432,7 +17437,7 @@ public sealed partial class Lowering
             {
                 int acceptsFlagTemp = flagTemp;
                 flagTemp = EmitForcedRetainFlag();
-                if (IsBorrowedRetainableParameterType(Prune(argumentType)))
+                if (RecordsPendingArgumentRetain(Prune(argumentType)))
                 {
                     retainedAdoptionFlagTemp = EmitPendingRetainAdoptionFlag(acceptsFlagTemp, flagTemp);
                     pendingRetainedForCalleeResult = true;
