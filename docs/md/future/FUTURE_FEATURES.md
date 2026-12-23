@@ -189,14 +189,11 @@ analysis is not repeated.
   successor closure captures while it shares a growing loop parameter (`let xs = push(x)(acc)`: the
   arena copy of the let is taken only when it is bounded by the iteration's work,
   `GRC_NO_ARENASUCCESSORLETCOPYBOUND`, so the loop is flat and keeps four cells per iteration).
-- **A returned closure over a large arena value.** While a closure's type is declined for
-  reference-counted data (a thunk of any type is kept in a list), a function that built what a
-  returned closure reads copies the closure into the arena and releases its own values. A captured
-  arena list, or a record holding one, has no count to show who else reads it, so it is copied only
-  when it reaches at most 64 cells (`GRC_NO_SMALLARENACAPTURECOPY`); over a larger one the function
-  keeps what it built (a record with a list of 100 texts leaves 400 cells per call). Needs the loop
-  that made the arena copy to say that the closure's captures are its own, so that no second copy is
-  needed.
+- **Values behind a returned closure in a program the closure-data gate lowers once.** A function
+  hands the values its returned arena closure still reads to a caller that asks
+  (`GRC_NO_OWNERBEHINDDECLINEDCLOSURE`), but only in a lowering made with the gate's facts. Where the
+  gate keeps the first lowering, because no later one agreed with its admissions, a value too large
+  to copy with the closure stays with the function.
 - **The open type of an empty-list arm at a join.** When one arm is `[]` and the other's type is not yet
   unified with it, the join reads the element type as one no value has and would copy a list as
   scalars; no program is known where the copied list is not empty.
@@ -333,8 +330,7 @@ analysis is not repeated.
   A chain of successor closures in worker code stays in the arena
   (`GRC_NO_WORKERSUCCESSORCHAINARENA`) and leaks four cells per link, the closure a call returned into
   it. Two rules that bring worker loops other than chains to zero are written but not applied, waiting
-  for one design for all of these contexts: `work/worker_leak_rules.patch` and
-  `work/worker_leak_rules_WorkerClosureOwners.cs.txt` in the worktree `r42-s0-consedpairs`.
+  for one design for all of these contexts: the local branch `wip/worker-leak-rules` (713be12a9).
 - **Successors over a list the loop builds.** `go(i - 1)(i :: xs)(given (x) -> .. total(xs)(0))`
   copies `xs` on every iteration, in and outside worker code, so its time is quadratic.
 - **Returned constructors over a list something else reads.** A returned arena constructor beside a
@@ -492,15 +488,14 @@ analysis is not repeated.
   list until its caller releases them: 90 / 172 MB at 100,000 / 200,000 iterations against 41 / 70 MB
   with `GRC_NO_UNIFIEDKEPTOWNERS=1`, both linear. Releasing an iteration's owner at the back edge
   once no closure in the successor borrows it would bring the constant back.
-- **Owners released at the back edge by type only.** A loop whose parameters are all scalars or
-  counted values of a type without a function releases the owners a call handed over at each back
-  edge (8 MB flat at 100,000 / 200,000 / 400,000 iterations, against 33 / 61 / 119 MB before). Every
-  other loop keeps them until it returns, with no reach analysis of the successor: the loop above
-  stays at 90 / 172 / 340 MB, a loop consing the handed-over pairs onto its accumulator at
-  37 / 66 / 123 MB (there the successor does hold the value), and a loop handing a borrowed
-  `List(Str)` parameter on unchanged at 33 / 61 MB for 200,000 / 400,000 iterations although no
-  successor reaches the result. The last case needs the successor's reach, or a counted parameter
-  slot.
+- **Owners released at the back edge by type only.** A loop whose parameters are all scalars,
+  counted values of a type without a function, or handed on unchanged at every back edge releases
+  the owners a call handed over at each back edge (8 MB flat at 100,000 / 200,000 / 400,000
+  iterations, against 33 / 61 / 119 MB before). Every other loop keeps them until it returns, with
+  no reach analysis of the successor: the loop above stays at 90 / 172 / 340 MB, and a loop consing
+  the handed-over pairs onto its accumulator at 37 / 66 / 123 MB (there the successor does hold the
+  value). A borrowed list parameter the loop walks (`loop(rest)(..)`) is in neither group and
+  needs the successor's reach.
 - **Cost of handing on a closure a captured pair keeps.** A closure capturing a pair of closures over
   a long shared list (`cap((mk(xs), mk(xs)))`) no longer leaks the closures the pair stores uncopied:
   each goes onto a list handed to the caller with the capturing closure. A loop keeping 400,000

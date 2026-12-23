@@ -13,7 +13,7 @@ public sealed partial class Lowering
     // loop normalizes any other counted parameter (GRC_NO_STOREDCLOSURELOOPPARAM).
     private void SpliceStoredClosureLoopParameterEntryReferences(Expr.Lambda lam, TcoContext? tco)
     {
-        if (tco is null || !GeneralRcEnabled)
+        if (tco is null || !ClosureSlotRulesApply)
         {
             return;
         }
@@ -94,6 +94,13 @@ public sealed partial class Lowering
         }
     }
 
+    private int EmitCountedClosureCopy(int sourceTemp)
+    {
+        int copyTemp = NewTemp();
+        Emit(new IrInst.CopyOutClosure(copyTemp, sourceTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        return copyTemp;
+    }
+
     private void EmitStoredClosureLoopParameterEntryReference(int slot, int activeSlot)
     {
         int activeTemp = NewTemp();
@@ -105,12 +112,10 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(takeLabel));
         int sourceTemp = NewTemp();
         Emit(new IrInst.LoadLocal(sourceTemp, slot));
-        int ownedTemp = EmitReferenceOrCopy(sourceTemp, () =>
-        {
-            int copyTemp = NewTemp();
-            Emit(new IrInst.CopyOutClosure(copyTemp, sourceTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
-            return copyTemp;
-        });
+        // A parallel worker takes no reference to a closure another thread may own.
+        int ownedTemp = CanTestRepresentation
+            ? EmitReferenceOrCopy(sourceTemp, () => EmitCountedClosureCopy(sourceTemp))
+            : EmitCountedClosureCopy(sourceTemp);
         Emit(new IrInst.StoreLocal(slot, ownedTemp));
         int oneTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(oneTemp, 1));

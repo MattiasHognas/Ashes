@@ -37,12 +37,18 @@ public sealed partial class Lowering
             Emit(new IrInst.JumpIfFalse(sameTemp, nextLabel));
             foreach (GeneralRcOwnedSlot value in values)
             {
-                EmitUnlessLastReference(value.Slot, () => EmitGeneralRcOwnedSlotDrops([value]));
+                EmitReleaseBehindHandedOverClosure(resultTemp, value.Slot, () => EmitGeneralRcOwnedSlotDrops([value]));
             }
 
             foreach (KeptOwnerAwaitingResultCopy owner in owners)
             {
-                EmitUnlessLastReference(owner.Owner.Slot, () => EmitKeptOwnerDrops([owner]));
+                EmitReleaseBehindHandedOverClosure(resultTemp, owner.Owner.Slot, () =>
+                {
+                    EmitKeptOwnerDrops([owner]);
+                    int givenUpTemp = NewTemp();
+                    Emit(new IrInst.LoadConstInt(givenUpTemp, 0));
+                    Emit(new IrInst.StoreLocal(owner.Owner.Slot, givenUpTemp));
+                });
             }
 
             Emit(new IrInst.Jump(settledLabel));
