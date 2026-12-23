@@ -21126,7 +21126,10 @@ public sealed partial class Lowering
         }
 
         tailTemp = PrepareRuntimeRcListTail(tail, tailTemp, request);
-        if (request.RuntimeListTailBinding is not null || !IsRecursiveProducerTail(tail))
+        bool namedTail = CountedCellOwnsNamedTail(tail, request);
+        if (request.RuntimeListTailBinding is not null
+            || !(IsRecursiveProducerTail(tail) || namedTail)
+            || (namedTail && TryOwnLoopParameterTail(tail, ref tailTemp, tailType)))
         {
             return tailTemp;
         }
@@ -21212,7 +21215,8 @@ public sealed partial class Lowering
             || Environment.GetEnvironmentVariable("GRC_NO_PRODUCERHEADCOPY") is not null
             || !request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
             || !(headType is TypeRef.TTuple
-                || (headType is TypeRef.TStr && Environment.GetEnvironmentVariable("GRC_NO_PRODUCERSTRINGHEAD") is null))
+                || (headType is TypeRef.TStr && Environment.GetEnvironmentVariable("GRC_NO_PRODUCERSTRINGHEAD") is null)
+                || IsArenaListHeadOfProducerCell(headType, head.Temp))
             || IsRuntimeManageableListElement(headType, head.Temp)
             || !CanEmitRuntimeManagedListElementDeepCopy(headType))
         {

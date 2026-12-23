@@ -1254,7 +1254,29 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   result held a reference-counted copy of that result nothing released. A head that is a closure's
   result moves into the cell as it is when it is reference-counted, since the closure handed it over
   owned, and only an arena result is copied (`GRC_NO_PRODUCERCALLHEAD`): a generic map over tuples of
-  scalars retained every element once more than it released.
+  scalars retained every element once more than it released. A list head built in the arena by
+  this function (`(t :: "m" :: ts) :: built(n - 1)`: the literal is no counted head, and the cell
+  in front of it follows it into the arena) takes the same copy, which shares the counted list the
+  arena cells were built over (`GRC_NO_PRODUCERARENALISTHEAD`): the copy that closes the function's
+  result moved such a head as it was, and the result pointed at reclaimed arena cells.
+- A reference-counted cell owns a reference of its tail, whatever names the tail
+  (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
+  (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
+  is the successor of, and a `let` left in the arena (`let ts = t :: kept in step(n - 1)(ts)((t ::
+  ts) :: acc)`), take a reference when they are reference-counted and a copy sharing their
+  reference-counted suffix when they are not. Before, only a name holding the function's own
+  recursive result was treated so, and the other cells pointed at a released list, at the caller's
+  list without a reference, or at an arena cell.
+- An arena cell built over a counted tail and then stored in an arena aggregate (`(None, "b" ::
+  ts)`) is copied whole into the arena, as a counted list stored there is, so the aggregate holds
+  nothing of the tail and the reference the cell took is released with the function's other owners
+  (`GRC_NO_ARENACELLOVERCOUNTEDCOPY`). Any other arena cell built by the function keeps the slot it
+  passed through within the result's reach (`GRC_NO_DEMOTEDARENACELLREACH`): the slot was taken to
+  hold no counted part, and the reference was released under a result still reading the list.
+- An arena cell a loop builds outside every successor, over a tail it owns (a call's result, or a
+  choice made to own a reference on each arm: `(t :: "m" :: (if c then ts else us)) :: built(n -
+  1)`), keeps that tail in an owned slot, like the cell of a function that is no loop
+  (`GRC_NO_LOOPCELLOWNEDTAILSLOT`): whatever holds the cell copies it with a reference of its own.
 - A tail-modulo-cons function whose base case is a borrowed list (`else rest`) gives that list a
   reference of its own on both close-out branches, so the joined result is an owned
   reference-counted list rather than one the caller copies out of an arena it assumes, stranding the
