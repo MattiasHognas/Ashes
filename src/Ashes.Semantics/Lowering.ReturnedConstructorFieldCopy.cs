@@ -17,7 +17,7 @@ public sealed partial class Lowering
         if (Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCONSTRUCTORFIELDCOPY") is not null
             || !GeneralRcEnabled
             || !SoleOwnerCopyEnabled
-            || inLoop
+            || (inLoop && !LoopExitConstructorFieldCopyEnabled)
             || _inCoroutineBody
             || Prune(resultType) is not TypeRef.TNamedType
             || IsRuntimeManagedResultTemp(resultTemp))
@@ -36,13 +36,21 @@ public sealed partial class Lowering
         HashSet<int> handedWhole = [.. WrappedResultConstructors(resultType).Select(wrapper => wrapper.Tag)];
         foreach (GeneralRcOwnedSlot owned in kept)
         {
-            if (owned is { Predecessor: false, Loop: null, HandedOwnersOf: < 0, KeptOf: < 0 }
+            if (owned is { Predecessor: false, HandedOwnersOf: < 0, KeptOf: < 0 }
+                && (owned.Loop is null || inLoop)
                 && SoleReturnedConstructorField(owned, results, handedWhole) is { } field)
             {
                 EmitReturnedConstructorFieldCopy(owned, field, resultTemp);
             }
         }
     }
+
+    // A loop's exit that builds the constructor (<c>if i == n then Pr(Cell([text(i)]))(Cell([])) else
+    // lp(i + 1)(n)</c>) is such a return too: the cell is one of the values the exits join, so it was
+    // built on the way out, at most once, and the slot holds that turn's value. A cell built for a
+    // successor is no exit value and is not taken (<c>GRC_NO_LOOPEXITCONSTRUCTORFIELDCOPY</c>).
+    private static bool LoopExitConstructorFieldCopyEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITCONSTRUCTORFIELDCOPY") is null;
 
     // Where the slot's value was stored, its only use, and the returned cell that store belongs to.
     private readonly record struct ReturnedCellStore(IrInst Store, int ResultCell);
