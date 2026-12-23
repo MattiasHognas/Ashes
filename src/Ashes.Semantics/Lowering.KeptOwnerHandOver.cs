@@ -166,6 +166,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(doneLabel));
         RegisterReceivedKeptOwners(keptSlot, keptType, request);
         _receivedKeptOwnerBagSlots.Add((_inst, keptSlot));
+        _keptOwnerContractsAsked[(_inst, keptSlot)] = (request.CallTemp, request.Contract);
     }
 
     // The slots a return looks for owners in: a list of kept call results, a bag a callee handed
@@ -241,10 +242,12 @@ public sealed partial class Lowering
             kept = [.. kept.Where(owned => IsHandedOnBehindReturnedClosure(owned, resultType))];
         }
 
-        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => MayHoldKeptOwner(owned) && HoldsHandedOnOwner(owned, resultType))];
+        kept = OfferViewedValuesBehindMixedHolder(kept, resultType);
+        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => MayHoldKeptOwner(owned) && (HoldsHandedOnOwner(owned, resultType) || IsValueBehindMixedHolder(owned, resultType)))];
         if (IsMixedHolderResult(resultType) && Prune(resultType) is TypeRef.TNamedType)
         {
-            lists = [.. lists.Where(StandsBehindMixedHolder)];
+            lists = [.. lists.Where(owned => StandsBehindMixedHolder(owned) || IsValueBehindMixedHolder(owned, resultType))];
+            ReleaseReceivedBagsBehindCountedMixedResult(lists);
         }
 
         if (lists.Count == 0)
@@ -253,7 +256,13 @@ public sealed partial class Lowering
         }
 
         _keptOwnersHandedOverBody = _inst;
-        EmitKeptOwnerBagHandOver(label, resultType, lists, returnsClosure, [.. ClosuresFilledInBehindDeclinedCopy(resultType, keptAtReturn, lists, inLoop), .. ValuesFilledInBehindKeptArenaResult(resultType, keptAtReturn, lists, inLoop)]);
+        List<GeneralRcOwnedSlot> filledInLater = [.. ClosuresFilledInBehindDeclinedCopy(resultType, keptAtReturn, lists, inLoop), .. ValuesFilledInBehindKeptArenaResult(resultType, keptAtReturn, lists, inLoop)];
+        if (!inLoop && filledInLater.TrueForAll(HoldsForwardedCallsResultOnly) && AnswersWithForwardedCallsContract(label, lists))
+        {
+            return;
+        }
+
+        EmitKeptOwnerBagHandOver(label, resultType, lists, returnsClosure, filledInLater);
     }
 
     // The body whose return last handed kept owners over.

@@ -1598,6 +1598,7 @@ public sealed partial class Lowering
         CopyFreshFieldsOfAccumulatedArenaCell(args, argTemps, argTypes, resultType, runtimeManagedCandidate || stackAllocate);
         runtimeManagedCandidate = runtimeManagedCandidate || PlacesCellOwningFreshChildren(args, argTemps, argTypes, resultType, stackAllocate);
         KeepLoopResultPartDuplicatesOfArenaCell(partDuplicates, runtimeManagedCandidate);
+        SettleInlineClosureFields(args, argTemps, argTypes, runtimeManagedCandidate);
         PrepareConstructorArgumentOwnership(
             args,
             argTypes,

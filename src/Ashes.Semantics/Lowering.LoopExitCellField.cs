@@ -81,9 +81,11 @@ public sealed partial class Lowering
     }
 
     // A borrow, or the slot a join writes: more than once, or, where the other arm is the self call,
-    // once and right before the jump to the join or its label. Any other slot is a name a let bound,
-    // whose cell may have been built on a round that went on and be held by the loop's own state: it
-    // is left out.
+    // once and right before the jump to the join or its label. A slot only the result reads is the way
+    // out of a let (`let c = mk(3) in (c, a)`, the let's own closure released between the store and the
+    // read): nothing but the result holds its cell (GRC_NO_LOOPEXITLETRESULT). Any other slot is a name
+    // a let bound, whose cell may have been built on a round that went on and be held by the loop's own
+    // state: it is left out.
     private void PushCarriedValues(int temp, TcoContext tco, Stack<int> pending)
     {
         switch (DefinitionOf(temp))
@@ -94,7 +96,8 @@ public sealed partial class Lowering
             case IrInst.LoadLocal load when !tco.ParamSlots.Contains(load.Slot):
                 List<int> stores = [.. Enumerable.Range(0, _inst.Count).Where(index => _inst[index] is IrInst.StoreLocal store && store.Slot == load.Slot)];
                 if (stores.Count > 1
-                    || (stores.Count == 1 && stores[0] + 1 < _inst.Count && _inst[stores[0] + 1] is IrInst.Jump or IrInst.Label))
+                    || (stores.Count == 1 && stores[0] + 1 < _inst.Count && _inst[stores[0] + 1] is IrInst.Jump or IrInst.Label)
+                    || (stores.Count == 1 && IsReadByResultOnly(temp, load.Slot)))
                 {
                     stores.ForEach(index => pending.Push(((IrInst.StoreLocal)_inst[index]).Source));
                 }
@@ -102,6 +105,12 @@ public sealed partial class Lowering
                 break;
         }
     }
+
+    // The slot's one read is handed on once, on the way to the result.
+    private bool IsReadByResultOnly(int temp, int slot)
+        => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITLETRESULT") is null
+            && _inst.Count(instruction => instruction is IrInst.LoadLocal read && read.Slot == slot) == 1
+            && UseCountOfTemp(temp) == 1;
 
     // The type of the loop parameter the temp is a read of.
     private TypeRef? LoopParameterReadBy(int temp, TcoContext tco)
