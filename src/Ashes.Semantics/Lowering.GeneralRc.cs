@@ -2157,7 +2157,8 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (SettledReplacedCellPredecessor(info, predecessor))
+            if (SettledReplacedCellPredecessor(info, predecessor)
+                || UnnamedClosureReachesSuccessor(info, predecessor, successorsNormalized))
             {
                 continue;
             }
@@ -2565,10 +2566,23 @@ public sealed partial class Lowering
         }
     }
 
+    // A slot registered while its type was unresolved, which has since resolved to a type no
+    // release exists for (an Int): it never held a heap value, so there is nothing to release
+    // (GRC_NO_INLINEOWNEDSLOTSKIP).
+    private bool HoldsInlineValueOnly(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_INLINEOWNEDSLOTSKIP") is null
+            && Prune(type) is not (TypeRef.TTuple or TypeRef.TList or TypeRef.TNamedType or TypeRef.TStr or TypeRef.TBytes
+                or TypeRef.TBigInt or TypeRef.TFun or TypeRef.TVar or TypeRef.TTypeParam);
+
     private void EmitGeneralRcOwnedSlotDrops(List<GeneralRcOwnedSlot> ownedSlots)
     {
         foreach (GeneralRcOwnedSlot owned in ownedSlots)
         {
+            if (HoldsInlineValueOnly(owned.Type))
+            {
+                continue;
+            }
+
             int valueTemp = NewTemp();
             Emit(new IrInst.LoadLocal(valueTemp, owned.Slot));
             int zeroTemp = NewTemp();

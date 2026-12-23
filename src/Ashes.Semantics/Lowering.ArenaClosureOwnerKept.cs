@@ -64,7 +64,7 @@ public sealed partial class Lowering
         return argument switch
         {
             Expr.Cons or Expr.ListLit or Expr.RecordLit or Expr.RecordUpdate => [.. EnumerateChildren(argument)],
-            Expr.Call call when IsConstructorApplication(call, out List<Expr> fields) => fields,
+            Expr.Call call when IsConstructorApplication(call, out List<Expr> fields) => [.. fields.Where(field => !_letOwnerReadsWithOwnValue.Contains(field))],
             _ => [],
         };
     }

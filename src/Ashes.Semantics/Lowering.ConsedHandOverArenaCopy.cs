@@ -33,6 +33,7 @@ public sealed partial class Lowering
 
     private void NoteKeptClosureHolderResult(GeneralRcOwnedSlot owned, int resultTemp, TypeRef resultType)
     {
+        NoteLoopKeptClosureResult(owned, resultTemp);
         if (!ConsedHandOverArenaCopyEnabled || owned.Loop is null || !RequestsClosureHolderResult(resultType))
         {
             return;
