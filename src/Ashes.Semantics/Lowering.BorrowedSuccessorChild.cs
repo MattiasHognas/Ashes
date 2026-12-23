@@ -12,14 +12,26 @@ public sealed partial class Lowering
     private static bool BorrowedSuccessorChildRuleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_BORROWEDSUCCESSORCHILD") is null;
 
+    // An arena cell another function built (`loop(i + 1)(keep(last))`, `keep` answering
+    // `Two("kept")(js)` over the list of the parameter it was given) points at values it took no
+    // reference to: a callee that stores a fresh value in a cell answers a counted one. The copy
+    // released the list as the cell's own, and so did the parameter the successor replaces
+    // (GRC_NO_FOREIGNSUCCESSORCHILDREN).
+    private static bool ForeignSuccessorBorrowsChildrenEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_FOREIGNSUCCESSORCHILDREN") is null;
+
     private bool NamedSuccessorBorrowsChild(int successorTemp, ConstructorSymbol constructor, int fieldIndex)
     {
         if (!BorrowedSuccessorChildRuleEnabled
             || _successorCopyParameterSlots is not { } parameterSlots
-            || !ReferenceEquals(_successorCopyBody, _inst)
-            || !TryCollectSuccessorCells(successorTemp, parameterSlots, out List<int> cells))
+            || !ReferenceEquals(_successorCopyBody, _inst))
         {
             return false;
+        }
+
+        if (!TryCollectSuccessorCells(successorTemp, parameterSlots, out List<int> cells))
+        {
+            return ForeignSuccessorBorrowsChildrenEnabled;
         }
 
         foreach (int cell in cells)
