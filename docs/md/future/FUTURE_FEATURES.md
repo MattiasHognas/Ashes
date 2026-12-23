@@ -616,6 +616,13 @@ analysis is not repeated.
   (`GRC_NO_FRESHFIELDLEFTTOSUCCESSOR`). An arena copy of the list where it alone owns its cells, as a
   cell consed directly takes (`GRC_NO_ACCUMULATEDCELLFRESHFIELD`), would free the counted cells each
   turn and need no list; it needs the matched part rebuilt over the copy.
+- **A matched name a loop writes into the cell that replaces its parameter.** `| Jobs(h :: t) ->
+  loop(i + 1)(n)(Name(h))`: the reference taken for the new cell is kept on the same kind of list,
+  one cell and one text a turn, until the function returns
+  (`GRC_NO_PROMOTEDMARKERLEFTTOSUCCESSOR`); measured 41 MB against 29 MB leaked before at 800,000
+  turns. The value lives one or two turns only. Releasing it when the parameter that holds it is
+  replaced needs the owner of a value to follow the cell it was written into, which is the
+  one-turn-owner proposal.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.

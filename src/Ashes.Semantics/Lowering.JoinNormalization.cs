@@ -968,6 +968,7 @@ public sealed partial class Lowering
     private void HandArenaCellMarkerToOwnedSlot(int markerTemp, TypeRef fieldType)
     {
         int ownedSlot = NewLocal();
+        KeepPromotedMarkerLeftToSuccessor(ownedSlot, fieldType, markerTemp);
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
