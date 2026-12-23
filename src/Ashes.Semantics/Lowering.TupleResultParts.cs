@@ -41,7 +41,7 @@ public sealed partial class Lowering
         Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDREQUESTREPLACESOWN") is null;
 
     // The bits of the ownership word that address the caller's mask.
-    private const long TupleResultPartsMaskAddressBits = -8;
+    private const long TupleResultPartsMaskAddressBits = (1L << 56) - 8;
 
     private static bool TupleResultPartsEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_TUPLERESULTPARTS") is null;
@@ -118,7 +118,7 @@ public sealed partial class Lowering
 
         if (!_tupleResultPartLabels.TryGetValue(label, out int[]? calleeParts))
         {
-            return null;
+            return PartsThroughUnknownStageFunction(label, candidates);
         }
 
         int[] parts = candidates.Length > 0 ? candidates : calleeParts;
@@ -157,7 +157,7 @@ public sealed partial class Lowering
         int maskCellTemp = NewTemp();
         if (!EmitOwnersRequestCellBesideClosure(maskCellTemp))
         {
-            Emit(new IrInst.Alloc(maskCellTemp, 8));
+            Emit(new IrInst.Alloc(maskCellTemp, _asksUnknownStageOwners is null ? 8 : 16));
             int zeroTemp = NewTemp();
             Emit(new IrInst.LoadConstInt(zeroTemp, 0));
             Emit(new IrInst.StoreMemOffset(maskCellTemp, 0, zeroTemp));
