@@ -486,6 +486,7 @@ public sealed partial class Lowering
         int zeroTemp = NewTemp();
         int presentTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int madeSlot = answersCaller ? -1 : BeginLetStageCopyMadeFlag(zeroTemp);
         Emit(new IrInst.CmpIntNe(presentTemp, bodyTemp, zeroTemp));
         Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
         Emit(new IrInst.IsReferenceCounted(countedTemp, bodyTemp));
@@ -502,12 +503,14 @@ public sealed partial class Lowering
             AnswerCallerWithClosureCopy();
         }
 
+        MarkLetStageCopyMade(madeSlot);
         Emit(new IrInst.Label(doneLabel));
         KeepArenaTuplesReadAtTheCopy(bodyTemp);
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         MarkRuntimeManagedTemp(resultTemp, type: resultType);
         _stageClosureResultCopies.Add(_inst[^1]);
+        NoteLetStageCopyMadeFlag(_inst[^1], madeSlot);
         return resultTemp;
     }
 
