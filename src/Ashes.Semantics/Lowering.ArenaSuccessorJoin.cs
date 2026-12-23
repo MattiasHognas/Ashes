@@ -132,7 +132,7 @@ public sealed partial class Lowering
             {
                 bool owned = IsOwnedJoinArm(arm);
                 MoveJoinArmStoreBehindArmRestores(arm.Store!);
-                ReplaceJoinArmStore(arm.Store!, source => EmitArenaCopyOfReferenceCounted(source, pruned, releasesSource: owned), runtimeManaged: false);
+                ReplaceJoinArmStore(arm.Store!, source => NoteDemotedCountedJoinArm(EmitArenaCopyOfReferenceCounted(source, pruned, releasesSource: owned), owned), runtimeManaged: false);
             }
         }
 

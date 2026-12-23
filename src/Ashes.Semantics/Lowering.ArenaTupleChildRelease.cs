@@ -186,6 +186,11 @@ public sealed partial class Lowering
                 continue;
             }
 
+            if (IsDemotedCountedJoinArm(temp))
+            {
+                continue;
+            }
+
             int index = FindLastInstruction(instruction =>
                 instruction is IrInst.Borrow borrow && borrow.Target == temp
                     || instruction is IrInst.LoadLocal load && load.Target == temp);
