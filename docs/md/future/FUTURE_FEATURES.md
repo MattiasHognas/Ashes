@@ -260,6 +260,21 @@ analysis is not repeated.
   built counted and released at the back edge, about 3.4 times. Needs the wrapper counted where it
   captures only the loop's closure parameters, so the predecessor is released at the back edge and
   the region is reset.
+- **A let's closure wrapped for the next round lives until the loop returns.** A loop handing the
+  next round an arena wrapper over a counted closure one of its lets made
+  (`let next = mk(xs) in go(i - 1)(given (k) -> next(k) + ".")`) leaks nothing: the wrapper holds the
+  closure with a reference a list beside the loop owns, released when the loop returns or handed to
+  the caller with a result that reaches it. Each round therefore keeps its closure and one list
+  cell: 29 MB at 100,000 rounds, 49 MB at 200,000 and 90 MB at 400,000 over a 500-element list,
+  linear, against 25, 41 and 78 MB for the same loop leaking four cells a round before. Needs the
+  same remedy as the entry above: the wrapper counted, so it owns the closure and the back edge
+  releases the wrapper it replaces.
+- **An argument cell built inside such a round is not released.** Beside an arena wrapper
+  successor the back edge keeps every owned slot a closure might reach, and a cell or call result
+  passed as an argument inside the iteration (`let next = mk(Ashes.Text.fromInt(i) :: xs)`,
+  `both(g)(mk(xs))`) sits in a slot whose predecessor slot is then overwritten: two cells a round
+  are left to nobody. Needs the back edge to know that a wrapper holding only counted closures with
+  references of their own borrows none of the iteration's slots.
 - **Relowering for the closure data gate.** A function type is admitted to the counted heap only by
   the label facts of a whole lowering, so a program whose first lowering asks the gate about a
   function type is lowered a second time with those facts. A let whose literal captures a let the
@@ -396,11 +411,6 @@ analysis is not repeated.
   second needs a complete copy of an arena value of the type, without copying a list on every call.
   A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
   copy into the arena list covers only the constructors without a closure.
-- **Owners behind a closure beside a value of an open type.** A function returning, in a pair, a value
-  of a type variable beside a closure that reads a list the function owns
-  (`let names = ... in (x, given (_u) -> join("")(names))`, `x` a parameter of any type) does not hand
-  the list over: 6 cells a call for a list of three strings. The hand-over answers only for a result
-  whose variables stand inside function types (`GRC_NO_OPENCLOSURERESULTOWNERS`).
 - **Owners a loop holds until it returns.** A loop calling a function that hands owners over with an
   arena result (`go(i - 1)(acc + size(some(5)([])))`, `some` keeping tuples of closures of a declined
   type) puts each call's owners on a list released at the loop's return, though the result is used up

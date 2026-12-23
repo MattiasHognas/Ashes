@@ -54,7 +54,14 @@ public sealed partial class Lowering
         }
     }
 
-    private void ReleaseNormalizedHeadConstructorDuplicates(int constructorTemp)
+    // A field's reference that a slot holds too, or will hold once its marker is settled, is
+    // released through that slot at the back edge.
+    private bool IsKeptOutsideCell(int fieldTemp)
+        => _inst.Exists(instruction => instruction is IrInst.StoreLocal store && store.Source == fieldTemp)
+            || _handedOverMarkerSlots.Exists(marker => ReferenceEquals(marker.Body, _inst) && marker.MarkerTemp == fieldTemp);
+
+    // With exceptKept, a retain kept outside the constructor is left to whoever keeps it.
+    private void ReleaseNormalizedHeadConstructorDuplicates(int constructorTemp, bool exceptKept = false)
     {
         if (!NormalizedHeadConstructorDuplicateReleaseEnabled
             || DefinitionOf(constructorTemp) is not IrInst.AllocAdt { RuntimeManaged: false }
@@ -65,7 +72,9 @@ public sealed partial class Lowering
 
         foreach (IrInst instruction in _inst.ToList())
         {
-            if (instruction is not IrInst.SetAdtField { Ptr: var ptr, Source: var source } || ptr != constructorTemp)
+            if (instruction is not IrInst.SetAdtField { Ptr: var ptr, Source: var source }
+                || ptr != constructorTemp
+                || (exceptKept && IsKeptOutsideCell(source)))
             {
                 continue;
             }
@@ -86,7 +95,7 @@ public sealed partial class Lowering
                 // copied with it, so its own retains are garbage too.
                 if (NormalizedFieldConstructorDuplicateReleaseEnabled && source != constructorTemp)
                 {
-                    ReleaseNormalizedHeadConstructorDuplicates(source);
+                    ReleaseNormalizedHeadConstructorDuplicates(source, exceptKept);
                 }
 
                 continue;
