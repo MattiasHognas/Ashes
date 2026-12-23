@@ -101,7 +101,7 @@ public sealed partial class Lowering
             || _inCoroutineBody
             || !ScopeReleasesOwnerReadThroughClosureCall()
             || CanArenaReset(Prune(resultType))
-            || !(IsGeneralRcValueType(resultType) || IsConcretelyRuntimeManageableResultType(resultType))
+            || !(IsGeneralRcValueType(resultType) || CanNormalizeIntoOwnedRuntimeValue(resultType))
             || IsRuntimeManagedResultTemp(resultTemp))
         {
             return -1;
