@@ -1528,6 +1528,7 @@ public sealed partial class Lowering
 
         _inst.RemoveAt(index);
         _inst.InsertRange(index, buffer);
+        CarryArmEnd(store, buffer[^1]);
         ShiftRecordedInstructionIndices(index, buffer.Count - 1);
         if (!_joinNormalizedArmSourcesByBody.TryGetValue(_inst, out HashSet<int>? sources))
         {
