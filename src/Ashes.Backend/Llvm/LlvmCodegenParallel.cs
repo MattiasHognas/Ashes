@@ -445,8 +445,8 @@ internal static partial class LlvmCodegen
         // Cap: a fixed --parallel-workers value or the machine's detected core count, narrowed by
         // any active withWorkers override (min(override, compiledMax)).
         LlvmValueHandle capValue = EmitEffectiveWorkerCap(state, "par_cap");
-        LlvmValueHandle canSpawn = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt,
-            prevActive, capValue, "par_can_spawn");
+        LlvmValueHandle canSpawn = EmitCellOwnersAllowWorkers(state, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt,
+            prevActive, capValue, "par_can_spawn"), "par_can_spawn");
 
         var spawnBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "par_spawn");
         var inlineBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "par_inline");
@@ -1609,7 +1609,8 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, spawnTry);
         LlvmValueHandle prevActive = EmitAtomicFetchAdd(state, counterAddr, 1, "parq_claim");
-        LlvmValueHandle canSpawn = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, prevActive, region.CapValue, "parq_can_spawn");
+        LlvmValueHandle canSpawn = EmitCellOwnersAllowWorkers(state,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, prevActive, region.CapValue, "parq_can_spawn"), "parq_can_spawn");
         LlvmApi.BuildCondBr(builder, canSpawn, spawnBody, spawnAbort);
 
         LlvmApi.PositionBuilderAtEnd(builder, spawnAbort);

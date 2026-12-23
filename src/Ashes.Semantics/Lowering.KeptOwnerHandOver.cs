@@ -187,6 +187,7 @@ public sealed partial class Lowering
             || IsUncopiedClosureBehindDeclinedResult(owned, resultType)
             || IsPlainOwnerBehindDeclinedResult(owned, resultType)
             || IsOwnerBehindDeclinedClosure(owned, resultType)
+            || IsPlainOwnerBehindDeclinedResult(owned, resultType)
             || IsLoopClosureParameterOwner(owned);
 
     // What a function returning a value of a closure and counted fields hands over behind it. A slot
