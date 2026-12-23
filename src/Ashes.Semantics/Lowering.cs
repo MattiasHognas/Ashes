@@ -19622,8 +19622,9 @@ public sealed partial class Lowering
             {
                 KeepArenaListLiteralFreshHeadOwned(head);
                 KeepEscapingArenaCellNamedHeadOwned(list.Elements[i], head);
-                KeepLoopResultLiteralParameterRetainOwned(list.Elements[i], head, savedTailPos);
-                KeepLoopResultLiteralBindingRetainOwned(list.Elements[i], head, savedTailPos);
+                bool isLoopResult = IsLoopResultLiteral(list, savedTailPos);
+                KeepLoopResultLiteralParameterRetainOwned(list.Elements[i], head, isLoopResult);
+                KeepLoopResultLiteralBindingRetainOwned(list.Elements[i], head, isLoopResult);
             }
         }
 
@@ -20848,7 +20849,7 @@ public sealed partial class Lowering
             || _tcoArgumentDestination is not null
             || !IsCellReferenceOfCountedLet(headExpression, head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
-            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsEscapingCellNamedClosureHead(head.Type)))
+            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsEscapingCellNamedClosureHead(head.Type) || IsEscapingCellNamedTextHead(head.Type)))
         {
             return;
         }

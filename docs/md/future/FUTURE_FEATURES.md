@@ -109,6 +109,13 @@ analysis is not repeated.
   iteration. Each retirement needs its own proof that a caller asks on every path, a discarded result
   and a match on the result's shape included, because a function whose caller does not ask keeps the
   owners for the rest of the program.
+- **An arena cell shifted through several loop parameters.** A cell of a type with a function field the
+  closure data gate declines (`loop(i + 1)(last)(w)`, `w` built over a counted list) stays in the arena,
+  and the list it reads is parked beside the loop until the function returns, because a back edge
+  releases only the value of the round before. Nothing is left behind, but the loop holds every
+  round's list: 78 MB after 400,000 rounds, where a cell that replaces its parameter directly stays at
+  16 MB. The remedy is one predecessor slot per parameter the cell passes through, the last of which
+  the back edge releases.
 - **Private arenas for interleaved tasks.** Children of `all` / `race` and both sides of a `fork`
   share the awaiter's arena, so a scope whose save and restore straddle an await must not rewind it.
   Such a release is skipped while the task is interleaved (see
@@ -189,11 +196,11 @@ analysis is not repeated.
   successor closure captures while it shares a growing loop parameter (`let xs = push(x)(acc)`: the
   arena copy of the let is taken only when it is bounded by the iteration's work,
   `GRC_NO_ARENASUCCESSORLETCOPYBOUND`, so the loop is flat and keeps four cells per iteration).
-- **Values behind a returned closure in a program the closure-data gate lowers once.** A function
-  hands the values its returned arena closure still reads to a caller that asks
-  (`GRC_NO_OWNERBEHINDDECLINEDCLOSURE`), but only in a lowering made with the gate's facts. Where the
-  gate keeps the first lowering, because no later one agreed with its admissions, a value too large
-  to copy with the closure stays with the function.
+- **Closures of a program too large to lower more than twice.** Where the lowering made with the
+  closure-data gate's admissions is rejected, one with every function type declined is tried
+  (`GRC_NO_DECLINEDRETRYWITHOUTLETS`), but not for a program of more than a million lowered
+  instructions. Such a program keeps its first lowering, in which a list literal does not release
+  closures calls returned to it. No program this large that is rejected is known.
 - **The open type of an empty-list arm at a join.** When one arm is `[]` and the other's type is not yet
   unified with it, the join reads the element type as one no value has and would copy a list as
   scalars; no program is known where the copied list is not empty.

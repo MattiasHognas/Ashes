@@ -29,6 +29,7 @@ public sealed partial class Lowering
             if (!holdsNothing)
             {
                 KeepOwnerOfRound(temp, type, resultTemp);
+                _ = _ownStageArgumentSlots.Add((_inst, _generalRcOwnedSlots[^1].Slot));
                 continue;
             }
 
@@ -39,8 +40,20 @@ public sealed partial class Lowering
         }
     }
 
-    // A value whose release by type reaches every part of it and that holds no closure: a string, or
-    // a list of scalars or strings.
+    // The slots keeping such arguments behind a result, by the body they belong to.
+    private readonly HashSet<(List<IrInst> Body, int Slot)> _ownStageArgumentSlots = [];
+
+    // The ones a function still keeps because its closure result reads them: a complete counted
+    // copy of that closure holds references of its own to every value without a closure in it, so
+    // they are released behind the copy.
+    private List<GeneralRcOwnedSlot> OwnStageArgumentsBehindCopy(List<GeneralRcOwnedSlot> releasable)
+        => [.. _generalRcOwnedSlots.Where(owned => !owned.Predecessor
+            && owned.Loop is null
+            && _ownStageArgumentSlots.Contains((_inst, owned.Slot))
+            && !releasable.Contains(owned))];
+
+    // A value whose release by type reaches every part of it and that holds no closure: a string, a
+    // list of scalars or strings, or a tuple or a value of a declared type.
     private bool IsBorrowedStageParameter(AdoptionStageFrame stage)
         => OwnStageOwnedArgumentEnabled
             && !_traitDictionaryParameterMetadata.ContainsKey(stage.Lambda.ParamName)
@@ -49,6 +62,7 @@ public sealed partial class Lowering
                 TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt => true,
                 TypeRef.TList list => Prune(list.Element) is TypeRef.TStr
                     || (Prune(list.Element) is not TypeRef.TVar && CanArenaReset(Prune(list.Element))),
+                TypeRef.TTuple or TypeRef.TNamedType => IsSelfOwningWhenCounted(Prune(stage.ParameterType)) && IsKeptOwnerReleasableType(Prune(stage.ParameterType)),
                 _ => false,
             };
 

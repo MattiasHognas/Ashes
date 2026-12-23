@@ -267,26 +267,30 @@ public sealed partial class Lowering
     private static bool LoopResultLiteralParameterRetainRuleEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTLITERALPARAM") is null;
 
+    // A text parameter in such a literal (`if i <= 0 then [a] else go(a + "x")(i - 1)`) leaves its
+    // retain behind the same way.
+    private static bool LoopResultLiteralTextParameterEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTLITERALTEXTPARAM") is null;
+
     // A loop's result literal holding its list parameters (`| 0 -> [xs, ys]`) stays in the arena,
     // and each cell retains the parameter it holds because the value leaves the loop, which
     // releases the parameters at its exit. The return copies the result with references of its own,
     // and an arena cell releases nothing, so the retain goes to an owned slot released behind that
     // copy. The write is settled once the loop's retains are final, so a retain a later rule
     // withdraws leaves the slot zero.
-    private void KeepLoopResultLiteralParameterRetainOwned(Expr element, LoweredValue head, bool inTailPosition)
+    private void KeepLoopResultLiteralParameterRetainOwned(Expr element, LoweredValue head, bool isLoopResult)
     {
         if (!LoopResultLiteralParameterRetainRuleEnabled
             || !GeneralRcEnabled
-            || !inTailPosition
+            || !isLoopResult
             || _tcoCtx is null
             || _tcoArgumentDestination is not null
             || _backEdgeArgumentPosition is not null
             || _callArgumentRetainFrame is not null
-            || _constructorFieldArgument is not null
             || element is not Expr.Var variable
             || Lookup(variable.Name) is not Binding.Local local
             || !_tcoCtx.ParamSlots.Contains(local.Slot)
-            || Prune(head.Type) is not TypeRef.TList
+            || !(Prune(head.Type) is TypeRef.TList || LoopResultLiteralTextParameterEnabled && IsFlatCountedType(head.Type))
             || DefinitionOf(head.Temp) is not IrInst.RcDup { RuntimeManaged: true }
             || ContainsUnresolvedLayoutType(Prune(head.Type), []))
         {
