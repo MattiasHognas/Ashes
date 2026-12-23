@@ -148,7 +148,36 @@ public sealed partial class Lowering
     private bool IsRetainableClosurePart(TypeRef type)
         => !CanArenaReset(type)
             && !ContainsUnresolvedLayoutType(type, [])
-            && (type is TypeRef.TFun ? !HasFreeTypeVariables(type) : DeepCopyIsComplete(type));
+            && (type is TypeRef.TFun ? !HasFreeTypeVariables(type) : DeepCopyIsComplete(type) || IsRetainableClosureHolder(type));
+
+    // A part holding closures (`Action(f)`, `Many(xs, f)`) has no complete deep copy, but a retain
+    // copies nothing: every closure counted data holds is of an admitted type and owns its captures,
+    // and the part's release, by its live constructor, reaches them all
+    // (GRC_NO_CLOSUREHOLDERPARTCAPTURE).
+    private static bool ClosureHolderCaptureEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERPARTCAPTURE") is null;
+
+    private bool IsRetainableClosureHolder(TypeRef type)
+        => ClosureHolderCaptureEnabled
+            && type is TypeRef.TNamedType or TypeRef.TTuple
+            && !HasFreeTypeVariables(type)
+            && HoldsClosurePart(type, 0)
+            && HasReleasedParts(type, 0)
+            && CountedResultOwnsItsClosures(type, new HashSet<string>(StringComparer.Ordinal));
+
+    // A finite shape every part of which the release by type reaches.
+    private bool HasReleasedParts(TypeRef type, int depth)
+        => depth <= MaxReturnedAggregateDepth && Prune(type) switch
+        {
+            TypeRef.TFun or TypeRef.TStr or TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune => true,
+            TypeRef.TTuple tuple => tuple.Elements.All(element => HasReleasedParts(element, depth + 1)),
+            TypeRef.TList list => HasReleasedParts(list.Element, depth + 1),
+            TypeRef.TNamedType named => !named.Symbol.IsZeroCost
+                && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+                && (named.Symbol.Constructors.Count == 1 || ReleasesByLiveConstructor(named))
+                && ConstructorFieldTypes(named).All(field => HasReleasedParts(field, depth + 1)),
+            _ => false,
+        };
 
     private int RetainCountedClosurePart(int captureTemp, TypeRef type)
     {

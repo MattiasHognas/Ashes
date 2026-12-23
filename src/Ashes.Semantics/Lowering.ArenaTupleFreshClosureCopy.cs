@@ -1,3 +1,5 @@
+using Ashes.Frontend;
+
 namespace Ashes.Semantics;
 
 // A tuple literal holding a closure of a function type the closure data gate declines stays in the
@@ -20,7 +22,7 @@ public sealed partial class Lowering
     private static bool TransferredTupleFreshClosureCopyEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_TRANSFERREDTUPLEFRESHCLOSURECOPY") is null;
 
-    private void CopyFreshClosuresIntoArenaTuple(List<LoweredValue> elements, bool runtimeManaged, LoweredValueRequest elementRequest)
+    private void CopyFreshClosuresIntoArenaTuple(IReadOnlyList<Expr> sources, List<LoweredValue> elements, bool runtimeManaged, LoweredValueRequest elementRequest)
     {
         if (runtimeManaged
             || (elementRequest.TransfersRuntimeManagedChildren && !TransferredTupleFreshClosureCopyEnabled)
@@ -35,10 +37,9 @@ public sealed partial class Lowering
 
         for (int i = 0; i < elements.Count; i++)
         {
-            if (IsDeclinedFreshClosureElement(elements[i]) is { } function)
-            {
-                elements[i] = CreateLoweredValue(EmitFreshClosureArenaCopy(elements[i].Temp, function), elements[i].Type);
-            }
+            elements[i] = IsDeclinedFreshClosureElement(elements[i]) is { } function
+                ? CreateLoweredValue(EmitFreshClosureArenaCopy(elements[i].Temp, function), elements[i].Type)
+                : SettleInlineClosureHandOver(sources[i], elements[i]);
         }
     }
 

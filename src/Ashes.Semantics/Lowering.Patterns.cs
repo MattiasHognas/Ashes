@@ -65,6 +65,8 @@ public sealed partial class Lowering
 
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        // Arms counted at run time build their capture-free closures by the same request.
+        runtimeManagedResultArms = runTimeCountedArms is null ? PromoteCapturelessClosureMatchArms(runtimeManagedResultArms, match.Cases, resultType) : runtimeManagedResultArms;
         return KeepRunTimeCountedArmResult(runTimeCountedArms, CompleteMatchResult(resultTemp, resultType, runtimeManagedResultArms, match.Cases));
     }
 
@@ -96,6 +98,11 @@ public sealed partial class Lowering
             prunedResultType,
             runtimeManagedResultArms,
             cases);
+        if (joinArms is not null && !IsRuntimeManagedResultTemp(resultTemp))
+        {
+            KeepOwnedClosureArmsOfMixedJoin(resultTemp, joinArms, prunedResultType);
+        }
+
         return (DemoteScalarTupleJoin(resultTemp, joinArms, prunedResultType), prunedResultType);
     }
 

@@ -16,11 +16,30 @@ public sealed partial class Lowering
 
     private void KeepOwnedArmsOfMixedJoin(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType)
     {
-        if (!OwnedArmOfMixedJoinEnabled || !GeneralRcEnabled || !RequestsClosureHolderResult(resultType))
+        if (OwnedArmOfMixedJoinEnabled && GeneralRcEnabled && RequestsClosureHolderResult(resultType))
         {
-            return;
+            KeepOwnedArms(resultTemp, arms, resultType);
         }
+    }
 
+    // A closure join mixes the same way (`if c then mk(n) else over(g)(xs)`, or a match with an arm
+    // calling a function beside arms of arena closures): the counted closure one arm's call returned
+    // had no owner, since the join promises none, and leaked with what it captured. It is kept, and
+    // handed to a caller asking for the closure when the function returns it. An arm counted at run
+    // time (Lowering.RunTimeCountedArmClosures.cs) is no owned call result: it keeps its closure in a
+    // slot of its own (GRC_NO_OWNEDCLOSUREARMOFMIXEDJOIN).
+    private void KeepOwnedClosureArmsOfMixedJoin(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSUREARMOFMIXEDJOIN") is null
+            && RequestsWholeClosureResult(resultType)
+            && !ContainsUnresolvedLayoutType(Prune(resultType), []))
+        {
+            KeepOwnedArms(resultTemp, arms, resultType);
+        }
+    }
+
+    private void KeepOwnedArms(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType)
+    {
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
         List<IrInst.StoreLocal> ownedStores = reaching.Select(arm => arm.Store).OfType<IrInst.StoreLocal>().Where(IsOwnedArmReadByJoinOnly).ToList();
         if (ownedStores.Count == 0 || ownedStores.Count == reaching.Count)
@@ -37,7 +56,7 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
-        int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot);
+        int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot, RequestsClosureHolderResult(resultType) ? resultType : null);
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));

@@ -23,12 +23,40 @@ public sealed partial class Lowering
                 Type: { } type,
             }
             && owned.FrameDepth < _lambdaDepth
-            && !IsFunctionOwnership(owned)
-            && !CanArenaReset(Prune(type))
-            && DeepCopyIsComplete(type);
+            && (Prune(type) is TypeRef.TFun function
+                ? RetainsOuterFrameClosure(function)
+                : !CanArenaReset(Prune(type)) && DeepCopyIsComplete(type));
+
+    // A counted closure an enclosing function owns (`let p = mk(5)`, read by a function whose stage
+    // closure captures it) is retained the same way. Taken over instead, the stage's dropper released
+    // the enclosing function's reference once per call, and the closure was freed while its owner
+    // still held it (GRC_NO_OUTERFRAMECLOSURERETAIN).
+    private bool RetainsOuterFrameClosure(TypeRef.TFun function)
+        => Environment.GetEnvironmentVariable("GRC_NO_OUTERFRAMECLOSURERETAIN") is null
+            && !ContainsUnresolvedLayoutType(function, []);
+
+    // An owner a counted closure captures moves into its environment, unless the environment took a
+    // reference of its own; a closure stored there may be an arena one, so its release asks first.
+    private void TakeOverOrRetainOwnedCapture(OwnershipInfo owned, int environmentOffset, LoweredValueRequest request)
+    {
+        if (!RetainsOuterFrameCapture(owned, request))
+        {
+            owned.CapturedByClosure = true;
+            owned.ReleaseKind = ResourceReleaseKind.Moved;
+        }
+        else if (IsFunctionOwnership(owned))
+        {
+            _guardedCaptureOffsets.Add(environmentOffset);
+        }
+    }
 
     private int RetainOuterFrameCapture(int captureTemp, TypeRef type)
     {
+        if (Prune(type) is TypeRef.TFun function)
+        {
+            return RetainSuccessorClosureParameterCapture(captureTemp, function);
+        }
+
         return EmitReferenceOrCopy(
             captureTemp,
             () => EmitRuntimeManagedTcoDeepCopyByCopy(captureTemp, Prune(type), releaseAdtSourceChildren: false, sourceExpression: null));

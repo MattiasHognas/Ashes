@@ -33,6 +33,7 @@ public sealed partial class Lowering
 
     private void NoteKeptClosureHolderResult(GeneralRcOwnedSlot owned, int resultTemp, TypeRef resultType)
     {
+        NoteLoopKeptClosureResult(owned, resultTemp);
         if (!ConsedHandOverArenaCopyEnabled || owned.Loop is null || !RequestsClosureHolderResult(resultType))
         {
             return;
@@ -297,6 +298,7 @@ public sealed partial class Lowering
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, cellTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
+        EmitSkipUnlessSoleOwner(cellTemp, named, doneLabel);
         int tagTemp = NewTemp();
         Emit(new IrInst.GetAdtTag(tagTemp, cellTemp));
         List<string> labels = [];

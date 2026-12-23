@@ -309,6 +309,7 @@ public sealed partial class Lowering
         {
             KeepUnreleasedPredecessorOfNonRegularLoop(predecessorSlot, ownedSlot, type);
             KeepUnreleasedPredecessorOfClosureLoop(predecessorSlot, ownedSlot, type);
+            KeepUnreleasedPredecessorOfClosureHolderLoop(predecessorSlot, ownedSlot, type);
         }
 
         if (parksClosure)
@@ -1441,8 +1442,16 @@ public sealed partial class Lowering
             && (CanNormalizeIntoOwnedRuntimeValue(resultType) || HasFixedArenaCopyOut(resultType))
             && !KeepsUnreachedResultInPlace(bodyTemp, resultType);
 
+    // The functions returning a scalar, for lifetime placement (IrFunction.ReturnsScalar).
+    private readonly HashSet<string> _scalarResultLabels = new(StringComparer.Ordinal);
+
     private int HandOverReturnedResult(string label, int bodyTemp, int resultTemp, TypeRef resultType, bool resultIndependent, bool inLoop)
     {
+        if (CanArenaReset(resultType))
+        {
+            _scalarResultLabels.Add(label);
+        }
+
         int returnedTemp = HandOverListBuilderHeads(label, ReleaseOwnedSlotsHandingOverResult(label, resultTemp, resultType, resultIndependent, inLoop), resultType);
         NoteStageOwnedLiteralCopy(label, bodyTemp, resultTemp, returnedTemp, inLoop);
         return ReturnStageToUnknownCaller(returnedTemp, resultType, inLoop);
@@ -1515,6 +1524,7 @@ public sealed partial class Lowering
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
+        PushKeptOwnersBesideUnknownStages(resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         int handedTemp = TryHandOverOwnedResultWhole(label, resultTemp, resultType, releasable, inLoop);
         if (handedTemp >= 0)
         {
@@ -2162,7 +2172,8 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (SettledReplacedCellPredecessor(info, predecessor))
+            if (SettledReplacedCellPredecessor(info, predecessor)
+                || UnnamedClosureReachesSuccessor(info, predecessor, successorsNormalized))
             {
                 continue;
             }
@@ -2379,6 +2390,7 @@ public sealed partial class Lowering
             }
         }
 
+        named = WithPartsOfHoldingParameters(predecessor, named, body, parameters, policy);
         return info.ArgExpressions
             .Select(argument => !named.Any(name => FlowMentionsName(argument, name, parameters, policy, 0)))
             .ToArray();
@@ -2569,10 +2581,23 @@ public sealed partial class Lowering
         }
     }
 
+    // A slot registered while its type was unresolved, which has since resolved to a type no
+    // release exists for (an Int): it never held a heap value, so there is nothing to release
+    // (GRC_NO_INLINEOWNEDSLOTSKIP).
+    private bool HoldsInlineValueOnly(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_INLINEOWNEDSLOTSKIP") is null
+            && Prune(type) is not (TypeRef.TTuple or TypeRef.TList or TypeRef.TNamedType or TypeRef.TStr or TypeRef.TBytes
+                or TypeRef.TBigInt or TypeRef.TFun or TypeRef.TVar or TypeRef.TTypeParam);
+
     private void EmitGeneralRcOwnedSlotDrops(List<GeneralRcOwnedSlot> ownedSlots)
     {
         foreach (GeneralRcOwnedSlot owned in ownedSlots)
         {
+            if (HoldsInlineValueOnly(owned.Type))
+            {
+                continue;
+            }
+
             int valueTemp = NewTemp();
             Emit(new IrInst.LoadLocal(valueTemp, owned.Slot));
             int zeroTemp = NewTemp();
