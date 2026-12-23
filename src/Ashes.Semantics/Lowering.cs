@@ -18270,6 +18270,10 @@ public sealed partial class Lowering
             _tupleResultPartsRequests[requestingCall] = tupleResultPartsRequest;
             NoteCallMaskCell(requestingCall, tupleResultPartsRequest);
         }
+        else if (_unknownStageOwnersRequest is var (ownersCellTemp, ownersCallTemp, _) && ownersCallTemp == target && _inst[^1] is IrInst.CallClosure askingCall)
+        {
+            _maskCellsByCall[askingCall] = ownersCellTemp;
+        }
     }
 
     // Restore arena after the call chain completes.
