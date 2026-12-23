@@ -145,6 +145,12 @@ public sealed partial class Lowering
         return cells;
     }
 
+    // An exit answering a number (`let w = (h, t) in if i > 4 then size(w) else loop(i + 1)(w)`)
+    // has read the cell and keeps nothing of it (GRC_NO_SCALAREXITLETRELEASE).
+    private bool HoldsNoPartOfSuccessorLet(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_SCALAREXITLETRELEASE") is null
+            && CanArenaReset(Prune(resultType));
+
     // A join left as it is still ends the `let`s of an arm that hands it a reference of its own.
     private void ReleaseSuccessorLetCellsBehindOwnedArms(List<JoinArm> arms)
     {
@@ -155,7 +161,7 @@ public sealed partial class Lowering
 
         foreach (JoinArm arm in arms)
         {
-            if (arm.Store is { } store && arm.Body is Expr.Let && IsOwnedJoinArm(arm))
+            if (arm.Store is { } store && arm.Body is Expr.Let && (IsOwnedJoinArm(arm) || HoldsNoPartOfSuccessorLet(arm.Type)))
             {
                 EmitSuccessorLetCellExitReleases(_inst.FindLastIndex(instruction => ReferenceEquals(instruction, store)), arm.Body);
             }

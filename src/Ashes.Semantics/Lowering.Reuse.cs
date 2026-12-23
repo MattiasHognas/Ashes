@@ -2840,6 +2840,13 @@ public sealed partial class Lowering
                     return ExprReferencesName(letRecursive.Value, targetName, nextShadowed)
                         || ExprReferencesName(letRecursive.Body, targetName, nextShadowed);
                 }
+            case RecursiveGroupExpr group:
+                {
+                    // Every member's name is in scope in every member and in the rest of the program.
+                    bool nextShadowed = shadowed || group.Bindings.Any(binding => string.Equals(binding.Name, targetName, StringComparison.Ordinal));
+                    return group.Bindings.Any(binding => ExprReferencesName(binding.Value, targetName, nextShadowed))
+                        || ExprReferencesName(group.Body, targetName, nextShadowed);
+                }
             case Expr.Lambda lam:
                 return ExprReferencesName(lam.Body, targetName, shadowed || string.Equals(lam.ParamName, targetName, StringComparison.Ordinal));
             case Expr.Match match:

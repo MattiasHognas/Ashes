@@ -533,9 +533,11 @@ public sealed partial class Lowering
     // requests so the arena path does not withdraw it; null when it asked for none.
     private TupleResultPartsRequest? TakeWholeClosureResultRequest(int resultTemp, TypeRef resultType)
         => RequestsWholeClosureResult(resultType) || TakesOwnedPartResult(resultType) || RequestsClosureHolderResult(resultType)
-            || TakesWrappedOwnFieldResult(resultType) || TakesStringTupleResult(resultType)
+            || TakesWrappedOwnFieldResult(resultType)
             ? TakeTupleResultPartsRequest(resultTemp, withdraw: false)
-            : TakeProvisionalWrappedRequest(resultTemp, resultType);
+            : TakeRequestMadeWith(resultTemp, WholeStringTupleParts)
+                ?? TakeRequestMadeWith(resultTemp, FreshClosureTupleParts)
+                ?? TakeProvisionalWrappedRequest(resultTemp, resultType);
 
     // A closure the callee handed over whole is the caller's own reference-counted value: kept in
     // an owned slot released at the function's exit (a loop releases the slot's earlier value at
@@ -574,12 +576,14 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(keptLabel));
         _keptCallResultSlot = ownedSlot;
         HandedOverClosureResults().Temps.Add(resultTemp);
+        NoteHandedOverClosureResultSlotOf(resultTemp, ownedSlot);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
         NoteHandedOverClosureResultSlot(owned);
         NoteKeptCallResultSlot(owned);
         NoteWrappedOwnFieldSlotRequest(owned, resultTemp, request);
         NoteKeptClosureHolderResult(owned, resultTemp, resultType);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
+        KeepClosureTuplePartsHandedOver(resultTemp, resultType, request);
         return resultTemp;
     }
 

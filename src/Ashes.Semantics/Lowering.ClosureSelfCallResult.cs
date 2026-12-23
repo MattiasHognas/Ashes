@@ -27,6 +27,11 @@ public sealed partial class Lowering
             && _loweringFunctionLabels.Contains(label)
             && CalleeResultUnsettled(label, argumentCount);
 
+    // The read of a closure copied or retained for a scope's result (EmitStageClosureResultCopy,
+    // EmitAdmittedLetResultCopy): a reference of the function's own.
+    private bool IsOwnedClosureCopyRead(IrInst definition)
+        => ClosureSelfCallAsksEnabled && (_stageClosureResultCopies.Contains(definition) || _admittedClosureResultCopies.Contains(definition));
+
     // A closure made on the counted heap that owns each of its captures, or captures nothing.
     private bool IsFreshOwningClosure(IrInst definition)
         => ClosureSelfCallAsksEnabled

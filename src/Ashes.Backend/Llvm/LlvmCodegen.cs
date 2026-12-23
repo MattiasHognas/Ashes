@@ -1327,6 +1327,7 @@ internal static partial class LlvmCodegen
     {
         target.EnvironmentOwnedWhenCopiedLabels = program.EnvironmentOwnedWhenCopiedLabels;
         target.UncopiedClosurePointerCaptures = program.UncopiedClosurePointerCaptures;
+        target.DroppersReachingAClosure = DroppersReachingAClosure(program);
         foreach (IrFunction function in program.Functions)
         {
             if (target.Partition is not null && !target.Partition.EmitsBody(function.Label))
@@ -1686,6 +1687,7 @@ internal static partial class LlvmCodegen
 
         state = EmitFunctionBodyLinuxArenaSetup(state, flavor, isEntry);
         EmitFunctionBodyEntryInitialization(state, flavor, isEntry, usesProgramArgs, arm64UsesTlsArena);
+        EmitHandOverToClosureRelease(state, function);
         EmitFunctionBodyInstructionLoop(state, function, debugContext, slots.I64);
     }
 

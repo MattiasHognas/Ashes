@@ -170,7 +170,26 @@ public sealed partial class Lowering
             Branches: [],
             HandedOwnersOf: request.CallTemp,
             BehindHolderTuple: request.CallTemp >= 0 && !ReachesNonRegularType(request.ResultType)));
+        _receivedKeptOwnerBagSlots.Add((_inst, keptSlot));
     }
+
+    // The slots holding a bag a callee answered a request with. Whatever the bag's type, a
+    // function whose result still borrows it hands it on as it is: its type is a contract's, which
+    // the caller that receives it releases by.
+    private readonly HashSet<(List<IrInst> Body, int Slot)> _receivedKeptOwnerBagSlots = [];
+
+    private bool IsReceivedKeptOwnerBag(GeneralRcOwnedSlot owned)
+        => UnifiedKeptOwnersEnabled && owned.HandedOwnersOf >= 0 && _receivedKeptOwnerBagSlots.Contains((_inst, owned.Slot));
+
+    // Whether the return being lowered hands owners over. A result with a declined closure inside
+    // is answered by ResultHandsKeptOwnersOver, and a loop returning one still needs the keeps of
+    // its earlier iterations, which only HandsOwnersOnWithClosures switches on: it is asked first
+    // there, and the one hand-over carries what it kept.
+    private bool HandsOwnersOverAtReturn(TypeRef resultType, List<GeneralRcOwnedSlot> kept, bool inLoop)
+        => (BorrowsOwnersBehindDeclinedClosure(resultType) && HandsOwnersOnWithClosures(resultType, kept, inLoop))
+            || ResultHandsKeptOwnersOver(resultType)
+            || HandsOwnersOnWithClosures(resultType, kept, inLoop)
+            || HandsKeptOwnersOnWithClosure(resultType, kept);
 
     /// <summary>
     /// At the return of a function whose arena result keeps the lists of its kept call results
@@ -179,10 +198,7 @@ public sealed partial class Lowering
     /// </summary>
     private void HandOverKeptOwners(string label, TypeRef resultType, List<GeneralRcOwnedSlot> kept, bool inLoop = false)
     {
-        if (!KeptOwnerHandOverEnabled
-            || !GeneralRcEnabled
-            || _inCoroutineBody
-            || !(ResultHandsKeptOwnersOver(resultType) || HandsOwnersOnWithClosures(resultType, kept, inLoop) || HandsKeptOwnersOnWithClosure(resultType, kept)))
+        if (!KeptOwnerHandOverEnabled || !GeneralRcEnabled || _inCoroutineBody || !HandsOwnersOverAtReturn(resultType, kept, inLoop))
         {
             return;
         }
@@ -197,7 +213,7 @@ public sealed partial class Lowering
             kept = [.. kept.Where(owned => owned.HandedOwnersOf >= 0)];
         }
 
-        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned) || IsLetOwnerBehindUncopiedResult(owned)))];
+        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned) || IsLetOwnerBehindUncopiedResult(owned) || IsReceivedKeptOwnerBag(owned)))];
         if (lists.Count == 0)
         {
             return;

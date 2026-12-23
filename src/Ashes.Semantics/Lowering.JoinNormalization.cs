@@ -28,7 +28,7 @@ public sealed partial class Lowering
         TypeRef pruned = ResolveJoinPhantomLayout(Prune(resultType));
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
         if (!GeneralRcEnabled
-            || reaching.Count < 2
+            || (reaching.Count < 2 && !IsSoleConsBesideTailCalls(arms, reaching, pruned))
             || !reaching.Any(arm => IsReferenceCountedJoinArm(arm) || ConsesOntoOwnedSelfResult(arm, pruned))
             || reaching.All(IsReferenceCountedJoinArm) && !OwnedArmBesideBorrowedParameter(reaching)
             || reaching.Any(arm => arm.Store is null)
@@ -73,6 +73,19 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // A join only one arm of which reaches it, consing onto the function's own result, beside tail
+    // self-calls (`if skip then go(n - 1) else f :: go(n - 1)`, a list of closures, whose cells no loop
+    // builds). The arm's cell is the only holder of the counted result it was consed onto. Left as
+    // it is, the join around it saw an arm that is a choice, not a cons, and nothing released that
+    // result (GRC_NO_SOLECONSBESIDETAILCALLS).
+    private bool IsSoleConsBesideTailCalls(IReadOnlyList<JoinArm> arms, List<JoinArm> reaching, TypeRef pruned)
+        => Environment.GetEnvironmentVariable("GRC_NO_SOLECONSBESIDETAILCALLS") is null
+            && reaching.Count == 1
+            && arms.Count > 1
+            && pruned is TypeRef.TList list
+            && Prune(list.Element) is TypeRef.TFun
+            && ConsesOntoOwnedSelfResult(reaching[0], pruned);
 
     // A byte buffer has the string's representation and its copy into a counted buffer: a join of
     // an owned counted buffer (a callee's normalized result) beside a borrowed one is normalized
@@ -1223,7 +1236,19 @@ public sealed partial class Lowering
                 || (PromotesOverStringSiblings && Prune(element.Type) is TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt)
                 || (Prune(element.Type) is TypeRef.TList list && CanRuntimeManageTcoListElement(list.Element))
                 || IsNormalizerCopiedSiblingVariant(Prune(element.Type))
-                || IsAdmittedClosureSibling(Prune(element.Type)));
+                || IsAdmittedClosureSibling(Prune(element.Type))
+                || IsAdmittedClosureHolderSibling(Prune(element.Type)));
+
+    // An arena cell of a type with a function field (`(Name("k"), names)`, `R` also `Fn(Int -> Int)`),
+    // or of one holding such a type, has no complete arena copy, but a complete counted one once its
+    // closures are admitted as data: the copy a loop parameter of the type takes at every back
+    // edge. Refused as a sibling, it kept the tuple in the arena, and a counted list beside it with
+    // a reference nothing released (GRC_NO_CLOSUREHOLDERTUPLESIBLING).
+    private bool IsAdmittedClosureHolderSibling(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERTUPLESIBLING") is null
+            && type is TypeRef.TNamedType named
+            && !EmitDeepCopyIsComplete(named)
+            && CanRuntimeManageTcoAdt(named);
 
     // An arena closure of a type admitted to reference-counted data (`(mk(2), given (u) -> "M")`
     // beside a counted closure): every closure of the type has a complete counted copy, so the

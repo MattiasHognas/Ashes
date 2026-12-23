@@ -125,7 +125,44 @@ public sealed partial class Lowering
 
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(uncopiedLabel));
+        TakeClosureFromHandedOverResultSlot(closureTemp);
         KeepOwnerBehindArenaValue(closureTemp, function, storedTemp);
+    }
+
+    // The owned slot a call's closure result was kept in when the callee handed it over whole
+    // (KeepHandedOverClosureResult), by the body and the result's temp. A rule that releases such a
+    // closure itself, or gives its reference another owner, reads the slot here and empties it: the
+    // reference has one owner, whichever rule emitted first.
+    private readonly Dictionary<(List<IrInst> Body, int Temp), int> _handedOverClosureResultSlots = [];
+
+    private void NoteHandedOverClosureResultSlotOf(int resultTemp, int ownedSlot)
+        => _handedOverClosureResultSlots[(_inst, resultTemp)] = ownedSlot;
+
+    // A let that became the counted owner of the closure its call returned releases it at the end
+    // of its scope (a loop's let at the back edge), and the slot the hand-over kept it in released
+    // it again: the let takes it from the slot.
+    private void TakeLetOwnedClosureFromHandedOverResultSlot(Frontend.Expr.Let let, int letSlot, int valueTemp)
+    {
+        if (LookupOwnedValue(let.Name) is { RuntimeManaged: true, IsResource: false } owner
+            && owner.Slot == letSlot)
+        {
+            TakeClosureFromHandedOverResultSlot(valueTemp);
+        }
+    }
+
+    // Emitted where the closure is known to be counted: the slot holds this closure or nothing
+    // (GRC_NO_HANDEDOVERCLOSURESLOTTAKEN).
+    private void TakeClosureFromHandedOverResultSlot(int closureTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_HANDEDOVERCLOSURESLOTTAKEN") is not null
+            || !_handedOverClosureResultSlots.TryGetValue((_inst, closureTemp), out int ownedSlot))
+        {
+            return;
+        }
+
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
     }
 
     // The shared path of an arena copy a loop makes of a value it accumulates
