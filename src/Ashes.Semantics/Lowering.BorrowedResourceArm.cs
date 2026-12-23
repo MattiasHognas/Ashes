@@ -41,6 +41,7 @@ public sealed partial class Lowering
             List<bool?> arms = [.. match.Cases.Select(matchCase => ArmOnlyReadsItsResources(matchCase, scrutinee.Name, valueType))];
             if (arms.Contains(null))
             {
+                _valuesWithUnreadArms.Add(owner);
                 return false;
             }
 
@@ -62,18 +63,28 @@ public sealed partial class Lowering
     // them, null when the walk cannot tell.
     private bool? ArmOnlyReadsItsResources(MatchCase matchCase, string scrutineeName, TypeRef valueType)
     {
-        var resourceBinders = new List<string>();
-        if (!CollectResourceBinders(matchCase.Pattern, valueType, resourceBinders)
-            || ExprMentionsName(matchCase.Body, scrutineeName, 0)
+        if (ExprMentionsName(matchCase.Body, scrutineeName, 0)
             || (matchCase.Guard is not null && ExprMentionsName(matchCase.Guard, scrutineeName, 0)))
         {
             return null;
         }
 
-        return resourceBinders.All(binder =>
-            ParamUsedOnlyAsBorrowRead(matchCase.Body, binder)
-            && (matchCase.Guard is null || ParamUsedOnlyAsBorrowRead(matchCase.Guard, binder)));
+        var resourceBinders = new List<string>();
+        if (CollectResourceBinders(matchCase.Pattern, valueType, resourceBinders))
+        {
+            return resourceBinders.All(binder => ArmOnlyReads(matchCase, binder));
+        }
+
+        // A pattern the walk cannot type: an arm that only reads every name it binds reads its
+        // resources too.
+        return ReusedResourceValueArmEnabled && PatternBindings(matchCase.Pattern).All(binder => ArmOnlyReads(matchCase, binder))
+            ? true
+            : null;
     }
+
+    private bool ArmOnlyReads(MatchCase matchCase, string binder)
+        => ParamUsedOnlyAsBorrowRead(matchCase.Body, binder)
+            && (matchCase.Guard is null || ParamUsedOnlyAsBorrowRead(matchCase.Guard, binder));
 
     private static bool ConsumedResourceValueMatchDiagnosticEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CONSUMEDRESOURCEVALUEMATCH") is null;
@@ -82,6 +93,9 @@ public sealed partial class Lowering
     // out, returned it, stored it, let a function capture it or handed it on.
     private readonly HashSet<OwnershipInfo> _valuesConsumedByAnArm = new(ReferenceEqualityComparer.Instance);
 
+    // A body lowered a second time (a helper inlined into a loop) reports its match once.
+    private readonly HashSet<TextSpan> _reportedConsumedValueMatches = [];
+
     // A second match over such a value would bind a resource that is closed or belongs to something
     // else, and its arm would close it again: a use after move, as for a resource binding.
     private void ReportMatchOfConsumedResourceValue(Expr scrutinee)
@@ -89,7 +103,8 @@ public sealed partial class Lowering
         if (ConsumedResourceValueMatchDiagnosticEnabled
             && scrutinee is Expr.Var named
             && LookupOwnedValue(named.Name) is { IsResourceBearing: true, ReleaseKind: ResourceReleaseKind.Moved } owner
-            && _valuesConsumedByAnArm.Contains(owner))
+            && _valuesConsumedByAnArm.Contains(owner)
+            && _reportedConsumedValueMatches.Add(GetSpan(scrutinee)))
         {
             ReportResourceUseAfterRelease(GetSpan(scrutinee), named.Name, owner);
         }
@@ -119,6 +134,15 @@ public sealed partial class Lowering
             case Pattern.Tuple tuple when pruned is TypeRef.TTuple tupleType && tupleType.Elements.Count == tuple.Elements.Count:
                 return tuple.Elements.Select((element, index) => (element, index))
                     .All(part => CollectResourceBinders(part.element, tupleType.Elements[part.index], binders));
+            case Pattern.Or alternatives:
+                return alternatives.Alternatives.All(alternative => CollectResourceBinders(alternative, type, binders));
+            case Pattern.Record record when pruned is TypeRef.TNamedType recordType && recordType.Symbol.Constructors.Count == 1:
+                ConstructorSymbol recordConstructor = recordType.Symbol.Constructors[0];
+                List<string> fieldNames = [.. recordConstructor.DeclaringSyntax.FieldNames];
+                return record.Fields.All(field =>
+                    fieldNames.FindIndex(name => string.Equals(name, field.Name, StringComparison.Ordinal)) is >= 0 and int index
+                    && index < recordConstructor.Arity
+                    && CollectResourceBinders(field.Pattern, InstantiateConstructorParameterType(recordConstructor, index, recordType), binders));
             case Pattern.Constructor constructorPattern when pruned is TypeRef.TNamedType named:
                 ConstructorSymbol? constructor = named.Symbol.Constructors.FirstOrDefault(
                     candidate => string.Equals(candidate.Name, constructorPattern.Name, StringComparison.Ordinal));
@@ -143,7 +167,11 @@ public sealed partial class Lowering
             && CalleeParamBorrowsOnly(root, argumentIndex);
 
     // An arm that borrows gives the resources it takes out no owner: the value's owner closes them.
-    private bool IsBorrowedResourceBinder(Expr matchValue, TypeRef binderType)
-        => _borrowedResourceScrutinees.Contains(matchValue)
-            && (GetResourceTypeName(binderType) is not null || IsResourceBearing(binderType));
+    // An arm over a value nothing here owns, or over one that is used again and whose arms the walk
+    // could not read, gives them none either, unless a function of the arm captures the binder and
+    // so holds the resource from then on.
+    private bool IsBorrowedResourceBinder(Expr matchValue, string binder, TypeRef binderType, Expr armBody)
+        => (GetResourceTypeName(binderType) is not null || IsResourceBearing(binderType))
+            && (_borrowedResourceScrutinees.Contains(matchValue)
+                || (_unclosedResourceScrutinees.Contains(matchValue) && !SomeLambdaMentions(armBody, binder, 0)));
 }

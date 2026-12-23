@@ -209,17 +209,17 @@ analysis is not repeated.
 
   | Shape | Today | By the reference |
   |---|---|---|
-  | `use(open(..))`, `let r = open(..) in use(r)`, `use(r) + use(r)`, where `use` matches and only reads | stays open | closed once by the caller behind the call(s) |
+  | `use(open(..))`, `let r = open(..) in use(r)`, `use(r) + use(r)`, where `use` matches and only reads | stays open, also when `use` annotates its parameter (that form closed in the callee's arm before `GRC_NO_UNOWNEDRESOURCEVALUEARM`, right for one call and twice for two) | closed once by the caller behind the call(s) |
   | `use(take(open(..)))`, `hold(open(..))` | stays open | closed by the caller, or by the function's last holder |
   | the value passed to a function, then matched or passed again | compiles | `ASH008` when the callee is not proven to borrow |
-  | a match whose arm mentions the matched binding itself, or one of the patterns below, then a second match | compiles; the second arm may read a closed file | `ASH008` when the first consumed |
-  | a pattern the borrow walk does not see through (an or-pattern, a record pattern, a list cell) matched twice | closed twice | borrowed |
+  | a value named more than once in its scope, matched through a list cell or a binder whose type is still a variable, by an arm that does more than read a name it binds (`\| Ok(fh) :: rest -> read(fh) + length(rest)`) | stays open (`GRC_NO_REUSEDRESOURCEVALUEARM`): the walk cannot tell whether the arm consumed the resource, and "named more than once" is a count, not liveness, so the last match does not close either | borrowed, closed once by the value |
+  | the same with a function of the arm capturing a binder | as before: the arm hands the resource to the keeper, and a later match binds it again | `ASH008` at the later match |
 
   The callee side needs a summary bit per parameter ("only reads the resources inside it") beside
-  the one a direct resource parameter has, and a caller-side owner for an unnamed argument. A
-  parameter's type is usually still a variable when its arms are lowered, which is the only reason
-  an arm over a parameter binds no owner today; a parameter whose type is already known there would
-  close the caller's resource.
+  the one a direct resource parameter has, and a caller-side owner for an unnamed argument. An arm
+  over a value its function has no owner for (a parameter) closes nothing implicitly
+  (`GRC_NO_UNOWNEDRESOURCEVALUEARM`); without an annotation that was already so, because the
+  parameter's type is still a variable when the arm is lowered.
   The earlier last-holder proof (`GRC_NO_UNPROVENCLOSUREOWNER`, `GRC_NO_SCOPERESULTCLOSURECLEANUP`)
   still decides the closures that hold a resource without a keeper.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
@@ -451,7 +451,9 @@ analysis is not repeated.
   - a record a loop binds before an await and hands on or drops after it: 24 cells in one body, where
     the older rules left 7 and the same loop outside a task leaves none;
   - 7 cells in one more of the fourteen bodies (texts held across awaits);
-  - a body that completes without suspending, which is not under the contract;
+  - a body that completes without suspending is not under the contract: it asks its callees for
+    arena results (`GRC_NO_OLDERRULEBODYARENARESULT`), one copy of each call result, where a body
+    under the contract would take the counted result as it is;
   - a text a call builds for a runtime operation whose task is bound or passed on before it is
     awaited (`let t = Ashes.Net.Tcp.send(sock)(render(x)) in await t`): one cell a task. Written as
     the operand of the `await` it is released behind it (`GRC_NO_AWAITEDOPERATIONTEXT`);
@@ -535,13 +537,14 @@ analysis is not repeated.
   only the last round's is still reachable: nothing is left at exit, but memory grows with the loop
   (127 MB at 400,000 rounds). The copy of the call's closure taking references of its own to what
   its environment holds would let the back edge release each round's `let`.
-- **A call result an arena closure of the round borrows, in a loop that returns the closure inside
-  another value.** `latest(n - 1)(Some(two(t)(g(Unit))))` beside a stored declining thunk keeps the
-  text `g(Unit)` returned in an owned slot the closure borrows, and the slot holding the round
-  before's text is stored again unreleased: one text for each such round is left at exit (49,998 at
-  100,000 rounds; the released compiler read a freed text there). The older text is dead once the
-  closure that borrowed it is replaced, which the back edge does not prove; parking it on the list
-  the loop hands its caller, as a closure link is, would release it with the result.
+- **A call result an arena closure of the round borrows, kept for the whole loop.**
+  `latest(n - 1)(Some(two(t)(g(Unit))))` beside a stored declining thunk parks the text `g(Unit)`
+  returned in an owned slot the closure borrows. Where the back edge cannot prove the round before's
+  text dead (here the other arm passes the old closure through), it goes onto a list the loop
+  keeps until its return (`GRC_NO_OVERWRITTENPREDECESSORKEPT`): nothing is left at exit, but one
+  text and one list cell live for each such round, though only the last closure is reachable. The
+  released compiler lost them outright. A proof per arm, not per loop, would release them at the
+  back edges that rebuild the closure.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
   the value (`GRC_NO_ESCAPINGCELLCHILDREN`). The let copies the cell onto the reference-counted heap
