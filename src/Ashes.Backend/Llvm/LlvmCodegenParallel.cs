@@ -721,7 +721,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle curSize = LlvmApi.BuildSub(builder,
             LlvmApi.BuildAdd(builder, curEnd, LlvmApi.ConstInt(state.I64, ChunkFooterBytes, 0), "par_free_cur_top"),
             base_, "par_free_cur_size");
-        EmitFreeOsMemory(state, base_, curSize, "par_free_chunk");
+        EmitFreeArenaChunk(state, base_, curSize, "par_free_chunk");
         LlvmValueHandle isFirst = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, prevEnd, LlvmApi.ConstInt(state.I64, 0, 0), "par_free_is_first");
         LlvmApi.BuildStore(builder, prevEnd, curEndSlot);
         LlvmApi.BuildCondBr(builder, isFirst, doneBlock, loopBlock);

@@ -55,6 +55,21 @@ public sealed partial class Lowering
         }
     }
 
+    // A capture stored as a complete copy: the closure names nothing the captured value was built
+    // from. Taken as reading it, a chain of closures over a record of the loop's parameter (`let
+    // context = Context(registry, i) in drive(fresh(i))(given (k) -> .. context ..)`) reached the
+    // parameter, and the exit kept its last value (GRC_NO_COMPLETECAPTURECOPY).
+    private void NoteCompleteCaptureCopy(int copyStart, int captureTemp, TypeRef captureType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_COMPLETECAPTURECOPY") is null
+            && GeneralRcEnabled
+            && !ContainsUnresolvedLayoutType(Prune(captureType), [])
+            && EmitDeepCopyIsComplete(captureType))
+        {
+            NoteCopierCallsResultIndependent(copyStart, captureTemp);
+        }
+    }
+
     // Every closure literal of a part of the body that does not go on: such a part runs once, so a
     // copy made there is made once for the whole loop.
     private static void CollectLoopExitClosures(Expr expression, string selfName, HashSet<Expr.Lambda> closures)
@@ -245,7 +260,6 @@ public sealed partial class Lowering
         TypeRef type = Prune(resultType);
         if (bodyTemp == _generalRcIndependentResultTemp
             || ResultOfFunctionBeingLoweredReadsNoArgument()
-            || IsOwnedListOfAdmittedClosures(bodyTemp, type)
             || ContainsUnresolvedLayoutType(type, [])
             || HoldsNoArenaClosure(type, new HashSet<string>(StringComparer.Ordinal)))
         {
@@ -293,22 +307,51 @@ public sealed partial class Lowering
             && FunctionBeingLowered() is { } function
             && ResultReadsNoArgument(function.Body, function, [], 0);
 
-    // A result list the function made its own on the counted heap (`x :: append(rest)(ys)`) holds
-    // counted closures only, and one of an admitted type owns every capture: none reads a parameter.
-    // The function's own copy of a list parameter has no other holder, so kept here it was released by
-    // nobody (GRC_NO_LOOPEXITCOUNTEDLISTRESULT).
-    private bool IsOwnedListOfAdmittedClosures(int resultTemp, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITCOUNTEDLISTRESULT") is null
-            && resultType is TypeRef.TList list
-            && Prune(list.Element) is TypeRef.TFun function
-            && IsClosureTypeAdmitted(function)
-            && IsOwnedClosureListResultCopy(resultTemp);
+    // The function's result when a counted one reads no parameter, else -1.
+    private int _loopExitCountedResultTemp = -1;
 
-    // Around the exit's release of such a parameter: a value the function alone holds is kept.
+    // A list, pair or constructor on the counted heap (`x :: append(rest)(ys)`) points at no arena
+    // value, and a counted closure of an admitted type owns every capture: such a result reads no
+    // parameter. The function's own copy of a list parameter has no other holder, so kept at the exit
+    // it was released by nobody (GRC_NO_LOOPEXITCOUNTEDRESULT). A closure that is the result itself
+    // may be a word for word copy, and is not judged here.
+    private void NoteLoopExitCountedResult(int resultTemp, TypeRef resultType)
+    {
+        _loopExitCountedResultTemp = -1;
+        TypeRef type = Prune(resultType);
+        if (_loopExitParametersKept.Count == 0
+            || Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITCOUNTEDRESULT") is not null
+            || type is not (TypeRef.TList or TypeRef.TTuple or TypeRef.TNamedType)
+            || ContainsUnresolvedLayoutType(type, []))
+        {
+            return;
+        }
+
+        List<TypeRef> functions = [];
+        AddFunctionPartTypes(type, functions, new HashSet<string>(StringComparer.Ordinal));
+        if (functions.TrueForAll(IsClosureTypeAdmitted))
+        {
+            _loopExitCountedResultTemp = resultTemp;
+        }
+    }
+
+    // Around the exit's release of such a parameter: a value the function alone holds is kept, unless
+    // the result is empty or counted.
     private void EmitUnlessSoleHolder(int parameterTemp, Action release)
     {
         string releaseLabel = NewLabel("loop_exit_parameter_released");
         string keptLabel = NewLabel("loop_exit_parameter_kept");
+        if (_loopExitCountedResultTemp >= 0)
+        {
+            string readsLabel = NewLabel("loop_exit_result_in_arena");
+            EmitSkipUnlessPresent(_loopExitCountedResultTemp, releaseLabel);
+            int countedTemp = NewTemp();
+            Emit(new IrInst.IsReferenceCounted(countedTemp, _loopExitCountedResultTemp));
+            Emit(new IrInst.JumpIfFalse(countedTemp, readsLabel));
+            Emit(new IrInst.Jump(releaseLabel));
+            Emit(new IrInst.Label(readsLabel));
+        }
+
         EmitSkipUnlessReferenceCounted(parameterTemp, releaseLabel);
         int uniqueTemp = NewTemp();
         Emit(new IrInst.RcIsUnique(uniqueTemp, parameterTemp));
