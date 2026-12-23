@@ -3,8 +3,9 @@
 // string it captured in the arena. Workers build, keep and apply such closures (the sums of the
 // first two maps), and a map whose function yields one runs on the forking thread: its closures
 // are read after the join, 1,000 allocations and one more map, and once more at the end.
-// It leaks, because code a worker may reach is lowered outside the general contract and has no
-// owned slot for the copies; see FUTURE_FEATURES.
+// The last two maps leak 7 cells per closure: the local `f n` of `pick` has no annotation, so its
+// closure's open type declines `Int -> Int` as counted data, and the lists keep closures nothing
+// releases; see FUTURE_FEATURES.
 import Ashes.Task.Parallel
 let recursive churn n acc =
     if n == 0
