@@ -1974,7 +1974,11 @@ public sealed partial class Lowering
     // arena result borrows its children ahead of the loop's exit releases.
     private int EmitGeneralRcOwnedFunctionResult(int bodyTemp, TypeRef pruned, bool contractResult, bool closesProducerChain, TcoContext? loopTco)
     {
-        if (contractResult && loopTco is not null)
+        // A result copied only because the function owns values beside it is copied the same way: the
+        // copy takes a reference to every counted part, and the exit's list or constructor over the
+        // loop's parameters (`then [older, last]`) held one of its own to each
+        // (GRC_NO_OWNEDSLOTCOPYRETAINS).
+        if (loopTco is not null && (contractResult || Environment.GetEnvironmentVariable("GRC_NO_OWNEDSLOTCOPYRETAINS") is null))
         {
             WithdrawLoopParameterRetainsOfCopiedCells(bodyTemp, LoopParametersOf(loopTco), resultCopy: true);
         }
