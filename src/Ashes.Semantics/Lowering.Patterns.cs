@@ -67,7 +67,7 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         // Arms counted at run time build their capture-free closures by the same request.
         runtimeManagedResultArms = runTimeCountedArms is null ? PromoteCapturelessClosureMatchArms(runtimeManagedResultArms, match.Cases, resultType) : runtimeManagedResultArms;
-        return KeepRunTimeCountedArmResult(runTimeCountedArms, CompleteMatchResult(resultTemp, resultType, runtimeManagedResultArms, match.Cases));
+        return KeepRunTimeCountedArmResult(runTimeCountedArms, JudgedAsLoopAnswer(savedTailPos, () => CompleteMatchResult(resultTemp, resultType, runtimeManagedResultArms, match.Cases)));
     }
 
     /// <summary>
