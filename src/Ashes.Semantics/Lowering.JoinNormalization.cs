@@ -1223,7 +1223,19 @@ public sealed partial class Lowering
                 || (PromotesOverStringSiblings && Prune(element.Type) is TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt)
                 || (Prune(element.Type) is TypeRef.TList list && CanRuntimeManageTcoListElement(list.Element))
                 || IsNormalizerCopiedSiblingVariant(Prune(element.Type))
-                || IsAdmittedClosureSibling(Prune(element.Type)));
+                || IsAdmittedClosureSibling(Prune(element.Type))
+                || IsAdmittedClosureHolderSibling(Prune(element.Type)));
+
+    // An arena cell of a type with a function field (`(Name("k"), names)`, `R` also `Fn(Int -> Int)`),
+    // or of one holding such a type, has no complete arena copy, but a complete counted one once its
+    // closures are admitted as data: the copy a loop parameter of the type takes at every back
+    // edge. Refused as a sibling, it kept the tuple in the arena, and a counted list beside it with
+    // a reference nothing released (GRC_NO_CLOSUREHOLDERTUPLESIBLING).
+    private bool IsAdmittedClosureHolderSibling(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERTUPLESIBLING") is null
+            && type is TypeRef.TNamedType named
+            && !EmitDeepCopyIsComplete(named)
+            && CanRuntimeManageTcoAdt(named);
 
     // An arena closure of a type admitted to reference-counted data (`(mk(2), given (u) -> "M")`
     // beside a counted closure): every closure of the type has a complete counted copy, so the
