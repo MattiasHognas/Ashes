@@ -1193,7 +1193,13 @@ internal static partial class LlvmCodegen
         LlvmValueHandle arg1,
         string prefix)
     {
-        LlvmValueHandle taskPtr = EmitAlloc(state, TaskStructLayout.HeaderSize);
+        const int leafSize = TaskStructLayout.HeaderSize + (TaskStructLayout.OwnedTextWordCount * 8);
+        LlvmValueHandle taskPtr = EmitAlloc(state, leafSize);
+        for (int word = 0; word < TaskStructLayout.OwnedTextWordCount; word++)
+        {
+            StoreMemory(state, taskPtr, TaskStructLayout.OwnedTextWords + (word * 8), LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_owned_text_zero");
+        }
+
         StoreMemory(state, taskPtr, TaskStructLayout.FrameDropper,
             LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_frame_dropper_zero");
 
@@ -1220,7 +1226,7 @@ internal static partial class LlvmCodegen
         StoreMemory(state, taskPtr, TaskStructLayout.WaitData1,
             LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_wait_data1");
         StoreMemory(state, taskPtr, TaskStructLayout.FrameSizeBytes,
-            LlvmApi.ConstInt(state.I64, TaskStructLayout.HeaderSize, 0), prefix + "_frame_size");
+            LlvmApi.ConstInt(state.I64, leafSize, 0), prefix + "_frame_size");
         StoreMemory(state, taskPtr, TaskStructLayout.ArenaCursor,
             LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_arena_cursor");
         StoreMemory(state, taskPtr, TaskStructLayout.ArenaEnd,

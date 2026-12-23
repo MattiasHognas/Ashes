@@ -1272,6 +1272,11 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   (`GRC_NO_HANDEDONLETOWNERKEPT`), and only then: the `let` must be an argument of that self call
   (`GRC_NO_HANDEDONLETISSELFCALLARGUMENT`). A constructor merely standing inside a self call's
   argument (`loop(i - 1)(acc + length(show(Jobs(names))))`) holds a `let` its own scope releases.
+- A constructor written as a tail self call's argument takes over the reference of a counted `let`
+  it stores once only when no later argument of that call reads the name again
+  (`loop(Cell(more))(more)`, `loop(Cell(more))(Cell(more) :: acc)`): otherwise it takes a
+  reference of its own and the back edge releases the binding's
+  (`GRC_NO_SUCCESSORCHILDREADLATER`).
 - A reference-counted cell owns a reference of its tail, whatever names the tail
   (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
   (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
@@ -1736,16 +1741,21 @@ handler given to `serve`, `serveParallel` or `serveTls` is ordinary task code:
 those start reactor processes, not threads, so its frame is never resumed on
 another thread, and its body follows the contract.
 
-A text an awaited runtime operation reads (the text of a `send`, the url and
-body of an HTTP request, the host of a `connect` or handshake) is borrowed by
-the operation's task until it completes. When the operation is the operand of
-the `await` itself and the text is a value nothing else owns (a call's result
-written in place), the body releases it behind the `await`
-(`GRC_NO_AWAITEDOPERATIONTEXT=1` leaves it, one cell a send: a keep-alive
-server then grows by its response for every request). Across the suspension the
-text is a saved temp the body releases, so the frame owns it if the task ends
-suspended. A task bound or passed on before it is awaited may run later, and its
-texts are left alone.
+A text a runtime operation reads (the text of a `send`, the url and body of an
+HTTP request, the host of a `connect`) is read by the operation's task until it
+completes. When the text is a value nothing else owns (a call's result written
+in place), the task takes it over (`GRC_NO_TASKOWNEDTEXT=1` leaves it, one cell
+a send): it is stored in one of the two owned text words behind the header of
+the leaf task, and the task's teardown word names one shared function that
+releases and clears those words. The scheduler runs the teardown when the task
+completes and when it is cancelled, after the operation itself is torn down, so
+it makes no difference whether the task is awaited at once, bound first, handed
+to `all` or `race`, run by `Ashes.Task.run`, or cancelled while its send is
+pending. A task that is created and never started keeps its text. With that
+switch set, an operation written as the operand of the `await` itself still has
+its text released behind the `await` (`GRC_NO_AWAITEDOPERATIONTEXT=1` turns
+that off as well; with both a keep-alive server grows by its response for every
+request).
 
 Under the older
 rules a list the body returns is copied into the task's region and released
@@ -3039,6 +3049,18 @@ arms do and the binding is named more than once in its scope, the binders get no
 binding is marked moved, so the resource stays open instead of being closed by one match and read by
 the next (`GRC_NO_REUSEDRESOURCEVALUEARM`). In both, a binder a function of the arm captures keeps
 its owner, because the keeper is what closes it. A binding named once keeps the hand-over to the arm.
+
+Across a call the same borrow needs a fact about the callee (`Lowering.ResourceReadingParameter.cs`,
+`GRC_NO_RESOURCEREADINGPARAMETER`). The ownership summaries are computed before types are known, so
+the fact is put together during lowering: the discovery pass records every match over a name its
+function has no owner for, with the scrutinee's type, and hands the emitting pass the ones whose
+type holds a resource; the emitting pass tests the arms of those when it lowers them, with the
+scopes of that place. A call then asks whether the callee's last parameter is mentioned only as the
+scrutinee of such matches, outside any function literal, in a body that awaits nothing. If so, a
+named argument is passed as a borrow and its binding is not marked moved, and an argument written
+as a call is lowered as if a `let` bound it first, which gives it an owner that closes it behind
+the call. A callee is lowered before its callers (declarations are sequential), so only a
+recursive call asks before the answer exists, and gets "not proven".
 
 ### Scoped arenas
 
