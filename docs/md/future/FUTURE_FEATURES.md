@@ -198,8 +198,9 @@ analysis is not repeated.
   A reference a top-level region closure takes to a counted closure without an arena copy
   (`let g = hold(1)` then `let pick v = g`) is owned by a slot of the program entry and released at
   its normal end (`GRC_NO_ENTRYKEPTCLOSURECAPTURE`); inside a function it still has no owner.
-- **A resource inside a value is not yet owned across a call, and a consumed value can be read
-  again.** The language reference §16.3.1 gives a value holding a resource one owner (its binding,
+- **A resource inside a value is owned across a call only for callees proven to read, and a value
+  handed to a consuming function can be used again.** The language reference §16.3.1 gives a value
+  holding a resource one owner (its binding,
   or the caller for an unnamed argument). Built so far: a named value matched by arms that only
   read what they take out keeps its owner, which closes the resource once at the end of its scope
   (`GRC_NO_BORROWEDRESOURCEARM`); before, a second match read a closed file and closed it again.
@@ -209,17 +210,25 @@ analysis is not repeated.
 
   | Shape | Today | By the reference |
   |---|---|---|
-  | `use(open(..))`, `let r = open(..) in use(r)`, `use(r) + use(r)`, where `use` matches and only reads | stays open, also when `use` annotates its parameter (that form closed in the callee's arm before `GRC_NO_UNOWNEDRESOURCEVALUEARM`, right for one call and twice for two) | closed once by the caller behind the call(s) |
-  | `use(take(open(..)))`, `hold(open(..))` | stays open | closed by the caller, or by the function's last holder |
-  | the value passed to a function, then matched or passed again | compiles | `ASH008` when the callee is not proven to borrow |
+  | a callee whose arm does more than read a name it binds while its parameter's type is still a variable (`\| Error(e) -> Ashes.IO.print(e)` beside `\| Ok(fh) -> read(fh)`), a callee that reads through a second function of its own (`use2 r = use(r)`), a parameter that is not the last, a function called before it is lowered (recursion), a callee reached through a value (`apply(use)`) | stays open: not proven to only read | closed once by the caller |
+  | `hold(open(..))`, where `hold` returns a function over the file | stays open: the callee's parameter has no known type where its arm is lowered, so no keeper is bound | closed with the function's last holder |
+  | the value passed to a function that is not proven to only read, then matched or passed again | compiles; the file stays open | `ASH008` when the callee consumes |
   | a value named more than once in its scope, matched through a list cell or a binder whose type is still a variable, by an arm that does more than read a name it binds (`\| Ok(fh) :: rest -> read(fh) + length(rest)`) | stays open (`GRC_NO_REUSEDRESOURCEVALUEARM`): the walk cannot tell whether the arm consumed the resource, and "named more than once" is a count, not liveness, so the last match does not close either | borrowed, closed once by the value |
   | the same with a function of the arm capturing a binder | as before: the arm hands the resource to the keeper, and a later match binds it again | `ASH008` at the later match |
 
-  The callee side needs a summary bit per parameter ("only reads the resources inside it") beside
-  the one a direct resource parameter has, and a caller-side owner for an unnamed argument. An arm
-  over a value its function has no owner for (a parameter) closes nothing implicitly
-  (`GRC_NO_UNOWNEDRESOURCEVALUEARM`); without an annotation that was already so, because the
-  parameter's type is still a variable when the arm is lowered.
+  Built across a call (`GRC_NO_RESOURCEREADINGPARAMETER`): a function proven to only read the
+  resources inside its last parameter borrows its argument, so `let r = open(..) in use(r)` and
+  `use(r) + use(r)` leave the binding its owner, and `use(open(..))`, `use(take(open(..)))` and
+  `open(..) |> use` bind the argument first so that it has one. An arm over a value its function
+  has no owner for (a parameter) closes nothing implicitly (`GRC_NO_UNOWNEDRESOURCEVALUEARM`).
+  The `ASH008` of the third row is deliberately not built. The proof of "only reads" is one-sided:
+  it fails for callees that are harmless (the first row), and a diagnostic on every callee that is
+  merely unproven would reject programs that work today. A sound version needs the opposite
+  proof, that a callee does consume (an arm that closes, returns, stores or captures a binder
+  whose type holds a resource), which needs the binder's type at summary time: either the
+  parameter-type facts of the discovery pass carried into the ownership summaries, or summaries
+  computed after inference. Until then an unproven callee keeps the file open and never closes it
+  twice.
   The earlier last-holder proof (`GRC_NO_UNPROVENCLOSUREOWNER`, `GRC_NO_SCOPERESULTCLOSURECLEANUP`)
   still decides the closures that hold a resource without a keeper.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
