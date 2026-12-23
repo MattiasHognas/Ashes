@@ -574,6 +574,14 @@ analysis is not repeated.
   first two. It checks the loads generated for a program's own reads, not those inside runtime
   helpers: a copy of a stale cell copies the poison and is caught when the copy is read, and bytes
   behind a string view are not checked.
+- **A scope's list behind a cell that replaces a loop's state.** `let r = (let names = .. in let z =
+  Jobs(names) in z) in latest(i + 1)(n)(r)`, with the cell's type kept in the arena (a declined
+  function field): each turn's list is moved onto a list beside the loop and released when the
+  function returns, or handed on with its result (`GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR`). Memory grows
+  by one list a turn until then, as it did when they leaked, where a one-turn owner would hold one:
+  the turn that replaces the state makes the list before it dead. That needs the back edge to know
+  which parameter holds the scope's result, as the replaced-cell predecessor does for a cell written
+  in the successor (`GRC_NO_REPLACEDCELLFRESHFIELD`).
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.

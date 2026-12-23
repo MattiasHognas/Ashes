@@ -199,6 +199,7 @@ public sealed partial class Lowering
         => IsReceivedKeptOwnerBag(owned)
             || IsKeptStageList(owned)
             || IsReplacedCellOwner(owned)
+            || IsViewedOwnerBehindMixedHolder(owned)
             || (Prune(owned.Type) is TypeRef.TFun && IsPlainSlotBehindArenaResult(owned));
 
     // The slots holding a bag a callee answered a request with. Whatever the bag's type, a

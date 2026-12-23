@@ -39,11 +39,61 @@ public sealed partial class Lowering
         int ownerTemp = NewTemp();
         Emit(new IrInst.LoadLocal(ownerTemp, owner.Slot));
         int ownedSlot = NewLocal();
+        if (!leavesLoop)
+        {
+            KeepViewedOwnerLeftToSuccessor(ownedSlot, Prune(ownerType), resultTemp);
+        }
+
         Emit(new IrInst.StoreLocal(ownedSlot, ownerTemp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(ownerType));
         GeneralRcOwnedSlot owned = _generalRcOwnedSlots[^1] with { AliasTemp = resultTemp };
         _generalRcOwnedSlots[^1] = leavesLoop ? owned : owned with { FreshSlot = -1 };
+        if (!leavesLoop && owned.Loop is { } loop)
+        {
+            _iterationViewedOwnerSlots.Add((loop, ownedSlot));
+        }
     }
+
+    private readonly HashSet<(TcoContext Loop, int Slot)> _iterationViewedOwnerSlots = [];
+
+    // The last turn's value of such a slot, when the back edge left it: at the return its mark has
+    // done its work, and it is offered to the caller like the turns before it.
+    private bool IsIterationViewedOwnerLeftToResult(GeneralRcOwnedSlot owned)
+        => owned is { AliasTemp: >= 0, Loop: { } loop }
+            && _iterationViewedOwnerSlots.Contains((loop, owned.Slot))
+            && Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR") is null;
+
+    // Before the slot is stored again: the back edge clears the slot when it releases the value, so
+    // one still there was left to a successor that may point into it (<c>loop(i - 1)((let names = ..
+    // in let z = Two("k")(names) in z) :: acc)</c> with the accumulator in the arena, a helper
+    // written into the loop). The slot holds one turn's value, and the next store lost it. It is
+    // moved onto a list beside the loop, released at the return or handed on with a result reaching
+    // the scope's (<c>GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR</c>).
+    private void KeepViewedOwnerLeftToSuccessor(int ownedSlot, TypeRef ownerType, int resultTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR") is not null
+            || ReachesNonRegularType(ownerType))
+        {
+            return;
+        }
+
+        int heldTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(heldTemp, ownedSlot));
+        KeepOwnerBehindArenaValue(heldTemp, ownerType, resultTemp);
+        _viewedOwnerListSlots.Add((_inst, _generalRcOwnedSlots[^1].Slot));
+    }
+
+    private readonly HashSet<(List<IrInst> Body, int Slot)> _viewedOwnerListSlots = [];
+
+    // A function answering a value of a closure and counted fields itself (<c>latest(i + 1)(n)(r)</c>
+    // with <c>r</c> the scope's cell) hands on only the slots that cannot hold the answer. These hold
+    // the scopes' values, a list of texts and never the cell over it, so they go with an arena
+    // answer and are released behind a counted one, which owns what it holds.
+    private bool IsViewedOwnerBehindMixedHolder(GeneralRcOwnedSlot owned)
+        => Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR") is null
+            && !HoldsMixedHolder(owned.Type, 0)
+            && (_viewedOwnerListSlots.Contains((_inst, owned.Slot))
+                || (owned.Loop is { } loop && _iterationViewedOwnerSlots.Contains((loop, owned.Slot))));
 
     private bool LeavesLoopThroughScopeOf(OwnershipInfo owner)
         => (_tcoCtx ?? _generalRcBackEdgeLoop) is not { } loop
