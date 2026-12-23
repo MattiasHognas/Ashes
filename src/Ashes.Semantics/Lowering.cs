@@ -1403,6 +1403,10 @@ public sealed partial class Lowering
         // owned slot (Lowering.FreshCallResultForArenaParameter.cs).
         public bool[] FreshCallResultArgs { get; init; } = [];
 
+        // Successors that are the owned reference or copy of a call result of the iteration
+        // (Lowering.NormalizedCallResultForArenaParameter.cs).
+        public bool[] OwnedCopyOfCallResultArgs { get; init; } = [];
+
         // Successors naming an arena closure value of the iteration (Lowering.LoopHandedStageClosureOwner.cs).
         public bool[] HandsOnArenaClosure { get; init; } = [];
 
@@ -1767,7 +1771,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (ArenaSuccessorMayHoldPartOf(info, owned, successorsNormalized, ref reachedSlots))
+            if (!IsParkedBehindHandedOnCallClosure(info, owned) && ArenaSuccessorMayHoldPartOf(info, owned, successorsNormalized, ref reachedSlots))
             {
                 EmitScopeOwnerDropBehindCountedAnswers(info, owned);
                 continue;
@@ -7371,7 +7375,7 @@ public sealed partial class Lowering
                     || match.Cases.Any(matchCase =>
                         ResultMayViewCallArgument(matchCase.Body, ownerName, depth + 1));
             default:
-                return false;
+                return IsViewingBuiltinCallOf(body, ownerName);
         }
     }
 
@@ -14983,7 +14987,7 @@ public sealed partial class Lowering
         // more parameters to runtime RC, and an earlier emit would freeze an incomplete ownership set across its reset.
         _transferredRootDrops.Clear();
         int pendingId = _nextTcoResetId++;
-        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes) };
+        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes), OwnedCopyOfCallResultArgs = newArgTemps.Select(IsOwnedCopyOfCallResult).ToArray() };
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps);
         PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
@@ -20835,7 +20839,18 @@ public sealed partial class Lowering
     // tuple's retained child does, since the arena cell never releases it.
     private int RetainEscapingArenaCellTail(Expr tail, int tailTemp, TypeRef tailType)
     {
-        int retainedTemp = RetainRuntimeManagedAggregateChild(tail, tailTemp, tailType);
+        _pendingCellAliasOwners.Clear();
+        _notingCellTailAliasOwners = true;
+        int retainedTemp;
+        try
+        {
+            retainedTemp = RetainRuntimeManagedAggregateChild(tail, tailTemp, tailType);
+        }
+        finally
+        {
+            _notingCellTailAliasOwners = false;
+        }
+
         if (!RecordCallArgumentArenaRetain(tailTemp, retainedTemp, tailType)
             && Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCELLTAILSLOT") is null
             && KeepEscapingArenaCellTailRetainOwned(tailTemp, retainedTemp, tailType)
@@ -20958,7 +20973,8 @@ public sealed partial class Lowering
             || _tcoArgumentDestination is not null
             || !IsCellReferenceOfCountedLet(headExpression, head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
-            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsEscapingCellNamedClosureHead(head.Type) || (literalCell && IsEscapingCellNamedTextHead(head.Type))))
+            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsEscapingCellNamedClosureHead(head.Type) || (literalCell && IsEscapingCellNamedTextHead(head.Type)))
+            || (!literalCell && CopiesNamedHeadIntoSuccessorJoinCell(head)))
         {
             return;
         }
