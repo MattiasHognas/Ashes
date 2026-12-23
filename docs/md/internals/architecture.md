@@ -2433,7 +2433,9 @@ The function cannot release them behind the result, so it hands them to its call
 
 - **Who may ask.** A caller that names the function and finds its contract, which is the
   function's identity and the type of what it hands over; and, once any function of the program
-  has a contract for a closure result, a caller of a closure it cannot name. The request is the
+  has a contract for a closure result, a caller of a closure it cannot name. A contract made only
+  for the owned closures behind a declined copy, described below, does not count for that
+  (`GRC_NO_DECLINEDCOPYCONTRACTAPART`). The request is the
   one a tuple's parts are asked with, bit 2 of the hidden ownership word, carrying the address of
   an arena cell of two words: the accept word (bit 57, which no hand-over mask sets) and the
   identity of the function asked, or zero for a callee without a name.

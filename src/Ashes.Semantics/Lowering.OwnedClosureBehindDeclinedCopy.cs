@@ -18,6 +18,15 @@ public sealed partial class Lowering
     // The functions, by label, whose kept-owner contract was made for this hand-over.
     private readonly HashSet<string> _declinedCopyOwnerLabels = new(StringComparer.Ordinal);
 
+    // Such a contract does not make every unnamed closure call of the program ask for owners. A
+    // function asked copies the closure it returns, and only that closure's own captures decide
+    // whether the copy is kept: `foldLeft(folder)(state)`, asked by nobody before, copied `folder`
+    // inside it without the captures `folder` has, and the copy outlived them
+    // (GRC_NO_DECLINEDCOPYCONTRACTAPART).
+    private bool IsDeclinedCopyContractOnly(string label)
+        => _declinedCopyOwnerLabels.Contains(label)
+            && Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCOPYCONTRACTAPART") is null;
+
     // The bag the return being lowered handed over with empty places: the slot holding it, zero
     // when no caller asked, and the place of each closure.
     private (List<IrInst> Body, int BagSlot, List<(GeneralRcOwnedSlot Owned, int Place)> Places)? _closurePlacesInHandedBag;
