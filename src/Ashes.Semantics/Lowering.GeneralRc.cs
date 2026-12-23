@@ -1512,6 +1512,7 @@ public sealed partial class Lowering
         }
 
         int handedTemp = HandOverClosureListCell(label, HandOverFreshClosureResult(resultTemp, resultType), resultType);
+        NoteMadeArmAnswerLabel(label);
         HandOverFreshClosureHolderResult(label, handedTemp, resultType);
         NoteFreshClosureHandOverLabel(label, handedTemp, resultTemp);
         return handedTemp;
