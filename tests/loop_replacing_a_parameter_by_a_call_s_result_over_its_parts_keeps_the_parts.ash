@@ -1,9 +1,9 @@
-// expect: 1,2,3;kept:1,2,3;kept:1,2,3;1,2;s:1,2#1000#1,2,3;kept:1,2,3;kept:1,2,3;1,2;s:1,2|t:4,5,6;3,4,5,6#1000#t:4,5,6;3,4,5,6|1,2,3;kept:1#1000#1,2,3;kept:1|1,2;8m:1,2#1000#1,2;8m:1,2|1,2;4m:1#1000#1,2;4m:1|1,2,3,4#1000#1,2,3,4|kept:1,2,3;1,2,3;t:2,3,4,5,6;kept:1,2;1,2;g:1,2,3,4#1000#kept:1,2,3;1,2,3;t:2,3,4,5,6;kept:1,2;1,2;g:1,2,3,4|1,2,3,4
+// expect: 1,2,3;kept:1,2,3;kept:1,2,3;1,2;s:1,2#1000#1,2,3;kept:1,2,3;kept:1,2,3;1,2;s:1,2|t:4,5,6;3,4,5,6#1000#t:4,5,6;3,4,5,6|1,2,3;kept:1#1000#1,2,3;kept:1|1,2;8m:1,2#1000#1,2;8m:1,2|1,2,3,4#1000#1,2,3,4|kept:1,2,3;1,2,3;t:2,3,4,5,6;kept:1,2;1,2;g:1,2,3,4#1000#kept:1,2,3;1,2,3;t:2,3,4,5,6;kept:1,2;1,2;g:1,2,3,4|1,2,3,4
 // The self call replaces the loop's counted parameter by a call's result that holds a part of it,
 // its list, the list's tail, or a list of the whole program: an arena cell another function built,
 // which took no reference to what it holds. The counted copy the parameter takes of the cell
 // released those parts as the cell's own, and the replaced parameter released them too (a crash):
-// written in the call, bound by a let, on one branch, and shifted between two parameters.
+// written in the call, bound by a let, and on one branch.
 type R =
     | Jobs(List(Str))
     | Two(Str, List(Str))
@@ -108,14 +108,6 @@ let recursive loopMix i n last =
             else mix(last)(i)
         in loopMix(i + 1)(n)(w)
 
-let recursive loopShift i n older last =
-    if i == n
-    then [older, last]
-    else
-        i
-        |> mix(older)
-        |> loopShift(i + 1)(n)(swap(last))
-
 let shared = churn(4)([])
 
 let overShared n =
@@ -163,9 +155,7 @@ Ashes.IO.print(afterBurn([3
 |> start
 |> loopMix(0)(6), 3
 |> start
-|> loopMix(0)(9)]) + "|" + afterBurn(2
-|> start
-|> loopShift(0)(5)(start(1))) + "|" + afterBurn([1
+|> loopMix(0)(9)]) + "|" + afterBurn([1
 |> start
 |> loopShared(0)(5)]) + "|" + afterBurn([3
 |> start

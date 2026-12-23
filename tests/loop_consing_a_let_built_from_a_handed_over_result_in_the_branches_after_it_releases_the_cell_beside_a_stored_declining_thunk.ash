@@ -4,12 +4,18 @@
 // accumulator, the kept cell (or the fresh list) is copied into the arena before the branches and
 // released: branches that keep different parts, one that ends the loop with the value, and one
 // loop where a branch keeps only a text worked out from it.
-// Beside a used declining thunk.
+// Beside a stored declining thunk.
 let thunk f x =
     given (_u) -> f(x)
 
+let storedThunks =
+    [thunk(given (s: Str) -> s + "!")("used"), thunk(given (s: Str) -> s + "?")("kept")]
+
 let usedThunk =
-    thunk(given (s: Str) -> s + "!")("used")
+    match storedThunks with
+        | t :: _ -> t
+        | [] ->
+            thunk(given (s: Str) -> s + "?")("none")
 
 type R =
     | Name(Str)

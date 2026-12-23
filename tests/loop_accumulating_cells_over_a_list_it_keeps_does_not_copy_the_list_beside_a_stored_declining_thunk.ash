@@ -4,12 +4,18 @@
 // in a handed-over result kept on one branch. An arena copy of such a value would copy the whole
 // shared list every iteration, memory quadratic in the loop's length (over 4 GB here), so a value
 // is copied only when it alone owns its cells. A shared one is not released: its new cell stays.
-// Beside a used declining thunk.
+// Beside a stored declining thunk.
 let thunk f x =
     given (_u) -> f(x)
 
+let storedThunks =
+    [thunk(given (s: Str) -> s + "!")("used"), thunk(given (s: Str) -> s + "?")("kept")]
+
 let usedThunk =
-    thunk(given (s: Str) -> s + "!")("used")
+    match storedThunks with
+        | t :: _ -> t
+        | [] ->
+            thunk(given (s: Str) -> s + "?")("none")
 
 type R =
     | Name(Str)
