@@ -1207,7 +1207,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(resultSlot, sourceTemp));
         int referenceCountedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, sourceTemp));
-        string doneLabel = NewLabel("rc_arena_demote_done");
+        string doneLabel = NewLabel(MayKeepArenaClosure(type) ? "rc_arena_closure_demote_done" : "rc_arena_demote_done");
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, doneLabel));
         if (keepsReference
             || (Environment.GetEnvironmentVariable("GRC_NO_ARENACOPYCOMPLETENESS") is null && !EmitDeepCopyIsComplete(type)))
