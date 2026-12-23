@@ -2079,6 +2079,7 @@ public sealed partial class Lowering
         bool runtimeManagedCandidate,
         LoweredValueRequest request)
     {
+        request = ConstructorArgumentsRequest(request, runtimeManagedCandidate);
         LoweredValueRuntimeRepresentation childRepresentations =
             request.RuntimeRepresentation
             & ~(LoweredValueRuntimeRepresentation.Adt

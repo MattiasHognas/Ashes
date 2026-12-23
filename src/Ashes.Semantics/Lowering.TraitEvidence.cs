@@ -2597,7 +2597,8 @@ public sealed partial class Lowering
     {
         if (GetOwnershipSummary(functionName) is not { } summary
             || realIndex >= summary.Parameters.Count
-            || !summary.ResultReachesWhole(summary.Parameters[realIndex]))
+            || !(summary.ResultReachesWhole(summary.Parameters[realIndex])
+                || (summary.ResultReaches(summary.Parameters[realIndex]) && OwnsDictionaryCallClosureArgument(argumentType))))
         {
             return argumentTemp;
         }
@@ -2703,9 +2704,7 @@ public sealed partial class Lowering
         foreach (HandedOverDictionaryArgument argument in handedOver)
         {
             TypeRef valueType = Prune(argument.Type);
-            if (valueType is TypeRef.TFun
-                || CanArenaReset(valueType)
-                || ContainsUnresolvedLayoutType(valueType, []))
+            if (!KeepsDictionaryCallArgumentInOwnedSlot(valueType, resultType))
             {
                 continue;
             }
