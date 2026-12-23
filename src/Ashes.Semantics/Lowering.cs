@@ -12322,7 +12322,7 @@ public sealed partial class Lowering
 
         int transferSelectedSlot = -1;
         int zeroTemp = -1;
-        if (TcoExitResultMayBeParameter(lam, tco, bodyTemp))
+        if (TcoExitResultMayBeParameter(lam, tco, bodyTemp) && !ExitNamesOnlyCallerHeldParameters(lam, tco))
         {
             transferSelectedSlot = NewLocal();
             zeroTemp = NewTemp();
