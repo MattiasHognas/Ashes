@@ -1436,8 +1436,16 @@ public sealed partial class Lowering
         return HandOverReturnedResult(label, bodyTemp, resultTemp, pruned, resultIndependent, loopTco is not null);
     }
 
+    // The functions returning a scalar, for lifetime placement (IrFunction.ReturnsScalar).
+    private readonly HashSet<string> _scalarResultLabels = new(StringComparer.Ordinal);
+
     private int HandOverReturnedResult(string label, int bodyTemp, int resultTemp, TypeRef resultType, bool resultIndependent, bool inLoop)
     {
+        if (CanArenaReset(resultType))
+        {
+            _scalarResultLabels.Add(label);
+        }
+
         int returnedTemp = HandOverListBuilderHeads(label, ReleaseOwnedSlotsHandingOverResult(label, resultTemp, resultType, resultIndependent, inLoop), resultType);
         NoteStageOwnedLiteralCopy(label, bodyTemp, resultTemp, returnedTemp, inLoop);
         return ReturnStageToUnknownCaller(returnedTemp, resultType, inLoop);

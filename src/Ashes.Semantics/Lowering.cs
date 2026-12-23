@@ -12461,7 +12461,10 @@ public sealed partial class Lowering
             LocalTypes: _collectInferredTraitElaboration
                 ? new Dictionary<int, TypeRef>()
                 : SnapshotLocalTypes()
-        );
+        )
+        {
+            ReturnsScalar = _scalarResultLabels.Contains(label),
+        };
 
         AddFunction(func, origin);
         return func;
