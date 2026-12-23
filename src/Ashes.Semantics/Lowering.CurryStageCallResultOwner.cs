@@ -99,6 +99,7 @@ public sealed partial class Lowering
     {
         NoteBytelessLetValue(let, value.ValueTemp, value.ValueType);
         bool transfersOwnedResult = TrackLetOwnership(let, slot, value.ValueTemp, value.ValueType);
+        NoteReusedResourceValue(let.Name, let.Body);
         TakeLetOwnedClosureFromHandedOverResultSlot(let, slot, value.ValueTemp);
         TrackCurryStageArgumentOwners(let, firstCurryStageArgumentOwner, value.ValueTemp);
         return transfersOwnedResult;
