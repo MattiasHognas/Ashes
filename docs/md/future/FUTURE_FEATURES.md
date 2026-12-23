@@ -505,8 +505,12 @@ analysis is not repeated.
   a long shared list (`cap((mk(xs), mk(xs)))`) no longer leaks the closures the pair stores uncopied:
   each goes onto a list handed to the caller with the capturing closure. A loop keeping 400,000
   such closures peaks at 184 / 365 / 725 MB for 100,000 / 200,000 / 400,000 iterations against
-  102 / 201 / 393 MB while it leaked, both linear. A capturing closure that owned the pair's closures
-  itself would need neither the list nor the wrapper around it.
+  102 / 201 / 393 MB while it leaked, both linear. Per kept closure that is 450 to 700 bytes against
+  the 250 to 390 of the leaking form: each call adds one 16-byte list cell per closure the pair
+  keeps, the tuple of those lists, an 8-byte environment and the closure wrapping it so the caller
+  can release owners it cannot name, and one list cell in the loop that receives them. A capturing
+  closure that owned the pair's closures itself would need neither the list nor the wrapper around
+  it.
 - **LLVM version check of the self-hosted compiler.** The expected version is read from the marker
   file staged beside the executable, which proves the library matches what was staged. A constant
   compiled into the compiler would be stricter and needs a build step the self-hosted packages lack.
