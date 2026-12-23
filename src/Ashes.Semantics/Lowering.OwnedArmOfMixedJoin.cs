@@ -100,8 +100,18 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_BUILTTUPLEARMOFMIXEDJOIN") is null
             && JoinsClosureTuples(resultType)
             && IsFreshRuntimeManagedCell(store.Source, 0)
-            && UseCountOfTemp(store.Source) == 1
+            && (UseCountOfTemp(store.Source) == 1 || IsCellWrittenAndStoredOnly(store.Source))
             && _inst.Exists(instruction => ReferenceEquals(instruction, store));
+
+    // The tuple written as the arm itself (`else (counter(n), "s")`) reaches the join as the cell,
+    // not as a read of a let's result: the writes of its own fields are no other readers
+    // (GRC_NO_BUILTTUPLEARMFIELDWRITES).
+    private bool IsCellWrittenAndStoredOnly(int cellTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_BUILTTUPLEARMFIELDWRITES") is null
+            && DefinitionOf(cellTemp) is IrInst.Alloc { RuntimeManaged: true }
+            && _inst.Count(instruction => instruction is not IrInst.CallResultCopyOutPending
+                && !(instruction is IrInst.StoreMemOffset field && field.BasePtr == cellTemp && field.Source != cellTemp)
+                && StateMachineTransform.GetUsedTemps(instruction).Contains(cellTemp)) == 1;
 
     // An arm whose value the function owns and only the join reads; one read elsewhere may already
     // have another owner.
