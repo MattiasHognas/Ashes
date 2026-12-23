@@ -259,7 +259,11 @@ public sealed partial class Lowering
         int bagTemp = valueTemps[0];
         if (valueTemps.Length > 1)
         {
-            EmitSkipEmptyKeptOwnerBag([.. valueTemps.Take(lists.Count)], skipLabel);
+            if (places.Skip(lists.Count).All(place => Prune(place.Type) is TypeRef.TFun))
+            {
+                EmitSkipEmptyKeptOwnerBag([.. valueTemps.Take(lists.Count)], skipLabel);
+            }
+
             bagTemp = NewTemp();
             Emit(new IrInst.Alloc(bagTemp, valueTemps.Length * 8, RuntimeManaged: true));
             for (int i = 0; i < valueTemps.Length; i++)
