@@ -116,6 +116,8 @@ public sealed partial class Lowering
             return -1;
         }
 
-        return NormalizeViewingResultBeforeBackings(resultTemp, resultType);
+        int ownedTemp = NormalizeViewingResultBeforeBackings(resultTemp, resultType);
+        ReleaseRetainsOfCopiedArenaCell(resultTemp, ownedTemp);
+        return ownedTemp;
     }
 }

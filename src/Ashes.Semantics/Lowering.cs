@@ -4427,7 +4427,7 @@ public sealed partial class Lowering
             GetBindingSpan(binding),
             binding.Name.StartsWith("__trait_validate_implementation_", StringComparison.Ordinal),
             SuppressSourceConstraintDiagnostics(binding.Name));
-        TypeScheme scheme = GeneralizeBindingType(Prune(valueType), schemeRequirements);
+        TypeScheme scheme = GeneralizeLetBindingType(Prune(valueType), schemeRequirements);
         RecordGenericAdoptionBindingType(GetRegisteredFunctionKey(binding), valueType);
         scheme = FinishBindingDemands(binding, valueType, scheme, firstDemand);
         RegisterTraitDictionarySchemeForLet(binding, scheme);
