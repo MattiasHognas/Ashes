@@ -309,6 +309,7 @@ public sealed partial class Lowering
         {
             KeepUnreleasedPredecessorOfNonRegularLoop(predecessorSlot, ownedSlot, type);
             KeepUnreleasedPredecessorOfClosureLoop(predecessorSlot, ownedSlot, type);
+            KeepUnreleasedPredecessorOfClosureHolderLoop(predecessorSlot, ownedSlot, type);
         }
 
         if (parksClosure)
@@ -1508,6 +1509,7 @@ public sealed partial class Lowering
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
+        PushKeptOwnersBesideUnknownStages(resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         int handedTemp = TryHandOverOwnedResultWhole(label, resultTemp, resultType, releasable, inLoop);
         if (handedTemp >= 0)
         {
@@ -2373,6 +2375,7 @@ public sealed partial class Lowering
             }
         }
 
+        named = WithPartsOfHoldingParameters(predecessor, named, body, parameters, policy);
         return info.ArgExpressions
             .Select(argument => !named.Any(name => FlowMentionsName(argument, name, parameters, policy, 0)))
             .ToArray();

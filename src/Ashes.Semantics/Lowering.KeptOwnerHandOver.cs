@@ -135,6 +135,7 @@ public sealed partial class Lowering
 
     private void EmitKeptOwnerReceipt(KeptOwnerRequest request)
     {
+        NoteOwnersBesideHolder(request);
         string doneLabel = NewLabel("kept_owners_none");
         int bagTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(bagTemp, request.CellTemp, 8));

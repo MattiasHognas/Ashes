@@ -43,7 +43,30 @@ public sealed partial class Lowering
             {
                 NoteCallResultClosureBorrows([.. tuple.Elements], resultTemp, resultType);
             }
+            else if (BuiltCellArgumentParts(argument) is { Count: > 0 } parts)
+            {
+                NoteCallResultClosureBorrows(parts, resultTemp, resultType);
+            }
         }
+    }
+
+    // The values a cell built as the argument itself holds as they are: `countOf("0" :: xs)` makes an
+    // arena cell over `xs`, and the closure over the cell reads `xs` through it. With the owner taken
+    // for unread, a closure returned in a tuple or a constructor outlived the list it walked. The
+    // same holds for a list literal, a record and a constructor (GRC_NO_CELLARGUMENTCLOSUREBORROW).
+    private List<Expr> BuiltCellArgumentParts(Expr argument)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CELLARGUMENTCLOSUREBORROW") is not null)
+        {
+            return [];
+        }
+
+        return argument switch
+        {
+            Expr.Cons or Expr.ListLit or Expr.RecordLit or Expr.RecordUpdate => [.. EnumerateChildren(argument)],
+            Expr.Call call when IsConstructorApplication(call, out List<Expr> fields) => fields,
+            _ => [],
+        };
     }
 
     // A tuple literal argument is an arena tuple holding its elements as they are: a closure the
