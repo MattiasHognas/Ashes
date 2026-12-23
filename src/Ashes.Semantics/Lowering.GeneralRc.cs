@@ -1780,7 +1780,7 @@ public sealed partial class Lowering
 
         foreach (ImmutableSortedDictionary<string, Binding> scope in scopes)
         {
-            foreach ((string name, Binding binding) in scope)
+            foreach ((string name, Binding binding) in OpenScopeBindings(scope))
             {
                 if ((binding is Binding.Self self && CurryChainReaches(self.FuncLabel, label))
                     || (_selfCaptureLabels.TryGetValue(binding, out string? capturedLabel) && CurryChainReaches(capturedLabel, label)))
@@ -1812,7 +1812,7 @@ public sealed partial class Lowering
         HashSet<int> remaining,
         ref HashSet<string>? selfNames)
     {
-        foreach ((string name, Binding binding) in scope)
+        foreach ((string name, Binding binding) in OpenScopeBindings(scope))
         {
             if (remaining.Count == 0)
             {
