@@ -32,6 +32,18 @@ public sealed partial class Lowering
     private bool IsEscapingCellNamedClosureHead(TypeRef type)
         => EscapingCellNamedClosureEnabled && IsLiteralFreshClosureHead(type);
 
+    // A literal's cell naming a let's text inside another holder (`let s = join(xs) in Box("odd")([s])`)
+    // is the same arena cell: the holder's copy takes a reference of its own to the text, and the
+    // cell's was released by nobody. A cons copies such a text into its arena cell instead
+    // (GRC_NO_ESCAPINGCELLNAMEDTEXT).
+    private bool IsEscapingCellNamedTextHead(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCELLNAMEDTEXT") is null
+            && IsFlatCountedType(type);
+
+    // A value of one counted block that holds no references.
+    private bool IsFlatCountedType(TypeRef type)
+        => Prune(type) is TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt;
+
     private bool FreshTailCellTakesOverLetReference(Expr.Cons cons, int headTemp)
         => FreshTailCellLetHeadEnabled && IsCellReferenceOfCountedLet(cons.Head, headTemp);
 }

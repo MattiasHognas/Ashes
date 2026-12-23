@@ -64,18 +64,36 @@ public sealed partial class Lowering
     // The exit's arena tuple took a reference to each counted closure it holds (the exit hands the
     // slot's closure on), and the copy onto the reference-counted heap takes one of its own, so the
     // arena tuple's retain is withdrawn: each closure moves into the copy, and the loop's slot
-    // releases its own reference behind it. A tuple built on several arms keeps its retains
-    // (GRC_NO_EXITTUPLECLOSUREMOVE).
+    // releases its own reference behind it (GRC_NO_EXITTUPLECLOSUREMOVE). A loop with several exits
+    // (`if n == 0 then (a, b) else if n == 1 then (b, a) else ..`) returns one of as many tuples, and
+    // the copy is made of whichever it is, so the retains of each are withdrawn when nothing but
+    // such a tuple can be the result (GRC_NO_EXITTUPLESCLOSUREMOVE).
     private void WithdrawClosureRetainsOfCopiedExitTuple(int bodyTemp, TypeRef resultType)
     {
         if (!ClosureTupleElementEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_EXITTUPLECLOSUREMOVE") is not null
-            || Prune(resultType) is not TypeRef.TTuple tuple
-            || ExitTupleArenaCell(bodyTemp) is var cell && cell < 0)
+            || Prune(resultType) is not TypeRef.TTuple tuple)
         {
             return;
         }
 
+        if (ExitTupleArenaCell(bodyTemp) is >= 0 and var only)
+        {
+            WithdrawClosureRetainsOfExitCell(only, tuple, heldSlots: null);
+        }
+        else if (_borrowedResultLoop is { } loop
+            && Environment.GetEnvironmentVariable("GRC_NO_EXITTUPLESCLOSUREMOVE") is null
+            && ArenaCellsOfResult(bodyTemp) is { } cells)
+        {
+            HashSet<int> parameterSlots = [.. loop.ParamSlots];
+            cells.ForEach(cell => WithdrawClosureRetainsOfExitCell(cell, tuple, parameterSlots));
+        }
+    }
+
+    // With `heldSlots`, only a retain of a value read from one of them: a parameter is released
+    // behind the copy, a value an arm bound may be released where the arm ends.
+    private void WithdrawClosureRetainsOfExitCell(int cell, TypeRef.TTuple tuple, HashSet<int>? heldSlots)
+    {
         foreach (IrInst.StoreMemOffset store in _inst.OfType<IrInst.StoreMemOffset>().Where(store => store.BasePtr == cell).ToList())
         {
             if (store.OffsetBytes % 8 != 0
@@ -86,7 +104,8 @@ public sealed partial class Lowering
             }
 
             int index = FindLastInstruction(instruction => instruction is IrInst.RcDup duplicate && duplicate.Target == store.Source);
-            if (index >= 0 && _inst[index] is IrInst.RcDup { RuntimeManaged: true } duplicate && TempUseCount(store.Source, index) == 1)
+            if (index >= 0 && _inst[index] is IrInst.RcDup { RuntimeManaged: true } duplicate && TempUseCount(store.Source, index) == 1
+                && (heldSlots is null || ReadsLoopParameter(duplicate.SourceTemp, heldSlots)))
             {
                 _inst[index] = duplicate with { RuntimeManaged = false, MayBeEmpty = false };
             }

@@ -16,7 +16,7 @@ public sealed partial class Lowering
     private bool HandsKeptOwnersOnWithClosure(TypeRef resultType, List<GeneralRcOwnedSlot> kept)
         => ClosureResultKeptOwnerEnabled
             && IsClosureResultWithOwners(resultType)
-            && kept.Exists(owned => (owned.HandedOwnersOf >= 0 && HandsOwnerOnWithClosure(owned)) || IsOwnerBehindDeclinedClosure(owned, resultType));
+            && kept.Exists(owned => (owned.HandedOwnersOf >= 0 && HandsOwnerOnWithClosure(owned)) || IsOwnerBehindDeclinedClosure(owned, resultType) || IsReplacedCellOwner(owned));
 
     // A value the function owns and its returned closure still reaches (`make n = pick([Item(name, tags
     // = labels(n))])(1)`, the closure over a record holding the list `labels` returned). A closure of

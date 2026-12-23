@@ -167,6 +167,16 @@ public sealed partial class Lowering
         _receivedKeptOwnerBagSlots.Add((_inst, keptSlot));
     }
 
+    // What a function returning a value of a closure and counted fields hands over behind it. A slot
+    // may hold the returned value itself, so a slot goes only for what it is known to hold: a bag a
+    // callee handed over, the stages a call applied, the fields of a loop's replaced cells (no other
+    // owner has those) and a closure the arena result still borrows.
+    private bool StandsBehindMixedHolder(GeneralRcOwnedSlot owned)
+        => IsReceivedKeptOwnerBag(owned)
+            || IsKeptStageList(owned)
+            || IsReplacedCellOwner(owned)
+            || (Prune(owned.Type) is TypeRef.TFun && IsPlainSlotBehindArenaResult(owned));
+
     // The slots holding a bag a callee answered a request with. Whatever the bag's type, a
     // function whose result still borrows it hands it on as it is: its type is a contract's, which
     // the caller that receives it releases by.
@@ -205,13 +215,13 @@ public sealed partial class Lowering
             && (IsClosureResultWithOwners(resultType) || (ClosureLoopKeptOwnerEnabled && !ResultHandsKeptOwnersOver(resultType)));
         if (returnsClosure && !(ClosureLoopKeptOwnerEnabled && inLoop && HoldsClosuresInSight(resultType)))
         {
-            kept = [.. kept.Where(owned => owned.HandedOwnersOf >= 0 || IsOwnerBehindDeclinedClosure(owned, resultType))];
+            kept = [.. kept.Where(owned => owned.HandedOwnersOf >= 0 || IsOwnerBehindDeclinedClosure(owned, resultType) || IsReplacedCellOwner(owned))];
         }
 
-        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned) || IsLetOwnerBehindUncopiedResult(owned) || IsReceivedKeptOwnerBag(owned) || IsUncopiedClosureBehindDeclinedResult(owned, resultType) || IsOwnerBehindDeclinedClosure(owned, resultType)))];
+        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned) || IsLetOwnerBehindUncopiedResult(owned) || IsReceivedKeptOwnerBag(owned) || IsReplacedCellFieldSlot(owned) || IsUncopiedClosureBehindDeclinedResult(owned, resultType) || IsOwnerBehindDeclinedClosure(owned, resultType)))];
         if (IsMixedHolderResult(resultType) && Prune(resultType) is TypeRef.TNamedType)
         {
-            lists = [.. lists.Where(owned => IsReceivedKeptOwnerBag(owned) || (Prune(owned.Type) is TypeRef.TFun && IsPlainSlotBehindArenaResult(owned)))];
+            lists = [.. lists.Where(StandsBehindMixedHolder)];
         }
 
         if (lists.Count == 0)
