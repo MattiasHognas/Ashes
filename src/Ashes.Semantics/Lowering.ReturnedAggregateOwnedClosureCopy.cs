@@ -54,7 +54,8 @@ public sealed partial class Lowering
         {
             string declinedLabel = NewLabel("independent_result_copy_declined");
             EmitSkipUnlessAnyKeptValue([.. owners.Select(entry => entry.Owner.Slot), .. values.Select(owned => owned.Slot), .. applied.Select(owned => owned.Slot)], declinedLabel);
-            EmitIndependentResultCopy(resultTemp, result, resultSlot, slots.Count is > 0 and <= MaxReturnedAggregateOwnedClosures ? [.. slots, .. values] : values, owners, declinedLabel);
+            List<GeneralRcOwnedSlot> closures = result is TypeRef.TFun ? ClosureSlotsBehindIndependentClosureCopy(kept) : slots;
+            EmitIndependentResultCopy(resultTemp, result, resultSlot, closures.Count is > 0 and <= MaxReturnedAggregateOwnedClosures ? [.. closures, .. values] : values, owners, declinedLabel);
             Emit(new IrInst.Jump(doneLabel));
             Emit(new IrInst.Label(declinedLabel));
         }
@@ -71,6 +72,16 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(returnedTemp, resultSlot));
         return returnedTemp;
     }
+
+    // A closure result's independent copy (`let g = single(src) in let h = wrap(g)("w") in h`, made
+    // for the owned list) holds an arena copy of every closure it captured, so the owned closures
+    // are released behind it as they are behind an aggregate's; kept, they were never released,
+    // since the copy's captured closure is no counted one a later counted copy could own
+    // (GRC_NO_CLOSURESBEHINDINDEPENDENTCLOSURECOPY).
+    private List<GeneralRcOwnedSlot> ClosureSlotsBehindIndependentClosureCopy(List<GeneralRcOwnedSlot> kept)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURESBEHINDINDEPENDENTCLOSURECOPY") is null
+            ? [.. kept.Where(HasArenaCopyOfOwnedClosureSlot)]
+            : [];
 
     private bool CopiesReturnedAggregate(TypeRef result, int resultTemp)
         => ReturnedAggregateOwnedClosureCopyEnabled

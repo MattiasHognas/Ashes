@@ -26,6 +26,24 @@ public sealed partial class Lowering
             && !ContainsUnresolvedLayoutType(Prune(resultType), [])
             && HoldsHolderList(resultType, inList: false);
 
+    // The same for a shared value an owned slot of the loop holds: the accumulator keeps it past
+    // this iteration, so its reference moves from the slot, which the next iteration stores again,
+    // onto the list.
+    private void MoveSharedSlotValueBehindAccumulator(GeneralRcOwnedSlot owned, int heldTemp, string sharedLabel, string doneLabel)
+    {
+        if (!UnifiedKeptOwnersEnabled)
+        {
+            return;
+        }
+
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(sharedLabel));
+        KeepOwnerBehindArenaValue(heldTemp, Prune(owned.Type), heldTemp);
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
+    }
+
     // A list of such cells, at any depth of lists, alone or as an element of a tuple.
     private bool HoldsHolderList(TypeRef type, bool inList)
         => Prune(type) switch

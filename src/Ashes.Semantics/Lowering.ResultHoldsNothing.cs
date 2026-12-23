@@ -217,6 +217,7 @@ public sealed partial class Lowering
 
         ReceiveOwnersOfIntermediateClosure(keptOwners?.IsLastApplication ?? true);
         NoteResultIndependentArgumentCall(rootExpr, argumentIndex, target, borrowsOnly);
+        NoteClonedStringParameterCall(rootExpr, argumentIndex);
         return target;
     }
 
