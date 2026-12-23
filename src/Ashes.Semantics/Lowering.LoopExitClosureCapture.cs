@@ -217,6 +217,7 @@ public sealed partial class Lowering
         TypeRef type = Prune(resultType);
         if (bodyTemp == _generalRcIndependentResultTemp
             || ResultOfFunctionBeingLoweredReadsNoArgument()
+            || IsOwnedListOfAdmittedClosures(bodyTemp, type)
             || ContainsUnresolvedLayoutType(type, [])
             || HoldsNoArenaClosure(type, new HashSet<string>(StringComparer.Ordinal)))
         {
@@ -263,6 +264,17 @@ public sealed partial class Lowering
             && SelfCallResultOwnsCapturesEnabled
             && FunctionBeingLowered() is { } function
             && ResultReadsNoArgument(function.Body, function, [], 0);
+
+    // A result list the function made its own on the counted heap (`x :: append(rest)(ys)`) holds
+    // counted closures only, and one of an admitted type owns every capture: none reads a parameter.
+    // The function's own copy of a list parameter has no other holder, so kept here it was released by
+    // nobody (GRC_NO_LOOPEXITCOUNTEDLISTRESULT).
+    private bool IsOwnedListOfAdmittedClosures(int resultTemp, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITCOUNTEDLISTRESULT") is null
+            && resultType is TypeRef.TList list
+            && Prune(list.Element) is TypeRef.TFun function
+            && IsClosureTypeAdmitted(function)
+            && IsOwnedClosureListResultCopy(resultTemp);
 
     // Around the exit's release of such a parameter: a value the function alone holds is kept.
     private void EmitUnlessSoleHolder(int parameterTemp, Action release)
