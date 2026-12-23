@@ -109,7 +109,12 @@ internal sealed record CoroutineFrameSlot(
     string? TypeName,
     bool MayBeEmpty,
     CoroutineFrameSlotReason Reason,
-    SourceLocation? Location);
+    SourceLocation? Location)
+{
+    // The frame word that says, when not zero, that this word holds a value the frame owns; -1 when
+    // the word is owned whenever it is set.
+    public int GuardOffsetBytes { get; init; } = -1;
+}
 
 /// <summary>
 /// Why a coroutine value received the representation it did. Distinct from ordinary runtime-RC and

@@ -2601,6 +2601,35 @@ transferred. Storing a resource into an aggregate that then escapes and is never
 the original binding is the intended pattern and stays valid — the error only fires when the moved-out
 binding is used again.
 
+**Resources inside values.** A value that holds a resource (the `Result` an `open` returns, a tuple,
+a list, a constructor) is owned like a resource: by the binding of the value, or, for a value written
+as a call's argument without a name, by the caller for the length of the call. The owner closes the
+resource once, at the end of its scope or behind the call.
+
+```ash
+let size opened =
+    match opened with
+        | Ok(file) -> length(file)
+        | Error(_e) -> 0
+
+let opened = Ashes.IO.File.open(path)
+in size(opened) + size(opened)
+```
+
+- A `match` arm that takes the resource out of a value its scope does not own (a parameter, or a
+  binding that is used again afterwards) and only reads it **borrows** it: the arm does not close it,
+  and the value may be matched or passed again. Above, the file is closed once, when `opened` goes
+  out of scope.
+- An arm that closes the resource, returns it, stores it, or lets a function capture it **consumes**
+  the value: the resource leaves with what took it (§16.6 for a function), the owner of the value
+  does not close it, and a later use of the value's binding is an `ASH008` as for a resource binding.
+  A function whose arm consumes its parameter consumes the argument it is called with.
+- An arm over a value nothing else owns or uses again (the result of a call matched where it is
+  made, a binding matched as its last use) owns the resource and closes it at its end, as before.
+- A value handed to a function the compiler cannot name moves to it; whether that function closes
+  the resource is unknown, so it stays open until the program ends unless something closes it
+  explicitly. A resource is never closed twice, and never while a value holding it can still be read.
+
 A closure that captures a resource uses it each time the closure is applied, so the same rule holds
 whether the later use is written directly or inside a pipeline stage. Both spellings below agree: when
 `relay` cannot be proven to borrow `process`, the first stage moves it and the second stage's use is

@@ -307,7 +307,7 @@ public sealed partial class Lowering
     // a value an earlier iteration left to a successor (a parameter threaded through a call) that
     // no back edge released. Returns that slot, or -1 outside a loop. With the value's type given, a
     // loop over a non-regular type keeps what that slot still holds itself.
-    private int SaveGeneralRcOwnedPredecessor(int ownedSlot, TypeRef? type = null, bool parksClosure = false, TypeRef? replacedFieldType = null)
+    private int SaveGeneralRcOwnedPredecessor(int ownedSlot, TypeRef? type = null, bool parksClosure = false, TypeRef? replacedFieldType = null, TypeRef? parkedArgumentType = null)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_PREDECESSOR") is not null
             || (_tcoCtx ?? _generalRcBackEdgeLoop) is null)
@@ -331,6 +331,11 @@ public sealed partial class Lowering
         if (replacedFieldType is not null)
         {
             KeepUnreleasedReplacedCellField(predecessorSlot, ownedSlot, replacedFieldType);
+        }
+
+        if (parkedArgumentType is not null)
+        {
+            KeepOverwrittenPredecessor(predecessorSlot, ownedSlot, parkedArgumentType);
         }
 
         int previousTemp = NewTemp();
@@ -619,7 +624,7 @@ public sealed partial class Lowering
     // A closure result asked for whole goes to its slot only when the callee's mask says it was handed
     // over. Otherwise it stays an arena closure that borrows its captures, so the slot does not prove
     // that the result holds references of its own: what the closure was built from must outlive
-    // every successor holding it.
+    // every successor holding it (GRC_NO_CONDITIONALLYOWNEDCLOSURERESULT).
     private bool HoldsClosureOnlyWhenHandedOver(GeneralRcOwnedSlot owned)
         => Prune(owned.Type) is TypeRef.TFun
             && Environment.GetEnvironmentVariable("GRC_NO_CONDITIONALLYOWNEDCLOSURERESULT") is null;
@@ -1328,6 +1333,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(keptSlot, cellTemp));
         Emit(new IrInst.Label(skipLabel));
         _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(keptSlot, new TypeRef.TList(Prune(callResultType)), Loop: null, Branches: [], KeptOf: ownedSlot));
+        NoteKeptResultList(_generalRcOwnedSlots[^1]);
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, ownedSlot));
         return resultTemp;
@@ -2207,7 +2213,7 @@ public sealed partial class Lowering
         foreach (GeneralRcOwnedSlot predecessor in predecessors)
         {
             if (TryEmitParkedClosurePredecessorDrop(info, predecessor, successorsNormalized)
-                || KeepsParkedStageArgument(info, predecessor))
+                || KeepsParkedStageArgumentPastTheEdge(info, predecessor))
             {
                 continue;
             }
@@ -2231,7 +2237,8 @@ public sealed partial class Lowering
                 || (index < unnamed.Length && unnamed[index])
                 || (parts is not null && parts.TrueForAll(part => !CallResultMayContainArgumentType(info.ArgTypes[index], part, new HashSet<string>(StringComparer.Ordinal))))
                 || (index < bare.Value.Length && bare.Value[index]))
-                || (predecessor.Origin >= 0 && SuccessorsHoldNoParameterPartBare(info, successorsNormalized, predecessor));
+                || (predecessor.Origin >= 0 && SuccessorsHoldNoParameterPartBare(info, successorsNormalized, predecessor))
+                || (Prune(predecessor.Type) is not TypeRef.TFun && SuccessorsHoldNothingOfEarlierRounds(info));
             if (unreachable)
             {
                 EmitGeneralRcOwnedSlotDrops([predecessor]);

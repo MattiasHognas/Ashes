@@ -91,7 +91,26 @@ public sealed partial class Lowering
             && LookupOwnedValue(variable.Name) is
             { RuntimeManaged: true, IsDropped: false, PerceusPatternOwner: false, IsResource: false, IsResourceBearing: false } owner
             && owner.FrameDepth == _lambdaDepth
-            && !tco.ParamSlots.Contains(owner.Slot);
+            && !tco.ParamSlots.Contains(owner.Slot)
+            && IsHandedOnBySelfCall(variable.Name);
+
+    // The let is an argument of the self call the cell is built for. A constructor merely standing
+    // inside a self call's argument (`loop(i - 1)(acc + length(show(Jobs(names))))`) holds a let
+    // its own scope releases, and the kept list released it a second time
+    // (GRC_NO_HANDEDONLETISSELFCALLARGUMENT).
+    private bool IsHandedOnBySelfCall(string name)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_HANDEDONLETISSELFCALLARGUMENT") is not null)
+        {
+            return true;
+        }
+
+        List<List<Expr>> selfCalls = _accumulatedLet is { } let ? let.SelfCalls
+            : _loweringSelfCallArguments is { } selfCallArguments ? [selfCallArguments]
+            : [];
+        return selfCalls.Count > 0
+            && selfCalls.TrueForAll(call => call.Exists(argument => argument is Expr.Var handed && string.Equals(handed.Name, name, StringComparison.Ordinal)));
+    }
 
     // The value itself when it is not the sole owner of its cells (Lowering.SoleOwnerCopy.cs).
     private int EmitArenaCopyReleasingFreshValue(int valueTemp, TypeRef type)

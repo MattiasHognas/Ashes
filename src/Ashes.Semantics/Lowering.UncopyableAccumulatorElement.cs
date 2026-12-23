@@ -6,7 +6,8 @@ public sealed partial class Lowering
     // list can be copied onto the counted heap: the loop's first one may be the caller's arena list.
     // An element holding a value with no counted copy (a record of a closure whose type is not
     // admitted to counted data, `boxes(rest)(box(head) :: acc)`) leaves the cell in the arena, as
-    // any other accumulator of such elements is, whatever placement the head itself has.
+    // any other accumulator of such elements is, whatever placement the head itself has
+    // (GRC_NO_UNCOPYABLEACCUMULATORELEMENT).
     private LoweredValueRequest KeepCellOverUncopyableAccumulatorInArena(LoweredValue head, LoweredValueRequest request)
         => request.RuntimeTcoListTailSlot is null
             || Environment.GetEnvironmentVariable("GRC_NO_UNCOPYABLEACCUMULATORELEMENT") is not null

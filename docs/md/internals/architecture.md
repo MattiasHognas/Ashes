@@ -1259,6 +1259,12 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   in front of it follows it into the arena) takes the same copy, which shares the counted list the
   arena cells were built over (`GRC_NO_PRODUCERARENALISTHEAD`): the copy that closes the function's
   result moved such a head as it was, and the result pointed at reclaimed arena cells.
+- A counted `let` of a loop's round that the self call hands on and also stores in a constructor
+  consed onto the arena accumulator (`let more = grow(prev)(i) in loop(more)(Cell(more) :: acc)`)
+  has the reference the cell took kept on the list beside the loop
+  (`GRC_NO_HANDEDONLETOWNERKEPT`), and only then: the `let` must be an argument of that self call
+  (`GRC_NO_HANDEDONLETISSELFCALLARGUMENT`). A constructor merely standing inside a self call's
+  argument (`loop(i - 1)(acc + length(show(Jobs(names))))`) holds a `let` its own scope releases.
 - A reference-counted cell owns a reference of its tail, whatever names the tail
   (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
   (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
@@ -1266,7 +1272,9 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   ts) :: acc)`), take a reference when they are reference-counted and a copy sharing their
   reference-counted suffix when they are not. Before, only a name holding the function's own
   recursive result was treated so, and the other cells pointed at a released list, at the caller's
-  list without a reference, or at an arena cell.
+  list without a reference, or at an arena cell. A list bound out of a pattern and read through
+  the duplicate its placement made for the cell (`(argument :: sources) :: recordCall(rest)(flow)`)
+  has its reference already and takes no second one (`GRC_NO_NAMEDTAILPATTERNDUPLICATE`).
 - An arena cell built over a counted tail and then stored in an arena aggregate (`(None, "b" ::
   ts)`) is copied whole into the arena, as a counted list stored there is, so the aggregate holds
   nothing of the tail and the reference the cell took is released with the function's other owners
@@ -1283,6 +1291,12 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   arena value still borrowing the `let`: the list is tied to the `let`'s slot, kept behind a result
   that reaches the slot and handed to the caller asking for the owners behind the result
   (`GRC_NO_PARKEDBORROWREACHEDBYSLOT`).
+- A named value handed to a call that returns a closure is passed as a reference of its own, which
+  waits in an owned slot behind the closure; the `let` is then released at its scope's end as if the
+  value had been passed as a copy, when it holds no closure (`GRC_NO_PARKEDARGUMENTCLOSUREBORROW`).
+  In a loop the slot's earlier value moves to a predecessor slot, released at the back edge where
+  no successor can reach it and kept on a list until the return where one can
+  (`GRC_NO_PREDECESSORBEHINDREPLACEDSUCCESSORS`, `GRC_NO_OVERWRITTENPREDECESSORKEPT`).
 - A tail-modulo-cons function whose base case is a borrowed list (`else rest`) gives that list a
   reference of its own on both close-out branches, so the joined result is an owned
   reference-counted list rather than one the caller copies out of an arena it assumes, stranding the
@@ -1672,11 +1686,50 @@ longer says that the frame owns it: a saved temp or local is frame-owned only
 when the body itself releases it, by a release of that temp, a synthesized
 dropper called on it, or a release loop walking it. A viewing builtin's new
 argument is not bound by a let of its own in a body: as the value of another let
-it left the text and its view each owning the same cell. Three
-bodies stay with the older rules: one that completes without suspending, the
-looping coroutine of an async `let recursive` helper, and a body created in a
-function a parallel worker may run, because a frame resumed on another thread
-than the one that counted its cells would release nothing. Under the older
+it left the text and its view each owning the same cell. A closure a call
+returns is asked for whole in such a body, as in a function, and kept in an
+owned slot (`GRC_NO_ASYNCBODYCLOSURERULES=1` declines the request there again).
+
+The looping coroutine of an async `let recursive` helper follows the contract as
+an ordinary loop does (`GRC_NO_ASYNCLOOPCONTRACT=1`). Its loop context is built
+from the helper's own parameter facts; its parameters are placed, normalized in
+front of the restart label, replaced at the back edge and released at the exit
+by the code an ordinary loop uses, and the back edge's arena reset and reclaim
+carry the coroutine-loop flag, so a task interleaved with others skips them. A
+parameter the body never reads starts empty and inactive. A closure parameter
+is not placed: it stays the arena value it was, because the rules that keep a
+counted closure across a back edge have no part for a loop that suspends (one
+such loop released a closure twice). A reference-counted
+parameter saved across an `await` is a frame word guarded by the word of its
+active slot: the frame dropper releases it only while the loop owns it, since
+the exit that would release it is never reached by a task that ends suspended.
+
+One body stays with the older rules: one that completes without suspending. It
+is lowered inside the function creating the task, keeps every value in the
+arena and owns no counted one, while the functions it calls follow the contract.
+Its calls therefore ask the callee for the arena form of a result
+(`GRC_NO_OLDERRULEBODYARENARESULT=1` takes the counted result instead: nothing
+released a call result matched on directly, and a part of a `let`-bound one
+returned as the task's value was read after its release): the callee copies its
+result into the arena and releases its own, and the caller drops the static
+claim that the result is counted. The same holds for a suspending body lowered
+with `GRC_NO_ASYNCBODYCONTRACT=1`. A
+handler given to `serve`, `serveParallel` or `serveTls` is ordinary task code:
+those start reactor processes, not threads, so its frame is never resumed on
+another thread, and its body follows the contract.
+
+A text an awaited runtime operation reads (the text of a `send`, the url and
+body of an HTTP request, the host of a `connect` or handshake) is borrowed by
+the operation's task until it completes. When the operation is the operand of
+the `await` itself and the text is a value nothing else owns (a call's result
+written in place), the body releases it behind the `await`
+(`GRC_NO_AWAITEDOPERATIONTEXT=1` leaves it, one cell a send: a keep-alive
+server then grows by its response for every request). Across the suspension the
+text is a saved temp the body releases, so the frame owns it if the task ends
+suspended. A task bound or passed on before it is awaited may run later, and its
+texts are left alone.
+
+Under the older
 rules a list the body returns is copied into the task's region and released
 cell by cell behind the copy (`GRC_NO_TASKRESULTLISTCELLS`), an empty list
 having no cell to release (`GRC_NO_EMPTYTASKRESULTLIST`).
@@ -2006,7 +2059,12 @@ so a reference-counted value never holds an arena pointer; data of a type that i
 stays in the arena as before. A label capturing a value of a type variable (a generic function's
 closure over its argument) has no such normalizer and keeps its type out, which is the static
 decline: no loop accumulator is ever promoted to the reference-counted heap and then met by a
-closure it cannot own. The labels are known only after lowering, so a program whose lowering asked
+closure it cannot own. A local function without annotations (`let f n = given (acc) -> acc + n`
+inside a function) would be such a generic function by generalization alone; when every read of
+it settles on one closed type it is lowered at that type instead, with no dictionary parameter,
+and its closures decline nothing (`GRC_NO_SINGLEINSTANCELOCALFUNCTION`; the first pass over the
+program records the reads, and a function read at two types, at an open type or handed on
+uninstantiated stays generalized). The labels are known only after lowering, so a program whose lowering asked
 about a function type for data is lowered a second time with the admissions its labels allow; the
 second lowering checks its own labels against what it admitted and the first lowering's program is
 kept when they differ (`GRC_NO_CLOSUREDATA` admits nothing; `ASHES_CLOSURE_DATA_TRACE=1` prints the
@@ -2842,6 +2900,11 @@ tuple that retains each counted element it keeps (`GRC_NO_TUPLEJOIN`). The calle
 tuple it takes apart and releases it with its elements at the end of the arm. A pattern binding of
 such a tuple that a constructor stores beyond the arm is copied into a string of its own first, since
 the binding only borrows from the tuple (`GRC_NO_OWNERPARTCHILD`).
+What a branch's result needs is decided from the result expression once the branch is lowered, when
+the `let`s of its chain are out of scope, so the result of a `let` chain is read through the chain's
+aliases: in `| x :: _ -> let a = x in a` the result is `x`, the arm takes the reference `x` itself
+would get before the matched list is released, and a name the chain bound to a value of its own is
+never taken for a binding of the same name outside (`GRC_NO_LETALIASRESULT`).
 A join of such a normalized join and an arm handing over a value it just built (the parser's
 `if in then (items, Some(expression), state) else <normalized join>`) owns its value too, so the
 function's return takes it over instead of retaining it a second time (`GRC_NO_FRESHUNIFORMJOIN`).
@@ -2935,6 +2998,29 @@ allocated, so a worker's copy cannot take the parent's count down, and the capab
 is allocated on a worker. In 170 runs of the two hand-over shapes (the round holding the function
 beside the workers, and the workers' callback as its only holder) every file was closed exactly once,
 by the thread that opened it.
+
+### Resources inside values
+
+A binding whose value holds a resource (`let opened = Ashes.IO.File.open(path)`) has an owner that
+walks the value at the end of its scope and closes what it finds. A `match` over the binding used to
+hand the resource to the arm's binder and mark the binding moved, whatever the arm did. When every
+arm only reads the resources it takes out (the first argument of a reading built-in, or an argument a
+named function is proven to borrow), the binders get no owner and the binding keeps its own
+(`Lowering.BorrowedResourceArm.cs`, `GRC_NO_BORROWEDRESOURCEARM`), so the value can be matched again
+and the resource is closed once. The walk types tuple, constructor and record patterns and
+alternatives; through a pattern it cannot type (a list cell, a binder whose type is still a
+variable) an arm that only reads every name it binds borrows as well. When the walk could read every
+arm and one of them does more than read, the binding's owner is recorded as consumed by an arm, and a
+later match over the binding while it is still moved is reported as `ASH008`
+(`GRC_NO_CONSUMEDRESOURCEVALUEMATCH`), once per match however often its body is lowered.
+
+Two more matches close nothing implicitly (`Lowering.UnclosedResourceArm.cs`). An arm over a name
+its function has no owner for, a parameter, gives the resources it takes out no owner: the value
+belongs to the caller (`GRC_NO_UNOWNEDRESOURCEVALUEARM`). And when the walk cannot tell what the
+arms do and the binding is named more than once in its scope, the binders get no owner and the
+binding is marked moved, so the resource stays open instead of being closed by one match and read by
+the next (`GRC_NO_REUSEDRESOURCEVALUEARM`). In both, a binder a function of the arm captures keeps
+its owner, because the keeper is what closes it. A binding named once keeps the hand-over to the arm.
 
 ### Scoped arenas
 

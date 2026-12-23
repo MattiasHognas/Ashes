@@ -135,7 +135,7 @@ public sealed partial class Lowering
     // blocking scheduler runs. Self tail calls restart that coroutine in place (store params + jump),
     // and every saturated call site awaits the returned task implicitly, keeping the helper's source
     // type (its body's type) at the call site.
-    private sealed record HelperCoroutineInfo(string Name, List<string> ParamNames, Expr Body);
+    private sealed record HelperCoroutineInfo(string Name, List<string> ParamNames, Expr Body, FuncKey? Function = null, Expr.Lambda? Lambda = null);
     private HelperCoroutineInfo? _pendingHelperCoroutine;
     private int _nextAsyncLoopId;
 
@@ -1016,7 +1016,13 @@ public sealed partial class Lowering
     /// primary entry point for compiling a source unit.
     /// </summary>
     public IrProgram Lower(Program program)
-        => LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, CreateRelowering), CreateRelowering);
+    {
+        int errorsBefore = _diag.StructuredErrors.Count;
+        IrProgram lowered = LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, CreateRelowering), CreateRelowering);
+        return SettledLocalFunctionsFailed(errorsBefore)
+            ? LowerAgainWithoutSettledLocalFunctions(program, errorsBefore, CreateRelowering)
+            : lowered;
+    }
 
     private Lowering CreateRelowering()
     {
@@ -1034,6 +1040,7 @@ public sealed partial class Lowering
             _isTraitValidationSubpass);
         CopySourceContextTo(relowering);
         relowering._ownedPostsLowering = _ownedPostsLowering;
+        relowering._settlesNoLocalFunctions = _settlesNoLocalFunctions;
         return relowering;
     }
 
@@ -1614,7 +1621,7 @@ public sealed partial class Lowering
         PendingTcoReset info,
         int tcoPreRestoreEndSlot)
     {
-        if (info.CoroutineLoop
+        if (info.CoroutineLoop && !info.Tco.CoroutineLoopFollowsContract
             || !info.ParamPlacements.Any(decision =>
                 decision?.Representation == TcoPlacementRepresentation.RuntimeRc)
             || Enumerable.Range(0, info.ArgTypes.Length).Any(i =>
@@ -1663,7 +1670,7 @@ public sealed partial class Lowering
         }
 
         string? reclaimSkipLabel = RuntimeManagedTcoResetPostGuardEnabled ? BeginLivePostsGuard() : null;
-        Emit(new IrInst.ReclaimArenaChunks(resetEndSlot, tcoPreRestoreEndSlot));
+        Emit(new IrInst.ReclaimArenaChunks(resetEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
         EndLivePostsGuard(reclaimSkipLabel);
         return true;
     }
@@ -4461,6 +4468,7 @@ public sealed partial class Lowering
             binding.Name,
             scheme,
             GetDeclaredHoverParameterNames(binding.Value));
+        NoteGeneralizedLocalFunction(binding, scheme);
         return scheme;
     }
 
@@ -4973,6 +4981,13 @@ public sealed partial class Lowering
     }
 
     private (int Temp, TypeRef Type) LowerLetValue(
+        Expr.Let let,
+        LoweredValueRequest request)
+        => SingleInstanceLocalFunctionType(let) is { } type
+            ? LowerSingleInstanceLocalFunction(let, request, type)
+            : LowerGeneralizableLetValue(let, request);
+
+    private (int Temp, TypeRef Type) LowerGeneralizableLetValue(
         Expr.Let let,
         LoweredValueRequest request)
     {
@@ -7857,7 +7872,7 @@ public sealed partial class Lowering
         var savedPending = _pendingHelperCoroutine;
         var savedHelperTco = _tcoCtx;
         _tcoCtx = null;
-        _pendingHelperCoroutine = new HelperCoroutineInfo(letRecursive.Name, CollectLambdaParams(lam), GetInnermostBody(lam));
+        _pendingHelperCoroutine = new HelperCoroutineInfo(letRecursive.Name, CollectLambdaParams(lam), GetInnermostBody(lam), GetRegisteredFunctionKey(letRecursive), lam);
 
         var valueAndType = LowerLambdaRecursive(
             letRecursive.Name,
@@ -8296,15 +8311,10 @@ public sealed partial class Lowering
     // join's RC marking, the exit transfer never engages, and the parameter it returns is released.
     private bool BranchJoinsRuntimeManagedResult(Expr branch, TypeRef resultType)
     {
-        Expr result = branch;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(branch);
         return result switch
         {
-            Expr.Var variable => Lookup(variable.Name) is Binding.Local local && IsRuntimeManagedTcoParamSlot(local)
+            Expr.Var variable => Lookup(variable.Name) is Binding.Local local && IsRuntimeManagedTcoParamSlot(local) && !IsClosureParameterCountedOnPromise(local, resultType)
                 || IsRuntimeManagedPatternOwnerOfTcoParameter(variable),
             Expr.ListLit { Elements.Count: 0 } => Prune(resultType) is TypeRef.TList,
             _ => false,
@@ -8390,12 +8400,7 @@ public sealed partial class Lowering
     // binding's release follows the whole `if` and code after it may read the binding.
     private int TransferDirectRuntimeManagedBranchResult(Expr branch, int branchTemp, bool tailPosition, bool matchArm)
     {
-        Expr result = branch;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(branch);
         if (IsSettledLoopHeadBranch(result))
         {
             return branchTemp;
@@ -9763,12 +9768,7 @@ public sealed partial class Lowering
 
     private int RetainDirectCapturedRuntimeManagedLambdaResult(Expr body, int bodyTemp)
     {
-        Expr result = body;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(body);
         if (result is not Expr.Var variable
             || Lookup(variable.Name) is not (Binding.Env or Binding.EnvScheme)
             || LookupOwnedValue(variable.Name) is not
@@ -12189,6 +12189,11 @@ public sealed partial class Lowering
 
             int sourceTemp = NewTemp();
             Emit(new IrInst.LoadLocal(sourceTemp, slot));
+            if (TryBorrowUncountedInvariantTextParameter(tco, slot, sourceTemp))
+            {
+                continue;
+            }
+
             int normalizedTemp = slot == 1
                 ? EmitRuntimeManagedTcoArgumentNormalization(sourceTemp, tco.GetRuntimeManagedType(slot))
                 : EmitRuntimeManagedTcoParamCopy(sourceTemp, tco.GetRuntimeManagedType(slot));
@@ -12323,7 +12328,7 @@ public sealed partial class Lowering
 
         int transferSelectedSlot = -1;
         int zeroTemp = -1;
-        if (TcoExitResultMayBeParameter(lam, tco, bodyTemp))
+        if (TcoExitResultMayBeParameter(lam, tco, bodyTemp) && !ExitNamesOnlyCallerHeldParameters(lam, tco))
         {
             transferSelectedSlot = NewLocal();
             zeroTemp = NewTemp();
@@ -15812,7 +15817,7 @@ public sealed partial class Lowering
         bool stableReuseResult = IsSpecializationSelfReuseCall(rootExpr);
         TrackStableReuseCallResult(currentTemp, stableReuseResult);
         CopyOutKind callResultCopyKind = GetCallCopyOutKind(callResultType, out _, out IrInst.ListHeadCopyKind callResultHeadCopy);
-        runtimeManagedResult = ResolveUncopyableResultRuntimeManaged(rootExpr, collectedArgs.Count, callResultType, callResultCopyKind, runtimeManagedResult);
+        runtimeManagedResult = !RequestsArenaResultInOlderRuleBody(callResultType) && ResolveUncopyableResultRuntimeManaged(rootExpr, collectedArgs.Count, callResultType, callResultCopyKind, runtimeManagedResult);
         bool generalRcResult = Environment.GetEnvironmentVariable("GRC_NO_CALL") is null && !stableReuseResult && IsGeneralRcValueType(callResultType);
         // Only a function known to normalize its result under the contract hands it over owned.
         bool calleeReturnsOwned = generalRcResult && CalleeReturnsGeneralRcOwned(rootExpr, collectedArgs.Count, Prune(currentType));
@@ -15820,7 +15825,7 @@ public sealed partial class Lowering
         bool normalizesRuntimeManagedResult = !runtimeManagedResult && runtimeManagedResultFlagTemp >= 0 && callResultCopyKind is CopyOutKind.Shallow or CopyOutKind.List;
         bool resultCopyCopiesElements = ResultCopyCopiesElements(
             callResultType, callResultCopyKind, callResultHeadCopy, runtimeManagedResult, stableReuseResult);
-        bool calleeCompiledResultVerifiedRuntimeManaged = CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count);
+        bool calleeCompiledResultVerifiedRuntimeManaged = !RequestsArenaResultInOlderRuleBody(callResultType) && CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count);
         (bool resultCopySeversArgumentReferences, int resultCopyFlagTemp) = ResolveHandedOverReleaseGuard(
             callResultType,
             callResultCopyKind,
@@ -16694,7 +16699,7 @@ public sealed partial class Lowering
             currentTemp = ApplyToSpaceArgument(
                 rootExpr, currentTemp, argTemp, (needsResultOwnership, needsResultOwnership && RequestsArenaShallowUnlessOwned(rootExpr, collectedArgs.Count, resultType)),
                 RequestsArenaResult(funType.Ret)
-                    || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
+                    || (i == collectedArgs.Count - 1 && (RequestsArenaResultInOlderRuleBody(resultType) || RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership))),
                 AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType),
                 ref runtimeManagedResultFlagTemp);
             return;
@@ -16711,7 +16716,7 @@ public sealed partial class Lowering
             rootExpr, collectedArgs[i], NotingKeptOwnerContract(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership,
             RequestsArenaResult(funType.Ret) || RequestsArenaStageOfUnknownCallee(rootExpr, collectedArgs.Count, i, resultType)
-                || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
+                || (i == collectedArgs.Count - 1 && (RequestsArenaResultInOlderRuleBody(resultType) || RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership))),
             AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership && IsNormalizableUncoveredRecord(resultType),
             currentTemp, argTemp, argType, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp,
@@ -19024,6 +19029,7 @@ public sealed partial class Lowering
                 int backEdgeBlockStart = _inst.Count;
                 _resolvingBackEdgeLoop = info.Tco;
                 ReleaseExitOnlyRetains(info.Tco);
+                ReleaseKeptResultsNoParameterHolds(info.Tco);
                 EmitTcoBackEdgeArenaBlock(info);
                 _resolvingBackEdgeLoop = null;
                 FlushSharedNormalizerTableBehindBackEdge(info, backEdgeBlockStart);
@@ -21148,7 +21154,7 @@ public sealed partial class Lowering
         }
 
         tailTemp = PrepareRuntimeRcListTail(tail, tailTemp, request);
-        bool namedTail = CountedCellOwnsNamedTail(tail, request);
+        bool namedTail = CountedCellOwnsNamedTail(tail, request) && !PatternDuplicateOwnsNamedTail(tailTemp);
         if (request.RuntimeListTailBinding is not null
             || !(IsRecursiveProducerTail(tail) || namedTail)
             || (namedTail && TryOwnLoopParameterTail(tail, ref tailTemp, tailType)))
@@ -21597,6 +21603,7 @@ public sealed partial class Lowering
         var expectedType = new TypeRef.TNamedType(taskSymbol, [errorType, successType]);
         Unify(taskType, expectedType);
 
+        int[] operationTexts = TextsOfAwaitedOperation(taskTemp);
         int resultTemp = NewTemp();
         if (_inCoroutineBody)
         {
@@ -21609,6 +21616,8 @@ public sealed partial class Lowering
         {
             Emit(new IrInst.RunTask(resultTemp, taskTemp));
         }
+
+        ReleaseTextsOfAwaitedOperation(operationTexts);
 
         var resultType = new TypeRef.TNamedType(resultSymbol, [Prune(errorType), Prune(successType)]);
         return (resultTemp, resultType);

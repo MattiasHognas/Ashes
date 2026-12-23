@@ -22,6 +22,14 @@ public sealed partial class Lowering
                 && Lookup(variable.Name) is Binding.Local local
                 && local.Slot == tcoTailSlot);
 
+    // A list bound out of a pattern and read through the duplicate its placement made for an
+    // aggregate: that duplicate is the cell's reference, and a second one was left to nobody
+    // (GRC_NO_NAMEDTAILPATTERNDUPLICATE).
+    private bool PatternDuplicateOwnsNamedTail(int tailTemp)
+        => PatternTailDuplicateOwnsCellEnabled
+            && PatternOwnerAggregateDuplicates.Contains(tailTemp)
+            && Environment.GetEnvironmentVariable("GRC_NO_NAMEDTAILPATTERNDUPLICATE") is null;
+
     // A loop's parameter is placed only once its body is lowered, so the cell tests what it holds.
     // The successor of the parameter itself takes over the reference the back edge moves into it.
     private bool TryOwnLoopParameterTail(Expr tail, ref int tailTemp, TypeRef tailType)

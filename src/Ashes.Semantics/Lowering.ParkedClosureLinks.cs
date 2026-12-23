@@ -6,7 +6,7 @@ namespace Ashes.Semantics;
 /// releases the previous link where the run-time comparison proves it dead; a link it hands on
 /// under another parameter, skips every other step or stores in a list fails the comparison, and
 /// the next iteration's save overwrote it unreleased. Such a link is moved onto a list beside the
-/// loop instead, one cell per iteration, and settled at the return.
+/// loop instead, one cell per iteration, and settled at the return (GRC_NO_PARKEDCLOSURELINKS).
 /// </summary>
 public sealed partial class Lowering
 {
