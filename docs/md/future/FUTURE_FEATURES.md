@@ -223,7 +223,22 @@ analysis is not repeated.
   replaced one): 49 MB at 100,000 iterations, 94 MB at 200,000 and 180 MB at 400,000, about 440 bytes
   an iteration. Needs such a parameter placed counted, with the owned slot's reference moved into it
   at the back edge, and the copy of a constrained call's closure made independent of the region: a
-  copy may still share a capture that lies there (`CopyOutClosure.SourceRegionKept`). Not tried.
+  copy may still share a capture that lies there (`CopyOutClosure.SourceRegionKept`). The first half
+  is in place: each such parameter has a reference of its own, taken at the back edge and released
+  when no successor can borrow the old value (`GRC_NO_OWNEDCLOSURELOOPPARAMETER`). The region reset
+  is not: tried as one more condition on the plain reset (every closure successor counted, with a
+  dropper, and no static-evidence copy kept by the iteration), it brought a loop shifting its
+  closure between two parameters from 135 MB to 8 MB at 400,000 iterations and printed a wrong
+  number with exit code 0 in every poison mode. A counted closure a callee handed over releases the
+  counted cells it captured but may still read arena data its callee left in the caller's region
+  (the pair-building closure a stage closure captured), and nothing at run time tells the two apart.
+  It needs the handed-over closure to say that it holds nothing of the arena, a header bit set by a
+  copy that copied every capture. With the parameter's own reference in place,
+  `GRC_NO_REPLACEDCLOSURESUCCESSOR`, `GRC_NO_INLINECLOSUREHANDOVER` and
+  `GRC_NO_KEPTCLOSURESUCCESSORPOSITIONS` change neither the output nor the live count of the loops
+  measured (shift, gather, stay, wrap, pairs, a closure kept in a list or pair beside the parameter,
+  and a successor chosen by a call), singly or together; they are kept for the parameters the rule
+  does not reach (open types, coroutine bodies, programs with capability handlers).
 - **Relowering for the closure data gate.** A function type is admitted to the counted heap only by
   the label facts of a whole lowering, so a program whose first lowering asks the gate about a
   function type is lowered a second time with those facts. A let whose literal captures a let the
@@ -297,6 +312,13 @@ analysis is not repeated.
   cells would avoid the copy, but admitting the open element type as a counted list element left
   them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
   result at the concrete type.
+- **Closure chains in parallel worker code.** A loop a parallel worker may run keeps a chain of
+  successor closures in the arena (`GRC_NO_WORKERSUCCESSORCHAINARENA`), since nothing there may
+  retain the previous closure. A counted closure a call returned into a link is not released, four
+  cells per link. A successor over a list the loop builds still copies the list every iteration.
+- **Release of a long closure chain.** Outside worker code a chain is counted and its release calls
+  one dropper inside another, so a chain of 400,000 closures, or of 80,000 whose links name the
+  previous closure through another one, overflows an 8 MB stack.
 - **Returned constructors over a list something else reads.** A returned arena constructor beside a
   closure copies the list it alone owns and releases it (`GRC_NO_RETURNEDCONSTRUCTORFIELDCOPY`). The
   list is not released where two constructors hold it, or where the function returns another
@@ -354,10 +376,6 @@ analysis is not repeated.
   which is declined inside a loop, in coroutines and in async or parallel workers. A result chosen
   on one branch (`if n % 2 == 0 then viaField(n) else Name(..)`, `r41-s0-shapes` worktree
   `work/s12/t1.ash`) still keeps the owner: 3 cells at the top level, 628,567 in a loop of 100,000.
-- **A closure derived from a matched call's parts.** A function matching a call's tuple result and
-  returning a closure over its parts keeps the parts when one of them is a list whose element type
-  is never fixed (`drive(n)(Map.empty)([])` consing `[]`: 201 cells in one program), or when the
-  closure's type is declined, though a counted copy of the closure would own its captures.
 - **Release of long constructor chains.** The dropper of a recursive type (`__rcdrop_general_N`)
   calls itself for a field of its own type, one stack frame per level: `Link(Str, Chain)` and a tree
   that is deep on its left, both of 1,000,000 levels, overflow the default 8 MB stack at their
@@ -373,6 +391,19 @@ analysis is not repeated.
 - **`List.map` to lists of records.** `mapGo` is lowered to a loop when the mapped function returns a
   record, and stays recursive when it returns a list of records, about 1 KB of stack per element:
   `map(given (i) -> jobs(i % 4))` over 200,000 elements overflows the default stack.
+- **Known functions captured by closures.** A closure calling a top-level function captures that
+  function's closure value, also when the function has an empty environment and is therefore one
+  constant (`look k m` captures the library's `getInt`, and every closure calling `look` captures
+  `look`). The capture costs an environment word and a copy of the function's closure per counted
+  copy, and it declines the type of the capturing closure for counted data: by type, because a
+  generic library closure that cannot be copied may have the captured function's type, and by the
+  function itself, because `look(k)` reads `getInt` out of `look`'s environment, so a released copy
+  of `look` would leave a dangling pointer. The values behind such a closure are then handed to the
+  caller as kept owners (`GRC_NO_UNIFIEDKEPTOWNERS`) instead of being released at the return. Not
+  capturing a known function with an empty environment, and rebuilding its closure where it is used,
+  would leave `look` without captures, and so on up the callers: smaller environments, fewer copies,
+  more types admitted. It changes the code of every program, so it needs its own round of
+  verification.
 - **A sequential `both` of closure lists.** A `Parallel.both` whose thunk returns a list of closures
   that a call copies onto the counted heap is lowered as the tuple literal of its two applications,
   which owns both results (`GRC_NO_SEQUENTIALBOTHCLOSURELIST`); with the list on the left, the right

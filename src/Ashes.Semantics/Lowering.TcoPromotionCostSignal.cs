@@ -490,7 +490,7 @@ public sealed partial class Lowering
     private bool IsWalkedOrRefilledList(TcoContext tco, TcoParamStaticFacts facts, TypeRef.TList list)
         => GeneralRcEnabled
             && Environment.GetEnvironmentVariable("GRC_NO_WALKREFILL") is null
-            && (!tco.TmcShapePresent || (Environment.GetEnvironmentVariable("GRC_NO_TMCREFILLEDLIST") is null && TmcResultOwnsWhatItHolds(tco)))
+            && (!tco.TmcShapePresent || (Environment.GetEnvironmentVariable("GRC_NO_TMCREFILLEDLIST") is null && TmcResultOwnsWhatItHoldsBySelfCall(tco)))
             && !facts.ConsumedListTail
             && !facts.LoopInvariant
             && (IsWalkedOrRefilledElement(Prune(list.Element))

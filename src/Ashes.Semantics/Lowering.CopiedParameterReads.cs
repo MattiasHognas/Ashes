@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 // (GRC_NO_COPIEDPARAMETERREADS).
 public sealed partial class Lowering
 {
-    private bool ParameterReadsAreAllIndependentCopies(int argumentSlot, TypeRef parameterType)
+    private bool ParameterReadsAreAllIndependentCopies(int argumentSlot, TypeRef parameterType, int resultTemp)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_COPIEDPARAMETERREADS") is not null
             || !StringParameterBehindResultEnabled
@@ -39,20 +39,80 @@ public sealed partial class Lowering
             }
         }
 
-        return reads.Count > 0 && reads.All(read => UsedOnlyByIndependentCopies(read, owned));
+        return reads.Count > 0 && reads.All(read => read != resultTemp && UsedOnlyByIndependentCopies(read, owned, resultTemp));
     }
 
-    private bool UsedOnlyByIndependentCopies(int temp, int from)
+    // The function's return is not emitted yet, so its result is a use the code does not show.
+    private bool UsedOnlyByIndependentCopies(int temp, int from, int resultTemp)
     {
         for (int index = from + 1; index < _inst.Count; index++)
         {
-            if (!CopiesOrReadsString(_inst[index]) && StateMachineTransform.GetUsedTemps(_inst[index]).Contains(temp))
+            if (!CopiesOrReadsString(_inst[index])
+                && StateMachineTransform.GetUsedTemps(_inst[index]).Contains(temp)
+                && !StoresIntoDeepCopiedCell(_inst[index], temp, resultTemp)
+                && !IsReplacedByCopyWhenCounted(index, temp))
             {
                 return false;
             }
         }
 
         return true;
+    }
+
+    // The sequence EmitArenaCopyOfReferenceCounted makes for an arena closure capturing the string: it
+    // stores the string into a slot and, when the string is counted, an independent copy over it
+    // before the slot is read. What the slot then holds is never the owned string. The test itself
+    // reads only the count.
+    private bool IsReplacedByCopyWhenCounted(int index, int temp)
+        => _inst[index] is IrInst.IsReferenceCounted
+            || index + 5 < _inst.Count
+                && _inst[index] is IrInst.StoreLocal store
+                && _inst[index + 1] is IrInst.IsReferenceCounted test
+                && test.SourceTemp == temp
+                && _inst[index + 2] is IrInst.JumpIfFalse skip
+                && skip.CondTemp == test.Target
+                && _inst[index + 3] is IrInst.CopyOutArena { RuntimeManaged: false, Purpose: IrInst.CopyOutPurpose.IndependentClone } copy
+                && copy.SrcTemp == temp
+                && _inst[index + 4] is IrInst.StoreLocal replacement
+                && replacement.Slot == store.Slot
+                && replacement.Source == copy.DestTemp
+                && _inst[index + 5] is IrInst.Label done
+                && string.Equals(done.Name, skip.Target, StringComparison.Ordinal);
+
+    // `(Some(x), given (k) -> ..)` stores a deep copy of the constructor, not the constructor: the
+    // arena cell the string was put into is read by that copy alone, so the string is as good as
+    // copied (GRC_NO_DEEPCOPIEDPARAMETERCELL). A cell nothing copies, or the function's result itself
+    // (`Token(kind = k, text = x)`), goes on holding the string.
+    private bool StoresIntoDeepCopiedCell(IrInst instruction, int temp, int resultTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_DEEPCOPIEDPARAMETERCELL") is null
+            && instruction is IrInst.SetAdtField store
+            && store.Source == temp
+            && store.Ptr != temp
+            && store.Ptr != resultTemp
+            && DefinitionOf(store.Ptr) is IrInst.AllocAdt { RuntimeManaged: false }
+            && _inst.Exists(use => DeepCopies(use, store.Ptr, resultTemp))
+            && _inst.TrueForAll(use => !StateMachineTransform.GetUsedTemps(use).Contains(store.Ptr)
+                || use is IrInst.SetAdtField fill && fill.Ptr == store.Ptr && fill.Source != store.Ptr
+                || DeepCopies(use, store.Ptr, resultTemp));
+
+    private bool DeepCopies(IrInst use, int cell, int resultTemp)
+        => use is IrInst.CallClosure call
+                && call.ArgTemp == cell
+                && DefinitionOf(call.ClosureTemp) is IrInst.MakeClosure copier
+                && _wholeAdtCopierLabels.Contains(copier.FuncLabel)
+            || StoresIntoDeepCopiedCell(use, cell, resultTemp);
+
+    // The deep copiers whose copy shares nothing with the value: of a finite type of strings and
+    // inline values. The copier of any other type may keep a reference to a part it cannot copy.
+    private readonly HashSet<string> _wholeAdtCopierLabels = new(StringComparer.Ordinal);
+
+    private void RegisterAdtCopier(string key, string label, TypeRef.TNamedType named)
+    {
+        _adtCopierLabels[key] = label;
+        if (IsFiniteStringAggregateType(named, []))
+        {
+            _wholeAdtCopierLabels.Add(label);
+        }
     }
 
     // An instruction whose result holds nothing of the strings it is given: an independent copy, a

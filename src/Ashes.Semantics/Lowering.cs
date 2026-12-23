@@ -1528,6 +1528,7 @@ public sealed partial class Lowering
     private void EmitTcoBackEdgeArenaBlock(PendingTcoReset info)
     {
         info = TcoBackEdgeRefreshRuntimeManagedParams(info);
+        EmitOwnedClosureParameterBackEdge(info);
         EmitKeptOwnerSlotBackEdge(info);
         var argTypes = info.ArgTypes;
         int tcoPreRestoreEndSlot = NewLocal();
@@ -1568,10 +1569,11 @@ public sealed partial class Lowering
         // Skipped entirely while a one-shot capability post pushed this iteration is still pending.
         var tcoCopySkipLabel = BeginLivePostsGuard();
 
+        bool letCellsReleased = TryEmitSuccessorLetCellReleasesBeforeReset(info, successorsCopied: false);
         string? compactSkipLabel = TcoBackEdgeEmitCompactionCheck(info, useFixedWatermark);
 
         var upCopyTemps = TcoBackEdgeEmitPhaseAUpCopies(info);
-
+        _ = letCellsReleased || compactSkipLabel is not null || TryEmitSuccessorLetCellReleasesBeforeReset(info, successorsCopied: true);
         TcoBackEdgeEmitResetAndZeroReservations(info, resetCursorSlot, resetEndSlot, tcoPreRestoreEndSlot);
 
         TcoBackEdgeEmitPhaseBDownCopies(info, upCopyTemps);
@@ -3096,6 +3098,7 @@ public sealed partial class Lowering
         // while a one-shot capability post pushed this iteration is still pending — the
         // post (and its captures) lives in the iteration's allocations.
         var tcoResetSkipLabel = BeginLivePostsGuard();
+        TryEmitSuccessorLetCellReleasesBeforeReset(info, successorsCopied: false);
         Emit(new IrInst.RestoreArenaState(info.ArenaCursorSlot, info.ArenaEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
         Emit(new IrInst.ReclaimArenaChunks(info.ArenaEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
         EndLivePostsGuard(tcoResetSkipLabel);
@@ -9025,7 +9028,7 @@ public sealed partial class Lowering
         }
 
         if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
-            || ParameterReadsAreAllIndependentCopies(argumentSlot, parameterType)
+            || ParameterReadsAreAllIndependentCopies(argumentSlot, parameterType, bodyTemp)
             || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
         {
             _clonedStringParameterLabels.Add(label);
@@ -9277,10 +9280,11 @@ public sealed partial class Lowering
         => expression is Expr.Var variable && string.Equals(variable.Name, name, StringComparison.Ordinal);
 
     // Whether the name occurs at all, as a variable or as the record of a field read; shadowing is
-    // ignored, which only errs towards reporting a mention.
+    // ignored, which only errs towards reporting a mention. Each node is looked at once: asking
+    // ExprReferencesName at every node walked the rest of the program again at every level of it.
     private static bool ExprMentionsName(Expr expression, string name, int depth)
         => depth > 256
-            || ExprReferencesName(expression, name)
+            || IsVariableNamed(expression, name)
             || (expression is Expr.QualifiedVar qualified && string.Equals(qualified.Module, name, StringComparison.Ordinal))
             || ExprMentionsNameInChildren(expression, name, depth + 1);
 
@@ -14835,6 +14839,7 @@ public sealed partial class Lowering
         int pendingId = _nextTcoResetId++;
         _pendingTcoResets[pendingId] = resetInfo = resetInfo with { SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco) };
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps);
+        PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
         Emit(new IrInst.TcoResetPending(
             pendingId,
