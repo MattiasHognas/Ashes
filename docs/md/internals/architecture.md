@@ -3927,7 +3927,11 @@ results is that result's part. Example: a worklist step
 the tuple and the appended list from two iterations back, where they were overwritten unreleased
 before. A successor that conses the head it matched onto an arena accumulator (`call :: nodes`) still
 keeps them, since that head may be a part the earlier tuple borrowed
-(`GRC_NO_OWNEDRESULTSUCCESSORPARTS`, both stages).
+(`GRC_NO_OWNEDRESULTSUCCESSORPARTS`, both stages). A name bound to a join that is the owned call
+result in one arm and a parameter, or a cell built over a parameter's part, in another
+(`let a = match mk(i) with | Ls(js, _) -> (match st with | Ls(_, g) -> Ls(js, g) | o -> o) | o -> o`)
+is both: it stays a parameter part, since the parameter may be the earlier iteration's result
+(`GRC_NO_OWNEDBINDERHOLDINGPARAMETERPART`, stage 0).
 A pattern owner's duplicate is an identity marker until the loop's placement is settled, and only the
 owners of a root parameter placed on the reference-counted heap have their markers promoted to
 retains. A root left in the arena keeps them as identities, yet a reference-counted aggregate that
