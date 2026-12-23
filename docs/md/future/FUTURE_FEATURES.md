@@ -410,11 +410,14 @@ analysis is not repeated.
   (`keep(n)([two(1)(1)])`) still leaves such an element, 8 cells, to nobody.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
-  the value (`GRC_NO_ESCAPINGCELLCHILDREN`). When the type has more than one constructor the cell
-  stays in the arena, and a loop consing such results onto a list copies the cell with a reference of
-  its own and leaves the first one: one cell for each element kept. The loop does not know that the
-  cell it copies carries a reference to give up; storing an arena copy of the string instead would
-  copy it on every call, however long it is.
+  the value (`GRC_NO_ESCAPINGCELLCHILDREN`). The let copies the cell onto the reference-counted heap
+  on its way out and releases the reference the arena cell took (`GRC_NO_COPIEDARENACELLRETAINS`).
+  That release finds the cell only when the let's result is the one constructor: with the
+  constructor in one arm of a conditional and a constructor without fields in the other
+  (`if n % 2 == 0 then Empty else Held(tag)((v, 1))`) the result is a join of two values, the copy
+  takes its own reference, and the arm's cell keeps the first: one cell for each call that builds
+  the constructor. The release belongs in the arm, where the cell is known, once the arm's value is
+  what the let copies.
 - **Owners kept behind escaping arena closures.** A let an arena closure borrows is kept when the
   function's result may hold that closure (`GRC_NO_ARENACLOSUREOWNERKEPT`; turning it off crashes),
   and released behind the function's admitted result copy (`GRC_NO_KEPTOWNERBEHINDRESULTCOPY`),
