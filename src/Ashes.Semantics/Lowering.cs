@@ -1567,6 +1567,7 @@ public sealed partial class Lowering
         int resetEndSlot = useFixedWatermark ? info.FixedEndSlot : info.ArenaEndSlot;
 
         if (!allCopyable) { CopyTransferRetainedSuccessorsIntoArena(info); CopyTransferDuplicatedChildrenIntoArena(info); return; } // no arena reset for complex heap types
+        ReleaseParkedFreshCallResultsBeforeCopyingReset(info);
 
         // Two-pass copy-out. Carrying TWO+ freshly heap-allocated args across the back-edge cannot
         // be done with a single round of copy-outs to the watermark W: each copy-out compacts its
@@ -3339,7 +3340,7 @@ public sealed partial class Lowering
 
     private void TcoBackEdgeEmitResetAndZeroReservations(PendingTcoReset info, int resetCursorSlot, int resetEndSlot, int tcoPreRestoreEndSlot)
     {
-        AssertNoParkedFreshCallResultAtReset(info);
+        AssertNoParkedFreshCallResultAtCopyingReset(info);
 
         // Reset (pointer reset only, no chunk freeing): cursor → W.
         Emit(new IrInst.RestoreArenaState(resetCursorSlot, resetEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
@@ -8277,7 +8278,7 @@ public sealed partial class Lowering
         var (tTemp, thenType) = LowerIfBranchIntoSlot(iff.Then, iff.Else, request, null, normalizeStaticStringBranches, slot, out IrInst.StoreLocal thenStore);
         LeaveGeneralRcBranch();
 
-        Emit(new IrInst.Jump(endLabel));
+        EmitArmEnd(thenStore, new IrInst.Jump(endLabel));
         Emit(new IrInst.Label(elseLabel));
 
         _reuseTokens.Clear();
@@ -8292,13 +8293,13 @@ public sealed partial class Lowering
 
         // if expression result: put into a temp (phi) by storing chosen into target
         int target = NewTemp();
-        Emit(new IrInst.Label(endLabel));
+        EmitArmEnd(elseStore, new IrInst.Label(endLabel));
         Emit(new IrInst.LoadLocal(target, slot));
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
         var resultType = JoinIfBranchTypes(thenType, elseType);
-        JoinArm[] joinArms = MarkIfJoinResult(target, iff, (tTemp, thenType, thenStore), (eTemp, elseType, elseStore), Prune(resultType));
+        JoinArm[] joinArms = JudgedAsLoopAnswer(savedTailPos, () => MarkIfJoinResult(target, iff, (tTemp, thenType, thenStore), (eTemp, elseType, elseStore), Prune(resultType)));
         target = DemoteScalarTupleJoin(target, joinArms, resultType);
         return (target, Prune(resultType));
     }
@@ -10481,6 +10482,8 @@ public sealed partial class Lowering
                 _inst[index] = marker with { TypeName = "String", RuntimeManaged = true };
             }
         }
+
+        BorrowPromotedConcatOwnersInCalls(ownerSlots);
     }
 
     private static bool[] FindReachableInstructions(IReadOnlyList<IrInst> instructions)
@@ -13784,6 +13787,7 @@ public sealed partial class Lowering
         LowerCallTcoMarkMovedArgs(tco, collectedArgs);
         List<OwnershipInfo> drops = CollectTcoBackEdgeOwnedDrops(tco);
         KeepOwnersCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps, drops);
+        KeepTextsOfTuplesCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps);
         return drops;
     }
 
@@ -14090,7 +14094,7 @@ public sealed partial class Lowering
                     LoweredValueRuntimeRepresentation.TcoAdt)
                 .WithRuntimeAdtContext(
                     freshAdt
-                        ? LowerCallTcoAdtChildBindings(constructorArguments!)
+                        ? LowerCallTcoAdtChildBindings(constructorArguments!, index)
                         : null);
             if (expectedType is not null)
             {
@@ -14672,7 +14676,9 @@ public sealed partial class Lowering
             && Prune(type) is TypeRef.TList { Element: var element }
             && !CanArenaReset(Prune(element));
 
-    private Dictionary<string, bool> LowerCallTcoAdtChildBindings(IReadOnlyList<Expr> arguments)
+    // Each counted binding the constructor stores, and whether it is shared: stored more than once
+    // by the constructor, or read again by a later argument of the self call.
+    private Dictionary<string, bool> LowerCallTcoAdtChildBindings(IReadOnlyList<Expr> arguments, int index)
     {
         return arguments
             .OfType<Expr.Var>()
@@ -14681,7 +14687,7 @@ public sealed partial class Lowering
             .GroupBy(variable => variable.Name, StringComparer.Ordinal)
             .ToDictionary(
                 group => group.Key,
-                group => group.Count() > 1,
+                group => group.Count() > 1 || IsReadByLaterSuccessorArgument(group.Key, index),
                 StringComparer.Ordinal);
     }
 
@@ -17292,7 +17298,7 @@ public sealed partial class Lowering
         // Opaque calls consume resources unless borrow analysis proves a read-only parameter.
         int originalArgumentTemp = argumentTemp;
         // A value of the general contract is always passed borrowed (see Lowering.GeneralRc).
-        bool borrowsOnly = CalleeParamBorrowsOnly(rootExpr, argumentIndex) || (Environment.GetEnvironmentVariable("GRC_NO_BORROW") is null && IsGeneralRcValueType(argumentType));
+        bool borrowsOnly = CalleeParamBorrowsOnly(rootExpr, argumentIndex) || CalleeOnlyReadsResourcesInside(rootExpr, argumentIndex) || (Environment.GetEnvironmentVariable("GRC_NO_BORROW") is null && IsGeneralRcValueType(argumentType));
         bool freshRuntimeArgument = IsFreshRuntimeArgument(argument, originalArgumentTemp);
         bool calleeResultMayReachThisParameter = CalleeResultMayReachOrKeepPatternBinding(
             rootExpr, argumentIndex, originalArgumentTemp, argument, argumentType);

@@ -65,6 +65,34 @@ public sealed partial class Lowering
         }
     }
 
+    private static bool ParkedCallResultReleasedBeforeCopyingReset
+        => Environment.GetEnvironmentVariable("GRC_NO_PARKEDCALLRESULTBEFORECOPYINGRESET") is null;
+
+    // A back edge that copies its successors over an amortized reset (`if c then loop(i + 1)(let x
+    // = mk(i) in part(x)) else loop(i + 1)(st)`: the let's scope makes the successor a value the
+    // reset copies) had no release for the round's reference at all: a round that resets hands
+    // the parameter the arena copy, a round that skips the reset leaves it the counted value, and
+    // either way the value the call returned stayed live, one for each such round. The parked
+    // reference keeps the value until the loop returns, whichever the parameter reads, so the
+    // round's own is released before the reset is decided
+    // (GRC_NO_PARKEDCALLRESULTBEFORECOPYINGRESET).
+    private void ReleaseParkedFreshCallResultsBeforeCopyingReset(PendingTcoReset info)
+    {
+        if (ParkedCallResultReleasedBeforeCopyingReset)
+        {
+            ReleaseParkedFreshCallResults(info);
+        }
+    }
+
+    [System.Diagnostics.Conditional("DEBUG")]
+    private static void AssertNoParkedFreshCallResultAtCopyingReset(PendingTcoReset info)
+    {
+        if (!ParkedCallResultReleasedBeforeCopyingReset)
+        {
+            AssertNoParkedFreshCallResultAtReset(info);
+        }
+    }
+
     // The round's reference is released on the back edges that keep the arena only. A parameter
     // that is not reference counted and has no inline value keeps every back edge of its loop from
     // resetting, so a back edge that resets has parked nothing for such a parameter.
@@ -97,7 +125,7 @@ public sealed partial class Lowering
             && IsTransferRetainedSuccessor(temp)
             && !HasBoundedCopy(type, []);
 
-    private bool IsSettledCallResult(int temp)
+    private bool IsSettledCallResult(int temp, int depth = 0)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_SETTLEDCALLRESULTFORARENAPARAMETER") is not null
             || DefinitionOf(temp) is not IrInst.LoadLocal load
@@ -116,7 +144,7 @@ public sealed partial class Lowering
 
             IrInst? source = DefinitionOf(store.Source);
             bool copyOfCall = source is IrInst.CopyOutList { SrcTemp: var copied } && DefinitionOf(copied) is IrInst.CallKnown or IrInst.CallClosure;
-            if (source is not (IrInst.CallKnown or IrInst.CallClosure) && !copyOfCall)
+            if (source is not (IrInst.CallKnown or IrInst.CallClosure) && !copyOfCall && !IsSettledThroughLetSlot(store.Source, depth))
             {
                 return false;
             }
@@ -126,4 +154,14 @@ public sealed partial class Lowering
 
         return any;
     }
+
+    // A let around the call in the successor (`loop(i + 1)(let x = mk(i) in part(x))`) settles the
+    // result into the call's slot and then into the let body's: the value read for the successor
+    // is the call's result two slots on, and it was taken for no call result at all, so nothing
+    // parked it and nobody released it (GRC_NO_CALLRESULTSETTLEDTHROUGHLETSLOT).
+    private bool IsSettledThroughLetSlot(int temp, int depth)
+        => depth < 4
+            && Environment.GetEnvironmentVariable("GRC_NO_CALLRESULTSETTLEDTHROUGHLETSLOT") is null
+            && DefinitionOf(temp) is IrInst.LoadLocal
+            && IsSettledCallResult(temp, depth + 1);
 }

@@ -198,8 +198,9 @@ analysis is not repeated.
   A reference a top-level region closure takes to a counted closure without an arena copy
   (`let g = hold(1)` then `let pick v = g`) is owned by a slot of the program entry and released at
   its normal end (`GRC_NO_ENTRYKEPTCLOSURECAPTURE`); inside a function it still has no owner.
-- **A resource inside a value is not yet owned across a call, and a consumed value can be read
-  again.** The language reference §16.3.1 gives a value holding a resource one owner (its binding,
+- **A resource inside a value is owned across a call only for callees proven to read, and a value
+  handed to a consuming function can be used again.** The language reference §16.3.1 gives a value
+  holding a resource one owner (its binding,
   or the caller for an unnamed argument). Built so far: a named value matched by arms that only
   read what they take out keeps its owner, which closes the resource once at the end of its scope
   (`GRC_NO_BORROWEDRESOURCEARM`); before, a second match read a closed file and closed it again.
@@ -209,17 +210,25 @@ analysis is not repeated.
 
   | Shape | Today | By the reference |
   |---|---|---|
-  | `use(open(..))`, `let r = open(..) in use(r)`, `use(r) + use(r)`, where `use` matches and only reads | stays open, also when `use` annotates its parameter (that form closed in the callee's arm before `GRC_NO_UNOWNEDRESOURCEVALUEARM`, right for one call and twice for two) | closed once by the caller behind the call(s) |
-  | `use(take(open(..)))`, `hold(open(..))` | stays open | closed by the caller, or by the function's last holder |
-  | the value passed to a function, then matched or passed again | compiles | `ASH008` when the callee is not proven to borrow |
+  | a callee whose arm does more than read a name it binds while its parameter's type is still a variable (`\| Error(e) -> Ashes.IO.print(e)` beside `\| Ok(fh) -> read(fh)`), a callee that reads through a second function of its own (`use2 r = use(r)`), a parameter that is not the last, a function called before it is lowered (recursion), a callee reached through a value (`apply(use)`) | stays open: not proven to only read | closed once by the caller |
+  | `hold(open(..))`, where `hold` returns a function over the file | stays open: the callee's parameter has no known type where its arm is lowered, so no keeper is bound | closed with the function's last holder |
+  | the value passed to a function that is not proven to only read, then matched or passed again | compiles; the file stays open | `ASH008` when the callee consumes |
   | a value named more than once in its scope, matched through a list cell or a binder whose type is still a variable, by an arm that does more than read a name it binds (`\| Ok(fh) :: rest -> read(fh) + length(rest)`) | stays open (`GRC_NO_REUSEDRESOURCEVALUEARM`): the walk cannot tell whether the arm consumed the resource, and "named more than once" is a count, not liveness, so the last match does not close either | borrowed, closed once by the value |
   | the same with a function of the arm capturing a binder | as before: the arm hands the resource to the keeper, and a later match binds it again | `ASH008` at the later match |
 
-  The callee side needs a summary bit per parameter ("only reads the resources inside it") beside
-  the one a direct resource parameter has, and a caller-side owner for an unnamed argument. An arm
-  over a value its function has no owner for (a parameter) closes nothing implicitly
-  (`GRC_NO_UNOWNEDRESOURCEVALUEARM`); without an annotation that was already so, because the
-  parameter's type is still a variable when the arm is lowered.
+  Built across a call (`GRC_NO_RESOURCEREADINGPARAMETER`): a function proven to only read the
+  resources inside its last parameter borrows its argument, so `let r = open(..) in use(r)` and
+  `use(r) + use(r)` leave the binding its owner, and `use(open(..))`, `use(take(open(..)))` and
+  `open(..) |> use` bind the argument first so that it has one. An arm over a value its function
+  has no owner for (a parameter) closes nothing implicitly (`GRC_NO_UNOWNEDRESOURCEVALUEARM`).
+  The `ASH008` of the third row is deliberately not built. The proof of "only reads" is one-sided:
+  it fails for callees that are harmless (the first row), and a diagnostic on every callee that is
+  merely unproven would reject programs that work today. A sound version needs the opposite
+  proof, that a callee does consume (an arm that closes, returns, stores or captures a binder
+  whose type holds a resource), which needs the binder's type at summary time: either the
+  parameter-type facts of the discovery pass carried into the ownership summaries, or summaries
+  computed after inference. Until then an unproven callee keeps the file open and never closes it
+  twice.
   The earlier last-holder proof (`GRC_NO_UNPROVENCLOSUREOWNER`, `GRC_NO_SCOPERESULTCLOSURECLEANUP`)
   still decides the closures that hold a resource without a keeper.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
@@ -454,9 +463,9 @@ analysis is not repeated.
   - a body that completes without suspending is not under the contract: it asks its callees for
     arena results (`GRC_NO_OLDERRULEBODYARENARESULT`), one copy of each call result, where a body
     under the contract would take the counted result as it is;
-  - a text a call builds for a runtime operation whose task is bound or passed on before it is
-    awaited (`let t = Ashes.Net.Tcp.send(sock)(render(x)) in await t`): one cell a task. Written as
-    the operand of the `await` it is released behind it (`GRC_NO_AWAITEDOPERATIONTEXT`);
+  - a text a call builds for a runtime operation whose task is created and never started
+    (`let unused = Ashes.Net.Tcp.send(sock)(render(x)) in ..`): one cell a task. A task that runs
+    owns its text and releases it at its teardown (`GRC_NO_TASKOWNEDTEXT`);
   - a spawned task still suspended when the program ends: its frame is never dropped, so every owned
     value it holds stays (2 cells a task for two texts).
 
@@ -714,6 +723,26 @@ analysis is not repeated.
   turns. The value lives one or two turns only. Releasing it when the parameter that holds it is
   replaced needs the owner of a value to follow the cell it was written into, which is the
   one-turn-owner proposal.
+- **A counted part of what a callee answered with, returned beside a stored declining thunk.**
+  `match mks(i) with | x :: _ -> x | [] -> st` over a type with a closure constructor and a counted
+  one: the counted part is copied into the arena at the return, and the callee's owners go to the
+  caller (`GRC_NO_PARTRESULTBEHINDRECEIVEDBAG`). A caller that drops the result is flat, but a loop
+  that keeps it as its state or in its accumulator cannot reset its arena and pays for the copy:
+  with a 1 KB text at 400,000 turns, 1,093 MB as the state and 1,663 MB with one result in a hundred
+  kept, against 655 MB and 1,077 MB leaked before (742 MB and 1,311 MB where no part is ever
+  copied). Returning the part as a counted result the caller owns would avoid the copy. A plain
+  retain across the release of the owners leaked the cell and its text, since the caller is not told
+  that it owns the result; the part has to go through the hand-over of a whole owned result
+  (`TryHandOverOwnedResultWhole`), which today only hands over a value an owned slot holds. No
+  program reaches the rule's branch for a counted cell of a constructor with a function field (such
+  a cell is in the arena wherever the owners are handed over), so its retain is untested.
+- **A text in a pair that a loop's consed closures capture.** `let v = (h, t) in cl(i + 1)(n)(last)(
+  (given (x) -> size(v) + x) :: acc)` beside a stored declining thunk: the reference the pair takes
+  to the text is kept on a list, one cell a turn, until the function returns or hands the list on
+  with its closures (`GRC_NO_CAPTUREDTUPLETEXTKEPT`). An arena copy of the text was tried and
+  dropped: one copy a turn, 463 MB against 49 MB at 400,000 turns with a 1 KB text. Where every turn
+  reads the same text, one reference for the whole loop run would do; that needs the loop to know
+  that the matched value does not change between turns.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.
