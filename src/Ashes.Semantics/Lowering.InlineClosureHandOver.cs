@@ -108,6 +108,7 @@ public sealed partial class Lowering
             if (!CanArenaReset(Prune(info.ArgTypes[index]))
                 && !info.PassThrough[index]
                 && !(successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc)
+                && !SuccessorIsTheKeptClosure(info, index, predecessor.Origin)
                 && LocalSlotsReachingTemp(info.ArgTemps[index]).Contains(predecessor.Origin))
             {
                 return true;
@@ -115,5 +116,26 @@ public sealed partial class Lowering
         }
 
         return false;
+    }
+
+    // A successor that is this iteration's closure itself (`hold(i - 1)(f(i))`) replaces the earlier
+    // one instead of holding it, so the earlier closure is judged by what the successors name, like
+    // any other value: kept here, it was released only after the last iteration, and every one before
+    // it by nobody (GRC_NO_REPLACEDCLOSURESUCCESSOR). A join may still yield the earlier closure.
+    private bool SuccessorIsTheKeptClosure(PendingTcoReset info, int index, int originSlot)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_REPLACEDCLOSURESUCCESSOR") is not null
+            || Prune(info.ArgTypes[index]) is not TypeRef.TFun)
+        {
+            return false;
+        }
+
+        IrInst? definition = DefinitionOf(info.ArgTemps[index]);
+        while (definition is IrInst.Borrow borrow)
+        {
+            definition = DefinitionOf(borrow.SourceTemp);
+        }
+
+        return definition is IrInst.LoadLocal load && load.Slot == originSlot;
     }
 }
