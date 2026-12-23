@@ -162,6 +162,7 @@ public sealed partial class Lowering
             Emit(new IrInst.Label(nextLabel));
         }
 
+        EmitJumpWhenStageCopyMadeForSuccessor(successorTemp, doneLabel);
         Emit(new IrInst.RcDup(NewTemp(), successorTemp, RuntimeManaged: true));
         Emit(new IrInst.Label(doneLabel));
         return ownsSlot;

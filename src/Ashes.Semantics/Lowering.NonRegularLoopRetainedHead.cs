@@ -179,6 +179,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreMemOffset(keptTemp, 8, previousTemp));
         Emit(new IrInst.StoreLocal(keptSlot, keptTemp));
         Emit(new IrInst.Label(doneLabel));
+        NoteRoundParkList(keptSlot, ownerType);
         _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(
             keptSlot,
             new TypeRef.TList(ownerType),

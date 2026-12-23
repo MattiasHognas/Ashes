@@ -272,13 +272,6 @@ analysis is not repeated.
   that borrow nothing, since no analysis says which results hold a capture. The remedy is a
   per-label fact "the result holds no capture it does not own" (then the let releases as before),
   or a result copy that takes its own references to the counted parts, as closure results get.
-- **A loop whose state is the closure a matched closure answered keeps every iteration's
-  closure.** `match [deep(2)] with | f :: _ -> go(i + 1)(n)(f(1))` with a state of type
-  `Int -> Int` leaves 13 cells an iteration live at exit (main: none), with or without
-  `GRC_NO_CLOSURERESULTOFOWNEDCLOSURE`: the owned slot of the list element is left unreleased at
-  the back edge because the successor may borrow from it, although the successor now holds a
-  reference of its own. Peak memory grows linearly on main as well (164 MB against 217 MB at
-  400,000 iterations).
 - **A queued reduce keeps every operand until the program ends.** The reduce queue publishes
   `f(element)` and `combine(left)(right)` into item slots and nothing releases a slot's value: a
   reduce over N elements of a counted type leaves 2N-1 values in the workers' chunks (N = 13, 26,
@@ -400,6 +393,14 @@ analysis is not repeated.
   both: the exit's independent clones and then the caller's owning copy); a caller loop falls from
   123 MB to 20 MB. Letting the owning copy take over the exit's clones instead of copying them
   again would remove the constant.
+- **A successor `let` that is seldom handed on.** A loop whose parameter stays in the arena
+  (`let st = st0`) and whose next state is a `let`-bound cell over a matched head, passed by a self
+  call in a branch, copies the head into the arena on every round (`GRC_NO_SUCCESSORLETUNDERBRANCH`,
+  `GRC_NO_KEPTLETSUCCESSORUNDERBRANCH`). When most rounds hand the old state on instead
+  (`if i % 1000 == 0 then loop(a) else loop(st)`), the copies of the rounds that drop the cell stay
+  until the loop returns: 426 MB at 400,000 rounds of 1.3 KB texts where the borrowing (and
+  unsound) code stayed at 17 MB. Placing such a parameter on the counted heap, which the alias
+  declines today, or taking the copy only on the path that hands the binding on, would remove it.
 - **Evidence-read closures in a constrained aggregate.** A constrained tuple or list literal value
   hands the closures its evidence application built to the reading caller
   (`GRC_NO_EVIDENCEAGGREGATETHUNK`): the stage copies its closure out at every read the caller asks,

@@ -1285,6 +1285,13 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   (`loop(Cell(more))(more)`, `loop(Cell(more))(Cell(more) :: acc)`): otherwise it takes a
   reference of its own and the back edge releases the binding's
   (`GRC_NO_SUCCESSORCHILDREADLATER`).
+- An arena cell built in a tail self call's argument that stored only borrows of bindings, and
+  whose copy (at the back edge, or as the head of a counted list cell) retains each field for
+  itself and releases none, borrows those bindings in lifetime placement as well: the store takes
+  no reference, and the binding stays live until the copy has read the field
+  (`loop(Some(more))(more)`, where the second argument makes `more` counted after the cell was
+  built; a constructor written in a field of such a cell is judged on its own;
+  `GRC_NO_BORROWEDLETSUCCESSORCOPY`).
 - A reference-counted cell owns a reference of its tail, whatever names the tail
   (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
   (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
@@ -1753,6 +1760,18 @@ parameter saved across an `await` is a frame word guarded by the word of its
 active slot: the frame dropper releases it only while the loop owns it, since
 the exit that would release it is never reached by a task that ends suspended.
 
+A loop that keeps an owner for an arena value, or the old value of a closure
+parameter a successor may borrow, pushes it onto a list released when the
+function returns. Such a list is cut at the back edge where the rounds that may
+still reach a value are bounded (`GRC_NO_NEXTROUNDREACH=1` keeps every list
+whole). A round receives earlier rounds' values through the loop's parameters
+only, so the bound is the longest path of flows between parameters, a flow being
+a successor that names another parameter or a name bound from it; a flow that
+returns to a parameter, a coroutine body, or a body with a handler or an
+operation gives no bound and the list is kept. With a bound, a counted closure an
+arena closure of the round captures is kept by a reference on such a list
+instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`).
+
 One body stays with the older rules: one that completes without suspending. It
 is lowered inside the function creating the task, keeps every value in the
 arena and owns no counted one, while the functions it calls follow the contract.
@@ -2198,7 +2217,12 @@ closure a call answers without handing it over when the closure applied is read 
 slot of the function (an element of a list, an Option or a record it built and matched): the
 reference is kept in the slot of the call's handed-over result, moved to the function's result
 when it is that result and released with the slot otherwise
-(`GRC_NO_CLOSURERESULTOFOWNEDCLOSURE`). An `if`
+(`GRC_NO_CLOSURERESULTOFOWNEDCLOSURE`). In a loop that hands such an answer on as its next state,
+the applied closure's slot is released at the back edge when every successor that could hold a
+part of it is such an answer and is counted at run time
+(`GRC_NO_OWNEDCLOSUREBEHINDITSCOUNTEDRESULT`). A closure matched out of a tuple the function
+built counts as read out of an owned slot too, the tuple being a counted cell its match scope
+owns (`GRC_NO_CLOSURERESULTOFOWNEDTUPLEFIELD`). An `if`
 choosing between closures that take the same owner over moves it on both branches, and the branch
 whose closure does not take it releases it (`GRC_NO_IFBRANCHCLOSUREMOVE`).
 The same holds for such a closure stored into an aggregate the function returns. A reference-counted
@@ -3003,6 +3027,10 @@ the `let`s of its chain are out of scope, so the result of a `let` chain is read
 aliases: in `| x :: _ -> let a = x in a` the result is `x`, the arm takes the reference `x` itself
 would get before the matched list is released, and a name the chain bound to a value of its own is
 never taken for a binding of the same name outside (`GRC_NO_LETALIASRESULT`).
+A `let` that only renames a closure parameter of the loop it stands in (`let st = st0 in ..`, or the
+`let` the dispatch loop of a mutually recursive group makes for a member's parameter) owns nothing:
+the name borrows the parameter, whose reference the loop holds and releases at its back edge, and a
+`let` renaming that name borrows it too (`GRC_NO_CLOSUREPARAMETERRENAMEBORROWS`).
 A join of such a normalized join and an arm handing over a value it just built (the parser's
 `if in then (items, Some(expression), state) else <normalized join>`) owns its value too, so the
 function's return takes it over instead of retaining it a second time (`GRC_NO_FRESHUNIFORMJOIN`).
@@ -3972,7 +4000,11 @@ results is that result's part. Example: a worklist step
 the tuple and the appended list from two iterations back, where they were overwritten unreleased
 before. A successor that conses the head it matched onto an arena accumulator (`call :: nodes`) still
 keeps them, since that head may be a part the earlier tuple borrowed
-(`GRC_NO_OWNEDRESULTSUCCESSORPARTS`, both stages).
+(`GRC_NO_OWNEDRESULTSUCCESSORPARTS`, both stages). A name bound to a join that is the owned call
+result in one arm and a parameter, or a cell built over a parameter's part, in another
+(`let a = match mk(i) with | Ls(js, _) -> (match st with | Ls(_, g) -> Ls(js, g) | o -> o) | o -> o`)
+is both: it stays a parameter part, since the parameter may be the earlier iteration's result
+(`GRC_NO_OWNEDBINDERHOLDINGPARAMETERPART`, stage 0).
 A pattern owner's duplicate is an identity marker until the loop's placement is settled, and only the
 owners of a root parameter placed on the reference-counted heap have their markers promoted to
 retains. A root left in the arena keeps them as identities, yet a reference-counted aggregate that

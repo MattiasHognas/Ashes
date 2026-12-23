@@ -1546,6 +1546,7 @@ public sealed partial class Lowering
         info = TcoBackEdgeRefreshRuntimeManagedParams(info);
         EmitOwnedClosureParameterBackEdge(info);
         EmitKeptOwnerSlotBackEdge(info);
+        ReleaseParkedBeyondReach(info);
         int tcoPreRestoreEndSlot = NewLocal();
 
         if (TcoBackEdgeTryEmitRuntimeManagedReset(info, tcoPreRestoreEndSlot)
@@ -1761,9 +1762,14 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (ArenaSuccessorMayHoldPartOf(info, owned, successorsNormalized, ref reachedSlots)
-                || KeptForHandedOnArenaClosure(info, owned))
+            if (KeptForHandedOnArenaClosure(info, owned))
             {
+                continue;
+            }
+
+            if (ArenaSuccessorMayHoldPartOf(info, owned, successorsNormalized, ref reachedSlots))
+            {
+                EmitScopeOwnerDropBehindCountedAnswers(info, owned);
                 continue;
             }
 
@@ -2687,6 +2693,17 @@ public sealed partial class Lowering
     }
 
     private int EmitRuntimeManagedTcoAdtDeepCopy(int sourceTemp, TypeRef.TNamedType named, bool releaseSourceChildren = false, Expr? sourceExpression = null)
+    {
+        int copiedTemp = EmitRuntimeManagedTcoAdtDeepCopyOfEachConstructor(sourceTemp, named, releaseSourceChildren, sourceExpression);
+        if (releaseSourceChildren)
+        {
+            NoteBorrowedLetSuccessorCopy(sourceTemp, named, sourceExpression);
+        }
+
+        return copiedTemp;
+    }
+
+    private int EmitRuntimeManagedTcoAdtDeepCopyOfEachConstructor(int sourceTemp, TypeRef.TNamedType named, bool releaseSourceChildren, Expr? sourceExpression)
     {
         if (named.Symbol.Constructors.Count == 1)
         {
@@ -5020,7 +5037,7 @@ public sealed partial class Lowering
         if (IsArenaLoopSuccessorLet(let))
         {
             _arenaSuccessorLetLoop = _tcoCtx;
-            _arenaKeptSuccessorLetLoop = _tcoCtx is { } loop && SelfCallOrdinalPassing(let.Body, let.Name, loop.SelfName) is null
+            _arenaKeptSuccessorLetLoop = _tcoCtx is { } loop && SuccessorLetOrdinalPassing(let.Body, let.Name, loop.SelfName) is null
                 ? loop
                 : null;
         }
@@ -5132,7 +5149,7 @@ public sealed partial class Lowering
     private bool IsArenaLoopSuccessorLet(Expr.Let let)
         => _tcoCtx is { } tco
             && Environment.GetEnvironmentVariable("GRC_NO_LETSUCCESSOR") is null
-            && (SelfCallOrdinalPassing(let.Body, let.Name, tco.SelfName)
+            && (SuccessorLetOrdinalPassing(let.Body, let.Name, tco.SelfName)
                 ?? KeepingLetOrdinalPassing(let.Body, let.Name, tco.SelfName, KeptSuccessorLetHops)) is { } ordinal
             && ordinal < tco.ParamSlots.Count
             && !tco.IsRuntimeManagedSlot(tco.ParamSlots[ordinal]);
@@ -5157,7 +5174,7 @@ public sealed partial class Lowering
             case Expr.Let let:
                 if (!string.Equals(let.Name, name, StringComparison.Ordinal)
                     && ValueKeepsName(let.Value, name)
-                    && (SelfCallOrdinalPassing(let.Body, let.Name, selfName)
+                    && (KeepingLetSelfCallOrdinalPassing(let.Body, let.Name, selfName)
                         ?? KeepingLetOrdinalPassing(let.Body, let.Name, selfName, hops - 1)) is int found)
                 {
                     return found;
@@ -7138,7 +7155,7 @@ public sealed partial class Lowering
             {
                 TrackLetOwnershipAlias(let.Name, aliasSource.Name, aliasedOwner);
             }
-            else
+            else if (!NoteClosureParameterRename(let, slot, prunedValueType))
             {
                 var isResource = GetResourceTypeName(prunedValueType) is not null;
                 bool runtimeManaged = IsRuntimeManagedResultTemp(valueTemp) && !IsBorrowedOwnershipTemp(valueTemp);
@@ -13555,6 +13572,7 @@ public sealed partial class Lowering
         int[] oldRuntimeParamTemps,
         IReadOnlyList<OwnershipInfo> iterationOwnedDrops)
     {
+        NoteBackEdgeJump(tco);
         if (tco.ArenaCursorSlot >= 0)
         {
             var facts = LowerCallTcoGatherResetFacts(tco, collectedArgs, newArgTypes);
@@ -13790,6 +13808,7 @@ public sealed partial class Lowering
         KeepOwnersCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps, drops);
         KeepTextsOfTuplesCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps);
         KeepConsedTextsOfArenaSuccessorCells(tco, successors);
+        KeepMatchedPartsOfArenaSuccessorLetCells(tco, successors);
         return drops;
     }
 
@@ -20015,6 +20034,7 @@ public sealed partial class Lowering
             }
             else if (elementType is TypeRef.TNamedType && normalizedTemp != lowered.Temp)
             {
+                NoteBorrowedLetHeadCopy(lowered.Temp);
                 ReleaseNormalizedHeadConstructorDuplicates(lowered.Temp);
             }
         }
