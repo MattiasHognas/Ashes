@@ -20844,15 +20844,11 @@ public sealed partial class Lowering
     {
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCELLNAMEDHEAD") is not null
-            || headExpression is not Expr.Var variable
             || _backEdgeArgumentPosition is not null
             || _tcoArgumentDestination is not null
-            || LookupOwnedValue(variable.Name) is not { RuntimeManaged: true, PerceusPatternOwner: false, IsResource: false, IsResourceBearing: false }
-            || DefinitionOf(head.Temp) is not IrInst.RcDup { RuntimeManaged: true }
-            || CollectsCallArgumentRetain(head.Temp)
-            || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)
+            || !IsCellReferenceOfCountedLet(headExpression, head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
-            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type))))
+            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsEscapingCellNamedClosureHead(head.Type)))
         {
             return;
         }
