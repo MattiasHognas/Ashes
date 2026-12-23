@@ -1,11 +1,10 @@
-// expect: used! c1c1,2c1,f3,c1,2,c1,c1,c1,2,c1,21000c1,f3,c1,2,c1,c1,c1,2,c1,2;c1,2f3c1,2,c1,c1,c1,c1,2,c1,2,c1,21000c1,2,c1,c1,c1,c1,2,c1,2,c1,2;f3c1f3,c1,2,c1,mi.1,c1,2,3,c1,2,3,c1,21000f3,c1,2,c1,mi.1,c1,2,3,c1,2,3,c1,2;f3c1f3,c1,2,c1,c1,2,mp.1,mp.1,c1,21000f3,c1,2,c1,c1,2,mp.1,mp.1,c1,2;c1c1,2c1,f12,mi.1,c1,mp.1,mp.1,c1,21000c1,f12,mi.1,c1,mp.1,mp.1,c1,2;c1c1,2c1,f12,mi.1,c1,mp.1,mp.1,c1,21000c1,f12,mi.1,c1,mp.1,mp.1,c1,2;c1,2f100002c1,2,c1,f100002,c1,c1,2,3,c1,2,3,c1,21000c1,2,c1,f100002,c1,c1,2,3,c1,2,3,c1,2;f100002c1f100002,c1,2,c1,mi.1,c1,2,c1,2,c1,21000f100002,c1,2,c1,mi.1,c1,2,c1,2,c1,2;c1,2f100002c1,2,c1,f100002,c1,mp.1,mp.1,c1,21000c1,2,c1,f100002,c1,mp.1,mp.1,c1,2;13434
+// expect: used! c1c1,2c1,f3,c1,2,c1,c1,c1,2,c1,2,c11000c1,f3,c1,2,c1,c1,c1,2,c1,2,c1;c1,2f3c1,2,c1,c1,c1,c1,2,c1,2,c1,2,c1,21000c1,2,c1,c1,c1,c1,2,c1,2,c1,2,c1,2;f3c1f3,c1,2,c1,mi.1,c1,2,3,c1,2,3,c1,2,c1,2,31000f3,c1,2,c1,mi.1,c1,2,3,c1,2,3,c1,2,c1,2,3;f3c1f3,c1,2,c1,c1,2,mp.1,mp.1,c1,2,mp.11000f3,c1,2,c1,c1,2,mp.1,mp.1,c1,2,mp.1;c1c1,2c1,f12,mi.1,c1,mp.1,mp.1,c1,2,mp.11000c1,f12,mi.1,c1,mp.1,mp.1,c1,2,mp.1;c1c1,2c1,f12,mi.1,c1,mp.1,mp.1,c1,2,mp.11000c1,f12,mi.1,c1,mp.1,mp.1,c1,2,mp.1;c1,2f100002c1,2,c1,f100002,c1,c1,2,3,c1,2,3,c1,2,c1,2,31000c1,2,c1,f100002,c1,c1,2,3,c1,2,3,c1,2,c1,2,3;f100002c1f100002,c1,2,c1,mi.1,c1,2,c1,2,c1,2,c1,21000f100002,c1,2,c1,mi.1,c1,2,c1,2,c1,2,c1,2;c1,2f100002c1,2,c1,f100002,c1,mp.1,mp.1,c1,2,mp.11000c1,2,c1,f100002,c1,mp.1,mp.1,c1,2,mp.1;15438
 // A match answers a part of the value it matched in one arm (`Wrap(h, k) -> h`) and a new cell of a
 // type with a function field in another. The part is retained for the join, since the matched value
 // is released behind the match; beside the arena arm that reference was nobody's and leaked with all
 // the part holds. In functions and at the exits of loops over the matched value, called directly,
-// through a let and in a list, for 0, 1, 2 and 100,000 rounds, read before and after 1,000
-// allocations. Beside a stored declining thunk.
-// Beside a stored declining thunk.
+// through a let, in a list and through a function that cannot name the loop, for 0, 1, 2 and
+// 100,000 rounds, read before and after 1,000 allocations. Beside a stored declining thunk.
 let thunk f x =
     given (_u) -> f(x)
 
@@ -173,7 +172,7 @@ let run n stop =
                 |> mkP
                 |> part(0)(n)(stop), n + 1
                 |> mkP
-                |> partOnly(0)(n)]
+                |> partOnly(0)(n), through(part)(n)(stop)]
             in
                 let pad = size(0)
                 in

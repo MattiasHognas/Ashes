@@ -16,12 +16,48 @@ public sealed partial class Lowering
     private static bool RetainedJoinArmAnswerEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_RETAINEDJOINARMANSWER") is null;
 
+    // While a loop's exit is answered for: an arm of a join inside an exit arm that retained the
+    // closure it returns counts as well.
+    private bool _answersLoopExitClosure;
+
+    // A loop whose exit returns a closure it retained out of a counted parameter beside an arena
+    // one (`| [] -> match fs with | f :: _ -> f | [] -> given (u) -> "n"`): the parameter is
+    // released at the exit, the retained closure is the caller's, and nothing said so, a closure
+    // with all it holds per call. An exit's join is stored only on the iteration that returns, so
+    // the record is that iteration's (GRC_NO_LOOPEXITRETAINEDCLOSUREARM).
+    private void AnswerForClosureRetainedAtLoopExit(string label, int resultTemp, TypeRef resultType, bool inLoop)
+    {
+        if (!inLoop
+            || Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITRETAINEDCLOSUREARM") is not null
+            || !TupleResultPartsEnabled
+            || !WholeResultHandOverEnabled
+            || Prune(resultType) is not TypeRef.TFun)
+        {
+            return;
+        }
+
+        int emitted = _inst.Count;
+        _answersLoopExitClosure = true;
+        AnswerCallerWithRetainedJoinArm(resultTemp, answersCaller: true);
+        _answersLoopExitClosure = false;
+        if (_inst.Count != emitted)
+        {
+            _wholeResultHandOverLabels.Add(label);
+            _tupleResultPartLabels.TryAdd(label, []);
+        }
+    }
+
+    private bool IsRetainedForLoopExit(IrInst.StoreLocal store)
+        => _answersLoopExitClosure
+            && DefinitionOf(store.Source) is IrInst.RcDup { RuntimeManaged: true }
+            && !StoredIntoOwnedSlot(store.Source);
+
     private void AnswerCallerWithRetainedJoinArm(int resultTemp, bool answersCaller)
     {
         if (!answersCaller
             || !RetainedJoinArmAnswerEnabled
             || !GeneralRcEnabled
-            || _tcoCtx is not null
+            || (_tcoCtx is not null && !_answersLoopExitClosure)
             || _inCoroutineBody
             || RetainedJoinArmStores(resultTemp, 0) is not { Count: > 0 } retained)
         {
@@ -110,7 +146,7 @@ public sealed partial class Lowering
 
         foreach (IrInst.StoreLocal store in inner)
         {
-            if (inner.Count > 1 && IsMadeForTheJoin(store))
+            if (inner.Count > 1 && (IsMadeForTheJoin(store) || IsRetainedForLoopExit(store)))
             {
                 made.Add(store);
             }

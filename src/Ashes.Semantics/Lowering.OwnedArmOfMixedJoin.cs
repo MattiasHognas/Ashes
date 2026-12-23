@@ -60,7 +60,7 @@ public sealed partial class Lowering
         }
 
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
-        List<IrInst.StoreLocal> retainedPatternStores = [.. reaching.Where(IsRetainedPatternArmReadByJoinOnly).Select(arm => arm.Store!)];
+        List<IrInst.StoreLocal> retainedPatternStores = [.. reaching.Where(arm => IsRetainedPatternArmReadByJoinOnly(arm) && !IsAnsweredAtLoopExit(resultType)).Select(arm => arm.Store!)];
         List<IrInst.StoreLocal> ownedStores = reaching.Select(arm => arm.Store).OfType<IrInst.StoreLocal>().Where(store => IsOwnedArmReadByJoinOnly(store) || IsBuiltTupleArmReadByJoinOnly(store, resultType) || retainedPatternStores.Contains(store)).ToList();
         if (ownedStores.Count == 0 || ownedStores.Count == reaching.Count)
         {
@@ -98,6 +98,17 @@ public sealed partial class Lowering
         NoteKeptClosureHolderResult(owned, resultTemp, resultType);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
     }
+
+    // In a loop a closure such an arm retained is the caller's when the join is the loop's result:
+    // the exit answers for it (AnswerForClosureRetainedAtLoopExit). Kept in a slot as well, it was
+    // released at the exit while the caller still called it (`| [] -> match fs with | f :: _ -> f
+    // | [] -> d` with `d` a parameter of the loop). A holder type is not answered there and stays
+    // kept (GRC_NO_LOOPCLOSUREPATTERNARMLEFTTOEXIT).
+    private bool IsAnsweredAtLoopExit(TypeRef resultType)
+        => _tcoCtx is not null
+            && Prune(resultType) is TypeRef.TFun
+            && Environment.GetEnvironmentVariable("GRC_NO_LOOPCLOSUREPATTERNARMLEFTTOEXIT") is null
+            && Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITRETAINEDCLOSUREARM") is null;
 
     // An arm answering a part of the value it matched (`match held with | Wrap(h, k) -> h | Bare(k)
     // -> Cell(..)`) retains the part for the join, since the matched value is released behind the
