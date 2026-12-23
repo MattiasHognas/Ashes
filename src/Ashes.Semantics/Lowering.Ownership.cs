@@ -4800,6 +4800,12 @@ public sealed partial class Lowering
     /// </summary>
     private void EmitListDeepCopierBody(string label, TypeRef elementType)
     {
+        if (ListCopierLoopEnabled)
+        {
+            EmitListDeepCopierLoop(label, elementType);
+            return;
+        }
+
         NewLocal(); // slot 0: env (implicit)
         int argSlot = NewLocal(); // slot 1: the list to copy (implicit)
 
