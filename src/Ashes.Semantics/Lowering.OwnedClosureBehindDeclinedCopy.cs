@@ -1,0 +1,136 @@
+namespace Ashes.Semantics;
+
+// A function returning an arena closure that captures an owned counted closure and an arena list
+// (`let g = single(src) in wrap3(g)(src)("3")`, the closure `wrap3` returns of a declined type).
+// Asked for its result, the function copies it onto the counted heap, and the copy's normalizer
+// declines: a list capture that is not counted is never copied. The copy is freed again and the
+// arena closure returned as it was, still borrowing `g`, so `g` can not be released there, and the
+// slot holding it was left to nobody. On that branch alone the owned closures are handed to the
+// caller that asks for the owners behind the result, as the kept owners of a call are, and their
+// slots cleared; a copy that owns its captures releases them as before. A return that hands
+// other kept owners over leaves an empty place for each closure in their bag, filled in on the
+// declined branch (GRC_NO_OWNEDCLOSUREBEHINDDECLINEDCOPY).
+public sealed partial class Lowering
+{
+    private static bool OwnedClosureBehindDeclinedCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSUREBEHINDDECLINEDCOPY") is null;
+
+    // The functions, by label, whose kept-owner contract was made for this hand-over.
+    private readonly HashSet<string> _declinedCopyOwnerLabels = new(StringComparer.Ordinal);
+
+    // The bag the return being lowered handed over with empty places: the slot holding it, zero
+    // when no caller asked, and the place of each closure.
+    private (List<IrInst> Body, int BagSlot, List<(GeneralRcOwnedSlot Owned, int Place)> Places)? _closurePlacesInHandedBag;
+
+    private bool IsClosureHandedOnBehindDeclinedCopy(GeneralRcOwnedSlot candidate)
+        => candidate is { Loop: null, Predecessor: false }
+            && Prune(candidate.Type) is TypeRef.TFun
+            && IsPlainSlotBehindArenaResult(candidate);
+
+    // The owned closures a return that hands `lists` over leaves a place for: the ones the whole
+    // result's copy is made behind.
+    private List<GeneralRcOwnedSlot> ClosuresFilledInBehindDeclinedCopy(TypeRef resultType, List<GeneralRcOwnedSlot> keptAtReturn, List<GeneralRcOwnedSlot> lists, bool inLoop)
+    {
+        if (!OwnedClosureBehindDeclinedCopyEnabled
+            || !ClosureResultKeptOwnerEnabled
+            || !SharedCaptureCopyDeclineEnabled
+            || !ClosureResultCopyEnabled
+            || Prune(resultType) is not TypeRef.TFun)
+        {
+            return [];
+        }
+
+        List<GeneralRcOwnedSlot> releasable = [.. _generalRcOwnedSlots.Except(keptAtReturn)];
+        return [.. WholeResultCandidates(releasable, inLoop).Where(candidate => IsClosureHandedOnBehindDeclinedCopy(candidate) && !lists.Contains(candidate))];
+    }
+
+    private int EmitBagSlotForClosuresFilledInLater(int firstPlace, List<GeneralRcOwnedSlot> closures)
+    {
+        int bagSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(bagSlot, EmitEmptyKeptOwnerPlace()));
+        List<(GeneralRcOwnedSlot Owned, int Place)> places = [];
+        for (int index = 0; index < closures.Count; index++)
+        {
+            places.Add((closures[index], firstPlace + index));
+        }
+
+        _closurePlacesInHandedBag = (_inst, bagSlot, places);
+        return bagSlot;
+    }
+
+    private int EmitEmptyKeptOwnerPlace()
+    {
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        return zeroTemp;
+    }
+
+    // The owned closures handed on in a bag of their own when the result's copy is declined: none
+    // when the return already handed kept owners over, or when the function's contract is another
+    // hand-over's.
+    private List<GeneralRcOwnedSlot> ClosuresHandedOnBehindDeclinedCopy(string label, List<GeneralRcOwnedSlot> closureCandidates)
+    {
+        if (!OwnedClosureBehindDeclinedCopyEnabled
+            || !KeptOwnerHandOverEnabled
+            || !ClosureResultKeptOwnerEnabled
+            || !SharedCaptureCopyDeclineEnabled
+            || _inCoroutineBody
+            || ReferenceEquals(_keptOwnersHandedOverBody, _inst)
+            || (_keptOwnerContracts.ContainsKey(label) && !_declinedCopyOwnerLabels.Contains(label)))
+        {
+            return [];
+        }
+
+        return [.. closureCandidates.Where(IsClosureHandedOnBehindDeclinedCopy)];
+    }
+
+    // The copy's hand-over, and where the copy was declined and freed the hand-on; control goes on
+    // from there to the path of a result kept as it was, which follows.
+    private void EmitClosureResultCopyOrHandOn(
+        string label,
+        int resultTemp,
+        int resultSlot,
+        TypeRef resultType,
+        List<GeneralRcOwnedSlot> releasable,
+        List<GeneralRcOwnedSlot> closureCandidates,
+        string keepLabel,
+        string doneLabel)
+    {
+        List<(GeneralRcOwnedSlot Owned, int Place)> places = _closurePlacesInHandedBag is { } handed && ReferenceEquals(handed.Body, _inst)
+            ? [.. handed.Places.Where(place => closureCandidates.Contains(place.Owned))]
+            : [];
+        List<GeneralRcOwnedSlot> handedOn = places.Count > 0 ? [] : ClosuresHandedOnBehindDeclinedCopy(label, closureCandidates);
+        if (places.Count == 0 && handedOn.Count == 0)
+        {
+            EmitClosureResultCopyHandOver(resultTemp, resultSlot, releasable, closureCandidates, keepLabel, doneLabel);
+            return;
+        }
+
+        string declinedLabel = NewLabel("whole_result_closure_copy_declined");
+        EmitClosureResultCopyHandOver(resultTemp, resultSlot, releasable, closureCandidates, declinedLabel, doneLabel);
+        Emit(new IrInst.Label(declinedLabel));
+        if (places.Count > 0)
+        {
+            EmitFillClosurePlacesInHandedBag(_closurePlacesInHandedBag!.Value.BagSlot, places, keepLabel);
+            return;
+        }
+
+        _ = _declinedCopyOwnerLabels.Add(label);
+        EmitKeptOwnerBagHandOver(label, resultType, handedOn, returnsClosure: true);
+    }
+
+    private void EmitFillClosurePlacesInHandedBag(int bagSlot, List<(GeneralRcOwnedSlot Owned, int Place)> places, string keepLabel)
+    {
+        int bagTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(bagTemp, bagSlot));
+        int zeroTemp = EmitEmptyKeptOwnerPlace();
+        int handedTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(handedTemp, bagTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(handedTemp, keepLabel));
+        foreach ((GeneralRcOwnedSlot owned, int place) in places)
+        {
+            Emit(new IrInst.StoreMemOffset(bagTemp, place * 8, EmitHandedOwnerValue(owned)));
+            Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
+        }
+    }
+}

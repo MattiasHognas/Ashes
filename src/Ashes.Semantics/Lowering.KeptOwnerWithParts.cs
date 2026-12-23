@@ -12,11 +12,13 @@ public sealed partial class Lowering
     // not copied, so such a call asks for the owners alone, and settles the parts itself: a callee
     // that sees the request hands them over as well, writing its mask over the accept word. The same
     // holds for a tuple holding a closure of a declined type (GRC_NO_NAMEDCLOSUREARENAHEAD).
-    private bool AsksForKeptOwnersInsteadOfParts(int[]? tupleResultParts, TypeRef resultType)
+    // A function the call can name that hands owners on is asked for them whatever the caller sees: in
+    // its own type the closure or a part beside it is open, and the caller's instance's is not.
+    private bool AsksForKeptOwnersInsteadOfParts(int[]? tupleResultParts, KeptOwnerContract contract, TypeRef resultType)
         => tupleResultParts is null
             || (KeptOwnerWithPartsEnabled
                 && Prune(resultType) is TypeRef.TTuple tuple
-                && (ReachesNonRegularType(tuple) || (NamedClosureArenaHeadEnabled && BorrowsOwnersBehindDeclinedClosure(tuple)))
+                && (ReachesNonRegularType(tuple) || (NamedClosureArenaHeadEnabled && BorrowsOwnersBehindDeclinedClosure(tuple)) || AnswersWithOwnersBesideClosure(contract, tuple))
                 && tupleResultParts.All(part => part < tuple.Elements.Count && IsTupleResultPartType(tuple.Elements[part])));
 
     // At the return of a function handing the parts of a generic tuple over: the owned values its
