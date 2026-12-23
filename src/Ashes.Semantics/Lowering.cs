@@ -18698,6 +18698,7 @@ public sealed partial class Lowering
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         MarkRuntimeManagedTemp(resultTemp);
+        NoteDeepCopiedOwnedListResult(resultTemp);
         return resultTemp;
     }
 
@@ -20724,6 +20725,7 @@ public sealed partial class Lowering
         }
 
         KeepArenaCellFreshClosureHeadOwned(cons, head, headCopiedIntoArena);
+        KeepBackEdgeCellOwnedCallTailOwned(cons, tailTemp, tailType);
         return tailTemp;
     }
 

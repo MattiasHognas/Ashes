@@ -417,6 +417,11 @@ analysis is not repeated.
   and a closure literal in the other, handed to the next iteration, is copied as a stage closure
   before the back edge, so the let-cell rule never sees the literal and the cell's retain is lost:
   5 cells per iteration (`r41-s0-labelgate` worktree, `work/t2/mix.ash`).
+- **Cost of the lists kept by a loop returning declined closures.** A loop whose result holds only
+  its latest closure (`latest(n - 1)([stage(["a"])])`) keeps every earlier iteration's owner on a
+  list until its caller releases them: 90 / 172 MB at 100,000 / 200,000 iterations against 41 / 70 MB
+  with `GRC_NO_UNIFIEDKEPTOWNERS=1`, both linear. Releasing an iteration's owner at the back edge
+  once no closure in the successor borrows it would bring the constant back.
 - **LLVM version check of the self-hosted compiler.** The expected version is read from the marker
   file staged beside the executable, which proves the library matches what was staged. A constant
   compiled into the compiler would be stricter and needs a build step the self-hosted packages lack.
