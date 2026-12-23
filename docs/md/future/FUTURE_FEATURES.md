@@ -401,6 +401,15 @@ analysis is not repeated.
   list until its caller releases them: 90 / 172 MB at 100,000 / 200,000 iterations against 41 / 70 MB
   with `GRC_NO_UNIFIEDKEPTOWNERS=1`, both linear. Releasing an iteration's owner at the back edge
   once no closure in the successor borrows it would bring the constant back.
+- **Owners released at the back edge by type only.** A loop whose parameters are all scalars or
+  counted values of a type without a function releases the owners a call handed over at each back
+  edge (8 MB flat at 100,000 / 200,000 / 400,000 iterations, against 33 / 61 / 119 MB before). Every
+  other loop keeps them until it returns, with no reach analysis of the successor: the loop above
+  stays at 90 / 172 / 340 MB, a loop consing the handed-over pairs onto its accumulator at
+  37 / 66 / 123 MB (there the successor does hold the value), and a loop handing a borrowed
+  `List(Str)` parameter on unchanged at 33 / 61 MB for 200,000 / 400,000 iterations although no
+  successor reaches the result. The last case needs the successor's reach, or a counted parameter
+  slot.
 - **LLVM version check of the self-hosted compiler.** The expected version is read from the marker
   file staged beside the executable, which proves the library matches what was staged. A constant
   compiled into the compiler would be stricter and needs a build step the self-hosted packages lack.
