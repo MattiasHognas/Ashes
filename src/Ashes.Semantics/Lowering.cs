@@ -3786,7 +3786,7 @@ public sealed partial class Lowering
             || b is Binding.Local runtimeLocal && IsRuntimeManagedTcoParamSlot(runtimeLocal);
         if (runtimeManagedResult)
         {
-            MarkRuntimeManagedTemp(result.Temp, ownership: b is Binding.Scheme && !_tempOwnershipFacts.ContainsKey(result.Temp)
+            MarkRuntimeManagedTemp(result.Temp, ownership: (b is Binding.Scheme && !_tempOwnershipFacts.ContainsKey(result.Temp)) || IsBorrowedCaptureRead(b)
                 ? LoweredTempOwnershipKind.Borrowed : null);
         }
         if (ownerInfo is not null && !ownerInfo.IsDropped)
@@ -3803,6 +3803,15 @@ public sealed partial class Lowering
 
         return result;
     }
+
+    // A read of a closure's own environment borrows from it, whatever became of the owner in the
+    // enclosing function: one a sibling arm's counted closure took over no longer counts as live, and
+    // the read passed for a value just produced, so the closure's body released its own capture
+    // (`match rest with | d :: more -> let k = given (u) -> c + d .. in k | [] -> let k = given (u) ->
+    // c + "one" in k`) (GRC_NO_CAPTUREREADBORROWED).
+    private static bool IsBorrowedCaptureRead(Binding binding)
+        => binding is Binding.Env or Binding.EnvScheme
+            && Environment.GetEnvironmentVariable("GRC_NO_CAPTUREREADBORROWED") is null;
 
     private bool IsStableRuntimePatternTransfer(Binding binding)
     {
@@ -5780,8 +5789,6 @@ public sealed partial class Lowering
                 ? cellCopyTemp
                 : CountedClosurePartCaptureType(capture, request) is { } partType
                     ? RetainCountedClosurePart(captureTemp, partType)
-                    : TryCopyClosurePositionCapture(lambda, capture, captureTemp, request, out int positionCopyTemp)
-                    ? positionCopyTemp
                     : NormalizeArenaCapture(lambda, capture, captureTemp, request);
         if (storedTemp == captureTemp)
         {
