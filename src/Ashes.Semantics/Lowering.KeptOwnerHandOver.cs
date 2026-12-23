@@ -186,7 +186,6 @@ public sealed partial class Lowering
             || IsReplacedCellFieldSlot(owned)
             || IsUncopiedClosureBehindDeclinedResult(owned, resultType)
             || IsPlainOwnerBehindDeclinedResult(owned, resultType)
-            || IsPlainOwnerBehindDeclinedClosure(owned, resultType)
             || IsOwnerBehindDeclinedClosure(owned, resultType)
             || IsLoopClosureParameterOwner(owned);
 
