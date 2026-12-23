@@ -28,10 +28,31 @@ public sealed partial class Lowering
     // later iterations). Left in the arena, each successor `Some(reaches)` holds a reference nobody
     // releases (GRC_NO_TMCOWNINGRESULTEXIT).
     private bool TmcResultOwnsWhatItHolds(TcoContext tco)
+        => tco.ResultType is { } resultType && IsOwningTmcResult(tco, resultType);
+
+    private bool IsOwningTmcResult(TcoContext tco, TypeRef resultType)
         => Environment.GetEnvironmentVariable("GRC_NO_TMCOWNINGRESULTEXIT") is null
             && tco.TmcShapePresent
-            && tco.ResultType is { } resultType
             && Prune(resultType) is TypeRef.TList list
             && !ContainsUnresolvedLayoutType(list, [])
             && IsGeneralRcAdmissible(list);
+
+    // A back edge lowered before the arms of the body meet does not know the function's result type
+    // yet (`if n == 3 then known :: go(n - 1)(made) else go(n - 1)("z" :: made)`). A self call
+    // lowered before it returns that very type, and the cons onto it has given it its element. The
+    // parameter whose placement waited for the result type stayed in the arena for good when no
+    // later back edge asked again (GRC_NO_TMCRESULTTYPEOFSELFCALL).
+    private bool TmcResultOwnsWhatItHoldsBySelfCall(TcoContext tco)
+        => TmcResultOwnsWhatItHolds(tco)
+            || (Environment.GetEnvironmentVariable("GRC_NO_TMCRESULTTYPEOFSELFCALL") is null
+                && tco.SelfCallResultType is { } resultType
+                && IsOwningTmcResult(tco, resultType));
+
+    private void NoteSelfCallResultType(TypeRef resultType)
+    {
+        if (_notingSelfCallArguments && _tcoCtx is { } tco)
+        {
+            tco.SelfCallResultType = resultType;
+        }
+    }
 }
