@@ -45,14 +45,78 @@ public sealed partial class Lowering
     // Set while the application of a stage before the last to an unknown closure is lowered.
     private bool _unknownStageApplied;
 
+    // The call being lowered applies a closure this function cannot name to several arguments, and
+    // passes its caller's list of owners on.
+    private bool _passesUnknownStageOwnersOn;
+
     // The call being lowered asks for the stages; the request once its cell is made.
     private TypeRef? _asksUnknownStageOwners;
 
     private (int CellTemp, int CallTemp, TypeRef ResultType)? _unknownStageOwnersRequest;
 
-    private void NoteUnknownStageOwnersOfCall(Expr rootExpr, int argumentCount, bool isLast, TypeRef resultType)
+    // The functions that may push owners of their own beside the stages, their callers' lists or a
+    // function's around them included.
+    private readonly HashSet<string> _keptOwnerPushingLabels = new(StringComparer.Ordinal);
+
+    // Nothing is ever pushed when the callee pushes no owner of its own and every closure it is
+    // given is a local function whose stages all stay in the arena (`foldLeft(prepend)([])(map)`).
+    // Asked all the same, the caller kept an owned slot for the list, so its own result was settled as
+    // one that may point into it: a counted result took a second reference, never released
+    // (GRC_NO_SILENTSTAGESUNASKED).
+    private bool HandsNoStageOver(Expr rootExpr, List<Expr> arguments)
     {
+        if (Environment.GetEnvironmentVariable("GRC_NO_SILENTSTAGESUNASKED") is not null
+            || !TryResolveKnownFunctionLabel(rootExpr, out string callee)
+            || _keptOwnerPushingLabels.Contains(callee)
+            || SchemeResultType(rootExpr, 0) is not { Type: var calleeType })
+        {
+            return false;
+        }
+
+        foreach (Expr argument in arguments)
+        {
+            if (Prune(calleeType) is not TypeRef.TFun parameter)
+            {
+                return false;
+            }
+
+            calleeType = parameter.Ret;
+            if (Prune(parameter.Arg) is TypeRef.TFun && !IsLocalFunctionOfArenaStages(argument))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool IsLocalFunctionOfArenaStages(Expr argument)
+    {
+        if (!TryResolveLocalStageEntryLabel(argument, out string label))
+        {
+            return false;
+        }
+
+        while (!_freshClosureHandOverLabels.Contains(label)
+            && !_tupleResultPartLabels.ContainsKey(label)
+            && !_wholeResultHandOverLabels.Contains(label))
+        {
+            if (!TryGetStageReturnedClosureLabel(label, out string next))
+            {
+                return true;
+            }
+
+            label = next;
+        }
+
+        return false;
+    }
+
+    private void NoteUnknownStageOwnersOfCall(Expr rootExpr, List<Expr> arguments, bool isLast, TypeRef resultType)
+    {
+        int argumentCount = arguments.Count;
         _asksUnknownStageOwners = null;
+        _passesUnknownStageOwnersOn = false;
         if (!isLast || !UnknownStageOwnerEnabled || !GeneralRcEnabled || _inCoroutineBody)
         {
             return;
@@ -60,17 +124,20 @@ public sealed partial class Lowering
 
         if (Prune(resultType) is TypeRef.TVar
             && CallRoot(rootExpr) is Expr.Var
-            && !TryResolveKnownFunctionLabel(rootExpr, out _)
+            && (!TryResolveKnownFunctionLabel(rootExpr, out _) || (UnknownStageArgumentOwnerEnabled && CalleeMayApplyUnknownStages(rootExpr, argumentCount)))
             && _loweringFunctionLabels.TryPeek(out string? current))
         {
             NoteUnknownStageFunction(current);
+            _passesUnknownStageOwnersOn = UnknownStageArgumentOwnerEnabled && argumentCount > 1 && _appliedKeptOwnerContract is null;
             return;
         }
 
         if (_unknownStageFunctionLabels.Count > 0
             && _appliedKeptOwnerContract is null
             && TakesUnknownStageOwners(resultType)
-            && CalleeMayApplyUnknownStages(rootExpr, argumentCount))
+            && !HandsNoStageOver(rootExpr, arguments)
+            && (CalleeMayApplyUnknownStages(rootExpr, argumentCount)
+                || (UnknownStageArgumentOwnerEnabled && argumentCount > 1 && CallRoot(rootExpr) is Expr.Var && !TryResolveKnownFunctionLabel(rootExpr, out _))))
         {
             _asksUnknownStageOwners = resultType;
         }
@@ -91,10 +158,20 @@ public sealed partial class Lowering
                 : null;
     }
 
+    // A function whose result type is not one of its own type variables makes its result itself
+    // (`build o lower = (lower(Var(o)), 1)`, `toList map = foldLeft(prepend)([])(map)`), whatever
+    // unknown closures it applies on the way: the result is returned as any function's of that type
+    // is, and asked for as one an unknown closure made, it was copied once more and the counted
+    // original left behind (GRC_NO_OWNRESULTUNASKED).
+    private bool BuildsItsOwnResult(Expr rootExpr, int argumentCount)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNRESULTUNASKED") is null
+            && SchemeResultType(rootExpr, argumentCount) is { Quantified: false, Type: not TypeRef.TVar };
+
     // A tuple a function hands on from a closure it cannot name comes back as that closure's own
     // call would return it: counted unless an arena result is asked for.
     private bool RequestsArenaTupleThroughUnknownStages(Expr rootExpr, int argumentCount, TypeRef resultType)
         => UnknownStageOwnerEnabled
+            && !BuildsItsOwnResult(rootExpr, argumentCount)
             && Prune(resultType) is TypeRef.TTuple
             && CalleeMayApplyUnknownStages(rootExpr, argumentCount)
             && !ContainsUnresolvedLayoutType(resultType, [])
@@ -112,8 +189,14 @@ public sealed partial class Lowering
             && ((_tcoCtx ?? _generalRcBackEdgeLoop) is null
                 || CanArenaReset(result)
                 || result is TypeRef.TStr
-                || IsGeneralRcValueType(result));
+                || IsGeneralRcValueType(result)
+                || (UnknownStageArgumentOwnerEnabled && IsListALoopCopiesOut(result)));
     }
+
+    // A list of scalars or strings, which a call copies onto the reference-counted heap unless the
+    // callee owned it: the copy holds nothing of the owners.
+    private bool IsListALoopCopiesOut(TypeRef resultType)
+        => Prune(resultType) is TypeRef.TList && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.List;
 
     private bool CalleeMayApplyUnknownStages(Expr rootExpr, int argumentCount)
     {
@@ -145,6 +228,7 @@ public sealed partial class Lowering
 
     private bool RequestsArenaListUnlessOwned(Expr rootExpr, int argumentCount, TypeRef resultType)
         => UnknownStageOwnerEnabled
+            && !BuildsItsOwnResult(rootExpr, argumentCount)
             && Prune(resultType) is TypeRef.TList
             && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.List
             && CalleeMayApplyUnknownStages(rootExpr, argumentCount)
@@ -154,9 +238,15 @@ public sealed partial class Lowering
     // second word is emptied, or with one of its own.
     private int EmitUnknownStageOwnersRequest(int ownershipWordTemp, int callTemp, int sharedCellTemp)
     {
+        bool passesOn = _passesUnknownStageOwnersOn;
+        _passesUnknownStageOwnersOn = false;
         if (_asksUnknownStageOwners is not { } resultType)
         {
-            return ownershipWordTemp;
+            return !passesOn
+                ? ownershipWordTemp
+                : sharedCellTemp < 0
+                    ? EmitCallerOwnersRequestPassedOn(ownershipWordTemp)
+                    : EmitOwnersRequestIntoOwnCell(ownershipWordTemp, sharedCellTemp);
         }
 
         _asksUnknownStageOwners = null;
@@ -186,6 +276,78 @@ public sealed partial class Lowering
         Emit(new IrInst.OrInt(wordTemp, requestTemp, ownershipWordTemp));
         return wordTemp;
     }
+
+    // The caller's request for the owners alone, its bit and the cell's address, joined to a call of
+    // a closure this function cannot name (`let twice f g n = (f(g)(n), f(g)(n + 1))`): the callee
+    // pushes onto the caller's list, whether or not its result is returned as it is. A word the
+    // caller's whole request is joined to afterwards already holds the same address.
+    private int EmitCallerOwnersRequestPassedOn(int ownershipWordTemp)
+    {
+        int callerWordTemp = NewTemp();
+        Emit(new IrInst.LoadArgumentOwnership(callerWordTemp));
+        int bitTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(bitTemp, UnknownStageOwnersRequestBit));
+        int requestedTemp = NewTemp();
+        Emit(new IrInst.AndInt(requestedTemp, callerWordTemp, bitTemp));
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int askedTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(askedTemp, requestedTemp, zeroTemp));
+        int keptBitsTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(keptBitsTemp, UnknownStageOwnersRequestBit | TupleResultPartsMaskAddressBits));
+        int requestTemp = NewTemp();
+        Emit(new IrInst.AndInt(requestTemp, callerWordTemp, keptBitsTemp));
+        int passedTemp = NewTemp();
+        Emit(new IrInst.MulInt(passedTemp, requestTemp, askedTemp));
+        if (ownershipWordTemp < 0)
+        {
+            return passedTemp;
+        }
+
+        int wordTemp = NewTemp();
+        Emit(new IrInst.OrInt(wordTemp, passedTemp, ownershipWordTemp));
+        return wordTemp;
+    }
+
+    // A call with a cell of its own cannot carry the caller's address: it asks for the owners with
+    // its own cell when the caller asked, and hands the list it gets on.
+    private int EmitOwnersRequestIntoOwnCell(int ownershipWordTemp, int cellTemp)
+    {
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        Emit(new IrInst.StoreMemOffset(cellTemp, 8, zeroTemp));
+        int callerWordTemp = NewTemp();
+        Emit(new IrInst.LoadArgumentOwnership(callerWordTemp));
+        int bitTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(bitTemp, UnknownStageOwnersRequestBit));
+        int requestedTemp = NewTemp();
+        Emit(new IrInst.AndInt(requestedTemp, callerWordTemp, bitTemp));
+        int wordTemp = NewTemp();
+        Emit(new IrInst.OrInt(wordTemp, requestedTemp, ownershipWordTemp));
+        _ownersHandedOnFrom = cellTemp;
+        return wordTemp;
+    }
+
+    // After such a call: the owners written into its own cell, only when the caller asked, are
+    // pushed onto the caller's list as one owner.
+    private void HandOwnersOfOwnCellOn()
+    {
+        if (_ownersHandedOnFrom is not { } cellTemp)
+        {
+            return;
+        }
+
+        _ownersHandedOnFrom = null;
+        MoveRestoredHandOverMaskCellToStack(cellTemp);
+        string doneLabel = NewLabel("unknown_stage_owners_not_handed_on");
+        int ownersTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(ownersTemp, cellTemp, 8));
+        EmitSkipUnlessReferenceCounted(ownersTemp, doneLabel);
+        EmitUnknownOwnerPush(EmitOwningClosure(ownersTemp, UnknownStageOwnersType));
+        Emit(new IrInst.Label(doneLabel));
+    }
+
+    private int? _ownersHandedOnFrom;
 
     // The application of an unknown closure to an argument before the last: asked for whole when
     // this function's caller takes the stage, and as an arena value otherwise.
@@ -266,6 +428,68 @@ public sealed partial class Lowering
         string doneLabel = NewLabel("unknown_stage_owner_none");
         EmitJumpUnlessMaskBit(EmitHandOverMaskLoad(maskCellTemp), WholeResultHandedOverBit, doneLabel);
         EmitSkipUnlessReferenceCounted(stageTemp, doneLabel);
+        EmitUnknownOwnerPush(stageTemp);
+        Emit(new IrInst.Label(doneLabel));
+    }
+
+    private static bool UnknownStageArgumentOwnerEnabled
+        => UnknownStageOwnerEnabled
+            && ErasedKeptOwnerEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNSTAGEARGUMENTOWNER") is null;
+
+    // At the return of a function whose result type is its caller's to know (`let inner g n =
+    // g([num(n)])(100)`): the owned values the result may point into, the list built for the
+    // argument here, are pushed onto the same list, each inside a closure that owns it. A caller
+    // naming the function could learn that its result holds nothing of them; one calling it through
+    // another function (`let outer f g n = f(g)(n)`) could not. A value that is the result itself
+    // stays where it is, for the hand-over of the whole result
+    // (GRC_NO_UNKNOWNSTAGEARGUMENTOWNER).
+    private void PushKeptOwnersBesideUnknownStages(int resultTemp, TypeRef resultType, List<GeneralRcOwnedSlot> kept, bool inLoop)
+    {
+        if (!UnknownStageArgumentOwnerEnabled
+            || inLoop
+            || _inCoroutineBody
+            || Prune(resultType) is not TypeRef.TVar)
+        {
+            return;
+        }
+
+        List<GeneralRcOwnedSlot> pushed = [.. kept.Where(owned => IsPlainSlotBehindArenaResult(owned)
+            && !owned.Predecessor
+            && !ContainsUnresolvedLayoutType(owned.Type, []))];
+        if (pushed.Count == 0)
+        {
+            return;
+        }
+
+        _keptOwnerPushingLabels.UnionWith(_loweringFunctionLabels);
+
+        string skipLabel = NewLabel("unknown_stage_argument_owners_not_requested");
+        int wordTemp = NewTemp();
+        Emit(new IrInst.LoadArgumentOwnership(wordTemp));
+        EmitJumpUnlessMaskBit(wordTemp, UnknownStageOwnersRequestBit, skipLabel);
+        foreach (GeneralRcOwnedSlot owned in pushed)
+        {
+            string absentLabel = NewLabel("unknown_stage_argument_owner_none");
+            int valueTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(valueTemp, owned.Slot));
+            int otherTemp = NewTemp();
+            Emit(new IrInst.CmpIntNe(otherTemp, valueTemp, resultTemp));
+            Emit(new IrInst.JumpIfFalse(otherTemp, absentLabel));
+            EmitSkipUnlessReferenceCounted(valueTemp, absentLabel);
+            EmitUnknownOwnerPush(EmitOwningClosure(valueTemp, owned.Type));
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
+            Emit(new IrInst.Label(absentLabel));
+        }
+
+        Emit(new IrInst.Label(skipLabel));
+    }
+
+    // A counted closure pushed onto the list in the caller's cell, whose word asked for the owners.
+    private void EmitUnknownOwnerPush(int stageTemp)
+    {
         int wordTemp = NewTemp();
         Emit(new IrInst.LoadArgumentOwnership(wordTemp));
         int addressBitsTemp = NewTemp();
@@ -279,7 +503,6 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreMemOffset(ownersTemp, 0, stageTemp));
         Emit(new IrInst.StoreMemOffset(ownersTemp, 8, previousTemp));
         Emit(new IrInst.StoreMemOffset(cellTemp, 8, ownersTemp));
-        Emit(new IrInst.Label(doneLabel));
     }
 
     // Once the call is finished: a scalar, or a result this function owns a counted copy of, holds
@@ -287,6 +510,7 @@ public sealed partial class Lowering
     // as the owners a callee hands over are.
     private void ReceiveUnknownStageOwners(int resultTemp)
     {
+        HandOwnersOfOwnCellOn();
         if (_unknownStageOwnersRequest is not var (cellTemp, callTemp, resultType))
         {
             return;
@@ -296,6 +520,13 @@ public sealed partial class Lowering
         MoveRestoredHandOverMaskCellToStack(cellTemp);
         if (!CanArenaReset(Prune(resultType)) && !IsRuntimeManagedResultTemp(resultTemp))
         {
+            // Released at a loop's return, the owners could go while a list the loop kept its
+            // results in still reads them: a list left in place keeps them.
+            if ((_tcoCtx ?? _generalRcBackEdgeLoop) is not null && IsListALoopCopiesOut(resultType))
+            {
+                return;
+            }
+
             EmitKeptOwnerReceipt(new KeptOwnerRequest(cellTemp, callTemp, new KeptOwnerContract(0, UnknownStageOwnersType), resultType, []));
             return;
         }

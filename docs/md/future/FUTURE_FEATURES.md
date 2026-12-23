@@ -95,6 +95,20 @@ Fixes that are correct today but pay a cost a better design would not, and the c
 open. Each entry records what was chosen, what it costs, and the design judged workable, so the
 analysis is not repeated.
 
+- **One hand-over of the owners behind an arena result.** A function returning an arena value that
+  borrows counted values it owns (a list of cells of a type with a function field, a tuple or record
+  holding a closure, a value of a non-regular type) hands those owners to a caller that asks, through
+  the second word of the caller's request cell; a caller that cannot name the function receives them
+  behind a counted closure that is never applied. The contract grew rule by rule, each with a type
+  predicate of its own on the answering side and on the asking side, and several rules avoid it by
+  copying the value into the arena, which is allowed only when the value alone owns its cells. What is
+  left to do is a refactoring: one predicate over the result type used by both sides, the erased owner
+  as the only form of the answer, and the retirement of the arena copies a loop makes of a value it
+  accumulates. A parked owner lives until its function returns, exactly as long as the arena copy
+  does, so the copies buy no memory; they cost one pass over the value and a test of its sharing per
+  iteration. Each retirement needs its own proof that a caller asks on every path, a discarded result
+  and a match on the result's shape included, because a function whose caller does not ask keeps the
+  owners for the rest of the program.
 - **Private arenas for interleaved tasks.** Children of `all` / `race` and both sides of a `fork`
   share the awaiter's arena, so a scope whose save and restore straddle an await must not rewind it.
   Such a release is skipped while the task is interleaved (see
@@ -133,6 +147,33 @@ analysis is not repeated.
   non-regular types, so no step short of all of them changes a program.
 - **`exit` below the top level.** A function calling `Ashes.IO.exit` releases what it owns; its callers'
   frames do not unwind. Full unwinding to the entry point is the planned form.
+- **A resource captured by an escaping closure stays open until exit.** A closure over a file or socket
+  closes it when the scope binding the closure ends, but only when the scope's result cannot hold the
+  closure and no named value does (`GRC_NO_SCOPERESULTCLOSURECLEANUP`). Otherwise it stays open until a
+  later scope binds the closure under those conditions, and until the program exits when none does; a
+  loop doing so runs out of descriptors. Closing it at the end of the
+  scope, as before, closed it under the value still using it, whose reads then failed or reached the
+  file opened next. Never closed, with `hold(n)` opening a file and returning a closure over it:
+
+  | Shape | Closed |
+  |---|---|
+  | `let f = hold(n) in f(4)`, `f` applied any number of times | at the end of the scope |
+  | `hold(n)(4)`, applied where it is made | never |
+  | built inside a tuple, `Some`, a list or a constructor | never |
+  | captured by another closure | never |
+  | handed to the next iteration of a loop | never |
+  | read by a match out of a value that has a name | never |
+
+  Such a closure is always placed in the arena, whose cells are reclaimed without being released, so
+  there is no point at which to close the resource. Two designs give one. (A) The closure is
+  reference-counted and its dropper closes the resource with the last reference: the aggregates holding
+  it are counted too, and no arena copy of it may be made, since the copy would share the descriptor.
+  (B) The closure is registered with the arena it is built in, and resetting that arena closes what was
+  registered since its mark: every arena shape is covered, but a copy into an outer arena has to move
+  the registration, and a resource can stay open longer than its last use. (A) makes cleanup depend on
+  reference counts, which the language reference excludes for resources, so it changes that promise.
+  One early close is left: a `let` bound to a call that returns a closure it was given
+  (`let f = same(g) in f(2)`) closes the resource of `g`.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
   closure of its function type has a complete copy. One helper whose capture has an unknown layout
   (`thunk f x = given (_u) -> f(x)`) therefore declines every type it is used at, program-wide, and
@@ -221,15 +262,21 @@ analysis is not repeated.
   (`Some(given (y) -> pairUp(y + x))`, `r41-s0-oldred` worktree `work/ad27/a3.ash`, 13 cells) still
   keeps the stages, as does a loop capturing the top-level entry that runs no iteration
   (`work/ad27/v0.ash`, 4: the loop's copy of the entry).
-- **A fresh argument of a generic function called through another.** A generic function applying a
-  closure past its first stage (`let use g = g(xs)(0)`) hands every such stage to the caller that
-  knows the result's type, through a function that only forwards the call too
-  (`GRC_NO_UNKNOWNSTAGEOWNER`). A list it builds itself for that call (`let inner g n =
-  g([num(n)])(100)`) still stays live when `inner` is applied by a function that cannot name it
-  (`let outer f g n = f(g)(n)`) and the result may hold part of the list: 8 cells a call for a list of
-  four strings. The caller names such an owner by the callee's contract and has none there. Two shapes
-  have not been measured: a call whose result is itself a function, and a call inside a loop whose
-  result is an aggregate the loop does not own a counted copy of; neither asks for the stages.
+- **A partial application a generic function returns.** A generic function applying a closure past its
+  first stage (`let use g = g(xs)(0)`) hands every such stage, and a list it builds itself for the
+  call, to the caller that knows the result's type, through the functions in between
+  (`GRC_NO_UNKNOWNSTAGEOWNER`, `GRC_NO_UNKNOWNSTAGEARGUMENTOWNER`). A call whose result is itself a
+  function does not ask: `let useF g n = g([num(n)])(n)` applied to a function of three arguments
+  leaves one cell a call. The result still needs the stage it was made by, so its owner would have to
+  own the stages as well.
+- **A closure over a loop parameter the exit keeps.** A loop called with an arena list copies it onto
+  the reference-counted heap at its entry and releases the copy at its exit. A closure in one of its
+  exits over a name matched out of the list stores an arena copy when the loop alone holds the list
+  (`GRC_NO_LOOPEXITCLOSURECAPTURE`). Two results still reach the list another way, and it is kept
+  unreleased for them: a closure bound before the loop decides whether to go on (`let read = given (k)
+  -> .. tail in if n == 0 then read else loop(tail)`), where a copy would be made every iteration, and
+  a call over a matched part (`reader(tail)`). An owner handed on behind an arena result would release
+  both.
 - **An arena aggregate holding a closure of a polymorphic label.** A closure a constrained function
   builds (`a -> (a, Str)`, capturing its dictionary at the open type `a -> a -> a`) is counted. The
   gate now judges such an open captured type by the facts, its variables as wildcards
@@ -251,10 +298,12 @@ analysis is not repeated.
   when the loop's result does not hold it, and a caller that takes the accumulator takes no owners.
 - **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
   function field (an `Action` holding a closure) is handed over inside its constructor as a counted
-  copy (`GRC_NO_HOLDERCAPTURERESULT`), except when it also captures a function whose own environment
-  is not empty, or when the captured value or a captured list lies in the arena at run time. Its
-  owners then stay. The first needs such a function capture shared or retained by the copy; the
+  copy (`GRC_NO_HOLDERCAPTURERESULT`), except when it also captures a local function whose own
+  environment is not empty, or when the captured value or a captured list lies in the arena at run
+  time. Its owners then stay. The first needs such a function capture retained by the copy; the
   second needs a complete copy of an arena value of the type, without copying a list on every call.
+  A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
+  copy into the arena list covers only the constructors without a closure.
 - **Owners kept behind escaping arena closures.** A let an arena closure borrows is kept when the
   function's result may hold that closure (`GRC_NO_ARENACLOSUREOWNERKEPT`; turning it off crashes),
   and released behind the function's admitted result copy (`GRC_NO_KEPTOWNERBEHINDRESULTCOPY`),

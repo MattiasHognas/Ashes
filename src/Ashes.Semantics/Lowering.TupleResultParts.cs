@@ -95,7 +95,7 @@ public sealed partial class Lowering
             return LocalStageCalleeResultParts(rootExpr, argumentCount, resultType)
                 ?? UnknownCalleeTupleResultParts(candidates, listHeads)
                 ?? UnknownCalleeClosureListRequest(resultType)
-                ?? UnknownCalleeClosureResultRequest(resultType)
+                ?? UnknownCalleeClosureResultRequest(rootExpr, argumentCount, resultType)
                 ?? WrappedOwnFieldOnlyRequest(TupleResultPartsSignalEnabled && TakesWrappedOwnFieldResult(resultType))
                 ?? ProvisionalWrappedOwnFieldRequest(resultType);
         }
@@ -157,7 +157,7 @@ public sealed partial class Lowering
         int maskCellTemp = NewTemp();
         if (!EmitOwnersRequestCellBesideClosure(maskCellTemp))
         {
-            Emit(new IrInst.Alloc(maskCellTemp, _asksUnknownStageOwners is null ? 8 : 16));
+            Emit(new IrInst.Alloc(maskCellTemp, _asksUnknownStageOwners is null && !_passesUnknownStageOwnersOn ? 8 : 16));
             int zeroTemp = NewTemp();
             Emit(new IrInst.LoadConstInt(zeroTemp, 0));
             Emit(new IrInst.StoreMemOffset(maskCellTemp, 0, zeroTemp));

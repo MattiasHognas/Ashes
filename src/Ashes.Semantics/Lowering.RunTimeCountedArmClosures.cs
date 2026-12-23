@@ -39,6 +39,7 @@ public sealed partial class Lowering
     // Registers the arms' closures; null when the match is no such match.
     private RunTimeCountedArms? RegisterRunTimeCountedArms(Expr.Match match, int valueTemp, bool tailPosition, LoweredValueRequest request)
     {
+        NoteCapturelessClosuresOfMatchArms(match);
         if (!RunTimeCountedArmClosuresEnabled
             || _closureLabelFacts is null
             || !MayCountMatchArmClosures(match, valueTemp, tailPosition, request)
@@ -379,9 +380,20 @@ public sealed partial class Lowering
             _ = closure is Expr.Lambda lambda ? _runTimeCountedArms.Remove(lambda) : _runTimeCountedArmCalls.Remove((Expr.Call)closure);
         }
 
+        // Arms that are calls over the matched parts are registered before the match's type is
+        // known (`| p :: _ -> measure(p)`, an Int): a match that turned out to yield no closure
+        // stored none in the slot, and a slot of an inline type has no release to emit
+        // (GRC_NO_CLOSUREFREEARMRESULT).
+        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSUREFREEARMRESULT") is null
+            && Prune(result.Type) is not (TypeRef.TFun or TypeRef.TVar or TypeRef.TTypeParam))
+        {
+            return result;
+        }
+
         HandedOverClosureResults().Temps.Add(result.Temp);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(arms.OwnedSlot, Prune(result.Type));
         NoteHandedOverClosureResultSlot(owned);
+        NoteLoopKeptClosureResult(owned, result.Temp);
         RegisterGeneralRcOwnedPredecessor(arms.PredecessorSlot, Prune(result.Type), owned.Binders, arms.OwnedSlot);
         return result;
     }

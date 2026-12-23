@@ -77,6 +77,23 @@ public sealed partial class Lowering
         }
     }
 
+    private static bool AliasOwnerPredecessorReachEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERPREDECESSORREACH") is null;
+
+    // The reference kept beside an arena value a let bound (`let w = Jobs(names) in loop(w :: acc)`)
+    // is one to a value the cells of `w` point at, and no read of the slot shows it: judged as a
+    // call's result it was released at the next back edge while the accumulator held `w`. It is
+    // judged by where the let's name goes instead, as the field of a replaced cell is.
+    private void NoteAliasOwnerPredecessor(int predecessorSlot, string aliasName)
+    {
+        if (AliasOwnerPredecessorReachEnabled
+            && predecessorSlot >= 0
+            && (_tcoCtx ?? _generalRcBackEdgeLoop) is { } loop)
+        {
+            _replacedCellPredecessors[(loop, predecessorSlot)] = new ReplacedCellEntry(loop, aliasName, -1);
+        }
+    }
+
     // Whether the predecessor is such a cell's: released here when out of reach, else left alone.
     private bool SettledReplacedCellPredecessor(PendingTcoReset info, GeneralRcOwnedSlot predecessor)
     {
