@@ -29,13 +29,22 @@ public sealed partial class Lowering
         }
     }
 
-    // A result copied with references of its own reads none of the loop's cells.
-    private void KeepCapturedCellRetainsBehindIndependentResult(TcoContext? tco)
+    // A result copied with references of its own reads none of the loop's cells, and neither does a
+    // number, or a counted value the exit returns as it is (`if i == 0 then a else ..` beside a
+    // closure over the cell that only the next iteration is given;
+    // GRC_NO_CAPTUREDCELLRETAINBESIDERESULT).
+    private void KeepCapturedCellRetainsBehindIndependentResult(TcoContext? tco, int resultTemp, TypeRef resultType)
     {
-        if (tco is not null && _generalRcIndependentResultTemp >= 0)
+        if (tco is null
+            || (_generalRcIndependentResultTemp < 0
+                && (Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDCELLRETAINBESIDERESULT") is not null
+                    || !(CanArenaReset(resultType) || IsRuntimeManagedResultTemp(resultTemp)))))
         {
-            KeepCapturedCellRetainsForExit(tco);
+            return;
         }
+
+        _ = _loopsReturningIndependentResults.Add(tco);
+        KeepCapturedCellRetainsForExit(tco);
     }
 
     // At the loop's return: an owned slot for each reference, filled where the cell takes it and empty

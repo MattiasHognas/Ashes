@@ -916,6 +916,7 @@ public sealed partial class Lowering
             if (IsArenaCellPatternOwnerMarker(argumentTemps[i]) && IsBorrowedRetainableParameterType(fieldType))
             {
                 HandArenaCellMarkerToOwnedSlot(argumentTemps[i], fieldType);
+                NoteLoopExitCellFieldSlot(cellType, _generalRcOwnedSlots[^1]);
                 if (Environment.GetEnvironmentVariable("GRC_NO_CTORMARKERSKIP") is null)
                 {
                     // The slot releases the promoted retain, so a release of the cell's children
@@ -938,6 +939,7 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreLocal(ownedSlot, argumentTemps[i]));
             GeneralRcOwnedSlot freshFieldSlot = RegisterGeneralRcOwnedSlot(ownedSlot, fieldType);
             NoteReplacedCellPredecessor(replaced, predecessorSlot, ownedSlot, fieldType);
+            NoteLoopExitCellFieldSlot(cellType, freshFieldSlot);
             NoteFreshFieldOwnedSlot(freshFieldSlot, arguments[i]);
             NoteFreshFieldHandOverSlot(freshFieldSlot);
             NoteSlotHeldFieldValue(argumentTemps[i]);

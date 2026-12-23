@@ -63,7 +63,95 @@ public sealed partial class Lowering
         }
 
         List<IrInst.StoreLocal> retained = [.. stores.Where(store =>
-            DefinitionOf(store.Source) is IrInst.RcDup { RuntimeManaged: true } && !StoredIntoOwnedSlot(store.Source))];
-        return retained.Count < stores.Count ? retained : null;
+            (DefinitionOf(store.Source) is IrInst.RcDup { RuntimeManaged: true } && !StoredIntoOwnedSlot(store.Source)) || IsMadeForTheJoin(store))];
+        if (retained.Count == stores.Count)
+        {
+            return null;
+        }
+
+        foreach (IrInst.StoreLocal store in stores.Except(retained).ToList())
+        {
+            CollectMadeInNestedJoin(store, retained, 0);
+        }
+
+        return retained;
     }
+
+    // An arm ending in a join of its own (`if n == 2 then below else given (x) -> x + now`), read
+    // by the outer one alone, has its arms searched as well.
+    private void CollectMadeInNestedJoin(IrInst.StoreLocal arm, List<IrInst.StoreLocal> made, int depth)
+    {
+        if (depth > 6
+            || IsHeldBeside(arm)
+            || DefinitionOf(arm.Source) is not IrInst.LoadLocal { Slot: int slot }
+            || StoresReadOnce(slot) is not { Count: > 0 } inner)
+        {
+            return;
+        }
+
+        foreach (IrInst.StoreLocal store in inner)
+        {
+            if (inner.Count > 1 && IsMadeForTheJoin(store))
+            {
+                made.Add(store);
+            }
+            else
+            {
+                CollectMadeInNestedJoin(store, made, depth + 1);
+            }
+        }
+    }
+
+    // An arm whose closure is a counted one made there (`else let now = over(n - 1)(base) in
+    // given (x) -> x + now`) hands the join the closure's only reference, beside an arm whose arena
+    // closure is copied: the return took it for counted already and gave no answer, and a caller
+    // that asked left it behind, a closure with all it holds for every level. Only a closure nothing
+    // but the join reads is one: kept in a let or an aggregate as well, it reaches the join as a
+    // retain. The result slot of a `let` scope in between, written once and read once, hands it on
+    // (GRC_NO_MADEJOINARMANSWER).
+    private bool IsMadeForTheJoin(IrInst.StoreLocal store)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_MADEJOINARMANSWER") is not null)
+        {
+            return false;
+        }
+
+        IrInst.StoreLocal reached = store;
+        for (int depth = 0; depth < 8 && !IsHeldBeside(reached); depth++)
+        {
+            switch (DefinitionOf(reached.Source))
+            {
+                case IrInst.LoadLocal { Slot: int slot } when SoleStoreReadOnce(slot) is { } only:
+                    reached = only;
+                    break;
+                case { } definition:
+                    return IsFreshOwningClosure(definition);
+                default:
+                    return false;
+            }
+        }
+
+        return false;
+    }
+
+    // Whether something beside this store takes the value too: a cell, a slot or a release.
+    private bool IsHeldBeside(IrInst.StoreLocal store)
+        => _inst.Exists(instruction => !ReferenceEquals(instruction, store)
+            && instruction switch
+            {
+                IrInst.StoreMemOffset field => field.Source == store.Source,
+                IrInst.SetAdtField field => field.Source == store.Source,
+                IrInst.StoreLocal other => other.Source == store.Source,
+                IrInst.RcDrop drop => drop.SourceTemp == store.Source,
+                _ => false,
+            });
+
+    private IrInst.StoreLocal? SoleStoreReadOnce(int slot)
+        => StoresReadOnce(slot) is [IrInst.StoreLocal only] ? only : null;
+
+    private List<IrInst.StoreLocal>? StoresReadOnce(int slot)
+        => _generalRcOwnedSlots.Exists(owned => owned.Slot == slot)
+            || _inst.OfType<IrInst.LoadLocal>().Count(load => load.Slot == slot) != 1
+                ? null
+                : [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
 }

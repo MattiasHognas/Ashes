@@ -3506,7 +3506,10 @@ public sealed partial class Lowering
             && (walk || refill || emptied || push || local == TcoSelfCallArgumentShape.UnchangedPassthrough);
         state.AnyWalkEdge[ordinal] |= walk;
         state.AnyRefillEdge[ordinal] |= refill;
-        state.AnyPushEdge[ordinal] |= push && local == TcoSelfCallArgumentShape.GrownCons;
+        // Replacing the first cell (`(i, s) :: rest`) pushes as much as it pops: a loop that starts its
+        // list afresh when it is empty has no other push (GRC_NO_POPPEDANDPUSHEDSTACK).
+        state.AnyPushEdge[ordinal] |= (push && local == TcoSelfCallArgumentShape.GrownCons)
+            || (poppedAndPushed && Environment.GetEnvironmentVariable("GRC_NO_POPPEDANDPUSHEDSTACK") is null);
     }
 
     // Cells consed onto a call's result (`walk(root :: append(arguments)(rest))`): the call refills the

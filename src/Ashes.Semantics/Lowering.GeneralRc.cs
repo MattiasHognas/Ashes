@@ -1406,7 +1406,7 @@ public sealed partial class Lowering
 
         bool contractResult = DropPartDuplicateSlotsWhenTheResultCopiesAnyway(bodyTemp, ActivateProvisionalWrappedRequests(pruned), IsGeneralRcValueType(pruned));
         bool handsStringTuple = LeavesStringTupleToItsReturn(pruned);
-        bool normalizesOwnedResult = !contractResult && !handsStringTuple && NormalizesResultBesideOwnedSlots(bodyTemp, pruned);
+        bool normalizesOwnedResult = !contractResult && !handsStringTuple && NormalizesResultBesideOwnedSlots(bodyTemp, pruned, loopTco);
         int resultTemp = bodyTemp;
         // Any other result is copied into the arena, where the caller takes it like any fresh
         // result: a copy on the reference-counted heap would be owned by a caller that does not
@@ -1436,7 +1436,7 @@ public sealed partial class Lowering
             DemoteOwnedValuesOfReturnedResult(bodyTemp, pruned, loopTco is not null);
         }
 
-        KeepCapturedCellRetainsBehindIndependentResult(loopTco);
+        KeepCapturedCellRetainsBehindIndependentResult(loopTco, resultTemp, pruned);
         AnchorLetSettlesBehindResultCopy(label, (bodyTemp, _generalRcIndependentResultTemp), pruned, loopTco is not null);
         if (contractResult)
         {
@@ -1449,12 +1449,14 @@ public sealed partial class Lowering
 
     // Whether a result outside the contract's own types is copied free of the owned slots it may
     // have been read from.
-    private bool NormalizesResultBesideOwnedSlots(int bodyTemp, TypeRef resultType)
-        => _generalRcOwnedSlots.Count > 0
-            && !CanArenaReset(resultType)
+    private bool NormalizesResultBesideOwnedSlots(int bodyTemp, TypeRef resultType, TcoContext? loopTco)
+        => !CanArenaReset(resultType)
             && !ContainsUnresolvedLayoutType(resultType, [])
             && (CanNormalizeIntoOwnedRuntimeValue(resultType) || HasFixedArenaCopyOut(resultType))
-            && !KeepsUnreachedResultInPlace(bodyTemp, resultType);
+            && ((_generalRcOwnedSlots.Count > 0 && !KeepsUnreachedResultInPlace(bodyTemp, resultType))
+                || (CanNormalizeIntoOwnedRuntimeValue(resultType)
+                    && !HasFixedArenaCopyOut(resultType)
+                    && CopiesExitCellsOverLoopParameters(bodyTemp, loopTco)));
 
     // The functions returning a scalar, for lifetime placement (IrFunction.ReturnsScalar).
     private readonly HashSet<string> _scalarResultLabels = new(StringComparer.Ordinal);
@@ -1484,6 +1486,7 @@ public sealed partial class Lowering
             ForwardTupleResultPartsRequestThroughGenericResult(label, resultTemp, resultType, inLoop);
         }
 
+        HandLoopExitRetainsToOwnedSlots(resultTemp, resultType, inLoop && !resultIndependent);
         if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, resultType, inLoop))
         {
             resultTemp = ReleaseOwnedSlotsBehindResult(label, resultTemp, resultType, resultIndependent, inLoop);
@@ -2485,7 +2488,8 @@ public sealed partial class Lowering
         if (Environment.GetEnvironmentVariable("GRC_NO_ITERATIONSLOTNAMES") is not null
             || owned.Binders is not { Count: > 0 }
             || SuccessorsNamingNoPartOf(info, owned, successorsNormalized) is not { } unnamed
-            || unnamed.Length != info.ArgTypes.Length)
+            || unnamed.Length != info.ArgTypes.Length
+            || SuccessorHoldsSlotValue(info, owned, successorsNormalized))
         {
             return false;
         }

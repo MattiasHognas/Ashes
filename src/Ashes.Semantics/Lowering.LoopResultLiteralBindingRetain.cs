@@ -13,7 +13,8 @@ public sealed partial class Lowering
     // result with references of its own (a string head is copied whole), and an arena cell releases
     // nothing, so the retain goes to an owned slot released behind that copy, as a loop parameter's
     // does (KeepLoopResultLiteralParameterRetainOwned); a retain a later rule withdraws leaves the
-    // slot zero.
+    // slot zero. A reference the escaping cell's own rule gave a slot already has its one owner
+    // (KeepEscapingArenaCellNamedHeadOwned).
     private void KeepLoopResultLiteralBindingRetainOwned(Expr element, LoweredValue head, bool isLoopResult)
     {
         if (!LoopResultLiteralBindingRetainRuleEnabled
@@ -23,6 +24,7 @@ public sealed partial class Lowering
             || _tcoArgumentDestination is not null
             || _backEdgeArgumentPosition is not null
             || _callArgumentRetainFrame is not null
+            || IsFreshHeadOwnedBySlot(head.Temp)
             || element is not Expr.Var variable
             || Lookup(variable.Name) is not Binding.Local local
             || _tcoCtx.ParamSlots.Contains(local.Slot)
