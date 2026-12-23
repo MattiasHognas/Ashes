@@ -3937,7 +3937,7 @@ public sealed partial class Lowering
                 break;
             case Binding.Self self:
                 int envTemp = NewTemp();
-                Emit(new IrInst.LoadLocal(envTemp, 0));
+                Emit(new IrInst.LoadLocal(envTemp, self.EnvSlot));
                 Emit(new IrInst.MakeClosure(temp, self.FuncLabel, envTemp, self.EnvSizeBytes,
                     ReturnsRuntimeManaged: _bodyRuntimeManagedByLabel.GetValueOrDefault(self.FuncLabel)));
                 RequireTraitConstraints(self.Requirements ?? []);
@@ -12837,7 +12837,7 @@ public sealed partial class Lowering
             return tailCallResult;
         }
 
-        if ((TryLowerCoroutineHelperCall(call, rootExpr, collectedArgs, request) ?? TryLowerOwnEvidenceStageCall(call, rootExpr, collectedArgs, request)) is { } helperResult)
+        if ((TryLowerCoroutineHelperCall(call, rootExpr, collectedArgs, request) ?? TryLowerOwnEvidenceStageCall(call, rootExpr, collectedArgs, request) ?? TryLowerOwnStageEnvironmentCall(call, rootExpr, collectedArgs, request)) is { } helperResult)
         {
             return helperResult;
         }
