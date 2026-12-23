@@ -79,6 +79,26 @@ public sealed class WindowsArm64BackendTests
     }
 
     [Test]
+    public void WindowsArm64_reserves_the_reference_counted_region()
+    {
+        byte[] image = CompileArm64("Ashes.IO.print(\"hello\")");
+
+        int peOffset = BinaryPrimitives.ReadInt32LittleEndian(image.AsSpan(60, 4));
+        BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(peOffset + 4, 2)).ShouldBe(ImageFileMachineArm64);
+
+        // The first size asked for, 4 TB, is loaded as `movz xN, #0x400, lsl #32`.
+        const uint movzFourTebibytes = 0xD2C08000;
+        const uint destinationRegisterBits = 0x1F;
+        bool reserves = false;
+        for (int offset = 0; offset + 4 <= image.Length; offset += 4)
+        {
+            reserves |= (BinaryPrimitives.ReadUInt32LittleEndian(image.AsSpan(offset, 4)) & ~destinationRegisterBits) == movzFourTebibytes;
+        }
+
+        reserves.ShouldBeTrue();
+    }
+
+    [Test]
     public void WindowsArm64_links_buffered_stdout_and_atomic_serialization()
     {
         byte[] image = CompileArm64("let _ = Ashes.IO.writeBufferedLine(\"hello\") in Ashes.IO.flush(Unit)");

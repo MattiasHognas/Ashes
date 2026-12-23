@@ -18,21 +18,21 @@ public sealed partial class Lowering
         Environment.GetEnvironmentVariable("GRC_NO_REPLACEDCELLFRESHFIELD") is null;
 
     // Where a cell enters the loop's parameters: through the let bound to it, or built in the self
-    // call's argument at a position.
-    private sealed record ReplacedCellEntry(TcoContext Loop, string? LetName, int Position);
+    // call's argument at a position. For a tuple's part, the tuple and the part's place in it.
+    private sealed record ReplacedCellEntry(TcoContext Loop, string? LetName, int Position, Expr.TupleLit? Tuple = null, int Element = -1);
 
     // Kept by loop and slot: a back edge's releases are emitted into an instruction list of their
     // own, and slots are numbered per function.
     private readonly Dictionary<(TcoContext Loop, int Slot), ReplacedCellEntry> _replacedCellPredecessors = [];
 
-    // The let whose value is being lowered, when that value is a constructor applied in tail
-    // position of a loop.
+    // The let whose value is being lowered, when that value is a constructor applied, or a tuple
+    // written, in tail position of a loop.
     private Expr.Let? _loopCellLet;
 
     private Expr.Let? EnterLoopCellLet(Expr.Let let)
     {
         Expr.Let? outer = _loopCellLet;
-        _loopCellLet = ReplacedCellFreshFieldEnabled && _tcoCtx is { InTailPosition: true } && IsConstructorExpression(let.Value) ? let : null;
+        _loopCellLet = ReplacedCellFreshFieldEnabled && _tcoCtx is { InTailPosition: true } && (let.Value is Expr.TupleLit || IsConstructorExpression(let.Value)) ? let : null;
         return outer;
     }
 
@@ -116,6 +116,11 @@ public sealed partial class Lowering
             || info.Tco.SelfCallParameterFlow is not { } flow)
         {
             return false;
+        }
+
+        if (IsReplacedElementOutOfReach(info, entry))
+        {
+            return true;
         }
 
         List<string> parameters = info.Tco.ParamNames;
