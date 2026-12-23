@@ -74,6 +74,7 @@ public sealed partial class Lowering
         parameterParts.ExceptWith(ownedBinders);
         HashSet<Expr.Call> ownedCalls = _loopOwnedSlotCalls.GetValueOrDefault(info.Tco) ?? new HashSet<Expr.Call>(ReferenceEqualityComparer.Instance);
         parameterParts.IntersectWith(BareDerivedParameterParts(body, parameters, info.Tco.FlowPolicy, ownedBinders, ownedCalls));
+        parameterParts.UnionWith(OwnedBindersHoldingParameterPart(info, body, ownedBinders));
         bool[] bare = new bool[info.ArgExpressions.Length];
         for (int index = 0; index < bare.Length; index++)
         {
