@@ -81,7 +81,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(closureCopyLabel));
         if (closureCandidates.Count > 0)
         {
-            EmitClosureResultCopyHandOver(resultTemp, resultSlot, releasable, closureCandidates, keepLabel, doneLabel);
+            EmitClosureResultCopyOrHandOn(label, resultTemp, resultSlot, resultType, releasable, closureCandidates, keepLabel, doneLabel);
         }
 
         Emit(new IrInst.Label(keepLabel));
