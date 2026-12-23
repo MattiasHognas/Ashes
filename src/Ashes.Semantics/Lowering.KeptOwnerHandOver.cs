@@ -165,6 +165,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(doneLabel));
         RegisterReceivedKeptOwners(keptSlot, keptType, request);
         _receivedKeptOwnerBagSlots.Add((_inst, keptSlot));
+        _keptOwnerContractsAsked[(_inst, keptSlot)] = (request.CallTemp, request.Contract);
     }
 
     // The slots a return looks for owners in: a list of kept call results, a bag a callee handed
@@ -251,6 +252,11 @@ public sealed partial class Lowering
         }
 
         _keptOwnersHandedOverBody = _inst;
+        if (!inLoop && AnswersWithForwardedCallsContract(label, lists))
+        {
+            return;
+        }
+
         EmitKeptOwnerBagHandOver(label, resultType, lists, returnsClosure, ClosuresFilledInBehindDeclinedCopy(resultType, keptAtReturn, lists, inLoop));
     }
 

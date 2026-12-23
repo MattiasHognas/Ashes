@@ -1,0 +1,34 @@
+namespace Ashes.Semantics;
+
+// `let forward n = captured(n)`: the function returns the call's result as it is and passes its own
+// caller's request on in place of the one it would have made. That request named `forward`, so
+// `captured` took it for another function's and kept its owners, and nobody released them. A function
+// that offers nothing but what such a call hands over has no contract of its own: its callers ask with
+// the call's, which the call then finds in the request passed on to it, and it answers them directly
+// (GRC_NO_FORWARDEDKEPTOWNERCONTRACT).
+public sealed partial class Lowering
+{
+    // The call each received bag was asked of, and the contract it was asked with.
+    private readonly Dictionary<(List<IrInst> Body, int Slot), (int CallTemp, KeptOwnerContract Contract)> _keptOwnerContractsAsked = [];
+
+    // The result temp of the call the function being finished passed its caller's request on to; -1
+    // when there is none.
+    private int _forwardedKeptOwnerCallTemp = -1;
+
+    private bool AnswersWithForwardedCallsContract(string label, List<GeneralRcOwnedSlot> lists)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDKEPTOWNERCONTRACT") is not null
+            || _forwardedKeptOwnerCallTemp < 0
+            || lists is not [{ } bag]
+            || !_keptOwnerContractsAsked.TryGetValue((_inst, bag.Slot), out (int CallTemp, KeptOwnerContract Contract) asked)
+            || asked.CallTemp != _forwardedKeptOwnerCallTemp
+            || asked.Contract == ErasedKeptOwnerContract
+            || (_keptOwnerContracts.TryGetValue(label, out KeptOwnerContract? contract) && contract != asked.Contract))
+        {
+            return false;
+        }
+
+        _keptOwnerContracts[label] = asked.Contract;
+        return true;
+    }
+}
