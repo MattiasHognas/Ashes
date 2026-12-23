@@ -53,13 +53,21 @@ public sealed partial class Lowering
             || !AdmittedClosureResultCopyEnabled
             || (_generalRcOwnedSlots.Count == 0 && !keptOwners)
             || IsRuntimeManagedResultTemp(bodyTemp)
-            || ContainsUnresolvedLayoutType(resultType, [])
-            || !(resultType is TypeRef.TFun ? IsClosureDataAdmissible(resultType) : !ResultCopyHoldsNoClosure(resultType, []) && IsGeneralRcAdmissible(resultType))
+            || !IsAdmittedClosureResultType(resultType)
             || (!keptOwners && OwnedSlotsOutOfResultReach(bodyTemp, resultType, _generalRcOwnedSlots).Count == _generalRcOwnedSlots.Count))
         {
             return -1;
         }
 
+        return EmitAdmittedClosureResultCopy(bodyTemp, resultType);
+    }
+
+    private bool IsAdmittedClosureResultType(TypeRef resultType)
+        => !ContainsUnresolvedLayoutType(resultType, [])
+            && (resultType is TypeRef.TFun ? IsClosureDataAdmissible(resultType) : !ResultCopyHoldsNoClosure(resultType, []) && IsGeneralRcAdmissible(resultType));
+
+    private int EmitAdmittedClosureResultCopy(int bodyTemp, TypeRef resultType)
+    {
         _resultCopyOwnsClosureCaptures = true;
         _admittedClosureResultCopied = true;
         return resultType is TypeRef.TFun

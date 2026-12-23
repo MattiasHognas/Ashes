@@ -136,6 +136,34 @@ public sealed partial class Lowering
         return ParametersReachedThroughArenaClosures(bodyTemp, resultType, parameters, independentTemps);
     }
 
+    // A closure a loop makes before it decides to go on (`let read = given (k) -> .. tail in if n == 0
+    // then read else early(tail)(n - 1)`), or data holding one, borrows a counted parameter the exit
+    // then keeps for nobody. When the closure's type is admitted to counted data the result is copied
+    // onto the counted heap instead, as it is behind an owned value of a function without a loop
+    // (OwnAdmittedClosureResult): the copy holds references of its own, the caller owns it, and the
+    // parameter is released. A capture the exit settles itself needs no copy of the result
+    // (GRC_NO_LOOPEXITADMITTEDRESULTCOPY).
+    private int OwnClosureResultOverLoopParameter(TcoContext? tco, int bodyTemp, TypeRef resultType)
+    {
+        if (tco is null
+            || Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITADMITTEDRESULTCOPY") is not null
+            || !LoopExitClosureCaptureEnabled
+            || !AdmittedClosureResultCopyEnabled
+            || _inCoroutineBody
+            || IsRuntimeManagedResultTemp(bodyTemp)
+            || !IsAdmittedClosureResultType(resultType))
+        {
+            return -1;
+        }
+
+        List<int> parameters = [.. tco.RuntimeManagedSlotsInOrder.Where(slot => tco.TryGetRuntimeManagedActiveSlot(slot, out _))];
+        HashSet<int> settledTemps = [.. _loopExitClosureCaptures.Where(capture => ReferenceEquals(capture.Tco, tco)).Select(capture => capture.CaptureTemp)];
+        AddReferencesKeptBesideLoop(tco, settledTemps);
+        return parameters.Count == 0 || ParametersReachedThroughArenaClosures(bodyTemp, resultType, parameters, settledTemps).Count == 0
+            ? -1
+            : EmitAdmittedClosureResultCopy(bodyTemp, resultType);
+    }
+
     // A chain of successor closures reads a parameter's earlier values through its cells, whose
     // references are kept on a list beside the loop and handed on with the chain
     // (Lowering.SuccessorClosureCellOwners.cs): the parameter's own release leaves them, so the chain
@@ -217,6 +245,7 @@ public sealed partial class Lowering
         TypeRef type = Prune(resultType);
         if (bodyTemp == _generalRcIndependentResultTemp
             || ResultOfFunctionBeingLoweredReadsNoArgument()
+            || IsOwnedListOfAdmittedClosures(bodyTemp, type)
             || ContainsUnresolvedLayoutType(type, [])
             || HoldsNoArenaClosure(type, new HashSet<string>(StringComparer.Ordinal)))
         {
@@ -263,6 +292,17 @@ public sealed partial class Lowering
             && SelfCallResultOwnsCapturesEnabled
             && FunctionBeingLowered() is { } function
             && ResultReadsNoArgument(function.Body, function, [], 0);
+
+    // A result list the function made its own on the counted heap (`x :: append(rest)(ys)`) holds
+    // counted closures only, and one of an admitted type owns every capture: none reads a parameter.
+    // The function's own copy of a list parameter has no other holder, so kept here it was released by
+    // nobody (GRC_NO_LOOPEXITCOUNTEDLISTRESULT).
+    private bool IsOwnedListOfAdmittedClosures(int resultTemp, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITCOUNTEDLISTRESULT") is null
+            && resultType is TypeRef.TList list
+            && Prune(list.Element) is TypeRef.TFun function
+            && IsClosureTypeAdmitted(function)
+            && IsOwnedClosureListResultCopy(resultTemp);
 
     // Around the exit's release of such a parameter: a value the function alone holds is kept.
     private void EmitUnlessSoleHolder(int parameterTemp, Action release)
