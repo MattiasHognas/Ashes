@@ -261,6 +261,39 @@ internal static partial class LlvmCodegen
         return LlvmApi.BuildLoad2(builder, state.I64, answerSlot, name);
     }
 
+    // A word one thread fills in once for all of them (the cache of an immortal cell): the store
+    // makes everything written before it visible to a thread that reads the word. x64 orders
+    // stores already; arm64 needs the release store and the acquire load. Two threads may both
+    // find the word empty and each publish a finished cell, one of which is then never used.
+    private static void EmitPublishWord(LlvmCodegenState state, LlvmValueHandle value, LlvmValueHandle slot, string name)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        if (!HasCellOwners(state) || !IsArm64Flavor(state.Flavor))
+        {
+            LlvmApi.BuildStore(builder, value, slot);
+            return;
+        }
+
+        LlvmTypeHandle storeType = LlvmApi.FunctionType(LlvmApi.VoidTypeInContext(state.Target.Context), [state.I64, state.I64]);
+        LlvmApi.BuildCall2(builder, storeType,
+            LlvmApi.GetInlineAsm(storeType, "stlr $0, [$1]", "r,r,~{memory}", true, false),
+            [value, LlvmApi.BuildPtrToInt(builder, slot, state.I64, name + "_address")], string.Empty);
+    }
+
+    private static LlvmValueHandle EmitLoadPublishedWord(LlvmCodegenState state, LlvmValueHandle slot, string name)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        if (!HasCellOwners(state) || !IsArm64Flavor(state.Flavor))
+        {
+            return LlvmApi.BuildLoad2(builder, state.I64, slot, name);
+        }
+
+        LlvmTypeHandle loadType = LlvmApi.FunctionType(state.I64, [state.I64]);
+        return LlvmApi.BuildCall2(builder, loadType,
+            LlvmApi.GetInlineAsm(loadType, "ldar $0, [$1]", "=r,r,~{memory}", true, false),
+            [LlvmApi.BuildPtrToInt(builder, slot, state.I64, name + "_address")], name);
+    }
+
     private static LlvmValueHandle EmitRepresentationTest(LlvmCodegenState state, LlvmValueHandle value, bool anyThread, string name)
         => anyThread || !HasCellOwners(state)
             ? EmitIsReferenceCounted(state, value, name)
