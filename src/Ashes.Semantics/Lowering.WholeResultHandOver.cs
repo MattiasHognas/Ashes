@@ -152,6 +152,8 @@ public sealed partial class Lowering
             return;
         }
 
+        NoteSharedCaptureCopyDeclined(copyTemp);
+
         string ownsLabel = NewLabel("closure_copy_owns_captures");
         int dropperTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(dropperTemp, copyTemp, 24));
