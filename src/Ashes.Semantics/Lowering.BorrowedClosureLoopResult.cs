@@ -15,7 +15,7 @@ public sealed partial class Lowering
     {
         if (tco is null
             || !bodyRuntimeManaged
-            || !GeneralRcEnabled
+            || !ClosureSlotRulesApply
             || Prune(bodyType) is not TypeRef.TFun
             || Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSURELOOPRESULT") is not null)
         {
