@@ -83,7 +83,7 @@ public sealed partial class Lowering
         bool[] applied = AppliedEvidenceElements(elements);
         CopyElementEvidenceClosuresIntoArenaTuple(elements, runtimeManaged);
         List<(int Temp, TypeRef Type)>? deferredDemotionReleases = NewDeferredDemotionReleases();
-        bool[] demoted = DemoteElementsBesideAbstractSibling(elements, runtimeManaged, deferredDemotionReleases, IsDestructuredScrutineeTuple(tuple));
+        bool[] demoted = DemoteElementsBesideAbstractSibling(elements, runtimeManaged, deferredDemotionReleases, IsDestructuredScrutineeTuple(tuple), tuple);
         demoted = [.. demoted.Zip(applied, (first, second) => first || second)];
         MaterializeEscapingArenaTupleElements(tuple, elements, request, runtimeManaged);
         if (!runtimeManaged)
