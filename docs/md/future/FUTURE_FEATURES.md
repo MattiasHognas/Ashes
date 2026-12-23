@@ -367,17 +367,28 @@ analysis is not repeated.
   | Context | Live cells at exit |
   |---|---|
   | `Parallel` worker (`map` and `both`) | 0 to 29 |
-  | Called from an async body | 1 for three shapes, 4,833 to 5,034 for eight |
+  | Called from an async body (measured before `GRC_NO_ASYNCCALLEECONTRACT`, not since) | 1 for three shapes, 4,833 to 5,034 for eight |
   | Under a pending post that owns nothing | 0 to 156 |
   | Beside such a handler, called outside it | 0 to 265 |
   | With the contract on | 0, two shapes 155 and 230 |
 
-  Ordinary data an async body builds, or a function it calls builds, is not released before the program
-  ends: about 2 counted cells per element of a list of integers, 4 per element of a list of texts and 2
-  per small closure, for every list or closure ever built rather than for the largest at one time (five
-  calls building 1,000 integers each leave 9,995). A function some async body calls leaks the same way
-  when ordinary code calls it. A text a loop replaces is released. The async row
-  above is almost entirely one such list.
+  A function an async body calls is no longer such code: it keeps the contract, for callers in tasks
+  and outside them (`GRC_NO_ASYNCCALLEECONTRACT`). Five calls building 1,000 integers each left 9,995
+  cells and now leave none; a loop of 400,000 awaits calling a list function each turn went from
+  495 MB to 8 MB. Fourteen bodies holding closures, texts, records and joins across awaits went from
+  4,114 to 5,729 cells to none for four and 7 to 153 for ten. What the body itself still leaves, the
+  coroutine rules being the older ones:
+
+  - a closure a callee returned, bound in the body: the list it captured, and 2 cells, a task;
+  - a task result built in the body as an arena cell or tuple over reference-counted parts
+    (`label(t) :: names`, the pair an async loop returns): the parts, 2 cells per element of a list of
+    texts and 1 per element of a list of integers; a list result that is itself reference-counted is
+    released (`GRC_NO_TASKRESULTLISTCELLS`);
+  - one cell a task on the path taken after an awaited `Error`.
+
+  These need the contract in the body itself: owned slots that the frame saves across an await and
+  that the dropper releases on cancellation, in place of the rules that copy fresh values into arena
+  cells there.
 
   A chain of successor closures in worker code stays in the arena
   (`GRC_NO_WORKERSUCCESSORCHAINARENA`) and leaks four cells per link, the closure a call returned into
