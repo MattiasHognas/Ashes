@@ -527,6 +527,8 @@ public sealed partial class Lowering
         {
             RecordOwnedScopeJoinTemp(target);
         }
+
+        RecordParameterBorrowOfReload(target, source);
     }
 
     private void MarkFrameOwnedResourceTemp(int temp, TypeRef type)
