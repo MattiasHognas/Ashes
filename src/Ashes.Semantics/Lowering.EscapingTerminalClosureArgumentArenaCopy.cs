@@ -40,7 +40,8 @@ public sealed partial class Lowering
             && !HasFreeTypeVariables(Prune(valueType))
             && ((!TypeCarriesTextBytes(valueType, [])
                     && !ResultTypeMayHoldClosure(valueType, new HashSet<string>(StringComparer.Ordinal)))
-                || IsCountedOwningClosureValue(valueTemp, valueType)))
+                || IsCountedOwningClosureValue(valueTemp, valueType)
+                || IsCountedOwnedTextValue(valueTemp, valueType)))
         {
             _bytelessLetValues.Add(let);
         }
@@ -51,6 +52,16 @@ public sealed partial class Lowering
     }
 
     private bool IsBytelessLetValue(Expr.Let let) => _bytelessLetValues.Contains(let);
+
+    // A string or byte buffer the let owns on the reference-counted heap (`let h = headOr(xs)`, the
+    // call's result owned or copied there) holds its bytes itself: a view of another value's bytes is
+    // always an arena value, and the copy onto that heap writes the bytes out. A borrowed read may
+    // still be one of the owner's own cells (GRC_NO_COUNTEDTEXTLETVIEW).
+    private bool IsCountedOwnedTextValue(int valueTemp, TypeRef valueType)
+        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDTEXTLETVIEW") is null
+            && Prune(valueType) is TypeRef.TStr or TypeRef.TBytes
+            && IsRuntimeManagedResultTemp(valueTemp)
+            && !IsBorrowedOwnershipTemp(valueTemp);
 
     // A counted closure of a type admitted to counted data (`let f = headOf(xs)`) holds references of
     // its own to what it captured (CountedResultOwnsItsClosures), so it names no bytes of the owner

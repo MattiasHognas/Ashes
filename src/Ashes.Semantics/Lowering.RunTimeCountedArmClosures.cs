@@ -108,7 +108,10 @@ public sealed partial class Lowering
                     inner.Add(let.Name);
                 }
 
-                CollectArmClosures(let.Body, inner, closures, ref capturesPart, depth + 1);
+                // `let k = given (u) -> .. in k`: the closure is the arm's result under a name.
+                CollectArmClosures(
+                    let is { Value: Expr.Lambda, Body: Expr.Var result } && string.Equals(result.Name, let.Name, StringComparison.Ordinal) ? let.Value : let.Body,
+                    inner, closures, ref capturesPart, depth + 1);
                 break;
             case Expr.Lambda lambda:
                 closures.Add(lambda);
