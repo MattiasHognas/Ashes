@@ -19664,7 +19664,8 @@ public sealed partial class Lowering
             || !request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
             || IsRuntimeManageableListElement(headType, headTemp)
             || headType is not (TypeRef.TTuple or TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt
-                or TypeRef.TList or TypeRef.TNamedType))
+                or TypeRef.TList or TypeRef.TNamedType)
+            || !HeadHasCountedCopy(headType))
         {
             return headTemp;
         }
@@ -20634,7 +20635,8 @@ public sealed partial class Lowering
             || !IsRuntimeManagedResultTemp(tailTemp)
             || IsRuntimeManageableListElement(headType, head.Temp)
             || headType is not (TypeRef.TTuple or TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt
-                or TypeRef.TList or TypeRef.TNamedType))
+                or TypeRef.TList or TypeRef.TNamedType)
+            || !HeadHasCountedCopy(headType))
         {
             return head;
         }
