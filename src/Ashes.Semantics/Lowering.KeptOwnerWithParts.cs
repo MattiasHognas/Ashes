@@ -20,7 +20,7 @@ public sealed partial class Lowering
                 && Prune(resultType) is TypeRef.TTuple tuple
                 && (ReachesNonRegularType(tuple) || (NamedClosureArenaHeadEnabled && BorrowsOwnersBehindDeclinedClosure(tuple)) || AnswersWithOwnersBesideClosure(contract, tuple))
                 && tupleResultParts.All(part => part < tuple.Elements.Count
-                    && (IsTupleResultPartType(tuple.Elements[part]))));
+                    && (IsTupleResultPartType(tuple.Elements[part]) || (ReachedOwnerOfClosurePartEnabled && IsAdmittedClosureElement(tuple.Elements[part])))));
 
     // At the return of a function handing the parts of a generic tuple over: the owned values its
     // arena result reaches go to a caller that asks for them first, and their slots are cleared.
