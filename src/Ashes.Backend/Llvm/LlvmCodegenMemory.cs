@@ -406,8 +406,7 @@ internal static partial class LlvmCodegen
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle allocationBase = LlvmApi.BuildSub(builder, valuePtr,
             LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0), "rc_dup_base");
-        LlvmValueHandle count = LoadMemory(state, allocationBase,
-            HeapLayouts.RcHeader.ReferenceCountOffsetBytes, "rc_dup_count");
+        LlvmValueHandle count = EmitLoadOwnedReferenceCount(state, allocationBase, "rc_dup_count");
         // An immortal value (see RuntimeRcImmortalSentinel/EmitHeapStringLiteral) has no real
         // refcount to increment — treat the dup as a no-op rather than writing to its header.
         LlvmValueHandle isImmortal = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, count,
@@ -439,8 +438,7 @@ internal static partial class LlvmCodegen
     {
         LlvmValueHandle allocationBase = LlvmApi.BuildSub(state.Target.Builder, valuePtr,
             LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0), name + "_base");
-        return LoadMemory(state, allocationBase,
-            HeapLayouts.RcHeader.ReferenceCountOffsetBytes, name + "_count");
+        return EmitLoadOwnedReferenceCount(state, allocationBase, name + "_count");
     }
 
     private static LlvmValueHandle EmitRuntimeRcIsUnique(LlvmCodegenState state, LlvmValueHandle valuePtr)
@@ -455,8 +453,7 @@ internal static partial class LlvmCodegen
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle allocationBase = LlvmApi.BuildSub(builder, valuePtr,
             LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0), "rc_drop_base");
-        LlvmValueHandle count = LoadMemory(state, allocationBase,
-            HeapLayouts.RcHeader.ReferenceCountOffsetBytes, "rc_drop_count");
+        LlvmValueHandle count = EmitLoadOwnedReferenceCount(state, allocationBase, "rc_drop_count");
         LlvmValueHandle isImmortal = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, count,
             LlvmApi.ConstInt(state.I64, RuntimeRcImmortalSentinel, 0), "rc_drop_immortal");
         LlvmValueHandle isLast = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, count,
@@ -556,8 +553,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle resultSlot = EmitEntryScratchSlot(state, state.I64, "drop_reuse_result_slot");
         LlvmValueHandle allocationBase = LlvmApi.BuildSub(builder, valuePtr,
             LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0), "drop_reuse_base");
-        LlvmValueHandle count = LoadMemory(state, allocationBase,
-            HeapLayouts.RcHeader.ReferenceCountOffsetBytes, "drop_reuse_count");
+        LlvmValueHandle count = EmitLoadOwnedReferenceCount(state, allocationBase, "drop_reuse_count");
         // An immortal value (see RuntimeRcImmortalSentinel/EmitHeapStringLiteral) is never unique
         // (there is no real allocation to reuse) and dropping it must not touch its header.
         LlvmValueHandle isImmortal = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, count,
@@ -2291,7 +2287,8 @@ internal static partial class LlvmCodegen
         }
 
         LlvmValueHandle isReferenceCounted = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne,
-            EmitIsReferenceCounted(state, current, name + "_rc"), LlvmApi.ConstInt(state.I64, 0, 0), name + "_rc_flag");
+            HasCellOwners(state) ? EmitIsOwnReferenceCounted(state, NormalizeToI64(state, current), name + "_rc") : EmitIsReferenceCounted(state, current, name + "_rc"),
+            LlvmApi.ConstInt(state.I64, 0, 0), name + "_rc_flag");
         return LlvmApi.BuildOr(builder, isNil, isReferenceCounted, name + "_end");
     }
 

@@ -51,9 +51,16 @@ public sealed partial class Lowering
 
     /// <summary>
     /// True when the function being lowered cannot execute as a structured-parallelism worker
-    /// callback. See Lowering.ParallelWorkerEffects.cs.
+    /// callback. See Lowering.ParallelWorkerEffects.cs. Under the owner rule every function
+    /// qualifies: a thread writes only the headers of cells it allocated and takes another thread's
+    /// counted cell for a value to copy, so worker code keeps the placement ordinary code has
+    /// (GRC_NO_WORKEROWNERRULE restores the exclusion, and the backend then emits no owner test).
     /// </summary>
-    private bool AllowsParallelWorkerIndependentRcPlacement => _ownershipPlacementContext.AllowsParallelWorkerIndependentRc;
+    private bool AllowsParallelWorkerIndependentRcPlacement
+        => WorkerOwnerRuleEnabled || _ownershipPlacementContext.AllowsParallelWorkerIndependentRc;
+
+    private static bool WorkerOwnerRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_WORKEROWNERRULE") is null;
 
     private void ClearHandlerEffectAnalysis()
     {
