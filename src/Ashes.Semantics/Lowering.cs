@@ -1530,7 +1530,6 @@ public sealed partial class Lowering
         info = TcoBackEdgeRefreshRuntimeManagedParams(info);
         EmitOwnedClosureParameterBackEdge(info);
         EmitKeptOwnerSlotBackEdge(info);
-        var argTypes = info.ArgTypes;
         int tcoPreRestoreEndSlot = NewLocal();
 
         if (TcoBackEdgeTryEmitRuntimeManagedReset(info, tcoPreRestoreEndSlot)
