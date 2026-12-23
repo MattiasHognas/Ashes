@@ -102,12 +102,7 @@ public sealed partial class Lowering
     // value, so the join is one: a join of two counted owners keeps its counted references.
     private bool SiblingIsArenaClosure(Expr sibling)
     {
-        Expr result = sibling;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(sibling);
         return result switch
         {
             Expr.Lambda => true,

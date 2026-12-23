@@ -1144,12 +1144,7 @@ public sealed partial class Lowering
             scopes.AddRange(outer);
         }
 
-        Expr result = body;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(body);
         if (!BorrowsOwnerOfScopes(result, scopes))
         {
             return bodyTemp;
@@ -2173,12 +2168,7 @@ public sealed partial class Lowering
     // result is transferred, and false for an `if` branch, which opens no scope of its own.
     private int TransferDirectRuntimeManagedMatchResult(Expr body, int bodyTemp, bool matchArm, bool tailPosition)
     {
-        Expr result = body;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(body);
         if (result is Expr.Var variable
             && LookupOwnedValue(variable.Name) is { IsDropped: false } owner)
         {
