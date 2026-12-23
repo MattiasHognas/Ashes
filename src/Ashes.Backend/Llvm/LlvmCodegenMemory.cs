@@ -2676,7 +2676,8 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitCopyOutClosure(
         LlvmCodegenState state,
         int srcTemp,
-        bool runtimeManaged)
+        bool runtimeManaged,
+        bool declinedWhenShared)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle srcPtr = LoadTemp(state, srcTemp);
@@ -2703,6 +2704,11 @@ internal static partial class LlvmCodegen
             : LlvmApi.BuildSelect(builder, sourceIsArena,
                 LoadMemory(state, srcPtr, 24, "copy_closure_dropper"),
                 LlvmApi.ConstInt(state.I64, 0, 0), "copy_closure_borrowed_dropper");
+        if (runtimeManaged)
+        {
+            EmitUncopiedCaptureCheck(state, code, envPtr, dropper, declinedWhenShared);
+        }
+
         LlvmValueHandle newEnvPtr = EmitCopyOutClosureEnvironment(
             state, code, envPtr, envSize, dropper, runtimeManaged, out LlvmValueHandle newDropper);
         LlvmValueHandle closureSize = LlvmApi.ConstInt(state.I64, ClosureSizeBytes, 0);

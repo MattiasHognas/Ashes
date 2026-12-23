@@ -41,30 +41,30 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, isFreed, freedBlock, liveBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, freedBlock);
-        EmitFreedCellAbort(state);
+        EmitPoisonedBuildAbort(state, "freed cell used\n");
         LlvmApi.PositionBuilderAtEnd(builder, liveBlock);
     }
 
-    // Ends the program at the use. The message is two words, so a site costs two stores.
-    private static void EmitFreedCellAbort(LlvmCodegenState state)
+    // Ends the program at the use. The message is stored word by word, so a site costs few stores.
+    private static void EmitPoisonedBuildAbort(LlvmCodegenState state, string message)
     {
-        const string message = "freed cell used\n";
         if (!IsLinuxFlavor(state.Flavor))
         {
             EmitPanic(state, EmitStackStringObject(state, message));
             return;
         }
 
-        ReadOnlySpan<byte> text = System.Text.Encoding.ASCII.GetBytes(message);
+        byte[] text = new byte[(message.Length + sizeof(ulong) - 1) / sizeof(ulong) * sizeof(ulong)];
+        System.Text.Encoding.ASCII.GetBytes(message, text);
         LlvmValueHandle messageTemp = EmitStackAlloc(state, text.Length, "freed_cell_message");
         for (int offset = 0; offset < text.Length; offset += sizeof(ulong))
         {
-            ulong word = System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(text[offset..]);
+            ulong word = System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(text.AsSpan(offset));
             StoreMemory(state, messageTemp, offset, LlvmApi.ConstInt(state.I64, word, 0), "freed_cell_text");
         }
 
         EmitLinuxSyscall(state, SyscallWrite, LlvmApi.ConstInt(state.I64, 2, 0), messageTemp,
-            LlvmApi.ConstInt(state.I64, (ulong)text.Length, 0), "freed_cell_write");
+            LlvmApi.ConstInt(state.I64, (ulong)message.Length, 0), "freed_cell_write");
         EmitExit(state, LlvmApi.ConstInt(state.I64, 134, 0));
     }
 }
