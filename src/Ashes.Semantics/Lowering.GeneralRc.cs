@@ -1483,6 +1483,7 @@ public sealed partial class Lowering
             ForwardTupleResultPartsRequestThroughGenericResult(label, resultTemp, resultType, inLoop);
         }
 
+        HandLoopExitRetainsToOwnedSlots(resultTemp, resultType, inLoop && !resultIndependent);
         if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, resultType, inLoop))
         {
             resultTemp = ReleaseOwnedSlotsBehindResult(label, resultTemp, resultType, resultIndependent, inLoop);

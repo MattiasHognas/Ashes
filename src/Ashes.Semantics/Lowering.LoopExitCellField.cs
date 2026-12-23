@@ -1,99 +1,154 @@
-using Ashes.Frontend;
-
 namespace Ashes.Semantics;
 
 /// <summary>
-/// The reference a cell inside a loop's returned list takes to a loop parameter (<c>if i == n then
-/// Jobs(prev) :: acc else ..</c>, <c>[Jobs(prev), last]</c>), when the cell's type has a function field
-/// the closure data gate declines. The result stays in the arena, no copy at the return takes the
-/// reference over, and the exit releases the parameter's own reference alone. The cell that is the
-/// result itself has a rule of its own (KeepLoopResultConstructorFieldRetainOwned), which asks for
-/// tail position; an element of the result is found in the loop's body instead. Its reference gets an
-/// owned slot, handed to the caller with the result (<c>GRC_NO_LOOPEXITCELLFIELD</c>).
+/// The references a loop's result takes to the loop's parameters when it stays in the arena because
+/// a type with a function field the closure data gate declines is somewhere in it (<c>if i == n then
+/// Jobs(prev) :: acc else ..</c>, <c>([Jobs(prev)], [label])</c>, <c>All([Jobs(prev)])([older, last])</c>).
+/// No copy at the return takes such a reference over, an arena cell releases nothing, and the exit
+/// releases the parameters' own references alone. At the return the arena cells the result is made of
+/// are walked, whatever form each has, and every such reference gets an owned slot, handed to the
+/// caller with the result as the owner of a replaced cell's field is
+/// (Lowering.ReplacedCellRetainedField.cs, <c>GRC_NO_LOOPEXITCELLFIELD</c>).
 /// </summary>
 public sealed partial class Lowering
 {
-    // By loop, the last argument of every constructor applied as an element of a list it returns.
-    private readonly Dictionary<TcoContext, HashSet<Expr>> _loopExitCells = new(ReferenceEqualityComparer.Instance);
-
-    private bool KeepLoopExitCellFieldRetainOwned(IReadOnlyList<Expr> arguments, int retainedTemp, TypeRef fieldType)
-    {
-        if (!LoopExitCellFieldEnabled
-            || !GeneralRcEnabled
-            || _inCoroutineBody
-            || _tcoCtx is not { TmcShapePresent: false, Body: { } body } tco
-            || _backEdgeArgumentPosition is not null
-            || _tcoArgumentDestination is not null
-            || _callArgumentRetainFrame is not null
-            || ContainsUnresolvedLayoutType(Prune(fieldType), []))
-        {
-            return false;
-        }
-
-        if (!_loopExitCells.TryGetValue(tco, out HashSet<Expr>? cells))
-        {
-            cells = new HashSet<Expr>(ReferenceEqualityComparer.Instance);
-            CollectLoopExitCells(body, inList: false, cells);
-            _loopExitCells[tco] = cells;
-        }
-
-        if (!cells.Contains(arguments[^1]))
-        {
-            return false;
-        }
-
-        int ownedSlot = NewLocal();
-        Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
-        _ = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(fieldType));
-        _ = _replacedCellFieldSlots.Add((_inst, ownedSlot));
-        return true;
-    }
-
     private static bool LoopExitCellFieldEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITCELLFIELD") is null;
 
-    private void CollectLoopExitCells(Expr expression, bool inList, HashSet<Expr> cells)
+    // The slots given to such a reference, until the function's retains are final.
+    private readonly List<(List<IrInst> Body, int Slot, int RetainedTemp)> _loopExitRetainOwners = [];
+
+    private void HandLoopExitRetainsToOwnedSlots(int resultTemp, TypeRef resultType, bool inLoop)
     {
-        switch (expression)
+        if (!LoopExitCellFieldEnabled
+            || !GeneralRcEnabled
+            || !inLoop
+            || _inCoroutineBody
+            || (_tcoCtx ?? _generalRcBackEdgeLoop) is not { TmcShapePresent: false } tco
+            || !(ResultHandsKeptOwnersOver(resultType) || IsClosureResultWithOwners(resultType))
+            || Prune(resultType) is TypeRef.TFun)
         {
-            case Expr.If iff:
-                CollectLoopExitCells(iff.Then, inList, cells);
-                CollectLoopExitCells(iff.Else, inList, cells);
-                break;
-            case Expr.Match match:
-                foreach (MatchCase matchCase in match.Cases)
+            return;
+        }
+
+        HashSet<int> visited = [];
+        List<(int Retained, TypeRef Type)> references = [];
+        Stack<int> pending = new([resultTemp]);
+        while (pending.TryPop(out int temp))
+        {
+            if (!visited.Add(temp))
+            {
+                continue;
+            }
+
+            if (IsArenaCell(temp))
+            {
+                PushStoredWords(temp, pending);
+            }
+            else if (DefinitionOf(temp) is IrInst.RcDup { RuntimeManaged: true } retain)
+            {
+                if (LoopParameterReadBy(retain.SourceTemp, tco) is { } type)
                 {
-                    CollectLoopExitCells(matchCase.Body, inList, cells);
+                    references.Add((temp, type));
+                }
+            }
+            else
+            {
+                PushCarriedValues(temp, tco, pending);
+            }
+        }
+
+        foreach ((int retained, TypeRef type) in references)
+        {
+            KeepLoopExitRetainOwned(retained, type);
+        }
+    }
+
+    private void PushStoredWords(int cellTemp, Stack<int> pending)
+    {
+        foreach (IrInst instruction in _inst)
+        {
+            switch (instruction)
+            {
+                case IrInst.SetAdtField field when field.Ptr == cellTemp:
+                    pending.Push(field.Source);
+                    break;
+                case IrInst.StoreMemOffset store when store.BasePtr == cellTemp:
+                    pending.Push(store.Source);
+                    break;
+            }
+        }
+    }
+
+    // A borrow, or the slot a join writes: more than once, or, where the other arm is the self call,
+    // once and right before the jump to the join or its label. Any other slot is a name a let bound,
+    // whose cell may have been built on a round that went on and be held by the loop's own state: it
+    // is left out.
+    private void PushCarriedValues(int temp, TcoContext tco, Stack<int> pending)
+    {
+        switch (DefinitionOf(temp))
+        {
+            case IrInst.Borrow borrow:
+                pending.Push(borrow.SourceTemp);
+                break;
+            case IrInst.LoadLocal load when !tco.ParamSlots.Contains(load.Slot):
+                List<int> stores = [.. Enumerable.Range(0, _inst.Count).Where(index => _inst[index] is IrInst.StoreLocal store && store.Slot == load.Slot)];
+                if (stores.Count > 1
+                    || (stores.Count == 1 && stores[0] + 1 < _inst.Count && _inst[stores[0] + 1] is IrInst.Jump or IrInst.Label))
+                {
+                    stores.ForEach(index => pending.Push(((IrInst.StoreLocal)_inst[index]).Source));
                 }
 
-                break;
-            case Expr.Let let:
-                CollectLoopExitCells(let.Body, inList, cells);
-                break;
-            case Expr.LetRecursive let:
-                CollectLoopExitCells(let.Body, inList, cells);
-                break;
-            case Expr.ListLit list:
-                foreach (Expr element in list.Elements)
-                {
-                    CollectLoopExitCells(element, inList: true, cells);
-                }
-
-                break;
-            case Expr.Cons cons:
-                CollectLoopExitCells(cons.Head, inList: true, cells);
-                CollectLoopExitCells(cons.Tail, inList, cells);
-                break;
-            case Expr.Call call when inList && BuildsClosureHolderCell(call):
-                cells.Add(call.Arg);
                 break;
         }
     }
 
-    private bool BuildsClosureHolderCell(Expr.Call call)
-        => CollectCallArgs(call, []) is Expr.Var constructor
-            && _constructorSymbols.TryGetValue(constructor.Name, out ConstructorSymbol? symbol)
-            && _typeSymbols.TryGetValue(symbol.ParentType, out TypeSymbol? type)
-            && type.TypeParameters.Count == 0
-            && RequestsClosureHolderResult(new TypeRef.TNamedType(type, []));
+    // The type of the loop parameter the temp is a read of.
+    private TypeRef? LoopParameterReadBy(int temp, TcoContext tco)
+        => DefinitionOf(temp) switch
+        {
+            IrInst.Borrow borrow => LoopParameterReadBy(borrow.SourceTemp, tco),
+            IrInst.LoadLocal load when tco.ParamSlots.IndexOf(load.Slot) is >= 0 and int index
+                && tco.ParamTypes.TryGetValue(index, out TypeRef? type)
+                && !ContainsUnresolvedLayoutType(Prune(type), []) => Prune(type),
+            _ => null,
+        };
+
+    private void KeepLoopExitRetainOwned(int retained, TypeRef type)
+    {
+        // A slot that owns the reference already is handed over too.
+        GeneralRcOwnedSlot? owner = _generalRcOwnedSlots.Find(owned =>
+            _inst.Exists(instruction => instruction is IrInst.StoreLocal store && store.Slot == owned.Slot && store.Source == retained));
+        if (owner is not null)
+        {
+            _ = _replacedCellFieldSlots.Add((_inst, owner.Slot));
+            return;
+        }
+
+        // A write of the reference still to be settled (KeepLoopResultLiteralParameterRetainOwned) is
+        // for a copy of the result, which this one has none of: the reference gets the one owner here.
+        _ = _pendingArmCellHeadWrites.RemoveAll(write => ReferenceEquals(write.Body, _inst) && write.Duplicate == retained);
+        int index = _inst.FindIndex(instruction => instruction is IrInst.RcDup duplicate && duplicate.Target == retained);
+        int ownedSlot = NewLocal();
+        _inst.Insert(index + 1, new IrInst.StoreLocal(ownedSlot, retained));
+        ShiftRecordedInstructionIndices(index, 1);
+        _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(ownedSlot, type, Loop: null, Branches: []));
+        _ = _replacedCellFieldSlots.Add((_inst, ownedSlot));
+        _loopExitRetainOwners.Add((_inst, ownedSlot, retained));
+    }
+
+    // Once the function's retains are final: a retain a later rule withdrew leaves its slot empty.
+    private void SettleLoopExitRetainOwners()
+    {
+        foreach ((List<IrInst> body, int slot, int retained) in _loopExitRetainOwners.Where(owner => ReferenceEquals(owner.Body, _inst)).ToList())
+        {
+            if (DefinitionOf(retained) is not IrInst.RcDup { RuntimeManaged: true })
+            {
+                int index = body.FindIndex(instruction => instruction is IrInst.StoreLocal store && store.Slot == slot && store.Source == retained);
+                body[index] = new IrInst.LoadConstInt(NewTemp(), 0);
+            }
+        }
+
+        _loopExitRetainOwners.RemoveAll(owner => ReferenceEquals(owner.Body, _inst));
+    }
 }
