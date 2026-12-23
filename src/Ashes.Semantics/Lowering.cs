@@ -8211,7 +8211,7 @@ public sealed partial class Lowering
 
         List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)>? releaseKindsAtIf = SnapshotForClosureBranches(iff, request);
         int slot = NewLocal();
-        EnterGeneralRcBranch(endLabel, 0);
+        EnterGeneralRcBranch(endLabel, 0, settlesMoves: releaseKindsAtIf is not null);
         var (tTemp, thenType) = LowerIfBranchIntoSlot(iff.Then, iff.Else, request, null, normalizeStaticStringBranches, slot, out IrInst.StoreLocal thenStore);
         LeaveGeneralRcBranch();
 
@@ -8223,7 +8223,7 @@ public sealed partial class Lowering
         ClosureBranchMoves? closureMoves = UndoClosureMovesForElse(releaseKindsAtIf, _inst.Count - 2);
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
-        EnterGeneralRcBranch(endLabel, 1);
+        EnterGeneralRcBranch(endLabel, 1, settlesMoves: releaseKindsAtIf is not null);
         var (eTemp, elseType) = LowerIfBranchIntoSlot(iff.Else, iff.Then, request, thenType, normalizeStaticStringBranches, slot, out IrInst.StoreLocal elseStore);
         LeaveGeneralRcBranch();
         SettleClosureBranchMoves(closureMoves, endLabel);
