@@ -304,6 +304,11 @@ analysis is not repeated.
   iteration. Such a value is not released, two cells per iteration. Needs its owner kept on a list
   beside the loop and handed to the caller with the accumulator; keeping it there today settles only
   when the loop's result does not hold it, and a caller that takes the accumulator takes no owners.
+- **Fresh parts of an arena tuple kept over several turns.** A loop handing on a tuple with a part
+  whose type it never learns keeps the tuple in the arena; a fresh list of cells with a function
+  field in it is owned for one turn (`GRC_NO_REPLACEDTUPLEELEMENT`). Handed on for more turns (the
+  same tuple on another branch, a tuple rebuilt from its parts, the previous tuple beside the new
+  one) or inside a nested tuple, it is not released. Needs the same list of owners beside the loop.
 - **A possibly redundant copy before a let.** The arena copy of a handed-over result made before a
   let that reads it (`GRC_NO_CONSEDHANDOVERSUCCESSORLET`) shows no leak when switched off: the copy
   at the self call that builds the let again (`GRC_NO_REBUILTSUCCESSORNAME`) and the list keeping a
