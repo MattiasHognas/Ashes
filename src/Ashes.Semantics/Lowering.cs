@@ -135,7 +135,7 @@ public sealed partial class Lowering
     // blocking scheduler runs. Self tail calls restart that coroutine in place (store params + jump),
     // and every saturated call site awaits the returned task implicitly, keeping the helper's source
     // type (its body's type) at the call site.
-    private sealed record HelperCoroutineInfo(string Name, List<string> ParamNames, Expr Body);
+    private sealed record HelperCoroutineInfo(string Name, List<string> ParamNames, Expr Body, FuncKey? Function = null, Expr.Lambda? Lambda = null);
     private HelperCoroutineInfo? _pendingHelperCoroutine;
     private int _nextAsyncLoopId;
 
@@ -1016,7 +1016,13 @@ public sealed partial class Lowering
     /// primary entry point for compiling a source unit.
     /// </summary>
     public IrProgram Lower(Program program)
-        => LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, CreateRelowering), CreateRelowering);
+    {
+        int errorsBefore = _diag.StructuredErrors.Count;
+        IrProgram lowered = LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, CreateRelowering), CreateRelowering);
+        return SettledLocalFunctionsFailed(errorsBefore)
+            ? LowerAgainWithoutSettledLocalFunctions(program, errorsBefore, CreateRelowering)
+            : lowered;
+    }
 
     private Lowering CreateRelowering()
     {
@@ -1034,6 +1040,7 @@ public sealed partial class Lowering
             _isTraitValidationSubpass);
         CopySourceContextTo(relowering);
         relowering._ownedPostsLowering = _ownedPostsLowering;
+        relowering._settlesNoLocalFunctions = _settlesNoLocalFunctions;
         return relowering;
     }
 
@@ -1614,7 +1621,7 @@ public sealed partial class Lowering
         PendingTcoReset info,
         int tcoPreRestoreEndSlot)
     {
-        if (info.CoroutineLoop
+        if (info.CoroutineLoop && !info.Tco.CoroutineLoopFollowsContract
             || !info.ParamPlacements.Any(decision =>
                 decision?.Representation == TcoPlacementRepresentation.RuntimeRc)
             || Enumerable.Range(0, info.ArgTypes.Length).Any(i =>
@@ -1663,7 +1670,7 @@ public sealed partial class Lowering
         }
 
         string? reclaimSkipLabel = RuntimeManagedTcoResetPostGuardEnabled ? BeginLivePostsGuard() : null;
-        Emit(new IrInst.ReclaimArenaChunks(resetEndSlot, tcoPreRestoreEndSlot));
+        Emit(new IrInst.ReclaimArenaChunks(resetEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
         EndLivePostsGuard(reclaimSkipLabel);
         return true;
     }
@@ -4461,6 +4468,7 @@ public sealed partial class Lowering
             binding.Name,
             scheme,
             GetDeclaredHoverParameterNames(binding.Value));
+        NoteGeneralizedLocalFunction(binding, scheme);
         return scheme;
     }
 
@@ -4973,6 +4981,13 @@ public sealed partial class Lowering
     }
 
     private (int Temp, TypeRef Type) LowerLetValue(
+        Expr.Let let,
+        LoweredValueRequest request)
+        => SingleInstanceLocalFunctionType(let) is { } type
+            ? LowerSingleInstanceLocalFunction(let, request, type)
+            : LowerGeneralizableLetValue(let, request);
+
+    private (int Temp, TypeRef Type) LowerGeneralizableLetValue(
         Expr.Let let,
         LoweredValueRequest request)
     {
@@ -7411,7 +7426,7 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
 
-        if (OwnedResultLetResultMatch(letResult, okConstructor, errorConstructor) is { } match)
+        if ((OwnedResultLetResultMatch(letResult, okConstructor, errorConstructor) ?? ResourceLetResultMatch(letResult, okConstructor, errorConstructor)) is { } match)
         {
             return LowerExpr(match, request).AsPair();
         }
@@ -7428,6 +7443,7 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
 
+        NoteLetResultPayloadType(letResult, successType);
         var resultSlot = NewLocal();
         var errorLabel = NewLabel("let_result_error");
         var endLabel = NewLabel("let_result_end");
@@ -7856,7 +7872,7 @@ public sealed partial class Lowering
         var savedPending = _pendingHelperCoroutine;
         var savedHelperTco = _tcoCtx;
         _tcoCtx = null;
-        _pendingHelperCoroutine = new HelperCoroutineInfo(letRecursive.Name, CollectLambdaParams(lam), GetInnermostBody(lam));
+        _pendingHelperCoroutine = new HelperCoroutineInfo(letRecursive.Name, CollectLambdaParams(lam), GetInnermostBody(lam), GetRegisteredFunctionKey(letRecursive), lam);
 
         var valueAndType = LowerLambdaRecursive(
             letRecursive.Name,
@@ -8303,7 +8319,7 @@ public sealed partial class Lowering
 
         return result switch
         {
-            Expr.Var variable => Lookup(variable.Name) is Binding.Local local && IsRuntimeManagedTcoParamSlot(local)
+            Expr.Var variable => Lookup(variable.Name) is Binding.Local local && IsRuntimeManagedTcoParamSlot(local) && !IsClosureParameterCountedOnPromise(local, resultType)
                 || IsRuntimeManagedPatternOwnerOfTcoParameter(variable),
             Expr.ListLit { Elements.Count: 0 } => Prune(resultType) is TypeRef.TList,
             _ => false,
@@ -12188,6 +12204,11 @@ public sealed partial class Lowering
 
             int sourceTemp = NewTemp();
             Emit(new IrInst.LoadLocal(sourceTemp, slot));
+            if (TryBorrowUncountedInvariantTextParameter(tco, slot, sourceTemp))
+            {
+                continue;
+            }
+
             int normalizedTemp = slot == 1
                 ? EmitRuntimeManagedTcoArgumentNormalization(sourceTemp, tco.GetRuntimeManagedType(slot))
                 : EmitRuntimeManagedTcoParamCopy(sourceTemp, tco.GetRuntimeManagedType(slot));
@@ -12322,7 +12343,7 @@ public sealed partial class Lowering
 
         int transferSelectedSlot = -1;
         int zeroTemp = -1;
-        if (TcoExitResultMayBeParameter(lam, tco, bodyTemp))
+        if (TcoExitResultMayBeParameter(lam, tco, bodyTemp) && !ExitNamesOnlyCallerHeldParameters(lam, tco))
         {
             transferSelectedSlot = NewLocal();
             zeroTemp = NewTemp();
@@ -19022,6 +19043,7 @@ public sealed partial class Lowering
                 int backEdgeBlockStart = _inst.Count;
                 _resolvingBackEdgeLoop = info.Tco;
                 ReleaseExitOnlyRetains(info.Tco);
+                ReleaseKeptResultsNoParameterHolds(info.Tco);
                 EmitTcoBackEdgeArenaBlock(info);
                 _resolvingBackEdgeLoop = null;
                 FlushSharedNormalizerTableBehindBackEdge(info, backEdgeBlockStart);
@@ -21595,6 +21617,7 @@ public sealed partial class Lowering
         var expectedType = new TypeRef.TNamedType(taskSymbol, [errorType, successType]);
         Unify(taskType, expectedType);
 
+        int[] operationTexts = TextsOfAwaitedOperation(taskTemp);
         int resultTemp = NewTemp();
         if (_inCoroutineBody)
         {
@@ -21607,6 +21630,8 @@ public sealed partial class Lowering
         {
             Emit(new IrInst.RunTask(resultTemp, taskTemp));
         }
+
+        ReleaseTextsOfAwaitedOperation(operationTexts);
 
         var resultType = new TypeRef.TNamedType(resultSymbol, [Prune(errorType), Prune(successType)]);
         return (resultTemp, resultType);

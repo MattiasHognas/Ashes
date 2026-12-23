@@ -32,7 +32,7 @@ public sealed partial class Lowering
                     ? SaveGeneralRcOwnedPredecessor(ownedSlot, parksClosure: true)
                     : -1
             : Environment.GetEnvironmentVariable("GRC_NO_PARKEDSTAGEARGUMENTPREDECESSOR") is null
-                ? SaveGeneralRcOwnedPredecessor(ownedSlot, stageArgumentType: valueType)
+                ? SaveGeneralRcOwnedPredecessor(ownedSlot, parkedArgumentType: valueType)
                 : -1;
 
     // The predecessors of parked closure slots: released only by EmitParkedClosurePredecessorDrop.

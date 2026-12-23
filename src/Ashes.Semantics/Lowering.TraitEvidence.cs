@@ -2495,7 +2495,15 @@ public sealed partial class Lowering
             : null;
     }
 
-    private TypeRef? TryGetKnownBindingType(Binding? binding) => binding switch
+    private TypeRef? TryGetKnownBindingType(Binding? binding)
+    {
+        _bindingTypeInspectionDepth++;
+        TypeRef? type = KnownBindingType(binding);
+        _bindingTypeInspectionDepth--;
+        return type;
+    }
+
+    private TypeRef? KnownBindingType(Binding? binding) => binding switch
     {
         Binding.Local local => local.Type,
         Binding.Env environment => environment.Type,

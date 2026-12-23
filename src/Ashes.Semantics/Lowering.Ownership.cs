@@ -1545,6 +1545,9 @@ public sealed partial class Lowering
             case TypeRef.TList:
                 EmitRuntimeManagedListSpineDrop(valueTemp);
                 break;
+            case TypeRef.TTuple tuple when ResultHoldsNoPartOfTuple(tuple, resultType):
+                EmitRuntimeManagedChildDrop(valueTemp, pruned);
+                break;
             case TypeRef.TTuple:
                 EmitRuntimeManagedShallowAggregateDrop(valueTemp, "Tuple");
                 break;
@@ -5539,7 +5542,7 @@ public sealed partial class Lowering
             }
             var prunedType = Prune(type);
             var ownedTypeName = GetOwnedTypeName(prunedType);
-            if (ownedTypeName is not null)
+            if (ownedTypeName is not null && !IsBorrowedResourceBinder(matchValue, prunedType))
             {
                 // Look up the slot from the current scope
                 if (Lookup(name) is Binding.Local local)

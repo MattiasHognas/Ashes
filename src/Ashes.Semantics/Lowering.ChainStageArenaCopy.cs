@@ -104,13 +104,29 @@ public sealed partial class Lowering
         _resultIndependentArgumentCalls.Add(_inst[^1]);
         int copiedTemp = NewTemp();
         Emit(new IrInst.CmpIntNe(copiedTemp, copyTemp, zeroTemp));
-        Emit(new IrInst.JumpIfFalse(copiedTemp, keptLabel));
+        int appliedTemp = NewTemp();
+        string uncopiedLabel = NewLabel("chain_stage_uncopied");
+        Emit(new IrInst.JumpIfFalse(copiedTemp, uncopiedLabel));
         Emit(new IrInst.StoreLocal(stageSlot, copyTemp));
         Emit(new IrInst.RcDrop(stageTemp, "Function", RuntimeManaged: true));
+        Emit(new IrInst.Jump(keptLabel));
+        Emit(new IrInst.Label(uncopiedLabel));
+        KeepUncopiedChainStage(stageTemp, resolved, appliedTemp);
         Emit(new IrInst.Label(keptLabel));
-        int appliedTemp = NewTemp();
         Emit(new IrInst.LoadLocal(appliedTemp, stageSlot));
         return appliedTemp;
+    }
+
+    // A stage handed over whose label has no arena copy is the chain's own and stays counted: its
+    // reference goes onto a list the function keeps until it returns, or hands on with a result
+    // that reaches the stage. Kept with no owner, the closure and its environment stayed on every
+    // call (GRC_NO_UNCOPIEDCHAINSTAGEOWNER).
+    private void KeepUncopiedChainStage(int stageTemp, TypeRef.TFun stageType, int appliedTemp)
+    {
+        if (UnifiedKeptOwnersEnabled && Environment.GetEnvironmentVariable("GRC_NO_UNCOPIEDCHAINSTAGEOWNER") is null)
+        {
+            KeepOwnerBehindArenaValue(stageTemp, stageType, appliedTemp);
+        }
     }
 
     // The type of the stage behind the first `applied` real arguments.
