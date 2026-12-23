@@ -714,6 +714,19 @@ analysis is not repeated.
   turns. The value lives one or two turns only. Releasing it when the parameter that holds it is
   replaced needs the owner of a value to follow the cell it was written into, which is the
   one-turn-owner proposal.
+- **A counted part of what a callee answered with, returned beside a stored declining thunk.**
+  `match mks(i) with | x :: _ -> x | [] -> st` over a type with a closure constructor and a counted
+  one: the counted part is copied into the arena at the return, and the callee's owners go to the
+  caller (`GRC_NO_PARTRESULTBEHINDRECEIVEDBAG`). A caller that drops the result is flat, but a loop
+  that keeps it as its state or in its accumulator cannot reset its arena and pays for the copy:
+  with a 1 KB text at 400,000 turns, 1,093 MB as the state and 1,663 MB with one result in a hundred
+  kept, against 655 MB and 1,077 MB leaked before (742 MB and 1,311 MB where no part is ever
+  copied). Returning the part as a counted result the caller owns would avoid the copy. A plain
+  retain across the release of the owners leaked the cell and its text, since the caller is not told
+  that it owns the result; the part has to go through the hand-over of a whole owned result
+  (`TryHandOverOwnedResultWhole`), which today only hands over a value an owned slot holds. No
+  program reaches the rule's branch for a counted cell of a constructor with a function field (such
+  a cell is in the arena wherever the owners are handed over), so its retain is untested.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.
