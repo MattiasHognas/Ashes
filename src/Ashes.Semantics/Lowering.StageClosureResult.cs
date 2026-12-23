@@ -195,8 +195,22 @@ public sealed partial class Lowering
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         MarkRuntimeManagedTemp(resultTemp, type: resultType);
+        if (resultType is TypeRef.TFun)
+        {
+            _admittedClosureResultCopies.Add(_inst[^1]);
+        }
+
         return resultTemp;
     }
+
+    // The reads that yields for a closure: it owns every capture, a text as bytes of its own, so it
+    // views no owner of the scopes it leaves (`let r = (let xs = .. in let g = countOf(xs) in if c then
+    // mk(n) else g)`), and they release theirs (GRC_NO_ADMITTEDCLOSURELETVIEW).
+    private readonly HashSet<IrInst> _admittedClosureResultCopies = new(ReferenceEqualityComparer.Instance);
+
+    private bool IsAdmittedClosureResultCopy(IrInst definition)
+        => _admittedClosureResultCopies.Contains(definition)
+            && Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCLOSURELETVIEW") is null;
 
     // A let's closure result of a type admitted to reference-counted data, whatever built it
     // (`let gs = stages(n)([]) in firstOf(gs)(4)`: a closure a list element's stage built over its
@@ -538,7 +552,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        if (_stageClosureResultCopies.Contains(definition))
+        if (_stageClosureResultCopies.Contains(definition) || IsAdmittedClosureResultCopy(definition))
         {
             return true;
         }
