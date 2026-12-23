@@ -54,6 +54,7 @@ public sealed partial class Lowering
         EmitJumpUnlessTuplePartsRequested(keepLabel);
         EmitResultHandOverMask(WholeResultHandedOverBit);
         Emit(new IrInst.Label(keepLabel));
+        PushOwnedResultToUnknownCaller(resultTemp, resultType);
     }
 
     // A constructor cell allocated on the reference-counted heap by this function: allocated here,

@@ -1893,7 +1893,7 @@ blocks up to 1 KB on per-size free lists and larger ones in whole pages it hands
 back to the kernel on release, and falls back to libc when the reservation is
 refused.
 
-Four debugging aids check the model; all are read by the compiler, so the
+These debugging aids check the model; all are read by the compiler, so the
 program has to be recompiled with the variable set:
 
 | Variable | Effect on the compiled program |
@@ -1901,6 +1901,7 @@ program has to be recompiled with the variable set:
 | `ASHES_RC_POISON=1` | On final release, a cached RC cell’s payload is overwritten with `0xDD` before the allocator links the cell into its free list. The self-hosted backend applies this to its own small-block cache. Shared references and cells taken for immediate reuse keep their payloads. A reference taken or released on a freed cell ends the program: `freed cell used` on standard error and exit code 134 on Linux, a panic with the same text on Windows. A freed cell’s count word holds its free-list link, which without the check reads as a large count, so a second release went unnoticed and left the live-cell count right. A closure copied onto the counted heap word for word, because its label has no environment normalizer, ends the program the same way with `closure copied without its captures` when a capture points into a region: the capture would go with that region while the copy lives on. Stage 0 only. |
 | `ASHES_RC_POISON=2` | The same, and freed cells of up to 1 KB are never handed out again, so a second release is found even where the cell would already have a new owner. Memory grows with every release. Stage 0 only. |
 | `ASHES_ARENA_POISON=1` | Every region release overwrites the bytes it gives back with `0xA5`: `RestoreArenaState` records the cursor it abandons, and the `ReclaimArenaChunks` that follows it, behind the copy-outs that still read the abandoned range, fills from the cursor those copy-outs left up to the recorded one (to the end of the saved chunk when the released range ran on into later chunks, which the reclaim unmaps). A value read after its region was reset then shows an invalid pointer, an implausible length or an unknown tag instead of the bytes that happened to survive until a later allocation. Stage 0 only, all four targets. The fill costs one pass over the bytes released, so a loop that resets its region every iteration pays for what the iteration allocated. |
+| `ASHES_ARENA_POISON=2` | Released region memory is never handed out again. With `=1` the poison lasts until the next allocation, and a loop allocates the same shapes at the same addresses each round, so a stale read finds a valid value of the current round. Here a restore leaves the cursor in place, and the reclaim behind it releases everything from the saved cursor to the abandoned one: whole pages become inaccessible, which also gives their memory back, and the rest is filled with a poison word. Every load of a cell's word, a tag, a captured variable or a string's length that finds the poison ends the program with `released region read` on standard error and exit code 134 on Linux (a panic with the same text on Windows); a read of an inaccessible page faults. The chunks of a finished worker or task become inaccessible too. With `ASHES_RC_LEAKCHECK=1` the live count is reported in either case but a fault. Memory stays near the normal build's; time grows with what is released. Stage 0 only, all four targets. |
 | `ASHES_RC_VERIFY=1` | Every lowered store into an RC cell checks that the stored value does not point at arena or stack memory, raising `SIGABRT` at the first violating store (linux-x64). |
 | `ASHES_RC_LEAKCHECK=1` | The program counts the RC cells it allocates and releases and, when it ends normally or through `Ashes.IO.exit`, writes `ashes-rc-live N` (the cells still live) to standard error. A value kept to the end counts as live, so a leak shows as the difference between one round of the same work and two. The count is not synchronized: only single-threaded programs report an exact figure. The self-hosted compiler honours the same variable, counting in its region allocator (`__ashes_rc_alloc` up, `__ashes_rc_free` down), so a C string it builds for a system call counts as live where stage 0's arena copy does not. |
 
@@ -2954,8 +2955,9 @@ the worker stack, TCB, regions, and copied result source.
 
 A closure never crosses a fork. A `both` whose thunks yield a function value, bare or inside a
 constructor or a tuple, is lowered sequentially: both thunks run on the forking thread and in its
-arena, and no thread is created (counted as `clone` calls: none for an `Ashes.Task.Parallel.map`
-whose function returns a closure, one per forked half when it returns an `Int`). Closures a worker
+arena, and no thread is created (measured as `clone` calls of a program running
+`Ashes.Task.Parallel.map` over 60 and then 40 elements: 0 when the mapped function returns a
+closure, 73 when it returns an `Int`). Closures a worker
 builds, keeps and applies stay inside the worker and end with its arena and RC region. A closure
 copied onto the counted heap may therefore keep pointing into the arena it was made in.
 

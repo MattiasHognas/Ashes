@@ -155,9 +155,23 @@ public sealed partial class Lowering
     // A request left off costs nothing at run time: its mask cell is never allocated, written or
     // read (the callee reads none without the request bit), so a generic function applying a
     // parameter (`resolve(Unit)` in a body whose error type stays a variable) allocates nothing
-    // per call.
+    // per call. A call that hands its caller's request for owners on carries the caller's own cell
+    // then: with no cell the callee pushed them through a null address.
     private void RetireProvisionalRequest(int maskCellTemp)
     {
+        int allocation = _ownersHandedOnCells.RemoveAll(handed => ReferenceEquals(handed.Body, _inst) && handed.Cell == maskCellTemp) > 0
+            ? _inst.FindIndex(instruction => instruction is IrInst.Alloc alloc && alloc.Target == maskCellTemp
+                || instruction is IrInst.AllocStack frameCell && frameCell.Target == maskCellTemp)
+            : -1;
+        if (allocation >= 0)
+        {
+            int wordTemp = NewTemp();
+            int addressBitsTemp = NewTemp();
+            _inst[allocation] = new IrInst.LoadArgumentOwnership(wordTemp) { Location = _inst[allocation].Location };
+            _inst.InsertRange(allocation + 1, [new IrInst.LoadConstInt(addressBitsTemp, TupleResultPartsMaskAddressBits), new IrInst.AndInt(maskCellTemp, wordTemp, addressBitsTemp)]);
+            ShiftRecordedInstructionIndices(allocation, 2);
+        }
+
         for (int index = 0; index < _inst.Count; index++)
         {
             _inst[index] = _inst[index] switch

@@ -813,6 +813,7 @@ internal static partial class LlvmCodegen
         AddLeakCheckGlobal(target, i64);
         AddUncopiedCaptureCheckGlobal(target, i64);
         AddAllocationSiteGlobal(target, i64);
+        AddRegionQuarantineGlobal(target, i64);
         return EmitProgramModulePerThreadArenaGlobals(target, program, flavor, i64, arm64UsesTlsArena);
     }
 
@@ -2442,7 +2443,7 @@ internal static partial class LlvmCodegen
                 StoreCapabilityHandlerGlobal(state, storeCapabilityHandler.CapabilityIndex, LoadTemp(state, storeCapabilityHandler.Source)),
             IrInst.LoadLocal loadLocal => StoreTemp(state, loadLocal.Target, LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[loadLocal.Slot], $"load_local_{loadLocal.Slot}")),
             IrInst.StoreLocal storeLocal => StoreLocal(state, storeLocal.Slot, LoadTemp(state, storeLocal.Source)),
-            IrInst.LoadEnv loadEnv => StoreTemp(state, loadEnv.Target, LlvmApi.BuildLoad2(builder, state.I64, GetMemoryPointer(state, LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[0], "env_ptr"), loadEnv.Index * 8, $"load_env_{loadEnv.Index}_ptr"), $"load_env_{loadEnv.Index}")),
+            IrInst.LoadEnv loadEnv => StoreTemp(state, loadEnv.Target, EmitCheckedRegionLoad(state, LlvmApi.BuildLoad2(builder, state.I64, GetMemoryPointer(state, LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[0], "env_ptr"), loadEnv.Index * 8, $"load_env_{loadEnv.Index}_ptr"), $"load_env_{loadEnv.Index}"), $"load_env_{loadEnv.Index}")),
             IrInst.Alloc alloc => StoreTemp(state, alloc.Target, alloc.RuntimeManaged
                 ? EmitRuntimeRcAlloc(state, alloc.SizeBytes, "rc_alloc")
                 : EmitAlloc(state, alloc.SizeBytes)),
@@ -2654,7 +2655,7 @@ internal static partial class LlvmCodegen
                 copyBytes.Target,
                 EmitCopyFfiBytes(state, LoadTemp(state, copyBytes.PointerTemp), LoadTemp(state, copyBytes.LengthTemp))),
             IrInst.CallExternal callExternal => StoreTemp(state, callExternal.Target, EmitCallExternal(state, callExternal.SymbolName, callExternal.LibraryName, callExternal.ArgTemps, callExternal.ParameterTypes, callExternal.ReturnType)),
-            IrInst.LoadMemOffset loadMemOffset => StoreTemp(state, loadMemOffset.Target, LoadMemory(state, LoadTemp(state, loadMemOffset.BasePtr), loadMemOffset.OffsetBytes, $"load_mem_{loadMemOffset.Target}")),
+            IrInst.LoadMemOffset loadMemOffset => StoreTemp(state, loadMemOffset.Target, EmitCheckedRegionLoad(state, LoadMemory(state, LoadTemp(state, loadMemOffset.BasePtr), loadMemOffset.OffsetBytes, $"load_mem_{loadMemOffset.Target}"), $"load_mem_{loadMemOffset.Target}")),
             IrInst.StoreMemOffset storeMemOffset => StoreLoweredMemory(state, LoadTemp(state, storeMemOffset.BasePtr), storeMemOffset.OffsetBytes, LoadTemp(state, storeMemOffset.Source), $"store_mem_{storeMemOffset.OffsetBytes}"),
             IrInst.AllocAdt allocAdt => StoreTemp(state, allocAdt.Target,
                 EmitAllocAdt(state, allocAdt.Tag, allocAdt.FieldCount, allocAdt.RuntimeManaged, allocAdt.Tagless)),
@@ -2667,8 +2668,8 @@ internal static partial class LlvmCodegen
             IrInst.SetAdtField setAdtField => StoreLoweredMemory(state, LoadTemp(state, setAdtField.Ptr), HeapLayouts.AdtLayout(setAdtField.Tagless).PayloadWordOffsetBytes(setAdtField.FieldIndex), LoadTemp(state, setAdtField.Source), $"set_adt_field_{setAdtField.FieldIndex}"),
             IrInst.SaveStackPointer saveSp => EmitSaveStackPointer(state, saveSp.Slot),
             IrInst.RestoreStackPointer restoreSp => EmitRestoreStackPointer(state, restoreSp.Slot),
-            IrInst.GetAdtTag getAdtTag => StoreTemp(state, getAdtTag.Target, LoadAdtTag(state, LoadTemp(state, getAdtTag.Ptr), $"get_adt_tag_{getAdtTag.Target}")),
-            IrInst.GetAdtField getAdtField => StoreTemp(state, getAdtField.Target, LoadAdtField(state, LoadTemp(state, getAdtField.Ptr), getAdtField.FieldIndex, $"get_adt_field_{getAdtField.Target}", getAdtField.Tagless)),
+            IrInst.GetAdtTag getAdtTag => StoreTemp(state, getAdtTag.Target, EmitCheckedRegionLoad(state, LoadAdtTag(state, LoadTemp(state, getAdtTag.Ptr), $"get_adt_tag_{getAdtTag.Target}"), $"get_adt_tag_{getAdtTag.Target}")),
+            IrInst.GetAdtField getAdtField => StoreTemp(state, getAdtField.Target, EmitCheckedRegionLoad(state, LoadAdtField(state, LoadTemp(state, getAdtField.Ptr), getAdtField.FieldIndex, $"get_adt_field_{getAdtField.Target}", getAdtField.Tagless), $"get_adt_field_{getAdtField.Target}")),
             IrInst.Jump jump => EmitJump(state, jump.Target),
             IrInst.JumpIfFalse jumpIfFalse => EmitJumpIfFalse(state, LoadTemp(state, jumpIfFalse.CondTemp), jumpIfFalse.Target, index),
             IrInst.SwitchTag switchTag => EmitSwitchTag(state, LoadTemp(state, switchTag.TagTemp), switchTag.Cases, switchTag.DefaultLabel),

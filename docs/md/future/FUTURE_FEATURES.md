@@ -321,6 +321,8 @@ analysis is not repeated.
   successor closures in the arena (`GRC_NO_WORKERSUCCESSORCHAINARENA`), since nothing there may
   retain the previous closure. A counted closure a call returned into a link is not released, four
   cells per link. A successor over a list the loop builds still copies the list every iteration.
+  More generally, code a worker may reach is lowered outside the general contract and has no owned
+  slots: the counted copy it makes of a closure a call returned is never released.
 - **Release of a long closure chain.** Outside worker code a chain is counted and its release calls
   one dropper inside another, so a chain of 400,000 closures, or of 80,000 whose links name the
   previous closure through another one, overflows an 8 MB stack.
@@ -494,7 +496,10 @@ analysis is not repeated.
   compiled into the compiler would be stricter and needs a build step the self-hosted packages lack.
 - **Arena poison coverage.** `ASHES_ARENA_POISON=1` does not fill a chunk that was unmapped and mapped
   again (a stale read there sees zeros), the tail of a saved chunk when a later copy-out grew into a
-  fresh chunk, task-arena switches, or the to-space and blob arenas.
+  fresh chunk, task-arena switches, or the to-space and blob arenas. `ASHES_ARENA_POISON=2` covers the
+  first two. It checks the loads generated for a program's own reads, not those inside runtime
+  helpers: a copy of a stale cell copies the poison and is caught when the copy is read, and bytes
+  behind a string view are not checked.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.

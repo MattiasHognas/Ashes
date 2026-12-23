@@ -3,8 +3,8 @@
 // string it captured in the arena. Workers build, keep and apply such closures (the sums of the
 // first two maps), and a map whose function yields one runs on the forking thread: its closures
 // are read after the join, 1,000 allocations and one more map, and once more at the end.
-// 2,033 cells are live at exit: code a worker may reach is lowered outside the general contract
-// and has no owned slot for the copies.
+// It leaks, because code a worker may reach is lowered outside the general contract and has no
+// owned slot for the copies; see FUTURE_FEATURES.
 import Ashes.Task.Parallel
 let recursive churn n acc =
     if n == 0

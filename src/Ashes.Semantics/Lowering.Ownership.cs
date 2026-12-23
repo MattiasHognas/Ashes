@@ -4256,7 +4256,7 @@ public sealed partial class Lowering
             && type is TypeRef.TFun
             && CapturedClosureNormalizeEnabled
             && (IsClosureTypeAdmitted(type)
-                || (Environment.GetEnvironmentVariable("GRC_NO_OPENCAPTUREDCLOSURENORMALIZE") is null && IsCapturedClosureTypeAdmitted(type))))
+                || (!_refusesOpenCaptures && Environment.GetEnvironmentVariable("GRC_NO_OPENCAPTUREDCLOSURENORMALIZE") is null && IsCapturedClosureTypeAdmitted(type))))
         {
             return ClosureNormalizerCapture.NewlyNormalizedClosure;
         }
