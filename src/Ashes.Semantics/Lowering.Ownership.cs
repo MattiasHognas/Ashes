@@ -1740,6 +1740,7 @@ public sealed partial class Lowering
     /// </summary>
     private int EmitRuntimeManagedParentFieldTransfer(OwnershipInfo parent, int childTemp, TypeRef? childType)
     {
+        KeepMatchedFieldsWithTheirWrapper(parent);
         int duplicatedTemp = NewTemp();
         Emit(new IrInst.RcDup(
             duplicatedTemp,

@@ -1707,12 +1707,10 @@ public sealed partial class Lowering
         // predecessor parameter, so releasing a predecessor while later successors are still
         // being normalized lets the exact-size free list reuse and overwrite storage that those
         // later normalizations still need. Establish ownership for every successor first.
-        for (int i = 0; i < info.ArgTypes.Length; i++)
+        HashSet<OwnershipInfo> cleaned = EmitClosureCleanupsBeforePredecessorDrops(info, dropPredecessor);
+        foreach (int i in Enumerable.Range(0, info.ArgTypes.Length).Where(index => dropPredecessor[index]))
         {
-            if (dropPredecessor[i])
-            {
-                TcoBackEdgeDropRuntimeManagedArg(info, i, Prune(info.ArgTypes[i]));
-            }
+            TcoBackEdgeDropRuntimeManagedArg(info, i, Prune(info.ArgTypes[i]));
         }
 
         // Arena successor aggregates borrow their RC children. Keep iteration-local owners alive
@@ -1720,7 +1718,7 @@ public sealed partial class Lowering
         // reset invalidates the borrowed shells.
         EmitDeferredTransferredRootDrops(info);
         EmitLateCopiedHeadTupleDuplicateDrops(info);
-        EmitDeferredTcoBackEdgeOwnedDrops(info, successorsNormalized: true);
+        EmitDeferredTcoBackEdgeOwnedDrops(info, successorsNormalized: true, cleaned);
         EmitGeneralRcBackEdgeDrops(info, successorsNormalized: true);
 
         return normalizedTemps;
@@ -1731,11 +1729,16 @@ public sealed partial class Lowering
     // the value's cells without references of its own (a generic callee rebuilds a list around the
     // tail it was given): a value such a successor reaches is left unreleased, as an owned slot of
     // the contract is in the same place.
-    private void EmitDeferredTcoBackEdgeOwnedDrops(PendingTcoReset info, bool successorsNormalized)
+    private void EmitDeferredTcoBackEdgeOwnedDrops(PendingTcoReset info, bool successorsNormalized, HashSet<OwnershipInfo>? cleaned = null)
     {
         HashSet<int>? reachedSlots = null;
         foreach (OwnershipInfo owned in info.IterationOwnedDrops)
         {
+            if (cleaned?.Contains(owned) == true)
+            {
+                continue;
+            }
+
             if (IsParkedArenaCellRetainOwner(owned))
             {
                 EmitParkedArenaCellRetainReleases(info, owned, successorsNormalized);
@@ -19628,7 +19631,7 @@ public sealed partial class Lowering
             if (!tailIsReferenceCounted && !evidenceClosureCopied && headTemp == head.Temp && (_tcoArgumentDestination is null || _tcoArgumentCallLiterals.Contains(list)))
             {
                 KeepArenaListLiteralFreshHeadOwned(head);
-                KeepEscapingArenaCellNamedHeadOwned(list.Elements[i], head);
+                KeepEscapingArenaCellNamedHeadOwned(list.Elements[i], head, literalCell: true);
                 bool isLoopResult = IsLoopResultLiteral(list, savedTailPos);
                 KeepLoopResultLiteralParameterRetainOwned(list.Elements[i], head, isLoopResult);
                 KeepLoopResultLiteralBindingRetainOwned(list.Elements[i], head, isLoopResult);
@@ -20849,7 +20852,7 @@ public sealed partial class Lowering
     // took a reference to it, since the let's own is released with its scope, and released nothing.
     // The reference goes to an owned slot, as the one to its tail does. A successor's cell is the back
     // edge's to settle (GRC_NO_ESCAPINGCELLNAMEDHEAD).
-    private void KeepEscapingArenaCellNamedHeadOwned(Expr headExpression, LoweredValue head)
+    private void KeepEscapingArenaCellNamedHeadOwned(Expr headExpression, LoweredValue head, bool literalCell = false)
     {
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCELLNAMEDHEAD") is not null
@@ -20857,7 +20860,7 @@ public sealed partial class Lowering
             || _tcoArgumentDestination is not null
             || !IsCellReferenceOfCountedLet(headExpression, head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
-            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsEscapingCellNamedClosureHead(head.Type) || IsEscapingCellNamedTextHead(head.Type)))
+            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsEscapingCellNamedClosureHead(head.Type) || (literalCell && IsEscapingCellNamedTextHead(head.Type))))
         {
             return;
         }
