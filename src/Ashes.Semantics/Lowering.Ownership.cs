@@ -518,9 +518,13 @@ public sealed partial class Lowering
             _ = _replacedCellFieldSlots.Add((_inst, ownedSlot));
             _ = _replacedCellFieldSlots.Add((_inst, predecessorSlot));
         }
-        else if ((_tcoCtx ?? _generalRcBackEdgeLoop) is null && LookupOwnedValue(aliasName)?.Type is { } aliasType)
+        else
         {
-            NoteViewedOwnerOfArenaHolder(ownedSlot, aliasType);
+            NotePendingCellAliasOwner(owned);
+            if ((_tcoCtx ?? _generalRcBackEdgeLoop) is null && LookupOwnedValue(aliasName)?.Type is { } aliasType)
+            {
+                NoteViewedOwnerOfArenaHolder(ownedSlot, aliasType);
+            }
         }
     }
 
