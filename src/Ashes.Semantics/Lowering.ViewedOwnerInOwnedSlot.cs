@@ -48,11 +48,19 @@ public sealed partial class Lowering
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(ownerType));
         GeneralRcOwnedSlot owned = _generalRcOwnedSlots[^1] with { AliasTemp = resultTemp };
         _generalRcOwnedSlots[^1] = leavesLoop ? owned : owned with { FreshSlot = -1 };
-        if (!leavesLoop && owned.Loop is { } loop)
+        if (owned.Loop is { } loop && (!leavesLoop || LoopExitViewedOwnerHandedOnEnabled))
         {
             _iterationViewedOwnerSlots.Add((loop, ownedSlot));
         }
     }
+
+    // A scope a loop leaves through (<c>let names = .. in let z = Two("k")(names) in if i == 6 then z
+    // else plain(i + 1)(n)(z)</c>) answers the cell over the list as the loop's result. The slot
+    // holding the list is one of a loop, which the rule for a function that is none passed over: it
+    // is offered at the return like the slot of a scope inside an iteration
+    // (<c>GRC_NO_LOOPEXITVIEWEDOWNERHANDEDON</c>).
+    private static bool LoopExitViewedOwnerHandedOnEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITVIEWEDOWNERHANDEDON") is null;
 
     private readonly HashSet<(TcoContext Loop, int Slot)> _iterationViewedOwnerSlots = [];
 
