@@ -113,6 +113,7 @@ public sealed partial class Lowering
             Expr.Lambda => true,
             Expr.Var variable => LookupOwnedValue(variable.Name) is { RuntimeManaged: false }
                 && Lookup(variable.Name) is Binding.Local or Binding.Scheme,
+            Expr.Call call => IsCallOverCountedDeclinedClosure(call),
             _ => false,
         };
     }
