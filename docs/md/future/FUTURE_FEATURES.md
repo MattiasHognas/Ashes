@@ -189,14 +189,11 @@ analysis is not repeated.
   successor closure captures while it shares a growing loop parameter (`let xs = push(x)(acc)`: the
   arena copy of the let is taken only when it is bounded by the iteration's work,
   `GRC_NO_ARENASUCCESSORLETCOPYBOUND`, so the loop is flat and keeps four cells per iteration).
-- **A returned closure over a large arena value.** While a closure's type is declined for
-  reference-counted data (a thunk of any type is kept in a list), a function that built what a
-  returned closure reads copies the closure into the arena and releases its own values. A captured
-  arena list, or a record holding one, has no count to show who else reads it, so it is copied only
-  when it reaches at most 64 cells (`GRC_NO_SMALLARENACAPTURECOPY`); over a larger one the function
-  keeps what it built (a record with a list of 100 texts leaves 400 cells per call). Needs the loop
-  that made the arena copy to say that the closure's captures are its own, so that no second copy is
-  needed.
+- **Values behind a returned closure in a program the closure-data gate lowers once.** A function
+  hands the values its returned arena closure still reads to a caller that asks
+  (`GRC_NO_OWNERBEHINDDECLINEDCLOSURE`), but only in a lowering made with the gate's facts. Where the
+  gate keeps the first lowering, because no later one agreed with its admissions, a value too large
+  to copy with the closure stays with the function.
 - **The open type of an empty-list arm at a join.** When one arm is `[]` and the other's type is not yet
   unified with it, the join reads the element type as one no value has and would copy a list as
   scalars; no program is known where the copied list is not empty.

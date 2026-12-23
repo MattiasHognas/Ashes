@@ -87,7 +87,7 @@ public sealed partial class Lowering
     // return, and this path is not the one that copied the result and released the owners.
     private void KeepLetOwnersBehindUncopiedResult(List<KeptOwnerAwaitingResultCopy> owners, TypeRef resultType)
     {
-        if (owners.Count == 0 || !BorrowsOwnersBehindDeclinedClosure(resultType))
+        if (owners.Count == 0 || !(BorrowsOwnersBehindDeclinedClosure(resultType) || ReturnsDeclinedClosure(resultType)))
         {
             return;
         }
