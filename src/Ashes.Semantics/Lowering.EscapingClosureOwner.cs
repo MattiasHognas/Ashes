@@ -88,7 +88,10 @@ public sealed partial class Lowering
                 return EmitSharesNothingArenaCopy(captureTemp, ownedType);
             }
 
-            if (LookupOwnedValue(capture) is { IsDropped: false } shared)
+            // A second closure over a value the first took over reads it as the first does: the
+            // value lives until the function's result is settled, and a copy made for it shared the
+            // value's parts all the same.
+            if (LookupOwnedValue(capture) is { } shared)
             {
                 MoveOwnerIntoArenaClosure(shared);
                 return captureTemp;
@@ -140,16 +143,23 @@ public sealed partial class Lowering
         return captureTemp;
     }
 
-    // An arena closure releases nothing, so an owner moved into one (`let rest = kept(n - 1) in (given
-    // (u) -> len(rest)(u)) :: rest`, a list of closures, which has no arena copy of its own) waits for
-    // the function's result: a counted copy of that holds references of its own, and the owner is
-    // released behind it (GRC_NO_MOVEDCAPTUREAWAITSRESULTCOPY).
+    // An arena closure releases nothing, so a let's owner moved into one (`let rest = kept(n - 1) in
+    // (given (u) -> len(rest)(u)) :: rest`, a list of closures, which has no arena copy of its own) was
+    // released by nobody. The closure only borrows it, as one that captures any other value as it is
+    // does: the end of the let settles the owner, waiting for a counted copy of the function's result
+    // where the let's value may hold the closure (KeepOwnerBorrowedByEscapingArenaClosure). The body
+    // reads the owner as before, so a part of the result that is the owner itself takes a reference of
+    // its own. A name a pattern binds has no such end and is moved
+    // (GRC_NO_MOVEDCAPTUREAWAITSRESULTCOPY).
     private void MoveOwnerIntoArenaClosure(OwnershipInfo owner)
     {
         if (owner.ReleaseKind == ResourceReleaseKind.None
+            && !owner.PerceusPatternOwner
+            && ArenaClosureOwnerKeptEnabled
             && Environment.GetEnvironmentVariable("GRC_NO_MOVEDCAPTUREAWAITSRESULTCOPY") is null)
         {
-            NoteKeptOwnerAwaitingResultCopy(owner);
+            NoteUnlistedArenaClosureBorrow(owner);
+            return;
         }
 
         owner.ReleaseKind = ResourceReleaseKind.Moved;
