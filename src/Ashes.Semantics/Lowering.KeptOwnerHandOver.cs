@@ -222,6 +222,7 @@ public sealed partial class Lowering
 
         string skipLabel = NewLabel("kept_owners_not_requested");
         int cellTemp = EmitKeptOwnerRequestCell(contract, skipLabel);
+        EmitOneOwnerPerSharedClosureResult(lists);
         int[] valueTemps = [.. lists.Select(EmitHandedOwnerValue)];
         int bagTemp = valueTemps[0];
         if (valueTemps.Length > 1)

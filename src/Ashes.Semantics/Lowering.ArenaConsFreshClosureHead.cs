@@ -34,7 +34,7 @@ public sealed partial class Lowering
             || !IsNewlyProducedRcTemp(head.Temp)
             || CollectsCallArgumentRetain(head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
-            || !(IsLiteralFreshClosureHead(head.Type) || IsFreshClosureHolderHead(head.Type)))
+            || !(IsLiteralFreshClosureHead(head.Type) || IsFreshClosureHolderHead(head.Type) || IsFreshPlainTupleHead(head.Type)))
         {
             return;
         }
@@ -65,6 +65,15 @@ public sealed partial class Lowering
         AddFunctionPartTypes(holder, functions, new HashSet<string>(StringComparer.Ordinal));
         return functions.TrueForAll(IsClosureDataAdmissible);
     }
+
+    // And for a counted tuple without closures (`map(item(1) :: [])`, `item(n) = ("s" + ..., n)`): the
+    // tuple and its string were left behind by every call (GRC_NO_ARENACONSFRESHTUPLEHEAD).
+    private bool IsFreshPlainTupleHead(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENACONSFRESHTUPLEHEAD") is null
+            && Prune(type) is TypeRef.TTuple tuple
+            && !HasFreeTypeVariables(tuple)
+            && !HoldsClosurePart(tuple, 0)
+            && HasReleasedParts(tuple, 0);
 
     private static bool ClosureHeadOverCountedCellEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHEADOVERCOUNTEDCELL") is null;

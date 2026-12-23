@@ -314,13 +314,24 @@ analysis is not repeated.
   cells would avoid the copy, but admitting the open element type as a counted list element left
   them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
   result at the concrete type.
-- **Closure chains in parallel worker code.** A loop a parallel worker may run keeps a chain of
-  successor closures in the arena (`GRC_NO_WORKERSUCCESSORCHAINARENA`), since nothing there may
-  retain the previous closure. A counted closure a call returned into a link is not released, four
-  cells per link, as everywhere outside the general ownership contract: in code a parallel worker may
-  run, in coroutine bodies, and in a program some handler of which can leave a post that owns nothing.
-  Such code has no owned slots: the counted copy it makes of a closure a call returned is never
-  released.
+- **Code outside the general ownership contract.** The contract is off in code a parallel worker may
+  run, in coroutine bodies, and in a whole program some handler of which can leave a post that owns
+  nothing. Counted values are released there only by the older rules, so programs leak that are at
+  zero otherwise. Eleven closure-loop shapes, run on small inputs, with no crash in any:
+
+  | Context | Live cells at exit |
+  |---|---|
+  | `Parallel` worker (`map` and `both`) | 0 to 29 |
+  | Called from an async body | 1 for three shapes, 4,833 to 5,034 for eight |
+  | Under a pending post that owns nothing | 0 to 156 |
+  | Beside such a handler, called outside it | 0 to 265 |
+  | With the contract on | 0, two shapes 155 and 230 |
+
+  A chain of successor closures in worker code stays in the arena
+  (`GRC_NO_WORKERSUCCESSORCHAINARENA`) and leaks four cells per link, the closure a call returned into
+  it. Two rules that bring worker loops other than chains to zero are written but not applied, waiting
+  for one design for all of these contexts: `work/worker_leak_rules.patch` and
+  `work/worker_leak_rules_WorkerClosureOwners.cs.txt` in the worktree `r42-s0-consedpairs`.
 - **Successors over a list the loop builds.** `go(i - 1)(i :: xs)(given (x) -> .. total(xs)(0))`
   copies `xs` on every iteration, in and outside worker code, so its time is quadratic.
 - **Returned constructors over a list something else reads.** A returned arena constructor beside a
@@ -360,6 +371,11 @@ analysis is not repeated.
   second needs a complete copy of an arena value of the type, without copying a list on every call.
   A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
   copy into the arena list covers only the constructors without a closure.
+- **Owners behind a closure of an open type.** A function returning, in a tuple or a list, a closure
+  that reads a list the function owns hands the list's owner to a caller that asks, but none asks when
+  the closure's type has a variable (`given (_u) -> join("")(names)`, whose parameter is never used):
+  8 cells a call for a list of four strings, 0 with the parameter annotated. Asking there needs the
+  callee and every caller to agree on the request by a type neither knows fully.
 - **Owners a loop holds until it returns.** A loop calling a function that hands owners over with an
   arena result (`go(i - 1)(acc + size(some(5)([])))`, `some` keeping tuples of closures of a declined
   type) puts each call's owners on a list released at the loop's return, though the result is used up
@@ -486,8 +502,12 @@ analysis is not repeated.
   a long shared list (`cap((mk(xs), mk(xs)))`) no longer leaks the closures the pair stores uncopied:
   each goes onto a list handed to the caller with the capturing closure. A loop keeping 400,000
   such closures peaks at 184 / 365 / 725 MB for 100,000 / 200,000 / 400,000 iterations against
-  102 / 201 / 393 MB while it leaked, both linear. A capturing closure that owned the pair's closures
-  itself would need neither the list nor the wrapper around it.
+  102 / 201 / 393 MB while it leaked, both linear. Per kept closure that is 450 to 700 bytes against
+  the 250 to 390 of the leaking form: each call adds one 16-byte list cell per closure the pair
+  keeps, the tuple of those lists, an 8-byte environment and the closure wrapping it so the caller
+  can release owners it cannot name, and one list cell in the loop that receives them. A capturing
+  closure that owned the pair's closures itself would need neither the list nor the wrapper around
+  it.
 - **LLVM version check of the self-hosted compiler.** The expected version is read from the marker
   file staged beside the executable, which proves the library matches what was staged. A constant
   compiled into the compiler would be stricter and needs a build step the self-hosted packages lack.
