@@ -16,6 +16,7 @@ public sealed partial class Lowering
     // Whether a result of the type is an arena value whose kept owners go to a caller that asks.
     private bool ResultHandsKeptOwnersOver(TypeRef resultType)
         => ReachesNonRegularType(resultType)
+            || BorrowsOwnersAsHolderList(resultType)
             || (HolderTupleKeptOwnersEnabled
                 && (Prune(resultType) is TypeRef.TList list ? Prune(list.Element) : Prune(resultType)) is TypeRef.TTuple tuple
                 && !ContainsUnresolvedLayoutType(tuple, [])

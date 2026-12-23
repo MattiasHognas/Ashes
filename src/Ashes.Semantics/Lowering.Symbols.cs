@@ -2710,7 +2710,7 @@ public sealed partial class Lowering
         return transferredFields;
     }
 
-    private int EmitRuntimeReuseTransferredChild(int childTemp, int tokenTemp)
+    private int EmitRuntimeReuseTransferredChild(int childTemp, int tokenTemp, bool mayBeEmpty = false)
     {
         int resultSlot = NewLocal();
         int zeroTemp = NewTemp();
@@ -2724,7 +2724,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Jump(continueLabel));
         Emit(new IrInst.Label(duplicateLabel));
         int duplicatedTemp = NewTemp();
-        Emit(new IrInst.RcDup(duplicatedTemp, childTemp, RuntimeManaged: true));
+        Emit(new IrInst.RcDup(duplicatedTemp, childTemp, RuntimeManaged: true, MayBeEmpty: mayBeEmpty));
         Emit(new IrInst.StoreLocal(resultSlot, duplicatedTemp));
         Emit(new IrInst.Label(continueLabel));
         int resultTemp = NewTemp();
