@@ -262,6 +262,9 @@ first.
 | Switch | What the rule does | Stage 1 |
 | --- | --- | --- |
 | `GRC_NO_ASYNCSCOPEGATE` | A task interleaved with others on one arena releases no arena scope across a suspension | No port note; the rule was written for stage 0 only and spans four places stage 1 needs too: the across-suspend flag on the arena restore and reclaim instructions (`Ir.cs`), the forward analysis that sets it (`StateMachineTransform.cs`), the release gate in code generation (`LlvmCodegenMemory.cs`), and the interleaved bit of the task flag word, set at composite enqueue and fork and inherited at suspend (`LlvmCodegenExpressions.cs`) |
+| `GRC_NO_ASYNCCALLEECONTRACT` | Leak. A function an `async` body calls, and a lambda written inside the body, keeps the ownership contract of ordinary code; only the body itself is placed by the coroutine rules. Before, every function reachable from an `async` body was lowered as coroutine code for all its callers and left each list it built to nobody | Stage 1 has no coroutine bodies yet. When it gets them: do not carry a "may run inside a coroutine" effect over the call graph (`Lowering.CoroutineEffects.cs` still computes the set, `ComputeLiveHandlerEffects` no longer reads it); switch the contract off only while lowering the body |
+| `GRC_NO_EMPTYTASKRESULTLIST` | Crash. The release of a reference-counted list behind the region copy of a suspending task's result tests for the empty list | Port with the coroutine result copy (`NormalizeCoroutineResultToRegion` in `Lowering.Builtins.cs`) |
+| `GRC_NO_TASKRESULTLISTCELLS` | Leak. That release walks the list cell by cell, stopping at a cell something else holds, where it freed the first cell only | Same place; the copy is complete for the list kinds it accepts, so the ordinary list release applies |
 
 ### Other
 
