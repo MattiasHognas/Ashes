@@ -2159,7 +2159,8 @@ public sealed partial class Lowering
     {
         bool owningConsumer = runtimeManagedCandidate
             || request.ConsumerCanOwn
-            || _tcoCtx?.InTailPosition == true;
+            || _tcoCtx?.InTailPosition == true
+            || StoresPartInJoinSuccessorArm(request);
         if (owningConsumer)
         {
             int duplicatedTemp = DuplicatePerceusPatternOwnerForAggregate(argument, argumentTemp);
