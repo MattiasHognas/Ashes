@@ -8518,6 +8518,7 @@ public sealed partial class Lowering
         _declinedBranchSibling = sibling;
         temp = TransferDirectRuntimeManagedBranchResult(branch, temp, _tcoCtx?.InTailPosition ?? false, matchArm: false);
         _declinedBranchSibling = outerSibling;
+        temp = ArenaCopyOfDeclinedArgumentReturnedByCall(branch, sibling, temp, type);
         Emit(new IrInst.StoreLocal(slot, temp));
         store = (IrInst.StoreLocal)_inst[^1];
         return (temp, Prune(type));
@@ -15686,7 +15687,8 @@ public sealed partial class Lowering
     // reference-counted captures: the chain of returned closure labels is followed from its entry.
     private bool CalleeBuildsRuntimeManagedStages(Expr rootExpr, int stageCount, bool dictionaryEntry = false)
     {
-        if (!TryResolveStageEntryLabel(rootExpr, out string label))
+        if (!TryResolveStageEntryLabel(rootExpr, out string label)
+            || (dictionaryEntry && OverAppliedEvidenceCalleeHandsClosureOver(label, stageCount)))
         {
             return false;
         }
@@ -16589,7 +16591,7 @@ public sealed partial class Lowering
         (int preparedArgumentTemp, bool copiedToSpace) = PrepareGenericCallArgument(
             rootExpr, collectedArgs[i], i, funType, collectedArgs.Count - 1 - i,
             argTemp, argType, consumedRuntimeArguments);
-        argTemp = preparedArgumentTemp;
+        argTemp = NotingHowArgumentIsPassed(collectedArgs[i], preparedArgumentTemp);
 
         // The applied arrow's capabilities happen here: record them in the ambient row.
         using (PushDiagnosticSpan(GetSpan(call)))
@@ -20081,6 +20083,13 @@ public sealed partial class Lowering
                 tuple.Elements[i],
                 elements[i].Temp,
                 elements[i].Type);
+            if (runtimeManaged && retainedTemp == elements[i].Temp && Prune(elements[i].Type) is TypeRef.TFun)
+            {
+                // The counted tuple takes a call's closure result as it is: the reference the
+                // hand-over kept in a slot is the tuple's now.
+                TakeClosureFromHandedOverResultSlot(retainedTemp);
+            }
+
             if (!runtimeManaged
                 && !RecordCallArgumentArenaRetain(elements[i].Temp, retainedTemp, elements[i].Type))
             {

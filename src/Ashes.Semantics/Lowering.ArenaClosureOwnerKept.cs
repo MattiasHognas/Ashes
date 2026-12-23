@@ -36,6 +36,11 @@ public sealed partial class Lowering
 
         foreach (Expr argument in arguments)
         {
+            if (WasPassedAsDeepCopy(argument))
+            {
+                continue;
+            }
+
             if (argument is Expr.Var variable && !_arenaCopiedClosureArguments.Remove(argument))
             {
                 KeepArenaCellRetainsWithCapture(LookupOwnedValue(variable.Name));
