@@ -71,19 +71,25 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(anyoneTemp, namedLabel));
         // An empty answer owns nothing and stays empty.
         EmitSkipUnlessReferenceCounted(bagTemp, namedLabel);
-        int environmentTemp = NewTemp();
-        Emit(new IrInst.Alloc(environmentTemp, 8, RuntimeManaged: true));
-        Emit(new IrInst.StoreMemOffset(environmentTemp, 0, bagTemp));
-        int closureTemp = NewTemp();
-        Emit(new IrInst.MakeClosure(closureTemp, ErasedKeptOwnerBody(), environmentTemp, 8, RuntimeManaged: true));
-        int dropperTemp = NewTemp();
-        Emit(new IrInst.LoadFuncAddr(dropperTemp, SynthesizeRuntimeManagedClosureDropper([(0, bagType)])));
-        Emit(new IrInst.StoreMemOffset(closureTemp, 24, dropperTemp));
-        Emit(new IrInst.StoreLocal(answerSlot, closureTemp));
+        Emit(new IrInst.StoreLocal(answerSlot, EmitOwningClosure(bagTemp, bagType)));
         Emit(new IrInst.Label(namedLabel));
         int answerTemp = NewTemp();
         Emit(new IrInst.LoadLocal(answerTemp, answerSlot));
         return answerTemp;
+    }
+
+    // A reference-counted closure nothing applies, whose dropper releases the counted value it owns.
+    private int EmitOwningClosure(int ownedTemp, TypeRef ownedType)
+    {
+        int environmentTemp = NewTemp();
+        Emit(new IrInst.Alloc(environmentTemp, 8, RuntimeManaged: true));
+        Emit(new IrInst.StoreMemOffset(environmentTemp, 0, ownedTemp));
+        int closureTemp = NewTemp();
+        Emit(new IrInst.MakeClosure(closureTemp, ErasedKeptOwnerBody(), environmentTemp, 8, RuntimeManaged: true));
+        int dropperTemp = NewTemp();
+        Emit(new IrInst.LoadFuncAddr(dropperTemp, SynthesizeRuntimeManagedClosureDropper([(0, ownedType)])));
+        Emit(new IrInst.StoreMemOffset(closureTemp, 24, dropperTemp));
+        return closureTemp;
     }
 
     // The body of the owning closure, which nothing applies.
