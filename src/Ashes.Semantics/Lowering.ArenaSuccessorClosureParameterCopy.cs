@@ -71,6 +71,9 @@ public sealed partial class Lowering
 
         if (!_chainFreeClosurePositions.TryGetValue((tco, ordinal), out bool chainFree))
         {
+            // Asked again while it is being computed (two parameters swapped at every step), a
+            // position is taken as holding a chain.
+            _chainFreeClosurePositions[(tco, ordinal)] = false;
             chainFree = ComputeChainFreeClosurePosition(tco, body, ordinal);
             _chainFreeClosurePositions[(tco, ordinal)] = chainFree;
         }
@@ -96,6 +99,11 @@ public sealed partial class Lowering
                 continue;
             }
 
+            if (IsChainFreeParameterMovedInto(tco, nodes, arguments[ordinal]))
+            {
+                continue;
+            }
+
             Expr? value = arguments[ordinal] is Expr.Var { Name: var name }
                 ? nodes.OfType<Expr.Let>().FirstOrDefault(let => string.Equals(let.Name, name, StringComparison.Ordinal))?.Value
                 : arguments[ordinal];
@@ -109,6 +117,17 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // A position whose successor is another closure parameter of the loop (`turn(i - 1)(b)(c)(next)(..)`
+    // moves `b` into `a`) holds what that parameter held: a chain only when that one does. Taken as a
+    // chain, a wrapper stored the parameter bare, the exit's reach found a counted parameter through
+    // the moves, and kept a closure the function alone held (GRC_NO_MOVEDCLOSUREPARAMETERCHAINFREE).
+    private bool IsChainFreeParameterMovedInto(TcoContext tco, List<Expr?> nodes, Expr successor)
+        => Environment.GetEnvironmentVariable("GRC_NO_MOVEDCLOSUREPARAMETERCHAINFREE") is null
+            && successor is Expr.Var { Name: var name }
+            && tco.ParamNames.IndexOf(name) is int moved and >= 0
+            && !nodes.OfType<Expr.Let>().Any(let => string.Equals(let.Name, name, StringComparison.Ordinal))
+            && IsChainFreeClosurePosition(tco, moved);
 
     // A successor closure literal that names no closure bare: every capture that may hold a closure
     // was stored as an arena copy or with a reference of its own.
