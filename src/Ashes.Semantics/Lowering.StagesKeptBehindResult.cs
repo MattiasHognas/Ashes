@@ -61,7 +61,7 @@ public sealed partial class Lowering
         int handedTemp = NewTemp();
         Emit(new IrInst.CmpIntNe(handedTemp, wholeTemp, zeroTemp));
         Emit(new IrInst.JumpIfFalse(handedTemp, notHandedLabel));
-        KeepOwnerBehindArenaValue(stageTemp, StageOwnerType(), resultTemp);
+        KeepStageOwner(stageTemp, resultTemp);
         Emit(new IrInst.Label(notHandedLabel));
     }
 
@@ -87,8 +87,25 @@ public sealed partial class Lowering
                 Emit(new IrInst.Label(arenaLabel));
             }
 
-            KeepOwnerBehindArenaValue(stageTemps[index], StageOwnerType(), resultTemp);
+            KeepStageOwner(stageTemps[index], resultTemp);
         }
+    }
+
+    // In a loop that hands on only values owning themselves (Lowering.RoundKeptOwners.cs) no
+    // successor borrows from the result, so the stage belongs to the round and is released at its
+    // back edge; in any other loop it stays on the list until the return.
+    private void KeepStageOwner(int stageTemp, int resultTemp)
+    {
+        KeepOwnerBehindArenaValue(stageTemp, StageOwnerType(), resultTemp);
+        if (!LoopHandsOnOnlySelfOwningValues())
+        {
+            return;
+        }
+
+        GeneralRcOwnedSlot kept = _generalRcOwnedSlots[^1];
+        _generalRcOwnedSlots.RemoveAt(_generalRcOwnedSlots.Count - 1);
+        _ = RegisterGeneralRcOwnedSlot(kept.Slot, kept.Type);
+        _generalRcOwnedSlots[^1] = _generalRcOwnedSlots[^1] with { HandedOwnersOf = resultTemp };
     }
 
     // A let of a constrained value (`let p = levels(n)`, a pair with a closure of an open type) is
