@@ -9,8 +9,9 @@ namespace Ashes.Semantics;
 // release freed. Where the let's body applies the closure and yields a value with heap parts that no
 // one owns, the closure outlives the let: outside a loop its local becomes an owned slot of the
 // function, released behind the function's result or handed over with it; in a loop it is kept for
-// the iteration when the loop hands on only scalars, and otherwise goes onto a list beside the loop,
-// one cell an iteration, with the same end (GRC_NO_APPLIEDCLOSURECAPTUREBORROW).
+// the iteration and released at the back edge, unless a successor can hold a part of what the
+// application yielded: then it goes onto a list beside the loop, one cell an iteration, released
+// when the function returns (GRC_NO_APPLIEDCLOSURECAPTUREBORROW).
 public sealed partial class Lowering
 {
     private static bool AppliedClosureCaptureBorrowEnabled
@@ -50,7 +51,7 @@ public sealed partial class Lowering
             return;
         }
 
-        if ((_tcoCtx ?? _generalRcBackEdgeLoop) is not { } loop)
+        if ((_tcoCtx ?? _generalRcBackEdgeLoop) is null)
         {
             if (!_generalRcOwnedSlots.Exists(owned => owned.Slot == owner.Slot))
             {
@@ -59,30 +60,90 @@ public sealed partial class Lowering
         }
         else
         {
-            int closureTemp = NewTemp();
-            Emit(new IrInst.LoadLocal(closureTemp, owner.Slot));
-            if (loop.ParamTypes.Count == loop.ParamCount && loop.ParamTypes.Values.All(parameter => CanArenaReset(Prune(parameter))))
-            {
-                KeepAppliedClosureForOneIteration(closureTemp, function);
-            }
-            else
-            {
-                KeepOwnerBehindArenaValue(closureTemp, function, result.Temp);
-            }
+            KeepAppliedClosureForTheIteration(owner.Slot, function, result.Temp);
         }
 
         owner.ReleaseKind = ResourceReleaseKind.Moved;
     }
 
-    // A loop whose parameters are all scalars hands no value on to its next iteration, so nothing
-    // an iteration's closure owns is read after the back edge: the closure sits in an owned slot
-    // whose earlier value the back edge releases, and memory stays flat.
-    private void KeepAppliedClosureForOneIteration(int closureTemp, TypeRef.TFun function)
+    // The closures a loop's iteration applied, by the owned slot keeping each: the value the
+    // application yielded, and the slot of the list that keeps the closures a successor borrows from.
+    private readonly Dictionary<int, (int ClosureSlot, int KeptSlot)> _appliedClosureIterationSlots = [];
+
+    // In a loop the closure sits in an owned slot of the iteration, which each back edge empties,
+    // beside a list that is released when the function returns unless the function's result reaches
+    // the application's value.
+    private void KeepAppliedClosureForTheIteration(int closureSlot, TypeRef.TFun function, int resultTemp)
     {
+        int closureTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(closureTemp, closureSlot));
         int ownedSlot = NewLocal();
-        int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot);
         Emit(new IrInst.StoreLocal(ownedSlot, closureTemp));
-        GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, function);
-        RegisterGeneralRcOwnedPredecessor(predecessorSlot, function, owned.Binders, ownedSlot);
+        RegisterGeneralRcOwnedSlot(ownedSlot, function);
+        int keptSlot = NewLocal();
+        _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(
+            keptSlot,
+            new TypeRef.TList(function),
+            Loop: null,
+            Branches: [],
+            HandedOwnersOf: resultTemp));
+        _appliedClosureIterationSlots[ownedSlot] = (closureSlot, keptSlot);
+    }
+
+    private bool IsAppliedClosureIterationSlot(GeneralRcOwnedSlot owned)
+        => !owned.Predecessor && _appliedClosureIterationSlots.ContainsKey(owned.Slot);
+
+    // At a back edge: an iteration's applied closure is released where no successor can hold a part
+    // of what the application yielded, since nothing else of the iteration outlives the edge. A
+    // successor is out of the question when it is an inline value, the parameter handed on as it
+    // is (it predates the iteration), or a parameter this path normalized onto the
+    // reference-counted heap (it holds references of its own); any other is followed back through
+    // the values it was built from, and reaches the closure when one of them is read out of the
+    // closure's slot, as the application's value is. A closure a successor reaches moves onto the
+    // list, one cell an iteration.
+    private void EmitAppliedClosureBackEdgeDrops(PendingTcoReset info, List<GeneralRcOwnedSlot> appliedSlots, bool successorsNormalized)
+    {
+        if (appliedSlots.Count == 0)
+        {
+            return;
+        }
+
+        List<int> holders = [];
+        for (int index = 0; index < info.ArgTypes.Length; index++)
+        {
+            if (!CanArenaReset(Prune(info.ArgTypes[index]))
+                && !info.PassThrough[index]
+                && !(successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc))
+            {
+                holders.Add(info.ArgTemps[index]);
+            }
+        }
+
+        HashSet<int> reached = holders.Count == 0 ? [] : LocalSlotsReachingTemps(holders);
+        foreach (GeneralRcOwnedSlot owned in appliedSlots)
+        {
+            (int closureSlot, int keptSlot) = _appliedClosureIterationSlots[owned.Slot];
+            if (!reached.Contains(owned.Slot) && !reached.Contains(closureSlot))
+            {
+                EmitGeneralRcOwnedSlotDrops([owned]);
+                continue;
+            }
+
+            int closureTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(closureTemp, owned.Slot));
+            string doneLabel = NewLabel("applied_closure_kept_none");
+            EmitSkipUnlessReferenceCounted(closureTemp, doneLabel);
+            int previousTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(previousTemp, keptSlot));
+            int keptTemp = NewTemp();
+            Emit(new IrInst.Alloc(keptTemp, 16, RuntimeManaged: true));
+            Emit(new IrInst.StoreMemOffset(keptTemp, 0, closureTemp));
+            Emit(new IrInst.StoreMemOffset(keptTemp, 8, previousTemp));
+            Emit(new IrInst.StoreLocal(keptSlot, keptTemp));
+            Emit(new IrInst.Label(doneLabel));
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
+        }
     }
 }
