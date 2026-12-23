@@ -112,8 +112,9 @@ analysis is not repeated.
 - **A closure in a cell that replaces a loop's last one.** `loop(i - 1)(Box(run = make(i)))`, where the
   type of `run` is one the closure data gate declines, stores an arena copy of the closure and releases
   the counted one at once. The arena keeps every round's copy until the loop returns: 86 MB after
-  400,000 rounds of a closure over a list of two texts at most. A cell that replaces the last one could keep the counted closure in a slot instead, the earlier round's released at the back edge,
-  as the fields of such a cell that are no closures are.
+  400,000 rounds of a closure over a list of two texts at most. A cell that replaces the last one
+  could keep the counted closure in a slot instead, the earlier round's released at the back edge, as
+  the fields of such a cell that are no closures are.
 - **An arena cell shifted through several loop parameters.** A cell of a type with a function field the
   closure data gate declines (`loop(i + 1)(last)(w)`, `w` built over a counted list) stays in the arena,
   and the list it reads is parked beside the loop until the function returns, because a back edge
@@ -385,10 +386,6 @@ analysis is not repeated.
   for one design for all of these contexts: the local branch `wip/worker-leak-rules` (713be12a9).
 - **Successors over a list the loop builds.** `go(i - 1)(i :: xs)(given (x) -> .. total(xs)(0))`
   copies `xs` on every iteration, in and outside worker code, so its time is quadratic.
-- **Loops over a type with a function field whose arms hand on different results.** A loop matching
-  its parameter (`Full(xs, f) -> go(other(i))(i - 1)`, `Box(s, xs) -> go(b)(i - 1)`), or keeping such
-  values on its list accumulator (`collected(doubled(i) :: rest)(i - 1)`), leaves some of the values
-  its iterations made. The leak is linear in the iterations.
 - **Accumulated values sharing a kept list.** A loop putting a counted value onto its arena
   accumulator, inside a cell of a type with a function field, copies the value into the arena and
   releases it, but only when the value alone owns its cells (`GRC_NO_SOLEOWNERCOPY`): copying one

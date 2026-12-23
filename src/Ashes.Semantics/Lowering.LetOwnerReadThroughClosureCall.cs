@@ -56,13 +56,25 @@ public sealed partial class Lowering
     private static bool HandsOwnerItselfToCall
         => Environment.GetEnvironmentVariable("GRC_NO_LETOWNERHANDEDTOCALL") is null;
 
+    // A constructor applied to the binding (`let names = read(n) in In(last)(names)`) is no call: its
+    // cell stores the binding with a reference of its own, and hands no part of it back. Inside a
+    // loop's successor the back edge settles what such a cell holds: the loop's parameter beside the
+    // binding, say. Taken for a call, the let copied the cell before releasing the binding, and the
+    // reference the cell held to the parameter was released by nobody (GRC_NO_LETOWNERSTOREDINCELL).
+    // Outside a successor the copy stays: ReleaseRetainsOfCopiedArenaCell releases behind it.
+    private bool StoresBindingAsField(Expr.Call call)
+        => Environment.GetEnvironmentVariable("GRC_NO_LETOWNERSTOREDINCELL") is null
+            && _tcoArgumentDestination is not null
+            && TryDescribeConstructorExpression(call, out _, out _, out _);
+
     private bool IsHandedClosureOver(Expr.Call call, string ownerName)
     {
+        bool handsBindings = HandsOwnerItselfToCall && !StoresBindingAsField(call);
         Expr current = call;
         while (current is Expr.Call application)
         {
             if (application.Arg is Expr.Lambda or Expr.Var
-                && (application.Arg is Expr.Lambda || HandsOwnerItselfToCall)
+                && (application.Arg is Expr.Lambda || handsBindings)
                 && FreeVars(application.Arg, new HashSet<string>(StringComparer.Ordinal)).Contains(ownerName))
             {
                 return true;
