@@ -2702,7 +2702,7 @@ internal static partial class LlvmCodegen
             grownBlock);
         LlvmApi.PositionBuilderAtEnd(builder, initialBlock);
         LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), currentEndSlot);
-        EmitFreeOsMemory(state, initialBase, LlvmApi.ConstInt(state.I64, HeapChunkBytes, 0), prefix + "_free_initial_chunk");
+        EmitFreeArenaChunk(state, initialBase, LlvmApi.ConstInt(state.I64, HeapChunkBytes, 0), prefix + "_free_initial_chunk");
         LlvmApi.BuildBr(builder, checkBlock);
         LlvmApi.PositionBuilderAtEnd(builder, grownBlock);
         LlvmValueHandle freeBase = LoadMemory(state, freeEnd, 0, prefix + "_free_base");
@@ -2711,7 +2711,7 @@ internal static partial class LlvmCodegen
             LlvmApi.BuildAdd(builder, freeEnd, LlvmApi.ConstInt(state.I64, ChunkFooterBytes, 0), prefix + "_chunk_top"),
             freeBase, prefix + "_chunk_size");
         LlvmApi.BuildStore(builder, previousEnd, currentEndSlot);
-        EmitFreeOsMemory(state, freeBase, chunkSize, prefix + "_free_chunk");
+        EmitFreeArenaChunk(state, freeBase, chunkSize, prefix + "_free_chunk");
         LlvmApi.BuildBr(builder, checkBlock);
         LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
     }
@@ -3868,7 +3868,7 @@ internal static partial class LlvmCodegen
             grownBlock);
         LlvmApi.PositionBuilderAtEnd(builder, initialBlock);
         LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), layout.FreeBaseSlot);
-        EmitFreeOsMemory(state, initialBase, LlvmApi.ConstInt(state.I64, HeapChunkBytes, 0), "rd_free_initial_chunk");
+        EmitFreeArenaChunk(state, initialBase, LlvmApi.ConstInt(state.I64, HeapChunkBytes, 0), "rd_free_initial_chunk");
         LlvmApi.BuildBr(builder, layout.FreeCheckBlock);
         LlvmApi.PositionBuilderAtEnd(builder, grownBlock);
         LlvmValueHandle freeBaseBody = LoadMemory(state, freeEndBody, 0, "rd_free_base_body");
@@ -3877,7 +3877,7 @@ internal static partial class LlvmCodegen
             LlvmApi.BuildAdd(builder, freeEndBody, LlvmApi.ConstInt(state.I64, ChunkFooterBytes, 0), "rd_chunk_top"),
             freeBaseBody, "rd_chunk_size");
         LlvmApi.BuildStore(builder, previousEnd, layout.FreeBaseSlot);
-        EmitFreeOsMemory(state, freeBaseBody, chunkSize, "rd_free_chunk");
+        EmitFreeArenaChunk(state, freeBaseBody, chunkSize, "rd_free_chunk");
         LlvmApi.BuildBr(builder, layout.FreeCheckBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, layout.FreeDoneBlock);
