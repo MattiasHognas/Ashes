@@ -1,4 +1,4 @@
-// expect: used! 2020 2020 rounds=7000
+// expect: used! 2020 2020 rounds=7000 shadowed=6000
 // Beside a stored declining thunk a loop holds one closure parameter counted and returns another,
 // which it only ever replaces by a wrapper it builds. Given one closure for both, the exit took the
 // counted position's value for the result and sent its reference along, and the caller, which
@@ -63,6 +63,51 @@ let recursive keepOut (i: Int) (a: Str -> Str) (w: Str -> Str) xs =
         let next = mk(xs)
         in keepOut(i - 1)(next)(w)(xs)
 
+// The exit arm binds the parameter's name again: what it returns is the list's closure, which the
+// counted position may hold too, and not the closure the caller passed for `w`.
+let recursive shadowOut (i: Int) (a: Str -> Str) (w: Str -> Str) (fs: List(Str -> Str)) xs =
+    if i <= 0
+    then
+        match fs with
+            | w :: _ -> w
+            | [] -> w
+    else
+        let next = mk(xs)
+        in shadowOut(i - 1)(next)(w)(fs)(xs)
+
+// The same loop with the arm's binder renamed.
+let recursive renamedOut (i: Int) (a: Str -> Str) (w: Str -> Str) (fs: List(Str -> Str)) xs =
+    if i <= 0
+    then
+        match fs with
+            | v :: _ -> v
+            | [] -> w
+    else
+        let next = mk(xs)
+        in renamedOut(i - 1)(next)(w)(fs)(xs)
+
+let shadowed (size: Int) (n: Int) =
+    (let big = build(size)([])
+    in
+        let w = mk(big)
+        in
+            let o = mk("o" :: big)
+            in
+                let f = shadowOut(n)(o)(w)([o])(big)
+                in
+                    let g = renamedOut(n)(o)(w)([o])(big)
+                    in
+                        let h = shadowOut(n)(o)(w)([])(big)
+                        in
+                            let z = noise(1000)([])
+                            in
+                                Ashes.Text.byteLength(f("d")) + Ashes.Text.byteLength(g("e")) + Ashes.Text.byteLength(h("f")) + z - 1000)
+
+let recursive shadowRounds (i: Int) (acc: Int) =
+    if i == 0
+    then acc
+    else shadowRounds(i - 1)(acc + shadowed(5)(i % 4))
+
 let direct (size: Int) (n: Int) =
     (let big = build(size)([])
     in
@@ -89,4 +134,4 @@ let kept (size: Int) =
                 let z = noise(1000)([])
                 in Ashes.Text.fromInt(runAll(0)(fs) + z - 1000))
 
-Ashes.IO.print(usedThunk(0) + " " + kept(5) + " " + kept(0) + " rounds=" + Ashes.Text.fromInt(rounds(1000)(0)))
+Ashes.IO.print(usedThunk(0) + " " + kept(5) + " " + kept(0) + " rounds=" + Ashes.Text.fromInt(rounds(1000)(0)) + " shadowed=" + Ashes.Text.fromInt(shadowRounds(1000)(0)))

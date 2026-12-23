@@ -21,7 +21,8 @@ public sealed partial class Lowering
 
         List<Expr?> nodes = [.. EnumerateFlowNodes(body)];
         List<Expr> terminals = [];
-        CollectFreshEscapeTerminals(GetInnermostBody(lam), terminals);
+        Expr scope = GetInnermostBody(lam);
+        CollectFreshEscapeTerminals(scope, terminals);
         if (nodes.Contains(null) || terminals.Count == 0)
         {
             return false;
@@ -35,7 +36,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (terminal is not Expr.Var { Name: var name } || !IsCallerHeldClosureParameter(tco, nodes, name))
+            if (terminal is not Expr.Var exit || !IsParameterItself(exit, scope) || !IsCallerHeldClosureParameter(tco, nodes, scope, exit.Name))
             {
                 return false;
             }
@@ -48,7 +49,7 @@ public sealed partial class Lowering
 
     // A parameter of a function type the loop does not hold counted, shadowed by no let, whose
     // successor at every step is the parameter itself or a closure literal.
-    private bool IsCallerHeldClosureParameter(TcoContext tco, List<Expr?> nodes, string name)
+    private bool IsCallerHeldClosureParameter(TcoContext tco, List<Expr?> nodes, Expr scope, string name)
     {
         int ordinal = tco.ParamNames.IndexOf(name);
         if (ordinal < 0
@@ -67,7 +68,7 @@ public sealed partial class Lowering
             if (node is not null
                 && TryUnwindSelfCall(node, tco.SelfName, tco.ParamNames.Count, out List<Expr> arguments)
                 && arguments[ordinal] is not Expr.Lambda
-                && !IsNamed(arguments[ordinal], name))
+                && !(arguments[ordinal] is Expr.Var same && IsNamed(same, name) && IsParameterItself(same, scope)))
             {
                 return false;
             }
@@ -75,4 +76,10 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // The name read where it still means the loop's parameter: a use under a lambda parameter, a
+    // pattern, a let or a recursive binding of that name is another value, and so is a node the
+    // walk does not reach.
+    private static bool IsParameterItself(Expr.Var use, Expr scope)
+        => NodeOccurrences(use, scope, underBinders: false) > 0;
 }
