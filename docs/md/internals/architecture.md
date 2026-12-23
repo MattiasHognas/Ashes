@@ -1278,9 +1278,11 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
 - An arena cell built over a counted tail and then stored in an arena aggregate (`(None, "b" ::
   ts)`) is copied whole into the arena, as a counted list stored there is, so the aggregate holds
   nothing of the tail and the reference the cell took is released with the function's other owners
-  (`GRC_NO_ARENACELLOVERCOUNTEDCOPY`). Any other arena cell built by the function keeps the slot it
-  passed through within the result's reach (`GRC_NO_DEMOTEDARENACELLREACH`): the slot was taken to
-  hold no counted part, and the reference was released under a result still reading the list.
+  (`GRC_NO_ARENACELLOVERCOUNTEDCOPY`), and so is a cell whose head is such a cell (`(None, ("b" ::
+  ts) :: [])`, `GRC_NO_ARENACELLOVERCOUNTEDHEADCELL`). Any other arena cell built by the function
+  keeps the slot it passed through within the result's reach (`GRC_NO_DEMOTEDARENACELLREACH`): the
+  slot was taken to hold no counted part, and the reference was released under a result still
+  reading the list.
 - A match arm whose result was written over a part of the matched value and, the cell copied, no
   longer reaches it (`| x :: rest -> (None, "b" :: rest)`) leaves the matched value to the arm's
   scope, which releases it; parked for the result, it was released nowhere
