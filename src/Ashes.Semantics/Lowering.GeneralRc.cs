@@ -309,6 +309,7 @@ public sealed partial class Lowering
         {
             KeepUnreleasedPredecessorOfNonRegularLoop(predecessorSlot, ownedSlot, type);
             KeepUnreleasedPredecessorOfClosureLoop(predecessorSlot, ownedSlot, type);
+            KeepUnreleasedPredecessorOfClosureHolderLoop(predecessorSlot, ownedSlot, type);
         }
 
         if (parksClosure)
@@ -2373,6 +2374,7 @@ public sealed partial class Lowering
             }
         }
 
+        named = WithPartsOfHoldingParameters(predecessor, named, body, parameters, policy);
         return info.ArgExpressions
             .Select(argument => !named.Any(name => FlowMentionsName(argument, name, parameters, policy, 0)))
             .ToArray();
