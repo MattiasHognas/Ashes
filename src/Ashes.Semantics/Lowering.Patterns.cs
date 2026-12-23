@@ -986,6 +986,7 @@ public sealed partial class Lowering
         bodyTemp = NormalizeArmResultBorrowingArmOwner(cases[i].Body, bodyTemp, bodyType, savedTailPos, request, endLabel, i);
         Emit(new IrInst.StoreLocal(resultSlot, bodyTemp));
         IrInst.StoreLocal armStore = (IrInst.StoreLocal)_inst[^1];
+        NoteOwnersReadThroughLetsOfArm(cases[i].Body, bodyTemp, bodyType);
         KeepOwnersReadByArmResult(bodyTemp, bodyType);
         KeepArmOwnersBorrowedByResultClosure((bodyTemp, bodyType));
         int armFinalTemp = PopOwnershipScope(bodyType, bodyTemp);
