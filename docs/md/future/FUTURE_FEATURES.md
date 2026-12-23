@@ -494,7 +494,10 @@ analysis is not repeated.
   compiled into the compiler would be stricter and needs a build step the self-hosted packages lack.
 - **Arena poison coverage.** `ASHES_ARENA_POISON=1` does not fill a chunk that was unmapped and mapped
   again (a stale read there sees zeros), the tail of a saved chunk when a later copy-out grew into a
-  fresh chunk, task-arena switches, or the to-space and blob arenas.
+  fresh chunk, task-arena switches, or the to-space and blob arenas. `ASHES_ARENA_POISON=2` covers the
+  first two. It checks the loads generated for a program's own reads, not those inside runtime
+  helpers: a copy of a stale cell copies the poison and is caught when the copy is read, and bytes
+  behind a string view are not checked.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.
