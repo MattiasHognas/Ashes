@@ -1316,7 +1316,7 @@ public sealed partial class Lowering
         // Running lifetime placement over that IR cannot affect those elaborations.
         return _collectInferredTraitElaboration
             ? loweredProgram
-            : PlaceWithArenaCurryBorrows(loweredProgram with { UncopiedClosurePointerCaptures = UncopiedClosurePointerCaptures() });
+            : PlaceWithArenaCurryBorrows(WithAskedOwnedResultPushes(loweredProgram) with { UncopiedClosurePointerCaptures = UncopiedClosurePointerCaptures() });
     }
 
     private void FinishEntryInference(TypeRef resultType)
@@ -17865,6 +17865,9 @@ public sealed partial class Lowering
         int normalizedOwnedResultTemp = -1,
         bool resultDiscarded = false)
     {
+        consumedRuntimeArguments = SettleArgumentsHeldByResultSlots(consumedRuntimeArguments, single => LowerCallDropConsumedRuntimeArguments(
+            resultType, single, calleeCompiledResultVerifiedRuntimeManaged, resultNormalized, resultDeepCopied, calleeResultPoisoned, elementCopyingFlagTemp,
+            resultCopiedWithElements, resultCopySeversArgumentReferences, resultCopyFlagTemp, normalizedOwnedResultTemp, resultDiscarded));
         if (Prune(resultType) is TypeRef.TFun)
         {
             ParkArgumentsHandedToCurryStage(consumedRuntimeArguments);
@@ -17907,11 +17910,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (!ConsumedDeepCopiedListStaysWithCallee(
-                    temp,
-                    calleeCompiledResultVerifiedRuntimeManaged,
-                    resultNormalized,
-                    calleeResultPoisoned))
+            if (!ConsumedDeepCopiedListStaysWithCallee(temp, calleeCompiledResultVerifiedRuntimeManaged, resultNormalized, calleeResultPoisoned))
             {
                 LowerCallDropConsumedRuntimeArgument(
                     temp,
