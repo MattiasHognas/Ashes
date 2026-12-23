@@ -54,7 +54,14 @@ public sealed partial class Lowering
             current = StripOrSelf(cell.Tail);
         }
 
-        return false;
+        // Cells in front of a call inside a branch chosen as the tail (`a :: (if c then b ::
+        // append(xs)(acc) else acc)`) are copied with the rest of the chain.
+        return ArenaCellOwnedTailSlotEnabled && current switch
+        {
+            Expr.If conditional => IsOnTailChainOf(conditional.Then, inner) || IsOnTailChainOf(conditional.Else, inner),
+            Expr.Match match => match.Cases.Any(matchCase => IsOnTailChainOf(matchCase.Body, inner)),
+            _ => false,
+        };
     }
 
     private void KeepBackEdgeCellOwnedCallTailOwned(Expr.Cons cons, int tailTemp, TypeRef tailType)
@@ -70,7 +77,7 @@ public sealed partial class Lowering
 
         bool copiedAtBackEdge = IsSuccessorCellOfCountedLoopParameter(cons) || IsInnerCellOfCountedLoopParameterSuccessor(cons);
         if (!(copiedAtBackEdge && (StripOrSelf(cons.Tail) is Expr.Call || ArenaCellOwnedTailSlotEnabled))
-            && !KeepsOwnedTailUnderAnotherName(cons))
+            && !KeepsOwnedTailUnderAnotherName(cons, tailTemp))
         {
             return;
         }
@@ -109,13 +116,51 @@ public sealed partial class Lowering
             _ => false,
         };
 
+    // A cell with a constant head stays in the arena in front of one whose head was built counted
+    // (`let more = Name("b") :: Name(fromInt(n)) :: two(n - 1) in more`): the counted cell's one
+    // reference is held by the arena cell alone (GRC_NO_COUNTEDCELLUNDERARENACELL).
+    private bool IsCountedCellWrittenAsTail(Expr.Cons cons, int tailTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDCELLUNDERARENACELL") is null
+            && StripOrSelf(cons.Tail) is Expr.Cons
+            && DefinitionOf(tailTemp) is IrInst.Alloc { RuntimeManaged: true };
+
     // The tail a branch chooses (`a :: (if c then append(xs)(acc) else acc)`) is owned when the
     // join was made to hold a reference of its own on every arm.
     private bool IsOwnedChoiceTail(Expr.Cons cons, int tailTemp)
         => ArenaCellOwnedTailSlotEnabled
             && StripOrSelf(cons.Tail) is Expr.If or Expr.Match
-            && IsNormalizedJoinTemp(tailTemp)
-            && IsRuntimeManagedResultTemp(tailTemp);
+            && IsRuntimeManagedResultTemp(tailTemp)
+            && (IsNormalizedJoinTemp(tailTemp) || EveryArmStoresItsOwnReference(tailTemp));
+
+    // Beside a call's result, an arm answering a matched name (`else rest`) stores the reference
+    // taken for it, so the join needed no normalization.
+    private bool EveryArmStoresItsOwnReference(int joinTemp)
+        => DefinitionOf(joinTemp) is IrInst.LoadLocal { Slot: int slot }
+            && _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot).Select(store => store.Source).ToList() is { Count: > 0 } sources
+            && sources.TrueForAll(source => IsNormalizedJoinTemp(source)
+                || IsOwnedScopeJoinTemp(source)
+                || IsNewlyProducedRcTemp(source)
+                || IsRuntimeRetainTemp(source)
+                || IsNotedFunctionTemp(_deepCopiedOwnedListResults, source)
+                || (_retainedPatternOwnerArmTempsByBody.TryGetValue(_inst, out HashSet<int>? retained) && retained.Contains(source))
+                || DefinitionOf(source) is IrInst.LoadConstInt { Value: 0 });
+
+    // The reference taken for a matched name an inner cell of the chain heads (`a :: x :: append(xs)
+    // (rest)`, `x` out of the list the loop walks) has no holder that releases it, as the same name
+    // in a constructor's cell has none: the slot takes it once the function's owners are placed
+    // (GRC_NO_INNERCELLMATCHEDHEAD).
+    private void KeepInnerCellMatchedHeadOwned(Expr.Cons cons, LoweredValue head)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_INNERCELLMATCHEDHEAD") is null
+            && GeneralRcEnabled
+            && !IsSuccessorCellOfCountedLoopParameter(cons)
+            && IsInnerCellOfCountedLoopParameterSuccessor(cons)
+            && IsArenaCellPatternOwnerMarker(head.Temp)
+            && IsBorrowedRetainableParameterType(Prune(head.Type)))
+        {
+            HandArenaCellMarkerToOwnedSlot(head.Temp, Prune(head.Type));
+        }
+    }
 
     // A cell a `let` in tail position of a loop binds (`let more = a :: append(xs)(acc) in
     // loop(more)`), or one a call is handed (`append(a :: append(xs)([]))(acc)`), holds the same
@@ -123,9 +168,9 @@ public sealed partial class Lowering
     // when every successor holds references of its own. So does the cell a loop answers from an exit,
     // and any cell of a function that is no loop, which builds it once a call. The slot is tied to
     // the tail, so a result that reaches the cell reaches it (GRC_NO_ARENACELLOWNEDTAILSLOT).
-    private bool KeepsOwnedTailUnderAnotherName(Expr.Cons cons)
+    private bool KeepsOwnedTailUnderAnotherName(Expr.Cons cons, int tailTemp)
         => ArenaCellOwnedTailSlotEnabled
-            && StripOrSelf(cons.Tail) is Expr.Call or Expr.If or Expr.Match
+            && (StripOrSelf(cons.Tail) is Expr.Call or Expr.If or Expr.Match || IsCountedCellWrittenAsTail(cons, tailTemp))
             && ((_loopCellLet is { } let && IsOnTailChainOf(let.Value, cons))
                 || (_tcoCtx?.Body is { } body && _tcoArgumentDestination is null && IsExitResultCell(body, cons))
                 || (_tcoCtx ?? _generalRcBackEdgeLoop) is null

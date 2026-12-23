@@ -67,17 +67,37 @@ public sealed partial class Lowering
             && Prune(resultType) is not TypeRef.TFun
             && !HasFreeTypeVariables(resultType)
             && !ContainsUnresolvedLayoutType(Prune(resultType), [])
-            && HoldsDeclinedClosure(resultType);
+            && (HoldsDeclinedClosure(resultType) || HoldsMixedHolder(resultType, 0));
+
+    // A user type with a declined closure beside counted fields, as the type itself or inside a
+    // list or a pair of it (`[J(name = "d", run = mk(xs))]`, GRC_NO_MIXEDHOLDERINAGGREGATE).
+    private bool HoldsMixedHolder(TypeRef type, int depth)
+        => Prune(type) switch
+        {
+            TypeRef.TNamedType named => Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREINFIELD") is null
+                && HoldsDeclinedClosureBesideCountedFields(named, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance) { named.Symbol }),
+            TypeRef.TList list => MixedHolderInAggregateEnabled(depth) && HoldsMixedHolder(list.Element, depth + 1),
+            TypeRef.TTuple tuple => MixedHolderInAggregateEnabled(depth) && tuple.Elements.Any(element => HoldsMixedHolder(element, depth + 1)),
+            _ => false,
+        };
+
+    private static bool MixedHolderInAggregateEnabled(int depth)
+        => depth < 4 && Environment.GetEnvironmentVariable("GRC_NO_MIXEDHOLDERINAGGREGATE") is null;
 
     private bool HoldsDeclinedClosure(TypeRef type)
         => HoldsDeclinedClosure(type, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance));
 
     // A user type holds one in a constructor's or record's field too (`Holder(mk(xs), 2)`): its
     // arena value stores a counted closure whose copy was declined as a pair does, and before this
-    // nobody released it (GRC_NO_DECLINEDCLOSUREINFIELD). Only a type whose every field is a
-    // scalar or holds such a closure is answered for here: one with a string or a list beside the
-    // closure is a counted value its caller asks for whole (RequestsClosureHolderResult), and that
-    // request answers for it alone. A type is walked once, so a recursive one ends.
+    // nobody released it (GRC_NO_DECLINEDCLOSUREINFIELD). A type with a string or a list beside
+    // the closure (`Named(Str, Str -> Str)`) is answered for by HoldsMixedHolder instead
+    // (GRC_NO_DECLINEDCLOSUREINMIXEDFIELD): its value may be a counted one its caller asks for
+    // whole (RequestsClosureHolderResult), which owns what it holds. Where such a type is the
+    // result itself, owners are handed over only while the returned value is an arena value at run
+    // time (EmitSkipHandOverBehindCountedMixedResult), and of the function's plain slots only its
+    // uncopied closures, since another may hold the value itself. Inside a list or a pair the
+    // function's kept slots are handed over as for any other result that hands owners on.
+    // A type is walked once, so a recursive one ends.
     private bool HoldsDeclinedClosure(TypeRef type, HashSet<TypeSymbol> walked)
         => Prune(type) switch
         {
@@ -90,6 +110,42 @@ public sealed partial class Lowering
                     && HoldsOnlyScalarsAndDeclinedClosures(named, walked)),
             _ => false,
         };
+
+    private bool HoldsDeclinedClosureBesideCountedFields(TypeRef.TNamedType named, HashSet<TypeSymbol> walked)
+        => Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREINMIXEDFIELD") is null
+            && named.Symbol.Constructors.Any(constructor => Enumerable.Range(0, constructor.Arity)
+                .Any(index => HoldsDeclinedClosure(InstantiateConstructorParameterType(constructor, index, named), walked)));
+
+    // A user type answered for only through its counted fields beside a closure: of its function's
+    // kept slots only the uncopied closures are handed over, since every other slot may hold the
+    // counted value itself or a part of it.
+    private bool IsMixedHolderResult(TypeRef resultType)
+        => !HoldsDeclinedClosure(resultType) && HoldsMixedHolder(resultType, 0);
+
+    // The result of the function whose kept owners are being handed over, set around that call.
+    private int _keptOwnerHandOverResultTemp = -1;
+
+    // A user type with counted fields beside its closure: where the returned value is counted, it
+    // owns what it holds and may be one of the kept slots itself, so nothing is handed over and
+    // the slots stay as they were before such a type was answered for.
+    private void EmitSkipHandOverBehindCountedMixedResult(TypeRef resultType, string skipLabel)
+    {
+        if (!IsMixedHolderResult(resultType) || Prune(resultType) is not TypeRef.TNamedType)
+        {
+            return;
+        }
+
+        if (_keptOwnerHandOverResultTemp < 0)
+        {
+            Emit(new IrInst.Jump(skipLabel));
+            return;
+        }
+
+        string arenaLabel = NewLabel("mixed_result_in_arena");
+        EmitSkipUnlessReferenceCounted(_keptOwnerHandOverResultTemp, arenaLabel);
+        Emit(new IrInst.Jump(skipLabel));
+        Emit(new IrInst.Label(arenaLabel));
+    }
 
     private bool HoldsOnlyScalarsAndDeclinedClosures(TypeRef.TNamedType named, HashSet<TypeSymbol> walked)
     {
