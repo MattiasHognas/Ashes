@@ -5038,7 +5038,7 @@ public sealed partial class Lowering
         if (IsArenaLoopSuccessorLet(let))
         {
             _arenaSuccessorLetLoop = _tcoCtx;
-            _arenaKeptSuccessorLetLoop = _tcoCtx is { } loop && SuccessorLetOrdinalPassing(let.Body, let.Name, loop.SelfName) is null
+            _arenaKeptSuccessorLetLoop = _tcoCtx is { } loop && SuccessorLetOrdinalPassing(let, loop.SelfName) is null
                 ? loop
                 : null;
         }
@@ -5150,7 +5150,7 @@ public sealed partial class Lowering
     private bool IsArenaLoopSuccessorLet(Expr.Let let)
         => _tcoCtx is { } tco
             && Environment.GetEnvironmentVariable("GRC_NO_LETSUCCESSOR") is null
-            && (SuccessorLetOrdinalPassing(let.Body, let.Name, tco.SelfName)
+            && (SuccessorLetOrdinalPassing(let, tco.SelfName)
                 ?? KeepingLetOrdinalPassing(let.Body, let.Name, tco.SelfName, KeptSuccessorLetHops)) is { } ordinal
             && ordinal < tco.ParamSlots.Count
             && !tco.IsRuntimeManagedSlot(tco.ParamSlots[ordinal]);
@@ -5175,7 +5175,7 @@ public sealed partial class Lowering
             case Expr.Let let:
                 if (!string.Equals(let.Name, name, StringComparison.Ordinal)
                     && ValueKeepsName(let.Value, name)
-                    && (KeepingLetSelfCallOrdinalPassing(let.Body, let.Name, selfName)
+                    && (KeepingLetSelfCallOrdinalPassing(let, selfName)
                         ?? KeepingLetOrdinalPassing(let.Body, let.Name, selfName, hops - 1)) is int found)
                 {
                     return found;

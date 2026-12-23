@@ -133,8 +133,10 @@ public sealed partial class Lowering
             // A let handed on from a branch of the body is built as a successor, and its cell
             // retains the part it stores. Nothing releases that reference for a parameter left in
             // the arena: it is the one kept behind the successor, and no second one is taken
-            // (GRC_NO_RETAINEDPARTINARENALETCELL).
+            // (GRC_NO_RETAINEDPARTINARENALETCELL). A reference parked until the round knows where
+            // the binding goes is settled there, kept or released, and is left alone.
             case IrInst.RcDup { RuntimeManaged: true } retained when Environment.GetEnvironmentVariable("GRC_NO_RETAINEDPARTINARENALETCELL") is null
+                && !IsParkedHeadOfSuccessorLetCell(valueTemp)
                 && IsPartMatchedOutsideLoopParameters(retained.SourceTemp, tco)
                 && _keptMatchedPartsOfArenaLetCells.Add((_inst, valueTemp)):
                 KeepPartBehindArenaLetCell(index, valueTemp, type, retainsPart: false);
