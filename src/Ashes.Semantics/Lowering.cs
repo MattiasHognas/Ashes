@@ -897,7 +897,7 @@ public sealed partial class Lowering
             }
         }
 
-        return best;
+        return best is { } found ? found with { Type = ShownType(found.Type) } : null;
     }
 
     /// <summary>Renders <paramref name="type"/> in the canonical human-readable form used for hovers and diagnostics.</summary>
@@ -1332,7 +1332,7 @@ public sealed partial class Lowering
         }
         SynthesizeSharedNormalizerHelpers();
         CheckUnhandledCapabilities();
-        LastLoweredType = Prune(resultType);
+        LastLoweredType = ShownType(Prune(resultType));
     }
 
     /// <summary>
