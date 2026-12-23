@@ -36,7 +36,9 @@ public sealed partial class Lowering
             || ContainsUnresolvedLayoutType(pruned, [])
             || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsProducerChainJoin(reaching, pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned) || IsNormalizableBytesJoin(pruned)))
         {
-            if (GeneralRcEnabled && RetainBorrowedArmsOfCountedJoin(reaching, pruned))
+            if (GeneralRcEnabled
+                ? RetainBorrowedArmsOfCountedJoin(reaching, pruned)
+                : RetainParameterArmsOutsideContract(reaching, pruned))
             {
                 return true;
             }
@@ -1251,7 +1253,7 @@ public sealed partial class Lowering
     {
         // A constrained value's literal holding a closure its evidence applied stays in the arena:
         // its caller takes the parts the mask names and never the tuple itself.
-        bool handsPartsOver = HoldsEvidenceThunkElement(elements);
+        bool handsPartsOver = HoldsEvidenceThunkElement(elements) || IsArmTupleBesideArenaTuple(sources);
         bool holdsReferenceCounted = !handsPartsOver && HoldsReferenceCountedElement(elements);
         bool runtimeManaged = (!handsPartsOver && request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple))
             || holdsReferenceCounted;

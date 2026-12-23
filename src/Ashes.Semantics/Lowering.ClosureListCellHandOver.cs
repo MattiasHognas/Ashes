@@ -214,7 +214,7 @@ public sealed partial class Lowering
     // Asked, such a copy is handed over as it is. Whether the result was one.
     private bool HandOverOwnedClosureListResultCopy(string label, int resultTemp, TypeRef resultType)
     {
-        if (!IsClosureListCellHandOverType(resultType) || !IsOwnedClosureListResultCopy(resultTemp))
+        if (!(IsClosureListCellHandOverType(resultType) || IsCountedListHandOverType(resultType)) || !IsOwnedClosureListResultCopy(resultTemp))
         {
             return false;
         }
@@ -223,7 +223,12 @@ public sealed partial class Lowering
         EmitJumpUnlessTuplePartsRequested(keepLabel);
         EmitResultHandOverMask(WholeResultHandedOverBit);
         Emit(new IrInst.Label(keepLabel));
-        PushOwnedResultToUnknownCaller(resultTemp, resultType);
+        if (!ReleasesResultBehindArenaCopy(resultType))
+        {
+            PushOwnedResultToUnknownCaller(resultTemp, resultType);
+        }
+
+        NoteAnsweredCountedListRequest(resultType);
         _closureListCellHandOverLabels.Add(label);
         _tupleResultPartLabels.TryAdd(label, []);
         return true;
@@ -307,7 +312,7 @@ public sealed partial class Lowering
     /// </summary>
     private int TakeClosureListCellMask(int resultTemp, TypeRef resultType)
     {
-        if (!IsClosureListCellHandOverType(resultType)
+        if (!(IsClosureListCellHandOverType(resultType) || IsCountedListHandOverType(resultType))
             || GetCallCopyOutKind(resultType, out _, out _) != CopyOutKind.None
             || TakeTupleResultPartsRequest(resultTemp, withdraw: false) is not { } request)
         {

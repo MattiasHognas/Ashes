@@ -131,7 +131,7 @@ public sealed partial class Lowering
             || RequestsClosureListCellResult(label, resultType)
             || (listHeads && _listHeadHandOverLabels.Contains(label))
             ? parts
-            : WrappedOwnFieldOnlyRequest(RequestsWrappedOwnFieldResult(label, resultType));
+            : WrappedOwnFieldOnlyRequest(RequestsWrappedOwnFieldResult(label, resultType)) ?? CountedListThroughUnknownStageRequest(label, resultType);
     }
 
     private static int[]? UnknownCalleeTupleResultParts(int[] candidates, bool listHeads)

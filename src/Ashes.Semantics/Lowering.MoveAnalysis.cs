@@ -3495,7 +3495,8 @@ public sealed partial class Lowering
             && local != TcoSelfCallArgumentShape.UnchangedPassthrough
             && (structural is Expr.Call
                 || (callResultPart && WalkRefillCallPartEnabled)
-                || (WalkRefillConsOntoCallEnabled && (IsConsOntoCall(structural) || consOntoLetBoundCall)));
+                || (WalkRefillConsOntoCallEnabled && (IsConsOntoCall(structural) || consOntoLetBoundCall
+                    || IsConsOntoRefillChoice(structural, ordinal, parameterScope, tailOwners))));
         bool emptied = RefillOnlyListsEnabled && structural is Expr.ListLit { Elements.Count: 0 };
         state.WalkOrRefillEdges[ordinal] = (state.WalkOrRefillEdges[ordinal] ?? true)
             && (walk || refill || emptied || push || local == TcoSelfCallArgumentShape.UnchangedPassthrough);
