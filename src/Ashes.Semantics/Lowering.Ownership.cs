@@ -317,7 +317,8 @@ public sealed partial class Lowering
 
         if (StoresArenaCopyForKeptSuccessor(argumentType))
         {
-            return EmitArenaCopyOfReferenceCounted(argumentTemp, Prune(argumentType), releasesSource: false);
+            return RetainParkedForKeptSuccessor(argumentTemp, argumentType)
+                ?? EmitArenaCopyOfReferenceCounted(argumentTemp, Prune(argumentType), releasesSource: false);
         }
 
         if (MayUseEmptyListRepresentation(Prune(argumentType)))
@@ -518,9 +519,13 @@ public sealed partial class Lowering
             _ = _replacedCellFieldSlots.Add((_inst, ownedSlot));
             _ = _replacedCellFieldSlots.Add((_inst, predecessorSlot));
         }
-        else if ((_tcoCtx ?? _generalRcBackEdgeLoop) is null && LookupOwnedValue(aliasName)?.Type is { } aliasType)
+        else
         {
-            NoteViewedOwnerOfArenaHolder(ownedSlot, aliasType);
+            NotePendingCellAliasOwner(owned);
+            if ((_tcoCtx ?? _generalRcBackEdgeLoop) is null && LookupOwnedValue(aliasName)?.Type is { } aliasType)
+            {
+                NoteViewedOwnerOfArenaHolder(ownedSlot, aliasType);
+            }
         }
     }
 

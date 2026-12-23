@@ -1211,6 +1211,7 @@ public sealed partial class Lowering
     // (GRC_NO_ARENACOPYCOMPLETENESS); so is a value the caller asks the holder to keep by reference.
     private int EmitArenaCopyOfReferenceCounted(int sourceTemp, TypeRef type, bool releasesSource, int ownedFlagSlot = -1, bool keepsReference = false)
     {
+        _wholeArenaCopyOfCounted = -1;
         if (TryCopyArenaCellOverCountedTail(sourceTemp, type, keepsSource: !releasesSource && ownedFlagSlot < 0 && !keepsReference) is int copiedCell && copiedCell >= 0)
         {
             return copiedCell;
@@ -1246,6 +1247,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(doneLabel));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        _wholeArenaCopyOfCounted = resultTemp;
         return resultTemp;
     }
 

@@ -67,6 +67,11 @@ public sealed partial class Lowering
             EmitUnstartedTaskSlotDrop(owned);
         }
 
+        if (frame.Binding is Expr.Let closed)
+        {
+            LeaveLetParkingHeads(closed);
+        }
+
         return PopLetScope(result.Temp, result.Type, frame.SuppressArenaReclaim);
     }
 

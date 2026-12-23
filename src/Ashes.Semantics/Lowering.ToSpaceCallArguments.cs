@@ -167,6 +167,7 @@ public sealed partial class Lowering
         (bool NeedsResultOwnership, bool AsksArenaUnlessOwned) resultOwnership,
         bool requestsArenaResult,
         int[]? tupleResultParts,
+        (KeptOwnerContract Contract, TypeRef ResultType)? keptOwners,
         ref int runtimeManagedResultFlagTemp)
     {
         CheckClosureCapturesLiveAtApplication(rootExpr, closureTemp);
@@ -180,6 +181,12 @@ public sealed partial class Lowering
         int ownershipWordTemp = EmitArenaRequestUnlessOwnedWord(
             -1, runtimeManagedResultFlagTemp, resultOwnership.AsksArenaUnlessOwned && !requestsArenaResult && tupleResultParts is null);
         int target = NewTemp();
+        if (keptOwners is { } asked)
+        {
+            EmitToSpaceArgumentCallAskingKeptOwners(target, closureTemp, argumentTemp, ownershipWordTemp, requestsArenaResult, tupleResultParts, asked);
+            return target;
+        }
+
         EmitClosureCall(target, closureTemp, argumentTemp, borrowsArgument: true, ownershipWordTemp,
             requestsArenaResult: requestsArenaResult, tupleResultParts: tupleResultParts);
         return target;
