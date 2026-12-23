@@ -619,7 +619,7 @@ internal static partial class LlvmCodegen
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmApi.PositionBuilderAtEnd(builder, sendBlock);
         LlvmValueHandle cursorPtr = LlvmApi.BuildIntToPtr(builder,
-            LlvmApi.BuildAdd(builder, GetStringBytesAddress(state, textRef, "step_tcp_send_base"), sentSoFar, "step_tcp_send_cursor_addr"),
+            LlvmApi.BuildAdd(builder, GetTextBytesAddress(state, textRef, "step_tcp_send_base"), sentSoFar, "step_tcp_send_cursor_addr"),
             state.I8Ptr,
             "step_tcp_send_cursor_ptr");
         LlvmValueHandle sentRaw = IsLinuxFlavor(state.Flavor)
@@ -3086,7 +3086,7 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, issueBlock);
         LlvmValueHandle cursorPtr = LlvmApi.BuildIntToPtr(builder,
-            LlvmApi.BuildAdd(builder, GetStringBytesAddress(state, textRef, "step_tcp_send_win_base"), currentSent, "step_tcp_send_win_cursor_addr"),
+            LlvmApi.BuildAdd(builder, GetTextBytesAddress(state, textRef, "step_tcp_send_win_base"), currentSent, "step_tcp_send_win_cursor_addr"),
             state.I8Ptr,
             "step_tcp_send_win_cursor_ptr");
         LlvmValueHandle chunkLen = LlvmApi.BuildSelect(builder,

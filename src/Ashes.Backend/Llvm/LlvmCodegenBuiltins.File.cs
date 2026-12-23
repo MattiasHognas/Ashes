@@ -471,7 +471,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildStore(builder, fd, fdSlot);
         LlvmValueHandle openFailed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, fd, LlvmApi.ConstInt(state.I64, 0, 0), "fs_write_open_failed");
         LlvmApi.BuildStore(builder, LoadStringLength(state, textRef, "fs_write_text_len"), remainingSlot);
-        LlvmApi.BuildStore(builder, GetStringBytesAddress(state, textRef, "fs_write_text_ptr"), cursorSlot);
+        LlvmApi.BuildStore(builder, GetTextBytesAddress(state, textRef, "fs_write_text_ptr"), cursorSlot);
         LlvmApi.BuildCondBr(builder, openFailed, returnErrorBlock, loopCheckBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, loopCheckBlock);
@@ -861,7 +861,7 @@ internal static partial class LlvmCodegen
             "fs_write_create_file");
         LlvmApi.BuildStore(builder, handle, handleSlot);
         LlvmApi.BuildStore(builder, LoadStringLength(state, textRef, "fs_write_win_text_len"), remainingSlot);
-        LlvmApi.BuildStore(builder, GetStringBytesAddress(state, textRef, "fs_write_win_text_ptr"), cursorSlot);
+        LlvmApi.BuildStore(builder, GetTextBytesAddress(state, textRef, "fs_write_win_text_ptr"), cursorSlot);
         LlvmValueHandle openFailed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, handle, LlvmApi.ConstInt(state.I64, unchecked((ulong)(-1L)), 1), "fs_write_handle_invalid");
         LlvmApi.BuildCondBr(builder, openFailed, returnErrorBlock, loopCheckBlock);
 

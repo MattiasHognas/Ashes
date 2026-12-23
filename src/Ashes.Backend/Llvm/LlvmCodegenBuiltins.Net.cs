@@ -950,7 +950,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle cursorSlot = EmitEntryScratchSlot(state, state.I64, "tcp_send_cursor");
         LlvmValueHandle totalLen = LoadStringLength(state, textRef, "tcp_send_total_len");
         LlvmApi.BuildStore(builder, totalLen, remainingSlot);
-        LlvmApi.BuildStore(builder, GetStringBytesAddress(state, textRef, "tcp_send_cursor_start"), cursorSlot);
+        LlvmApi.BuildStore(builder, GetTextBytesAddress(state, textRef, "tcp_send_cursor_start"), cursorSlot);
         var loopCheckBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tcp_send_loop_check");
         var loopBodyBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tcp_send_loop_body");
         var updateBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tcp_send_update");
@@ -995,7 +995,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle cursorSlot = EmitEntryScratchSlot(state, state.I64, "tcp_send_win_cursor");
         LlvmValueHandle totalLen = LoadStringLength(state, textRef, "tcp_send_win_total_len");
         LlvmApi.BuildStore(builder, totalLen, remainingSlot);
-        LlvmApi.BuildStore(builder, GetStringBytesAddress(state, textRef, "tcp_send_win_cursor_start"), cursorSlot);
+        LlvmApi.BuildStore(builder, GetTextBytesAddress(state, textRef, "tcp_send_win_cursor_start"), cursorSlot);
         var loopCheckBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tcp_send_win_loop_check");
         var loopBodyBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tcp_send_win_loop_body");
         var updateBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tcp_send_win_update");
