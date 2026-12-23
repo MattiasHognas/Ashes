@@ -113,7 +113,7 @@ public sealed partial class Lowering
 
         if (HandsStringTupleOver(label, resultType))
         {
-            return [];
+            return WholeStringTupleParts;
         }
 
         if (ClosureTupleExitParts(label, resultType) is { } closureParts)
