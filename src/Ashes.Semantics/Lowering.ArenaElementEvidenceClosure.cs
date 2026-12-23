@@ -173,7 +173,7 @@ public sealed partial class Lowering
         {
             if (_evidenceBodyCopierActive)
             {
-                foreach (TypeRef type in plan.Where(type => type is TypeRef.TFun && HasFreeTypeVariables(type)))
+                foreach (TypeRef type in plan.SelectMany(FunctionsOf).Where(HasFreeTypeVariables))
                 {
                     _evidenceCaptureDispatcherTypes.Add(Pretty(ResolveTypeDeep(type)));
                 }

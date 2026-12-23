@@ -27,26 +27,19 @@ public sealed partial class Lowering
     // had no owner, since the join promises none, and leaked with what it captured. It is kept, and
     // handed to a caller asking for the closure when the function returns it. An arm counted at run
     // time (Lowering.RunTimeCountedArmClosures.cs) is no owned call result: it keeps its closure in a
-    // slot of its own (GRC_NO_OWNEDCLOSUREARMOFMIXEDJOIN). An arm returning a `let` (`if c then f else
-    // g`) retained it for the join, which its own rules settle (NoteOwnedClosureJoin): kept here too,
-    // that reference was released twice.
-    private void KeepOwnedClosureArmsOfMixedJoin(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType)
+    // slot of its own (GRC_NO_OWNEDCLOSUREARMOFMIXEDJOIN). An `if`
+    // between two let names (`if c then f else g`) owns what its branches retained by rules of its own
+    // (NoteOwnedClosureJoin): kept here too, that reference was released twice. No arm of such a join
+    // is a call.
+    private void KeepOwnedClosureArmsOfMixedJoin(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType, Ashes.Frontend.Expr.If? branches = null)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSUREARMOFMIXEDJOIN") is null
             && RequestsWholeClosureResult(resultType)
             && !ContainsUnresolvedLayoutType(Prune(resultType), [])
-            && !arms.Any(arm => arm.Store is { } store && HandsOnRetainedLet(store.Source)))
+            && (branches is null || !IsJoinOfOwnedClosureBranches(branches, resultType)))
         {
             KeepOwnedArms(resultTemp, arms, resultType);
         }
-    }
-
-    private bool HandsOnRetainedLet(int temp)
-    {
-        List<int> sources = [];
-        int budget = 32;
-        return !CollectJoinSources(temp, sources, ref budget)
-            || sources.Exists(source => DefinitionOf(source) is IrInst.RcDup);
     }
 
     private void KeepOwnedArms(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType)

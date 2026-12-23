@@ -1376,7 +1376,7 @@ public sealed partial class Lowering
         if (!IsRuntimeManagedResultTemp(resultTemp))
         {
             KeepOwnedArmsOfMixedJoin(resultTemp, arms, resultType);
-            KeepOwnedClosureArmsOfMixedJoin(resultTemp, arms, resultType);
+            KeepOwnedClosureArmsOfMixedJoin(resultTemp, arms, resultType, iff);
         }
 
         return arms;

@@ -132,7 +132,23 @@ public sealed partial class Lowering
             }
         }
 
+        AddReferencesKeptBesideLoop(tco, independentTemps);
         return ParametersReachedThroughArenaClosures(bodyTemp, resultType, parameters, independentTemps);
+    }
+
+    // A chain of successor closures reads a parameter's earlier values through its cells, whose
+    // references are kept on a list beside the loop and handed on with the chain
+    // (Lowering.SuccessorClosureCellOwners.cs): the parameter's own release leaves them, so the chain
+    // does not hold it back (GRC_NO_LOOPEXITKEPTREFERENCES).
+    private void AddReferencesKeptBesideLoop(TcoContext tco, HashSet<int> independentTemps)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITKEPTREFERENCES") is null)
+        {
+            independentTemps.UnionWith(_pendingTcoResets.Values
+                .Where(reset => ReferenceEquals(reset.Tco, tco))
+                .SelectMany(reset => reset.SuccessorClosureCellOwners.Values)
+                .SelectMany(kept => kept.Select(retain => retain.Temp)));
+        }
     }
 
     private void CopyLoopExitClosureCapture(LoopExitClosureCapture capture, List<int> parameters, HashSet<int> independentTemps)

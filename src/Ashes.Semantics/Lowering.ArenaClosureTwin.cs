@@ -346,7 +346,7 @@ public sealed partial class Lowering
                 _ => binding.Type,
             };
             TypeRef resolved = Prune(ResolveTypeDeep(ConstrainedValueCaptureType(binding, type)));
-            if (!ArenaEnvironmentCaptureCopyable(resolved))
+            if (!ArenaEnvironmentCaptureCopyable(resolved) && !IsCapturedDictionary(capture, resolved))
             {
                 return null;
             }
@@ -421,6 +421,11 @@ public sealed partial class Lowering
         if (CanArenaReset(type))
         {
             return fieldTemp;
+        }
+
+        if (type is TypeRef.TTuple dictionary && IsTupleOfFunctions(dictionary))
+        {
+            return EmitCapturedDictionaryCopy(fieldTemp, dictionary, zeroTemp, noCopyLabel);
         }
 
         if (type is not TypeRef.TFun)
