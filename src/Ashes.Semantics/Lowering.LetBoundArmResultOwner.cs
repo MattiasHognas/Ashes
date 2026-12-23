@@ -63,6 +63,13 @@ public sealed partial class Lowering
             case Expr.Var or Expr.QualifiedVar when throughLet:
                 owners.AddRange(CollectBorrowedRuntimeOwners(expression) ?? []);
                 return;
+            case Expr.Call when throughLet && ArgumentsLetBoundCallResultMayHold(expression) is { } held:
+                foreach (Expr argument in held)
+                {
+                    CollectOwnersOfResultPosition(argument, bound, throughLet, owners);
+                }
+
+                return;
         }
 
         foreach (Expr part in PartsOfAggregate(expression))
