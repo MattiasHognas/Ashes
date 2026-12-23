@@ -200,8 +200,8 @@ public sealed partial class Lowering
     private void CopyProvenCallSiteTypes(Lowering discovery)
     {
         CopyBytelessLetBoundViewArguments(discovery);
-        CopySingleInstanceLocalFunctions(discovery);
         CopyResourceLetResultSites(discovery);
+        CopySingleInstanceLocalFunctions(discovery);
         foreach ((string key, TypeRef type) in discovery.ResolveProvenCallResultTypes())
         {
             _provenCallResultTypes[key] = type;

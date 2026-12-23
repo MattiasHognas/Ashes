@@ -619,7 +619,7 @@ public sealed partial class Lowering
     // A closure result asked for whole goes to its slot only when the callee's mask says it was handed
     // over. Otherwise it stays an arena closure that borrows its captures, so the slot does not prove
     // that the result holds references of its own: what the closure was built from must outlive
-    // every successor holding it.
+    // every successor holding it (GRC_NO_CONDITIONALLYOWNEDCLOSURERESULT).
     private bool HoldsClosureOnlyWhenHandedOver(GeneralRcOwnedSlot owned)
         => Prune(owned.Type) is TypeRef.TFun
             && Environment.GetEnvironmentVariable("GRC_NO_CONDITIONALLYOWNEDCLOSURERESULT") is null;
@@ -1328,6 +1328,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(keptSlot, cellTemp));
         Emit(new IrInst.Label(skipLabel));
         _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(keptSlot, new TypeRef.TList(Prune(callResultType)), Loop: null, Branches: [], KeptOf: ownedSlot));
+        NoteKeptResultList(_generalRcOwnedSlots[^1]);
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, ownedSlot));
         return resultTemp;

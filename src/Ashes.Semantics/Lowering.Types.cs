@@ -630,6 +630,10 @@ public sealed partial class Lowering
         // dead C frame.
         public bool CoroutineLoopReset { get; set; }
 
+        // True for such a loop lowered under the ownership contract: its parameters are placed and
+        // released as an ordinary loop's are.
+        public bool CoroutineLoopFollowsContract { get; set; }
+
         // Ownership-scope stack depth at the loop body start. Scopes pushed above this during the
         // iteration hold iteration-local resources that must be closed at the back-edge (else the
         // per-arm Drop becomes dead code after the jump and the resource leaks each iteration).
