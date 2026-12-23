@@ -4296,6 +4296,10 @@ public sealed partial class Lowering
         if (newlyNormalizedFunctionTypes.Count > 0)
         {
             _closureLabelNewlyNormalizedFunctionTypes[closureLabel] = newlyNormalizedFunctionTypes;
+            if (!newlyNormalizedFunctionTypes.TrueForAll(IsClosureTypeAdmitted))
+            {
+                _openCaptureCopierLabels.Add(closureLabel);
+            }
         }
     }
 
