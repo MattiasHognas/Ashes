@@ -90,7 +90,7 @@ public sealed partial class Lowering
 
             if (LookupOwnedValue(capture) is { IsDropped: false } shared)
             {
-                shared.ReleaseKind = ResourceReleaseKind.Moved;
+                MoveOwnerIntoArenaClosure(shared);
                 return captureTemp;
             }
         }
@@ -134,10 +134,25 @@ public sealed partial class Lowering
 
         if (LookupOwnedValue(capture) is { IsDropped: false } owner)
         {
-            owner.ReleaseKind = ResourceReleaseKind.Moved;
+            MoveOwnerIntoArenaClosure(owner);
         }
 
         return captureTemp;
+    }
+
+    // An arena closure releases nothing, so an owner moved into one (`let rest = kept(n - 1) in (given
+    // (u) -> len(rest)(u)) :: rest`, a list of closures, which has no arena copy of its own) waits for
+    // the function's result: a counted copy of that holds references of its own, and the owner is
+    // released behind it (GRC_NO_MOVEDCAPTUREAWAITSRESULTCOPY).
+    private void MoveOwnerIntoArenaClosure(OwnershipInfo owner)
+    {
+        if (owner.ReleaseKind == ResourceReleaseKind.None
+            && Environment.GetEnvironmentVariable("GRC_NO_MOVEDCAPTUREAWAITSRESULTCOPY") is null)
+        {
+            NoteKeptOwnerAwaitingResultCopy(owner);
+        }
+
+        owner.ReleaseKind = ResourceReleaseKind.Moved;
     }
 
     private (int Temp, TypeRef Type) LowerArenaEscapingResult(Expr body, LoweredValueRequest request)

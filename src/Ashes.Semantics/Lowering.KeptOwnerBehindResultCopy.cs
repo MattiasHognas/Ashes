@@ -64,11 +64,21 @@ public sealed partial class Lowering
     private bool HasKeptOwnersAwaitingResultCopy
         => _keptOwnersAwaitingResultCopy.Exists(entry => ReferenceEquals(entry.Body, _inst));
 
+    // A result a join made counted already (`if c then rest else (given (u) -> .. rest ..) :: rest`)
+    // needs no copy at the return: its closures were copied then, each with references of its own
+    // (GRC_NO_KEPTOWNERBEHINDCOUNTEDRESULT).
+    private bool IsCountedAggregateOwningItsClosures(int bodyTemp, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_KEPTOWNERBEHINDCOUNTEDRESULT") is null
+            && HasKeptOwnersAwaitingResultCopy
+            && IsRuntimeManagedResultTemp(bodyTemp)
+            && Prune(resultType) is not TypeRef.TFun
+            && CountedResultOwnsItsClosures(resultType, new HashSet<string>(StringComparer.Ordinal));
+
     // At the function's return, once its result is settled: releases the owners kept for this
     // body when the result is the admitted copy, and forgets them either way.
-    private void ReleaseKeptOwnersBehindResultCopy(int copyTemp)
+    private void ReleaseKeptOwnersBehindResultCopy(int copyTemp, int bodyTemp, TypeRef resultType)
     {
-        bool admittedCopy = _admittedClosureResultCopied && copyTemp >= 0;
+        bool admittedCopy = (_admittedClosureResultCopied && copyTemp >= 0) || (copyTemp < 0 && IsCountedAggregateOwningItsClosures(bodyTemp, resultType));
         _admittedClosureResultCopied = false;
         List<KeptOwnerAwaitingResultCopy> mine = _keptOwnersAwaitingResultCopy.FindAll(entry => ReferenceEquals(entry.Body, _inst));
         _ = _keptOwnersAwaitingResultCopy.RemoveAll(entry => ReferenceEquals(entry.Body, _inst));
