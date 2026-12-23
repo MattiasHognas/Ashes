@@ -130,10 +130,15 @@ internal static partial class LlvmCodegen
         EmitLeakCheckSubtractTally(state, liveSlot, prefix);
     }
 
-    /// <summary>Writes <c>ashes-rc-live N</c> to standard error, on Linux, when leak checking is on.</summary>
+    /// <summary>
+    /// Writes <c>ashes-rc-live N</c> to standard error when leak checking is on. A Windows program
+    /// that writes no output imports nothing to write the line with and leaves it out.
+    /// </summary>
     private static void EmitLeakCheckReport(LlvmCodegenState state)
     {
-        if (!LeakCheckEnabled || !IsLinuxFlavor(state.Flavor))
+        if (!LeakCheckEnabled
+            || (!IsLinuxFlavor(state.Flavor)
+                && (state.WindowsGetStdHandleImport.Ptr == 0 || state.WindowsWriteFileImport.Ptr == 0)))
         {
             return;
         }
@@ -169,13 +174,28 @@ internal static partial class LlvmCodegen
     }
 
     private static void EmitWriteStandardError(LlvmCodegenState state, LlvmValueHandle bytePtr, LlvmValueHandle len)
-        => EmitLinuxSyscall(
+    {
+        if (IsLinuxFlavor(state.Flavor))
+        {
+            EmitLinuxSyscall(
+                state,
+                SyscallWrite,
+                LlvmApi.ConstInt(state.I64, 2, 0),
+                LlvmApi.BuildPtrToInt(state.Target.Builder, bytePtr, state.I64, "leak_check_ptr"),
+                len,
+                "leak_check_write");
+            return;
+        }
+
+        LlvmBuilderHandle builder = state.Target.Builder;
+        _ = EmitWindowsWriteFile(
             state,
-            SyscallWrite,
-            LlvmApi.ConstInt(state.I64, 2, 0),
-            LlvmApi.BuildPtrToInt(state.Target.Builder, bytePtr, state.I64, "leak_check_ptr"),
-            len,
+            EmitWindowsGetStdHandle(state, StdErrorHandle, "leak_check_stderr"),
+            bytePtr,
+            LlvmApi.BuildTrunc(builder, len, state.I32, "leak_check_length"),
+            EmitEntryScratchSlot(state, state.I32, "leak_check_written"),
             "leak_check_write");
+    }
 
     // Adds 1 to the walk's tally when the block at the cursor is live.
     private static void EmitLeakCheckCountLiveCell(LlvmCodegenState state, LlvmValueHandle cursor, LlvmValueHandle liveSlot, string prefix)
