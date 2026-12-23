@@ -68,7 +68,8 @@ public sealed partial class Lowering
     // (`if n == 0 then (a, b) else if n == 1 then (b, a) else ..`) returns one of as many tuples, and
     // the copy is made of whichever it is, so the retains of each are withdrawn when nothing but
     // such a tuple can be the result (GRC_NO_EXITTUPLESCLOSUREMOVE).
-    private void WithdrawClosureRetainsOfCopiedExitTuple(int bodyTemp, TypeRef resultType)
+    // `besideCounted`, when given, is the arena tuples among exits of which another is counted.
+    private void WithdrawClosureRetainsOfCopiedExitTuple(int bodyTemp, TypeRef resultType, List<int>? besideCounted)
     {
         if (!ClosureTupleElementEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_EXITTUPLECLOSUREMOVE") is not null
@@ -83,7 +84,7 @@ public sealed partial class Lowering
         }
         else if (_borrowedResultLoop is { } loop
             && Environment.GetEnvironmentVariable("GRC_NO_EXITTUPLESCLOSUREMOVE") is null
-            && ArenaCellsOfResult(bodyTemp) is { } cells)
+            && (besideCounted ?? ArenaCellsOfResult(bodyTemp)) is { } cells)
         {
             HashSet<int> parameterSlots = [.. loop.ParamSlots];
             cells.ForEach(cell => WithdrawClosureRetainsOfExitCell(cell, tuple, parameterSlots));

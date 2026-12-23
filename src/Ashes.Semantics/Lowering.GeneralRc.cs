@@ -1472,6 +1472,7 @@ public sealed partial class Lowering
     {
         int unreleasedResultTemp = resultTemp;
         SettleParkedClosurePredecessorsAtReturn(resultTemp, resultType);
+        KeepClosuresOfDeclinedExitTuple(resultTemp, resultType, inLoop && !resultIndependent);
         if (resultIndependent && ForwardsClosureHolderRequest(resultType))
         {
             ForwardTupleResultPartsRequestThroughGenericResult(label, resultTemp, resultType, inLoop);
