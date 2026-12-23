@@ -203,14 +203,16 @@ analysis is not repeated.
   or the caller for an unnamed argument). Built so far: a named value matched by arms that only
   read what they take out keeps its owner, which closes the resource once at the end of its scope
   (`GRC_NO_BORROWEDRESOURCEARM`); before, a second match read a closed file and closed it again.
-  Not built:
+  A second match of a value an arm of an earlier match consumed (closed, returned, stored, captured
+  or handed on a resource it took out) is an `ASH008` (`GRC_NO_CONSUMEDRESOURCEVALUEMATCH`); it
+  compiled and read the closed file. Not built:
 
   | Shape | Today | By the reference |
   |---|---|---|
   | `use(open(..))`, `let r = open(..) in use(r)`, `use(r) + use(r)`, where `use` matches and only reads | stays open | closed once by the caller behind the call(s) |
   | `use(take(open(..)))`, `hold(open(..))` | stays open | closed by the caller, or by the function's last holder |
-  | a match whose arm closes or hands on the resource, then a second match of the same value | compiles; the second arm reads a closed file and may close it again | `ASH008` at the second match |
   | the value passed to a function, then matched or passed again | compiles | `ASH008` when the callee is not proven to borrow |
+  | a match whose arm mentions the matched binding itself, or one of the patterns below, then a second match | compiles; the second arm may read a closed file | `ASH008` when the first consumed |
   | a pattern the borrow walk does not see through (an or-pattern, a record pattern, a list cell) matched twice | closed twice | borrowed |
 
   The callee side needs a summary bit per parameter ("only reads the resources inside it") beside

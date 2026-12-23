@@ -2939,7 +2939,10 @@ arm only reads the resources it takes out (the first argument of a reading built
 named function is proven to borrow), the binders get no owner and the binding keeps its own
 (`Lowering.BorrowedResourceArm.cs`, `GRC_NO_BORROWEDRESOURCEARM`), so the value can be matched again
 and the resource is closed once. Any other arm, and any pattern the walk cannot type (it sees
-through tuples and constructors), keeps the hand-over to the arm.
+through tuples and constructors), keeps the hand-over to the arm. When the walk could read every arm
+and one of them does more than read, the binding's owner is recorded as consumed by an arm, and a
+later match over the binding while it is still moved is reported as `ASH008`
+(`GRC_NO_CONSUMEDRESOURCEVALUEMATCH`).
 
 ### Scoped arenas
 

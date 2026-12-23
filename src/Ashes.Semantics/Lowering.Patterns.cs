@@ -81,6 +81,7 @@ public sealed partial class Lowering
     private void MarkDestructuredResourceScrutineeMoved(Expr.Match match, TypeRef valueType)
     {
         Expr scrutinee = match.Value;
+        ReportMatchOfConsumedResourceValue(scrutinee);
         if (ArmsBorrowOwnedResourceValue(match, valueType))
         {
             _borrowedResourceScrutinees.Add(scrutinee);

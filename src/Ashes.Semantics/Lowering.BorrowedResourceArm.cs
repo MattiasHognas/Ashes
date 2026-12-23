@@ -38,7 +38,19 @@ public sealed partial class Lowering
         _borrowReadThroughProvenCallees = true;
         try
         {
-            return match.Cases.All(matchCase => ArmOnlyReadsItsResources(matchCase, scrutinee.Name, valueType));
+            List<bool?> arms = [.. match.Cases.Select(matchCase => ArmOnlyReadsItsResources(matchCase, scrutinee.Name, valueType))];
+            if (arms.Contains(null))
+            {
+                return false;
+            }
+
+            if (arms.Contains(false))
+            {
+                _valuesConsumedByAnArm.Add(owner);
+                return false;
+            }
+
+            return true;
         }
         finally
         {
@@ -46,19 +58,41 @@ public sealed partial class Lowering
         }
     }
 
-    private bool ArmOnlyReadsItsResources(MatchCase matchCase, string scrutineeName, TypeRef valueType)
+    // True when the arm only reads the resources it takes out, false when it does more with one of
+    // them, null when the walk cannot tell.
+    private bool? ArmOnlyReadsItsResources(MatchCase matchCase, string scrutineeName, TypeRef valueType)
     {
         var resourceBinders = new List<string>();
         if (!CollectResourceBinders(matchCase.Pattern, valueType, resourceBinders)
             || ExprMentionsName(matchCase.Body, scrutineeName, 0)
             || (matchCase.Guard is not null && ExprMentionsName(matchCase.Guard, scrutineeName, 0)))
         {
-            return false;
+            return null;
         }
 
         return resourceBinders.All(binder =>
             ParamUsedOnlyAsBorrowRead(matchCase.Body, binder)
             && (matchCase.Guard is null || ParamUsedOnlyAsBorrowRead(matchCase.Guard, binder)));
+    }
+
+    private static bool ConsumedResourceValueMatchDiagnosticEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CONSUMEDRESOURCEVALUEMATCH") is null;
+
+    // The owners of the values an arm of an earlier match consumed: it closed a resource it took
+    // out, returned it, stored it, let a function capture it or handed it on.
+    private readonly HashSet<OwnershipInfo> _valuesConsumedByAnArm = new(ReferenceEqualityComparer.Instance);
+
+    // A second match over such a value would bind a resource that is closed or belongs to something
+    // else, and its arm would close it again: a use after move, as for a resource binding.
+    private void ReportMatchOfConsumedResourceValue(Expr scrutinee)
+    {
+        if (ConsumedResourceValueMatchDiagnosticEnabled
+            && scrutinee is Expr.Var named
+            && LookupOwnedValue(named.Name) is { IsResourceBearing: true, ReleaseKind: ResourceReleaseKind.Moved } owner
+            && _valuesConsumedByAnArm.Contains(owner))
+        {
+            ReportResourceUseAfterRelease(GetSpan(scrutinee), named.Name, owner);
+        }
     }
 
     // The binders of the pattern whose value holds a resource; false for a shape or a type the walk
