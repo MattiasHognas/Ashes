@@ -7,9 +7,12 @@ namespace Ashes.Semantics;
 /// z = Two("k")(names) in .. then z</c>) lost its owner there, and lived for the rest of the
 /// program. It goes to an owned slot of the function instead, tied to the scope's result: the
 /// return releases it behind the copy it makes of a result reaching it, or hands it on with one it
-/// answers as it is. Inside a loop only a scope the loop leaves through has one such value; any
-/// other scope's is overwritten by the next iteration's and is kept as before
-/// (<c>GRC_NO_VIEWEDOWNERSLOT</c>).
+/// answers as it is (<c>GRC_NO_VIEWEDOWNERSLOT</c>).
+///
+/// A scope inside an iteration (<c>let r = (let names = .. in let z = .. in z) in loop(i + 1)(sum +
+/// weight(r))</c>, a helper written into the loop) has one such value a turn. The back edge releases
+/// it when every successor holds references of its own. It is not judged by the names of the
+/// successors, since the result holding it goes by another (<c>GRC_NO_ITERATIONVIEWEDOWNERSLOT</c>).
 /// </summary>
 public sealed partial class Lowering
 {
@@ -22,8 +25,13 @@ public sealed partial class Lowering
             || owner is not { RuntimeManaged: true, PerceusPatternOwner: false, IsResource: false, IsResourceBearing: false, CapturedByClosure: false, Type: { } ownerType }
             || owner.FrameDepth != _lambdaDepth
             || CanArenaReset(Prune(ownerType))
-            || ContainsUnresolvedLayoutType(Prune(ownerType), [])
-            || !LeavesLoopThroughScopeOf(owner))
+            || ContainsUnresolvedLayoutType(Prune(ownerType), []))
+        {
+            return;
+        }
+
+        bool leavesLoop = LeavesLoopThroughScopeOf(owner);
+        if (!leavesLoop && Environment.GetEnvironmentVariable("GRC_NO_ITERATIONVIEWEDOWNERSLOT") is not null)
         {
             return;
         }
@@ -33,7 +41,8 @@ public sealed partial class Lowering
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, ownerTemp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(ownerType));
-        _generalRcOwnedSlots[^1] = _generalRcOwnedSlots[^1] with { AliasTemp = resultTemp };
+        GeneralRcOwnedSlot owned = _generalRcOwnedSlots[^1] with { AliasTemp = resultTemp };
+        _generalRcOwnedSlots[^1] = leavesLoop ? owned : owned with { FreshSlot = -1 };
     }
 
     private bool LeavesLoopThroughScopeOf(OwnershipInfo owner)
