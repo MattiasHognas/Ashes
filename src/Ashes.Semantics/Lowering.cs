@@ -5019,7 +5019,7 @@ public sealed partial class Lowering
         if (IsArenaLoopSuccessorLet(let))
         {
             _arenaSuccessorLetLoop = _tcoCtx;
-            _arenaKeptSuccessorLetLoop = _tcoCtx is { } loop && SelfCallOrdinalPassing(let.Body, let.Name, loop.SelfName) is null
+            _arenaKeptSuccessorLetLoop = _tcoCtx is { } loop && SuccessorLetOrdinalPassing(let.Body, let.Name, loop.SelfName) is null
                 ? loop
                 : null;
         }
@@ -5131,7 +5131,7 @@ public sealed partial class Lowering
     private bool IsArenaLoopSuccessorLet(Expr.Let let)
         => _tcoCtx is { } tco
             && Environment.GetEnvironmentVariable("GRC_NO_LETSUCCESSOR") is null
-            && (SelfCallOrdinalPassing(let.Body, let.Name, tco.SelfName)
+            && (SuccessorLetOrdinalPassing(let.Body, let.Name, tco.SelfName)
                 ?? KeepingLetOrdinalPassing(let.Body, let.Name, tco.SelfName, KeptSuccessorLetHops)) is { } ordinal
             && ordinal < tco.ParamSlots.Count
             && !tco.IsRuntimeManagedSlot(tco.ParamSlots[ordinal]);
