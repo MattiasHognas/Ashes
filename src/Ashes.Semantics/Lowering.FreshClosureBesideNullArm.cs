@@ -23,7 +23,7 @@ public sealed partial class Lowering
         List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
         int fresh = stores.Count(store => IsFreshRuntimeManagedClosure(store.Source, 1));
         int nulls = stores.Count(store => DefinitionOf(store.Source) is IrInst.LoadConstInt { Value: 0 });
-        besideNullArm = fresh == 1 && nulls >= 1 && fresh + nulls == stores.Count;
+        besideNullArm = (fresh == 1 || (fresh > 1 && SeveralFreshClosureArmsEnabled)) && nulls >= 1 && fresh + nulls == stores.Count;
         return besideNullArm;
     }
 

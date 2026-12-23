@@ -16541,7 +16541,7 @@ public sealed partial class Lowering
         // handler post (where ordinary, scope-tied placement is not). Excluding it here left
         // the callee's genuinely reference-counted result copied at ArenaCallBoundary instead
         // of adopted, leaking the original once nothing released it.
-        TypeRef resultType = Prune(funType.Ret);
+        TypeRef resultType = i == collectedArgs.Count - 1 ? AppliedCallResultType(call, funType.Ret) : Prune(funType.Ret);
         bool needsResultOwnership = AllowsAsyncIndependentRcPlacement
             && i == collectedArgs.Count - 1
             && !TryResolveKnownFunctionResultOwnership(rootExpr, collectedArgs.Count, resultType, out _)
