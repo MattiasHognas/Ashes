@@ -201,7 +201,7 @@ public sealed partial class Lowering
     // for a result an owned slot holds, and the slot is released behind the copy (`let h : Int ->
     // (Int, Str) = pairUp in h`, the slot holding the constrained function's applied counted copy,
     // GRC_NO_OWNEDCLOSURESLOTMOVEDTORESULT).
-    private void MoveParkedClosureSlotsHeldByResult(int resultTemp)
+    private void MoveParkedClosureSlotsHeldByResult(int resultTemp, bool answersCaller = false)
     {
         bool everyClosureSlot = Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURESLOTMOVEDTORESULT") is null;
         foreach (GeneralRcOwnedSlot owned in _generalRcOwnedSlots)
@@ -220,6 +220,12 @@ public sealed partial class Lowering
             int zeroTemp = NewTemp();
             Emit(new IrInst.LoadConstInt(zeroTemp, 0));
             Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
+            if (answersCaller)
+            {
+                // The slot's reference is the result's now: a caller that asks is told so.
+                AnswerCallerWithClosureCopy();
+            }
+
             Emit(new IrInst.Label(keptLabel));
         }
     }
