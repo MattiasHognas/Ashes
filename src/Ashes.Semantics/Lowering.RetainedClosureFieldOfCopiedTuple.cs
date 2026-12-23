@@ -22,7 +22,8 @@ public sealed partial class Lowering
                 && store.OffsetBytes % 8 == 0
                 && store.OffsetBytes / 8 < tuple.Elements.Count
                 && Prune(tuple.Elements[store.OffsetBytes / 8]) is TypeRef.TFun
-                && DefinitionOf(store.Source) is IrInst.RcDup { RuntimeManaged: true })
+                && DefinitionOf(store.Source) is IrInst.RcDup { RuntimeManaged: true }
+                && !IsNotedFunctionTemp(_namedClosureReferencesKept, store.Source))
             .Select(store => store.OffsetBytes)];
         foreach (int offset in offsets)
         {
