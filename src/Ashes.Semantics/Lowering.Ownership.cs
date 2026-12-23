@@ -4174,7 +4174,7 @@ public sealed partial class Lowering
         bool resultCopyOnly = false;
         for (int index = 0; index < bindings.Count; index++)
         {
-            TypeRef type = Prune(bindings[index].Type);
+            TypeRef type = CapturedClosureType(captures[index], bindings[index]);
             switch (ClassifyClosureNormalizerCapture(captures[index], bindings[index], type, capturesSelf, capturesEvidence))
             {
                 case ClosureNormalizerCapture.Rejected:
