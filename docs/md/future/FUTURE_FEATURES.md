@@ -95,6 +95,20 @@ Fixes that are correct today but pay a cost a better design would not, and the c
 open. Each entry records what was chosen, what it costs, and the design judged workable, so the
 analysis is not repeated.
 
+- **One hand-over of the owners behind an arena result.** A function returning an arena value that
+  borrows counted values it owns (a list of cells of a type with a function field, a tuple or record
+  holding a closure, a value of a non-regular type) hands those owners to a caller that asks, through
+  the second word of the caller's request cell; a caller that cannot name the function receives them
+  behind a counted closure that is never applied. The contract grew rule by rule, each with a type
+  predicate of its own on the answering side and on the asking side, and several rules avoid it by
+  copying the value into the arena, which is allowed only when the value alone owns its cells. What is
+  left to do is a refactoring: one predicate over the result type used by both sides, the erased owner
+  as the only form of the answer, and the retirement of the arena copies a loop makes of a value it
+  accumulates. A parked owner lives until its function returns, exactly as long as the arena copy
+  does, so the copies buy no memory; they cost one pass over the value and a test of its sharing per
+  iteration. Each retirement needs its own proof that a caller asks on every path, a discarded result
+  and a match on the result's shape included, because a function whose caller does not ask keeps the
+  owners for the rest of the program.
 - **Private arenas for interleaved tasks.** Children of `all` / `race` and both sides of a `fork`
   share the awaiter's arena, so a scope whose save and restore straddle an await must not rewind it.
   Such a release is skipped while the task is interleaved (see

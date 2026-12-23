@@ -70,10 +70,12 @@ public sealed partial class Lowering
         int storedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(storedSlot, valueTemp));
         string keptLabel = NewLabel("accumulated_cell_field_kept");
+        string sharedLabel = UnifiedKeptOwnersEnabled ? NewLabel("accumulated_cell_field_shared") : keptLabel;
         EmitSkipUnlessReferenceCounted(valueTemp, keptLabel);
-        EmitSkipUnlessSoleOwner(valueTemp, type, keptLabel);
+        EmitSkipUnlessSoleOwner(valueTemp, type, sharedLabel);
         Emit(new IrInst.StoreLocal(storedSlot, EmitDeepCopyBehindRelease(valueTemp, type)));
         EmitRuntimeManagedChildDrop(valueTemp, type);
+        KeepSharedValueBehindAccumulator(valueTemp, type, sharedLabel, keptLabel);
         Emit(new IrInst.Label(keptLabel));
         _tempOwnershipFacts[valueTemp] = _tempOwnershipFacts[valueTemp] with { Ownership = LoweredTempOwnershipKind.Transferred };
         int storedTemp = NewTemp();
