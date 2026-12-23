@@ -2906,7 +2906,8 @@ public sealed partial class Lowering
     private void EmitRuntimeManagedTcoSourceChildRelease(int childTemp, TypeRef childType, Expr? sourceExpression = null, int? storedTemp = null)
     {
         if ((sourceExpression is not null && _ownedSlotConstructorArguments.Contains(sourceExpression))
-            || IsBorrowedBindingChild(sourceExpression, storedTemp))
+            || IsBorrowedBindingChild(sourceExpression, storedTemp)
+            || (storedTemp is int captured && IsCapturedChild(captured)))
         {
             return;
         }

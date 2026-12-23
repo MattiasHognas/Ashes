@@ -33,6 +33,30 @@ public sealed partial class Lowering
         };
     }
 
+    // A successor written in the call (`loop(i + 1)(Two(label)(names))`, both captured from the
+    // function around the loop) stores the capture itself: the closure's environment owns it, and
+    // the cell took no reference (GRC_NO_CAPTUREDSUCCESSORCHILD).
+    private bool IsCapturedChild(int storedTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDSUCCESSORCHILD") is not null)
+        {
+            return false;
+        }
+
+        switch (DefinitionOf(storedTemp))
+        {
+            case IrInst.LoadEnv:
+                return true;
+            case IrInst.Borrow borrow:
+                return IsCapturedChild(borrow.SourceTemp);
+            case IrInst.LoadLocal load:
+                List<int> sources = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == load.Slot).Select(store => store.Source)];
+                return sources.Count == 1 && DefinitionOf(sources[0]) is IrInst.LoadEnv;
+            default:
+                return false;
+        }
+    }
+
     // A slot whose owner's drop the lifetime placement still has to place keeps its own reference, and
     // the placement takes another for a cell that reaches the copy of a back edge. A slot nothing
     // releases, read into this one field, hands its value over. The back edge is emitted before the
