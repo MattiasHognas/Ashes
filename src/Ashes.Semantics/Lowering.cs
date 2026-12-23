@@ -3606,9 +3606,9 @@ public sealed partial class Lowering
             or Expr.ListLit or Expr.Cons or Expr.TupleLit
             || e is Expr.QualifiedVar qualifiedTraitMethod && TryGetTraitMethod(qualifiedTraitMethod, out _, out _);
         TypeRef? expectedType = request.ExpectedType;
-        var lowered = OwnBranchedHead(e, LowerExprDispatch(
+        var lowered = OwnLoopHeadBranch(e, OwnBranchedHead(e, LowerExprDispatch(
             e,
-            forwardsExpectedType ? request : request.WithoutExpectedType()));
+            forwardsExpectedType ? request : request.WithoutExpectedType())));
         if (expectedType is not null && (!forwardsExpectedType || e is Expr.Var))
         {
             UnifyUnderRequest(expectedType, lowered.Type, request);
@@ -5851,7 +5851,7 @@ public sealed partial class Lowering
 
         if (ArenaClosureLoopParameterCopyType(capture, request) is { } loopParameterType)
         {
-            return EmitDeepCopyBehindRelease(captureTemp, loopParameterType);
+            return NoteLoopParameterCaptureCopy(EmitDeepCopyBehindRelease(captureTemp, loopParameterType), loopParameterType);
         }
 
         if (TryCopyNormalizedParameterArenaCapture(capture, captureTemp, request, out int normalizedParameterCopyTemp))
@@ -8366,6 +8366,11 @@ public sealed partial class Lowering
         while (result is Expr.Let let)
         {
             result = let.Body;
+        }
+
+        if (IsSettledLoopHeadBranch(result))
+        {
+            return branchTemp;
         }
 
         if (result is Expr.Var variable && IsRuntimeManagedPatternOwnerOfTcoParameter(variable))
@@ -20468,13 +20473,9 @@ public sealed partial class Lowering
         LoweredValueRequest cellRequest = transfersChildren
             ? request with { TransfersRuntimeManagedChildren = true }
             : request;
-        LoweredValue head = LowerConsHead(
-            cons,
-            cellRequest,
-            expectedElementType);
+        LoweredValue head = LowerClosureHolderHead(tmcCandidate, cons, () => LowerConsHead(cons, cellRequest, expectedElementType));
         TypeRef listType = new TypeRef.TList(head.Type);
         head = OwnContractHeadForTmcCell(tmcCandidate && cons.Head is Expr.Call, request, head);
-        head = OwnClosureHolderHeadForTmcCell(tmcCandidate && cons.Head is Expr.Call, request, head);
         head = OwnBorrowedHeadForProducerCell(tmcCandidate || IsRecursiveProducerTail(cons.Tail), request, head);
         if (tmcCandidate && CanBuildRuntimeManagedCell(request, head))
         {
