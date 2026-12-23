@@ -337,7 +337,7 @@ public sealed partial class Lowering
 
     // Around the exit's release of such a parameter: a value the function alone holds is kept, unless
     // the result is empty or counted.
-    private void EmitUnlessSoleHolder(int parameterTemp, Action release)
+    private void EmitUnlessSoleHolder((TcoContext Tco, int Slot) parameter, int parameterTemp, Action release)
     {
         string releaseLabel = NewLabel("loop_exit_parameter_released");
         string keptLabel = NewLabel("loop_exit_parameter_kept");
@@ -353,6 +353,7 @@ public sealed partial class Lowering
         }
 
         EmitSkipUnlessReferenceCounted(parameterTemp, releaseLabel);
+        EmitReleaseBehindEntryResult(parameter.Tco, parameter.Slot, parameterTemp, releaseLabel);
         int uniqueTemp = NewTemp();
         Emit(new IrInst.RcIsUnique(uniqueTemp, parameterTemp));
         Emit(new IrInst.JumpIfFalse(uniqueTemp, releaseLabel));
