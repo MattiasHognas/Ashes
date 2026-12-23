@@ -2906,6 +2906,30 @@ A cell built as a call's argument inside a successor (`loop(wrap(Call(current, x
 the successor's cells, the call's result is: the retain it takes of a loop parameter read is
 released after the call with the other call-argument retains (`GRC_NO_CTORARGRETAIN`).
 
+### Resource keepers
+
+A resource a match arm binds and a function literal of the arm reads is closed with the function's
+last holder (the language reference §16.6, `GRC_NO_RESOURCEKEEPER`). The arm is lowered as if it
+bound a keeper beside the resource and each such literal held it: a reference-counted cell of two
+words, the resource and an armed flag, of a built-in type no program can name (`TResourceKeeper`).
+Its release runs `__rcdrop_keeper_N`, which closes the resource when the cell is unique and still
+armed. The keeper is an ordinary counted value to every other rule: a counted closure retains it and
+its dropper releases it, a copy of the closure retains it again and never copies it, a region or
+stack closure borrows it from the arm's owner, which is kept or released as a text such a closure
+reads is. The resource itself is a plain word in each environment and is closed by nothing else. An
+explicit close, or a move of the resource, clears the flag, so the close stays immediate and happens
+once. The closure layout is unchanged. A match whose value type holds no resource, or whose binder no
+function literal mentions, is lowered as before. A `let?` whose payload type holds a resource is
+lowered as the match it abbreviates (`GRC_NO_RESOURCELETRESULTMATCH`), so its binder is owned, closed
+and kept exactly as an arm's is; the discovery pass, which knows the payload types, names the sites.
+
+A parallel worker handed such a function borrows it: a thread writes only the headers of cells it
+allocated, so a worker's copy cannot take the parent's count down, and the capability check
+(`ASH018`) keeps a worker from applying the function or opening a resource of its own, so no keeper
+is allocated on a worker. In 170 runs of the two hand-over shapes (the round holding the function
+beside the workers, and the workers' callback as its only holder) every file was closed exactly once,
+by the thread that opened it.
+
 ### Scoped arenas
 
 Region allocation remains an optimization for values proven not to escape.

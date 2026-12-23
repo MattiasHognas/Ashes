@@ -7411,7 +7411,7 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
 
-        if (OwnedResultLetResultMatch(letResult, okConstructor, errorConstructor) is { } match)
+        if ((OwnedResultLetResultMatch(letResult, okConstructor, errorConstructor) ?? ResourceLetResultMatch(letResult, okConstructor, errorConstructor)) is { } match)
         {
             return LowerExpr(match, request).AsPair();
         }
@@ -7428,6 +7428,7 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
 
+        NoteLetResultPayloadType(letResult, successType);
         var resultSlot = NewLocal();
         var errorLabel = NewLabel("let_result_error");
         var endLabel = NewLabel("let_result_end");
