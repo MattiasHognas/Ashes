@@ -3607,9 +3607,9 @@ public sealed partial class Lowering
             or Expr.ListLit or Expr.Cons or Expr.TupleLit
             || e is Expr.QualifiedVar qualifiedTraitMethod && TryGetTraitMethod(qualifiedTraitMethod, out _, out _);
         TypeRef? expectedType = request.ExpectedType;
-        var lowered = LowerExprDispatch(
+        var lowered = OwnBranchedHead(e, LowerExprDispatch(
             e,
-            forwardsExpectedType ? request : request.WithoutExpectedType());
+            forwardsExpectedType ? request : request.WithoutExpectedType()));
         if (expectedType is not null && (!forwardsExpectedType || e is Expr.Var))
         {
             UnifyUnderRequest(expectedType, lowered.Type, request);
@@ -19738,15 +19738,14 @@ public sealed partial class Lowering
         {
             elementRequest = elementRequest.WithCallerReportedExpectedType(expectedElementType);
         }
-        LoweredValue lowered = LowerArenaAggregateElement(
-            element,
-            elementRequest,
-            runtimeManagedList || listRequest.TransfersRuntimeManagedChildren);
-        if (runtimeManagedList)
+        LoweredValue lowered = LowerBranchedTupleHead(element, listRequest, () =>
         {
-            lowered = NormalizeRuntimeManagedBytesValue(lowered);
-        }
-        lowered = NormalizeRuntimeManagedListElement(lowered, listRequest);
+            LoweredValue value = LowerArenaAggregateElement(
+                element,
+                elementRequest,
+                runtimeManagedList || listRequest.TransfersRuntimeManagedChildren);
+            return runtimeManagedList ? NormalizeRuntimeManagedBytesValue(value) : value;
+        });
         if (runtimeManagedList)
         {
             lowered = NormalizePatternOwnerElement(element, lowered);
