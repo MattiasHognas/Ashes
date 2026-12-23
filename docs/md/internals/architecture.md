@@ -2930,6 +2930,17 @@ is allocated on a worker. In 170 runs of the two hand-over shapes (the round hol
 beside the workers, and the workers' callback as its only holder) every file was closed exactly once,
 by the thread that opened it.
 
+### Resources inside values
+
+A binding whose value holds a resource (`let opened = Ashes.IO.File.open(path)`) has an owner that
+walks the value at the end of its scope and closes what it finds. A `match` over the binding used to
+hand the resource to the arm's binder and mark the binding moved, whatever the arm did. When every
+arm only reads the resources it takes out (the first argument of a reading built-in, or an argument a
+named function is proven to borrow), the binders get no owner and the binding keeps its own
+(`Lowering.BorrowedResourceArm.cs`, `GRC_NO_BORROWEDRESOURCEARM`), so the value can be matched again
+and the resource is closed once. Any other arm, and any pattern the walk cannot type (it sees
+through tuples and constructors), keeps the hand-over to the arm.
+
 ### Scoped arenas
 
 Region allocation remains an optimization for values proven not to escape.

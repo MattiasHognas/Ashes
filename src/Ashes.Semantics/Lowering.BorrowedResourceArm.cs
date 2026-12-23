@@ -1,0 +1,115 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+// A match over a named value that holds a resource and has an owner in this function
+// (`let opened = Ashes.IO.File.open(path) in match opened with | Ok(file) -> ..`). The arm used to
+// take the resource over and close it at its end, and the value's owner was marked moved; a second
+// match over the same value then bound the closed resource again, read from it and closed it a
+// second time. When every arm only reads the resources it takes out (the first argument of a
+// reading built-in, or an argument a named function is proven to borrow), the arms borrow them:
+// their binders get no owner, the value keeps its own, and that owner closes the resource once at
+// the end of its scope. An arm that closes, returns, stores, captures or hands on what it takes
+// out, or a pattern the walk cannot see through, leaves the match as it was
+// (GRC_NO_BORROWEDRESOURCEARM).
+public sealed partial class Lowering
+{
+    private static bool BorrowedResourceArmEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_BORROWEDRESOURCEARM") is null;
+
+    // The scrutinee expressions of the matches whose arms borrow, by reference.
+    private readonly HashSet<Expr> _borrowedResourceScrutinees = new(ReferenceEqualityComparer.Instance);
+
+    // Set while an arm is tested: an argument a named function is proven to borrow is a read too.
+    private bool _borrowReadThroughProvenCallees;
+
+    private bool ArmsBorrowOwnedResourceValue(Expr.Match match, TypeRef valueType)
+    {
+        if (!BorrowedResourceArmEnabled
+            || _inCoroutineBody
+            || match.Value is not Expr.Var scrutinee
+            || LookupOwnedValue(scrutinee.Name) is not { IsDropped: false, IsResourceBearing: true, CapturedByClosure: false } owner
+            || owner.FrameDepth != _lambdaDepth)
+        {
+            return false;
+        }
+
+        bool saved = _borrowReadThroughProvenCallees;
+        _borrowReadThroughProvenCallees = true;
+        try
+        {
+            return match.Cases.All(matchCase => ArmOnlyReadsItsResources(matchCase, scrutinee.Name, valueType));
+        }
+        finally
+        {
+            _borrowReadThroughProvenCallees = saved;
+        }
+    }
+
+    private bool ArmOnlyReadsItsResources(MatchCase matchCase, string scrutineeName, TypeRef valueType)
+    {
+        var resourceBinders = new List<string>();
+        if (!CollectResourceBinders(matchCase.Pattern, valueType, resourceBinders)
+            || ExprMentionsName(matchCase.Body, scrutineeName, 0)
+            || (matchCase.Guard is not null && ExprMentionsName(matchCase.Guard, scrutineeName, 0)))
+        {
+            return false;
+        }
+
+        return resourceBinders.All(binder =>
+            ParamUsedOnlyAsBorrowRead(matchCase.Body, binder)
+            && (matchCase.Guard is null || ParamUsedOnlyAsBorrowRead(matchCase.Guard, binder)));
+    }
+
+    // The binders of the pattern whose value holds a resource; false for a shape or a type the walk
+    // cannot see through.
+    private bool CollectResourceBinders(Pattern pattern, TypeRef type, List<string> binders)
+    {
+        TypeRef pruned = Prune(type);
+        switch (pattern)
+        {
+            case Pattern.Wildcard or Pattern.IntLit or Pattern.StrLit or Pattern.RuneLit or Pattern.BoolLit:
+                return true;
+            case Pattern.Var binder:
+                if (pruned is TypeRef.TVar)
+                {
+                    return false;
+                }
+
+                if (GetResourceTypeName(pruned) is not null || IsResourceBearing(pruned))
+                {
+                    binders.Add(binder.Name);
+                }
+
+                return true;
+            case Pattern.Tuple tuple when pruned is TypeRef.TTuple tupleType && tupleType.Elements.Count == tuple.Elements.Count:
+                return tuple.Elements.Select((element, index) => (element, index))
+                    .All(part => CollectResourceBinders(part.element, tupleType.Elements[part.index], binders));
+            case Pattern.Constructor constructorPattern when pruned is TypeRef.TNamedType named:
+                ConstructorSymbol? constructor = named.Symbol.Constructors.FirstOrDefault(
+                    candidate => string.Equals(candidate.Name, constructorPattern.Name, StringComparison.Ordinal));
+                return constructor is not null
+                    && constructor.Arity == constructorPattern.Patterns.Count
+                    && constructorPattern.Patterns.Select((field, index) => (field, index))
+                        .All(part => CollectResourceBinders(
+                            part.field, InstantiateConstructorParameterType(constructor, part.index, named), binders));
+            default:
+                return false;
+        }
+    }
+
+    // True for an argument that is the tested name itself, handed to a named function proven to
+    // only read that parameter.
+    private bool IsProvenBorrowedArgument(Expr root, Expr argument, int argumentIndex, string name)
+        => _borrowReadThroughProvenCallees
+            && root is Expr.Var callee
+            && !string.Equals(callee.Name, name, StringComparison.Ordinal)
+            && argument is Expr.Var passed
+            && string.Equals(passed.Name, name, StringComparison.Ordinal)
+            && CalleeParamBorrowsOnly(root, argumentIndex);
+
+    // An arm that borrows gives the resources it takes out no owner: the value's owner closes them.
+    private bool IsBorrowedResourceBinder(Expr matchValue, TypeRef binderType)
+        => _borrowedResourceScrutinees.Contains(matchValue)
+            && (GetResourceTypeName(binderType) is not null || IsResourceBearing(binderType));
+}
