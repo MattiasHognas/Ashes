@@ -42,7 +42,10 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadMemOffset(partTemp, argumentTemp, index * 8));
             if (partType is TypeRef.TFun)
             {
-                partTemp = EmitDemotedClosureArenaCopy(partTemp, partType);
+                // The counted tuple is released below with its parts: a closure it took straight
+                // from a call that handed it over whole has that one release, not the slot's too.
+                TakeClosureFromHandedOverResultSlot(TempStoredInField(argumentTemp, index * 8));
+                partTemp = EmitDemotedClosureArenaCopy(partTemp, partType, copyTemp);
             }
             else if (!CanArenaReset(partType))
             {

@@ -46,18 +46,28 @@ public sealed partial class Lowering
 
     private int OwnAdmittedClosureResult(int bodyTemp, TypeRef resultType)
     {
-        bool keptOwners = HasKeptOwnersAwaitingResultCopy;
+        // A loop answering an arena cell from one exit and its parameter from another hands the caller
+        // a value of its own either way: the parameter is released behind the copy.
+        bool keptOwners = HasKeptOwnersAwaitingResultCopy || IsMixedParameterJoin(bodyTemp);
         if (!GeneralRcEnabled
             || !AdmittedClosureResultCopyEnabled
             || (_generalRcOwnedSlots.Count == 0 && !keptOwners)
             || IsRuntimeManagedResultTemp(bodyTemp)
-            || ContainsUnresolvedLayoutType(resultType, [])
-            || !(resultType is TypeRef.TFun ? IsClosureDataAdmissible(resultType) : !ResultCopyHoldsNoClosure(resultType, []) && IsGeneralRcAdmissible(resultType))
+            || !IsAdmittedClosureResultType(resultType)
             || (!keptOwners && OwnedSlotsOutOfResultReach(bodyTemp, resultType, _generalRcOwnedSlots).Count == _generalRcOwnedSlots.Count))
         {
             return -1;
         }
 
+        return EmitAdmittedClosureResultCopy(bodyTemp, resultType);
+    }
+
+    private bool IsAdmittedClosureResultType(TypeRef resultType)
+        => !ContainsUnresolvedLayoutType(resultType, [])
+            && (resultType is TypeRef.TFun ? IsClosureDataAdmissible(resultType) : !ResultCopyHoldsNoClosure(resultType, []) && IsGeneralRcAdmissible(resultType));
+
+    private int EmitAdmittedClosureResultCopy(int bodyTemp, TypeRef resultType)
+    {
         _resultCopyOwnsClosureCaptures = true;
         _admittedClosureResultCopied = true;
         return resultType is TypeRef.TFun
