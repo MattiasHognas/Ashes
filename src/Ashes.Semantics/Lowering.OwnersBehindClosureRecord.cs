@@ -44,7 +44,7 @@ public sealed partial class Lowering
     // used to be kept for good.
     private void KeepArgumentRetainsBehindClosureRecord(CallArgumentRetainFrame frame, (int Temp, TypeRef Type) result)
     {
-        if (!GeneralRcEnabled || _inCoroutineBody || !IsRecordHoldingClosure(result.Type))
+        if (!GeneralRcEnabled || _inCoroutineBody || !(IsRecordHoldingClosure(result.Type) || IsClosureReadingArgumentRetains(result)))
         {
             return;
         }
@@ -57,6 +57,16 @@ public sealed partial class Lowering
             }
         }
     }
+
+    // A call returning a bare closure that is not its own owner (`let o = mk(xs) in pick([o])`, the
+    // function type declined by the closure data gate, `pick` answering the head as it found it)
+    // may read the references its arena argument took just as a record does, and they were kept for
+    // good the same way: the closure the literal's cell retained, with all it captures, on every
+    // call (GRC_NO_ARGUMENTRETAINSBEHINDCLOSURERESULT).
+    private bool IsClosureReadingArgumentRetains((int Temp, TypeRef Type) result)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTRETAINSBEHINDCLOSURERESULT") is null
+            && Prune(result.Type) is TypeRef.TFun function
+            && !ContainsUnresolvedLayoutType(function, []);
 
     // At the return, an owned string parameter the record may hold or view.
     private void KeepStringParameterBehindClosureRecord(int argumentSlot, TypeRef parameterType, int bodyTemp, TypeRef resultType)
