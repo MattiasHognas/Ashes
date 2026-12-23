@@ -14546,7 +14546,9 @@ public sealed partial class Lowering
             && tco.ParamTypes.TryGetValue(index, out TypeRef? type)
             && Prune(type) is TypeRef.TList list
             && !tco.ParamFacts[tco.ParamSlots[index]].AffineConsList
-            && IsGeneralRcAccumulatorList(tco, tco.ParamFacts[tco.ParamSlots[index]], list);
+            && (IsGeneralRcAccumulatorList(tco, tco.ParamFacts[tco.ParamSlots[index]], list)
+                || (Environment.GetEnvironmentVariable("GRC_NO_BORROWEDWALKEDSUCCESSOR") is null
+                    && IsWalkedOrRefilledList(tco, tco.ParamFacts[tco.ParamSlots[index]], list)));
 
     // A list literal of heap elements written as the successor of a list parameter on the
     // reference-counted heap (`go([(other, [k])])`): the back edge copies its arena cells, and the
