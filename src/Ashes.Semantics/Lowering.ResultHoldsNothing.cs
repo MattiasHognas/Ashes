@@ -231,12 +231,14 @@ public sealed partial class Lowering
             runtimeManagedArgumentFlagTemp = EmitKeptOwnerRequestWord(runtimeManagedArgumentFlagTemp, contract, out int cellTemp);
             _keptOwnerRequest = new KeptOwnerRequest(cellTemp, target, contract, resultType, tupleResultParts ?? []);
             tupleResultParts = null;
+            _keptOwnerRequestCallTargets.GetOrCreateValue(_inst).Add(target);
         }
 
         EmitClosureCall(target, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp, requestsArenaResult, tupleResultParts);
         if (asksForClosureToo && keptOwners is var (closureContract, closureType, _))
         {
             NoteOwnersRequestBesideClosure(target, closureContract, closureType);
+            _keptOwnerRequestCallTargets.GetOrCreateValue(_inst).Add(target);
         }
 
         ReceiveOwnersOfIntermediateClosure(keptOwners?.IsLastApplication ?? true);
