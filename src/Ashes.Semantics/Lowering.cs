@@ -1328,6 +1328,7 @@ public sealed partial class Lowering
         if (!_collectInferredTraitElaboration && _diag.StructuredErrors.Count == 0)
         {
             ResolveDeferredTcoResets();
+            RemoveWithdrawnCellRetainStores();
             ResolveDeferredTupleMaterializations();
         }
         SynthesizeSharedNormalizerHelpers();
@@ -12251,7 +12252,8 @@ public sealed partial class Lowering
     // the general contract normalized, one just produced, or a join every arm of which hands over
     // a reference of its own holds its own reference, so every parameter goes.
     private bool TcoExitResultMayBeParameter(Expr.Lambda lam, TcoContext tco, int bodyTemp)
-        => bodyTemp != _generalRcIndependentResultTemp
+        => ClosureCopyMayBeLoopParameter(tco, bodyTemp)
+            || bodyTemp != _generalRcIndependentResultTemp
             && !IsNormalizedJoinTemp(bodyTemp)
             && !IsRetainedArmJoinTemp(bodyTemp)
             && !(ExitResultOwnsItsReference && (IsNewlyProducedRcTemp(bodyTemp) || IsOwnedScopeJoinTemp(bodyTemp)))
@@ -12357,7 +12359,11 @@ public sealed partial class Lowering
         int sourceTemp,
         int activeSlot)
     {
-        if (_loopExitParametersKept.Remove(slot))
+        if (_loopParametersHandedOn.ContainsKey((_inst, slot)))
+        {
+            EmitUnlessHandedOn(slot, () => EmitRuntimeManagedTcoExitParamDrop(tco, slot, sourceTemp, activeSlot));
+        }
+        else if (_loopExitParametersKept.Remove(slot))
         {
             EmitUnlessSoleHolder(sourceTemp, () => EmitRuntimeManagedTcoExitParamDrop(tco, slot, sourceTemp, activeSlot));
         }

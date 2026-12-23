@@ -60,6 +60,7 @@ public sealed partial class Lowering
                 continue;
             }
 
+            NoteCapturedCellRetains(owned);
             if (owned.PendingArenaCellCaptures > 0)
             {
                 owned.PendingArenaCellCaptures--;
