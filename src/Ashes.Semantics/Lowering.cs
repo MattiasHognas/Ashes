@@ -5218,8 +5218,8 @@ public sealed partial class Lowering
     // The position at which a self-call in the expression passes the name, or null.
     private static int? SelfCallOrdinalPassing(Expr expression, string name, string selfName)
     {
-        if (expression is Expr.Call { Arg: Expr.Var argument } call
-            && string.Equals(argument.Name, name, StringComparison.Ordinal)
+        if (expression is Expr.Call call
+            && ChoiceHandsNameOn(call.Arg, name, 0)
             && SelfCallArgumentOrdinal(call, selfName) is { } ordinal)
         {
             return ordinal;
