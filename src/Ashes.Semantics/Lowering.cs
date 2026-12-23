@@ -20466,6 +20466,7 @@ public sealed partial class Lowering
             expectedElementType);
         TypeRef listType = new TypeRef.TList(head.Type);
         head = OwnContractHeadForTmcCell(tmcCandidate && cons.Head is Expr.Call, request, head);
+        head = OwnClosureHolderHeadForTmcCell(tmcCandidate && cons.Head is Expr.Call, request, head);
         head = OwnBorrowedHeadForProducerCell(tmcCandidate || IsRecursiveProducerTail(cons.Tail), request, head);
         if (tmcCandidate && CanBuildRuntimeManagedCell(request, head))
         {
