@@ -127,7 +127,23 @@ public sealed partial class Lowering
             case IrInst.RcDup duplicate when (!duplicate.RuntimeManaged || IsFreshHeadOwnedBySlot(valueTemp))
                 && IsPartMatchedOutsideLoopParameters(duplicate.SourceTemp, tco)
                 && _keptMatchedPartsOfArenaLetCells.Add((_inst, valueTemp)):
+                ReleaseEarlierRoundOfOwnedHeadSlot(index, valueTemp, type);
                 KeepPartBehindArenaLetCell(index, valueTemp, type);
+                break;
+            // A let handed on from a branch of the body is built as a successor, and its cell
+            // retains the part it stores. Nothing releases that reference for a parameter left in
+            // the arena: it is the one kept behind the successor, and no second one is taken
+            // (GRC_NO_RETAINEDPARTINARENALETCELL). Left alone are a retain some slot already holds (a
+            // cell's tail kept in an owned slot, a call's argument retain), which has its owner, and
+            // a reference parked until the round knows where the binding goes, which is settled
+            // there, kept or released.
+            case IrInst.RcDup { RuntimeManaged: true } retained when Environment.GetEnvironmentVariable("GRC_NO_RETAINEDPARTINARENALETCELL") is null
+                && !_inst.Exists(instruction => instruction is IrInst.StoreLocal held && held.Source == valueTemp)
+                && !CollectsCallArgumentRetain(valueTemp)
+                && !IsParkedHeadOfSuccessorLetCell(valueTemp)
+                && IsPartMatchedOutsideLoopParameters(retained.SourceTemp, tco)
+                && _keptMatchedPartsOfArenaLetCells.Add((_inst, valueTemp)):
+                KeepPartBehindArenaLetCell(index, valueTemp, type, retainsPart: false);
                 break;
         }
     }
@@ -197,15 +213,45 @@ public sealed partial class Lowering
         return true;
     }
 
+    // The slot owning a literal head's reference is given back where the function returns. A round
+    // that leaves through the back edge with the slot still full is followed by a round storing over
+    // it: the reference of the earlier round is released before the head of this one is stored. A
+    // slot the back edge emptied holds nothing (GRC_NO_OWNEDHEADSLOTEARLIERROUND).
+    private void ReleaseEarlierRoundOfOwnedHeadSlot(int definitionIndex, int headTemp, TypeRef type)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDHEADSLOTEARLIERROUND") is not null
+            || !IsFreshHeadOwnedBySlot(headTemp)
+            || _inst.Find(instruction => instruction is IrInst.StoreLocal store && store.Source == headTemp) is not IrInst.StoreLocal owned)
+        {
+            return;
+        }
+
+        int emitted = _inst.Count;
+        int earlierTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(earlierTemp, owned.Slot));
+        string doneLabel = NewLabel("owned_head_slot_earlier_round_none");
+        EmitSkipUnlessReferenceCounted(earlierTemp, doneLabel);
+        EmitRuntimeManagedTcoSourceChildDrop(earlierTemp, Prune(type));
+        Emit(new IrInst.Label(doneLabel));
+        List<IrInst> release = _inst.GetRange(emitted, _inst.Count - emitted);
+        _inst.RemoveRange(emitted, release.Count);
+        _inst.InsertRange(definitionIndex + 1, release);
+    }
+
     // The reference and its keep stand right behind the word's own instruction, in the arm that
     // builds the cell.
-    private void KeepPartBehindArenaLetCell(int definitionIndex, int partTemp, TypeRef type)
+    private void KeepPartBehindArenaLetCell(int definitionIndex, int partTemp, TypeRef type, bool retainsPart = true)
     {
         int emitted = _inst.Count;
         string doneLabel = NewLabel("matched_part_of_arena_let_cell_none");
         EmitSkipUnlessReferenceCounted(partTemp, doneLabel);
-        int retainedTemp = NewTemp();
-        Emit(new IrInst.RcDup(retainedTemp, partTemp, RuntimeManaged: true));
+        int retainedTemp = partTemp;
+        if (retainsPart)
+        {
+            retainedTemp = NewTemp();
+            Emit(new IrInst.RcDup(retainedTemp, partTemp, RuntimeManaged: true));
+        }
+
         KeepOwnerBehindArenaValue(retainedTemp, type, retainedTemp);
         Emit(new IrInst.Label(doneLabel));
         List<IrInst> keep = _inst.GetRange(emitted, _inst.Count - emitted);

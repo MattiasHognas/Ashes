@@ -23,7 +23,7 @@ public sealed partial class Lowering
         for (int i = 0; i < successorTemps.Length && i < types.Length && i < tco.ParamSlots.Count; i++)
         {
             TypeRef type = Prune(types[i]);
-            if (!(IsFreshCallResultOfIteration(successorTemps[i]) || IsRetainedOwnerWithoutBoundedCopy(successorTemps[i], type))
+            if (!(IsFreshCallResultOfIteration(successorTemps[i]) || IsOwnedCopyOfCallResult(successorTemps[i]) || IsRetainedOwnerWithoutBoundedCopy(successorTemps[i], type))
                 || tco.ParamPlacements[tco.ParamSlots[i]].Current?.Representation == TcoPlacementRepresentation.RuntimeRc
                 || CanArenaReset(type)
                 || type is TypeRef.TFun

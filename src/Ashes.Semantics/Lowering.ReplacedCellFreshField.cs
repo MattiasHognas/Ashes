@@ -18,8 +18,9 @@ public sealed partial class Lowering
         Environment.GetEnvironmentVariable("GRC_NO_REPLACEDCELLFRESHFIELD") is null;
 
     // Where a cell enters the loop's parameters: through the let bound to it, or built in the self
-    // call's argument at a position. For a tuple's part, the tuple and the part's place in it.
-    private sealed record ReplacedCellEntry(TcoContext Loop, string? LetName, int Position, Expr.TupleLit? Tuple = null, int Element = -1);
+    // call's argument at a position. For a tuple's part, the tuple and the places leading to the part,
+    // from the outermost tuple inwards.
+    private sealed record ReplacedCellEntry(TcoContext Loop, string? LetName, int Position, Expr.TupleLit? Tuple = null, IReadOnlyList<int>? Path = null);
 
     // Kept by loop and slot: a back edge's releases are emitted into an instruction list of their
     // own, and slots are numbered per function.

@@ -481,15 +481,17 @@ analysis is not repeated.
     under the contract would take the counted result as it is;
   - a text a call builds for a runtime operation whose task is created, never started, and bound to
     a name used otherwise than as the operand of an `await` of the same body (one of two tasks an
-    `if` chooses between, a task handed to a function that drops it): one cell a task. A task that
+    `if` chooses between, a task handed to a function that drops it): one cell a task, and the same
+    for a named text such a task took a reference to (`GRC_NO_OPERATIONTASKRETAINSTEXT`). A task that
     runs owns its text and releases it at its teardown (`GRC_NO_TASKOWNEDTEXT`); one bound and
     awaited in place or not used at all is torn down by its binding (`GRC_NO_UNSTARTEDTASKSLOT`).
     The remedy for the rest is a started flag in the task header, set where the scheduler first
     takes the task, so that a release can tell a pending task from one never started;
   - an `async` body bound by a `let` and never started: its frame is dropped by nobody, so the
     owned values it captured stay;
-  - a spawned task still suspended when the program ends: its frame is never dropped, so every owned
-    value it holds stays (2 cells a task for two texts).
+  - a task still suspended when the program ends through `Ashes.IO.exit` called inside a run: its
+    frame is not dropped, so every owned value it holds stays. A run that returns drops the frames
+    of the tasks it abandons (`GRC_NO_ABANDONEDFRAMETEARDOWN`).
 
   A chain of successor closures in worker code stays in the arena
   (`GRC_NO_WORKERSUCCESSORCHAINARENA`) and leaks four cells per link, the closure a call returned into
@@ -508,7 +510,7 @@ analysis is not repeated.
   whose type it never learns keeps the tuple in the arena; a fresh list of cells with a function
   field in it is owned for one turn (`GRC_NO_REPLACEDTUPLEELEMENT`). Handed on for more turns (the
   same tuple on another branch, a tuple rebuilt from its parts, the previous tuple beside the new
-  one) or inside a nested tuple, it is not released. Needs the same list of owners beside the loop.
+  one), it is kept until the loop returns. Needs the same list of owners beside the loop.
 - **A possibly redundant copy before a let.** The arena copy of a handed-over result made before a
   let that reads it (`GRC_NO_CONSEDHANDOVERSUCCESSORLET`) shows no leak when switched off: the copy
   at the self call that builds the let again (`GRC_NO_REBUILTSUCCESSORNAME`) and the list keeping a

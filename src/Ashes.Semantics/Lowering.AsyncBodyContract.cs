@@ -69,6 +69,13 @@ public sealed partial class Lowering
         tco.CoroutineLoopFollowsContract = true;
         tco.ResultType = successType;
         tco.Body = info.Body;
+        // The scopes the body opens are the turn's own: the back edge releases a value one of them
+        // still owns and its result may view, since the release at its end is not reached.
+        if (Environment.GetEnvironmentVariable("GRC_NO_ASYNCLOOPTURNOWNERS") is null)
+        {
+            tco.OwnershipDepthAtEntry = _ownershipScopes.Count;
+        }
+
         if (info.Lambda is { } helper)
         {
             RecordGeneralRcSpecializationAccumulators(helper, tco);

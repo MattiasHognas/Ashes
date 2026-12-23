@@ -1285,6 +1285,13 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   (`loop(Cell(more))(more)`, `loop(Cell(more))(Cell(more) :: acc)`): otherwise it takes a
   reference of its own and the back edge releases the binding's
   (`GRC_NO_SUCCESSORCHILDREADLATER`).
+- An arena cell built in a tail self call's argument that stored only borrows of bindings, and
+  whose copy (at the back edge, or as the head of a counted list cell) retains each field for
+  itself and releases none, borrows those bindings in lifetime placement as well: the store takes
+  no reference, and the binding stays live until the copy has read the field
+  (`loop(Some(more))(more)`, where the second argument makes `more` counted after the cell was
+  built; a constructor written in a field of such a cell is judged on its own;
+  `GRC_NO_BORROWEDLETSUCCESSORCOPY`).
 - A reference-counted cell owns a reference of its tail, whatever names the tail
   (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
   (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
@@ -1686,7 +1693,16 @@ where it saves each value; lowering turns those offsets and the capture words
 into slot descriptors and, when the frame owns references, generates a frame
 dropper that releases each owned word and clears it. Scheduler completion,
 `ashes_cancel_task` and spawned-task reaping each run it, so a cancelled or
-abandoned task releases what it held without any path releasing it twice.
+abandoned task releases what it held without any path releasing it twice. A
+task still pending when the outermost `ashes_scheduler_run` returns (a spawned
+task suspended on a sleep or a socket, one that never completes) is abandoned
+there: before the run drops its lists it walks the parked leaves and, from each
+one not completed, the waiter words upward, and runs the frame dropper of every
+task on the way, stopping at a completed one
+(`GRC_NO_ABANDONEDFRAMETEARDOWN=1`, read at compile time, on all four targets).
+An inner run leaves the lists to the run around it. A program that ends through
+`Ashes.IO.exit` inside a run does not pass this point: the frames of its
+suspended tasks stay, as the next section says of coroutine bodies.
 Completion runs the dropper before the awaiter reads the result, so a captured
 word the result can share (its value flows into the returned value and the
 result's type can hold a part of the capture's type) is not released there: the
@@ -1716,8 +1732,12 @@ of an owned text, a part read out of an owned record), so its representation no
 longer says that the frame owns it: a saved temp or local is frame-owned only
 when the body itself releases it, by a release of that temp, a synthesized
 dropper called on it, or a release loop walking it. A viewing builtin's new
-argument is not bound by a let of its own in a body: as the value of another let
-it left the text and its view each owning the same cell. A closure a call
+argument is bound by a let of its own in such a body, as in a function, and a
+scope of the body copies a result that may view a value before it releases the
+value (`GRC_NO_TASKBODYVIEWCOPY=1` restores the earlier behaviour: no such
+binding, and a viewed value kept for the program's life, one text per
+`match Ashes.Text.uncons(label(n)) with ...` a body ran). A result the arena
+copy cannot reproduce still keeps the value it may view. A closure a call
 returns is asked for whole in such a body, as in a function, and kept in an
 owned slot (`GRC_NO_ASYNCBODYCLOSURERULES=1` declines the request there again).
 
@@ -1727,6 +1747,11 @@ from the helper's own parameter facts; its parameters are placed, normalized in
 front of the restart label, replaced at the back edge and released at the exit
 by the code an ordinary loop uses, and the back edge's arena reset and reclaim
 carry the coroutine-loop flag, so a task interleaved with others skips them. A
+value a scope of the turn owns is released by the scope's own release, which
+lifetime placement moves in front of the back edge; the release of a value the
+scope's result may view is not placed, so the back edge releases that one, as an
+ordinary loop's does (`GRC_NO_ASYNCLOOPTURNOWNERS=1`: a text split in place in
+a turn and read after an await stayed, one a turn). A
 parameter the body never reads starts empty and inactive. A closure parameter
 is not placed: it stays the arena value it was, because the rules that keep a
 counted closure across a back edge have no part for a loop that suspends (one
@@ -1771,15 +1796,32 @@ releases and clears those words. The scheduler runs the teardown when the task
 completes and when it is cancelled, after the operation itself is torn down, so
 it makes no difference whether the task is awaited at once, bound first, handed
 to `all` or `race`, run by `Ashes.Task.run`, or cancelled while its send is
-pending. A task that is created and never started is torn down by the binding
+pending. A text something else owns (a name, a part of a record or list bound
+by a name) stays its owner's. When it is a reference-counted text the task
+takes a reference of its own, kept in an owned word and released by the same
+teardown (`GRC_NO_OPERATIONTASKRETAINSTEXT=1`), so a task handed out of the
+owner's scope (returned by the function that named the text) still reads live
+bytes. The task also holds the owner as a borrow does:
+lifetime placement treats the task, and whatever the task is handed to (a
+spawned copy, an `all` or `race` over a list holding it, a forked or joined
+handle), as an alias of the owner, so the owner's release lands behind the
+last use of the task, an `await` of it included, never right behind the
+instruction creating it (`GRC_NO_OPERATIONTASKKEEPSTEXT=1`; without it a
+pending send read freed bytes and a cancelled one crashed on a large text). A
+text live across the `await` is a saved local the body releases, so a
+cancelled frame releases it. A task that is created and never started is torn down by the binding
 that holds it: a `let` whose value creates the task, and whose name is used
 only as the operand of an `await` of the same body or not at all, keeps the
 task in an owned slot of its own kind, released like every owned slot (at the
 scope's end, at a back edge leaving the scope, at the function's exit) by
 running the task's teardown unless the task has completed
-(`GRC_NO_UNSTARTEDTASKSLOT=1`, one cell a task). A task bound and used in any
-other way (handed to a combinator, to `spawn`, to a call, chosen by an `if`,
-captured) may be pending in the scheduler and is left alone: never started, it
+(`GRC_NO_UNSTARTEDTASKSLOT=1`, one cell a task). The operand of an `await`
+may also choose the task: the name as the whole result of a branch of an `if`
+or of an arm of a `match` that is the operand counts as awaited there, and the
+task of the branch not taken is torn down by its binding
+(`GRC_NO_UNSTARTEDTASKCHOSEN=1`). A task bound and used in any
+other way (handed to a combinator, to `spawn`, to a call, chosen by an `if`
+outside an `await`'s operand, captured) may be pending in the scheduler and is left alone: never started, it
 keeps its text. With the first
 switch set, an operation written as the operand of the `await` itself still has
 its text released behind the `await` (`GRC_NO_AWAITEDOPERATIONTEXT=1` turns
@@ -2206,13 +2248,18 @@ The IR makes every remaining copy operation declare its purpose:
 | `ArenaResultBoundary` | A reference-counted result handed to a caller that cannot own one (a generic body applying a closure parameter): the callee clones it into the arena and releases the original. |
 
 A scope that releases a value its result may view (a split of a let-bound string) copies the result
-into the arena first. When the result is a join that owns its reference (normalized, or every arm
-handing over one of its own: nil, a value it just produced, a retain it took, or another such join),
-the join is released behind the copy (`GRC_NO_VIEWCOPYRELEASE`); before, a path function returning
-its parts this way leaked the tuple, its strings and the parts list on every call. A result of the
-contract's types that has no arena copy (a record with a recursive child) is normalized onto the
-reference-counted heap instead, retained when it already is and copied otherwise, and the values
-it may view are released behind it; it is handed on as a value just produced
+into the arena first. A scope whose result is itself the viewing builtin's call on the bound value
+(`let s = trim(text) in Ashes.Byte.fromText(s)`, and the anonymous binding of a text produced in
+place: `Ashes.Byte.fromText(build(n))` as a function result, a field, or the value of a `let`
+behind another one) is such a scope (`GRC_NO_VIEWINGCALLRESULT`); before, the view left the scope
+naming the text the scope had just released. When the result is a join that owns its reference
+(normalized, or every arm handing over one of its own: nil, a value it just produced, a retain it
+took, or another such join), the join is released behind the copy (`GRC_NO_VIEWCOPYRELEASE`);
+before, a path function returning its parts this way leaked the tuple, its strings and the parts
+list on every call. A result of the contract's types that has no arena copy (a record with a
+recursive child) is normalized onto the reference-counted heap instead, retained when it already
+is and copied otherwise, and the values it may view are released behind it; it is handed on as a
+value just produced
 (`GRC_NO_VIEWBACKINGNORMALIZE`, stage 0 only, since stage 1 keeps no such backing). Before, the
 backing was kept for the program's life: stage 1's optimizer kept one label table per program
 this way. An explicit
@@ -3957,7 +4004,11 @@ results is that result's part. Example: a worklist step
 the tuple and the appended list from two iterations back, where they were overwritten unreleased
 before. A successor that conses the head it matched onto an arena accumulator (`call :: nodes`) still
 keeps them, since that head may be a part the earlier tuple borrowed
-(`GRC_NO_OWNEDRESULTSUCCESSORPARTS`, both stages).
+(`GRC_NO_OWNEDRESULTSUCCESSORPARTS`, both stages). A name bound to a join that is the owned call
+result in one arm and a parameter, or a cell built over a parameter's part, in another
+(`let a = match mk(i) with | Ls(js, _) -> (match st with | Ls(_, g) -> Ls(js, g) | o -> o) | o -> o`)
+is both: it stays a parameter part, since the parameter may be the earlier iteration's result
+(`GRC_NO_OWNEDBINDERHOLDINGPARAMETERPART`, stage 0).
 A pattern owner's duplicate is an identity marker until the loop's placement is settled, and only the
 owners of a root parameter placed on the reference-counted heap have their markers promoted to
 retains. A root left in the arena keeps them as identities, yet a reference-counted aggregate that

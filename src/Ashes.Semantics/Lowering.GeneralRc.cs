@@ -2146,6 +2146,7 @@ public sealed partial class Lowering
         => CanArenaReset(Prune(info.ArgTypes[index]))
             || info.PassThrough[index]
             || (info.Tco.TmcShapePresent && index < parameterParts.Length && parameterParts[index])
+            || (index < info.OwnedCopyOfCallResultArgs.Length && info.OwnedCopyOfCallResultArgs[index])
             || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc);
 
     private void EmitGeneralRcBackEdgeDrops(PendingTcoReset info, bool successorsNormalized)
@@ -2283,14 +2284,17 @@ public sealed partial class Lowering
 
         List<string> parameters = info.Tco.ParamNames;
         HashSet<string> parameterParts = CollectDerivedNames(body, parameters, parameters, info.Tco.FlowPolicy);
+        HashSet<string> ownedBinders = new(StringComparer.Ordinal);
         foreach (GeneralRcOwnedSlot owned in loopSlots)
         {
             if (!owned.Predecessor && owned.Binders is { } binders)
             {
-                parameterParts.ExceptWith(binders);
+                ownedBinders.UnionWith(binders);
             }
         }
 
+        parameterParts.ExceptWith(ownedBinders);
+        parameterParts.UnionWith(OwnedBindersHoldingParameterPart(info, body, ownedBinders));
         RemovePartsOfOtherTypes(parameterParts, info, predecessor);
 
         for (int index = 0; index < info.ArgExpressions.Length; index++)
