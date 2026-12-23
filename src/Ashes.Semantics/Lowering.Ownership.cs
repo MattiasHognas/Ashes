@@ -1389,7 +1389,8 @@ public sealed partial class Lowering
         Emit(new IrInst.CleanupResource(loadTemp, info.TypeName));
         if (info.RuntimeManaged)
         {
-            Emit(new IrInst.RcDrop(loadTemp, info.TypeName, info.Slot, RuntimeManaged: true));
+            // A pinned release stays here, as EmitSimpleOwnedValueDrop places one.
+            Emit(new IrInst.RcDrop(loadTemp, info.TypeName, _ownersKeptAtBackEdge.Contains(info) ? -1 : info.Slot, RuntimeManaged: true));
         }
     }
 
