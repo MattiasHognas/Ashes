@@ -1,0 +1,252 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+// A loop called with an arena list copies it onto the reference-counted heap at its entry, and its
+// exit releases that copy. A closure the loop returns over a name matched out of the list (`x ::
+// tail -> given (k) -> k + size(tail)`), bare or inside an arena constructor, tuple or list, stores
+// the name's value without a reference, so the release freed what the closure still read. The body
+// is lowered before the loop's parameters are placed, so the capture is settled at the exit: when
+// the function alone holds the parameter the value was read from, the closure stores an arena copy
+// of it, and when the caller holds it too, as it does an argument on the counted heap, the value is
+// stored as it is (GRC_NO_LOOPEXITCLOSURECAPTURE).
+//
+// A result that can hold a closure and still reaches the parameter another way (a closure made
+// before the loop decides to go on, a call over a matched part) keeps a parameter the function
+// alone holds instead of releasing it.
+public sealed partial class Lowering
+{
+    private static bool LoopExitClosureCaptureEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITCLOSURECAPTURE") is null;
+
+    private readonly record struct LoopExitClosureCapture(TcoContext Tco, int CaptureTemp, TypeRef Type);
+
+    private readonly List<LoopExitClosureCapture> _loopExitClosureCaptures = [];
+
+    // The closure literals of each loop's exits.
+    private readonly Dictionary<TcoContext, HashSet<Expr.Lambda>> _loopExitClosures = new(ReferenceEqualityComparer.Instance);
+
+    // The parameters whose exit release, not emitted yet, keeps a value the function alone holds.
+    private HashSet<int> _loopExitParametersKept = [];
+
+    // A capture an arena closure is about to store as it is.
+    private void NoteLoopExitClosureCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request)
+    {
+        if (!LoopExitClosureCaptureEnabled
+            || !GeneralRcEnabled
+            || _inCoroutineBody
+            || request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
+            || _tcoCtx is not { Body: { } body } tco
+            || Lookup(capture) is not Binding.Local { Type: var type })
+        {
+            return;
+        }
+
+        if (!_loopExitClosures.TryGetValue(tco, out HashSet<Expr.Lambda>? closures))
+        {
+            closures = new HashSet<Expr.Lambda>(ReferenceEqualityComparer.Instance);
+            CollectLoopExitClosures(body, tco.SelfName, closures);
+            _loopExitClosures[tco] = closures;
+        }
+
+        if (closures.Contains(lambda))
+        {
+            _loopExitClosureCaptures.Add(new LoopExitClosureCapture(tco, captureTemp, type));
+        }
+    }
+
+    // Every closure literal of a part of the body that does not go on: such a part runs once, so a
+    // copy made there is made once for the whole loop.
+    private static void CollectLoopExitClosures(Expr expression, string selfName, HashSet<Expr.Lambda> closures)
+    {
+        if (!CallsLoop(expression, selfName))
+        {
+            CollectClosureLiterals(expression, closures);
+            return;
+        }
+
+        switch (expression)
+        {
+            case Expr.If conditional:
+                CollectLoopExitClosures(conditional.Then, selfName, closures);
+                CollectLoopExitClosures(conditional.Else, selfName, closures);
+                break;
+            case Expr.Match match:
+                foreach (MatchCase matchCase in match.Cases)
+                {
+                    CollectLoopExitClosures(matchCase.Body, selfName, closures);
+                }
+
+                break;
+            case Expr.Let let:
+                CollectLoopExitClosures(let.Body, selfName, closures);
+                break;
+            case Expr.LetRecursive recursive:
+                CollectLoopExitClosures(recursive.Body, selfName, closures);
+                break;
+            case Expr.LetResult result:
+                CollectLoopExitClosures(result.Body, selfName, closures);
+                break;
+        }
+    }
+
+    private static bool CallsLoop(Expr expression, string selfName)
+        => expression is Expr.Var variable && string.Equals(variable.Name, selfName, StringComparison.Ordinal)
+            || BinderScanChildren(expression).Any(child => CallsLoop(child, selfName));
+
+    private static void CollectClosureLiterals(Expr expression, HashSet<Expr.Lambda> closures)
+    {
+        if (expression is Expr.Lambda lambda)
+        {
+            closures.Add(lambda);
+            return;
+        }
+
+        foreach (Expr child in BinderScanChildren(expression))
+        {
+            CollectClosureLiterals(child, closures);
+        }
+    }
+
+    // At the loop's exit, its parameters placed: the noted captures settled, and the parameters to
+    // keep when the function alone holds them.
+    private HashSet<int> SettleLoopExitClosureCaptures(TcoContext tco, int bodyTemp, TypeRef resultType)
+    {
+        _loopExitClosures.Remove(tco);
+        List<int> parameters = [.. tco.RuntimeManagedSlotsInOrder.Where(slot => tco.TryGetRuntimeManagedActiveSlot(slot, out _))];
+        List<LoopExitClosureCapture> captures = _loopExitClosureCaptures.FindAll(capture => ReferenceEquals(capture.Tco, tco));
+        _loopExitClosureCaptures.RemoveAll(capture => ReferenceEquals(capture.Tco, tco));
+        if (!LoopExitClosureCaptureEnabled || !GeneralRcEnabled || _inCoroutineBody || parameters.Count == 0)
+        {
+            return [];
+        }
+
+        HashSet<int> independentTemps = [];
+        foreach (LoopExitClosureCapture capture in captures)
+        {
+            HashSet<int> reached = LocalSlotsReachingTemp(capture.CaptureTemp);
+            List<int> sources = parameters.FindAll(reached.Contains);
+            if (sources.Count > 0)
+            {
+                CopyLoopExitClosureCapture(capture, sources, independentTemps);
+            }
+        }
+
+        return ParametersReachedThroughArenaClosures(bodyTemp, resultType, parameters, independentTemps);
+    }
+
+    private void CopyLoopExitClosureCapture(LoopExitClosureCapture capture, List<int> parameters, HashSet<int> independentTemps)
+    {
+        TypeRef type = Prune(capture.Type);
+        if (CanArenaReset(type)
+            || ContainsUnresolvedLayoutType(type, [])
+            || !(type is TypeRef.TFun
+                ? ArenaClosureTwinEnabled && !HasFreeTypeVariables(type)
+                : ArenaDeepCopyCoversValue(type) || ArenaCopySharesNothingValue(type)))
+        {
+            return;
+        }
+
+        for (int index = _inst.Count - 1; index >= 0; index--)
+        {
+            if (_inst[index] is not IrInst.StoreMemOffset store
+                || store.Source != capture.CaptureTemp
+                || DefinitionOf(store.BasePtr) is not IrInst.Alloc { RuntimeManaged: false })
+            {
+                continue;
+            }
+
+            int storedTemp = -1;
+            InsertEmitted(index, () => storedTemp = EmitCopyWhenSoleHolder(capture.CaptureTemp, type, parameters));
+            int storeIndex = _inst.FindIndex(instruction => ReferenceEquals(instruction, store));
+            _inst[storeIndex] = store with { Source = storedTemp };
+            independentTemps.Add(storedTemp);
+        }
+    }
+
+    // The value itself while every parameter it was read from is held by the caller too, and its
+    // arena copy otherwise.
+    private int EmitCopyWhenSoleHolder(int valueTemp, TypeRef type, List<int> parameters)
+    {
+        int resultSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(resultSlot, valueTemp));
+        string doneLabel = NewLabel("loop_exit_capture_done");
+        string copyLabel = NewLabel("loop_exit_capture_copy");
+        foreach (int parameter in parameters)
+        {
+            string sharedLabel = NewLabel("loop_exit_capture_shared");
+            int parameterTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(parameterTemp, parameter));
+            EmitSkipUnlessReferenceCounted(parameterTemp, sharedLabel);
+            int uniqueTemp = NewTemp();
+            Emit(new IrInst.RcIsUnique(uniqueTemp, parameterTemp));
+            Emit(new IrInst.JumpIfFalse(uniqueTemp, sharedLabel));
+            Emit(new IrInst.Jump(copyLabel));
+            Emit(new IrInst.Label(sharedLabel));
+        }
+
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(copyLabel));
+        Emit(new IrInst.StoreLocal(resultSlot, EmitOwnedSlotCaptureArenaCopy(valueTemp, type)));
+        Emit(new IrInst.Label(doneLabel));
+        int resultTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        return resultTemp;
+    }
+
+    // The parameters an arena closure in the result, or a call it holds the result of, was still
+    // built from. A result holding references of its own reaches none.
+    private HashSet<int> ParametersReachedThroughArenaClosures(int bodyTemp, TypeRef resultType, List<int> parameters, HashSet<int> independentTemps)
+    {
+        TypeRef type = Prune(resultType);
+        if (bodyTemp == _generalRcIndependentResultTemp
+            || ContainsUnresolvedLayoutType(type, [])
+            || HoldsNoArenaClosure(type, new HashSet<string>(StringComparer.Ordinal)))
+        {
+            return [];
+        }
+
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.CopyOutClosure or IrInst.CopyOutArena or IrInst.CopyOutList)
+            {
+                independentTemps.UnionWith(StateMachineTransform.GetDefinedTemps(instruction));
+            }
+        }
+
+        HashSet<int> visited = [];
+        _ = LocalSlotsReachingTemps([bodyTemp], independentTemps: independentTemps, visitedTemps: visited);
+        visited.ExceptWith(independentTemps);
+        List<int> builders = [];
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.MakeClosure { RuntimeManaged: false, EnvSizeBytes: > 0 } closure && visited.Contains(closure.Target))
+            {
+                builders.Add(closure.Target);
+            }
+            else if (instruction is IrInst.CallClosure call && visited.Contains(call.Target))
+            {
+                builders.Add(call.Target);
+            }
+        }
+
+        HashSet<int> reached = builders.Count == 0 ? [] : LocalSlotsReachingTemps(builders, independentTemps: independentTemps);
+        reached.IntersectWith(parameters);
+        return reached;
+    }
+
+    // Around the exit's release of such a parameter: a value the function alone holds is kept.
+    private void EmitUnlessSoleHolder(int parameterTemp, Action release)
+    {
+        string releaseLabel = NewLabel("loop_exit_parameter_released");
+        string keptLabel = NewLabel("loop_exit_parameter_kept");
+        EmitSkipUnlessReferenceCounted(parameterTemp, releaseLabel);
+        int uniqueTemp = NewTemp();
+        Emit(new IrInst.RcIsUnique(uniqueTemp, parameterTemp));
+        Emit(new IrInst.JumpIfFalse(uniqueTemp, releaseLabel));
+        Emit(new IrInst.Jump(keptLabel));
+        Emit(new IrInst.Label(releaseLabel));
+        release();
+        Emit(new IrInst.Label(keptLabel));
+    }
+}

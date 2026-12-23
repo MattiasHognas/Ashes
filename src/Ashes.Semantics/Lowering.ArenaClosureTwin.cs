@@ -225,7 +225,7 @@ public sealed partial class Lowering
         foreach ((string closureLabel, string copier) in candidates)
         {
             EmitArenaClosureCopyDispatchCase(closureLabel, copier, codeTemp, environmentTemp, resultSlot, doneLabel);
-            if (_arenaAcceptingClosureCopyDispatchers.Contains(label))
+            if (_arenaAcceptingClosureCopyDispatchers.Contains(label) || TwinMayBeCounted(closureLabel))
             {
                 EmitArenaClosureCopyDispatchTwinCase(closureLabel, copier, codeTemp, environmentTemp, resultSlot, doneLabel);
             }
@@ -238,6 +238,16 @@ public sealed partial class Lowering
         AddArenaClosureCopyFunction(label, Pretty(type));
         RestoreEnclosingBodyState(saved);
     }
+
+    // An arena copy handed to a function that returns a counted closure (`wrapped(0)(single(9))`, a loop
+    // giving back its entry closure) is copied onto the counted heap through the twin's own
+    // environment normalizer, and that counted closure runs the twin. A dispatcher knowing only the
+    // label itself took it for a closure without a copy and left it behind. The twin's environment
+    // has its label's layout, so the label's copier copies it (GRC_NO_COUNTEDTWINCLOSURECOPY).
+    private bool TwinMayBeCounted(string closureLabel)
+        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDTWINCLOSURECOPY") is null
+            && ArenaClosureTwinLabel(closureLabel) is { } twin
+            && _runtimeManagedClosureNormalizerLabels.ContainsKey(twin);
 
     // A counted closure without an environment captures nothing: a byte copy of the closure cell is
     // the whole copy, running the same code.

@@ -306,7 +306,7 @@ public sealed partial class Lowering
 
             EmitHolderCaptureResultCopy(resultTemp, resultSlot, named, constructor, keepLabel);
             EmitResultHandOverMask(WholeResultHandedOverBit);
-            EmitGeneralRcOwnedSlotDrops([.. kept.Where(IsKeptCallResultSlot)]);
+            EmitGeneralRcOwnedSlotDrops([.. kept.Where(IsReleasedBehindHolderCopy)]);
             EmitKeptOwnerDrops(owners);
             Emit(new IrInst.Jump(doneLabel));
             Emit(new IrInst.Label(otherLabel));
