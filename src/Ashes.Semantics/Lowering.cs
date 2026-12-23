@@ -9463,6 +9463,7 @@ public sealed partial class Lowering
             Emit(new IrInst.AndInt(requestedTemp, shiftedTemp, requestShiftTemp));
         }
 
+        requestedTemp = WithoutAnsweredCountedListRequest(requestedTemp, ownershipWordTemp);
         int resultSlot = NewLocal();
         string ownedLabel = NewLabel("rc_result_owned");
         string doneLabel = NewLabel("rc_result_done");
