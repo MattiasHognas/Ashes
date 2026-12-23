@@ -1743,7 +1743,10 @@ owned slot (`GRC_NO_ASYNCBODYCLOSURERULES=1` declines the request there again).
 
 The looping coroutine of an async `let recursive` helper follows the contract as
 an ordinary loop does (`GRC_NO_ASYNCLOOPCONTRACT=1`). Its loop context is built
-from the helper's own parameter facts; its parameters are placed, normalized in
+from the helper's own parameter facts and the types of the parameters it binds
+(`GRC_NO_ASYNCLOOPPARAMETERTYPES=1` leaves the types unrecorded, as they were:
+a cell consed onto a list parameter in one arm only then kept a reference the
+back edge's copy took again); its parameters are placed, normalized in
 front of the restart label, replaced at the back edge and released at the exit
 by the code an ordinary loop uses, and the back edge's arena reset and reclaim
 carry the coroutine-loop flag, so a task interleaved with others skips them. A
