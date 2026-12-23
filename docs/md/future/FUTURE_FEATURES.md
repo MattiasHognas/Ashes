@@ -256,6 +256,29 @@ analysis is not repeated.
   decline `List<Int> -> List<Int>` in any program that uses them). The remedy for those is one
   label per instance, as element specialization makes for top-level functions; until then the
   decline is sound and costs the cells above.
+- **A counted closure applied in a loop is kept until the loop's function returns where a
+  successor left in the arena holds a part of what it answered.** A closure's result may point at
+  a capture without a reference of its own, so the closure a `let` owns outlives the let when the
+  let's body applies it and yields an unowned heap value (`GRC_NO_APPLIEDCLOSURECAPTUREBORROW`).
+  A loop releases each iteration's closure at the back edge when no successor can hold a part of
+  the application's value, and stays flat: a list of numbers computed from it, a text, list, pair,
+  record or closure state normalized onto the counted heap. Only a successor that stays an arena
+  value and is built from the application's value (a text handed on as it is beside a list naming
+  it: `if c then go(st)(t) else go([keep])(keep)`) moves the closure onto a list released when the
+  function returns, one cell an iteration; the measured case grows the same way without the rule
+  on main (172 MB against 164 MB at 400,000 iterations). The reach test follows values, not types
+  or run-time paths, so it also keeps a closure whose answer the successor only copied from.
+  Outside a loop the closure lives until its function returns, and the rule fires for results
+  that borrow nothing, since no analysis says which results hold a capture. The remedy is a
+  per-label fact "the result holds no capture it does not own" (then the let releases as before),
+  or a result copy that takes its own references to the counted parts, as closure results get.
+- **A loop whose state is the closure a matched closure answered keeps every iteration's
+  closure.** `match [deep(2)] with | f :: _ -> go(i + 1)(n)(f(1))` with a state of type
+  `Int -> Int` leaves 13 cells an iteration live at exit (main: none), with or without
+  `GRC_NO_CLOSURERESULTOFOWNEDCLOSURE`: the owned slot of the list element is left unreleased at
+  the back edge because the successor may borrow from it, although the successor now holds a
+  reference of its own. Peak memory grows linearly on main as well (164 MB against 217 MB at
+  400,000 iterations).
 - **A queued reduce keeps every operand until the program ends.** The reduce queue publishes
   `f(element)` and `combine(left)(right)` into item slots and nothing releases a slot's value: a
   reduce over N elements of a counted type leaves 2N-1 values in the workers' chunks (N = 13, 26,

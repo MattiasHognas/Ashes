@@ -2153,7 +2153,24 @@ type, or data holding only admitted closures, that reaches an owned value of the
 onto the reference-counted heap wherever the closure was made, the owned values are released behind
 the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`).
 Such a closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for
-(`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). An `if`
+(`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). A
+closure hands a capture to its result without a reference (`given (x) -> (x, text)` builds an arena
+pair pointing at the text its environment owns), so a `let` owning a counted closure does not
+release it at its end when its body applies the closure and yields an unowned value with heap parts:
+outside a loop the let's local becomes an owned slot of the function, released behind the
+function's result or handed over with it. In a loop the closure sits in an owned slot of the
+iteration that every back edge empties: it is released there when no successor can hold a part of
+what the application yielded (each successor is an inline value, the parameter handed on as it is,
+a parameter that path normalized onto the reference-counted heap, or a value that, followed back
+through what it was built from, is never read out of the closure's slot), and otherwise moved onto
+a list beside the loop that is released when the function returns unless its result reaches the
+application's value (`GRC_NO_APPLIEDCLOSURECAPTUREBORROW`). A result that is itself a closure
+takes a reference of its own instead (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`); so does the counted
+closure a call answers without handing it over when the closure applied is read out of an owned
+slot of the function (an element of a list, an Option or a record it built and matched): the
+reference is kept in the slot of the call's handed-over result, moved to the function's result
+when it is that result and released with the slot otherwise
+(`GRC_NO_CLOSURERESULTOFOWNEDCLOSURE`). An `if`
 choosing between closures that take the same owner over moves it on both branches, and the branch
 whose closure does not take it releases it (`GRC_NO_IFBRANCHCLOSUREMOVE`).
 The same holds for such a closure stored into an aggregate the function returns. A reference-counted
