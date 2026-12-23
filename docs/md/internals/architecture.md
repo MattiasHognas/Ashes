@@ -1303,6 +1303,11 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   In a loop the slot's earlier value moves to a predecessor slot, released at the back edge where
   no successor can reach it and kept on a list until the return where one can
   (`GRC_NO_PREDECESSORBEHINDREPLACEDSUCCESSORS`, `GRC_NO_OVERWRITTENPREDECESSORKEPT`).
+- A `let` bound to a concatenation is promoted onto the counted heap once the loop parameter it is
+  handed to is placed there, which is after the round's other calls were lowered. A closure call
+  lowered before that with the text as its argument (`carried(n - 1)(s)(mk(s))`) passes no
+  ownership word, so its callee borrows the text; the call is recorded as borrowing, and lifetime
+  placement gives it no reference to consume (`GRC_NO_PROMOTEDCONCATCALLBORROWS`).
 - A tail-modulo-cons function whose base case is a borrowed list (`else rest`) gives that list a
   reference of its own on both close-out branches, so the joined result is an owned
   reference-counted list rather than one the caller copies out of an arena it assumes, stranding the

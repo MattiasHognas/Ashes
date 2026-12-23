@@ -10496,6 +10496,8 @@ public sealed partial class Lowering
                 _inst[index] = marker with { TypeName = "String", RuntimeManaged = true };
             }
         }
+
+        BorrowPromotedConcatOwnersInCalls(ownerSlots);
     }
 
     private static bool[] FindReachableInstructions(IReadOnlyList<IrInst> instructions)
