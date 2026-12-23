@@ -102,6 +102,9 @@ public sealed partial class Lowering
         => _openStageTwinLabels.Contains(closureLabel)
             && TypeInstanceMatches(ResolveTypeDeep(labelType), type, []);
 
+    private static bool OwnedStageOfEveryArmEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDSTAGEOFEVERYARM") is null;
+
     // The label of the closure when the function made it on the counted heap, or copied it there
     // from the arena closure a known stage call returned, for its own result.
     private string? OwnedStageResultLabel(int temp, int depth)
@@ -122,13 +125,23 @@ public sealed partial class Lowering
             return null;
         }
 
-        // A slot a copy is stored into beside the arena closure it was made from: the copy names it.
+        // A slot a copy is stored into beside the arena closure it was made from: the copy names it. Any
+        // other closure stored there, a join's arm that stays in the arena, is one the function does not
+        // own: taking the result for counted because of the arms that are had the caller release it
+        // both as a counted result and as one handed over (GRC_NO_OWNEDSTAGEOFEVERYARM).
         HashSet<string> labels = new(StringComparer.Ordinal);
-        foreach (IrInst.StoreLocal store in _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot))
+        List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
+        foreach (IrInst.StoreLocal store in stores)
         {
             if (OwnedStageResultLabel(store.Source, depth + 1) is { } label)
             {
                 labels.Add(label);
+            }
+            else if (OwnedStageOfEveryArmEnabled
+                && DefinitionOf(store.Source) is not IrInst.LoadConstInt { Value: 0 }
+                && !stores.Exists(other => DefinitionOf(other.Source) is IrInst.CopyOutClosure copied && copied.SrcTemp == store.Source))
+            {
+                return null;
             }
         }
 

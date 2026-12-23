@@ -74,4 +74,4 @@ let recursive sizes (xs: List(Pair2)) (n: Int) =
         | [] -> n
         | Pair2 { first = a, inner = Box { name = m, go = r }, again = c } :: rest -> sizes(rest)(n + r(1) + Ashes.Text.byteLength(a + m + c))
 
-Ashes.IO.print(usedThunk(Unit) + " " + sizes(viaClosure(trimmedPair)(other)(100)([]))(0))
+Ashes.IO.print(usedThunk(Unit) + " " + Ashes.Text.fromInt(sizes(viaClosure(trimmedPair)(other)(100)([]))(0)))

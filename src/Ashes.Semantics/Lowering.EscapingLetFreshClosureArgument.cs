@@ -154,20 +154,40 @@ public sealed partial class Lowering
             return false;
         }
 
-        if (OwnedSlotOfCallArgument(argument, argumentTemp) is { } ownedSlot)
-        {
-            copyTemp = CopyOwnedSlotArgument(argumentTemp, type, ownedSlot);
-            return true;
-        }
-
-        if (!IsFreshRuntimeArgument(argument, argumentTemp))
+        GeneralRcOwnedSlot? ownedSlot = OwnedSlotOfCallArgument(argument, argumentTemp);
+        if (ownedSlot is null && !IsFreshRuntimeArgument(argument, argumentTemp))
         {
             return false;
         }
 
-        copyTemp = EmitSharesNothingArenaCopy(argumentTemp, type);
-        EmitRuntimeManagedChildDrop(argumentTemp, type);
+        copyTemp = EmitSoleOwnerArgumentCopy(argumentTemp, type, ownedSlot);
         return true;
+    }
+
+    // An argument that alone owns its cells is copied and released: the copy costs what building it
+    // did. One sharing a cell with another value (`push("q")(big)`, one new cell over a list the
+    // caller keeps) was built for less, and copied at every call it used memory quadratic in the
+    // number of calls: it is passed as it is, its reference unreleased (GRC_NO_SOLEOWNERCOPY).
+    private int EmitSoleOwnerArgumentCopy(int argumentTemp, TypeRef type, GeneralRcOwnedSlot? ownedSlot)
+    {
+        int passedSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(passedSlot, argumentTemp));
+        string doneLabel = NewLabel("closure_argument_passed");
+        EmitSkipUnlessReferenceCounted(argumentTemp, doneLabel);
+        EmitSkipUnlessSoleOwner(argumentTemp, type, doneLabel);
+        Emit(new IrInst.StoreLocal(passedSlot, EmitSharesNothingArenaCopy(argumentTemp, type)));
+        EmitRuntimeManagedChildDrop(argumentTemp, type);
+        if (ownedSlot is not null)
+        {
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            Emit(new IrInst.StoreLocal(ownedSlot.Slot, zeroTemp));
+        }
+
+        Emit(new IrInst.Label(doneLabel));
+        int passedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(passedTemp, passedSlot));
+        return passedTemp;
     }
 
     // A program none of whose function types is admitted was given back as first lowered, before any
