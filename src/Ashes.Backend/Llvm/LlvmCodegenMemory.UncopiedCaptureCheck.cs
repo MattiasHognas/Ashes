@@ -10,7 +10,9 @@ namespace Ashes.Backend.Llvm;
 /// crashes, if at all, wherever the closure is next applied. Each capture the lowering names as a
 /// pointer (<see cref="IrProgram.UncopiedClosurePointerCaptures"/>) must therefore be absent, a
 /// reference-counted cell, or part of the program image; otherwise the program writes
-/// <c>closure copied without its captures</c> to standard error and ends with exit code 134.
+/// <c>closure copied without its captures</c> to standard error and ends with exit code 134. A copy
+/// whose source's region is kept for as long as the copy (<see cref="IrInst.CopyOutClosure.SourceRegionKept"/>)
+/// is not checked.
 /// </summary>
 internal static partial class LlvmCodegen
 {
@@ -18,6 +20,36 @@ internal static partial class LlvmCodegen
     private const ulong ProgramImageAddressBound = 1UL << 33;
 
     private const string UncopiedCaptureCheckName = "__ashes_closure_uncopied_capture_check";
+
+    // How many copies of a closure whose region is kept are being made: their normalizers copy the
+    // closures captured in the same region, which the check must leave out too.
+    private const string RegionKeptCopiesName = "__ashes_region_kept_closure_copies";
+
+    private static void AddUncopiedCaptureCheckGlobal(LlvmTargetContext target, LlvmTypeHandle i64)
+    {
+        if (RcPoisonEnabled)
+        {
+            AddZeroInitializedI64Global(target, i64, RegionKeptCopiesName);
+        }
+    }
+
+    private static LlvmValueHandle EmitCopyOutClosureOfRegion(LlvmCodegenState state, IrInst.CopyOutClosure copy)
+    {
+        bool counts = copy.SourceRegionKept && RcPoisonEnabled;
+        LlvmValueHandle counter = counts ? LlvmApi.GetNamedGlobal(state.Target.Module, RegionKeptCopiesName) : default;
+        if (counts)
+        {
+            EmitLeakCheckAdd(state, LlvmApi.ConstInt(state.I64, 1, 0), counter, "region_kept_copy_begin");
+        }
+
+        LlvmValueHandle copied = EmitCopyOutClosure(state, copy.SrcTemp, copy.RuntimeManaged, copy.DeclinedWhenShared);
+        if (counts)
+        {
+            EmitLeakCheckAdd(state, LlvmApi.ConstInt(state.I64, ulong.MaxValue, 0), counter, "region_kept_copy_end");
+        }
+
+        return copied;
+    }
 
     private static void EmitUncopiedCaptureCheck(
         LlvmCodegenState state, LlvmValueHandle code, LlvmValueHandle environment, LlvmValueHandle dropper, bool declinedWhenShared)
@@ -74,7 +106,11 @@ internal static partial class LlvmCodegen
         LlvmBasicBlockHandle doneBlock = NewCheckBlock(state, "uncopied_capture_done");
         LlvmBasicBlockHandle lostBlock = NewCheckBlock(state, "uncopied_capture_lost");
         LlvmBasicBlockHandle firstBlock = NewCheckBlock(state, "uncopied_capture_first");
-        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, environment, zero, "uncopied_capture_no_environment"), doneBlock, firstBlock);
+        LlvmValueHandle regionKept = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne,
+            LlvmApi.BuildLoad2(builder, state.I64, LlvmApi.GetNamedGlobal(state.Target.Module, RegionKeptCopiesName), "uncopied_capture_kept_copies"),
+            zero, "uncopied_capture_region_kept");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildOr(builder, regionKept,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, environment, zero, "uncopied_capture_no_environment"), "uncopied_capture_not_checked"), doneBlock, firstBlock);
         LlvmApi.PositionBuilderAtEnd(builder, firstBlock);
         foreach ((string label, IReadOnlyList<int> offsets) in state.Target.UncopiedClosurePointerCaptures.OrderBy(entry => entry.Key, StringComparer.Ordinal))
         {

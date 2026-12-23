@@ -60,6 +60,17 @@ public sealed partial class Lowering
         return uncopied;
     }
 
+    // The counted copy of a static-evidence chain's closure result, kept in an owned slot
+    // (NormalizeStaticEvidenceResult): the value read from the slot is not taken for a counted one, so
+    // the function, its callers and a loop holding it keep the region the result was made in, as they do
+    // for the arena closure itself, and whatever the copy or a closure in it captured from that region
+    // lives as long as the copy does. The slot only releases the cells of the copy.
+    private IrInst.CopyOutClosure EvidenceResultCopy(int copyTemp, int resultTemp)
+        => new(copyTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization)
+        {
+            SourceRegionKept = ChecksUncopiedClosureCaptures && GeneralRcEnabled && StaticEvidenceClosureSlotEnabled,
+        };
+
     // A copy the lowering drops again when it shares what the original captured is not checked for it.
     private void NoteSharedCaptureCopyDeclined(int copyTemp)
     {

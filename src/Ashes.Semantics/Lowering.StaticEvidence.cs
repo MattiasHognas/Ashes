@@ -459,7 +459,7 @@ public sealed partial class Lowering
         int normalizedTemp = NewTemp();
         if (handOverMaskCellTemp < 0)
         {
-            Emit(new IrInst.CopyOutClosure(normalizedTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+            Emit(EvidenceResultCopy(normalizedTemp, resultTemp));
             StoreEvidenceCopiedFlag(copiedFlagSlot, copied: true);
             return normalizedTemp;
         }
@@ -482,7 +482,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));
         int copyTemp = NewTemp();
-        Emit(new IrInst.CopyOutClosure(copyTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        Emit(EvidenceResultCopy(copyTemp, resultTemp));
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
         StoreEvidenceCopiedFlag(copiedFlagSlot, copied: true);
         Emit(new IrInst.Label(doneLabel));

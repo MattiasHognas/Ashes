@@ -1635,6 +1635,13 @@ public abstract record IrInst
         /// builds with ASHES_RC_POISON only, whose check for uncopied captures leaves such a copy out.
         /// </summary>
         public bool DeclinedWhenShared { get; init; }
+
+        /// <summary>
+        /// Every function holding the copy keeps the region the source was made in, so a capture the
+        /// copy shares with it stays valid. Set in builds with ASHES_RC_POISON only, whose check for
+        /// uncopied captures is off for this copy and the copies its normalizer makes.
+        /// </summary>
+        public bool SourceRegionKept { get; init; }
     }
 
     /// <summary>

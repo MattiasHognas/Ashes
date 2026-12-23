@@ -811,6 +811,7 @@ internal static partial class LlvmCodegen
         // Process-wide on every flavor: the region is one reservation all threads allocate from.
         AddReferenceCountedRegionGlobals(target, i64);
         AddLeakCheckGlobal(target, i64);
+        AddUncopiedCaptureCheckGlobal(target, i64);
         AddAllocationSiteGlobal(target, i64);
         return EmitProgramModulePerThreadArenaGlobals(target, program, flavor, i64, arm64UsesTlsArena);
     }
@@ -2681,7 +2682,7 @@ internal static partial class LlvmCodegen
             IrInst.CopyFixedIntoOrFresh copyFixed => StoreTemp(state, copyFixed.DestTemp, EmitCopyFixedIntoOrFresh(state, copyFixed.OldBlobTemp, copyFixed.SrcTemp, copyFixed.SizeBytes)),
             IrInst.CopyOutList copyOutList => StoreTemp(state, copyOutList.DestTemp, EmitCopyOutList(state, copyOutList.SrcTemp, copyOutList.HeadCopy, copyOutList.RuntimeManaged)),
             IrInst.CopyOutClosure copyOutClosure => StoreTemp(state, copyOutClosure.DestTemp,
-                EmitCopyOutClosure(state, copyOutClosure.SrcTemp, copyOutClosure.RuntimeManaged, copyOutClosure.DeclinedWhenShared)),
+                EmitCopyOutClosureOfRegion(state, copyOutClosure)),
             IrInst.CopyOutTcoListCell tcoCell => StoreTemp(state, tcoCell.DestTemp, EmitCopyOutTcoListCell(state, tcoCell.SrcTemp, tcoCell.HeadCopy)),
             _ => (bool?)null,
         };
