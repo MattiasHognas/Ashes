@@ -19973,6 +19973,7 @@ public sealed partial class Lowering
         {
             normalizedTemp = EmitRuntimeManagedTcoDeepCopy(lowered.Temp, elementType);
             _headsCopiedForCell?.Add(lowered.Temp);
+            NoteNormalizedClosureHead(elementType, lowered.Temp, normalizedTemp);
             if (elementType is TypeRef.TTuple && normalizedTemp != lowered.Temp)
             {
                 ReleaseNormalizedHeadTupleDuplicates(lowered.Temp);
