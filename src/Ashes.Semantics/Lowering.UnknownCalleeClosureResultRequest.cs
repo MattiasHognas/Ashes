@@ -1,3 +1,5 @@
+using Ashes.Frontend;
+
 namespace Ashes.Semantics;
 
 /// <summary>
@@ -17,8 +19,37 @@ public sealed partial class Lowering
     private static readonly int[] UnknownCalleeClosureResultParts = new int[0];
 #pragma warning restore MA0005, CA1825
 
-    private int[]? UnknownCalleeClosureResultRequest(TypeRef resultType)
+    // A local function's own stage labels are known: one that neither makes a fresh closure to hand
+    // over nor forwards the request answers nothing. Asked all the same, a function returning the
+    // call's result as it is (`let mk (k) (y) = .. in mk(1)`) kept an owned slot for it, so it
+    // settled the arena closure onto the reference-counted heap at its return, and a caller applying
+    // the stage further (`pair(xs)(2)`) released it nowhere (GRC_NO_SILENTLOCALCALLEEUNASKED).
+    private bool IsLocalCalleeHandingNoClosureOver(Expr rootExpr, int argumentCount)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_SILENTLOCALCALLEEUNASKED") is not null
+            || !TryResolveLocalStageEntryLabel(rootExpr, out string label))
+        {
+            return false;
+        }
+
+        for (int applied = 1; applied < argumentCount; applied++)
+        {
+            if (!TryGetStageReturnedClosureLabel(label, out string next))
+            {
+                return false;
+            }
+
+            label = next;
+        }
+
+        return !_freshClosureHandOverLabels.Contains(label)
+            && !_tupleResultPartLabels.ContainsKey(label)
+            && !_wholeResultHandOverLabels.Contains(label);
+    }
+
+    private int[]? UnknownCalleeClosureResultRequest(Expr rootExpr, int argumentCount, TypeRef resultType)
         => UnknownCalleeClosureResultRequestEnabled
+            && !IsLocalCalleeHandingNoClosureOver(rootExpr, argumentCount)
             && TupleResultPartsSignalEnabled
             && !ContainsUnresolvedLayoutType(Prune(resultType), [])
             && (RequestsWholeClosureResult(resultType) || RequestsClosureHolderResult(resultType))

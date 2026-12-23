@@ -39,6 +39,7 @@ public sealed partial class Lowering
     // Registers the arms' closures; null when the match is no such match.
     private RunTimeCountedArms? RegisterRunTimeCountedArms(Expr.Match match, int valueTemp, bool tailPosition, LoweredValueRequest request)
     {
+        NoteCapturelessClosuresOfMatchArms(match);
         if (!RunTimeCountedArmClosuresEnabled
             || _closureLabelFacts is null
             || !MayCountMatchArmClosures(match, valueTemp, tailPosition, request)

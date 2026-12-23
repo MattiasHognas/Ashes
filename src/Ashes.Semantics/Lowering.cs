@@ -5637,7 +5637,7 @@ public sealed partial class Lowering
     // environment takes the owners over, as a closure escaping on its own does.
     private bool ClosureOwnsEscapingCaptures(Expr expression)
         => EscapingClosureOwnsCapturesEnabled
-            && ClosureCapturesRuntimeManagedHeapValue(expression)
+            && (ClosureCapturesRuntimeManagedHeapValue(expression) || IsCountedArmAggregateLiteral(expression))
             && IsRuntimeRcCopyClosureProducer(expression, escapes: true);
 
     private bool ClosureCapturesRuntimeManagedHeapValue(Expr expression)
@@ -8483,6 +8483,8 @@ public sealed partial class Lowering
     {
         var credits = BeginExclusiveBranch([sibling]);
         ReleaseLetBoundLiteralRetainsUnreadInBranch(branch, [sibling]);
+        NoteCapturelessClosuresBesideCounted(branch, sibling);
+        NoteCapturelessClosuresBesideCounted(sibling, branch);
         var (temp, type) = expectedType is null
             ? LowerIfBranch(branch, request, normalizeStaticString)
             : LowerIfElseBranch(branch, request, expectedType, normalizeStaticString);
