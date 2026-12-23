@@ -21,6 +21,7 @@ public sealed partial class Lowering
     private void NoteFinishingCallResult(Expr rootExpr, int argumentCount, int resultTemp, TypeRef resultType)
     {
         _finishingCallResultTemp = resultTemp;
+        NoteResultOfReferencesBehindCall(resultTemp);
         if (!CallReturnedClosurePartEnabled
             || Prune(resultType) is not TypeRef.TFun
             || !TryResolveKnownFunctionLabel(rootExpr, out string label))

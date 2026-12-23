@@ -119,6 +119,7 @@ public sealed partial class Lowering
     /// </summary>
     private (int, TypeRef) ReceiveKeptOwners((int, TypeRef) result)
     {
+        KeepReferencesBehindFinishedCall();
         KeptOwnerRequest? request = _keptOwnerRequest;
         _keptOwnerRequest = null;
         ReceiveUnknownStageOwners(result.Item1);
