@@ -4273,11 +4273,9 @@ public sealed partial class Lowering
     private SequentialBindingFrame PushChainLet(Expr.Let let, LoweredValueRequest request)
     {
         CopyKeptHandOversReadBySuccessorLet(let);
-        Expr? outerAccumulatedValue = EnterAccumulatedLetValue(let);
         Expr.Let? outerCellLet = EnterLoopCellLet(let);
-        SequentialBindingFrame frame = PushDispatchParameterAlias(let) ?? PushSequentialLet(let, request);
+        SequentialBindingFrame frame = LowerMarkingAccumulatedValue(let, () => PushDispatchParameterAlias(let) ?? PushSequentialLet(let, request));
         _loopCellLet = outerCellLet;
-        _accumulatedLetValue = outerAccumulatedValue;
         return frame;
     }
 
