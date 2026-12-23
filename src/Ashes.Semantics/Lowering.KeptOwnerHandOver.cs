@@ -99,7 +99,7 @@ public sealed partial class Lowering
     private int NotingKeptOwnerContract(Expr rootExpr, List<Expr> arguments, int index, TypeRef resultType)
     {
         bool isLast = index == arguments.Count - 1;
-        KeptOwnerContract? asked = isLast ? KeptOwnerContractOf(rootExpr, arguments.Count, resultType) ?? UnnamedKeptOwnerContract(resultType) : null;
+        KeptOwnerContract? asked = isLast && !OffersListToGenericFunction(rootExpr, arguments, resultType) ? KeptOwnerContractOf(rootExpr, arguments.Count, resultType) ?? UnnamedKeptOwnerContract(resultType) ?? UnnamedClosureHolderContract(rootExpr, resultType) : null;
         _appliedKeptOwnerContract = (asked ?? ClosureResultKeptOwnerContract(rootExpr, index)) is { } contract
             ? (contract, resultType, isLast)
             : null;

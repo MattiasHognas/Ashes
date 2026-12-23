@@ -22,6 +22,7 @@ public sealed partial class Lowering
     {
         _finishingCallResultTemp = resultTemp;
         NoteResultOfReferencesBehindCall(resultTemp);
+        LoadPartsBesideKeptOwners();
         if (!CallReturnedClosurePartEnabled
             || Prune(resultType) is not TypeRef.TFun
             || !TryResolveKnownFunctionLabel(rootExpr, out string label))
