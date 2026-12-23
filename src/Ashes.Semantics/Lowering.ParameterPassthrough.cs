@@ -236,9 +236,9 @@ public sealed partial class Lowering
             {
                 case IrInst.LoadLocal load when ownedSlots.Contains(load.Slot):
                     return load.Slot;
-                case IrInst.LoadLocal:
-                    return -1;
-                case IrInst.CallClosure or IrInst.CallKnown:
+                // A result reloaded behind its copy-out is stored into the slot keeping it as the call's
+                // own temp is: the slot answers for it, not the cell.
+                case IrInst.LoadLocal or IrInst.CallClosure or IrInst.CallKnown:
                     return _inst.OfType<IrInst.StoreLocal>().FirstOrDefault(store => store.Source == tailTemp && ownedSlots.Contains(store.Slot))?.Slot ?? -1;
                 case var cell when IsConsChainCell(cell):
                     current = tailTemp;
