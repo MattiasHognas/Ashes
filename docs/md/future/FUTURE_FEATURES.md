@@ -391,15 +391,20 @@ analysis is not repeated.
   A body that suspends follows the contract as well (`GRC_NO_ASYNCBODYCONTRACT`): its owned slots are
   saved locals of the frame, and the dropper releases them when the task ends suspended. A task result
   built in the body over reference-counted parts (`label(t) :: names`) and the cell a task left on the
-  path after an awaited `Error` are released: 606 and 4 cells to none. Every rule that declines in a
-  coroutine body still declines there, so what the body leaves is what those rules would release:
+  path after an awaited `Error` are released: 606 and 4 cells to none. A closure a callee returned,
+  bound in the body, is asked for whole and released (`GRC_NO_ASYNCBODYCLOSURERULES`): 1,016 cells to
+  none. The looping coroutine of an async `let recursive` helper is lowered as an ordinary loop under
+  the contract (`GRC_NO_ASYNCLOOPCONTRACT`): a loop of 400,000 awaits that replaces a text and a list
+  each turn went from 135 MB, growing with the turns, to 8 MB flat with no live cell. Most other rules
+  that decline in a coroutine body still decline there. What is left:
 
-  - a closure a callee returned, bound in the body: the list it captured, and 2 cells, a task
-    (the whole-closure-result request declines in a body);
-  - the looping coroutine of an async `let recursive` helper, which is not under the contract: the
-    parts of the pair it returns, 1 cell per element;
-  - a body that completes without suspending, which is not under the contract either;
-  - 7 to 153 cells in seven of the fourteen bodies above (closures and joins held across awaits);
+  - a closure parameter of such a loop, which stays an arena value: the closures of one of the
+    fourteen bodies above, 43 cells;
+  - a record a loop binds before an await and hands on or drops after it: 24 cells in one body, where
+    the older rules left 7 and the same loop outside a task leaves none;
+  - 7 cells in one more of the fourteen bodies (texts held across awaits);
+  - a body that completes without suspending, and a body made in code a parallel worker may run,
+    neither of which is under the contract;
   - a spawned task still suspended when the program ends: its frame is never dropped, so every owned
     value it holds stays (2 cells a task for two texts).
 
