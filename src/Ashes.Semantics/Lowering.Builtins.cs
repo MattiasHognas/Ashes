@@ -1791,6 +1791,7 @@ public sealed partial class Lowering
 
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateTcpConnectTask(taskTemp, hostTemp, portTemp));
+        HandTextsToOperationTask(taskTemp, hostTemp);
         return (taskTemp, CreateStringTaskType(_resolvedTypes["Socket"]));
     }
 
@@ -1963,6 +1964,7 @@ public sealed partial class Lowering
 
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateTlsConnectTask(taskTemp, hostTemp, portTemp));
+        HandTextsToOperationTask(taskTemp, hostTemp);
         return (taskTemp, CreateStringTaskType(_resolvedTypes["TlsSocket"]));
     }
 
@@ -1991,6 +1993,7 @@ public sealed partial class Lowering
 
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateHttpGetTask(taskTemp, urlTemp));
+        HandTextsToOperationTask(taskTemp, urlTemp);
         return (taskTemp, CreateStringTaskType(new TypeRef.TStr()));
     }
 
@@ -2039,6 +2042,7 @@ public sealed partial class Lowering
 
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateHttpPostTask(taskTemp, urlTemp, bodyTemp));
+        HandTextsToOperationTask(taskTemp, urlTemp, bodyTemp);
         return (taskTemp, CreateStringTaskType(new TypeRef.TStr()));
     }
 
@@ -2080,6 +2084,7 @@ public sealed partial class Lowering
 
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateTcpSendTask(taskTemp, socketTemp, textTemp));
+        HandTextsToOperationTask(taskTemp, textTemp);
         return (taskTemp, CreateStringTaskType(new TypeRef.TInt()));
     }
 
@@ -2121,6 +2126,7 @@ public sealed partial class Lowering
 
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateTlsSendTask(taskTemp, socketTemp, textTemp));
+        HandTextsToOperationTask(taskTemp, textTemp);
         return (taskTemp, CreateStringTaskType(new TypeRef.TInt()));
     }
 
