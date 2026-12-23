@@ -7,25 +7,31 @@ namespace Ashes.Semantics;
 /// for it, and an arena tuple releases nothing. That reference goes to an owned slot of the
 /// function, as a fresh field of an arena constructor cell does: the return releases it behind a
 /// result it does not reach, and settles it with one it does (<c>GRC_NO_ARENATUPLEKEPTREFERENCE</c>).
-/// A loop's tuple may be carried into the next iteration and is left as it was.
+/// A loop's tuple may be carried into the next iteration: only one that replaces a parameter gets
+/// the slot, with the earlier turn's value released at the back edge
+/// (<see cref="ReplacedTupleEntryOf"/>); any other is left as it was.
 /// </summary>
 public sealed partial class Lowering
 {
     private static bool ArenaTupleKeptReferenceEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLEKEPTREFERENCE") is null;
 
-    private void HandArenaTupleReferenceToOwnedSlot(int elementTemp, TypeRef type, bool keepsReference)
+    private void HandArenaTupleReferenceToOwnedSlot(int elementTemp, TypeRef type, bool keepsReference, Ashes.Frontend.Expr.TupleLit? tuple, int element)
     {
-        if (!ArenaTupleKeptReferenceEnabled
-            || _tcoCtx is not null
-            || _generalRcBackEdgeLoop is not null
-            || !RequestsClosureHolderResult(type)
-            || (!keepsReference && EmitDeepCopyIsComplete(type)))
+        if (!ArenaTupleKeptReferenceEnabled || (!keepsReference && EmitDeepCopyIsComplete(type)))
+        {
+            return;
+        }
+
+        ReplacedCellEntry? replaced = keepsReference ? null : ReplacedTupleEntryOf(tuple, element);
+        bool inLoop = _tcoCtx is not null || _generalRcBackEdgeLoop is not null;
+        if (replaced is null && (inLoop || !RequestsClosureHolderResult(type)))
         {
             return;
         }
 
         int ownedSlot = NewLocal();
+        int predecessorSlot = SaveReplacedCellField(replaced, ownedSlot);
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
@@ -34,5 +40,10 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(ownedSlot, elementTemp));
         Emit(new IrInst.Label(arenaLabel));
         RegisterGeneralRcOwnedSlot(ownedSlot, type);
+        NoteReplacedCellPredecessor(replaced, predecessorSlot, ownedSlot, type);
+        if (replaced is not null)
+        {
+            NoteSlotHeldFieldValue(elementTemp);
+        }
     }
 }

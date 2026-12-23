@@ -75,17 +75,22 @@ public sealed partial class Lowering
     }
 
     // A join only one arm of which reaches it, consing onto the function's own result, beside tail
-    // self-calls (`if skip then go(n - 1) else f :: go(n - 1)`, a list of closures, whose cells no loop
-    // builds). The arm's cell is the only holder of the counted result it was consed onto. Left as
-    // it is, the join around it saw an arm that is a choice, not a cons, and nothing released that
-    // result (GRC_NO_SOLECONSBESIDETAILCALLS).
+    // self-calls (`if skip then go(n - 1) else f :: go(n - 1)`), where the loop does not build the
+    // cell itself: a list of closures, or a head that is the loop's own parameter whole, beside arms
+    // whose cells it does build (GRC_NO_SOLECONSOFANYELEMENT for any element but a closure). The
+    // arm's cell is the only holder of the counted result it was consed onto. Left as it is, the join
+    // around it saw an arm that is a choice, not a cons, and nothing released that result
+    // (GRC_NO_SOLECONSBESIDETAILCALLS).
     private bool IsSoleConsBesideTailCalls(IReadOnlyList<JoinArm> arms, List<JoinArm> reaching, TypeRef pruned)
         => Environment.GetEnvironmentVariable("GRC_NO_SOLECONSBESIDETAILCALLS") is null
             && reaching.Count == 1
             && arms.Count > 1
             && pruned is TypeRef.TList list
-            && Prune(list.Element) is TypeRef.TFun
+            && (Prune(list.Element) is TypeRef.TFun || SoleConsOfAnyElementEnabled)
             && ConsesOntoOwnedSelfResult(reaching[0], pruned);
+
+    private static bool SoleConsOfAnyElementEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_SOLECONSOFANYELEMENT") is null;
 
     // A byte buffer has the string's representation and its copy into a counted buffer: a join of
     // an owned counted buffer (a callee's normalized result) beside a borrowed one is normalized
@@ -166,9 +171,33 @@ public sealed partial class Lowering
         {
             int copied = EmitRuntimeManagedTcoListDeepCopyByCopy(source, list.Element, shareReferenceCountedSuffix: true, moveSharedSuffix: ownedSlot != -2, takenOverSlot: ownedSlot);
             NoteMovedTailJoinCopy(body, copied);
+            _movedTailSourceCells.Add((body, store.Source));
             WriteArmCellHeadSlot(headSlot, store.Source, body);
             return copied;
         });
+    }
+
+    // The arena cells such copies were made of, by function body.
+    private readonly List<(List<IrInst> Body, int Cell)> _movedTailSourceCells = [];
+
+    // A cell consing a loop's own parameter whole (`known :: go(n - 1)(made)`) was built with a
+    // reference to it, and the copy takes one of its own while the loop still holds the
+    // parameter: the arena cell's was released by nothing (GRC_NO_MOVEDTAILCELLRETAINS).
+    private TcoContext? WithdrawMovedTailCellRetains(TcoContext? tco)
+    {
+        List<int> cells = [.. _movedTailSourceCells.Where(moved => ReferenceEquals(moved.Body, _inst)).Select(moved => moved.Cell)];
+        _movedTailSourceCells.RemoveAll(moved => ReferenceEquals(moved.Body, _inst));
+        if (tco is null || Environment.GetEnvironmentVariable("GRC_NO_MOVEDTAILCELLRETAINS") is not null)
+        {
+            return tco;
+        }
+
+        foreach (int cell in cells)
+        {
+            WithdrawLoopParameterRetainsOfCopiedCells(cell, LoopParametersOf(tco));
+        }
+
+        return tco;
     }
 
     // An arm returning one of the function's own parameters as it is: a caller handing a fresh
@@ -1036,7 +1065,8 @@ public sealed partial class Lowering
         List<LoweredValue> elements,
         bool runtimeManaged,
         List<(int Temp, TypeRef Type)>? deferredReleases = null,
-        bool destructuredScrutinee = false)
+        bool destructuredScrutinee = false,
+        Ashes.Frontend.Expr.TupleLit? tuple = null)
     {
         bool[] demoted = new bool[elements.Count];
         if (runtimeManaged
@@ -1071,7 +1101,7 @@ public sealed partial class Lowering
             bool releasesSource = IsNewlyProducedRcTemp(sourceTemp);
             bool defersRelease = releasesSource && deferredReleases is not null && !keepsReference && EmitDeepCopyIsComplete(type);
             int copiedTemp = EmitArenaCopyOfReferenceCounted(sourceTemp, type, releasesSource && !defersRelease, keepsReference: keepsReference);
-            HandArenaTupleReferenceToOwnedSlot(copiedTemp, type, keepsReference);
+            HandArenaTupleReferenceToOwnedSlot(copiedTemp, type, keepsReference, tuple, i);
             if (defersRelease)
             {
                 deferredReleases!.Add((sourceTemp, type));

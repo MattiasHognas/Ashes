@@ -297,6 +297,10 @@ analysis is not repeated.
   cells would avoid the copy, but admitting the open element type as a counted list element left
   them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
   result at the concrete type.
+- **Returned constructors over a list something else reads.** A returned arena constructor beside a
+  closure copies the list it alone owns and releases it (`GRC_NO_RETURNEDCONSTRUCTORFIELDCOPY`). The
+  list is not released where two constructors hold it, or where the function returns another
+  constructor whose closure captured the first one or a name matched out of it.
 - **Accumulated values sharing a kept list.** A loop putting a counted value onto its arena
   accumulator, inside a cell of a type with a function field, copies the value into the arena and
   releases it, but only when the value alone owns its cells (`GRC_NO_SOLEOWNERCOPY`): copying one
@@ -304,6 +308,11 @@ analysis is not repeated.
   iteration. Such a value is not released, two cells per iteration. Needs its owner kept on a list
   beside the loop and handed to the caller with the accumulator; keeping it there today settles only
   when the loop's result does not hold it, and a caller that takes the accumulator takes no owners.
+- **Fresh parts of an arena tuple kept over several turns.** A loop handing on a tuple with a part
+  whose type it never learns keeps the tuple in the arena; a fresh list of cells with a function
+  field in it is owned for one turn (`GRC_NO_REPLACEDTUPLEELEMENT`). Handed on for more turns (the
+  same tuple on another branch, a tuple rebuilt from its parts, the previous tuple beside the new
+  one) or inside a nested tuple, it is not released. Needs the same list of owners beside the loop.
 - **A possibly redundant copy before a let.** The arena copy of a handed-over result made before a
   let that reads it (`GRC_NO_CONSEDHANDOVERSUCCESSORLET`) shows no leak when switched off: the copy
   at the self call that builds the let again (`GRC_NO_REBUILTSUCCESSORNAME`) and the list keeping a
@@ -325,6 +334,13 @@ analysis is not repeated.
   second needs a complete copy of an arena value of the type, without copying a list on every call.
   A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
   copy into the arena list covers only the constructors without a closure.
+- **Owners a loop holds until it returns.** A loop calling a function that hands owners over with an
+  arena result (`go(i - 1)(acc + size(some(5)([])))`, `some` keeping tuples of closures of a declined
+  type) puts each call's owners on a list released at the loop's return, though the result is used up
+  in the same iteration: nothing is left at exit, but memory grows with the loop (143 MB at 200,000
+  iterations, 8 MB with the call in a function of its own). A back edge could release the owners of a
+  call none of its successors reaches. A list literal passed as an argument
+  (`keep(n)([two(1)(1)])`) still leaves such an element, 8 cells, to nobody.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
   the value (`GRC_NO_ESCAPINGCELLCHILDREN`). When the type has more than one constructor the cell
@@ -426,6 +442,11 @@ analysis is not repeated.
   and a closure literal in the other, handed to the next iteration, is copied as a stage closure
   before the back edge, so the let-cell rule never sees the literal and the cell's retain is lost:
   5 cells per iteration (`r41-s0-labelgate` worktree, `work/t2/mix.ash`).
+- **Cost of the lists kept by a loop returning declined closures.** A loop whose result holds only
+  its latest closure (`latest(n - 1)([stage(["a"])])`) keeps every earlier iteration's owner on a
+  list until its caller releases them: 90 / 172 MB at 100,000 / 200,000 iterations against 41 / 70 MB
+  with `GRC_NO_UNIFIEDKEPTOWNERS=1`, both linear. Releasing an iteration's owner at the back edge
+  once no closure in the successor borrows it would bring the constant back.
 - **LLVM version check of the self-hosted compiler.** The expected version is read from the marker
   file staged beside the executable, which proves the library matches what was staged. A constant
   compiled into the compiler would be stricter and needs a build step the self-hosted packages lack.
