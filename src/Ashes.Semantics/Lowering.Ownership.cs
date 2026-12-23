@@ -4140,6 +4140,7 @@ public sealed partial class Lowering
     {
         _closureLabelCoverage[closureLabel] = ClosureCoverageDependencies(closureLabel, captures);
         RecordClosureCapturesHoldNoClosure(closureLabel, captures);
+        RecordClosurePointerCaptures(closureLabel, captures);
         if (!TryLookupCaptureBindings(captures, out List<Binding> bindings))
         {
             return;

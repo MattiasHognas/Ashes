@@ -1628,7 +1628,14 @@ public abstract record IrInst
         int SrcTemp,
         bool RuntimeManaged,
         CopyOutPurpose Purpose
-    ) : IrInst, IRuntimeManagedDestinationResult;
+    ) : IrInst, IRuntimeManagedDestinationResult
+    {
+        /// <summary>
+        /// The copy is dropped again right behind itself when it shares the source's captures. Set in
+        /// builds with ASHES_RC_POISON only, whose check for uncopied captures leaves such a copy out.
+        /// </summary>
+        public bool DeclinedWhenShared { get; init; }
+    }
 
     /// <summary>
     /// TCO-specific: copies a single cons cell (16 bytes) out of the arena and also
@@ -2355,6 +2362,13 @@ public sealed record IrProgram(
     /// arena pointer.
     /// </summary>
     public IReadOnlySet<string> EnvironmentOwnedWhenCopiedLabels { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// For each closure label without an environment normalizer, the environment offsets of the
+    /// captures that point to values which may not outlive a copy of the closure. Filled in builds with
+    /// ASHES_RC_POISON only, which check them where such a closure is copied.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<int>> UncopiedClosurePointerCaptures { get; init; } = new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal);
 
     /// <summary>Convenience constructor for a program with no external functions or opaque types, defaulting
     /// those to empty collections.</summary>
