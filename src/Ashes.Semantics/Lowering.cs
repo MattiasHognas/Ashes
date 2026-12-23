@@ -4455,6 +4455,11 @@ public sealed partial class Lowering
         RegisterLocalStageEntryLabel(let, slot, valueTemp);
         RegisterLetBoundCallStageLabel(let, slot);
         RegisterLetLiteralClosureLabel(let, scheme, valueTemp);
+        if (!LetValueIsTheLambdaLoweredLast(let, valueTemp))
+        {
+            return;
+        }
+
         if (_lambdaDepth == 0 && _depth0LambdaCount == depth0Before + 1 && _lastLoweredLambdaEmptyEnv)
         {
             _topLevelFunctionRefs[let.Name] = (_lastLoweredLambdaLabel, scheme);
