@@ -3674,7 +3674,7 @@ public sealed partial class Lowering
             RecursiveGroupExpr group => LowerRecursiveGroup(group, request),
             Expr.If iff => LowerIf(iff, request),
             Expr.Lambda lam => LowerLambdaOrCountedExitLiteral(lam, request),
-            Expr.Call call => NoteTakenOverCallResult(call, LowerCall(call, request)),
+            Expr.Call call => NoteTakenOverCallResult(call, LowerCallOrRunTimeCountedArmCall(call, request)),
             Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(tuple, request)),
             Expr.ListLit list => SettleEvidenceThunkLiteral(list, LowerListLit(list, request)),
             Expr.Cons cons => LowerCons(cons, request),
@@ -5782,6 +5782,8 @@ public sealed partial class Lowering
                 ? cellCopyTemp
                 : CountedClosurePartCaptureType(capture, request) is { } partType
                     ? RetainCountedClosurePart(captureTemp, partType)
+                    : TryCopyClosurePositionCapture(lambda, capture, captureTemp, request, out int positionCopyTemp)
+                    ? positionCopyTemp
                     : NormalizeArenaCapture(lambda, capture, captureTemp, request);
         return _viewCopyingClosures.Contains(lambda)
             ? CopyViewCapture(lambda, capture, captureTemp, storedTemp, captureType, request)
@@ -12574,12 +12576,7 @@ public sealed partial class Lowering
             }
             else if (runtimeManagedClosure && owned is { RuntimeManaged: true, Type: not null })
             {
-                if (!RetainsOuterFrameCapture(owned, request))
-                {
-                    owned.CapturedByClosure = true;
-                    owned.ReleaseKind = ResourceReleaseKind.Moved;
-                }
-
+                TakeOverOrRetainOwnedCapture(owned, ci * 8, request);
                 runtimeManagedCaptures.Add((ci * 8, owned.Type));
             }
             else if (SuccessorClosureParameterCaptureType(captures[ci], request) is { } parameterClosureType)
@@ -15646,7 +15643,7 @@ public sealed partial class Lowering
             ? (LowerGeneralRcCallResult(callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, calleeReturnsOwned,
                 ArenaSuccessorKeepsPartOfCallResult(arenaSuccessorParameters, callResultType)), true, true)
             : LowerCallRestoreArenaFor(rootExpr, collectedArgs.Count, callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, runtimeManagedResult || stableReuseResult, runtimeManagedResultFlagTemp);
-        currentTemp = KeepHandedOverClosureResult(currentTemp, callResultType, RequestLeftByStaticOwner(currentTemp, RequestLeftByNormalization(closureResultRequest), callResultType, runtimeManagedResult), runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp);
+        currentTemp = NoteSelfContainedCallResult(rootExpr, collectedArgs.Count, KeepHandedOverClosureResult(currentTemp, callResultType, RequestLeftByStaticOwner(currentTemp, RequestLeftByNormalization(closureResultRequest), callResultType, runtimeManagedResult), runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp));
         // An owned result of the general contract holds its own reference to every part it keeps.
         (resultCopySeversArgumentReferences, resultCopyFlagTemp) = DeepCopiedResultSevers(
             resultDeepCopied, generalRcResult ? -1 : runtimeManagedResultFlagTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);
@@ -16533,6 +16530,7 @@ public sealed partial class Lowering
 
     private bool RequestsArenaResultUnlessOwned(Expr rootExpr, int argumentCount, TypeRef resultType)
         => RequestsArenaStringUnlessOwned(rootExpr, argumentCount, resultType)
+            || RequestsArenaListUnlessOwned(rootExpr, argumentCount, resultType)
             || RequestsArenaShallowUnlessOwned(rootExpr, argumentCount, resultType);
 
     // The same for a constructor the call copies out shallow (`Box(Int)`): a generic stage whose
@@ -16804,6 +16802,7 @@ public sealed partial class Lowering
             && (!TryResolveKnownFunctionLabel(rootExpr, out string label)
                 || CalleeResultUnsettled(label, argumentCount)
                 || AppliesReturnedClosureForTuple(rootExpr, argumentCount, resultType))
+        || (!needsResultOwnership && RequestsArenaTupleThroughUnknownStages(rootExpr, argumentCount, resultType))
         || RequestsArenaScalarTupleResultFromUnknownCallee(rootExpr, argumentCount, resultType, needsResultOwnership);
 
     // A tuple of scalars from a callee no compiled result answers for is kept as an arena value: the
@@ -18241,6 +18240,7 @@ public sealed partial class Lowering
             runtimeManagedArgumentFlagTemp = EmitTupleResultPartsRequestWord(runtimeManagedArgumentFlagTemp, tupleResultParts, out tupleResultPartsRequest);
         }
 
+        runtimeManagedArgumentFlagTemp = EmitUnknownStageOwnersRequest(runtimeManagedArgumentFlagTemp, target, tupleResultPartsRequest?.MaskCellTemp ?? -1);
         var callInstruction = new IrInst.CallClosure(
             target,
             closureTemp,

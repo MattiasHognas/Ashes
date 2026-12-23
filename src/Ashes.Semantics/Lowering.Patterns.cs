@@ -44,7 +44,7 @@ public sealed partial class Lowering
         // arms that don't reference the accumulator again (so its cell is dead).
         (string? reuseScrutineeName, TypeRef.TNamedType? runtimeReuseType) =
             GetMatchReuseScrutinee(match, valueType, savedTailPos);
-        List<Expr.Lambda>? runTimeCountedArms = RegisterRunTimeCountedArms(match, valueTemp, savedTailPos, request);
+        RunTimeCountedArms? runTimeCountedArms = RegisterRunTimeCountedArms(match, valueTemp, savedTailPos, request);
         List<MatchArmResultOwnership>? runtimeManagedResultArms = WithCountedReuseScrutinee(valueType, () => LowerMatchArms(
             match, valueTemp, valueType, resultType, resultSlot,
             endLabel,
@@ -65,6 +65,8 @@ public sealed partial class Lowering
 
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        // Arms counted at run time build their capture-free closures by the same request.
+        runtimeManagedResultArms = runTimeCountedArms is null ? PromoteCapturelessClosureMatchArms(runtimeManagedResultArms, match.Cases, resultType) : runtimeManagedResultArms;
         return KeepRunTimeCountedArmResult(runTimeCountedArms, CompleteMatchResult(resultTemp, resultType, runtimeManagedResultArms, match.Cases));
     }
 

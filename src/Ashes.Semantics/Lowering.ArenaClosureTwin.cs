@@ -415,6 +415,11 @@ public sealed partial class Lowering
 
         if (type is not TypeRef.TFun)
         {
+            if (_independentCopierActive && IsUniqueCopiedCapture(type))
+            {
+                EmitJumpUnlessUniquelyHeld(fieldTemp, type, noCopyLabel);
+            }
+
             return EmitSharesNothingArenaCopy(fieldTemp, type);
         }
 
