@@ -71,6 +71,18 @@ public sealed partial class Lowering
     private bool IsOwnedClosureParameterType(TypeRef.TFun function)
         => !HasFreeTypeVariables(function) && !ContainsUnresolvedLayoutType(function, []);
 
+    // A let's counted closure named as the successor of such a parameter (`let next = mk(3) in
+    // go(i - 1)(next)`) is not moved into the parameter: the parameter stays an arena-kept word that
+    // releases nothing, and the slot beside it takes a reference of its own at the back edge. The let
+    // releases its reference there as any let does; moved, it was left to nobody
+    // (GRC_NO_OWNEDCLOSUREPARAMETERLETSUCCESSOR).
+    private bool OwnedClosureParameterTakesItsOwnReference(TcoContext tco, int ordinal, OwnershipInfo owner)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSUREPARAMETERLETSUCCESSOR") is null
+            && owner.RuntimeManaged
+            && IsFunctionOwnership(owner)
+            && _ownedClosureLoopParameters.TryGetValue(tco, out List<OwnedClosureParameter>? placed)
+            && placed.Exists(parameter => parameter.Ordinal == ordinal);
+
     // A result read out of a parameter reaches the reference kept for it.
     private void AddOwnedClosureParameterSlotsOfReachedParameters(HashSet<int> reached)
     {
@@ -110,7 +122,9 @@ public sealed partial class Lowering
         int[] takenSlots = [.. parameters.Select(_ => NewLocal())];
         for (int index = 0; index < parameters.Count; index++)
         {
-            EmitTakeSuccessorClosureReference(info.ArgTemps[parameters[index].Ordinal], sources, takenSlots[index], zeroTemp);
+            bool bringsReference = !BackEdgeHasCountedClosureSlot(info, parameters[index].Ordinal)
+                && SuccessorBringsItsOwnClosureReference(info.ArgTemps[parameters[index].Ordinal]);
+            EmitTakeSuccessorClosureReference(info.ArgTemps[parameters[index].Ordinal], sources, takenSlots[index], zeroTemp, bringsReference);
         }
 
         int safeSlot = NewLocal();
@@ -148,7 +162,26 @@ public sealed partial class Lowering
 
     // The successor's reference into `takenSlot`: moved out of the source slot holding the value,
     // or a new one when the value is counted; none for an arena closure.
-    private void EmitTakeSuccessorClosureReference(int successorTemp, List<int> sources, int takenSlot, int zeroTemp)
+    // A successor that brings a reference no slot holds, when it is counted: the retain it was
+    // lowered with (`next = mk(xs)` handed on, the let's own reference released beside it), or the
+    // reference a call returned it with (`go(i - 1)(mk(xs))`). A call result some owned slot may
+    // keep is not taken for one. A parameter kept in the arena has no other owner for that
+    // reference, so its owned slot takes it as it is; a second retain was released by no one, one
+    // closure a round (GRC_NO_SUCCESSORBRINGSCLOSUREREFERENCE).
+    private bool SuccessorBringsItsOwnClosureReference(int successorTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORBRINGSCLOSUREREFERENCE") is null
+            && DefinitionOf(successorTemp) switch
+            {
+                IrInst.RcDup { RuntimeManaged: true } => true,
+                IrInst.CallKnown or IrInst.CallClosure => !_handedOverClosureResultSlots.Keys.Any(key => key.Temp == successorTemp),
+                _ => false,
+            };
+
+    private static bool BackEdgeHasCountedClosureSlot(PendingTcoReset info, int index)
+        => info.RuntimeManagedClosureActiveSlots[index] >= 0
+            && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc;
+
+    private void EmitTakeSuccessorClosureReference(int successorTemp, List<int> sources, int takenSlot, int zeroTemp, bool bringsReference)
     {
         Emit(new IrInst.StoreLocal(takenSlot, zeroTemp));
         string doneLabel = NewLabel("owned_closure_parameter_taken");
@@ -167,8 +200,13 @@ public sealed partial class Lowering
             Emit(new IrInst.Label(nextLabel));
         }
 
-        int retainedTemp = NewTemp();
-        Emit(new IrInst.RcDup(retainedTemp, successorTemp, RuntimeManaged: true));
+        int retainedTemp = successorTemp;
+        if (!bringsReference)
+        {
+            retainedTemp = NewTemp();
+            Emit(new IrInst.RcDup(retainedTemp, successorTemp, RuntimeManaged: true));
+        }
+
         Emit(new IrInst.StoreLocal(takenSlot, retainedTemp));
         Emit(new IrInst.Label(doneLabel));
     }

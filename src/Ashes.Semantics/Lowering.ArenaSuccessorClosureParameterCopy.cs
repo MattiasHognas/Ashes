@@ -44,13 +44,7 @@ public sealed partial class Lowering
         }
 
         copyTemp = EmitDemotedClosureArenaCopy(captureTemp, function, KeptParameterCaptureHolder);
-        if (!_arenaCopiedClosureParameterCaptures.TryGetValue(lambda, out HashSet<string>? copied))
-        {
-            copied = new HashSet<string>(StringComparer.Ordinal);
-            _arenaCopiedClosureParameterCaptures[lambda] = copied;
-        }
-
-        copied.Add(capture);
+        NoteSuccessorClosureCaptureNotBare(lambda, capture);
         return true;
     }
 

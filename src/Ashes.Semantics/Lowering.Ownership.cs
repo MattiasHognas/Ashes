@@ -500,7 +500,8 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
-        int predecessorSlot = AliasOwnerPredecessorEnabled ? SaveGeneralRcOwnedPredecessor(ownedSlot, ownerType) : -1;
+        bool keepsEveryRound = KeepsAliasOwnerOfEveryRound(aliasName, ownerType);
+        int predecessorSlot = AliasOwnerPredecessorEnabled ? SaveGeneralRcOwnedPredecessor(ownedSlot, ownerType, replacedFieldType: keepsEveryRound ? ownerType : null) : -1;
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(ownerType));
         if (AliasOwnerReachRuleEnabled)
@@ -511,6 +512,11 @@ public sealed partial class Lowering
 
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(ownerType), owned.Binders, ownedSlot);
         NoteAliasOwnerPredecessor(predecessorSlot, aliasName);
+        if (keepsEveryRound && predecessorSlot >= 0)
+        {
+            _ = _replacedCellFieldSlots.Add((_inst, ownedSlot));
+            _ = _replacedCellFieldSlots.Add((_inst, predecessorSlot));
+        }
     }
 
     // Inside a loop the alias owner's slot is stored once per iteration: the reference an earlier
@@ -1741,6 +1747,7 @@ public sealed partial class Lowering
     /// </summary>
     private int EmitRuntimeManagedParentFieldTransfer(OwnershipInfo parent, int childTemp, TypeRef? childType)
     {
+        KeepMatchedFieldsWithTheirWrapper(parent);
         int duplicatedTemp = NewTemp();
         Emit(new IrInst.RcDup(
             duplicatedTemp,

@@ -52,8 +52,15 @@ public sealed partial class Lowering
 
     private void KeepOwnedArms(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType)
     {
+        // The branches of an element in front of a loop's own call own their values, and the cell takes
+        // over whichever one ran.
+        if (arms.Any(arm => arm.Body is { } body && YieldsSettledLoopHead(body)))
+        {
+            return;
+        }
+
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
-        List<IrInst.StoreLocal> ownedStores = reaching.Select(arm => arm.Store).OfType<IrInst.StoreLocal>().Where(IsOwnedArmReadByJoinOnly).ToList();
+        List<IrInst.StoreLocal> ownedStores = reaching.Select(arm => arm.Store).OfType<IrInst.StoreLocal>().Where(store => IsOwnedArmReadByJoinOnly(store) || IsBuiltTupleArmReadByJoinOnly(store, resultType)).ToList();
         if (ownedStores.Count == 0 || ownedStores.Count == reaching.Count)
         {
             return;
@@ -85,6 +92,16 @@ public sealed partial class Lowering
         NoteKeptClosureHolderResult(owned, resultTemp, resultType);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
     }
+
+    // A tuple an arm builds on the counted heap around a counted closure of its own
+    // (`let f = counter(n) in (f, "s")`) is the function's as well, beside an arm whose tuple holds
+    // a closure literal and stays in the arena (GRC_NO_BUILTTUPLEARMOFMIXEDJOIN).
+    private bool IsBuiltTupleArmReadByJoinOnly(IrInst.StoreLocal store, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_BUILTTUPLEARMOFMIXEDJOIN") is null
+            && JoinsClosureTuples(resultType)
+            && IsFreshRuntimeManagedCell(store.Source, 0)
+            && UseCountOfTemp(store.Source) == 1
+            && _inst.Exists(instruction => ReferenceEquals(instruction, store));
 
     // An arm whose value the function owns and only the join reads; one read elsewhere may already
     // have another owner.
