@@ -198,6 +198,7 @@ public sealed partial class Lowering
         if (resultType is TypeRef.TFun)
         {
             _admittedClosureResultCopies.Add(_inst[^1]);
+            _ownedLetClosureReads.Add(_inst[^1]);
         }
 
         return resultTemp;
@@ -299,7 +300,7 @@ public sealed partial class Lowering
         switch (DefinitionOf(temp))
         {
             // A copy the body made of one branch's closure, or a closure it made counted.
-            case { } definition when depth > 0 && (IsFreshOwningClosure(definition) || (ClosureSelfCallAsksEnabled && _stageClosureResultCopies.Contains(definition))):
+            case { } definition when depth > 0 && (IsFreshOwningClosure(definition) || IsOwnedClosureCopyRead(definition)):
                 return true;
             case IrInst.RcDup { RuntimeManaged: true }:
                 return depth > 0 && !StoredIntoOwnedSlot(temp);
