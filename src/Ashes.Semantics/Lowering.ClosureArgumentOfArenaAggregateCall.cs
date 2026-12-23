@@ -75,7 +75,14 @@ public sealed partial class Lowering
             return false;
         }
 
-        copyTemp = EmitDemotedClosureArenaCopy(argumentTemp, closureType);
+        // A closure with no copy to make (it shares its list with another value: one matched out of
+        // the last call's tuple, `match lp(n)(s)(s) with | (f, g) -> lp(n)(g)(f)`) is handed over with
+        // a reference of its own, which the call's arena result may hold: it is kept until nothing
+        // this function returns reaches the argument (GRC_NO_DEMOTEDARGUMENTKEPTOWNER).
+        copyTemp = EmitDemotedClosureArenaCopy(
+            argumentTemp,
+            closureType,
+            Environment.GetEnvironmentVariable("GRC_NO_DEMOTEDARGUMENTKEPTOWNER") is null ? DemotedClosureIsItsOwnHolder : -1);
         _arenaCopiedClosureArguments.Add(argument);
         return true;
     }
