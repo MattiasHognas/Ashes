@@ -322,11 +322,11 @@ public sealed partial class Lowering
         TcoParamStaticFacts facts,
         bool applyReuseRestrictions)
     {
-        if (!AllowsAsyncIndependentRcPlacement)
+        if (!AllowsAsyncIndependentRcPlacement && !tco.CoroutineLoopFollowsContract)
         {
             return TcoPlacementReason.AsyncBoundary;
         }
-        if (_inCoroutineBody)
+        if (_inCoroutineBody && !tco.CoroutineLoopFollowsContract)
         {
             return TcoPlacementReason.CoroutineBoundary;
         }
@@ -395,23 +395,16 @@ public sealed partial class Lowering
             return EvaluateTcoListRcEligibility(tco, facts, list);
         }
 
+        // A closure parameter of a coroutine loop stays the arena value it was: the rules that keep
+        // a counted closure across a back edge have no part for a loop that suspends.
+        if (parameterType is TypeRef.TFun && tco.CoroutineLoopFollowsContract)
+        {
+            return ClosureParameterKeptInArena;
+        }
+
         if (parameterType is TypeRef.TFun)
         {
-            if (includeFreshClosures && !facts.FreshClosureRebuild && IsCountedClosureCallResultPosition(tco, facts.ParameterOrdinal))
-            {
-                return new TcoRcEligibility(true, true, TcoRuntimeManagedKind.Closure, TcoRcEligibilityReason.CountedClosureCallResult);
-            }
-
-            TcoRcEligibilityReason reason = facts.FreshClosureRebuild
-                ? includeFreshClosures
-                    ? TcoRcEligibilityReason.FreshClosureRebuild
-                    : TcoRcEligibilityReason.LateClosureDeferred
-                : TcoRcEligibilityReason.FreshClosureNotProven;
-            return new TcoRcEligibility(
-                facts.FreshClosureRebuild && includeFreshClosures && !SuccessorClosureStaysInArena(tco, facts.ParameterOrdinal, parameterType) && !CountedClosurePositionDeclined(tco, facts.ParameterOrdinal),
-                ResolvedLayoutEligible: true,
-                TcoRuntimeManagedKind.Closure,
-                reason);
+            return EvaluateTcoClosureRcEligibility(tco, facts, parameterType, includeFreshClosures);
         }
 
         return new TcoRcEligibility(
@@ -419,6 +412,28 @@ public sealed partial class Lowering
             ResolvedLayoutEligible: false,
             TcoRuntimeManagedKind.None,
             TcoRcEligibilityReason.UnsupportedLayout);
+    }
+
+    private static TcoRcEligibility ClosureParameterKeptInArena
+        => new(false, true, TcoRuntimeManagedKind.Closure, TcoRcEligibilityReason.FreshClosureNotProven);
+
+    private TcoRcEligibility EvaluateTcoClosureRcEligibility(TcoContext tco, TcoParamStaticFacts facts, TypeRef parameterType, bool includeFreshClosures)
+    {
+        if (includeFreshClosures && !facts.FreshClosureRebuild && IsCountedClosureCallResultPosition(tco, facts.ParameterOrdinal))
+        {
+            return new TcoRcEligibility(true, true, TcoRuntimeManagedKind.Closure, TcoRcEligibilityReason.CountedClosureCallResult);
+        }
+
+        TcoRcEligibilityReason reason = facts.FreshClosureRebuild
+            ? includeFreshClosures
+                ? TcoRcEligibilityReason.FreshClosureRebuild
+                : TcoRcEligibilityReason.LateClosureDeferred
+            : TcoRcEligibilityReason.FreshClosureNotProven;
+        return new TcoRcEligibility(
+            facts.FreshClosureRebuild && includeFreshClosures && !SuccessorClosureStaysInArena(tco, facts.ParameterOrdinal, parameterType) && !CountedClosurePositionDeclined(tco, facts.ParameterOrdinal),
+            ResolvedLayoutEligible: true,
+            TcoRuntimeManagedKind.Closure,
+            reason);
     }
 
     private TcoRcEligibility EvaluateTcoListRcEligibility(TcoContext tco, TcoParamStaticFacts facts, TypeRef.TList list)
