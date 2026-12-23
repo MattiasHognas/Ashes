@@ -55,6 +55,31 @@ public sealed partial class Lowering
         return answers.Count > 0 ? answers : null;
     }
 
+    // The same for a counted cell the round's scope owns and the applied closure is a field of
+    // (`match (deep(2), i) with | (f, _) -> loop(i + 1)(n)(f(1))`): the cell's release stood at
+    // the end of the arm, behind the back edge's jump, and the back edge kept the cell for the
+    // successor.
+    private void EmitScopeOwnerDropBehindCountedAnswers(PendingTcoReset info, OwnershipInfo owned)
+    {
+        bool[] parameterParts = _generalRcBackEdgeParameterParts.GetValueOrDefault(_generalRcBackEdgeId, []);
+        if (!OwnedTupleFieldClosureEnabled
+            || _closureAnswersOwnedWhenCounted.Count == 0
+            || SuccessorAnswersOwnedWhenCounted(info, parameterParts, successorsNormalized: false) is not List<int> answers
+            || !answers.Exists(answer => DefinitionOf(answer) is IrInst.CallClosure call && OwnedSlotsHoldingClosure(call.ClosureTemp).Contains(owned.Slot)))
+        {
+            return;
+        }
+
+        string keptLabel = NewLabel("scope_owner_kept_for_arena_answer");
+        foreach (int answer in answers)
+        {
+            EmitSkipUnlessReferenceCounted(answer, keptLabel);
+        }
+
+        EmitIterationOwnedDropBesideKeepingBackEdge(info, owned);
+        Emit(new IrInst.Label(keptLabel));
+    }
+
     private void EmitStoreZero(int slot)
     {
         int zeroTemp = NewTemp();
@@ -68,7 +93,7 @@ public sealed partial class Lowering
     {
         if (_closureAnswersOwnedWhenCounted.Count == 0
             || SuccessorAnswersOwnedWhenCounted(info, parameterParts, successorsNormalized) is not List<int> answers
-            || !answers.Exists(answer => DefinitionOf(answer) is IrInst.CallClosure call && LocalSlotsReachingTemp(call.ClosureTemp).Contains(owned.Slot)))
+            || !answers.Exists(answer => DefinitionOf(answer) is IrInst.CallClosure call && OwnedSlotsHoldingClosure(call.ClosureTemp).Contains(owned.Slot)))
         {
             return;
         }

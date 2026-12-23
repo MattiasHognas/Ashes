@@ -1761,9 +1761,14 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (ArenaSuccessorMayHoldPartOf(info, owned, successorsNormalized, ref reachedSlots)
-                || KeptForHandedOnArenaClosure(info, owned))
+            if (KeptForHandedOnArenaClosure(info, owned))
             {
+                continue;
+            }
+
+            if (ArenaSuccessorMayHoldPartOf(info, owned, successorsNormalized, ref reachedSlots))
+            {
+                EmitScopeOwnerDropBehindCountedAnswers(info, owned);
                 continue;
             }
 

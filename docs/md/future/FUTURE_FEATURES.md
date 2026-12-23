@@ -272,14 +272,6 @@ analysis is not repeated.
   that borrow nothing, since no analysis says which results hold a capture. The remedy is a
   per-label fact "the result holds no capture it does not own" (then the let releases as before),
   or a result copy that takes its own references to the counted parts, as closure results get.
-- **A loop whose state is the closure a closure matched out of a tuple answered keeps every
-  iteration's tuple.** `match (deep(2), i) with | (f, _) -> go(i + 1)(n)(f(1))` with a state of
-  type `Int -> Int` leaves 14 cells an iteration live at exit (main: none). The list and Option
-  forms release the matched closure at the back edge once its answer is counted
-  (`GRC_NO_OWNEDCLOSUREBEHINDITSCOUNTEDRESULT`); the tuple is a counted cell whose owned slot the
-  field read does not lead back to, so neither that rule nor `GRC_NO_CLOSURERESULTOFOWNEDCLOSURE`
-  sees the applied closure as one the function owns. The same loops keep the matched closure when
-  its answer stays in the arena, where the slot is stored over on the next round.
 - **A queued reduce keeps every operand until the program ends.** The reduce queue publishes
   `f(element)` and `combine(left)(right)` into item slots and nothing releases a slot's value: a
   reduce over N elements of a counted type leaves 2N-1 values in the workers' chunks (N = 13, 26,
