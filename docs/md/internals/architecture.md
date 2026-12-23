@@ -2919,7 +2919,9 @@ stack closure borrows it from the arm's owner, which is kept or released as a te
 reads is. The resource itself is a plain word in each environment and is closed by nothing else. An
 explicit close, or a move of the resource, clears the flag, so the close stays immediate and happens
 once. The closure layout is unchanged. A match whose value type holds no resource, or whose binder no
-function literal mentions, is lowered as before.
+function literal mentions, is lowered as before. A `let?` whose payload type holds a resource is
+lowered as the match it abbreviates (`GRC_NO_RESOURCELETRESULTMATCH`), so its binder is owned, closed
+and kept exactly as an arm's is; the discovery pass, which knows the payload types, names the sites.
 
 A parallel worker handed such a function borrows it: a thread writes only the headers of cells it
 allocated, so a worker's copy cannot take the parent's count down, and the capability check

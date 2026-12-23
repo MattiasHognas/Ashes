@@ -174,14 +174,16 @@ analysis is not repeated.
   | Shape | Today |
   |---|---|
   | a resource bound inside an `async` body | stays open (no keeper is bound there) |
-  | a resource bound by `let?` | stays open, with or without a closure: the binder of a `let?` has no resource owner at all unless the value is a call returning its `Result` owned, which is lowered as a match |
+  | a `Result` holding a resource that is a parameter (`let use r = match r with \| Ok(fh) -> ...`) | stays open: the arm borrows the payload of a value it does not own |
   | a resource bound by a `let` or a parameter | as before the keeper: closed by its scope or moved into the closure, never counted |
   | a list literal of such closures built in a loop's own body | closed when the loop function returns, not per iteration: the loop holds the counted closures until then, so a long loop runs out of descriptors |
   | the closure passed to a loop as the call that makes it (`loop(3)(hold(1))(0)`) | stays open; the closure, its environment and the keeper stay live at exit (3 cells per call) |
 
-  The `let?` row needs an owner for the binder first: lowering every `let?` whose payload type holds
-  a resource as the match it abbreviates gives it one and the keeper with it, but the payload type is
-  known only once the value is lowered, so the match has to be built over a lowered value. The loop
+  A `let?` whose payload type holds a resource is lowered as the match it abbreviates
+  (`GRC_NO_RESOURCELETRESULTMATCH`), so its binder is owned and kept like an arm's; before, it had no
+  owner and the resource stayed open with or without a closure. The sites are found by the pass that
+  discovers types before the emitting one; a program that pass does not run over (one with
+  inferred-trait elaboration off) keeps the old lowering. The loop
   row is the existing accumulation of owners behind a region value in a loop frame; releasing them at
   the back edge closes it for every counted value. The last row: a closure result is never taken as
   counted from the callee's static summary (`IsConcretelyRuntimeManageableResultType` answers no for
