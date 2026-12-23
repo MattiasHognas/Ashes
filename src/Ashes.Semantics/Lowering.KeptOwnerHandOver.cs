@@ -163,13 +163,7 @@ public sealed partial class Lowering
 
         Emit(new IrInst.StoreLocal(keptSlot, keptTemp));
         Emit(new IrInst.Label(doneLabel));
-        _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(
-            keptSlot,
-            keptType,
-            Loop: null,
-            Branches: [],
-            HandedOwnersOf: request.CallTemp,
-            BehindHolderTuple: request.CallTemp >= 0 && !ReachesNonRegularType(request.ResultType)));
+        RegisterReceivedKeptOwners(keptSlot, keptType, request);
         _receivedKeptOwnerBagSlots.Add((_inst, keptSlot));
     }
 
