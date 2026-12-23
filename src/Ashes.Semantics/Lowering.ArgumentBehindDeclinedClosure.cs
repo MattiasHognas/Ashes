@@ -19,8 +19,7 @@ public sealed partial class Lowering
             || _inCoroutineBody
             || resultType is null
             || _finishingCallResultTemp < 0
-            || !BorrowsOwnersBehindDeclinedClosure(resultType)
-            || IsMixedHolderResult(resultType)
+            || !(ReadsArgumentThroughArenaHolders(resultType) || (BorrowsOwnersBehindDeclinedClosure(resultType) && !IsMixedHolderResult(resultType)))
             || HasFreeTypeVariables(valueType)
             || ContainsUnresolvedLayoutType(valueType, [])
             || Prune(valueType) is not TypeRef.TList)
@@ -31,4 +30,14 @@ public sealed partial class Lowering
         KeepOwnerBehindCallResult(temp, valueType, _finishingCallResultTemp);
         return true;
     }
+
+    // A list, a tuple or a constructor of cells of a type with such a closure beside counted fields
+    // (`match c with | x :: rest -> [Cell(rest)]`, `Cell(List(Str)) | Fn(Int -> Int)`) stays in the
+    // arena too, and its cells may read the argument's own cells, not only their heads: released
+    // alone they were read freed. A value of such a type on its own may come back counted and is
+    // asked for whole (GRC_NO_ARGUMENTBEHINDARENAHOLDERS).
+    private bool ReadsArgumentThroughArenaHolders(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTBEHINDARENAHOLDERS") is null
+            && !RequestsClosureHolderResult(resultType)
+            && (BorrowsOwnersAsHolderList(resultType) || IsMixedHolderResult(resultType) || IsRecordHoldingClosure(resultType));
 }

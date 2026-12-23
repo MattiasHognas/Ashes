@@ -1598,6 +1598,7 @@ public sealed partial class Lowering
         CopyFreshFieldsOfAccumulatedArenaCell(args, argTemps, argTypes, resultType, runtimeManagedCandidate || stackAllocate);
         runtimeManagedCandidate = runtimeManagedCandidate || PlacesCellOwningFreshChildren(args, argTemps, argTypes, resultType, stackAllocate);
         KeepLoopResultPartDuplicatesOfArenaCell(partDuplicates, runtimeManagedCandidate);
+        SettleInlineClosureFields(args, argTemps, argTypes, runtimeManagedCandidate);
         PrepareConstructorArgumentOwnership(
             args,
             argTypes,
@@ -2336,6 +2337,7 @@ public sealed partial class Lowering
     private LoweredValue LowerConstructorFieldElement(Expr argument, LoweredValueRequest request, bool escapesArenaParent, bool tailTransparent, bool runtimeManagedParent)
     {
         Expr? savedLoopResultConstructorField = EnterLoopResultConstructorField(argument, runtimeManagedParent || tailTransparent);
+        Expr? savedLoopResultNestedCell = EnterLoopResultNestedCell(argument, runtimeManagedParent || tailTransparent);
         // The parent still has to construct its cell after evaluating this field.
         // A recursive call here must return rather than jump past that construction.
         // Only an erased zero-cost constructor has no remaining construction.
@@ -2350,6 +2352,7 @@ public sealed partial class Lowering
         {
             _constructorFieldArgument = savedConstructorFieldArgument;
             _loopResultConstructorField = savedLoopResultConstructorField;
+            _loopResultNestedCell = savedLoopResultNestedCell;
         }
     }
 

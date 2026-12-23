@@ -1595,12 +1595,13 @@ public sealed class ArenaDeallocationTests
             RuntimeManaged: true,
         }).ShouldBe(1,
             "The one closure producer on the back edge must allocate directly into runtime RC.");
-        instructions.Count(instruction => instruction is IrInst.RcDrop
-        {
-            TypeName: "Function",
-            RuntimeManaged: true,
-        }).ShouldBe(2,
+        List<int> closureDropSources = [.. instructions
+            .OfType<IrInst.RcDrop>()
+            .Where(instruction => instruction is { TypeName: "Function", RuntimeManaged: true })
+            .Select(instruction => instruction.SourceTemp)];
+        closureDropSources.Count(source => instructions.Any(instruction => instruction is IrInst.LoadLocal load && load.Target == source)).ShouldBe(2,
             "The back-edge predecessor and the active exit value each need one guarded drop site.");
+        AssertParkedClosuresAreOnlyDrained(instructions, closureDropSources);
         instructions.Count(instruction => instruction is IrInst.CleanupResource
         {
             TypeName: "Function",
@@ -1610,6 +1611,19 @@ public sealed class ArenaDeallocationTests
         instructions.Any(instruction => instruction is IrInst.CopyOutClosure).ShouldBeFalse(
             "Late closure placement must not introduce a second arena-to-RC normalization.");
         instructions.Any(instruction => instruction is IrInst.ReclaimArenaChunks).ShouldBeTrue();
+    }
+
+    // A back edge that normalizes nothing parks the closure it replaces on a list the function drains
+    // at its return. The only back edge here normalizes and releases the predecessor itself, so the
+    // list stays empty: the drain's drop site never runs beside the two others.
+    private static void AssertParkedClosuresAreOnlyDrained(List<IrInst> instructions, List<int> closureDropSources)
+    {
+        instructions
+            .OfType<IrInst.LoadMemOffset>()
+            .Count(load => closureDropSources.Contains(load.Target))
+            .ShouldBe(1, "The parked closures are dropped at one site, out of the list's cells.");
+        instructions.Any(instruction => instruction is IrInst.Alloc { RuntimeManaged: true, SizeBytes: 16 }).ShouldBeFalse(
+            "No closure may be parked in a list cell: the back edge released the one it replaced.");
     }
 
     private static void AssertSingleClosureActiveInitializationBeforeLoop(List<IrInst> instructions)
