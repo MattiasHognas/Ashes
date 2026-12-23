@@ -50,13 +50,20 @@ public sealed partial class Lowering
         }
     }
 
+    // The binding itself as the argument (`let arg = (mk(n), mk(n + 1)) in viaParam(arg)`): the callee
+    // may hand a closure over its parameter on and return what that closure returns, a part of the
+    // argument with no reference of its own (GRC_NO_LETOWNERHANDEDTOCALL).
+    private static bool HandsOwnerItselfToCall
+        => Environment.GetEnvironmentVariable("GRC_NO_LETOWNERHANDEDTOCALL") is null;
+
     private bool IsHandedClosureOver(Expr.Call call, string ownerName)
     {
         Expr current = call;
         while (current is Expr.Call application)
         {
-            if (application.Arg is Expr.Lambda lambda
-                && FreeVars(lambda, new HashSet<string>(StringComparer.Ordinal)).Contains(ownerName))
+            if (application.Arg is Expr.Lambda or Expr.Var
+                && (application.Arg is Expr.Lambda || HandsOwnerItselfToCall)
+                && FreeVars(application.Arg, new HashSet<string>(StringComparer.Ordinal)).Contains(ownerName))
             {
                 return true;
             }
@@ -94,7 +101,7 @@ public sealed partial class Lowering
             || _inCoroutineBody
             || !ScopeReleasesOwnerReadThroughClosureCall()
             || CanArenaReset(Prune(resultType))
-            || !(IsGeneralRcValueType(resultType) || IsConcretelyRuntimeManageableResultType(resultType))
+            || !(IsGeneralRcValueType(resultType) || CanNormalizeIntoOwnedRuntimeValue(resultType))
             || IsRuntimeManagedResultTemp(resultTemp))
         {
             return -1;

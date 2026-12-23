@@ -32,13 +32,21 @@ public sealed partial class Lowering
     {
         TypeRef type = Prune(resultType);
         bool fresh = ReferenceEquals(_freshClosureResult.Body, _inst) && _freshClosureResult.Temp == ownedTemp;
-        if ((fresh || ownedTemp == _generalRcIndependentResultTemp)
+        if ((fresh || ownedTemp == _generalRcIndependentResultTemp || IsCountedResultBuiltHere(ownedTemp))
             && IsRuntimeManagedResultTemp(ownedTemp)
             && (type is TypeRef.TFun || HoldsClosurePart(type, 0)))
         {
             PushOwnedResultToUnknownCaller(returnedTemp, resultType);
         }
     }
+
+    // A result whose cells the function built on the counted heap itself, their parts being counted
+    // already (`[mapS(adder)(xs), mapS(adder)(ys)]`), needs no copy at the return and is as much its
+    // own as a copy would be. So is a join every arm of which was given a reference of its own
+    // (GRC_NO_BUILTRESULTTOUNKNOWNCALLER).
+    private bool IsCountedResultBuiltHere(int resultTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_BUILTRESULTTOUNKNOWNCALLER") is null
+            && (IsFreshRuntimeManagedCell(resultTemp, 0) || IsNormalizedJoinTemp(resultTemp));
 
     // At the return of a counted result the function owns, beside its answer to a caller asking for
     // the whole of it: that caller takes it over itself, and one that passes a list without asking

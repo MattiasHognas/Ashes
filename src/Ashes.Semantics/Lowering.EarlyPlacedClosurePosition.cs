@@ -16,13 +16,14 @@ public sealed partial class Lowering
             && facts.FreshClosureRebuild
             && Environment.GetEnvironmentVariable("GRC_NO_EARLYPLACEDCLOSUREFLAG") is null;
 
-    // Only a closure position goes back to the arena. For any other type the body's reads are taken
-    // for counted values as soon as the parameter is placed, and nothing can undo the placement: the
-    // scan at the loop's entry lets a sibling of an unsettled type block it, and takes every
-    // argument to flow into every sibling, so what the body settles only ever unblocks more.
-    private static void AssertOnlyClosureLeavesTheHeap(TcoParamStaticFacts facts, TypeRef? type)
+    // Once the body is being lowered, only a closure position goes back to the arena. For any other
+    // type the body's reads are taken for counted values as soon as the parameter is placed. The
+    // loop's entry lets a sibling of an unsettled type block a placement, and decides with the flow
+    // the body admits (WithdrawPlacementsTheBodysFlowBlocks), so what the body settles only unblocks
+    // more.
+    private static void AssertOnlyClosureLeavesTheHeap(TcoParamStaticFacts facts, TypeRef? type, TcoPlacementResolutionPoint resolutionPoint)
         => System.Diagnostics.Debug.Assert(
-            type is TypeRef.TFun,
+            type is TypeRef.TFun || resolutionPoint == TcoPlacementResolutionPoint.ProvisionalLoopEntry,
             $"Loop parameter '{facts.ParamName}' went back to the arena after its reads were lowered as counted.");
 
     // A read of such a parameter is not known to be a counted value either.

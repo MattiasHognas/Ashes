@@ -47,12 +47,32 @@ public sealed partial class Lowering
             && _arenaCopiedCapturesByLambda.TryGetValue(lambda, out List<OwnershipInfo>? owners)
             && owners.Contains(owner)
             && HoldsNoArenaClosure(captureType, new HashSet<string>(StringComparer.Ordinal));
-        if (!topLevelFunction && !copied)
+        bool loopParameterCopied = storedTemp != captureTemp && IsNotedFunctionTemp(_loopParameterCaptureCopies, storedTemp);
+        if (!topLevelFunction && !copied && !loopParameterCopied)
         {
             _literalOwnsCaptures[lambda] = false;
         }
 
         return storedTemp;
+    }
+
+    // The arena copies closure literals store of a loop's counted parameters.
+    private readonly Dictionary<object, HashSet<int>> _loopParameterCaptureCopies = NewFunctionTempNotes();
+
+    // A complete copy of a loop's parameter is the literal's own as an owner's is. Without the note
+    // `build(s)(n) = if .. then [] else (given (u) -> .. s) :: build(s)(n - 1)` was taken to return
+    // closures over s, and every call kept its own copy of the string
+    // (GRC_NO_LOOPPARAMETERCAPTURECOPIED).
+    private int NoteLoopParameterCaptureCopy(int copyTemp, TypeRef type)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LOOPPARAMETERCAPTURECOPIED") is null
+            && EmitDeepCopyIsComplete(type)
+            && HoldsNoArenaClosure(type, new HashSet<string>(StringComparer.Ordinal)))
+        {
+            NoteFunctionTemp(_loopParameterCaptureCopies, copyTemp);
+        }
+
+        return copyTemp;
     }
 
     // A recursive function by its innermost stage, the one whose body makes the self calls, and by the
