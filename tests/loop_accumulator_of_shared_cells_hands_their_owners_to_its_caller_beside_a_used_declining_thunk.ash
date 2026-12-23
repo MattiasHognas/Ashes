@@ -70,6 +70,9 @@ let viaCapture n =
             given (v) -> r
         in app(f))
 
+let same r =
+    app(given (u) -> r)
+
 let keep r =
     match r with
         | Jobs(js) -> Two("kept")(js)
