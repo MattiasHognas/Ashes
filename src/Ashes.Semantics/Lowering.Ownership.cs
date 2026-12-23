@@ -317,7 +317,8 @@ public sealed partial class Lowering
 
         if (StoresArenaCopyForKeptSuccessor(argumentType))
         {
-            return EmitArenaCopyOfReferenceCounted(argumentTemp, Prune(argumentType), releasesSource: false);
+            return RetainParkedForKeptSuccessor(argumentTemp, argumentType)
+                ?? EmitArenaCopyOfReferenceCounted(argumentTemp, Prune(argumentType), releasesSource: false);
         }
 
         if (MayUseEmptyListRepresentation(Prune(argumentType)))
