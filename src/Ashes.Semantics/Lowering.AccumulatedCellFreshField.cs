@@ -9,27 +9,42 @@ namespace Ashes.Semantics;
 /// iteration's value while the accumulator keeps them all, so every iteration's value was left
 /// behind. The cell takes an arena deep copy of the field and the value is released right away, as
 /// a fresh head consed onto such an accumulator is (<c>GRC_NO_ACCUMULATEDCELLFRESHFIELD</c>).
-/// The value was built in this iteration, so the copy costs no more than building it did.
+/// Only a value that alone owns its cells is copied: they were built for it, so the copy costs no
+/// more than building them did.
 /// </summary>
 public sealed partial class Lowering
 {
     private static bool AccumulatedCellFreshFieldEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_ACCUMULATEDCELLFRESHFIELD") is null;
 
-    // The value of the let being lowered, when the lets from it to the self call put it into an
+    // The let whose value is being lowered, when every self call after it puts the value into an
     // arena accumulator.
-    private Expr? _accumulatedLetValue;
+    private sealed record AccumulatedLet(Expr Value, TcoContext Loop);
+
+    private AccumulatedLet? _accumulatedLet;
+
+    private static bool AccumulatedLetCallFieldEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_ACCUMULATEDLETCALLFIELD") is null;
+
+    // The constructor is the let's value, or stands somewhere in it, as the argument of a call whose
+    // result the let binds, say (`let w = keep(Jobs(churn(2)([]))) in loop(w :: acc)`,
+    // GRC_NO_ACCUMULATEDLETCALLFIELD).
+    private bool BuildsAccumulatedLetValue(IReadOnlyList<Expr> arguments)
+        => _accumulatedLet is { } let
+            && ReferenceEquals(let.Loop, _tcoCtx)
+            && (AccumulatedLetCallFieldEnabled || IsConstructionOf(let.Value, arguments));
 
     private void CopyFreshFieldsOfAccumulatedArenaCell(IReadOnlyList<Expr> arguments, List<int> argumentTemps, IReadOnlyList<TypeRef> argumentTypes, TypeRef resultType, bool counted)
     {
         if (!AccumulatedCellFreshFieldEnabled
             || counted
             || !RequestsClosureHolderResult(resultType)
-            || !(BuildsAccumulatedArenaSuccessor() || IsConstructionOf(_accumulatedLetValue, arguments)))
+            || !(BuildsAccumulatedArenaSuccessor() || BuildsAccumulatedLetValue(arguments)))
         {
             return;
         }
 
+        bool insideCall = _loweringCallArgumentInsideSuccessor || _accumulatedLet is not null;
         for (int index = 0; index < arguments.Count; index++)
         {
             TypeRef fieldType = Prune(argumentTypes[index]);
@@ -40,7 +55,7 @@ public sealed partial class Lowering
                 || !IsWrappedOwnFieldType(fieldType) && !IsGeneralRcValueType(fieldType)
                 || MayHoldHiddenReference(fieldType, new HashSet<string>(StringComparer.Ordinal))
                 || !EmitDeepCopyIsComplete(fieldType)
-                || (_loweringCallArgumentInsideSuccessor && !SuccessorCallResultMayHoldPartOf(fieldType)))
+                || (insideCall && !SuccessorCallResultMayHoldPartOf(fieldType)))
             {
                 continue;
             }
@@ -123,12 +138,26 @@ public sealed partial class Lowering
             && expression is Expr.Call call
             && ReferenceEquals(call.Arg, arguments[^1]);
 
-    private Expr? EnterAccumulatedLetValue(Expr.Let let)
+    // Lowers a let with its value marked as one the loop accumulates, when it is.
+    private SequentialBindingFrame LowerMarkingAccumulatedValue(Expr.Let let, Func<SequentialBindingFrame> lower)
     {
-        Expr? outer = _accumulatedLetValue;
-        _accumulatedLetValue = AccumulatedCellFreshFieldEnabled && IsAccumulatedByStraightSelfCall(let) ? let.Value : null;
-        return outer;
+        (AccumulatedLet? outerLet, TypeRef? outerCallResult) = (_accumulatedLet, _successorCallResultType);
+        _accumulatedLet = AccumulatedCellFreshFieldEnabled && _tcoCtx is { } tco && IsAccumulatedByStraightSelfCall(let)
+            ? new AccumulatedLet(let.Value, tco)
+            : null;
+        _successorCallResultType = null;
+        SequentialBindingFrame frame = lower();
+        (_accumulatedLet, _successorCallResultType) = (outerLet, outerCallResult);
+        return frame;
     }
+
+    // Whether the value builds a cell of a type with a function field somewhere in it.
+    private bool BuildsFunctionFieldCell(Expr value)
+        => EnumerateFlowNodes(value).Any(node => node is not null
+            && TryDescribeConstructorExpression(node, out ConstructorSymbol? constructor, out _, out _)
+            && constructor is { ParentType: { } parent }
+            && _typeSymbols.TryGetValue(parent, out TypeSymbol? type)
+            && type.Constructors.Any(sibling => sibling.ParameterTypes.Any(field => Prune(field) is TypeRef.TFun)));
 
     // Every argument of the self call the lets lead to that names the let's value, itself or through
     // a later one of the lets, keeps the arena parameter it replaces.
@@ -136,7 +165,7 @@ public sealed partial class Lowering
     {
         if (!GeneralRcEnabled
             || _inCoroutineBody
-            || !IsConstructorExpression(let.Value)
+            || !(AccumulatedLetCallFieldEnabled ? BuildsFunctionFieldCell(let.Value) : IsConstructorExpression(let.Value))
             || _tcoCtx is not { InTailPosition: true, TmcShapePresent: false } tco
             || SuccessorLetChain(let, tco) is not { } chain)
         {

@@ -18,6 +18,28 @@ public sealed partial class Lowering
     private static bool ClosureArgumentOfArenaAggregateCallEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREARGUMENTOFARENAAGGREGATECALL") is null;
 
+    // In a loop with a closure parameter of the result's type the result may be the next iteration's
+    // value (`let next = same(mk(i)) in .. go(i - 1)(next)`). The loop holds that parameter counted: a
+    // counted closure is retained at the back edge, and an arena one copied, which is sound only when
+    // its environment has a normalizer. An arena copy made here has none to offer: it was copied word
+    // for word, and its captures went with the iteration's arena (GRC_NO_LOOPCLOSURESUCCESSORKEPTCOUNTED).
+    private bool MayBeLoopClosureSuccessor(TypeRef resultType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LOOPCLOSURESUCCESSORKEPTCOUNTED") is not null
+            || (_tcoCtx ?? _generalRcBackEdgeLoop) is not { } loop)
+        {
+            return false;
+        }
+
+        string result = Pretty(ResolveTypeDeep(resultType));
+        return loop.ParamTypes.Values.Any(type => ResolveTypeDeep(type) switch
+        {
+            TypeRef.TVar => true,
+            TypeRef.TFun function => HasFreeTypeVariables(function) || string.Equals(Pretty(function), result, StringComparison.Ordinal),
+            _ => false,
+        });
+    }
+
     private bool TryCopyClosureArgumentOfArenaAggregateCall(Expr argument, int argumentTemp, TypeRef argumentType, (TypeRef Type, bool PartialApplication) result, out int copyTemp)
     {
         TypeRef finalResultType = result.Type;
@@ -29,7 +51,7 @@ public sealed partial class Lowering
             || _inCoroutineBody
             || _collectInferredTraitElaboration
             || _closureLabelFacts is null
-            || Prune(finalResultType) is TypeRef.TFun && (argument is Expr.Var || result.PartialApplication)
+            || Prune(finalResultType) is TypeRef.TFun && (argument is Expr.Var || result.PartialApplication || MayBeLoopClosureSuccessor(finalResultType))
             || !ResultIsKnownToHoldClosure(finalResultType)
             || CountedResultOwnsItsClosures(finalResultType, new HashSet<string>(StringComparer.Ordinal)))
         {

@@ -307,8 +307,8 @@ public sealed partial class Lowering
             _ => null,
         };
         if (ownerName is null
-            || LookupOwnedValue(ownerName) is not
-            { RuntimeManaged: true, IsDropped: false, PerceusPatternOwner: false })
+            || LookupOwnedValue(ownerName) is not { RuntimeManaged: true, PerceusPatternOwner: false } owner
+            || owner.IsDropped && !IsHeldByCountedClosure(owner))
         {
             RetainBorrowedRuntimeOwnersOfAlias(argument, argumentTemp, keepOwned: true);
             return argumentTemp;
@@ -329,6 +329,16 @@ public sealed partial class Lowering
         MarkRuntimeManagedTemp(duplicatedTemp);
         return duplicatedTemp;
     }
+
+    // An owner a reference-counted closure of its scope took over (`(given (x) -> f(names), names)`):
+    // the one reference it had is the closure environment's, released with the closure, so another
+    // aggregate storing the value takes a reference of its own, as a second closure capturing it
+    // does (TakesOverMovedCapture). Stored without one, the value was released by both
+    // (GRC_NO_CLOSUREHELDOWNERRETAIN).
+    private static bool IsHeldByCountedClosure(OwnershipInfo owner)
+        => owner is { RuntimeManaged: true, CapturedByClosure: true, ReleaseKind: ResourceReleaseKind.Moved, IsResource: false, IsResourceBearing: false }
+            && EscapingClosureOwnsCapturesEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHELDOWNERRETAIN") is null;
 
     // The runtime-managed owners an aggregate literal borrows a child of: a read of such an
     // owner, whole or by field, or a read of a binding that borrows one, at any depth of the
@@ -463,7 +473,7 @@ public sealed partial class Lowering
 
             if (keepOwned)
             {
-                KeepAliasOwnerRetainOwned(ownerTemp, duplicatedTemp, owner.Type, storedTemp);
+                KeepAliasOwnerRetainOwned(ownerTemp, duplicatedTemp, owner.Type, storedTemp, variable.Name);
             }
         }
     }
@@ -473,7 +483,7 @@ public sealed partial class Lowering
     // again. It is recorded for the call it is an argument of, or goes to an owned slot released
     // once the function's result holds references of its own. The slot remembers the alias it keeps
     // the owner alive for: a result reaching the alias reaches the slot.
-    private void KeepAliasOwnerRetainOwned(int ownerTemp, int retainedTemp, TypeRef? ownerType, int aliasTemp)
+    private void KeepAliasOwnerRetainOwned(int ownerTemp, int retainedTemp, TypeRef? ownerType, int aliasTemp, string aliasName)
     {
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERSLOT") is not null
@@ -500,6 +510,7 @@ public sealed partial class Lowering
         }
 
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(ownerType), owned.Binders, ownedSlot);
+        NoteAliasOwnerPredecessor(predecessorSlot, aliasName);
     }
 
     // Inside a loop the alias owner's slot is stored once per iteration: the reference an earlier
