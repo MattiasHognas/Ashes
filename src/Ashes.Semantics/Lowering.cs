@@ -13787,6 +13787,7 @@ public sealed partial class Lowering
         List<OwnershipInfo> drops = CollectTcoBackEdgeOwnedDrops(tco);
         KeepOwnersCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps, drops);
         KeepTextsOfTuplesCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps);
+        KeepConsedTextsOfArenaSuccessorCells(tco, successors);
         return drops;
     }
 
