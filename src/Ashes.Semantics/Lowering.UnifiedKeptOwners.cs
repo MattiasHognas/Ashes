@@ -61,12 +61,11 @@ public sealed partial class Lowering
     // result and was left to nobody; it is handed over like the owners a function received for an
     // arena value. A closure that is itself the result has rules of its own
     // (Lowering.ClosureResultKeptOwner.cs) and is not answered for here, and neither is a type with a
-    // variable outside its function types (HasVariableBesideClosures).
+    // part whose type nothing says (HasKnownPartsBesideClosures).
     private bool BorrowsOwnersBehindDeclinedClosure(TypeRef resultType)
         => UnifiedKeptOwnersEnabled
             && Prune(resultType) is not TypeRef.TFun
-            && !HasVariableBesideClosures(resultType)
-            && !ContainsUnresolvedLayoutType(Prune(resultType), [])
+            && HasKnownPartsBesideClosures(resultType)
             && (HoldsDeclinedClosure(resultType)
                 || (Prune(resultType) is TypeRef.TNamedType named
                     && Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREINFIELD") is null

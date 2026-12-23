@@ -370,11 +370,6 @@ analysis is not repeated.
   second needs a complete copy of an arena value of the type, without copying a list on every call.
   A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
   copy into the arena list covers only the constructors without a closure.
-- **Owners behind a closure beside a value of an open type.** A function returning, in a pair, a value
-  of a type variable beside a closure that reads a list the function owns
-  (`let names = ... in (x, given (_u) -> join("")(names))`, `x` a parameter of any type) does not hand
-  the list over: 6 cells a call for a list of three strings. The hand-over answers only for a result
-  whose variables stand inside function types (`GRC_NO_OPENCLOSURERESULTOWNERS`).
 - **Owners a loop holds until it returns.** A loop calling a function that hands owners over with an
   arena result (`go(i - 1)(acc + size(some(5)([])))`, `some` keeping tuples of closures of a declined
   type) puts each call's owners on a list released at the loop's return, though the result is used up
