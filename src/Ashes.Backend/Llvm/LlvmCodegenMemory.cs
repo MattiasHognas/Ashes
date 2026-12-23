@@ -2936,28 +2936,13 @@ internal static partial class LlvmCodegen
 
     private static void EmitFreeOsMemory(LlvmCodegenState state, LlvmValueHandle basePtr, LlvmValueHandle sizeBytes, string prefix)
     {
-        if (IsLinuxFlavor(state.Flavor))
+        if (HasReferenceCountedRegion(state))
         {
-            EmitReleaseLinuxMapping(state, basePtr, sizeBytes, prefix);
+            EmitReleaseOsMapping(state, basePtr, sizeBytes, prefix);
         }
         else
         {
-            LlvmBuilderHandle builder = state.Target.Builder;
-            const uint memRelease = 0x8000; // MEM_RELEASE
-            LlvmTypeHandle virtualFreeType = LlvmApi.FunctionType(state.I32, [state.I64, state.I64, state.I32]);
-            LlvmValueHandle virtualFreePtr = LlvmApi.BuildLoad2(builder,
-                LlvmApi.PointerTypeInContext(state.Target.Context, 0),
-                state.WindowsVirtualFreeImport,
-                prefix + "_vf_ptr");
-            LlvmApi.BuildCall2(builder,
-                virtualFreeType,
-                virtualFreePtr,
-                [
-                    basePtr,                                          // lpAddress
-                    LlvmApi.ConstInt(state.I64, 0, 0),               // dwSize = 0 (MEM_RELEASE requirement)
-                    LlvmApi.ConstInt(state.I32, memRelease, 0)        // dwFreeType = MEM_RELEASE
-                ],
-                prefix + "_vf_call");
+            EmitWindowsVirtualFree(state, basePtr, LlvmApi.ConstInt(state.I64, 0, 0), WindowsMemRelease, prefix);
         }
     }
 
@@ -3105,7 +3090,8 @@ internal static partial class LlvmCodegen
             return EmitLinuxMmap(state, sizeBytes, prefix);
         }
 
-        return EmitWindowsVirtualAlloc(state, sizeBytes, prefix);
+        return EmitWindowsVirtualAlloc(state, LlvmApi.ConstInt(state.I64, 0, 0), sizeBytes,
+            WindowsMemCommit | WindowsMemReserve, WindowsPageReadWrite, prefix);
     }
 
     private static LlvmValueHandle EmitLinuxMmap(LlvmCodegenState state, LlvmValueHandle sizeBytes, string prefix)
@@ -3123,13 +3109,43 @@ internal static partial class LlvmCodegen
             prefix + "_mmap");
     }
 
-    private static LlvmValueHandle EmitWindowsVirtualAlloc(LlvmCodegenState state, LlvmValueHandle sizeBytes, string prefix)
+    private const uint WindowsMemCommit = 0x1000;
+    private const uint WindowsMemReserve = 0x2000;
+    private const uint WindowsMemDecommit = 0x4000;
+    private const uint WindowsMemRelease = 0x8000;
+    private const uint WindowsPageNoAccess = 0x01;
+    private const uint WindowsPageReadWrite = 0x04;
+
+    /// <summary>
+    /// <c>VirtualFree(address, size, freeType)</c>. <c>MEM_RELEASE</c> requires a size of 0 and gives
+    /// back the whole reservation the address begins; <c>MEM_DECOMMIT</c> gives back the pages the
+    /// size covers and keeps their addresses reserved.
+    /// </summary>
+    private static void EmitWindowsVirtualFree(LlvmCodegenState state, LlvmValueHandle address, LlvmValueHandle sizeBytes, uint freeType, string prefix)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        // VirtualAlloc(lpAddress=NULL, dwSize, flAllocationType=MEM_COMMIT|MEM_RESERVE, flProtect=PAGE_READWRITE)
-        const uint memCommitReserve = 0x1000 | 0x2000; // MEM_COMMIT | MEM_RESERVE
-        const uint pageReadWrite = 0x04;                // PAGE_READWRITE
+        LlvmTypeHandle virtualFreeType = LlvmApi.FunctionType(state.I32, [state.I64, state.I64, state.I32]);
+        LlvmValueHandle virtualFreePtr = LlvmApi.BuildLoad2(builder,
+            LlvmApi.PointerTypeInContext(state.Target.Context, 0),
+            state.WindowsVirtualFreeImport,
+            prefix + "_vf_ptr");
+        LlvmApi.BuildCall2(builder, virtualFreeType, virtualFreePtr,
+            [address, sizeBytes, LlvmApi.ConstInt(state.I32, freeType, 0)], prefix + "_vf_call");
+    }
 
+    /// <summary>
+    /// <c>VirtualAlloc(address, size, allocationType, protect)</c>; address 0 lets the system choose.
+    /// Committed memory is zero.
+    /// </summary>
+    private static LlvmValueHandle EmitWindowsVirtualAlloc(
+        LlvmCodegenState state,
+        LlvmValueHandle address,
+        LlvmValueHandle sizeBytes,
+        uint allocationType,
+        uint protect,
+        string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
         LlvmTypeHandle virtualAllocType = LlvmApi.FunctionType(state.I64, [state.I64, state.I64, state.I32, state.I32]);
         LlvmValueHandle virtualAllocPtr = LlvmApi.BuildLoad2(builder,
             LlvmApi.PointerTypeInContext(state.Target.Context, 0),
@@ -3139,10 +3155,10 @@ internal static partial class LlvmCodegen
             virtualAllocType,
             virtualAllocPtr,
             [
-                LlvmApi.ConstInt(state.I64, 0, 0),                        // lpAddress = NULL
-                NormalizeToI64(state, sizeBytes),                          // dwSize
-                LlvmApi.ConstInt(state.I32, memCommitReserve, 0),          // flAllocationType
-                LlvmApi.ConstInt(state.I32, pageReadWrite, 0)              // flProtect
+                address,
+                NormalizeToI64(state, sizeBytes),
+                LlvmApi.ConstInt(state.I32, allocationType, 0),
+                LlvmApi.ConstInt(state.I32, protect, 0)
             ],
             prefix + "_va_call");
     }

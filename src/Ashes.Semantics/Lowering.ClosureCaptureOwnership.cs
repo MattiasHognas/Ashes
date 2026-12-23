@@ -35,6 +35,7 @@ public sealed partial class Lowering
     {
         foreach (TopLevelItem item in valueItems)
         {
+            NoteTopLevelPartialStage(item);
             switch (item)
             {
                 case TopLevelItem.LetDecl { Value: Expr.Lambda } declaration:

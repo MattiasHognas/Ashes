@@ -5865,7 +5865,9 @@ public sealed partial class Lowering
 
         return copiesIntoArena
             && LookupOwnedValue(capture) is { RuntimeManaged: true, Type: { } ownedType }
-                ? CopyArenaElementCapture(capture, captureTemp, Prune(ownedType))
+                ? CapturedPartOfOwnerType(capture) is { } partType
+                    ? CopyArenaElementPartCapture(capture, captureTemp, partType)
+                    : CopyArenaElementCapture(capture, captureTemp, Prune(ownedType))
                 : captureTemp;
     }
 
@@ -8612,7 +8614,7 @@ public sealed partial class Lowering
         _tcoCtx = outerTcoCtx;
         if (isChainLambda) _tcoCtx!.DescendingChain = isChainLambda;
 
-        bodyTemp = savedTcoCtx is { TmcActivated: true } tmc ? LowerLambdaCoreCloseTmcChain(tmc, bodyTemp) : bodyTemp;
+        bodyTemp = WithdrawMovedTailCellRetains(savedTcoCtx) is { TmcActivated: true } tmc ? LowerLambdaCoreCloseTmcChain(tmc, bodyTemp) : bodyTemp;
         bodyTemp = WithBorrowedResultFunction(lam, savedTcoCtx, () => FinishLoopFunctionResult(label, ReleaseNormalizedParameterBehindResult(lam, label, argSlot, paramTy, KeepPredictedRuntimeManagedResult(label, FinalizeLambdaBodyOwnership(lam.Body, bodyTemp, bodyType, retTy), bodyType), bodyType, savedTcoCtx is null && !isChainLambda), bodyType, savedTcoCtx is { TmcActivated: true }, savedTcoCtx));
         RecordReturnedClosureLabel(label, bodyTemp);
         // Accurate regardless of *why* the result is RuntimeManaged (fresh construction, TCO accumulator
@@ -9025,7 +9027,7 @@ public sealed partial class Lowering
         }
 
         if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
-            || ParameterReadsAreAllIndependentCopies(argumentSlot, parameterType)
+            || ParameterReadsAreAllIndependentCopies(argumentSlot, parameterType, bodyTemp)
             || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
         {
             _clonedStringParameterLabels.Add(label);
@@ -14441,7 +14443,7 @@ public sealed partial class Lowering
         }
     }
 
-    // The list literals of a tail self-call argument that are a function call's argument (`keep([f(x)])`,
+    // The list literals and cons cells of a tail self-call argument that are a function call's argument (`keep([f(x)])`,
     // `[f(x)] |> wrap(acc)`) rather than cells of the parameter's new value: the call's result holds
     // references of its own to whatever of the literal it keeps, as a call's outside a loop does, so
     // the literal's fresh head goes to an owned slot like one there. A literal the argument builds
@@ -14481,7 +14483,7 @@ public sealed partial class Lowering
                 }
 
                 return;
-            case Expr.ListLit when insideCall:
+            case Expr.ListLit or Expr.Cons when insideCall:
                 literals.Add(expression);
                 break;
         }
@@ -18700,6 +18702,7 @@ public sealed partial class Lowering
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         MarkRuntimeManagedTemp(resultTemp);
+        NoteDeepCopiedOwnedListResult(resultTemp);
         return resultTemp;
     }
 
@@ -19663,7 +19666,8 @@ public sealed partial class Lowering
             || !request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
             || IsRuntimeManageableListElement(headType, headTemp)
             || headType is not (TypeRef.TTuple or TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt
-                or TypeRef.TList or TypeRef.TNamedType))
+                or TypeRef.TList or TypeRef.TNamedType)
+            || !HeadHasCountedCopy(headType))
         {
             return headTemp;
         }
@@ -20633,7 +20637,8 @@ public sealed partial class Lowering
             || !IsRuntimeManagedResultTemp(tailTemp)
             || IsRuntimeManageableListElement(headType, head.Temp)
             || headType is not (TypeRef.TTuple or TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt
-                or TypeRef.TList or TypeRef.TNamedType))
+                or TypeRef.TList or TypeRef.TNamedType)
+            || !HeadHasCountedCopy(headType))
         {
             return head;
         }
@@ -20715,7 +20720,7 @@ public sealed partial class Lowering
             // An arena cell that escapes carries a runtime-managed tail (an owned binding or a loop
             // parameter) out of the scope that owns it, exactly like an escaping arena tuple element.
             tailTemp = RetainEscapingArenaCellTail(cons.Tail, tailTemp, tailType);
-            if (!headCopiedIntoArena && !KeepsFreshHeadOfNonRegularLoopAccumulator(head))
+            if (!headCopiedIntoArena && !KeepsFreshHeadOfNonRegularLoopAccumulator(head) && !KeepsFreshHeadOfDeclinedClosureAccumulator(head))
             {
                 KeepEscapingArenaCellFreshHeadOwned(head);
             }
@@ -20726,6 +20731,7 @@ public sealed partial class Lowering
         }
 
         KeepArenaCellFreshClosureHeadOwned(cons, head, headCopiedIntoArena);
+        KeepBackEdgeCellOwnedCallTailOwned(cons, tailTemp, tailType);
         return tailTemp;
     }
 

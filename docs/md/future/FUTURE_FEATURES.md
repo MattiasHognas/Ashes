@@ -297,6 +297,10 @@ analysis is not repeated.
   cells would avoid the copy, but admitting the open element type as a counted list element left
   them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
   result at the concrete type.
+- **Returned constructors over a list something else reads.** A returned arena constructor beside a
+  closure copies the list it alone owns and releases it (`GRC_NO_RETURNEDCONSTRUCTORFIELDCOPY`). The
+  list is not released where two constructors hold it, or where the function returns another
+  constructor whose closure captured the first one or a name matched out of it.
 - **Accumulated values sharing a kept list.** A loop putting a counted value onto its arena
   accumulator, inside a cell of a type with a function field, copies the value into the arena and
   releases it, but only when the value alone owns its cells (`GRC_NO_SOLEOWNERCOPY`): copying one
@@ -330,6 +334,13 @@ analysis is not repeated.
   second needs a complete copy of an arena value of the type, without copying a list on every call.
   A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
   copy into the arena list covers only the constructors without a closure.
+- **Owners a loop holds until it returns.** A loop calling a function that hands owners over with an
+  arena result (`go(i - 1)(acc + size(some(5)([])))`, `some` keeping tuples of closures of a declined
+  type) puts each call's owners on a list released at the loop's return, though the result is used up
+  in the same iteration: nothing is left at exit, but memory grows with the loop (143 MB at 200,000
+  iterations, 8 MB with the call in a function of its own). A back edge could release the owners of a
+  call none of its successors reaches. A list literal passed as an argument
+  (`keep(n)([two(1)(1)])`) still leaves such an element, 8 cells, to nobody.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
   the value (`GRC_NO_ESCAPINGCELLCHILDREN`). When the type has more than one constructor the cell
@@ -343,10 +354,6 @@ analysis is not repeated.
   which is declined inside a loop, in coroutines and in async or parallel workers. A result chosen
   on one branch (`if n % 2 == 0 then viaField(n) else Name(..)`, `r41-s0-shapes` worktree
   `work/s12/t1.ash`) still keeps the owner: 3 cells at the top level, 628,567 in a loop of 100,000.
-- **A closure derived from a matched call's parts.** A function matching a call's tuple result and
-  returning a closure over its parts keeps the parts when one of them is a list whose element type
-  is never fixed (`drive(n)(Map.empty)([])` consing `[]`: 201 cells in one program), or when the
-  closure's type is declined, though a counted copy of the closure would own its captures.
 - **Release of long constructor chains.** The dropper of a recursive type (`__rcdrop_general_N`)
   calls itself for a field of its own type, one stack frame per level: `Link(Str, Chain)` and a tree
   that is deep on its left, both of 1,000,000 levels, overflow the default 8 MB stack at their
@@ -362,6 +369,19 @@ analysis is not repeated.
 - **`List.map` to lists of records.** `mapGo` is lowered to a loop when the mapped function returns a
   record, and stays recursive when it returns a list of records, about 1 KB of stack per element:
   `map(given (i) -> jobs(i % 4))` over 200,000 elements overflows the default stack.
+- **Known functions captured by closures.** A closure calling a top-level function captures that
+  function's closure value, also when the function has an empty environment and is therefore one
+  constant (`look k m` captures the library's `getInt`, and every closure calling `look` captures
+  `look`). The capture costs an environment word and a copy of the function's closure per counted
+  copy, and it declines the type of the capturing closure for counted data: by type, because a
+  generic library closure that cannot be copied may have the captured function's type, and by the
+  function itself, because `look(k)` reads `getInt` out of `look`'s environment, so a released copy
+  of `look` would leave a dangling pointer. The values behind such a closure are then handed to the
+  caller as kept owners (`GRC_NO_UNIFIEDKEPTOWNERS`) instead of being released at the return. Not
+  capturing a known function with an empty environment, and rebuilding its closure where it is used,
+  would leave `look` without captures, and so on up the callers: smaller environments, fewer copies,
+  more types admitted. It changes the code of every program, so it needs its own round of
+  verification.
 - **A sequential `both` of closure lists.** A `Parallel.both` whose thunk returns a list of closures
   that a call copies onto the counted heap is lowered as the tuple literal of its two applications,
   which owns both results (`GRC_NO_SEQUENTIALBOTHCLOSURELIST`); with the list on the left, the right
@@ -422,6 +442,11 @@ analysis is not repeated.
   and a closure literal in the other, handed to the next iteration, is copied as a stage closure
   before the back edge, so the let-cell rule never sees the literal and the cell's retain is lost:
   5 cells per iteration (`r41-s0-labelgate` worktree, `work/t2/mix.ash`).
+- **Cost of the lists kept by a loop returning declined closures.** A loop whose result holds only
+  its latest closure (`latest(n - 1)([stage(["a"])])`) keeps every earlier iteration's owner on a
+  list until its caller releases them: 90 / 172 MB at 100,000 / 200,000 iterations against 41 / 70 MB
+  with `GRC_NO_UNIFIEDKEPTOWNERS=1`, both linear. Releasing an iteration's owner at the back edge
+  once no closure in the successor borrows it would bring the constant back.
 - **LLVM version check of the self-hosted compiler.** The expected version is read from the marker
   file staged beside the executable, which proves the library matches what was staged. A constant
   compiled into the compiler would be stricter and needs a build step the self-hosted packages lack.
