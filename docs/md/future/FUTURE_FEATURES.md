@@ -160,45 +160,36 @@ analysis is not repeated.
   non-regular types, so no step short of all of them changes a program.
 - **`exit` below the top level.** A function calling `Ashes.IO.exit` releases what it owns; its callers'
   frames do not unwind. Full unwinding to the entry point is the planned form.
-- **A resource captured by an escaping closure stays open until exit.** A closure over a file or socket
-  closes it when the scope binding the closure ends, but only when the scope's result cannot hold the
-  closure and no named value does (`GRC_NO_SCOPERESULTCLOSURECLEANUP`), and only when the binding is
-  proven to be the closure's last holder (`GRC_NO_UNPROVENCLOSUREOWNER`, the language reference
-  §16.6): its value is a function literal, a call of a named function whose every result is a closure
-  it made itself, or a choice among those, and a match arm's binding only when the matched value is
-  written there as a tuple, list or constructor of such closures. Otherwise it stays open until a
-  later scope binds the closure under those conditions, and until the program exits when none does; a
-  loop doing so runs out of descriptors. Closing it at the end of the
-  scope, as before, closed it under the value still using it, whose reads then failed or reached the
-  file opened next. Never closed, with `hold(n)` opening a file and returning a closure over it:
+- **A resource captured by an escaping closure can stay open until exit.** A file or socket a match
+  arm binds and a function literal of the arm reads is closed with the function's last holder
+  (`GRC_NO_RESOURCEKEEPER`, the language reference §16.6): the arm binds a counted keeper cell beside
+  the resource, each such literal holds it, and its last release closes the resource. With `hold(n)`
+  opening a file and returning a closure over it, these close at the end of each round of a loop:
+  a `let` of the call, a call through other functions, the closure never applied, shared by a list,
+  stored in `Some`, a record, a tuple or a list built in a helper, captured by another closure, a
+  curried literal, a second read of the file in the arm after the closure, and two files in one
+  closure. What still stays open, or costs memory:
 
-  | Shape | Closed |
+  | Shape | Today |
   |---|---|
-  | `let f = hold(n) in f(4)`, `f` applied any number of times | at the end of the scope |
-  | `let f = pick(n) in f(4)`, `pick` returning its argument, a closure bound elsewhere or one read out of a value | never |
-  | `hold(n)(4)`, applied where it is made | never |
-  | built inside a tuple, `Some`, a list or a constructor | never |
-  | captured by another closure | never |
-  | handed to the next iteration of a loop | never |
-  | read by a match out of a value that has a name, or out of a call's result | never |
+  | the literal written inside a constructor or list literal in the binding arm (`\| Ok(fh) -> Some(given (n) -> ...)`) | stays open; one 16-byte keeper cell per open is never released |
+  | a resource bound inside an `async` body | stays open (no keeper is bound there) |
+  | a resource bound by anything but a match arm (`let`, `let?`, a parameter) | as before the keeper: closed by its scope or moved into the closure, never counted |
+  | a list literal of such closures built in a loop's own body | closed when the loop function returns, not per iteration: the loop holds the counted closures until then, so a long loop runs out of descriptors |
+  | a counted closure holding a keeper, captured by a region closure that has no counted twin (a top-level closure over a `let`-bound `hold(n)`) | stays open; the counted closure's cells stay live at exit |
 
-  Such a closure is always placed in the arena, whose cells are reclaimed without being released, so
-  there is no point at which to close the resource. Two designs give one. (A) The closure is
-  reference-counted and its dropper closes the resource with the last reference: the aggregates holding
-  it are counted too, and no arena copy of it may be made, since the copy would share the descriptor.
-  (B) The closure is registered with the arena it is built in, and resetting that arena closes what was
-  registered since its mark: every arena shape is covered, but a copy into an outer arena has to move
-  the registration, and a resource can stay open longer than its last use. (A) makes cleanup depend on
-  reference counts; the language reference now states the rule by holders (§16.6), which either design
-  implements. Both must count through the two ways a closure is duplicated without its owner knowing:
-  a copy out of a region copies the environment word for word and hands the copy the source's
-  dropper, and a parallel worker receives its own copy. A counted cell beside the resource, captured
-  with it and closing the resource on its last release, would let a copy retain the cell as it
-  retains a captured string; a worker's copy cannot share that count and has to borrow.
-  One cost stays until one of them is built: every shape of the table runs out of descriptors in a
-  loop, among them a tuple bound to a name and matched once before a tail call
-  (`let p = (hold(n), n) in match p with | (f, _) -> loop(..)`), which closed its file at the back
-  edge before the last-holder proof and is not proven by it.
+  The first row is the closure being placed in a region because the aggregate around it is built
+  there: the arm's keeper owner is then kept rather than released, since nothing says when the region
+  closure dies. Placing the aggregate on the counted heap whenever a keeper is among the captures of a
+  closure in it closes that row. The fourth row is the existing accumulation of owners behind a
+  region value in a loop frame; releasing them at the back edge closes it for every counted value.
+  A resource bound by a `let` needs the same rewrite at the `let`. A parallel worker handed
+  such a closure borrows it from the scope that started the workers and cannot apply it, since its
+  work needs no capability; a worker that copies the closure would retain the keeper from its own
+  thread, and whether that count is safe there follows the rule for every counted cell a worker
+  shares.
+  The earlier last-holder proof (`GRC_NO_UNPROVENCLOSUREOWNER`, `GRC_NO_SCOPERESULTCLOSURECLEANUP`)
+  still decides the closures that hold a resource without a keeper.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
   closure of its function type has a complete copy. One helper whose capture has an unknown layout
   (`thunk f x = given (_u) -> f(x)`) therefore declines every type it is used at, program-wide, and
