@@ -230,7 +230,7 @@ public sealed partial class Lowering
         }
 
         _keptOwnersHandedOverBody = _inst;
-        EmitKeptOwnerBagHandOver(label, resultType, lists, returnsClosure, ClosuresFilledInBehindDeclinedCopy(resultType, keptAtReturn, lists, inLoop));
+        EmitKeptOwnerBagHandOver(label, resultType, lists, returnsClosure, [.. ClosuresFilledInBehindDeclinedCopy(resultType, keptAtReturn, lists, inLoop), .. ValuesFilledInBehindKeptArenaResult(resultType, keptAtReturn, lists, inLoop)]);
     }
 
     // The body whose return last handed kept owners over.
@@ -242,7 +242,7 @@ public sealed partial class Lowering
     private void EmitKeptOwnerBagHandOver(string label, TypeRef resultType, List<GeneralRcOwnedSlot> lists, bool returnsClosure, List<GeneralRcOwnedSlot>? filledInLater = null)
     {
         List<GeneralRcOwnedSlot> places = filledInLater is { Count: > 0 } ? [.. lists, .. filledInLater] : lists;
-        TypeRef bagType = places.Count == 1 ? HandedOwnerType(places[0]) : new TypeRef.TTuple([.. places.Select(HandedOwnerType)]);
+        TypeRef bagType = places.Count == 1 ? HandedOwnerType(places[0]) : new TypeRef.TTuple([.. lists.Select(HandedOwnerType), .. places.Skip(lists.Count).Select(FilledInLaterPlaceType)]);
         if (!_keptOwnerContracts.TryGetValue(label, out KeptOwnerContract? contract))
         {
             contract = new KeptOwnerContract((2L * (_keptOwnerContracts.Count + 1)) + 1, bagType, returnsClosure);
