@@ -8822,7 +8822,8 @@ public sealed partial class Lowering
             || fillRanges is null
             || captureAllocIndex < 0
             || _collectInferredTraitElaboration
-            || KeepsForcedCaptures(loweredFunction.Label))
+            || KeepsForcedCaptures(loweredFunction.Label)
+            || _ownEvidenceStageLabels.Contains(loweredFunction.Label))
         {
             return captures;
         }
@@ -12821,7 +12822,7 @@ public sealed partial class Lowering
             return tailCallResult;
         }
 
-        if (TryLowerCoroutineHelperCall(call, rootExpr, collectedArgs, request) is { } helperResult)
+        if ((TryLowerCoroutineHelperCall(call, rootExpr, collectedArgs, request) ?? TryLowerOwnEvidenceStageCall(call, rootExpr, collectedArgs, request)) is { } helperResult)
         {
             return helperResult;
         }
