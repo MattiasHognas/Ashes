@@ -18,6 +18,8 @@ public sealed partial class Lowering
 
     private const int IdentityClosureSource = -1;
 
+    private const int MatchedClosureSource = -2;
+
     // Resolved at the tail call, while the body's names are in scope: per argument, the values it
     // may be (IdentityClosureSource for an identity call's result, else a parameter ordinal), or
     // null for any other argument.
@@ -68,11 +70,31 @@ public sealed partial class Lowering
                     return CollectIdentityClosureSources(tco, passedValue, found);
                 }
 
+                if (parameter < 0 && IsMatchedClosureOfAdmittedType(variable.Name))
+                {
+                    found.Add(MatchedClosureSource);
+                    return true;
+                }
+
                 return false;
             default:
                 return false;
         }
     }
+
+    // A closure matched out of a list the loop walks (`f :: tail -> last(f)(tail)`): the successor
+    // is retained for the parameter, which released neither its predecessor nor its last value. In a
+    // counted slot the back edge takes the retained reference over, retains a counted closure that
+    // has none, and copies an arena one, which owns its captures only when the type is admitted to
+    // counted data. The name's own reference is already marked as released at the tail call; the
+    // successor is a duplicate of it (GRC_NO_MATCHEDCLOSURELOOPPARAM).
+    private bool IsMatchedClosureOfAdmittedType(string name)
+        => GeneralRcEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_MATCHEDCLOSURELOOPPARAM") is null
+            && LookupOwnedValue(name) is { PerceusPatternOwner: true, Type: { } type }
+            && Prune(type) is TypeRef.TFun function
+            && !ContainsUnresolvedLayoutType(function, [])
+            && IsClosureDataAdmissible(function);
 
     // After the body is lowered: an argument made only of identity results, the position's own
     // parameter and other accepted closure parameters, with at least one value that is not the
@@ -98,7 +120,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (source != IdentityClosureSource
+            if (source is not (IdentityClosureSource or MatchedClosureSource)
                 && (visiting.Contains(source) ? !IdentityClosureCycleEnabled : !IsClosureLoopPositionAccepted(reset.Tco, source, [.. visiting, source])))
             {
                 return false;
@@ -181,7 +203,12 @@ public sealed partial class Lowering
                 }
                 else if (FlowMentionsName(exit, name, tco.ParamNames, tco.FlowPolicy, 0))
                 {
-                    return true;
+                    if (!ClosureLiteralExitSettlesItsCapture(tco, exit, index))
+                    {
+                        return true;
+                    }
+
+                    handedOn.Add(index);
                 }
             }
         }
@@ -196,6 +223,19 @@ public sealed partial class Lowering
             _identityClosureExitCheckSuspended = false;
         }
     }
+
+    // A closure literal an exit returns over a closure parameter (`given (k) -> best(k) + f(k)`)
+    // holds its capture by itself once the exit has settled it (SettleLoopExitClosureCaptures), so
+    // the parameter is released behind it. Only in a loop none of whose closures came back through
+    // an identity: a parked slot may hold one of those as well.
+    private bool ClosureLiteralExitSettlesItsCapture(TcoContext tco, Expr exit, int ordinal)
+        => exit is Expr.Lambda
+            && LoopExitClosureCaptureEnabled
+            && IsAdmittedOrNoClosureParameter(tco, ordinal)
+            && _pendingTcoResets.Values.Where(reset => ReferenceEquals(reset.Tco, tco)).All(reset =>
+                reset.IdentityClosureSources.All(sources => sources?.Contains(IdentityClosureSource) != true))
+            && _pendingTcoResets.Values.Any(reset => ReferenceEquals(reset.Tco, tco)
+                && reset.IdentityClosureSources.Any(sources => sources?.Contains(MatchedClosureSource) == true));
 
     // A loop whose exit may hand on one of its closure parameters (`then a`): the result's hand-over
     // from such a slot beside a parked slot holding the same closure is not proven, so it declines.
