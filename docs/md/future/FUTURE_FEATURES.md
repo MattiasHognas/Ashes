@@ -359,10 +359,6 @@ analysis is not repeated.
   for one design for all of these contexts: the local branch `wip/worker-leak-rules` (713be12a9).
 - **Successors over a list the loop builds.** `go(i - 1)(i :: xs)(given (x) -> .. total(xs)(0))`
   copies `xs` on every iteration, in and outside worker code, so its time is quadratic.
-- **Returned constructors over a list something else reads.** A returned arena constructor beside a
-  closure copies the list it alone owns and releases it (`GRC_NO_RETURNEDCONSTRUCTORFIELDCOPY`). The
-  list is not released where two constructors hold it, or where the function returns another
-  constructor whose closure captured the first one or a name matched out of it.
 - **Accumulated values sharing a kept list.** A loop putting a counted value onto its arena
   accumulator, inside a cell of a type with a function field, copies the value into the arena and
   releases it, but only when the value alone owns its cells (`GRC_NO_SOLEOWNERCOPY`): copying one
