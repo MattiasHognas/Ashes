@@ -1855,7 +1855,8 @@ public sealed partial class Lowering
                 {
                     NoteOwnFieldParameterRetain(arguments[index], retained: true);
                     if (!runtimeManagedCandidate
-                        && !KeepLoopResultConstructorFieldRetainOwned(argumentTemps[index], argumentTypes[index]))
+                        && !KeepLoopResultConstructorFieldRetainOwned(argumentTemps[index], argumentTypes[index])
+                        && !KeepLoopExitCellFieldRetainOwned(arguments, argumentTemps[index], argumentTypes[index]))
                     {
                         NoteUnbalancedArenaCellRetain(readTemp, argumentTemps[index], argumentTypes[index]);
                     }

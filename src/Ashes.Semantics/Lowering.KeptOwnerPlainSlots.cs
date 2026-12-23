@@ -24,6 +24,7 @@ public sealed partial class Lowering
     // as a list of one, as a plain slot's value does (GRC_NO_HANDEDBAGINLIST).
     private bool HandsOwnerAsList(GeneralRcOwnedSlot owned)
         => IsPlainSlotBehindArenaResult(owned)
+            || IsReplacedCellFieldSlot(owned)
             || (Prune(owned.Type) is TypeRef.TTuple && Environment.GetEnvironmentVariable("GRC_NO_HANDEDBAGINLIST") is null);
 
     private TypeRef HandedOwnerType(GeneralRcOwnedSlot owned)
