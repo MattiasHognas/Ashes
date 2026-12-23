@@ -250,6 +250,7 @@ public sealed partial class Lowering
             return;
         }
 
+        PushHandedOwnersToUnknownCaller(resultType, lists);
         _keptOwnersHandedOverBody = _inst;
         EmitKeptOwnerBagHandOver(label, resultType, lists, returnsClosure, ClosuresFilledInBehindDeclinedCopy(resultType, keptAtReturn, lists, inLoop));
     }
