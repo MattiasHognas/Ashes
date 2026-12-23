@@ -322,6 +322,21 @@ analysis is not repeated.
   returning a closure over its parts keeps the parts when one of them is a list whose element type
   is never fixed (`drive(n)(Map.empty)([])` consing `[]`: 201 cells in one program), or when the
   closure's type is declined, though a counted copy of the closure would own its captures.
+- **Release of long constructor chains.** The dropper of a recursive type (`__rcdrop_general_N`)
+  calls itself for a field of its own type, one stack frame per level: `Link(Str, Chain)` and a tree
+  that is deep on its left, both of 1,000,000 levels, overflow the default 8 MB stack at their
+  release. Lists are released in a loop, and closures through a queue
+  (`GRC_NO_CLOSURERELEASEQUEUE`). A cell of a named type has no spare word naming its dropper, so the
+  queue needs one list per type, linked through the count word of the dead cells.
+- **Copy of long closure chains.** Copying a chain of arena closures onto the counted heap runs one
+  environment normalizer per link, each from within the one before
+  (`__ashes_closure_env_normalize`), so a long chain copied at once overflows the stack: on a worker
+  thread's smaller stack at 20,000 links. A loop that keeps its closure parameter in the arena copies
+  the chain at every step (`GRC_NO_ARENASUCCESSORCLOSURECOPY`), which also makes it quadratic: 20,000
+  links take 20 seconds, and 6 milliseconds with the copy switched off.
+- **`List.map` to lists of records.** `mapGo` is lowered to a loop when the mapped function returns a
+  record, and stays recursive when it returns a list of records, about 1 KB of stack per element:
+  `map(given (i) -> jobs(i % 4))` over 200,000 elements overflows the default stack.
 - **A sequential `both` of closure lists.** A `Parallel.both` whose thunk returns a list of closures
   that a call copies onto the counted heap is lowered as the tuple literal of its two applications,
   which owns both results (`GRC_NO_SEQUENTIALBOTHCLOSURELIST`); with the list on the left, the right
