@@ -12888,7 +12888,7 @@ public sealed partial class Lowering
 
         for (int applied = 1; applied < collectedArgs.Count; applied++)
         {
-            if (AppliedClosureResultIsSettled(rootExpr, collectedArgs.Count)
+            if ((AppliedClosureResultIsSettled(rootExpr, collectedArgs.Count) || AppliesReturnedClosure(rootExpr, collectedArgs.Count, applied))
                 && ResolveUncopyableResultRuntimeManaged(
                     rootExpr, applied, new TypeRef.TFun(NewTypeVar(), NewTypeVar()), CopyOutKind.None, runtimeManagedResult: false))
             {
