@@ -26,10 +26,19 @@ public sealed partial class Lowering
         }
     }
 
+    // A function whose only parameter is its evidence (the binding an import selector makes for a
+    // constrained function, `import Ashes.Collection.List.sort`) forwards the evidence and makes no
+    // closure of its own over a parameter: the stage it returns is released as a stage. Asked for
+    // instead, a stage whose label has no arena copy was kept and released by nobody, a closure with
+    // its environment on every call (GRC_NO_EVIDENCEONLYENTRYSTAGE).
+    private static bool IsEvidenceOnlyEntry(int parameterCount)
+        => parameterCount == 1 && Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEONLYENTRYSTAGE") is null;
+
     private bool OverAppliedEvidenceCalleeHandsClosureOver(string entryLabel, int stageCount)
     {
         int parameterCount = _curriedParameterCounts.GetValueOrDefault(entryLabel);
         if (parameterCount == 0
+            || IsEvidenceOnlyEntry(parameterCount)
             || stageCount < parameterCount
             || Environment.GetEnvironmentVariable("GRC_NO_OVERAPPLIEDEVIDENCECHAINASKS") is not null)
         {

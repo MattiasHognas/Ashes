@@ -116,7 +116,7 @@ public sealed partial class Lowering
         && AllowsOrdinaryRcPlacement
         && AllowsAsyncIndependentRcPlacement
         && !ProgramMayRunUnderLiveHandlerPost
-        && !_inCoroutineBody
+        && (!_inCoroutineBody || _asyncBodyContract)
         && !InReuseSpecializationBody;
 
     // The contract is one calling convention for the whole program, and a function that may run
@@ -124,7 +124,10 @@ public sealed partial class Lowering
     // (see AllowsOrdinaryRcPlacement): a program where any function may do so keeps the contract
     // off everywhere. Declared capabilities alone (a `provide`, an operation no `handle` catches)
     // leave nothing pending. The inferred-trait discovery pass runs before the handler analysis and
-    // keeps the conservative answer.
+    // keeps the conservative answer. This holds for the first lowering only: a program a handle
+    // can leave a post in is lowered a second time with every post owning its captures
+    // (LowerWithOwnedPosts), where no handle seeds the analysis and the contract is on, and that
+    // lowering is the one kept unless some post could not be made to own what it captures.
     private bool ProgramMayRunUnderLiveHandlerPost =>
         CapabilityGlobalCount > 0
         && (_collectInferredTraitElaboration
@@ -1486,6 +1489,7 @@ public sealed partial class Lowering
             ForwardTupleResultPartsRequestThroughGenericResult(label, resultTemp, resultType, inLoop);
         }
 
+        GiveMixedJoinSlotsUpToLoopResult(label, resultTemp, resultType, inLoop);
         HandLoopExitRetainsToOwnedSlots(resultTemp, resultType, inLoop && !resultIndependent);
         if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, resultType, inLoop))
         {
@@ -1495,6 +1499,9 @@ public sealed partial class Lowering
         if (resultTemp != unreleasedResultTemp || inLoop)
         {
             HandOverOwnedClosureListResultCopy(label, resultTemp, resultType);
+            HandOverLoopHolderResult(label, resultTemp, resultType, inLoop);
+            HandOverLoopExitCallClosure(label, resultTemp, resultType, inLoop);
+            AnswerForClosureRetainedAtLoopExit(label, resultTemp, resultType, inLoop && resultTemp == unreleasedResultTemp);
             return resultTemp;
         }
 
@@ -2169,7 +2176,8 @@ public sealed partial class Lowering
 
             if (NoSuccessorCanHoldPartOf(info, owned.Type, parameterParts, successorsNormalized, useParameterParts: true)
                 || NoSuccessorNamesPartOf(info, owned, successorsNormalized)
-                || UnnamedValueReachesNoSuccessor(info, owned, successorsNormalized))
+                || UnnamedValueReachesNoSuccessor(info, owned, successorsNormalized)
+                || UnnamedValueReachesNoArenaSuccessor(info, owned, successorsNormalized))
             {
                 int freshTemp = NewTemp();
                 Emit(new IrInst.LoadLocal(freshTemp, owned.FreshSlot));

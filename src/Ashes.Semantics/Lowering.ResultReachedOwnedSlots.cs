@@ -623,6 +623,7 @@ public sealed partial class Lowering
     private HashSet<int> ArenaDemotedSlots()
     {
         var demoted = new HashSet<int>(SharedEvidenceClosureCopySlots());
+        demoted.UnionWith(_copiedArenaCellSlots.Where(copied => ReferenceEquals(copied.Body, _inst)).Select(copied => copied.Slot));
         if (!ArenaDemotedSlotsEnabled)
         {
             return demoted;
@@ -635,7 +636,8 @@ public sealed partial class Lowering
                 && test.SourceTemp == store.Source
                 && _inst[i + 2] is IrInst.JumpIfFalse jump
                 && jump.CondTemp == test.Target
-                && jump.Target.StartsWith("rc_arena_demote_done", StringComparison.Ordinal))
+                && jump.Target.StartsWith("rc_arena_demote_done", StringComparison.Ordinal)
+                && !MayHoldArenaCellBuiltHere(store.Source))
             {
                 demoted.Add(store.Slot);
             }

@@ -1254,7 +1254,35 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   result held a reference-counted copy of that result nothing released. A head that is a closure's
   result moves into the cell as it is when it is reference-counted, since the closure handed it over
   owned, and only an arena result is copied (`GRC_NO_PRODUCERCALLHEAD`): a generic map over tuples of
-  scalars retained every element once more than it released.
+  scalars retained every element once more than it released. A list head built in the arena by
+  this function (`(t :: "m" :: ts) :: built(n - 1)`: the literal is no counted head, and the cell
+  in front of it follows it into the arena) takes the same copy, which shares the counted list the
+  arena cells were built over (`GRC_NO_PRODUCERARENALISTHEAD`): the copy that closes the function's
+  result moved such a head as it was, and the result pointed at reclaimed arena cells.
+- A reference-counted cell owns a reference of its tail, whatever names the tail
+  (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
+  (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
+  is the successor of, and a `let` left in the arena (`let ts = t :: kept in step(n - 1)(ts)((t ::
+  ts) :: acc)`), take a reference when they are reference-counted and a copy sharing their
+  reference-counted suffix when they are not. Before, only a name holding the function's own
+  recursive result was treated so, and the other cells pointed at a released list, at the caller's
+  list without a reference, or at an arena cell.
+- An arena cell built over a counted tail and then stored in an arena aggregate (`(None, "b" ::
+  ts)`) is copied whole into the arena, as a counted list stored there is, so the aggregate holds
+  nothing of the tail and the reference the cell took is released with the function's other owners
+  (`GRC_NO_ARENACELLOVERCOUNTEDCOPY`). Any other arena cell built by the function keeps the slot it
+  passed through within the result's reach (`GRC_NO_DEMOTEDARENACELLREACH`): the slot was taken to
+  hold no counted part, and the reference was released under a result still reading the list.
+- An arena cell a loop builds outside every successor, over a tail it owns (a call's result, or a
+  choice made to own a reference on each arm: `(t :: "m" :: (if c then ts else us)) :: built(n -
+  1)`), keeps that tail in an owned slot, like the cell of a function that is no loop
+  (`GRC_NO_LOOPCELLOWNEDTAILSLOT`): whatever holds the cell copies it with a reference of its own.
+- A loop that hands on a closure a call built over a `let` of the round parks a second reference to
+  the `let` on a list it releases at its return. Where the closure is handed on inside another value
+  (`latest(n - 1)(Some(two(t)(g(Unit))))`, a tuple, a record, a constructor), the loop returns that
+  arena value still borrowing the `let`: the list is tied to the `let`'s slot, kept behind a result
+  that reaches the slot and handed to the caller asking for the owners behind the result
+  (`GRC_NO_PARKEDBORROWREACHEDBYSLOT`).
 - A tail-modulo-cons function whose base case is a borrowed list (`else rest`) gives that list a
   reference of its own on both close-out branches, so the joined result is an owned
   reference-counted list rather than one the caller copies out of an arena it assumes, stranding the
@@ -1627,11 +1655,31 @@ nothing it holds is alive across an `await`: it is lowered under the ownership
 contract of ordinary code, for its callers in tasks and outside them
 (`GRC_NO_ASYNCCALLEECONTRACT=1` restores the earlier rule, which placed every
 function reachable from an `async` body as coroutine code and left the lists it
-built to nobody). The body receives such a callee's reference-counted result as
-its own: a result bound across an `await` is a frame word the dropper releases,
-and a list the body returns is copied into the task's region and released cell
-by cell behind the copy (`GRC_NO_TASKRESULTLISTCELLS`), an empty list having no
-cell to release (`GRC_NO_EMPTYTASKRESULTLIST`).
+built to nobody).
+
+A suspending body follows the contract too (`GRC_NO_ASYNCBODYCONTRACT=1` restores
+the older rules there). A call's owned result sits in an owned slot of the body.
+At its end the body makes its value independent of the slots, as a function
+does at its return, releases them, and copies the value into the task's region,
+releasing the reference-counted original: nobody owns a task's result. An owned
+slot alive across an `await` is a saved local of the frame; the frame dropper
+releases it, behind the same test of its representation the body uses, when the
+task ends while suspended (a race loser, a cancelled or reaped task). Resuming
+clears the frame word, so the body and the dropper never both release it. Under
+the contract a reference-counted value in a saved word can be borrowed (a view
+of an owned text, a part read out of an owned record), so its representation no
+longer says that the frame owns it: a saved temp or local is frame-owned only
+when the body itself releases it, by a release of that temp, a synthesized
+dropper called on it, or a release loop walking it. A viewing builtin's new
+argument is not bound by a let of its own in a body: as the value of another let
+it left the text and its view each owning the same cell. Three
+bodies stay with the older rules: one that completes without suspending, the
+looping coroutine of an async `let recursive` helper, and a body created in a
+function a parallel worker may run, because a frame resumed on another thread
+than the one that counted its cells would release nothing. Under the older
+rules a list the body returns is copied into the task's region and released
+cell by cell behind the copy (`GRC_NO_TASKRESULTLISTCELLS`), an empty list
+having no cell to release (`GRC_NO_EMPTYTASKRESULTLIST`).
 
 A coroutine is placed before its state machine transform rather than by the
 program-wide pass. On the linear body an `AwaitTask` is an ordinary control-flow
@@ -1912,7 +1960,8 @@ program has to be recompiled with the variable set:
 | `ASHES_ARENA_POISON=1` | Every region release overwrites the bytes it gives back with `0xA5`: `RestoreArenaState` records the cursor it abandons, and the `ReclaimArenaChunks` that follows it, behind the copy-outs that still read the abandoned range, fills from the cursor those copy-outs left up to the recorded one (to the end of the saved chunk when the released range ran on into later chunks, which the reclaim unmaps). A value read after its region was reset then shows an invalid pointer, an implausible length or an unknown tag instead of the bytes that happened to survive until a later allocation. Stage 0 only, all four targets. The fill costs one pass over the bytes released, so a loop that resets its region every iteration pays for what the iteration allocated. |
 | `ASHES_ARENA_POISON=2` | Released region memory is never handed out again. With `=1` the poison lasts until the next allocation, and a loop allocates the same shapes at the same addresses each round, so a stale read finds a valid value of the current round. Here a restore leaves the cursor in place, and the reclaim behind it releases everything from the saved cursor to the abandoned one: whole pages become inaccessible, which also gives their memory back, and the rest is filled with a poison word. Every load of a cell's word, a tag, a captured variable or a string's length that finds the poison ends the program with `released region read` on standard error and exit code 134 on Linux (a panic with the same text on Windows); a read of an inaccessible page faults. The chunks of a finished worker or task become inaccessible too. With `ASHES_RC_LEAKCHECK=1` the live count is reported in either case but a fault. Memory stays near the normal build's; time grows with what is released. Stage 0 only, all four targets. |
 | `ASHES_RC_VERIFY=1` | Every lowered store into an RC cell checks that the stored value does not point at arena or stack memory, raising `SIGABRT` at the first violating store (linux-x64). |
-| `ASHES_RC_LEAKCHECK=1` | The program counts the RC cells it allocates and releases and, when it ends normally or through `Ashes.IO.exit`, writes `ashes-rc-live N` (the cells still live) to standard error. A value kept to the end counts as live, so a leak shows as the difference between one round of the same work and two. The count is not synchronized: only single-threaded programs report an exact figure. The self-hosted compiler honours the same variable, counting in its region allocator (`__ashes_rc_alloc` up, `__ashes_rc_free` down), so a C string it builds for a system call counts as live where stage 0's arena copy does not. |
+| `ASHES_RC_LEAKCHECK=1` | The program counts the RC cells it allocates and releases and, when it ends normally or through `Ashes.IO.exit`, writes `ashes-rc-live N` (the cells still live) to standard error. A value kept to the end counts as live, so a leak shows as the difference between one round of the same work and two. The count is updated atomically, so it is exact with worker threads; the cells a worker still holds when it ends are taken out of it before the worker's region is reclaimed. The self-hosted compiler honours the same variable, counting in its region allocator (`__ashes_rc_alloc` up, `__ashes_rc_free` down), so a C string it builds for a system call counts as live where stage 0's arena copy does not. |
+| `ASHES_RC_LEAKCHECK=2` | As `=1`, and a second line `ashes-rc-worker-live N`: the total, over all `Ashes.Task.Parallel` workers, of the cells each still held when it ended. A worker ends with its result and what the result reaches; what grows beyond that with the work it did was leaked inside the worker, which `ashes-rc-live` cannot show. Stage 0 only. |
 
 Running the end-to-end suite with `ASHES_RC_POISON=1` set is the quickest way
 to surface a latent use-after-free of a counted cell, and with
@@ -2451,7 +2500,9 @@ The function cannot release them behind the result, so it hands them to its call
   set, the cell starts with the accept word, and its second word names this function or nobody. It
   writes the owners into the second word and clears the slots that held them. A function that is
   not asked keeps its owners unreleased: a leak, never a release under the result. The result
-  itself can be handed over through the same cell, by the mask in its first word.
+  itself can be handed over through the same cell, by the mask in its first word. The mask
+  replaces the accept word, so a return that does both writes its owners first: after the mask the
+  cell no longer accepts any.
 - **The forms of the bag.** One owner goes as its own value, of the contract's type. A plain owned
   slot's value goes as a list of one, empty when the slot holds nothing counted. Several owners go
   as a counted tuple with one place each, and not at all when every place is empty
@@ -2860,6 +2911,30 @@ released (`GRC_NO_FULLDERIVATION` limits the trace to the last 256 instructions,
 A cell built as a call's argument inside a successor (`loop(wrap(Call(current, x)))`) is not one of
 the successor's cells, the call's result is: the retain it takes of a loop parameter read is
 released after the call with the other call-argument retains (`GRC_NO_CTORARGRETAIN`).
+
+### Resource keepers
+
+A resource a match arm binds and a function literal of the arm reads is closed with the function's
+last holder (the language reference §16.6, `GRC_NO_RESOURCEKEEPER`). The arm is lowered as if it
+bound a keeper beside the resource and each such literal held it: a reference-counted cell of two
+words, the resource and an armed flag, of a built-in type no program can name (`TResourceKeeper`).
+Its release runs `__rcdrop_keeper_N`, which closes the resource when the cell is unique and still
+armed. The keeper is an ordinary counted value to every other rule: a counted closure retains it and
+its dropper releases it, a copy of the closure retains it again and never copies it, a region or
+stack closure borrows it from the arm's owner, which is kept or released as a text such a closure
+reads is. The resource itself is a plain word in each environment and is closed by nothing else. An
+explicit close, or a move of the resource, clears the flag, so the close stays immediate and happens
+once. The closure layout is unchanged. A match whose value type holds no resource, or whose binder no
+function literal mentions, is lowered as before. A `let?` whose payload type holds a resource is
+lowered as the match it abbreviates (`GRC_NO_RESOURCELETRESULTMATCH`), so its binder is owned, closed
+and kept exactly as an arm's is; the discovery pass, which knows the payload types, names the sites.
+
+A parallel worker handed such a function borrows it: a thread writes only the headers of cells it
+allocated, so a worker's copy cannot take the parent's count down, and the capability check
+(`ASH018`) keeps a worker from applying the function or opening a resource of its own, so no keeper
+is allocated on a worker. In 170 runs of the two hand-over shapes (the round holding the function
+beside the workers, and the workers' callback as its only holder) every file was closed exactly once,
+by the thread that opened it.
 
 ### Scoped arenas
 

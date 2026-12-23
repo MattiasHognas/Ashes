@@ -16,12 +16,83 @@ public sealed partial class Lowering
     private static bool RetainedJoinArmAnswerEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_RETAINEDJOINARMANSWER") is null;
 
+    // While a loop's exit is answered for: an arm of a join inside an exit arm that retained the
+    // closure it returns counts as well.
+    private bool _answersLoopExitClosure;
+
+    // A loop whose exit returns a closure it retained out of a counted parameter beside an arena
+    // one (`| [] -> match fs with | f :: _ -> f | [] -> given (u) -> "n"`): the parameter is
+    // released at the exit, the retained closure is the caller's, and nothing said so, a closure
+    // with all it holds per call. An exit's join is stored only on the iteration that returns, so
+    // the record is that iteration's (GRC_NO_LOOPEXITRETAINEDCLOSUREARM).
+    private void AnswerForClosureRetainedAtLoopExit(string label, int resultTemp, TypeRef resultType, bool inLoop)
+    {
+        if (!inLoop
+            || Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITRETAINEDCLOSUREARM") is not null
+            || !TupleResultPartsEnabled
+            || !WholeResultHandOverEnabled
+            || Prune(resultType) is not TypeRef.TFun)
+        {
+            return;
+        }
+
+        int emitted = _inst.Count;
+        _answersLoopExitClosure = true;
+        AnswerCallerWithRetainedJoinArm(resultTemp, answersCaller: true);
+        _answersLoopExitClosure = false;
+        if (_inst.Count != emitted)
+        {
+            _wholeResultHandOverLabels.Add(label);
+            _tupleResultPartLabels.TryAdd(label, []);
+        }
+    }
+
+    // A mixed join keeps the closure its owned arm made or retained in a slot
+    // (KeepOwnedClosureArmsOfMixedJoin, IsRetainedPatternArmReadByJoinOnly). When that join is the
+    // loop's result (`| [] -> match fs with | f :: _ -> f | [] -> d` with `d` a parameter of the
+    // loop) the slot was released at the exit while the caller still called the closure. The slot
+    // gives its value up to the result, and a caller that asks is told the closure is its own
+    // (GRC_NO_LOOPCLOSUREPATTERNARMLEFTTOEXIT).
+    private void GiveMixedJoinSlotsUpToLoopResult(string label, int resultTemp, TypeRef resultType, bool inLoop)
+    {
+        if (!inLoop
+            || Prune(resultType) is not TypeRef.TFun
+            || !TupleResultPartsEnabled
+            || !WholeResultHandOverEnabled
+            || Environment.GetEnvironmentVariable("GRC_NO_LOOPCLOSUREPATTERNARMLEFTTOEXIT") is not null)
+        {
+            return;
+        }
+
+        foreach (int slot in _mixedJoinOwnedClosureSlots.Where(kept => ReferenceEquals(kept.Body, _inst)).Select(kept => kept.Slot).ToList())
+        {
+            string otherLabel = NewLabel("loop_result_other_than_kept_arm");
+            int heldTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(heldTemp, slot));
+            EmitSkipUnlessReferenceCounted(heldTemp, otherLabel);
+            int sameTemp = NewTemp();
+            Emit(new IrInst.CmpIntEq(sameTemp, heldTemp, resultTemp));
+            Emit(new IrInst.JumpIfFalse(sameTemp, otherLabel));
+            EmitClearSlot(slot);
+            EmitJumpUnlessTuplePartsRequested(otherLabel);
+            EmitResultHandOverMask(WholeResultHandedOverBit);
+            Emit(new IrInst.Label(otherLabel));
+            _wholeResultHandOverLabels.Add(label);
+            _tupleResultPartLabels.TryAdd(label, []);
+        }
+    }
+
+    private bool IsRetainedForLoopExit(IrInst.StoreLocal store)
+        => _answersLoopExitClosure
+            && DefinitionOf(store.Source) is IrInst.RcDup { RuntimeManaged: true }
+            && !StoredIntoOwnedSlot(store.Source);
+
     private void AnswerCallerWithRetainedJoinArm(int resultTemp, bool answersCaller)
     {
         if (!answersCaller
             || !RetainedJoinArmAnswerEnabled
             || !GeneralRcEnabled
-            || _tcoCtx is not null
+            || (_tcoCtx is not null && !_answersLoopExitClosure)
             || _inCoroutineBody
             || RetainedJoinArmStores(resultTemp, 0) is not { Count: > 0 } retained)
         {
@@ -45,6 +116,25 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(sameTemp, skipLabel));
         AnswerCallerWithClosureCopy();
         Emit(new IrInst.Label(skipLabel));
+    }
+
+    // A function that copies nothing at its return (a local function without owners of its own,
+    // `if n == 0 then given (x) -> .. else let below = .. in given (x) -> below(x)`) returns the arena
+    // closure of one arm and the counted one another arm made as they are: a caller that asked
+    // copied either, and the counted original was left behind. The return answers for the arm that
+    // made it (GRC_NO_MADEARMOFUNCOPIEDJOIN).
+    private void AnswerForClosureMadeInOneArm(int resultTemp, TypeRef resultType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_MADEARMOFUNCOPIEDJOIN") is null
+            && TupleResultPartsEnabled
+            && WholeResultHandOverEnabled
+            && resultType is TypeRef.TFun
+            && DefinitionOf(resultTemp) is { } definition
+            && !_stageClosureResultCopies.Contains(definition)
+            && !_admittedClosureResultCopies.Contains(definition))
+        {
+            AnswerCallerWithRetainedJoinArm(resultTemp, answersCaller: true);
+        }
     }
 
     // The join's stores of a reference an arm retained for it and no owned slot holds, when the
@@ -91,7 +181,7 @@ public sealed partial class Lowering
 
         foreach (IrInst.StoreLocal store in inner)
         {
-            if (inner.Count > 1 && IsMadeForTheJoin(store))
+            if (inner.Count > 1 && (IsMadeForTheJoin(store) || IsRetainedForLoopExit(store)))
             {
                 made.Add(store);
             }

@@ -174,5 +174,15 @@ public sealed partial class Lowering
             && ((_loopCellLet is { } let && IsOnTailChainOf(let.Value, cons))
                 || (_tcoCtx?.Body is { } body && _tcoArgumentDestination is null && IsExitResultCell(body, cons))
                 || (_tcoCtx ?? _generalRcBackEdgeLoop) is null
+                || IsLoopCellOutsideSuccessors
                 || (_callArgumentRetainFrame is { Collecting: true } frame && ReferenceEquals(frame.Body, _inst)));
+
+    // A cell a loop builds outside every successor (the element of the list it produces, `(t :: "m"
+    // :: (if c then ts else us)) :: built(n - 1)`) is copied by whatever holds it, like a cell of a
+    // function that is no loop (GRC_NO_LOOPCELLOWNEDTAILSLOT).
+    private bool IsLoopCellOutsideSuccessors
+        => Environment.GetEnvironmentVariable("GRC_NO_LOOPCELLOWNEDTAILSLOT") is null
+            && _tcoCtx is not null
+            && _tcoArgumentDestination is null
+            && _tcoArgumentExpression is null;
 }

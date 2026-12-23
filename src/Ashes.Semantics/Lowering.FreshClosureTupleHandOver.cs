@@ -66,14 +66,23 @@ public sealed partial class Lowering
     private bool IsFreshClosureTupleResult(string label, int resultTemp, TypeRef resultType)
         => TakesFreshClosureTuple(resultType)
             && !_keptOwnerContracts.ContainsKey(label)
-            && (IsFreshRuntimeManagedCell(resultTemp, 0) || IsOwnedCallResult(resultTemp, 0));
+            && (IsFreshRuntimeManagedCell(resultTemp, 0) || IsOwnedCallResult(resultTemp, 0) || IsClosureTupleMadeOwnAtReturn(resultTemp));
+
+    // A tuple the return itself made the function's own (a join of an arena tuple with a counted one,
+    // `if c then (given (x) -> .., "s") else (counter(n), "s")`, copied or retained there) is owned
+    // as a fresh one is: reached through a function returning its callee's result as it is, the
+    // caller asked, nobody answered, and it copied the tuple and left the original
+    // (GRC_NO_OWNEDCLOSURETUPLECOPYANSWER).
+    private bool IsClosureTupleMadeOwnAtReturn(int resultTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURETUPLECOPYANSWER") is null
+            && IsOwnedClosureHolderResultCopy(resultTemp);
 
     // The call's result as it is, or read back from the one slot a `let` stored it in.
     private bool IsOwnedCallResult(int temp, int depth)
         => DefinitionOf(temp) switch
         {
             IrInst.CallClosure => IsOwnedRuntimeManagedTemp(temp),
-            IrInst.LoadLocal { Slot: int slot } when depth < 4
+            IrInst.LoadLocal { Slot: int slot } when depth < 4 && !IsLoopParameterRead(slot)
                 => _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot).ToList() is [IrInst.StoreLocal only]
                     && IsOwnedCallResult(only.Source, depth + 1),
             _ => false,
