@@ -20712,7 +20712,7 @@ public sealed partial class Lowering
             // An arena cell that escapes carries a runtime-managed tail (an owned binding or a loop
             // parameter) out of the scope that owns it, exactly like an escaping arena tuple element.
             tailTemp = RetainEscapingArenaCellTail(cons.Tail, tailTemp, tailType);
-            if (!headCopiedIntoArena && !KeepsFreshHeadOfNonRegularLoopAccumulator(head))
+            if (!headCopiedIntoArena && !KeepsFreshHeadOfNonRegularLoopAccumulator(head) && !KeepsFreshHeadOfDeclinedClosureAccumulator(head))
             {
                 KeepEscapingArenaCellFreshHeadOwned(head);
             }
