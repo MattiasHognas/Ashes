@@ -4266,7 +4266,7 @@ public sealed partial class Lowering
                 // reads from the same moved-at-exit binding still borrow it.
                 MarkRuntimeManagedTemp(result.Temp, type: result.Type, ownership: LoweredTempOwnershipKind.NewlyProduced);
             }
-            bool ownedResult = IsRuntimeManagedResultTemp(result.Temp) || IsNormalizedJoinTemp(result.Temp);
+            bool ownedResult = IsRuntimeManagedResultTemp(result.Temp) || IsNormalizedJoinTemp(result.Temp) || HoldsNoPartOfSuccessorLet(result.Type);
             int scopeEndStart = _inst.Count;
             result = frame.Kind == SequentialBindingKind.Ordinary
                 ? PopLetScope(result.Temp, result.Type, frame.SuppressArenaReclaim)
@@ -17277,6 +17277,11 @@ public sealed partial class Lowering
                 && runtimeManagedArgumentFlagTemp >= 0
                 && !IsKnownRuntimeNormalizedFunctionArgument(rootExpr, argumentIndex)))
         {
+            if (retainedForCalleeResult)
+            {
+                NoteArgumentRetainedForResult(argumentTemp, argumentType);
+            }
+
             consumedRuntimeArguments.Add(
                 new ConsumedRuntimeArgument(
                     argumentTemp,
@@ -17432,7 +17437,7 @@ public sealed partial class Lowering
             {
                 int acceptsFlagTemp = flagTemp;
                 flagTemp = EmitForcedRetainFlag();
-                if (IsBorrowedRetainableParameterType(Prune(argumentType)))
+                if (RecordsPendingArgumentRetain(Prune(argumentType)))
                 {
                     retainedAdoptionFlagTemp = EmitPendingRetainAdoptionFlag(acceptsFlagTemp, flagTemp);
                     pendingRetainedForCalleeResult = true;
