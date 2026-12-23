@@ -73,6 +73,7 @@ public sealed partial class Lowering
         string uncopiedLabel = UnifiedKeptOwnersEnabled ? NewLabel("arena_holder_closure_uncopied") : doneLabel;
         Emit(new IrInst.JumpIfFalse(copiedTemp, uncopiedLabel));
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        TakeClosureFromHandedOverResultSlot(closureTemp);
         Emit(new IrInst.RcDrop(closureTemp, "Function", RuntimeManaged: true));
         int resultTemp = NewTemp();
         KeepUncopiedClosureBehindArenaHolder(closureTemp, function, resultTemp, uncopiedLabel, doneLabel);
