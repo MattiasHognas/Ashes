@@ -20801,6 +20801,7 @@ public sealed partial class Lowering
 
         KeepArenaCellFreshClosureHeadOwned(cons, head, headCopiedIntoArena);
         KeepBackEdgeCellOwnedCallTailOwned(cons, tailTemp, tailType);
+        KeepInnerCellMatchedHeadOwned(cons, head);
         return tailTemp;
     }
 
