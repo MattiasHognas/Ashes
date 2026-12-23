@@ -4237,7 +4237,7 @@ public sealed partial class Lowering
         List<Expr.Lambda>? chainReachedClosures = RegisterChainReachedArenaCopyClosures(first);
         (int Temp, TypeRef Type) result = LowerSequentialBindingChainFrames(first, request);
         UnregisterChainReachedArenaCopyClosures(chainReachedClosures);
-        return result;
+        return MarkValueThatIsBorrowedVariable(first, result);
     }
 
     private (int Temp, TypeRef Type) LowerSequentialBindingChainFrames(
