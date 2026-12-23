@@ -115,7 +115,7 @@ public sealed partial class Lowering
         int copied = GenericNullaryArgumentEnabled && IsSoleNullaryConstructorType(resolved)
             ? EmitSharedNullaryArgument()
             : EmitDeepCopyToSpace(argumentTemp, resolved);
-        bool converted = copied != argumentTemp;
+        bool converted = _preparedArgumentDeepCopied = copied != argumentTemp;
         if (converted && freshOwnedSource
             && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_TOSPACEARGUMENTREPRESENTATION")))
         {

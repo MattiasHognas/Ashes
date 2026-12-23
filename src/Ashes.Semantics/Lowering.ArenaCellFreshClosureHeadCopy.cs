@@ -34,7 +34,7 @@ public sealed partial class Lowering
             return head;
         }
 
-        if (IsDeclinedFreshClosureElement(head) is not { } function)
+        if ((IsDeclinedFreshClosureElement(head) ?? IsRetainedLetClosureHead(source, head)) is not { } function)
         {
             return SettleInlineClosureHandOver(source, head);
         }

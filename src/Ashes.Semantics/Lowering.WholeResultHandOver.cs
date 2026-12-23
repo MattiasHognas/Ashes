@@ -469,6 +469,18 @@ public sealed partial class Lowering
         }
     }
 
+    // An arm naming the whole result (`match make(n) with | g -> ..`) binds it as a let does
+    // (GRC_NO_MATCHEDCLOSUREBINDING).
+    private void NoteMatchedHandedOverClosure(Pattern pattern, int valueTemp, IReadOnlyDictionary<string, TypeRef> bindings)
+    {
+        if (pattern is Pattern.Var whole
+            && bindings.ContainsKey(whole.Name)
+            && Environment.GetEnvironmentVariable("GRC_NO_MATCHEDCLOSUREBINDING") is null)
+        {
+            NoteHandedOverClosureBinding(valueTemp, whole.Name);
+        }
+    }
+
     // A closure capture bound to a closure an owned slot may hold: a copy of the capturing closure
     // takes its own reference to it (a retain, or a copy of an arena closure), released by the
     // copy's dropper, so the owned slot can be released behind the copy.
