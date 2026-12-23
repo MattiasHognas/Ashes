@@ -82,7 +82,7 @@ public sealed partial class Lowering
         => DefinitionOf(temp) switch
         {
             IrInst.CallClosure => IsOwnedRuntimeManagedTemp(temp),
-            IrInst.LoadLocal { Slot: int slot } when depth < 4
+            IrInst.LoadLocal { Slot: int slot } when depth < 4 && !IsLoopParameterRead(slot)
                 => _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot).ToList() is [IrInst.StoreLocal only]
                     && IsOwnedCallResult(only.Source, depth + 1),
             _ => false,
