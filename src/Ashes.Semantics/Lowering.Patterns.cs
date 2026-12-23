@@ -148,7 +148,8 @@ public sealed partial class Lowering
             return joinArms;
         }
 
-        bool normalized = besideBorrowed || (!uniform && joinArms is not null && NormalizeMixedJoinArms(joinArms, resultType));
+        bool normalized = besideBorrowed
+            || (joinArms is not null && (!uniform || JoinsOnlyBorrowedParameters(joinArms)) && NormalizeMixedJoinArms(joinArms, resultType));
         if (!uniform && !normalized && joinArms is not null && DemoteOwnedArmsBesideArenaJoin(resultTemp, joinArms, resultType))
         {
             return joinArms;
