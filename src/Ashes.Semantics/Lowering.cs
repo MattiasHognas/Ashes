@@ -1539,6 +1539,7 @@ public sealed partial class Lowering
         info = TcoBackEdgeRefreshRuntimeManagedParams(info);
         EmitOwnedClosureParameterBackEdge(info);
         EmitKeptOwnerSlotBackEdge(info);
+        ReleaseParkedBeyondReach(info);
         int tcoPreRestoreEndSlot = NewLocal();
 
         if (TcoBackEdgeTryEmitRuntimeManagedReset(info, tcoPreRestoreEndSlot)
@@ -13559,6 +13560,7 @@ public sealed partial class Lowering
         int[] oldRuntimeParamTemps,
         IReadOnlyList<OwnershipInfo> iterationOwnedDrops)
     {
+        NoteBackEdgeJump(tco);
         if (tco.ArenaCursorSlot >= 0)
         {
             var facts = LowerCallTcoGatherResetFacts(tco, collectedArgs, newArgTypes);
