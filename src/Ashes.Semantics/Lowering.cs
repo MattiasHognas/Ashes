@@ -2694,6 +2694,17 @@ public sealed partial class Lowering
 
     private int EmitRuntimeManagedTcoAdtDeepCopy(int sourceTemp, TypeRef.TNamedType named, bool releaseSourceChildren = false, Expr? sourceExpression = null)
     {
+        int copiedTemp = EmitRuntimeManagedTcoAdtDeepCopyOfEachConstructor(sourceTemp, named, releaseSourceChildren, sourceExpression);
+        if (releaseSourceChildren)
+        {
+            NoteBorrowedLetSuccessorCopy(sourceTemp, named, sourceExpression);
+        }
+
+        return copiedTemp;
+    }
+
+    private int EmitRuntimeManagedTcoAdtDeepCopyOfEachConstructor(int sourceTemp, TypeRef.TNamedType named, bool releaseSourceChildren, Expr? sourceExpression)
+    {
         if (named.Symbol.Constructors.Count == 1)
         {
             return EmitRuntimeManagedTcoConstructorDeepCopy(
@@ -20023,6 +20034,7 @@ public sealed partial class Lowering
             }
             else if (elementType is TypeRef.TNamedType && normalizedTemp != lowered.Temp)
             {
+                NoteBorrowedLetHeadCopy(lowered.Temp);
                 ReleaseNormalizedHeadConstructorDuplicates(lowered.Temp);
             }
         }

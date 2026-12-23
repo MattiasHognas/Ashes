@@ -1285,6 +1285,12 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   (`loop(Cell(more))(more)`, `loop(Cell(more))(Cell(more) :: acc)`): otherwise it takes a
   reference of its own and the back edge releases the binding's
   (`GRC_NO_SUCCESSORCHILDREADLATER`).
+- An arena cell built in a tail self call's argument that stored only borrows of bindings, and
+  whose copy (at the back edge, or as the head of a counted list cell) retains each field for
+  itself and releases none, borrows those bindings in lifetime placement as well: the store takes
+  no reference, and the binding stays live until the copy has read the field
+  (`loop(Some(more))(more)`, where the second argument makes `more` counted after the cell was
+  built; `GRC_NO_BORROWEDLETSUCCESSORCOPY`).
 - A reference-counted cell owns a reference of its tail, whatever names the tail
   (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
   (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
