@@ -7370,7 +7370,7 @@ public sealed partial class Lowering
                     || match.Cases.Any(matchCase =>
                         ResultMayViewCallArgument(matchCase.Body, ownerName, depth + 1));
             default:
-                return false;
+                return IsViewingBuiltinCallOf(body, ownerName);
         }
     }
 

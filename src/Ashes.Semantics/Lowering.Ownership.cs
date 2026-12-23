@@ -1265,6 +1265,14 @@ public sealed partial class Lowering
 
             foreach (var (_, info) in scope)
             {
+                // A coroutine loop's turn owners are released by their scope-end releases, which
+                // lifetime placement moves in front of the back edge. The release of a value the
+                // scope's result may view is not placed, so only that one is the back edge's.
+                if (tco.CoroutineLoopFollowsContract && !info.ResultMayViewValue)
+                {
+                    continue;
+                }
+
                 // Runtime-managed values must release before the jump because their lexical drop is
                 // unreachable on this path. Resources and resource-bearing values retain the same
                 // deterministic cleanup behavior.
@@ -5419,7 +5427,8 @@ public sealed partial class Lowering
 
     // Materializes the scope result's views against a backing that is still alive. Only the results
     // the arena deep copy reproduces completely can be copied; for anything else (a result of a
-    // self-recursive type, a coroutine body) the backing is kept instead of released, because a
+    // self-recursive type, a task body outside the ownership contract) the backing is kept instead
+    // of released, because a
     // view left pointing into freed memory is read as whatever the allocator puts there next. The
     // backing then lives as long as the program: a leak is the safe side of a result this pass
     // cannot copy. A reference-counted value of the contract's types never holds a view: its string
@@ -5452,7 +5461,7 @@ public sealed partial class Lowering
             return resultTemp;
         }
 
-        if (_inCoroutineBody || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
+        if (KeepsViewedBackingsOfTaskBody || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
         {
             if (!_inCoroutineBody && ViewedBackingNormalizeEnabled && IsGeneralRcValueType(resultType))
             {

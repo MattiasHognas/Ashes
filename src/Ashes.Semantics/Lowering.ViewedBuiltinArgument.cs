@@ -44,6 +44,32 @@ public sealed partial class Lowering
     // The viewed argument of a saturated call to a viewing builtin, when it is an expression that
     // may produce a value of its own (not a name or a literal, which have their owners already).
     private Expr? ViewedBuiltinArgument(Expr expression)
+        => ViewingBuiltinCallArgument(expression) is { } argument
+            && argument is not (Expr.Var or Expr.QualifiedVar or Expr.StrLit or Expr.IntLit)
+            ? argument
+            : null;
+
+    // A task body under the ownership contract treats a viewed value as a function does: a viewing
+    // builtin's new argument is bound by a let of its own, and a scope copies a result that may view
+    // a value before releasing the value. A body under the older rules, or with the switch set,
+    // binds no such argument and keeps a viewed value for the program's life.
+    private bool KeepsViewedBackingsOfTaskBody
+        => _inCoroutineBody
+            && !(_asyncBodyContract && Environment.GetEnvironmentVariable("GRC_NO_TASKBODYVIEWCOPY") is null);
+
+    private static bool ViewingCallResultRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_VIEWINGCALLRESULT") is null;
+
+    // Whether `expression` is a saturated call to a viewing builtin on the binding `ownerName`: its
+    // result is a view of that binding's bytes.
+    private bool IsViewingBuiltinCallOf(Expr expression, string ownerName)
+        => ViewingCallResultRuleEnabled
+            && GeneralRcEnabled
+            && ViewingBuiltinCallArgument(expression) is Expr.Var variable
+            && string.Equals(variable.Name, ownerName, StringComparison.Ordinal);
+
+    // The viewed argument of a saturated call to a viewing builtin.
+    private Expr? ViewingBuiltinCallArgument(Expr expression)
     {
         if (expression is not Expr.Call)
         {
@@ -71,14 +97,7 @@ public sealed partial class Lowering
                 break;
         }
 
-        if (!viewing || arguments.Count != arity)
-        {
-            return null;
-        }
-
-        return arguments[0] is Expr.Var or Expr.QualifiedVar or Expr.StrLit or Expr.IntLit
-            ? null
-            : arguments[0];
+        return viewing && arguments.Count == arity ? arguments[0] : null;
     }
 
     // The builtin call with its viewed argument replaced by the anonymous binding's name.
@@ -111,9 +130,7 @@ public sealed partial class Lowering
     // an anonymous let of that expression's scope, or null when there is none.
     private Expr? BindViewedBuiltinArgument(Expr expression)
     {
-        // Declined in a task body: the let it adds as the value of another let leaves the text and
-        // its view each with an owner of the same cell there, released twice.
-        if (!ViewedBuiltinArgumentRuleEnabled || !GeneralRcEnabled || _inCoroutineBody)
+        if (!ViewedBuiltinArgumentRuleEnabled || !GeneralRcEnabled || KeepsViewedBackingsOfTaskBody)
         {
             return null;
         }
