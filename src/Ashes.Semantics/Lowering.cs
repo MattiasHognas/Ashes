@@ -4266,7 +4266,7 @@ public sealed partial class Lowering
                 // reads from the same moved-at-exit binding still borrow it.
                 MarkRuntimeManagedTemp(result.Temp, type: result.Type, ownership: LoweredTempOwnershipKind.NewlyProduced);
             }
-            bool ownedResult = IsRuntimeManagedResultTemp(result.Temp) || IsNormalizedJoinTemp(result.Temp);
+            bool ownedResult = IsRuntimeManagedResultTemp(result.Temp) || IsNormalizedJoinTemp(result.Temp) || HoldsNoPartOfSuccessorLet(result.Type);
             int scopeEndStart = _inst.Count;
             result = frame.Kind == SequentialBindingKind.Ordinary
                 ? PopLetScope(result.Temp, result.Type, frame.SuppressArenaReclaim)
