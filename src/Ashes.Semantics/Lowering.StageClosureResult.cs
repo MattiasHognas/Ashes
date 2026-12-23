@@ -311,7 +311,7 @@ public sealed partial class Lowering
                 return true;
             case IrInst.RcDup { RuntimeManaged: true }:
                 return (depth > 0 || RetainedClosureResultAnswerEnabled) && !StoredIntoOwnedSlot(temp);
-            case IrInst.CallClosure { RuntimeManagedArgumentFlagTemp: < 0 }:
+            case IrInst.CallClosure call when call.RuntimeManagedArgumentFlagTemp < 0 || _callsAskingNothing.Contains(call):
                 return IsRuntimeManagedResultTemp(temp) && !StoredIntoOwnedSlot(temp);
             case IrInst.LoadLocal { Slot: int slot } when depth < 8:
                 List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];

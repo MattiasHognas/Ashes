@@ -18,16 +18,24 @@ public sealed partial class Lowering
     private static bool KeptOwnerWrapperSlotsEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_KEPTOWNERWRAPPERSLOTS") is null;
 
-    private static TypeRef HandedOwnerType(GeneralRcOwnedSlot owned)
-        => IsPlainSlotBehindArenaResult(owned) ? new TypeRef.TList(owned.Type) : owned.Type;
+    // A bag a callee answered with is a tuple when it held several values. Handed on beside another
+    // (`if w == 1 then f(n) else f(n + 1)`: one bag per branch), the one of the branch not taken is
+    // empty, which a list can be and a tuple cannot: its release read through a null pointer. It goes
+    // as a list of one, as a plain slot's value does (GRC_NO_HANDEDBAGINLIST).
+    private bool HandsOwnerAsList(GeneralRcOwnedSlot owned)
+        => IsPlainSlotBehindArenaResult(owned)
+            || (Prune(owned.Type) is TypeRef.TTuple && Environment.GetEnvironmentVariable("GRC_NO_HANDEDBAGINLIST") is null);
 
-    // The value handed over for a slot: a kept list as it is, a plain slot's value in a cell of
-    // its own, or the empty list when the slot holds no counted value.
+    private TypeRef HandedOwnerType(GeneralRcOwnedSlot owned)
+        => HandsOwnerAsList(owned) ? new TypeRef.TList(owned.Type) : owned.Type;
+
+    // The value handed over for a slot: a kept list as it is, a plain slot's value or a tuple bag in a
+    // cell of its own, or the empty list when the slot holds no counted value.
     private int EmitHandedOwnerValue(GeneralRcOwnedSlot owned)
     {
         int valueTemp = NewTemp();
         Emit(new IrInst.LoadLocal(valueTemp, owned.Slot));
-        if (!IsPlainSlotBehindArenaResult(owned))
+        if (!HandsOwnerAsList(owned))
         {
             return valueTemp;
         }

@@ -42,7 +42,13 @@ public sealed partial class Lowering
 
             foreach (KeptOwnerAwaitingResultCopy owner in owners)
             {
-                EmitReleaseBehindHandedOverClosure(resultTemp, owner.Owner.Slot, () => EmitKeptOwnerDrops([owner]));
+                EmitReleaseBehindHandedOverClosure(resultTemp, owner.Owner.Slot, () =>
+                {
+                    EmitKeptOwnerDrops([owner]);
+                    int givenUpTemp = NewTemp();
+                    Emit(new IrInst.LoadConstInt(givenUpTemp, 0));
+                    Emit(new IrInst.StoreLocal(owner.Owner.Slot, givenUpTemp));
+                });
             }
 
             Emit(new IrInst.Jump(settledLabel));
