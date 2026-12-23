@@ -73,7 +73,7 @@ public sealed partial class Lowering
     // In a loop the closure sits in an owned slot of the iteration, which each back edge empties,
     // beside a list that is released when the function returns unless the function's result reaches
     // the application's value.
-    private void KeepAppliedClosureForTheIteration(int closureSlot, TypeRef.TFun function, int resultTemp)
+    private void KeepAppliedClosureForTheIteration(int closureSlot, TypeRef function, int resultTemp)
     {
         int closureTemp = NewTemp();
         Emit(new IrInst.LoadLocal(closureTemp, closureSlot));

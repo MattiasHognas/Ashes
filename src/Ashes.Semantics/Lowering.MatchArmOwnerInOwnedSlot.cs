@@ -18,6 +18,7 @@ public sealed partial class Lowering
     private void KeepMatchArmOwner(string name, (int Temp, TypeRef Type) result)
     {
         _keepingMatchArmOwners = true;
+        _matchArmResultTemp = result.Temp;
         KeepOwnerBorrowedByEscapingArenaClosure(name, result);
         _keepingMatchArmOwners = false;
     }
@@ -31,9 +32,10 @@ public sealed partial class Lowering
 
     private bool TryKeepMatchArmOwnerInOwnedSlot(OwnershipInfo owner)
     {
+        bool inLoop = (_tcoCtx ?? _generalRcBackEdgeLoop) is not null && !MatchArmLeavesLoop();
         if (!_keepingMatchArmOwners
             || !MatchArmOwnerInOwnedSlotEnabled
-            || ((_tcoCtx ?? _generalRcBackEdgeLoop) is not null && !MatchArmLeavesLoop())
+            || (inLoop && !MatchArmStaysInItsRound())
             || (_lambdaDepth == 0 && !IsProgramEntryMatchOwnerKept())
             || _inCoroutineBody
             || owner.FrameDepth != _lambdaDepth
@@ -55,7 +57,15 @@ public sealed partial class Lowering
             return false;
         }
 
-        RegisterGeneralRcOwnedSlot(owner.Slot, Prune(type));
+        if (inLoop)
+        {
+            KeepAppliedClosureForTheIteration(owner.Slot, Prune(type), _matchArmResultTemp);
+        }
+        else
+        {
+            RegisterGeneralRcOwnedSlot(owner.Slot, Prune(type));
+        }
+
         owner.ReleaseKind = ResourceReleaseKind.Moved;
         return true;
     }
