@@ -17,7 +17,7 @@ public sealed partial class Lowering
 
         RecordBorrowedScrutinee(match, valueTemp, valueType);
         NoteMatchScrutineeBinders(match, valueTemp);
-        MarkDestructuredResourceScrutineeMoved(match.Value);
+        MarkDestructuredResourceScrutineeMoved(match, valueType);
         var resultType = NewTypeVar();
         var resultSlot = NewLocal();
         var endLabel = NewLabel("match_end");
@@ -75,10 +75,22 @@ public sealed partial class Lowering
     /// arm's pattern bindings, which take over its cleanup. Marks the binding moved so its own
     /// recursive drop is skipped — otherwise the same resource would be closed twice (once by the
     /// extracted binding, once by the aggregate's recursive Drop).
+    /// A match whose arms only read what they take out borrows instead, and the binding keeps its
+    /// cleanup.
     /// </summary>
-    private void MarkDestructuredResourceScrutineeMoved(Expr scrutinee)
+    private void MarkDestructuredResourceScrutineeMoved(Expr.Match match, TypeRef valueType)
     {
-        if (scrutinee is Expr.Var scrutineeVar
+        Expr scrutinee = match.Value;
+        ReportMatchOfConsumedResourceValue(scrutinee);
+        if (ArmsBorrowOwnedResourceValue(match, valueType))
+        {
+            _borrowedResourceScrutinees.Add(scrutinee);
+        }
+        else if (ArmsCloseNothingOfValue(match))
+        {
+            _unclosedResourceScrutinees.Add(scrutinee);
+        }
+        else if (scrutinee is Expr.Var scrutineeVar
             && LookupOwnedValue(scrutineeVar.Name) is { IsDropped: false } scrutineeInfo
             && (scrutineeInfo.IsResource || scrutineeInfo.IsResourceBearing))
         {
@@ -1005,7 +1017,7 @@ public sealed partial class Lowering
                 armStore,
                 bodyType));
         }
-        Emit(new IrInst.Jump(endLabel));
+        EmitArmEndJump(armStore, endLabel);
     }
 
     // An arm whose result is an arena aggregate built from parts of a reference-counted owner the
@@ -1132,12 +1144,7 @@ public sealed partial class Lowering
             scopes.AddRange(outer);
         }
 
-        Expr result = body;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(body);
         if (!BorrowsOwnerOfScopes(result, scopes))
         {
             return bodyTemp;
@@ -2161,12 +2168,7 @@ public sealed partial class Lowering
     // result is transferred, and false for an `if` branch, which opens no scope of its own.
     private int TransferDirectRuntimeManagedMatchResult(Expr body, int bodyTemp, bool matchArm, bool tailPosition)
     {
-        Expr result = body;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(body);
         if (result is Expr.Var variable
             && LookupOwnedValue(variable.Name) is { IsDropped: false } owner)
         {

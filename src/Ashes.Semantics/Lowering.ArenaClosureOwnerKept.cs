@@ -110,6 +110,7 @@ public sealed partial class Lowering
             return;
         }
 
+        _keptOwnerScopeResultType = result.Type;
         NoteKeptOwnerAwaitingResultCopy(owner);
         owner.ReleaseKind = ResourceReleaseKind.Moved;
         NoteEscapingArenaClosureKeptOwner(owner);

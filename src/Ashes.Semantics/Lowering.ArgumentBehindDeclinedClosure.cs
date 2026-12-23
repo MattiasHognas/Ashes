@@ -35,9 +35,13 @@ public sealed partial class Lowering
     // (`match c with | x :: rest -> [Cell(rest)]`, `Cell(List(Str)) | Fn(Int -> Int)`) stays in the
     // arena too, and its cells may read the argument's own cells, not only their heads: released
     // alone they were read freed. A value of such a type on its own may come back counted and is
-    // asked for whole (GRC_NO_ARGUMENTBEHINDARENAHOLDERS).
+    // asked for whole (GRC_NO_ARGUMENTBEHINDARENAHOLDERS). A type holding such a type one field
+    // further in (`All(List(H), List(Str), List(R))`) is asked for whole as well, but a function
+    // that built it in the arena over parts of the argument (`| x :: rest -> All([Cell(rest)])([x])(
+    // [Jobs(rest)])`) returns it as it is: its cells read the argument's cells, so the argument is
+    // kept behind it like behind a list of cells (GRC_NO_ARGUMENTBEHINDNESTEDHOLDER).
     private bool ReadsArgumentThroughArenaHolders(TypeRef resultType)
         => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTBEHINDARENAHOLDERS") is null
-            && !RequestsClosureHolderResult(resultType)
+            && !IsClosureHolderResultType(resultType, throughFields: Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTBEHINDNESTEDHOLDER") is not null)
             && (BorrowsOwnersAsHolderList(resultType) || IsMixedHolderResult(resultType) || IsRecordHoldingClosure(resultType));
 }

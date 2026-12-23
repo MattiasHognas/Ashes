@@ -7,7 +7,7 @@ namespace Ashes.Semantics;
 /// built over `[s, "z"]`). The record owns nothing, so the reference its argument took of a string,
 /// and a string parameter the function owns but cannot prove out of the record's reach, were left
 /// with nobody. Both are kept beside the record until the function returns, and handed to a caller
-/// that names the function when it returns the record.
+/// that names the function when it returns the record (GRC_NO_OWNERSBEHINDCLOSURERECORD).
 /// </summary>
 public sealed partial class Lowering
 {

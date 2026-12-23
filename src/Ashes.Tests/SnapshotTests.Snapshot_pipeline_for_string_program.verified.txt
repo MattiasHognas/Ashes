@@ -108,7 +108,8 @@
           Name: program entry
         }
       },
-      LifetimesPlaced: true
+      LifetimesPlaced: true,
+      ReturnsScalar: false
     },
     StringLiterals: [
       {
@@ -128,5 +129,5 @@
     UsesAsync: false,
     TraitEvidence: {}
   },
-  ElfSha256: 846CB4836D8D700E67F23FCB9F7D855C4BA1CA1DFA442B049319857986A5786C
+  ElfSha256: 09AADE95EB9962754FA2440F09C1BBC86902D955B3C55E3364CAEB235A6DA159
 }

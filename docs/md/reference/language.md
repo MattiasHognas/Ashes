@@ -2601,6 +2601,35 @@ transferred. Storing a resource into an aggregate that then escapes and is never
 the original binding is the intended pattern and stays valid — the error only fires when the moved-out
 binding is used again.
 
+**Resources inside values.** A value that holds a resource (the `Result` an `open` returns, a tuple,
+a list, a constructor) is owned like a resource: by the binding of the value, or, for a value written
+as a call's argument without a name, by the caller for the length of the call. The owner closes the
+resource once, at the end of its scope or behind the call.
+
+```ash
+let size opened =
+    match opened with
+        | Ok(file) -> length(file)
+        | Error(_e) -> 0
+
+let opened = Ashes.IO.File.open(path)
+in size(opened) + size(opened)
+```
+
+- A `match` arm that takes the resource out of a value its scope does not own (a parameter, or a
+  binding that is used again afterwards) and only reads it **borrows** it: the arm does not close it,
+  and the value may be matched or passed again. Above, the file is closed once, when `opened` goes
+  out of scope.
+- An arm that closes the resource, returns it, stores it, or lets a function capture it **consumes**
+  the value: the resource leaves with what took it (§16.6 for a function), the owner of the value
+  does not close it, and a later use of the value's binding is an `ASH008` as for a resource binding.
+  A function whose arm consumes its parameter consumes the argument it is called with.
+- An arm over a value nothing else owns or uses again (the result of a call matched where it is
+  made, a binding matched as its last use) owns the resource and closes it at its end, as before.
+- A value handed to a function the compiler cannot name moves to it; whether that function closes
+  the resource is unknown, so it stays open until the program ends unless something closes it
+  explicitly. A resource is never closed twice, and never while a value holding it can still be read.
+
 A closure that captures a resource uses it each time the closure is applied, so the same rule holds
 whether the later use is written directly or inside a pipeline stage. Both spellings below agree: when
 `relay` cannot be proven to borrow `process`, the first stage moves it and the second stage's use is
@@ -2676,22 +2705,22 @@ another function that captured it. The rule is the same for every resource type 
 - When the compiler cannot follow the holders of a function, the resource stays open until the
   program ends. A resource left open is always preferred to one closed under a function that can
   still be applied. The holders are followed for a resource bound by a `match` arm
-  (`| Ok(file) -> ...`) and captured by a function literal in that arm, wherever the function goes
-  afterwards: bound by a `let`, returned through other functions, stored in a tuple, an option, a
-  list, a record or a constructor, captured by another function, applied or never applied. Three
-  cases are not followed and keep the resource open:
-  - a function literal written inside a constructor application or a list literal in the arm that
-    binds the resource (`| Ok(file) -> Some(given (n) -> ...)`), rather than returned from the arm
-    by itself or in a tuple;
+  (`| Ok(file) -> ...`) or by a `let?`, and captured by a function literal in that arm or body,
+  wherever the function goes afterwards: bound by a `let`, returned through other functions, stored
+  in a tuple, an option, a list, a record or a constructor, captured by another function, applied or
+  never applied; the literal may itself be written inside a tuple, an option, a list or a record in
+  that arm. Three cases are not followed and keep the resource open:
   - a resource bound inside an `async` body;
-  - a resource bound in any other way than by a `match` arm.
+  - a resource bound in any other way than by a `match` arm or a `let?`;
+  - a function holding a resource that is passed to a loop as the call that makes it
+    (`loop(3)(reader(path))(0)`) rather than through a `let`.
 
   A list of such functions built in the body of a loop is held by the loop: its resources are closed
   when the loop ends, not at each step.
 - A function holding a resource may be handed to a parallel worker or to an `async` body like any
   other value. Neither closes the resource: it stays open at least as long as the value that handed
-  the function over holds it. A parallel worker cannot apply such a function, since its work must
-  need no capabilities.
+  the function over holds it. A parallel worker cannot apply such a function, and cannot open
+  a resource of its own, since its work must need no capabilities (`ASH018`).
 
 ### 16.7 No Garbage Collection
 

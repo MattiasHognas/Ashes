@@ -6,7 +6,8 @@ namespace Ashes.Semantics;
 /// the parameter, the closure's environment holds an arena copy of it, and the record, which cannot
 /// be counted, stored the owned string itself: the caller copies the record out with a reference of
 /// its own to the string, and the function's reference was released by nobody. The record stores an
-/// arena copy too, made right before the return, and the parameter is released.
+/// arena copy too, made right before the return, and the parameter is released
+/// (GRC_NO_STRINGPARAMETERINARENARECORD).
 /// </summary>
 public sealed partial class Lowering
 {
