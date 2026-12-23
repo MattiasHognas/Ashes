@@ -914,13 +914,15 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (!(IsFreshOwnedConstructorArgument(arguments[i], argumentTemps[i]) || IsArenaCellRetainHandedToSlot(argumentTemps[i])))
+            if (!(IsFreshOwnedConstructorArgument(arguments[i], argumentTemps[i])
+                || IsArenaCellRetainHandedToSlot(argumentTemps[i])
+                || IsRetainedFieldOfReplacedCell(replaced, arguments, i, argumentTemps[i])))
             {
                 continue;
             }
 
             int ownedSlot = NewLocal();
-            int predecessorSlot = SaveReplacedCellField(replaced, ownedSlot);
+            int predecessorSlot = SaveReplacedCellField(replaced, ownedSlot, fieldType);
             Emit(new IrInst.StoreLocal(ownedSlot, argumentTemps[i]));
             GeneralRcOwnedSlot freshFieldSlot = RegisterGeneralRcOwnedSlot(ownedSlot, fieldType);
             NoteReplacedCellPredecessor(replaced, predecessorSlot, ownedSlot, fieldType);

@@ -109,6 +109,13 @@ analysis is not repeated.
   iteration. Each retirement needs its own proof that a caller asks on every path, a discarded result
   and a match on the result's shape included, because a function whose caller does not ask keeps the
   owners for the rest of the program.
+- **An arena cell shifted through several loop parameters.** A cell of a type with a function field the
+  closure data gate declines (`loop(i + 1)(last)(w)`, `w` built over a counted list) stays in the arena,
+  and the list it reads is parked beside the loop until the function returns, because a back edge
+  releases only the value of the round before. Nothing is left behind, but the loop holds every
+  round's list: 78 MB after 400,000 rounds, where a cell that replaces its parameter directly stays at
+  16 MB. The remedy is one predecessor slot per parameter the cell passes through, the last of which
+  the back edge releases.
 - **Private arenas for interleaved tasks.** Children of `all` / `race` and both sides of a `fork`
   share the awaiter's arena, so a scope whose save and restore straddle an await must not rewind it.
   Such a release is skipped while the task is interleaved (see
