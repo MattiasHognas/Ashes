@@ -74,6 +74,7 @@ public sealed partial class Lowering
         => UnnamedClosureKeptOwnerEnabled
             && resultType is not null
             && (RequestsWholeClosureResult(resultType)
+                || ReferenceEquals(tupleResultParts, FreshClosureTupleParts)
                 || (tupleResultParts is { Length: 0 } && ((ClosureLoopKeptOwnerEnabled && HoldsClosuresInSight(resultType)) || IsRecordHoldingClosure(resultType))));
 
     // The request's cell when it asks for the owners too; false for any other request, whose cell
