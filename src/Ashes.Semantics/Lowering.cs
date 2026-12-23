@@ -15831,7 +15831,7 @@ public sealed partial class Lowering
         bool stableReuseResult = IsSpecializationSelfReuseCall(rootExpr);
         TrackStableReuseCallResult(currentTemp, stableReuseResult);
         CopyOutKind callResultCopyKind = GetCallCopyOutKind(callResultType, out _, out IrInst.ListHeadCopyKind callResultHeadCopy);
-        runtimeManagedResult = ResolveUncopyableResultRuntimeManaged(rootExpr, collectedArgs.Count, callResultType, callResultCopyKind, runtimeManagedResult);
+        runtimeManagedResult = !RequestsArenaResultInOlderRuleBody(callResultType) && ResolveUncopyableResultRuntimeManaged(rootExpr, collectedArgs.Count, callResultType, callResultCopyKind, runtimeManagedResult);
         bool generalRcResult = Environment.GetEnvironmentVariable("GRC_NO_CALL") is null && !stableReuseResult && IsGeneralRcValueType(callResultType);
         // Only a function known to normalize its result under the contract hands it over owned.
         bool calleeReturnsOwned = generalRcResult && CalleeReturnsGeneralRcOwned(rootExpr, collectedArgs.Count, Prune(currentType));
@@ -15839,7 +15839,7 @@ public sealed partial class Lowering
         bool normalizesRuntimeManagedResult = !runtimeManagedResult && runtimeManagedResultFlagTemp >= 0 && callResultCopyKind is CopyOutKind.Shallow or CopyOutKind.List;
         bool resultCopyCopiesElements = ResultCopyCopiesElements(
             callResultType, callResultCopyKind, callResultHeadCopy, runtimeManagedResult, stableReuseResult);
-        bool calleeCompiledResultVerifiedRuntimeManaged = CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count);
+        bool calleeCompiledResultVerifiedRuntimeManaged = !RequestsArenaResultInOlderRuleBody(callResultType) && CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count);
         (bool resultCopySeversArgumentReferences, int resultCopyFlagTemp) = ResolveHandedOverReleaseGuard(
             callResultType,
             callResultCopyKind,
@@ -16713,7 +16713,7 @@ public sealed partial class Lowering
             currentTemp = ApplyToSpaceArgument(
                 rootExpr, currentTemp, argTemp, (needsResultOwnership, needsResultOwnership && RequestsArenaShallowUnlessOwned(rootExpr, collectedArgs.Count, resultType)),
                 RequestsArenaResult(funType.Ret)
-                    || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
+                    || (i == collectedArgs.Count - 1 && (RequestsArenaResultInOlderRuleBody(resultType) || RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership))),
                 AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType),
                 ref runtimeManagedResultFlagTemp);
             return;
@@ -16730,7 +16730,7 @@ public sealed partial class Lowering
             rootExpr, collectedArgs[i], NotingKeptOwnerContract(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership,
             RequestsArenaResult(funType.Ret) || RequestsArenaStageOfUnknownCallee(rootExpr, collectedArgs.Count, i, resultType)
-                || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
+                || (i == collectedArgs.Count - 1 && (RequestsArenaResultInOlderRuleBody(resultType) || RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership))),
             AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership && IsNormalizableUncoveredRecord(resultType),
             currentTemp, argTemp, argType, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp,
