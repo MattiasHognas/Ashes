@@ -456,15 +456,14 @@ public sealed partial class Lowering
         if (!UnknownStageArgumentOwnerEnabled
             || inLoop
             || _inCoroutineBody
-            || (Prune(resultType) is not TypeRef.TVar && !PushesKeptOwnersBehindClosure(resultType)))
+            || Prune(resultType) is not TypeRef.TVar)
         {
             return;
         }
 
-        List<GeneralRcOwnedSlot> pushed = [.. kept.Where(owned => IsOwnerPushedBehindClosure(owned, resultType)
-            || (IsPlainSlotBehindArenaResult(owned)
+        List<GeneralRcOwnedSlot> pushed = [.. kept.Where(owned => IsPlainSlotBehindArenaResult(owned)
             && !owned.Predecessor
-            && !ContainsUnresolvedLayoutType(owned.Type, [])))];
+            && !ContainsUnresolvedLayoutType(owned.Type, []))];
         if (pushed.Count == 0)
         {
             return;
