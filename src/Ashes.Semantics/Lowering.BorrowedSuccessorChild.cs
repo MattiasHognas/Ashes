@@ -20,7 +20,7 @@ public sealed partial class Lowering
     private static bool ForeignSuccessorBorrowsChildrenEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_FOREIGNSUCCESSORCHILDREN") is null;
 
-    private bool NamedSuccessorBorrowsChild(int successorTemp, ConstructorSymbol constructor, int fieldIndex)
+    private bool NamedSuccessorBorrowsChild(int successorTemp, ConstructorSymbol constructor, int fieldIndex, TypeRef childType)
     {
         if (!BorrowedSuccessorChildRuleEnabled
             || _successorCopyParameterSlots is not { } parameterSlots
@@ -43,6 +43,17 @@ public sealed partial class Lowering
                 && (IsBareFieldRead(stored) || IsUnrealizedConstructionRetain(stored) || IsHeldByOwnedSlot(stored)))
             {
                 return true;
+            }
+
+            if (allocation >= 0
+                && ProvenSuccessorChildRuleEnabled
+                && ((IrInst.AllocAdt)_inst[allocation]).Tag == GetConstructorTag(constructor)
+                && !(ConstructionFieldSource(cell, fieldIndex) is int source && CellHoldsReferenceOfItsOwn(source, parameterSlots, [])))
+            {
+                // An arena tuple or list the cell points at is released through its elements, when
+                // every one of them is known to be a reference the construction took.
+                return !ArenaTupleChildOwnsElements(successorTemp, constructor, fieldIndex, childType)
+                    && !ArenaListChildOwnsWords(successorTemp, constructor, fieldIndex, childType);
             }
         }
 

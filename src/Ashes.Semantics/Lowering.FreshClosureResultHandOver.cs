@@ -25,7 +25,7 @@ public sealed partial class Lowering
         }
 
         string? unnormalized = FreshClosureWithoutNormalizerEnabled ? FreshClosureWithoutNormalizer(resultTemp, 0) : null;
-        if (unnormalized is not null && !OwnsEveryCaptureOfFreshClosure(unnormalized))
+        if (unnormalized is not null && !EveryFreshClosureOwnsItsCaptures(resultTemp, 0))
         {
             return resultTemp;
         }
@@ -68,6 +68,18 @@ public sealed partial class Lowering
     private bool OwnsEveryCaptureOfFreshClosure(string label)
         => _ownsEveryCaptureLabels.Contains(label) && !_borrowsSomeCaptureLabels.Contains(label);
 
+    // The arms share one hand-over, so one closure handed over itself means that each of them is.
+    private bool EveryFreshClosureOwnsItsCaptures(int temp, int depth)
+        => DefinitionOf(temp) switch
+        {
+            IrInst.MakeClosure closure => closure.EnvSizeBytes == 0 || OwnsEveryCaptureOfFreshClosure(closure.FuncLabel),
+            IrInst.LoadLocal { Slot: int slot } when depth <= 4 => _inst.OfType<IrInst.StoreLocal>()
+                .Where(store => store.Slot == slot)
+                .All(store => EveryFreshClosureOwnsItsCaptures(store.Source, depth + 1)),
+            IrInst.LoadConstInt { Value: 0 } => true,
+            _ => false,
+        };
+
     // The label of the closure when its environment has no normalizer to copy it with; null when it
     // has one or captures nothing.
     private string? FreshClosureWithoutNormalizer(int temp, int depth)
@@ -88,8 +100,13 @@ public sealed partial class Lowering
             : null;
     }
 
-    // A closure made on the reference-counted heap by this function: made here, or stored once
-    // into the slot it is loaded from.
+    // A result joining arms that each make the counted closure they return is as fresh as one made
+    // in a single place (GRC_NO_SEVERALFRESHCLOSUREARMS).
+    private static bool SeveralFreshClosureArmsEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_SEVERALFRESHCLOSUREARMS") is null;
+
+    // A closure made on the reference-counted heap by this function: made here, or stored into the
+    // slot it is loaded from, by every arm that stores one.
     private bool IsFreshRuntimeManagedClosure(int temp, int depth)
     {
         IrInst? definition = DefinitionOf(temp);
@@ -104,6 +121,7 @@ public sealed partial class Lowering
         }
 
         List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
-        return stores.Count == 1 && IsFreshRuntimeManagedClosure(stores[0].Source, depth + 1);
+        return (stores.Count == 1 || (stores.Count > 1 && SeveralFreshClosureArmsEnabled))
+            && stores.TrueForAll(store => IsFreshRuntimeManagedClosure(store.Source, depth + 1));
     }
 }
