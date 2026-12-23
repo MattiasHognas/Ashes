@@ -208,6 +208,11 @@ public sealed partial class Lowering
         }
 
         List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned) || IsLetOwnerBehindUncopiedResult(owned) || IsReceivedKeptOwnerBag(owned) || IsUncopiedClosureBehindDeclinedResult(owned, resultType) || IsOwnerBehindDeclinedClosure(owned, resultType)))];
+        if (IsMixedHolderResult(resultType))
+        {
+            lists = [.. lists.Where(owned => Prune(owned.Type) is TypeRef.TFun && IsPlainSlotBehindArenaResult(owned))];
+        }
+
         if (lists.Count == 0)
         {
             return;
@@ -222,6 +227,7 @@ public sealed partial class Lowering
 
         string skipLabel = NewLabel("kept_owners_not_requested");
         int cellTemp = EmitKeptOwnerRequestCell(contract, skipLabel);
+        EmitSkipHandOverBehindCountedMixedResult(resultType, skipLabel);
         EmitOneOwnerPerSharedClosureResult(lists);
         int[] valueTemps = [.. lists.Select(EmitHandedOwnerValue)];
         int bagTemp = valueTemps[0];
