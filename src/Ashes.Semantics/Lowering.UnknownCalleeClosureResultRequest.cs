@@ -63,7 +63,7 @@ public sealed partial class Lowering
     private TupleResultPartsRequest? TakeFinishedCallClosureRequest(int resultTemp, TypeRef resultType, bool resultOwned)
     {
         TupleResultPartsRequest? request = TakeWholeClosureResultRequest(resultTemp, resultType);
-        if (request is null || !resultOwned || !ReferenceEquals(request.Parts, UnknownCalleeClosureResultParts))
+        if (request is null || !resultOwned || !(ReferenceEquals(request.Parts, UnknownCalleeClosureResultParts) || ReferenceEquals(request.Parts, FreshClosureTupleParts)))
         {
             return request;
         }

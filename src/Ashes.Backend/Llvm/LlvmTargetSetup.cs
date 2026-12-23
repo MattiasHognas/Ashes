@@ -233,6 +233,12 @@ internal sealed record LlvmTargetContext(
     public IReadOnlySet<string> EnvironmentOwnedWhenCopiedLabels { get; set; } = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>
+    /// The closure droppers that hand the closure they are called for to the closure release loop,
+    /// set when the program's functions are emitted.
+    /// </summary>
+    public IReadOnlySet<string> DroppersReachingAClosure { get; set; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>
     /// The program's <see cref="Ashes.Semantics.IrProgram.UncopiedClosurePointerCaptures"/>, set when
     /// the program's module is emitted.
     /// </summary>
