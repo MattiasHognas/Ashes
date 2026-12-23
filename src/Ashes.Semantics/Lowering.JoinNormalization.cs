@@ -352,7 +352,8 @@ public sealed partial class Lowering
             && NormalizeMixedJoinArms(arms, resultType);
 
     // An arm that hands the join a reference-counted value: one it owns, or one a loop parameter owns.
-    private bool IsReferenceCountedJoinArm(JoinArm arm) => IsOwnedValueArm(arm) || BorrowsLoopParameter(arm);
+    private bool IsReferenceCountedJoinArm(JoinArm arm)
+        => IsOwnedValueArm(arm) || (BorrowsLoopParameter(arm) && !(arm.Store is { } store && IsMixedParameterJoin(store.Source)));
 
     // An arm whose value the join owns as it is: a reference of its own, not borrowed from a parameter.
     private bool IsOwnedJoinArm(JoinArm arm) => IsOwnedValueArm(arm) && !BorrowsLoopParameter(arm);
@@ -604,6 +605,10 @@ public sealed partial class Lowering
             && temps.Contains(source))
         {
             temps.Add(target);
+            if (IsMixedParameterJoin(source))
+            {
+                AddMixedParameterJoin(target);
+            }
         }
     }
 
@@ -616,6 +621,7 @@ public sealed partial class Lowering
             RecordOwnershipNeutralTemp(resultTemp);
         }
 
+        NoteMixedParameterJoin(resultTemp, arms);
         if (arms.Any(arm => !IsOwnershipNeutralArm(arm) && BorrowsLoopParameter(arm)))
         {
             if (!_parameterBorrowingJoinTempsByBody.TryGetValue(_inst, out HashSet<int>? temps))

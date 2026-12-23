@@ -46,7 +46,9 @@ public sealed partial class Lowering
 
     private int OwnAdmittedClosureResult(int bodyTemp, TypeRef resultType)
     {
-        bool keptOwners = HasKeptOwnersAwaitingResultCopy;
+        // A loop answering an arena cell from one exit and its parameter from another hands the caller
+        // a value of its own either way: the parameter is released behind the copy.
+        bool keptOwners = HasKeptOwnersAwaitingResultCopy || IsMixedParameterJoin(bodyTemp);
         if (!GeneralRcEnabled
             || !AdmittedClosureResultCopyEnabled
             || (_generalRcOwnedSlots.Count == 0 && !keptOwners)
