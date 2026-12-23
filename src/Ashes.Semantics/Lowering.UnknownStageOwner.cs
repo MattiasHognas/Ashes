@@ -250,6 +250,7 @@ public sealed partial class Lowering
         }
 
         _asksUnknownStageOwners = null;
+        _asksForUnknownStageOwners = true;
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         int cellTemp = sharedCellTemp;
