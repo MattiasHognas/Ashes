@@ -276,6 +276,8 @@ public sealed partial class Lowering
     private void LinkLambdaLabel(string label, Expr.Lambda lambda)
     {
         LinkCurryStage(label, lambda);
+        LinkStageAfterEvidenceStage(label, lambda);
+        _curriedParameterCounts[label] = DescribeTcoLambdaChain(lambda).Item1.Count;
         NoteSelfFunctionLabel(label, lambda);
         _appliedLambdaLabels[lambda] = label;
         NoteAppliedInPlaceLambda(label, lambda);

@@ -10,12 +10,13 @@ public sealed partial class Lowering
     // the ownership word has room for one cell's address. The parts are asked for so the caller can
     // release them behind its copy of the tuple. A tuple holding a value of a non-regular type is
     // not copied, so such a call asks for the owners alone, and settles the parts itself: a callee
-    // that sees the request hands them over as well, writing its mask over the accept word.
+    // that sees the request hands them over as well, writing its mask over the accept word. The same
+    // holds for a tuple holding a closure of a declined type (GRC_NO_NAMEDCLOSUREARENAHEAD).
     private bool AsksForKeptOwnersInsteadOfParts(int[]? tupleResultParts, TypeRef resultType)
         => tupleResultParts is null
             || (KeptOwnerWithPartsEnabled
                 && Prune(resultType) is TypeRef.TTuple tuple
-                && ReachesNonRegularType(tuple)
+                && (ReachesNonRegularType(tuple) || (NamedClosureArenaHeadEnabled && BorrowsOwnersBehindDeclinedClosure(tuple)))
                 && tupleResultParts.All(part => part < tuple.Elements.Count && IsTupleResultPartType(tuple.Elements[part])));
 
     // At the return of a function handing the parts of a generic tuple over: the owned values its

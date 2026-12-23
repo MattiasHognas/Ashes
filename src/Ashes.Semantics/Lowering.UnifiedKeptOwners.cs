@@ -70,14 +70,51 @@ public sealed partial class Lowering
             && HoldsDeclinedClosure(resultType);
 
     private bool HoldsDeclinedClosure(TypeRef type)
+        => HoldsDeclinedClosure(type, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance));
+
+    // A user type holds one in a constructor's or record's field too (`Holder(mk(xs), 2)`): its
+    // arena value stores a counted closure whose copy was declined as a pair does, and before this
+    // nobody released it (GRC_NO_DECLINEDCLOSUREINFIELD). Only a type whose every field is a
+    // scalar or holds such a closure is answered for here: one with a string or a list beside the
+    // closure is a counted value its caller asks for whole (RequestsClosureHolderResult), and that
+    // request answers for it alone. A type is walked once, so a recursive one ends.
+    private bool HoldsDeclinedClosure(TypeRef type, HashSet<TypeSymbol> walked)
         => Prune(type) switch
         {
             TypeRef.TFun function => !IsClosureTypeAdmitted(function),
-            TypeRef.TList list => HoldsDeclinedClosure(list.Element),
-            TypeRef.TTuple tuple => tuple.Elements.Any(HoldsDeclinedClosure),
-            TypeRef.TNamedType named => named.TypeArgs.Any(HoldsDeclinedClosure),
+            TypeRef.TList list => HoldsDeclinedClosure(list.Element, walked),
+            TypeRef.TTuple tuple => tuple.Elements.Any(element => HoldsDeclinedClosure(element, walked)),
+            TypeRef.TNamedType named => named.TypeArgs.Any(argument => HoldsDeclinedClosure(argument, walked))
+                || (Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREINFIELD") is null
+                    && walked.Add(named.Symbol)
+                    && HoldsOnlyScalarsAndDeclinedClosures(named, walked)),
             _ => false,
         };
+
+    private bool HoldsOnlyScalarsAndDeclinedClosures(TypeRef.TNamedType named, HashSet<TypeSymbol> walked)
+    {
+        bool holdsClosure = false;
+        foreach (ConstructorSymbol constructor in named.Symbol.Constructors)
+        {
+            for (int index = 0; index < constructor.Arity; index++)
+            {
+                TypeRef field = Prune(InstantiateConstructorParameterType(constructor, index, named));
+                if (CanArenaReset(field))
+                {
+                    continue;
+                }
+
+                if (field is not TypeRef.TFun || !HoldsDeclinedClosure(field, walked))
+                {
+                    return false;
+                }
+
+                holdsClosure = true;
+            }
+        }
+
+        return holdsClosure;
+    }
 
     // Where a function returns such a result as it was, its independent copy declined (a capture
     // sharing cells with another value is not copied) or not available: the let owners the result's
@@ -87,7 +124,7 @@ public sealed partial class Lowering
     // return, and this path is not the one that copied the result and released the owners.
     private void KeepLetOwnersBehindUncopiedResult(List<KeptOwnerAwaitingResultCopy> owners, TypeRef resultType)
     {
-        if (owners.Count == 0 || !BorrowsOwnersBehindDeclinedClosure(resultType))
+        if (owners.Count == 0 || !(BorrowsOwnersBehindDeclinedClosure(resultType) || ReturnsDeclinedClosure(resultType)))
         {
             return;
         }
@@ -113,6 +150,39 @@ public sealed partial class Lowering
             && Prune(owned.Type) is TypeRef.TFun
             && IsPlainSlotBehindArenaResult(owned)
             && BorrowsOwnersBehindDeclinedClosure(resultType);
+
+    // A call's closure result handed over whole sits in the slot the hand-over keeps it in
+    // (KeepHandedOverClosureResult) and may sit in a second owned slot the constructor storing it
+    // made: one reference, two slots. Where both are handed to the caller, the hand-over's slot is
+    // emptied when it holds the value of another closure slot handed over, so the caller releases
+    // the reference once (GRC_NO_ONEOWNERPERSHAREDCLOSURERESULT).
+    private void EmitOneOwnerPerSharedClosureResult(List<GeneralRcOwnedSlot> handed)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ONEOWNERPERSHAREDCLOSURERESULT") is not null)
+        {
+            return;
+        }
+
+        HashSet<int> resultSlots = [.. _handedOverClosureResultSlots.Where(entry => ReferenceEquals(entry.Key.Body, _inst)).Select(entry => entry.Value)];
+        foreach (GeneralRcOwnedSlot shared in handed.Where(owned => resultSlots.Contains(owned.Slot) && Prune(owned.Type) is TypeRef.TFun))
+        {
+            foreach (GeneralRcOwnedSlot other in handed.Where(owned => owned.Slot != shared.Slot && Prune(owned.Type) is TypeRef.TFun && IsPlainSlotBehindArenaResult(owned)))
+            {
+                string distinctLabel = NewLabel("closure_result_slots_distinct");
+                int sharedTemp = NewTemp();
+                Emit(new IrInst.LoadLocal(sharedTemp, shared.Slot));
+                int otherTemp = NewTemp();
+                Emit(new IrInst.LoadLocal(otherTemp, other.Slot));
+                int sameTemp = NewTemp();
+                Emit(new IrInst.CmpIntEq(sameTemp, sharedTemp, otherTemp));
+                Emit(new IrInst.JumpIfFalse(sameTemp, distinctLabel));
+                int zeroTemp = NewTemp();
+                Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+                Emit(new IrInst.StoreLocal(shared.Slot, zeroTemp));
+                Emit(new IrInst.Label(distinctLabel));
+            }
+        }
+    }
 
     // The slots KeepLetOwnersBehindUncopiedResult made, by the body they belong to.
     private readonly HashSet<(List<IrInst> Body, int Slot)> _letOwnerSlotsBehindResult = [];

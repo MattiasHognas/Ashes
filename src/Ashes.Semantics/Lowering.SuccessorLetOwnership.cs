@@ -41,6 +41,7 @@ public sealed partial class Lowering
     {
         if (!_successorOwnedLets.Contains(let))
         {
+            NoteReadLetTuple(let, slot, type);
             return;
         }
 
@@ -53,6 +54,34 @@ public sealed partial class Lowering
         slots.Add(slot);
         NoteSuccessorLetCell(let, slot, type);
     }
+
+    // A pair a loop builds over names matched out of its parameter only to read it (`| (_, h :: t) ->
+    // let w = (h, t) in size(w)`) holds the same references as one it hands on, and no owner:
+    // released as a successor's cell is, wherever the `let` ends without handing it on
+    // (GRC_NO_READLETTUPLE).
+    private void NoteReadLetTuple(Expr.Let let, int slot, TypeRef type)
+    {
+        if (let.Value is Expr.TupleLit && Environment.GetEnvironmentVariable("GRC_NO_READLETTUPLE") is null)
+        {
+            NoteSuccessorLetCell(let, slot, type);
+        }
+        else if (ReadLetListCellType(let.Value, type) is { } cell)
+        {
+            NoteSuccessorLetCell(let, slot, cell);
+        }
+    }
+
+    // A list cell a loop puts in front of a list matched out of its parameter (`| e :: rest -> let y =
+    // 1 :: e in rev(rest)(y :: acc)`) holds a reference to that list as such a pair does: the counted
+    // cell it is consed into holds a copy, and the reference stayed behind. The cell has the layout of
+    // a pair of its head and its tail, and is released as one. A tail that is a fresh cell itself is
+    // left out (GRC_NO_READLETLISTCELL).
+    private TypeRef.TTuple? ReadLetListCellType(Expr value, TypeRef type)
+        => value is Expr.Cons { Tail: not (Expr.Cons or Expr.ListLit) }
+            && Prune(type) is TypeRef.TList list
+            && Environment.GetEnvironmentVariable("GRC_NO_READLETLISTCELL") is null
+                ? new TypeRef.TTuple([list.Element, list])
+                : null;
 
     // The slots a loop result's copy does not follow when it withdraws the retains its cells were
     // built with: a cell bound by a successor `let` also reaches the back edge, whose copy releases

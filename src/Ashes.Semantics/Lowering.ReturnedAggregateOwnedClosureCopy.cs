@@ -57,11 +57,13 @@ public sealed partial class Lowering
             EmitSkipUnlessAnyKeptValue([.. owners.Select(entry => entry.Owner.Slot), .. values.Select(owned => owned.Slot), .. applied.Select(owned => owned.Slot)], declinedLabel);
             List<GeneralRcOwnedSlot> closures = result is TypeRef.TFun ? ClosureSlotsBehindIndependentClosureCopy(kept) : slots;
             EmitIndependentResultCopy(resultTemp, result, resultSlot, closures.Count is > 0 and <= MaxReturnedAggregateOwnedClosures ? [.. closures, .. values] : values, owners, declinedLabel);
+            ReleaseRetainedClosureFieldsOfCopiedTuple(resultTemp, result);
             Emit(new IrInst.Jump(doneLabel));
             Emit(new IrInst.Label(declinedLabel));
-            KeepLetOwnersBehindUncopiedResult(owners, result);
             ReleaseValuesBehindEvidenceClosure(resultTemp, result, resultSlot, (values, owners), doneLabel);
             ReleaseValuesBehindHandedOverClosure(resultTemp, result, values, owners);
+            // What a counted closure did not take over is handed on.
+            KeepLetOwnersBehindUncopiedResult(owners, result);
         }
 
         if (copiesClosures)

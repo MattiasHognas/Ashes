@@ -53,6 +53,7 @@ public sealed partial class Lowering
         int handedTemp = NewTemp();
         Emit(new IrInst.LoadLocal(handedTemp, resultSlot));
         MarkRuntimeManagedTemp(handedTemp, type: resultType);
+        _freshClosureResult = (_inst, handedTemp);
         return handedTemp;
     }
 

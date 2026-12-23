@@ -57,7 +57,7 @@ public sealed partial class Lowering
                 return null;
             }
 
-            TypeRef type = Prune(binding.Type);
+            TypeRef type = CapturedClosureType(name, binding);
             if (IsStaticFunctionCapture(name, binding, type))
             {
                 continue;
@@ -372,9 +372,51 @@ public sealed partial class Lowering
         }
 
         facts = CollectClosureLabelFacts(first);
-        return Relower(program, facts, soundLetLiterals, createRelowering) is { } accepted && !GainsNothingFromOpenCaptureCopiers(first, accepted)
+        return RelowerWithAdmissions(program, first, facts, soundLetLiterals, createRelowering)
+            ?? RelowerRefusingOpenCaptures(program, first, facts, soundLetLiterals, createRelowering)
+            ?? RelowerWithLetLiteralsAlone(program, first, facts, soundLetLiterals, createRelowering)
+            ?? (null, first);
+    }
+
+    private (Lowering? Lowering, IrProgram Program)? RelowerWithAdmissions(
+        Program program,
+        IrProgram first,
+        List<ClosureLabelFact> facts,
+        HashSet<LetLiteralKey> soundLetLiterals,
+        Func<Lowering> createRelowering)
+        => Relower(program, facts, soundLetLiterals, createRelowering) is { } accepted && !GainsNothingFromOpenCaptureCopiers(first, accepted)
             ? accepted
-            : RelowerWithLetLiteralsAlone(program, first, facts, soundLetLiterals, createRelowering) ?? (null, first);
+            : null;
+
+    // Whether a captured closure of an open type is refused a normalizer (ClassifyClosureNormalizerCapture).
+    private bool _refusesOpenCaptures;
+
+    // Whether the last lowering's admissions of closed types hold without the closures that copy a
+    // captured closure of an open type.
+    private bool _mayAgreeWithoutOpenCaptures;
+
+    private bool CopiedOpenCaptures()
+        => _openCaptureCopierLabels.Count > 0 && Environment.GetEnvironmentVariable("GRC_NO_OPENCAPTURERETRY") is null;
+
+    // A captured closure of an open type (`a -> a`) answered by the admissions is not asked for as a
+    // let literal, and its open type is one more a closure without the bit can meet. A lowering
+    // rejected with such answers is made once more without them, where the admissions left can hold on
+    // their own; where they cannot, the lets the captures are bound to are tried alone
+    // (GRC_NO_OPENCAPTURERETRY).
+    private (Lowering? Lowering, IrProgram Program)? RelowerRefusingOpenCaptures(
+        Program program,
+        IrProgram first,
+        List<ClosureLabelFact> facts,
+        HashSet<LetLiteralKey> soundLetLiterals,
+        Func<Lowering> createRelowering)
+    {
+        if (!_mayAgreeWithoutOpenCaptures || !FitsLetLiteralFixpointBudget(first))
+        {
+            return null;
+        }
+
+        _refusesOpenCaptures = true;
+        return RelowerWithAdmissions(program, first, facts, soundLetLiterals, createRelowering);
     }
 
     // A lowering with the first lowering's label facts and the lets found sound, when its labels
@@ -389,7 +431,10 @@ public sealed partial class Lowering
         relowering._closureLabelFacts = facts;
         relowering._soundLetLiterals = soundLetLiterals;
         relowering._unifiesOpenClosureTypes = _unifiesOpenClosureTypes;
+        relowering._refusesOpenCaptures = _refusesOpenCaptures;
         IrProgram second = relowering.Lower(program);
+        _mayAgreeWithoutOpenCaptures = relowering.CopiedOpenCaptures()
+            && relowering.AgreesWithClosureDataAdmissions(second, relowering._openCaptureCopierLabels, closedTypesOnly: true);
         if (Environment.GetEnvironmentVariable("ASHES_CLOSURE_DATA_TRACE") is not null)
         {
             Console.Error.WriteLine($"closure-data admitted: {string.Join("; ", relowering._closureDataAdmittedTypes.Select(Pretty))}");
@@ -412,7 +457,7 @@ public sealed partial class Lowering
             return Relower(program, facts, soundLetLiterals, createRelowering);
         }
 
-        _onlyAdmissionsDisagreed = agreesWithLets && reliedBesideAdmissions;
+        _onlyAdmissionsDisagreed = agreesWithLets && (reliedBesideAdmissions || relowering.CopiedOpenCaptures());
         return null;
     }
 
@@ -438,7 +483,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        _onlyAdmissionsDisagreed = relowering._reliedLetLiterals.Count > 0 || relowering._reliedOnDeclinedClosureType;
+        _onlyAdmissionsDisagreed = relowering._reliedLetLiterals.Count > 0 || relowering._reliedOnDeclinedClosureType || relowering.CopiedOpenCaptures();
         return true;
     }
 
@@ -524,8 +569,9 @@ public sealed partial class Lowering
 
     // A label this lowering made without the bit, of a type it admitted, would put an arena pointer
     // into reference-counted data. The labels named are judged as lacking it.
-    private bool AgreesWithClosureDataAdmissions(IrProgram program, HashSet<string>? withoutBit = null)
+    private bool AgreesWithClosureDataAdmissions(IrProgram program, HashSet<string>? withoutBit = null, bool closedTypesOnly = false)
     {
+        List<TypeRef> admitted = closedTypesOnly ? _closureDataAdmittedTypes.FindAll(type => !ValueTypeRemainsAbstract(type)) : _closureDataAdmittedTypes;
         foreach (ClosureLabelFact fact in CollectClosureLabelFacts(program, label => program.EnvironmentOwnedWhenCopiedLabels.Contains(label) && withoutBit?.Contains(label) != true))
         {
             if (fact.CoveredIf is not null)
@@ -533,7 +579,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            foreach (TypeRef type in _closureDataAdmittedTypes)
+            foreach (TypeRef type in admitted)
             {
                 if (fact.Type is null || ClosureTypesMayMeet(fact.Type, type))
                 {

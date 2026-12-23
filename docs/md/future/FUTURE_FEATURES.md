@@ -189,12 +189,14 @@ analysis is not repeated.
   successor closure captures while it shares a growing loop parameter (`let xs = push(x)(acc)`: the
   arena copy of the let is taken only when it is bounded by the iteration's work,
   `GRC_NO_ARENASUCCESSORLETCOPYBOUND`, so the loop is flat and keeps four cells per iteration).
-- **A returned closure over a large arena value.** A function that built what a returned closure reads
-  copies the closure into the arena and releases its own values. A captured arena list, or a record
-  holding one, has no count to show who else reads it, so it is copied only when it reaches at most 64
-  cells (`GRC_NO_SMALLARENACAPTURECOPY`); over a larger one the function keeps what it built (a record
-  with a list of 100 texts leaves 400 cells per call). Needs the loop that made the arena copy to say
-  that the closure's captures are its own, so that no second copy is needed.
+- **Values behind a returned closure in a program the closure-data gate lowers once.** A function
+  hands the values its returned arena closure still reads to a caller that asks
+  (`GRC_NO_OWNERBEHINDDECLINEDCLOSURE`), but only in a lowering made with the gate's facts. Where the
+  gate keeps the first lowering, because no later one agreed with its admissions, a value too large
+  to copy with the closure stays with the function.
+- **The open type of an empty-list arm at a join.** When one arm is `[]` and the other's type is not yet
+  unified with it, the join reads the element type as one no value has and would copy a list as
+  scalars; no program is known where the copied list is not empty.
 - **A loop exit tuple of closures the caller cannot take over.** A loop returning a tuple of its
   counted closure parameters hands each closure's reference to the caller that copies the tuple
   (`GRC_NO_CLOSURETUPLEEXITPARTS`), but only when every exit tuple stores each closure parameter once
@@ -223,7 +225,22 @@ analysis is not repeated.
   replaced one): 49 MB at 100,000 iterations, 94 MB at 200,000 and 180 MB at 400,000, about 440 bytes
   an iteration. Needs such a parameter placed counted, with the owned slot's reference moved into it
   at the back edge, and the copy of a constrained call's closure made independent of the region: a
-  copy may still share a capture that lies there (`CopyOutClosure.SourceRegionKept`). Not tried.
+  copy may still share a capture that lies there (`CopyOutClosure.SourceRegionKept`). The first half
+  is in place: each such parameter has a reference of its own, taken at the back edge and released
+  when no successor can borrow the old value (`GRC_NO_OWNEDCLOSURELOOPPARAMETER`). The region reset
+  is not: tried as one more condition on the plain reset (every closure successor counted, with a
+  dropper, and no static-evidence copy kept by the iteration), it brought a loop shifting its
+  closure between two parameters from 135 MB to 8 MB at 400,000 iterations and printed a wrong
+  number with exit code 0 in every poison mode. A counted closure a callee handed over releases the
+  counted cells it captured but may still read arena data its callee left in the caller's region
+  (the pair-building closure a stage closure captured), and nothing at run time tells the two apart.
+  It needs the handed-over closure to say that it holds nothing of the arena, a header bit set by a
+  copy that copied every capture. With the parameter's own reference in place,
+  `GRC_NO_REPLACEDCLOSURESUCCESSOR`, `GRC_NO_INLINECLOSUREHANDOVER` and
+  `GRC_NO_KEPTCLOSURESUCCESSORPOSITIONS` change neither the output nor the live count of the loops
+  measured (shift, gather, stay, wrap, pairs, a closure kept in a list or pair beside the parameter,
+  and a successor chosen by a call), singly or together; they are kept for the parameters the rule
+  does not reach (open types, coroutine bodies, programs with capability handlers).
 - **Relowering for the closure data gate.** A function type is admitted to the counted heap only by
   the label facts of a whole lowering, so a program whose first lowering asks the gate about a
   function type is lowered a second time with those facts. A let whose literal captures a let the
@@ -353,6 +370,11 @@ analysis is not repeated.
   second needs a complete copy of an arena value of the type, without copying a list on every call.
   A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
   copy into the arena list covers only the constructors without a closure.
+- **Owners behind a closure of an open type.** A function returning, in a tuple or a list, a closure
+  that reads a list the function owns hands the list's owner to a caller that asks, but none asks when
+  the closure's type has a variable (`given (_u) -> join("")(names)`, whose parameter is never used):
+  8 cells a call for a list of four strings, 0 with the parameter annotated. Asking there needs the
+  callee and every caller to agree on the request by a type neither knows fully.
 - **Owners a loop holds until it returns.** A loop calling a function that hands owners over with an
   arena result (`go(i - 1)(acc + size(some(5)([])))`, `some` keeping tuples of closures of a declined
   type) puts each call's owners on a list released at the loop's return, though the result is used up
@@ -466,12 +488,33 @@ analysis is not repeated.
   list until its caller releases them: 90 / 172 MB at 100,000 / 200,000 iterations against 41 / 70 MB
   with `GRC_NO_UNIFIEDKEPTOWNERS=1`, both linear. Releasing an iteration's owner at the back edge
   once no closure in the successor borrows it would bring the constant back.
+- **Owners released at the back edge by type only.** A loop whose parameters are all scalars,
+  counted values of a type without a function, or handed on unchanged at every back edge releases
+  the owners a call handed over at each back edge (8 MB flat at 100,000 / 200,000 / 400,000
+  iterations, against 33 / 61 / 119 MB before). Every other loop keeps them until it returns, with
+  no reach analysis of the successor: the loop above stays at 90 / 172 / 340 MB, and a loop consing
+  the handed-over pairs onto its accumulator at 37 / 66 / 123 MB (there the successor does hold the
+  value). A borrowed list parameter the loop walks (`loop(rest)(..)`) is in neither group and
+  needs the successor's reach.
+- **Cost of handing on a closure a captured pair keeps.** A closure capturing a pair of closures over
+  a long shared list (`cap((mk(xs), mk(xs)))`) no longer leaks the closures the pair stores uncopied:
+  each goes onto a list handed to the caller with the capturing closure. A loop keeping 400,000
+  such closures peaks at 184 / 365 / 725 MB for 100,000 / 200,000 / 400,000 iterations against
+  102 / 201 / 393 MB while it leaked, both linear. Per kept closure that is 450 to 700 bytes against
+  the 250 to 390 of the leaking form: each call adds one 16-byte list cell per closure the pair
+  keeps, the tuple of those lists, an 8-byte environment and the closure wrapping it so the caller
+  can release owners it cannot name, and one list cell in the loop that receives them. A capturing
+  closure that owned the pair's closures itself would need neither the list nor the wrapper around
+  it.
 - **LLVM version check of the self-hosted compiler.** The expected version is read from the marker
   file staged beside the executable, which proves the library matches what was staged. A constant
   compiled into the compiler would be stricter and needs a build step the self-hosted packages lack.
 - **Arena poison coverage.** `ASHES_ARENA_POISON=1` does not fill a chunk that was unmapped and mapped
   again (a stale read there sees zeros), the tail of a saved chunk when a later copy-out grew into a
-  fresh chunk, task-arena switches, or the to-space and blob arenas.
+  fresh chunk, task-arena switches, or the to-space and blob arenas. `ASHES_ARENA_POISON=2` covers the
+  first two. It checks the loads generated for a program's own reads, not those inside runtime
+  helpers: a copy of a stale cell copies the poison and is caught when the copy is read, and bytes
+  behind a string view are not checked.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.

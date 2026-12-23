@@ -36,6 +36,7 @@ public sealed partial class Lowering
 
         if (IsDeclinedFreshClosureElement(head) is not { } function)
         {
+            KeepNamedClosureBehindArenaHolder(source, head);
             return SettleInlineClosureHandOver(source, head);
         }
 

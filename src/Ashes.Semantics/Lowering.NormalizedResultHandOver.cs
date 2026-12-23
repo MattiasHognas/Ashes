@@ -44,6 +44,38 @@ public sealed partial class Lowering
     private static bool StaticOwnedResultUnkeptEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_STATICOWNEDRESULTUNKEPT") is null;
 
+    // The same for a closure result (`chain(n)(mk(1))`, `mk` returning a counted copy it reports as
+    // handed over): the call's consumer releases the closure it owns, and a slot holding it released
+    // it a second time. The request stands, since its cell also asks for the owners behind the
+    // closure; only the slot is left out (GRC_NO_STATICOWNEDCLOSUREUNKEPT).
+    private static bool StaticOwnedClosureUnkeptEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_STATICOWNEDCLOSUREUNKEPT") is null;
+
+    // A callee known by name to return a closure of its own is asked by its contract when it hands
+    // owners on. Asked without one it has none to answer with, so that request is taken back: a
+    // function returning the closure as it is (`let strcap xs = strcap2("ab")(xs)`) then tells its
+    // own caller of it, as behind a call that asked nothing. The answer to a request that stands went
+    // to this function alone, and the caller was not told (GRC_NO_UNANSWEREDOWNERSREQUEST).
+    private void WithdrawUnansweredOwnersRequest(int resultTemp, TupleResultPartsRequest request)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_UNANSWEREDOWNERSREQUEST") is not null
+            || _keptOwnerRequest is not { } owners
+            || !ReferenceEquals(owners.Contract, ErasedKeptOwnerContract))
+        {
+            return;
+        }
+
+        _keptOwnerRequest = null;
+        ZeroWrappedOwnFieldRequest(request);
+        if (SoleCallThroughLocals(resultTemp) is { } call)
+        {
+            _ = _callsAskingNothing.Add(call);
+        }
+    }
+
+    // The calls whose own request was taken back.
+    private readonly HashSet<IrInst> _callsAskingNothing = new(ReferenceEqualityComparer.Instance);
+
     // The request a slot is still to be filled by when the caller knows the callee returns its
     // result owned: none, for the one reference the callee hands over is the one the caller owns
     // already (`let own n = viaCapture(n)`, which forwards the request, in `let x = own(i) in ..`).
@@ -53,6 +85,12 @@ public sealed partial class Lowering
     // in its place, and one left standing would join two mask addresses into one no cell has.
     private TupleResultPartsRequest? RequestLeftByStaticOwner(int resultTemp, TupleResultPartsRequest? request, TypeRef resultType, bool runtimeManagedResult)
     {
+        if (request is not null && StaticOwnedClosureUnkeptEnabled && runtimeManagedResult && Prune(resultType) is TypeRef.TFun)
+        {
+            WithdrawUnansweredOwnersRequest(resultTemp, request);
+            return null;
+        }
+
         if (request is null || !StaticOwnedResultUnkeptEnabled || !runtimeManagedResult
             || !(RequestsClosureHolderResult(resultType) || ReferenceEquals(request.Parts, FreshClosureTupleParts)))
         {

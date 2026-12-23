@@ -54,7 +54,6 @@ public sealed partial class Lowering
             return -1;
         }
 
-        List<WrappedResultConstructor> wrappers = WrappedResultConstructors(resultType);
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, resultTemp));
         string keepLabel = NewLabel("whole_result_not_requested");
@@ -78,16 +77,7 @@ public sealed partial class Lowering
         string closureCopyLabel = NewLabel("whole_result_closure_copy");
         Emit(new IrInst.Jump(closureCandidates.Count > 0 ? closureCopyLabel : keepLabel));
         Emit(new IrInst.Label(arenaLabel));
-        foreach (WrappedResultConstructor wrapper in wrappers)
-        {
-            EmitWrappedResultHandOver(resultTemp, resultSlot, wrapper, wrapped, releasable, keepLabel, doneLabel);
-        }
-
-        foreach (SeveralHeapFieldConstructor constructor in SeveralHeapFieldConstructors(resultType))
-        {
-            EmitSeveralHeapFieldHandOver(resultTemp, resultSlot, constructor, wrapped, releasable, keepLabel, doneLabel);
-        }
-
+        EmitArenaResultHandOvers(resultTemp, resultSlot, resultType, wrapped, candidates, releasable, keepLabel, doneLabel);
         Emit(new IrInst.Label(closureCopyLabel));
         if (closureCandidates.Count > 0)
         {
@@ -103,6 +93,32 @@ public sealed partial class Lowering
         int handedTemp = NewTemp();
         Emit(new IrInst.LoadLocal(handedTemp, resultSlot));
         return handedTemp;
+    }
+
+    // An arena result handed over as a counted copy: a cell around one owned value, around several,
+    // and last a cell around parts of owned values.
+    private void EmitArenaResultHandOvers(
+        int resultTemp,
+        int resultSlot,
+        TypeRef resultType,
+        List<GeneralRcOwnedSlot> wrapped,
+        List<GeneralRcOwnedSlot> candidates,
+        List<GeneralRcOwnedSlot> releasable,
+        string keepLabel,
+        string doneLabel)
+    {
+        List<WrappedResultConstructor> wrappers = WrappedResultConstructors(resultType);
+        foreach (WrappedResultConstructor wrapper in wrappers)
+        {
+            EmitWrappedResultHandOver(resultTemp, resultSlot, wrapper, wrapped, releasable, keepLabel, doneLabel);
+        }
+
+        foreach (SeveralHeapFieldConstructor constructor in SeveralHeapFieldConstructors(resultType))
+        {
+            EmitSeveralHeapFieldHandOver(resultTemp, resultSlot, constructor, wrapped, releasable, keepLabel, doneLabel);
+        }
+
+        EmitResultOfOwnedPartsHandOver(resultTemp, resultSlot, resultType, wrappers, candidates, releasable, doneLabel);
     }
 
     private static bool ClosureResultCopyEnabled =>
@@ -219,6 +235,7 @@ public sealed partial class Lowering
             return;
         }
 
+        ReleaseOtherSlotsHoldingHandedClosure(resultTemp, others);
         string skipLabel = NewLabel("whole_result_closure_shares_captures");
         string ownsLabel = NewLabel("whole_result_closure_owns_captures");
         int zeroTemp = NewTemp();
@@ -294,7 +311,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(otherLabel));
     }
 
-    private void EmitWrappedResultCopy(int resultTemp, int resultSlot, WrappedResultConstructor wrapper)
+    private void EmitWrappedResultCopy(int resultTemp, int resultSlot, WrappedResultConstructor wrapper, Func<int, int>? ownContractField = null)
     {
         int copyTemp = NewTemp();
         Emit(new IrInst.AllocAdt(copyTemp, wrapper.Tag, wrapper.Arity, RuntimeManaged: true, Tagless: wrapper.Tagless));
@@ -302,7 +319,9 @@ public sealed partial class Lowering
         {
             int valueTemp = NewTemp();
             Emit(new IrInst.GetAdtField(valueTemp, resultTemp, field, wrapper.Tagless));
-            int storedTemp = wrapper.StringFields.Contains(field) ? EmitOwnedStringFieldCopy(valueTemp) : valueTemp;
+            int storedTemp = wrapper.StringFields.Contains(field) ? EmitOwnedStringFieldCopy(valueTemp)
+                : ownContractField is not null && field == wrapper.ContractField ? ownContractField(valueTemp)
+                : valueTemp;
             Emit(new IrInst.SetAdtField(copyTemp, field, storedTemp, wrapper.Tagless));
         }
 
@@ -447,6 +466,18 @@ public sealed partial class Lowering
             && results.Temps.Contains(valueTemp))
         {
             results.Names.Add(name);
+        }
+    }
+
+    // An arm naming the whole result (`match make(n) with | g -> ..`) binds it as a let does
+    // (GRC_NO_MATCHEDCLOSUREBINDING).
+    private void NoteMatchedHandedOverClosure(Pattern pattern, int valueTemp, IReadOnlyDictionary<string, TypeRef> bindings)
+    {
+        if (pattern is Pattern.Var whole
+            && bindings.ContainsKey(whole.Name)
+            && Environment.GetEnvironmentVariable("GRC_NO_MATCHEDCLOSUREBINDING") is null)
+        {
+            NoteHandedOverClosureBinding(valueTemp, whole.Name);
         }
     }
 

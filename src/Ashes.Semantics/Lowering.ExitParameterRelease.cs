@@ -340,6 +340,7 @@ public sealed partial class Lowering
         InsertProcessExitLoopParameterReleases(tco);
         EmitSharedNormalizerTableRelease(tco);
         _loopExitParametersKept = tco is null ? [] : SettleLoopExitClosureCaptures(tco, transferTemp, bodyType);
+        NoteLoopExitCountedResult(bodyTemp, bodyType);
         LowerLambdaCoreEmitRuntimeManagedTcoExitDrops(lam, tco, transferTemp);
         EmitClosureTupleExitPartsMask(lam, tco, bodyTemp, bodyType);
         EmitExitParameterOwnFieldReleases(tco, bodyTemp, bodyType, bodyRuntimeManaged);

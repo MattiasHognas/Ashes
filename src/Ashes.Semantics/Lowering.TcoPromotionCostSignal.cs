@@ -490,12 +490,13 @@ public sealed partial class Lowering
     private bool IsWalkedOrRefilledList(TcoContext tco, TcoParamStaticFacts facts, TypeRef.TList list)
         => GeneralRcEnabled
             && Environment.GetEnvironmentVariable("GRC_NO_WALKREFILL") is null
-            && (!tco.TmcShapePresent || (Environment.GetEnvironmentVariable("GRC_NO_TMCREFILLEDLIST") is null && TmcResultOwnsWhatItHolds(tco)))
+            && (!tco.TmcShapePresent || (Environment.GetEnvironmentVariable("GRC_NO_TMCREFILLEDLIST") is null && TmcResultOwnsWhatItHoldsBySelfCall(tco)))
             && !facts.ConsumedListTail
             && !facts.LoopInvariant
             && (IsWalkedOrRefilledElement(Prune(list.Element))
                 || IsWalkedOrRefilledRecordElement(Prune(list.Element))
-                || IsWalkedOrRefilledStringVariantElement(Prune(list.Element)))
+                || IsWalkedOrRefilledStringVariantElement(Prune(list.Element))
+                || IsWalkedOrRefilledContractVariantElement(Prune(list.Element)))
             && !HeadCapturedByClosure(tco, facts.ParameterOrdinal)
             && GetTcoParameterOrdinals(tco.OwnershipFunction, static structural => structural.WalkedOrRefilled)
                 .Contains(facts.ParameterOrdinal);
@@ -608,6 +609,19 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // Any other variant the contract admits and a counted list can hold (`Jobs(List(Str)) | Fn(Int ->
+    // Int)`): the loop's result is copied with references of its own when it is one of the
+    // contract's, and a head or a part matched out of the list is protected wherever it escapes
+    // (GRC_NO_WALKREFILLCONTRACTVARIANTS).
+    private bool IsWalkedOrRefilledContractVariantElement(TypeRef element)
+        => Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLCONTRACTVARIANTS") is null
+            && element is TypeRef.TNamedType named
+            && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+            && !IsResourceBearing(named)
+            && !ContainsUnresolvedLayoutType(named, [])
+            && CanRuntimeManageTcoListElement(named)
+            && IsGeneralRcAdmissible(named);
 
     // A variant whose every constructor field is a string or a scalar (a worklist of tagged
     // paths, `SourceRoot(Str) | SourceEntry(Str)`): its graph ends at strings, and a popped head

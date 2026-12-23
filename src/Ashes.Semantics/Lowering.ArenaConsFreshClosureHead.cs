@@ -34,7 +34,7 @@ public sealed partial class Lowering
             || !IsNewlyProducedRcTemp(head.Temp)
             || CollectsCallArgumentRetain(head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
-            || !IsLiteralFreshClosureHead(head.Type))
+            || !(IsLiteralFreshClosureHead(head.Type) || IsFreshClosureHolderHead(head.Type) || IsFreshPlainTupleHead(head.Type)))
         {
             return;
         }
@@ -44,6 +44,36 @@ public sealed partial class Lowering
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type));
         NoteFunctionTemp(_freshHeadsOwnedBySlot, head.Temp);
     }
+
+    // The same for a counted pair or constructor holding closures (`f((mk(n), n) :: [])`, `f` returning
+    // nothing of its argument): only a cell the call's result may reach kept it. Its parts are released
+    // with it, so every one must be of a type a release knows, and every closure of an admitted type
+    // (GRC_NO_ARENACONSFRESHHOLDERHEAD).
+    private bool IsFreshClosureHolderHead(TypeRef type)
+    {
+        TypeRef holder = Prune(type);
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACONSFRESHHOLDERHEAD") is not null
+            || holder is not (TypeRef.TTuple or TypeRef.TNamedType)
+            || HasFreeTypeVariables(holder)
+            || !HoldsClosurePart(holder, 0)
+            || !HasReleasedParts(holder, 0))
+        {
+            return false;
+        }
+
+        List<TypeRef> functions = [];
+        AddFunctionPartTypes(holder, functions, new HashSet<string>(StringComparer.Ordinal));
+        return functions.TrueForAll(IsClosureDataAdmissible);
+    }
+
+    // And for a counted tuple without closures (`map(item(1) :: [])`, `item(n) = ("s" + ..., n)`): the
+    // tuple and its string were left behind by every call (GRC_NO_ARENACONSFRESHTUPLEHEAD).
+    private bool IsFreshPlainTupleHead(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENACONSFRESHTUPLEHEAD") is null
+            && Prune(type) is TypeRef.TTuple tuple
+            && !HasFreeTypeVariables(tuple)
+            && !HoldsClosurePart(tuple, 0)
+            && HasReleasedParts(tuple, 0);
 
     private static bool ClosureHeadOverCountedCellEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHEADOVERCOUNTEDCELL") is null;
