@@ -98,7 +98,8 @@ public sealed partial class Lowering
                 ?? UnknownCalleeClosureListRequest(resultType)
                 ?? UnknownCalleeClosureResultRequest(rootExpr, argumentCount, resultType)
                 ?? WrappedOwnFieldOnlyRequest(TupleResultPartsSignalEnabled && TakesWrappedOwnFieldResult(resultType))
-                ?? ProvisionalWrappedOwnFieldRequest(resultType);
+                ?? ProvisionalWrappedOwnFieldRequest(resultType)
+                ?? UnknownCalleeValueResultRequest(resultType);
         }
 
         for (int i = 1; i < argumentCount; i++)

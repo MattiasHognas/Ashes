@@ -137,6 +137,22 @@ public sealed partial class Lowering
     private bool ClosureSlotRulesApply
         => GeneralRcEnabled || Environment.GetEnvironmentVariable("GRC_NO_CLOSURESLOTRULESOUTSIDECONTRACT") is null;
 
+    private bool BackEdgeLeavesSlot(PendingTcoReset info, int index)
+        => info.PassThrough[index] || BackEdgeLeavesClosureSlot(info, index);
+
+    // A back edge handing a counted closure position its own parameter, beside another that rebuilds
+    // it (`if c then go(i - 1)(f) else go(i - 1)(given (k) -> ..)`). The slot keeps what it holds: a
+    // closure it owns, or, while its active flag is unset, the caller's, which lies below the loop's
+    // arena window. A retain and a release in its place counted a reference in the caller's arena
+    // closure and marked the slot as owning it (GRC_NO_HANDEDONCLOSURESLOT).
+    private bool BackEdgeLeavesClosureSlot(PendingTcoReset info, int index)
+        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDONCLOSURESLOT") is null
+            && info.RuntimeManagedClosureActiveSlots[index] >= 0
+            && info.RuntimeManagedPredecessorAliases[index]
+            && Prune(info.ArgTypes[index]) is TypeRef.TFun
+            && DefinitionOf(info.ArgTemps[index]) is IrInst.LoadLocal { Slot: int slot }
+            && slot == info.ParamSlots[index];
+
     // A reference-counted closure slot whose successor was left in the arena (a closure literal the
     // counted request declined, such as one capturing a `let` arena closure) got no copy at the back
     // edge: the raw arena closure went into the counted slot, its active flag was never set, and the
