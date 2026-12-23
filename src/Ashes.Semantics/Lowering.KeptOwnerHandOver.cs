@@ -187,13 +187,17 @@ public sealed partial class Lowering
             return;
         }
 
-        bool returnsClosure = IsClosureResultWithOwners(resultType) || (ClosureLoopKeptOwnerEnabled && !ResultHandsKeptOwnersOver(resultType));
+        // A declined closure inside an aggregate borrows the function's own slots too
+        // (BorrowsOwnersBehindDeclinedClosure): every kept slot is handed over, not only received
+        // ones, and its caller asks through the result's type, not as for a returned closure.
+        bool returnsClosure = !BorrowsOwnersBehindDeclinedClosure(resultType)
+            && (IsClosureResultWithOwners(resultType) || (ClosureLoopKeptOwnerEnabled && !ResultHandsKeptOwnersOver(resultType)));
         if (returnsClosure && !(ClosureLoopKeptOwnerEnabled && inLoop && HoldsClosuresInSight(resultType)))
         {
             kept = [.. kept.Where(owned => owned.HandedOwnersOf >= 0)];
         }
 
-        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned)))];
+        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned) || IsLetOwnerBehindUncopiedResult(owned)))];
         if (lists.Count == 0)
         {
             return;

@@ -4,12 +4,18 @@
 // builds the let's own cells again over the copy and releases the counted one; the branch that does
 // not keep it copies nothing and its back edge releases it. One let is built from another, one value
 // is kept once in a thousand iterations, and results are read again after further allocations.
-// Beside a used declining thunk.
+// Beside a stored declining thunk.
 let thunk f x =
     given (_u) -> f(x)
 
+let storedThunks =
+    [thunk(given (s: Str) -> s + "!")("used"), thunk(given (s: Str) -> s + "?")("kept")]
+
 let usedThunk =
-    thunk(given (s: Str) -> s + "!")("used")
+    match storedThunks with
+        | t :: _ -> t
+        | [] ->
+            thunk(given (s: Str) -> s + "?")("none")
 
 type R =
     | Name(Str)
