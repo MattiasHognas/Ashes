@@ -265,6 +265,7 @@ public sealed partial class Lowering
         tco.ApplyPlacementDecision(slot, decision, runtime ? acceptedType : null);
         if (!runtime && wasRuntime)
         {
+            AssertOnlyClosureLeavesTheHeap(facts, type);
             ClearTcoRuntimeManagedActivity(tco, slot);
         }
     }
@@ -493,10 +494,7 @@ public sealed partial class Lowering
             && (!tco.TmcShapePresent || (Environment.GetEnvironmentVariable("GRC_NO_TMCREFILLEDLIST") is null && TmcResultOwnsWhatItHoldsBySelfCall(tco)))
             && !facts.ConsumedListTail
             && !facts.LoopInvariant
-            && (IsWalkedOrRefilledElement(Prune(list.Element))
-                || IsWalkedOrRefilledRecordElement(Prune(list.Element))
-                || IsWalkedOrRefilledStringVariantElement(Prune(list.Element))
-                || IsWalkedOrRefilledContractVariantElement(Prune(list.Element)))
+            && (IsWalkedOrRefilledPart(Prune(list.Element)) || IsWalkedOrRefilledTupleElement(Prune(list.Element)))
             && !HeadCapturedByClosure(tco, facts.ParameterOrdinal)
             && GetTcoParameterOrdinals(tco.OwnershipFunction, static structural => structural.WalkedOrRefilled)
                 .Contains(facts.ParameterOrdinal);

@@ -16,11 +16,19 @@ public sealed partial class Lowering
 
     private void KeepOwnedArmsOfMixedJoin(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType)
     {
-        if (OwnedArmOfMixedJoinEnabled && GeneralRcEnabled && RequestsClosureHolderResult(resultType))
+        if (OwnedArmOfMixedJoinEnabled && GeneralRcEnabled && (RequestsClosureHolderResult(resultType) || JoinsClosureTuples(resultType)))
         {
             KeepOwnedArms(resultTemp, arms, resultType);
         }
     }
+
+    // A tuple with a closure in it mixes too (`if c then run(make) else make(2)`): the tuple a named
+    // function returned is this function's, the one an unknown closure made belongs to whoever keeps
+    // its parts, and the join was read as borrowed, so a function returning it retained it once more
+    // and left its own reference behind (GRC_NO_OWNEDTUPLEARMOFMIXEDJOIN).
+    private bool JoinsClosureTuples(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDTUPLEARMOFMIXEDJOIN") is null
+            && TakesFreshClosureTuple(resultType);
 
     // A closure join mixes the same way (`if c then mk(n) else over(g)(xs)`, or a match with an arm
     // calling a function beside arms of arena closures): the counted closure one arm's call returned

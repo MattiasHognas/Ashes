@@ -158,6 +158,7 @@ public sealed partial class Lowering
         EmitResultHandOverMask(WholeResultHandedOverBit);
         EmitGeneralRcOwnedSlotDrops(releasable);
         EmitGeneralRcOwnedSlotDrops(closureCandidates);
+        EmitGeneralRcOwnedSlotDrops(OwnStageArgumentsBehindCopy(releasable));
         Emit(new IrInst.Jump(doneLabel));
     }
 
