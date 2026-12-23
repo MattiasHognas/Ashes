@@ -12,6 +12,9 @@ namespace Ashes.Semantics;
 //   result, which is not counted. A slot holding an arena value is left as it is: it stands for a
 //   field the value owns, which the rules for wrapped fields read.
 //
+// A loop passing a value from one parameter to the next (`go(b)(make(i))(i - 1)`) puts the values it
+// could not release yet on a list, which belongs to no loop by its mark and goes the same way.
+//
 // (GRC_NO_LOOPVALUEBEHINDMIXEDRESULT)
 public sealed partial class Lowering
 {
@@ -19,7 +22,7 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_LOOPVALUEBEHINDMIXEDRESULT") is null
             && Prune(resultType) is TypeRef.TNamedType
             && IsMixedHolderResult(resultType)
-            && owned.Loop is not null
+            && (owned.Loop is not null || owned.KeptOf >= 0)
             && owned is { HandedOwnersOf: < 0, AliasTemp: < 0, HandedOverParts: false, PartDuplicate: false }
             && Prune(owned.Type) is not TypeRef.TFun
             && IsKeptOwnerReleasableType(owned.Type);

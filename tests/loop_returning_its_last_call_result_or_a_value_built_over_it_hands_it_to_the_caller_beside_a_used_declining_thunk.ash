@@ -1,4 +1,4 @@
-// expect: tbt,tbt,e,tbt,ttt,tbt,aa,e,tbt t1bt11,t12bt12t12,e,t12bt1212,1t1f,st12121,t1t1,t1bt11,t12bt1212 t1bt11,t12345bt1234512,e,t1234bt12341,t12345t1234512t12345,st12121,t1t1,t1bt11,t12345bt1234512 st121211t1ft1234bt12341t12bt12t12t1bt11 5705 used!
+// expect: tbt,tbt,e,tbt,ttt,tbt,aa,e,tbt t1bt11,t12bt12t12,e,t12bt1212,1t1f,st12121,t1t1,t1bt11,t12bt1212 t1bt11,t12bt12t12,e,t1234bt12341,t12345t1234512t12345,st12121,t1t1,t1bt11,t12345bt1234512 st121211t1ft1234bt12341t12bt12t12t1bt11 5723 used!
 // A loop over a user type with a closure field returns the last value its calls made, the one before it,
 // one it kept for several rounds, the value it was called with, or a value built over a part of one. The
 // caller reads the answer, matches it, keeps it in a list, returns it in turn or throws it away.
@@ -157,7 +157,7 @@ let answer (i: Int) = last(Empty)(i)
 let read (n: Int) =
     (let start = doubled(n)
     in
-        unpack(last(start)(n % 3)) + "," + unpack(previous(start)(start)(n % 4)) + "," + unpack(swapped(start)(Empty)(n % 3)) + "," + unpack(kept(start)(start)(n % 7)) + "," + unpack(builtOver(start)(n % 5)) + "," + unpack(carried(start)(n % 6)) + "," + unpack(stringOf("a")(start)(n % 3)) + "," + unpack(answer(n % 3)) + "," + unpack(start))
+        unpack(last(start)(n % 3)) + "," + unpack(previous(start)(start)(n % 14)) + "," + unpack(swapped(start)(Empty)(n % 3)) + "," + unpack(kept(start)(start)(n % 7)) + "," + unpack(builtOver(start)(n % 5)) + "," + unpack(carried(start)(n % 6)) + "," + unpack(stringOf("a")(start)(n % 3)) + "," + unpack(answer(n % 3)) + "," + unpack(start))
 
 let held (n: Int) =
     (let bs =
