@@ -75,7 +75,8 @@ public sealed partial class Lowering
             {
                 dependencies.Add(elementFunction);
             }
-            else if (type is TypeRef.TTuple tuple && TryAddClosureTupleCaptureDependencies(tuple, dependencies))
+            else if (type is TypeRef.TTuple tuple && TryAddClosureTupleCaptureDependencies(tuple, dependencies)
+                || type is TypeRef.TNamedType holder && TryAddClosureHolderCaptureDependencies(holder, dependencies))
             {
                 continue;
             }
@@ -124,6 +125,47 @@ public sealed partial class Lowering
 
         dependencies.AddRange(functions);
         return true;
+    }
+
+    // A captured constructor holding closures (`given (k) -> run(a)(k)` over `a: Action(Int -> Int)`)
+    // is counted data as such a tuple is, once its function types are admitted: copied by its live
+    // constructor, each closure through its own normalizer (GRC_NO_CLOSUREHOLDERPARTCAPTURE).
+    private bool TryAddClosureHolderCaptureDependencies(TypeRef.TNamedType holder, List<TypeRef> dependencies)
+    {
+        if (!ClosureHolderCaptureEnabled || HasFreeTypeVariables(holder) || !HoldsClosurePart(holder, 0) || !HasReleasedParts(holder, 0))
+        {
+            return false;
+        }
+
+        AddFunctionPartTypes(holder, dependencies);
+        return true;
+    }
+
+    private void AddFunctionPartTypes(TypeRef type, List<TypeRef> functions)
+    {
+        switch (Prune(type))
+        {
+            case TypeRef.TFun function:
+                functions.Add(function);
+                break;
+            case TypeRef.TTuple tuple:
+                foreach (TypeRef element in tuple.Elements)
+                {
+                    AddFunctionPartTypes(element, functions);
+                }
+
+                break;
+            case TypeRef.TList list:
+                AddFunctionPartTypes(list.Element, functions);
+                break;
+            case TypeRef.TNamedType named:
+                foreach (TypeRef field in ConstructorFieldTypes(named))
+                {
+                    AddFunctionPartTypes(field, functions);
+                }
+
+                break;
+        }
     }
 
     private static bool ReachableClosureGateEnabled
