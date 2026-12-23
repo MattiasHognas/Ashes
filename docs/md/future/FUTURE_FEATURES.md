@@ -496,8 +496,9 @@ analysis is not repeated.
     takes the task, so that a release can tell a pending task from one never started;
   - an `async` body bound by a `let` and never started: its frame is dropped by nobody, so the
     owned values it captured stay;
-  - a spawned task still suspended when the program ends: its frame is never dropped, so every owned
-    value it holds stays (2 cells a task for two texts).
+  - a task still suspended when the program ends through `Ashes.IO.exit` called inside a run: its
+    frame is not dropped, so every owned value it holds stays. A run that returns drops the frames
+    of the tasks it abandons (`GRC_NO_ABANDONEDFRAMETEARDOWN`).
 
   A chain of successor closures in worker code stays in the arena
   (`GRC_NO_WORKERSUCCESSORCHAINARENA`) and leaks four cells per link, the closure a call returned into

@@ -1686,7 +1686,16 @@ where it saves each value; lowering turns those offsets and the capture words
 into slot descriptors and, when the frame owns references, generates a frame
 dropper that releases each owned word and clears it. Scheduler completion,
 `ashes_cancel_task` and spawned-task reaping each run it, so a cancelled or
-abandoned task releases what it held without any path releasing it twice.
+abandoned task releases what it held without any path releasing it twice. A
+task still pending when the outermost `ashes_scheduler_run` returns (a spawned
+task suspended on a sleep or a socket, one that never completes) is abandoned
+there: before the run drops its lists it walks the parked leaves and, from each
+one not completed, the waiter words upward, and runs the frame dropper of every
+task on the way, stopping at a completed one
+(`GRC_NO_ABANDONEDFRAMETEARDOWN=1`, read at compile time, on all four targets).
+An inner run leaves the lists to the run around it. A program that ends through
+`Ashes.IO.exit` inside a run does not pass this point: the frames of its
+suspended tasks stay, as the next section says of coroutine bodies.
 Completion runs the dropper before the awaiter reads the result, so a captured
 word the result can share (its value flows into the returned value and the
 result's type can hold a part of the capture's type) is not released there: the

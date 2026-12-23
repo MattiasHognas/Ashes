@@ -3116,12 +3116,71 @@ internal static partial class LlvmCodegen
             layout.AfterDrainBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, layout.DrainBlock);
+        if (AbandonedFrameTeardownEnabled)
+        {
+            EmitAbandonedTaskFrameTeardowns(state);
+        }
+
         LlvmApi.BuildStore(builder, zero, ReadyQueueHeadGlobal(state));
         LlvmApi.BuildStore(builder, zero, ReadyQueueTailGlobal(state));
         LlvmApi.BuildStore(builder, zero, ParkedLeavesHeadGlobal(state));
         LlvmApi.BuildBr(builder, layout.AfterDrainBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, layout.AfterDrainBlock);
+    }
+
+    private static bool AbandonedFrameTeardownEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ABANDONEDFRAMETEARDOWN") is null;
+
+    /// <summary>
+    /// Runs the frame teardown of every task still pending when the outermost run returns: a
+    /// spawned task suspended on a sleep or a socket, a task that never completes. The ready queue
+    /// is empty there, so each such task is a parked leaf or waits, directly or through other
+    /// waiters, for one: from each parked leaf that has not completed the walk follows the waiter
+    /// words upward and tears down every task on the way, stopping at one that has completed
+    /// (its teardown ran, and nothing above a completed task waits for it). A teardown clears the
+    /// words it releases, so a waiter reached from several leaves is released once.
+    /// </summary>
+    private static void EmitAbandonedTaskFrameTeardowns(LlvmCodegenState state)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmValueHandle completed = LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateCompleted), 1);
+        LlvmValueHandle leafSlot = EmitEntryScratchSlot(state, state.I64, "sched_abandoned_leaf");
+        LlvmValueHandle taskSlot = EmitEntryScratchSlot(state, state.I64, "sched_abandoned_task");
+        LlvmBasicBlockHandle leafCheck = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_abandoned_leaf_check");
+        LlvmBasicBlockHandle leafBody = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_abandoned_leaf_body");
+        LlvmBasicBlockHandle taskCheck = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_abandoned_task_check");
+        LlvmBasicBlockHandle taskState = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_abandoned_task_state");
+        LlvmBasicBlockHandle taskBody = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_abandoned_task_body");
+        LlvmBasicBlockHandle done = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_abandoned_done");
+
+        LlvmApi.BuildStore(builder, LlvmApi.BuildLoad2(builder, state.I64, ParkedLeavesHeadGlobal(state), "sched_abandoned_head"), leafSlot);
+        LlvmApi.BuildBr(builder, leafCheck);
+
+        LlvmApi.PositionBuilderAtEnd(builder, leafCheck);
+        LlvmValueHandle leaf = LlvmApi.BuildLoad2(builder, state.I64, leafSlot, "sched_abandoned_leaf_value");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, leaf, zero, "sched_abandoned_no_leaf"), done, leafBody);
+
+        LlvmApi.PositionBuilderAtEnd(builder, leafBody);
+        LlvmApi.BuildStore(builder, LoadMemory(state, leaf, TaskStructLayout.ReadyNext, "sched_abandoned_next"), leafSlot);
+        LlvmApi.BuildStore(builder, leaf, taskSlot);
+        LlvmApi.BuildBr(builder, taskCheck);
+
+        LlvmApi.PositionBuilderAtEnd(builder, taskCheck);
+        LlvmValueHandle task = LlvmApi.BuildLoad2(builder, state.I64, taskSlot, "sched_abandoned_task_value");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, task, zero, "sched_abandoned_no_task"), leafCheck, taskState);
+
+        LlvmApi.PositionBuilderAtEnd(builder, taskState);
+        LlvmValueHandle stateIndex = LoadMemory(state, task, TaskStructLayout.StateIndex, "sched_abandoned_state");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, stateIndex, completed, "sched_abandoned_is_done"), leafCheck, taskBody);
+
+        LlvmApi.PositionBuilderAtEnd(builder, taskBody);
+        EmitTaskFrameTeardown(state, task, "sched_abandoned");
+        LlvmApi.BuildStore(builder, LoadMemory(state, task, TaskStructLayout.Waiter, "sched_abandoned_waiter"), taskSlot);
+        LlvmApi.BuildBr(builder, taskCheck);
+
+        LlvmApi.PositionBuilderAtEnd(builder, done);
     }
 
     private static (LlvmValueHandle Task, LlvmValueHandle IsRaceComposite, LlvmValueHandle IsScopeComposite) EmitSchedulerLoopDispatch(LlvmCodegenState state, LlvmValueHandle mainTask, LlvmValueHandle taskSlot, in SchedulerRunLayout layout)
