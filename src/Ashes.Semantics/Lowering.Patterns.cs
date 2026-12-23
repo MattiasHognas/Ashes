@@ -86,6 +86,10 @@ public sealed partial class Lowering
         {
             _borrowedResourceScrutinees.Add(scrutinee);
         }
+        else if (ArmsCloseNothingOfValue(match))
+        {
+            _unclosedResourceScrutinees.Add(scrutinee);
+        }
         else if (scrutinee is Expr.Var scrutineeVar
             && LookupOwnedValue(scrutineeVar.Name) is { IsDropped: false } scrutineeInfo
             && (scrutineeInfo.IsResource || scrutineeInfo.IsResourceBearing))
@@ -1013,7 +1017,7 @@ public sealed partial class Lowering
                 armStore,
                 bodyType));
         }
-        Emit(new IrInst.Jump(endLabel));
+        EmitArmEndJump(armStore, endLabel);
     }
 
     // An arm whose result is an arena aggregate built from parts of a reference-counted owner the
@@ -1140,12 +1144,7 @@ public sealed partial class Lowering
             scopes.AddRange(outer);
         }
 
-        Expr result = body;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(body);
         if (!BorrowsOwnerOfScopes(result, scopes))
         {
             return bodyTemp;
@@ -2169,12 +2168,7 @@ public sealed partial class Lowering
     // result is transferred, and false for an `if` branch, which opens no scope of its own.
     private int TransferDirectRuntimeManagedMatchResult(Expr body, int bodyTemp, bool matchArm, bool tailPosition)
     {
-        Expr result = body;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(body);
         if (result is Expr.Var variable
             && LookupOwnedValue(variable.Name) is { IsDropped: false } owner)
         {
