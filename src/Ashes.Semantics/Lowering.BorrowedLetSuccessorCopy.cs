@@ -19,7 +19,9 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_BORROWEDLETSUCCESSORCOPY") is null;
 
     // Called once the releasing copy of the successor cell is emitted: every heap child of the
-    // constructor written there is one that copy leaves to its binding.
+    // constructor written there is one that copy leaves to its binding. A constructor written in
+    // a field is an arena cell that copy walks the same way, so it is looked at on its own
+    // (`loop(Both(Cell(more))(Cell(fresh(i))))(more)` names the first inner cell).
     private void NoteBorrowedLetSuccessorCopy(int sourceTemp, TypeRef.TNamedType named, Expr? sourceExpression)
     {
         if (!BorrowedLetSuccessorCopyEnabled
@@ -28,15 +30,40 @@ public sealed partial class Lowering
             || found is null
             || arguments is null
             || named.Symbol.Constructors.FirstOrDefault(candidate => string.Equals(candidate.Name, found.Name, StringComparison.Ordinal)) is not { } constructor
-            || arguments.Count != constructor.Arity)
+            || arguments.Count != constructor.Arity
+            || DefinitionOf(sourceTemp) is not IrInst.AllocAdt { RuntimeManaged: false })
         {
             return;
         }
 
-        List<OrdinaryHeapLayoutChild> children = GetOwnedOrdinaryHeapChildren(named, constructor);
-        if (children.Count > 0
-            && children.TrueForAll(child => child.Index < arguments.Count
-                && IsBorrowedBindingChild(arguments[child.Index], ConstructionFieldSource(sourceTemp, child.Index))))
+        bool borrowsABinding = false;
+        bool holdsOnlyBorrowedChildren = true;
+        foreach (OrdinaryHeapLayoutChild child in GetOwnedOrdinaryHeapChildren(named, constructor))
+        {
+            if (child.Index >= arguments.Count)
+            {
+                return;
+            }
+
+            int? stored = ConstructionFieldSource(sourceTemp, child.Index);
+            if (IsBorrowedBindingChild(arguments[child.Index], stored))
+            {
+                borrowsABinding = true;
+            }
+            else if (stored is int nested
+                && Prune(child.Type) is TypeRef.TNamedType nestedType
+                && TryDescribeConstructorExpression(arguments[child.Index], out _, out _, out _)
+                && DefinitionOf(nested) is IrInst.AllocAdt { RuntimeManaged: false })
+            {
+                NoteBorrowedLetSuccessorCopy(nested, nestedType, arguments[child.Index]);
+            }
+            else
+            {
+                holdsOnlyBorrowedChildren = false;
+            }
+        }
+
+        if (borrowsABinding && holdsOnlyBorrowedChildren)
         {
             NameCellCopiedWithoutRelease(sourceTemp);
         }
