@@ -1528,6 +1528,7 @@ public sealed partial class Lowering
     private void EmitTcoBackEdgeArenaBlock(PendingTcoReset info)
     {
         info = TcoBackEdgeRefreshRuntimeManagedParams(info);
+        EmitOwnedClosureParameterBackEdge(info);
         EmitKeptOwnerSlotBackEdge(info);
         var argTypes = info.ArgTypes;
         int tcoPreRestoreEndSlot = NewLocal();
@@ -14833,6 +14834,7 @@ public sealed partial class Lowering
         int pendingId = _nextTcoResetId++;
         _pendingTcoResets[pendingId] = resetInfo = resetInfo with { SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco) };
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps);
+        PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
         Emit(new IrInst.TcoResetPending(
             pendingId,
