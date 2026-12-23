@@ -1281,6 +1281,10 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   (`GRC_NO_ARENACELLOVERCOUNTEDCOPY`). Any other arena cell built by the function keeps the slot it
   passed through within the result's reach (`GRC_NO_DEMOTEDARENACELLREACH`): the slot was taken to
   hold no counted part, and the reference was released under a result still reading the list.
+- A match arm whose result was written over a part of the matched value and, the cell copied, no
+  longer reaches it (`| x :: rest -> (None, "b" :: rest)`) leaves the matched value to the arm's
+  scope, which releases it; parked for the result, it was released nowhere
+  (`GRC_NO_ARMRESULTREACHESOWNER`).
 - An arena cell a loop builds outside every successor, over a tail it owns (a call's result, or a
   choice made to own a reference on each arm: `(t :: "m" :: (if c then ts else us)) :: built(n -
   1)`), keeps that tail in an owned slot, like the cell of a function that is no loop
