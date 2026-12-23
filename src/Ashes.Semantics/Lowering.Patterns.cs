@@ -159,6 +159,7 @@ public sealed partial class Lowering
             && runtimeManagedResultArms.All(arm => arm.NewlyProduced))
             || retainedBesideFresh
             || (joinArms is not null && ReachingArmsAllNewlyProduced(joinArms))
+            || (uniform && OwnedUniformJoinIsFresh(resultTemp, joinArms))
             || (normalized && NormalizedArmsAllOwnTheirReference(joinArms!))
             || (uniform && joinArms is not null && TryTakeOverNilBesideFreshCells(joinArms))
             || (uniform && runtimeManagedResultArms is not null && NilBesideNewlyProducedArms(cases, runtimeManagedResultArms));

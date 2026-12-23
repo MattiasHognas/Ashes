@@ -386,6 +386,16 @@ public sealed partial class Lowering
         RecordRetainedArmJoin(resultTemp, arms);
     }
 
+    // A match whose arms return a part of the value matched (`byteLength(match pair(n) with | (s, _) ->
+    // s)`) takes a reference to the part, and the value matched is released: the join's value is
+    // nobody else's, so the read that consumes it releases it as it does any fresh value
+    // (GRC_NO_OWNEDUNIFORMJOINFRESH).
+    private bool OwnedUniformJoinIsFresh(int resultTemp, IReadOnlyList<JoinArm>? arms)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDUNIFORMJOINFRESH") is null
+            && arms is not null
+            && IsOwnedScopeJoinTemp(resultTemp)
+            && arms.Any(arm => arm.Store is { } store && IsRuntimeRetainTemp(store.Source));
+
     // The joins every reaching arm of which stores a retain it just took, even of a value a loop
     // parameter owns: the join holds a reference of its own, so a loop exit returning one releases
     // every parameter rather than transferring the one it equals.
