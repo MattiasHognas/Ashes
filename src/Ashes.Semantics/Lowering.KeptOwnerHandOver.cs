@@ -214,10 +214,10 @@ public sealed partial class Lowering
             && (IsClosureResultWithOwners(resultType) || (ClosureLoopKeptOwnerEnabled && !ResultHandsKeptOwnersOver(resultType)));
         if (returnsClosure && !(ClosureLoopKeptOwnerEnabled && inLoop && HoldsClosuresInSight(resultType)))
         {
-            kept = [.. kept.Where(owned => owned.HandedOwnersOf >= 0 || IsOwnerBehindDeclinedClosure(owned, resultType) || IsReplacedCellOwner(owned))];
+            kept = [.. kept.Where(owned => IsHandedOnBehindReturnedClosure(owned, resultType))];
         }
 
-        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned) || IsLetOwnerBehindUncopiedResult(owned) || IsReceivedKeptOwnerBag(owned) || IsReplacedCellFieldSlot(owned) || IsUncopiedClosureBehindDeclinedResult(owned, resultType) || IsOwnerBehindDeclinedClosure(owned, resultType)))];
+        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned) || IsLetOwnerBehindUncopiedResult(owned) || IsReceivedKeptOwnerBag(owned) || IsReplacedCellFieldSlot(owned) || IsUncopiedClosureBehindDeclinedResult(owned, resultType) || IsOwnerBehindDeclinedClosure(owned, resultType) || IsLoopClosureParameterOwner(owned)))];
         if (IsMixedHolderResult(resultType) && Prune(resultType) is TypeRef.TNamedType)
         {
             lists = [.. lists.Where(StandsBehindMixedHolder)];
