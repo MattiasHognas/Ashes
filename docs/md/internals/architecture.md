@@ -1815,9 +1815,13 @@ only as the operand of an `await` of the same body or not at all, keeps the
 task in an owned slot of its own kind, released like every owned slot (at the
 scope's end, at a back edge leaving the scope, at the function's exit) by
 running the task's teardown unless the task has completed
-(`GRC_NO_UNSTARTEDTASKSLOT=1`, one cell a task). A task bound and used in any
-other way (handed to a combinator, to `spawn`, to a call, chosen by an `if`,
-captured) may be pending in the scheduler and is left alone: never started, it
+(`GRC_NO_UNSTARTEDTASKSLOT=1`, one cell a task). The operand of an `await`
+may also choose the task: the name as the whole result of a branch of an `if`
+or of an arm of a `match` that is the operand counts as awaited there, and the
+task of the branch not taken is torn down by its binding
+(`GRC_NO_UNSTARTEDTASKCHOSEN=1`). A task bound and used in any
+other way (handed to a combinator, to `spawn`, to a call, chosen by an `if`
+outside an `await`'s operand, captured) may be pending in the scheduler and is left alone: never started, it
 keeps its text. With the first
 switch set, an operation written as the operand of the `await` itself still has
 its text released behind the `await` (`GRC_NO_AWAITEDOPERATIONTEXT=1` turns

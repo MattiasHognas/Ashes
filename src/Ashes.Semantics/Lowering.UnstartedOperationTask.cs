@@ -12,7 +12,8 @@ namespace Ashes.Semantics;
 /// teardown clears the words it releases, so it runs at most once to effect.
 ///
 /// Only a task the binding's own value created is kept, and only when the name is used as the
-/// operand of an <c>await</c> of the same body or not at all: the code after such an await runs
+/// operand of an <c>await</c> of the same body, as the whole result of a branch of an <c>if</c> or
+/// <c>match</c> that is such an operand, or not at all: the code after such an await runs
 /// when the task has completed, so a task found not completed was never started. Any other use
 /// (handed to a combinator, to `spawn`, to a call, captured by a closure or a nested task body)
 /// may leave the task started and pending in the scheduler, and the binding is left as it was
@@ -120,6 +121,9 @@ public sealed partial class Lowering
                 case Expr.Await { Task: Expr.Var operand } when string.Equals(operand.Name, name, StringComparison.Ordinal):
                     awaited++;
                     continue;
+                case Expr.Await { Task: Expr.If or Expr.Match } chosen when ChosenUnstartedTaskEnabled:
+                    awaited += CountChosenAwaitOperands(chosen.Task, name, pending);
+                    continue;
                 case Expr.Lambda or Expr.Handle or Expr.Perform:
                 case Expr.Call { Func: Expr.Var { Name: AsyncBindingName } }:
                     continue;
@@ -132,5 +136,51 @@ public sealed partial class Lowering
         }
 
         return CountNameOccurrences(body, name) == awaited;
+    }
+
+    private static bool ChosenUnstartedTaskEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_UNSTARTEDTASKCHOSEN") is null;
+
+    // The operand of an `await` choosing between tasks (`await (if c then t else o)`): the name as
+    // the whole result of a branch or an arm is the task that `await` starts when the branch is
+    // taken, and a task of a branch not taken stays unstarted. The conditions, the scrutinees and
+    // every branch that is not a bare name go to `rest` and are scanned like any other expression.
+    private static int CountChosenAwaitOperands(Expr operand, string name, Stack<Expr> rest)
+    {
+        int chosen = 0;
+        Stack<Expr> results = new();
+        results.Push(operand);
+        while (results.Count > 0)
+        {
+            switch (results.Pop())
+            {
+                case Expr.Var result when string.Equals(result.Name, name, StringComparison.Ordinal):
+                    chosen++;
+                    break;
+                case Expr.If choice:
+                    rest.Push(choice.Cond);
+                    results.Push(choice.Then);
+                    results.Push(choice.Else);
+                    break;
+                case Expr.Match { IsLetPattern: false } match:
+                    rest.Push(match.Value);
+                    foreach (MatchCase arm in match.Cases)
+                    {
+                        if (arm.Guard is not null)
+                        {
+                            rest.Push(arm.Guard);
+                        }
+
+                        results.Push(arm.Body);
+                    }
+
+                    break;
+                case Expr other:
+                    rest.Push(other);
+                    break;
+            }
+        }
+
+        return chosen;
     }
 }
