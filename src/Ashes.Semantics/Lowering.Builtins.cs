@@ -2647,11 +2647,22 @@ public sealed partial class Lowering
                 IrInst.CopyOutPurpose.ArenaScopeBoundary));
         }
 
+        ReleaseCopiedTaskResult(valueTemp, resolved);
+        return regionTemp;
+    }
+
+    // A suspending task whose body ends in a call returning an empty list releases no cell: the
+    // release of the reference-counted result behind its region copy tests for the empty list.
+    private static bool EmptyTaskResultListEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_EMPTYTASKRESULTLIST") is null;
+
+    private void ReleaseCopiedTaskResult(int valueTemp, TypeRef resolved)
+    {
         Emit(new IrInst.RcDrop(
             valueTemp,
             GetOwnedTypeName(resolved) ?? "TaskResult",
-            RuntimeManaged: true));
-        return regionTemp;
+            RuntimeManaged: true,
+            MayBeEmpty: EmptyTaskResultListEnabled && MayUseEmptyListRepresentation(resolved)));
     }
 
     private int LowerAsyncTaskCoroutineEmitBody(
