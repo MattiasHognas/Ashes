@@ -14489,6 +14489,8 @@ public sealed partial class Lowering
         _arenaSuccessorJoin = index < tco.ParamSlots.Count && !tco.IsRuntimeManagedSlot(tco.ParamSlots[index]) ? SuccessorJoinOf(argument) : null;
         bool outerCallArgumentInsideSuccessor = _loweringCallArgumentInsideSuccessor;
         _loweringCallArgumentInsideSuccessor = false;
+        int outerSuccessorScopes = _successorOwnershipScopes;
+        _successorOwnershipScopes = _ownershipScopes.Count;
         try
         {
             NoteExitParameterReplacingArgument(tco, index, argument);
@@ -14503,6 +14505,7 @@ public sealed partial class Lowering
             _tcoArgumentExpression = savedArgumentExpression;
             _arenaSuccessorJoin = outerSuccessorJoin;
             _loweringCallArgumentInsideSuccessor = outerCallArgumentInsideSuccessor;
+            _successorOwnershipScopes = outerSuccessorScopes;
         }
     }
 

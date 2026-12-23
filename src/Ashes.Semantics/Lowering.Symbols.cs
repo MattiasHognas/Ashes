@@ -2179,6 +2179,7 @@ public sealed partial class Lowering
         {
             int borrowedTemp = argumentTemp;
             argumentTemp = DuplicateRuntimeManagedOwnedValueForTransfer(argument, argumentTemp, argumentType);
+            NoteSuccessorLetCellRetain(argument, borrowedTemp, argumentTemp);
             RecordTransferDuplicatedChild(fieldIndex, borrowedTemp, argumentTemp, argumentType);
             NoteLateCopiedCellHeadPartRetain(argument, borrowedTemp, argumentTemp, argumentType, runtimeManagedCandidate);
             NoteConstructorTransferDuplicate(borrowedTemp, argumentTemp, argumentType);

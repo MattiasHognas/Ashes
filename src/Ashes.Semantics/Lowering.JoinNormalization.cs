@@ -1043,6 +1043,7 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_CTORRETAIN") is null
             && !(_tcoCtx is { } loop
                 && !IsCellOfNestedCallArgument
+                && !IsSuccessorLetCellRetain(temp)
                 && (_tcoArgumentDestination is { } destination && ReferenceEquals(destination.Loop, loop)
                     || ReferenceEquals(_arenaSuccessorLetLoop, loop)))
             && FindLastInstruction(instruction => instruction switch
