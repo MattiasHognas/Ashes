@@ -285,6 +285,8 @@ public sealed partial class Lowering
             }
         }
 
+        AddDemotedClosureCaptures(independentTemps);
+
         // A counted parameter holds references of its own: what an earlier iteration built its value
         // from is no part of the result.
         HashSet<int> visited = [];
@@ -306,6 +308,28 @@ public sealed partial class Lowering
         HashSet<int> reached = builders.Count == 0 ? [] : LocalSlotsReachingTemps(builders, independentTemps: independentTemps);
         reached.IntersectWith(parameters);
         return reached;
+    }
+
+    // A counted closure parameter an arena closure captures (`go(i - 1)(next)(given (u) -> a(u) + w(u))`
+    // beside a declining thunk) is stored as its arena copy, or with a reference of its own when its
+    // label has no copy (EmitDemotedClosureArenaCopy): either way the stored value does not need the
+    // parameter. Taken as reading it, the exit kept a parameter the function alone held, a closure
+    // with all it captures per call (GRC_NO_LOOPEXITDEMOTEDCAPTURE).
+    private void AddDemotedClosureCaptures(HashSet<int> independentTemps)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITDEMOTEDCAPTURE") is not null)
+        {
+            return;
+        }
+
+        Dictionary<int, int> joins = CopiedClosureJoins();
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.LoadLocal load && joins.ContainsKey(load.Slot))
+            {
+                independentTemps.Add(load.Target);
+            }
+        }
     }
 
     // A result holding what the function's own call returned (`(given (u) -> .. s) :: go(n - 1)(Some(s))`)
