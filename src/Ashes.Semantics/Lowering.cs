@@ -8277,7 +8277,7 @@ public sealed partial class Lowering
         var (tTemp, thenType) = LowerIfBranchIntoSlot(iff.Then, iff.Else, request, null, normalizeStaticStringBranches, slot, out IrInst.StoreLocal thenStore);
         LeaveGeneralRcBranch();
 
-        Emit(new IrInst.Jump(endLabel));
+        EmitArmEnd(thenStore, new IrInst.Jump(endLabel));
         Emit(new IrInst.Label(elseLabel));
 
         _reuseTokens.Clear();
@@ -8292,7 +8292,7 @@ public sealed partial class Lowering
 
         // if expression result: put into a temp (phi) by storing chosen into target
         int target = NewTemp();
-        Emit(new IrInst.Label(endLabel));
+        EmitArmEnd(elseStore, new IrInst.Label(endLabel));
         Emit(new IrInst.LoadLocal(target, slot));
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
