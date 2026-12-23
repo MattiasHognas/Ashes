@@ -5791,6 +5791,7 @@ public sealed partial class Lowering
     // releases. Null for a capture the closure borrows or takes over as it is.
     private int NormalizeLambdaCapture(Expr.Lambda lambda, string capture, int captureTemp, TypeRef captureType, LoweredValueRequest request)
     {
+        int copyStart = _inst.Count;
         int storedTemp = SuccessorClosureParameterCaptureType(capture, request) is { } parameterClosure
             ? RetainSuccessorClosureParameterCapture(captureTemp, parameterClosure)
             : TryCopyArenaSuccessorCellCapture(lambda, capture, captureTemp, request, out int cellCopyTemp)
@@ -5801,6 +5802,10 @@ public sealed partial class Lowering
         if (storedTemp == captureTemp)
         {
             NoteLoopExitClosureCapture(lambda, capture, captureTemp, request);
+        }
+        else
+        {
+            NoteCompleteCaptureCopy(copyStart, captureTemp, captureType);
         }
 
         return NoteLiteralCapture(lambda, capture, captureTemp, _viewCopyingClosures.Contains(lambda)
