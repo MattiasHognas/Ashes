@@ -4273,11 +4273,9 @@ public sealed partial class Lowering
     private SequentialBindingFrame PushChainLet(Expr.Let let, LoweredValueRequest request)
     {
         CopyKeptHandOversReadBySuccessorLet(let);
-        Expr? outerAccumulatedValue = EnterAccumulatedLetValue(let);
         Expr.Let? outerCellLet = EnterLoopCellLet(let);
-        SequentialBindingFrame frame = PushDispatchParameterAlias(let) ?? PushSequentialLet(let, request);
+        SequentialBindingFrame frame = LowerMarkingAccumulatedValue(let, () => PushDispatchParameterAlias(let) ?? PushSequentialLet(let, request));
         _loopCellLet = outerCellLet;
-        _accumulatedLetValue = outerAccumulatedValue;
         return frame;
     }
 
@@ -18264,6 +18262,10 @@ public sealed partial class Lowering
         {
             _tupleResultPartsRequests[requestingCall] = tupleResultPartsRequest;
             NoteCallMaskCell(requestingCall, tupleResultPartsRequest);
+        }
+        else if (_unknownStageOwnersRequest is var (ownersCellTemp, ownersCallTemp, _) && ownersCallTemp == target && _inst[^1] is IrInst.CallClosure askingCall)
+        {
+            _maskCellsByCall[askingCall] = ownersCellTemp;
         }
     }
 

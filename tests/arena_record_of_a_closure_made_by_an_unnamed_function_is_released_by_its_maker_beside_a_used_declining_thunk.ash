@@ -63,9 +63,15 @@ let recursive viaClosure (f: Str -> Pair2) (g: Str -> Pair2) (n: Int) acc =
     then acc
     else viaClosure(g)(f)(n - 1)(f("abcdef" + Ashes.Text.fromInt(n)) :: acc)
 
+let thunk f x =
+    given (_u) -> f(x)
+
+let usedThunk =
+    thunk(given (s: Str) -> s + "!")("used")
+
 let recursive sizes (xs: List(Pair2)) (n: Int) =
     match xs with
         | [] -> n
         | Pair2 { first = a, inner = Box { name = m, go = r }, again = c } :: rest -> sizes(rest)(n + r(1) + Ashes.Text.byteLength(a + m + c))
 
-Ashes.IO.print(usedThunk(Unit) + " " + sizes(viaClosure(trimmedPair)(other)(100)([]))(0))
+Ashes.IO.print(usedThunk(Unit) + " " + Ashes.Text.fromInt(sizes(viaClosure(trimmedPair)(other)(100)([]))(0)))
