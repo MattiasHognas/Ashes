@@ -8,11 +8,58 @@ public sealed partial class Lowering
     // the loop's caller does not release the closure it returns. A literal built counted for it was
     // never released, with its environment and the counted copy of the head it took, so such a
     // literal stays in the arena with the stack it reads (GRC_NO_ARENACLOSUREPOSITIONLITERAL).
-    private static bool ClosurePositionKeptInArena(TcoContext tco, int index)
+    private bool ClosurePositionKeptInArena(TcoContext tco, int index)
         => Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSUREPOSITIONLITERAL") is null
             && index < tco.ParamSlots.Count
             && tco.ParamPlacements.TryGetValue(tco.ParamSlots[index], out TcoParamPlacementState? placement)
-            && placement.Current is { Representation: TcoPlacementRepresentation.Arena };
+            && placement.Current is { Representation: TcoPlacementRepresentation.Arena }
+            && !ClosurePositionPromotedAfterBody(tco, index);
+
+    // The placement a self-call meets is not the final one: a position whose type, or a sibling's,
+    // was still open at the loop's entry is recorded as an arena one, and is placed again once the
+    // body is lowered. A literal left in the arena for such a position would sit in a counted slot,
+    // so the later decision is made here from the types known by now: nothing restricts the
+    // position, and no sibling that stays in the arena blocks it. A sibling of a type still open
+    // blocks nothing yet (GRC_NO_UNSETTLEDCLOSUREPOSITION).
+    private bool ClosurePositionPromotedAfterBody(TcoContext tco, int index)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_UNSETTLEDCLOSUREPOSITION") is not null)
+        {
+            return false;
+        }
+
+        TypeRef?[] types = ResolveTcoParamTypes(_scopes.Peek(), tco);
+        var counted = new bool[types.Length];
+        for (int ordinal = 0; ordinal < types.Length; ordinal++)
+        {
+            if (types[ordinal] is TypeRef.TVar)
+            {
+                types[ordinal] = null;
+            }
+
+            int slot = tco.ParamSlots[ordinal];
+            TcoParamStaticFacts facts = tco.ParamFacts[slot];
+            bool placeable = facts.HasVisibleBinding
+                && GetTcoPlacementRestriction(tco, facts, applyReuseRestrictions: false) == TcoPlacementReason.Eligible;
+            if (ordinal == index)
+            {
+                if (!placeable)
+                {
+                    return false;
+                }
+
+                counted[ordinal] = true;
+                continue;
+            }
+
+            counted[ordinal] = tco.IsRuntimeManagedSlot(slot)
+                || placeable
+                && types[ordinal] is { } type and not TypeRef.TFun
+                && EvaluateTcoRcEligibility(tco, facts, type, includeFreshClosures: true) is { OwnershipShapeEligible: true, ResolvedLayoutEligible: true };
+        }
+
+        return FindBlockingSiblingForCandidate(tco, types, counted, index) is null;
+    }
 
     // A closure literal handed to the next iteration through a parameter rebuilt as a fresh closure
     // on every self-call: that parameter's slot holds a counted closure, and the closure is returned
@@ -82,6 +129,14 @@ public sealed partial class Lowering
         return stored;
     }
 
+    // A loop's closure position rebuilt as a literal takes a counted slot whether or not the general
+    // contract is on: it is off in code a parallel worker may run and in a whole program some handler
+    // of which can leave a post that owns nothing. The rules keeping an arena closure out of that slot
+    // asked for the contract, so there the loop released, or returned as counted, a closure of its own
+    // or its caller's arena (GRC_NO_CLOSURESLOTRULESOUTSIDECONTRACT).
+    private bool ClosureSlotRulesApply
+        => GeneralRcEnabled || Environment.GetEnvironmentVariable("GRC_NO_CLOSURESLOTRULESOUTSIDECONTRACT") is null;
+
     // A reference-counted closure slot whose successor was left in the arena (a closure literal the
     // counted request declined, such as one capturing a `let` arena closure) got no copy at the back
     // edge: the raw arena closure went into the counted slot, its active flag was never set, and the
@@ -89,10 +144,11 @@ public sealed partial class Lowering
     // copied onto the counted heap here, as any arena successor of a counted slot is, when its type
     // is admitted to reference-counted data: every closure of that type carries the
     // environment-owned-when-copied bit, so the copy holds references of its own and the arena
-    // window can be reset behind it (GRC_NO_ARENASUCCESSORCLOSURECOPY).
+    // window can be reset behind it (GRC_NO_ARENASUCCESSORCLOSURECOPY). The slot is counted outside
+    // the general contract too, and the copy needs nothing of it.
     private bool BackEdgeCopiesArenaSuccessorClosure(PendingTcoReset info, int index)
         => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCLOSURECOPY") is null
-            && GeneralRcEnabled
+            && ClosureSlotRulesApply
             && !info.PassThrough[index]
             && info.RuntimeManagedClosureActiveSlots[index] >= 0
             && Prune(info.ArgTypes[index]) is TypeRef.TFun function
@@ -116,7 +172,7 @@ public sealed partial class Lowering
         }
 
         if (Environment.GetEnvironmentVariable("GRC_NO_DECLINEDSUCCESSORSLOT") is not null
-            || !GeneralRcEnabled)
+            || !ClosureSlotRulesApply)
         {
             return false;
         }

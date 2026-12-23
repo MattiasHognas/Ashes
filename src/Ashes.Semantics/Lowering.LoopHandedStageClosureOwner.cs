@@ -79,7 +79,8 @@ public sealed partial class Lowering
     private void EmitIterationOwnedDropBesideKeepingBackEdge(PendingTcoReset info, OwnershipInfo owned)
     {
         bool keptElsewhere = owned.BorrowedByArenaClosure
-            && _pendingTcoResets.Values.Any(reset => ReferenceEquals(reset.Tco, info.Tco) && KeptForHandedOnArenaClosure(reset, owned));
+            && _pendingTcoResets.Values.Any(reset => ReferenceEquals(reset.Tco, info.Tco) && KeptForHandedOnArenaClosure(reset, owned))
+            || _ownersKeptAtBackEdge.Contains(owned);
         bool resultMayView = owned.ResultMayViewValue;
         owned.ResultMayViewValue |= keptElsewhere;
         EmitIterationOwnedDrop(owned);

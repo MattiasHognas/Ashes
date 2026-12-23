@@ -1040,7 +1040,7 @@ internal static partial class LlvmCodegen
 
     private static LlvmValueHandle LoadStringLength(LlvmCodegenState state, LlvmValueHandle stringRef, string name)
     {
-        LlvmValueHandle raw = LoadMemory(state, stringRef, 0, name + "_raw");
+        LlvmValueHandle raw = EmitCheckedRegionLoad(state, LoadMemory(state, stringRef, 0, name + "_raw"), name + "_raw");
         return LlvmApi.BuildAnd(state.Target.Builder, raw, LlvmApi.ConstInt(state.I64, ~StringViewFlag, 0), name);
     }
 
@@ -1652,8 +1652,15 @@ internal static partial class LlvmCodegen
         // Reset cursor and end globals to the saved watermark.
         LlvmValueHandle savedCursor = LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[cursorLocalSlot], "arena_restore_cursor");
         LlvmValueHandle savedEnd = LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[endLocalSlot], "arena_restore_end");
-        LlvmApi.BuildStore(builder, savedCursor, state.HeapCursorSlot);
-        LlvmApi.BuildStore(builder, savedEnd, state.HeapEndSlot);
+        if (RegionQuarantineEnabled)
+        {
+            EmitRegionQuarantineRecord(state, preRestoreEndSlot, savedCursor);
+        }
+        else
+        {
+            LlvmApi.BuildStore(builder, savedCursor, state.HeapCursorSlot);
+            LlvmApi.BuildStore(builder, savedEnd, state.HeapEndSlot);
+        }
 
         if (coroutineLoop || gateAcrossSuspend)
         {
@@ -1700,8 +1707,28 @@ internal static partial class LlvmCodegen
         LlvmValueHandle savedEnd = LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[savedEndSlot], "reclaim_saved_end");
         LlvmValueHandle preRestoreEnd = LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[preRestoreEndSlot], "reclaim_pre_restore_end");
 
-        EmitArenaPoisonReleasedRange(state, preRestoreEndSlot, savedEnd, preRestoreEnd);
+        if (RegionQuarantineEnabled)
+        {
+            EmitRegionQuarantineRelease(state, preRestoreEndSlot, savedEnd, preRestoreEnd);
+        }
+        else
+        {
+            EmitArenaPoisonReleasedRange(state, preRestoreEndSlot, savedEnd, preRestoreEnd);
+            EmitFreeAbandonedChunks(state, savedEnd, preRestoreEnd);
+        }
 
+        if (coroutineLoop || gateAcrossSuspend)
+        {
+            LlvmApi.BuildBr(builder, loopMergeBlock);
+            LlvmApi.PositionBuilderAtEnd(builder, loopMergeBlock);
+        }
+
+        return false;
+    }
+
+    private static void EmitFreeAbandonedChunks(LlvmCodegenState state, LlvmValueHandle savedEnd, LlvmValueHandle preRestoreEnd)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
         // Fast path: same chunk — nothing to free.
         LlvmValueHandle sameChunk = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, preRestoreEnd, savedEnd, "reclaim_same_chunk");
 
@@ -1718,14 +1745,6 @@ internal static partial class LlvmCodegen
 
         // Merge point.
         LlvmApi.PositionBuilderAtEnd(builder, reclaimDoneBlock);
-
-        if (coroutineLoop || gateAcrossSuspend)
-        {
-            LlvmApi.BuildBr(builder, loopMergeBlock);
-            LlvmApi.PositionBuilderAtEnd(builder, loopMergeBlock);
-        }
-
-        return false;
     }
 
     private const string ReclaimArenaChunksHelperName = "__ashes_reclaim_arena_chunks";

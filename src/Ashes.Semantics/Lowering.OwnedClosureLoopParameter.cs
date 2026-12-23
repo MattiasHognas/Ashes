@@ -38,6 +38,7 @@ public sealed partial class Lowering
         {
             int slot = tco.ParamSlots[ordinal];
             if (tco.IsRuntimeManagedClosureSlot(slot)
+                || IsClosurePositionBeingPlacedCounted(tco, ordinal)
                 || Prune(successorTypes[ordinal]) is not TypeRef.TFun function
                 || !IsOwnedClosureParameterType(function))
             {
@@ -56,6 +57,15 @@ public sealed partial class Lowering
             _ownedClosureLoopParameters[tco] = placed;
         }
     }
+
+    // A position rebuilt as a fresh closure on every self-call that is promoted to a counted slot once
+    // the body is lowered is owned by that placement: its one producer allocates counted and its
+    // predecessor is released at the back edge (GRC_NO_OWNEDCLOSUREPARAMETERYIELDSTOPLACEMENT).
+    private bool IsClosurePositionBeingPlacedCounted(TcoContext tco, int ordinal)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSUREPARAMETERYIELDSTOPLACEMENT") is null
+            && tco.ParamFacts.TryGetValue(tco.ParamSlots[ordinal], out TcoParamStaticFacts? facts)
+            && facts.FreshClosureRebuild
+            && ClosurePositionPromotedAfterBody(tco, ordinal);
 
     private bool IsOwnedClosureParameterType(TypeRef.TFun function)
         => !HasFreeTypeVariables(function) && !ContainsUnresolvedLayoutType(function, []);
