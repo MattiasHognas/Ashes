@@ -1291,7 +1291,7 @@ public sealed partial class Lowering
             Origin = entryOrigin
         };
 
-        MarkGeneralRcOwnedResultClosures(entry);
+        FinishClosureMarks(entry);
         var loweredProgram = new IrProgram(
             EntryFunction: entry,
             Functions: _funcs,
@@ -4469,6 +4469,7 @@ public sealed partial class Lowering
         if (_lambdaDepth == 0 && _depth0LambdaCount == depth0Before + 1 && _lastLoweredLambdaEmptyEnv)
         {
             _topLevelFunctionRefs[let.Name] = (_lastLoweredLambdaLabel, scheme);
+            _topLevelFreshClosureArity[let.Name] = FreshClosureResultArity(let);
             _knownFunctionLabelsBySlot[slot] = _lastLoweredLambdaLabel;
             _functionNameByLabel[_lastLoweredLambdaLabel] = let.Name;
             RegisterOwnershipFunctionLabel(_lastLoweredLambdaLabel, let);
@@ -7051,7 +7052,11 @@ public sealed partial class Lowering
     {
         _scopes.Push(_scopes.Peek().SetItem(
             let.Name,
-            new Binding.Scheme(slot, scheme, AstSpans.GetLetNameOrDefault(let)) { BoundLet = BoundLetLiteralKey(let) }));
+            new Binding.Scheme(slot, scheme, AstSpans.GetLetNameOrDefault(let))
+            {
+                BoundLet = BoundLetLiteralKey(let),
+                FreshClosureArity = FreshClosureResultArity(let),
+            }));
     }
 
     private void SetCurrentScopeBinding(string name, Binding binding)
@@ -11259,6 +11264,11 @@ public sealed partial class Lowering
             captured = captured with { BoundLet = binding.BoundLet };
         }
 
+        if (binding.FreshClosureArity >= 0)
+        {
+            captured = captured with { FreshClosureArity = binding.FreshClosureArity };
+        }
+
         // A capture of a function's own name (its `let recursive` local or its self binding) is that
         // function too.
         if (binding is Binding.Self || _letRecursiveSelfLocals.Contains(binding))
@@ -11456,7 +11466,7 @@ public sealed partial class Lowering
                 // Override binding to use local slot
                 scope = scope.SetItem(
                     capName,
-                    new Binding.Local(localSlot, scope[capName].Type, scope[capName].DefinitionSpan) { BoundLet = scope[capName].BoundLet });
+                    new Binding.Local(localSlot, scope[capName].Type, scope[capName].DefinitionSpan) { BoundLet = scope[capName].BoundLet, FreshClosureArity = scope[capName].FreshClosureArity });
             }
         }
 

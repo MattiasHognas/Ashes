@@ -95,22 +95,6 @@ Fixes that are correct today but pay a cost a better design would not, and the c
 open. Each entry records what was chosen, what it costs, and the design judged workable, so the
 analysis is not repeated.
 
-- **Resources held by functions that have more than one holder.** A function that captured a
-  resource closes it when the `let` binding the function ends, and only where that `let` is proven
-  to be the last holder (the language reference, §16.6): the function is a literal or the result of
-  a named function that always returns a function it made itself. Everywhere else the resource
-  stays open until the program ends: a function taken out of a tuple, a list, a record or a
-  constructor, one returned by a function that may hand back its argument or a function bound
-  elsewhere, one stored in an aggregate or captured by another function that leaves the scope, a
-  loop parameter, and every such function in arena memory, which has no owner at all. A program
-  opening files through such values in a loop runs out of descriptors. Closing these needs a count
-  of the holders that survives the two ways a function value is duplicated without its owner
-  knowing: a copy out of a region (which copies the environment word for word and hands the copy
-  the source's dropper) and a copy for a parallel worker. The design judged workable is a counted
-  cell beside the resource, captured with it, that closes the resource on its last release, so that
-  a copy of the function retains the cell as it retains a captured string; a function in arena
-  memory then still needs an owner, or a release when its region is given back.
-
 - **One hand-over of the owners behind an arena result.** A function returning an arena value that
   borrows counted values it owns (a list of cells of a type with a function field, a tuple or record
   holding a closure, a value of a non-regular type) hands those owners to a caller that asks, through
@@ -177,7 +161,11 @@ analysis is not repeated.
   frames do not unwind. Full unwinding to the entry point is the planned form.
 - **A resource captured by an escaping closure stays open until exit.** A closure over a file or socket
   closes it when the scope binding the closure ends, but only when the scope's result cannot hold the
-  closure and no named value does (`GRC_NO_SCOPERESULTCLOSURECLEANUP`). Otherwise it stays open until a
+  closure and no named value does (`GRC_NO_SCOPERESULTCLOSURECLEANUP`), and only when the binding is
+  proven to be the closure's last holder (`GRC_NO_UNPROVENCLOSUREOWNER`, the language reference
+  §16.6): its value is a function literal, a call of a named function whose every result is a closure
+  it made itself, or a choice among those, and a match arm's binding only when the matched value is
+  written there as a tuple, list or constructor of such closures. Otherwise it stays open until a
   later scope binds the closure under those conditions, and until the program exits when none does; a
   loop doing so runs out of descriptors. Closing it at the end of the
   scope, as before, closed it under the value still using it, whose reads then failed or reached the
@@ -186,11 +174,12 @@ analysis is not repeated.
   | Shape | Closed |
   |---|---|
   | `let f = hold(n) in f(4)`, `f` applied any number of times | at the end of the scope |
+  | `let f = pick(n) in f(4)`, `pick` returning its argument, a closure bound elsewhere or one read out of a value | never |
   | `hold(n)(4)`, applied where it is made | never |
   | built inside a tuple, `Some`, a list or a constructor | never |
   | captured by another closure | never |
   | handed to the next iteration of a loop | never |
-  | read by a match out of a value that has a name | never |
+  | read by a match out of a value that has a name, or out of a call's result | never |
 
   Such a closure is always placed in the arena, whose cells are reclaimed without being released, so
   there is no point at which to close the resource. Two designs give one. (A) The closure is
@@ -199,12 +188,16 @@ analysis is not repeated.
   (B) The closure is registered with the arena it is built in, and resetting that arena closes what was
   registered since its mark: every arena shape is covered, but a copy into an outer arena has to move
   the registration, and a resource can stay open longer than its last use. (A) makes cleanup depend on
-  reference counts, which the language reference excludes for resources, so it changes that promise.
-  Three costs stay until one of them is built. A `let` bound to a call that returns a closure it was
-  given (`let f = same(g) in f(2)`) still closes the resource of `g` early. A match on a fresh result
-  holding the same closure twice (`match share(n) with | f :: g :: _`, `share` returning `[f, f]`)
-  closes the resource twice in a row. The same list matched through a name closes nothing, so 200
-  rounds of it fail under a limit of 100 open files.
+  reference counts; the language reference now states the rule by holders (§16.6), which either design
+  implements. Both must count through the two ways a closure is duplicated without its owner knowing:
+  a copy out of a region copies the environment word for word and hands the copy the source's
+  dropper, and a parallel worker receives its own copy. A counted cell beside the resource, captured
+  with it and closing the resource on its last release, would let a copy retain the cell as it
+  retains a captured string; a worker's copy cannot share that count and has to borrow.
+  One cost stays until one of them is built: every shape of the table runs out of descriptors in a
+  loop, among them a tuple bound to a name and matched once before a tail call
+  (`let p = (hold(n), n) in match p with | (f, _) -> loop(..)`), which closed its file at the back
+  edge before the last-holder proof and is not proven by it.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
   closure of its function type has a complete copy. One helper whose capture has an unknown layout
   (`thunk f x = given (_u) -> f(x)`) therefore declines every type it is used at, program-wide, and

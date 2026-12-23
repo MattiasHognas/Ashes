@@ -1402,7 +1402,7 @@ public sealed partial class Lowering
 
     private void EmitFunctionDrop(int loadTemp, OwnershipInfo info)
     {
-        Emit(new IrInst.CleanupResource(loadTemp, info.TypeName));
+        Emit(ClosureOwnerCleanup(loadTemp, info));
         if (info.RuntimeManaged)
         {
             // A pinned release stays here, as EmitSimpleOwnedValueDrop places one.
@@ -5520,6 +5520,7 @@ public sealed partial class Lowering
                     var isResource = GetResourceTypeName(prunedType) is not null;
                     TrackOwnedValue(name, local.Slot, ownedTypeName, isResource, local.DefinitionSpan, prunedType);
                     NoteClosureArmBody(name, matchValue, armBody);
+                    NoteArmClosureOwnerProof(name, matchValue);
                 }
             }
         }

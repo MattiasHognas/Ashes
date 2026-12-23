@@ -1254,7 +1254,8 @@ public abstract record IrInst
     public sealed record CleanupResource(
         int SourceTemp,
         string TypeName,
-        IrExternalFunction? Destructor = null) : IrInst;
+        IrExternalFunction? Destructor = null,
+        bool KeepsResources = false) : IrInst;
 
     /// <summary>
     /// Perceus lifetime marker for an ordinary owned heap value whose ownership dies here. During

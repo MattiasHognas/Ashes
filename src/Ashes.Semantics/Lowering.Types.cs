@@ -818,6 +818,10 @@ public sealed partial class Lowering
         // The `let` of a lambda literal this binding, or the binding it was captured from, was made for.
         public LetLiteralKey? BoundLet { get; init; }
 
+        // The number of arguments after which the function this binding names returns a closure
+        // nothing else holds; -1 when that is not proven.
+        public int FreshClosureArity { get; init; } = -1;
+
         public sealed record Local(int Slot, TypeRef T, TextSpan? Span = null) : Binding(T)
         {
             public override TextSpan? DefinitionSpan => Span;
@@ -1017,6 +1021,12 @@ public sealed partial class Lowering
         /// on holding it after the arm.
         /// </summary>
         public bool HeldByNamedValue { get; set; }
+
+        /// <summary>
+        /// True for a closure binding whose value is proven to be a closure nothing else holds, so the
+        /// end of the binding may close the resources the closure took with it.
+        /// </summary>
+        public bool ProvenLastClosureHolder { get; set; }
 
         /// <summary>
         /// True once an arena closure may read this reference-counted value: a closure literal captured
