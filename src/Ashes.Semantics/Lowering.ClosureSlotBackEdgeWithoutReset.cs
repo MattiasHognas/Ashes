@@ -132,7 +132,7 @@ public sealed partial class Lowering
             return ownsSlot;
         }
 
-        if (SuccessorBringsItsOwnClosureReference(successorTemp) || IsStageClosureCopySuccessor(successorTemp))
+        if (SuccessorBringsItsOwnClosureReference(successorTemp))
         {
             // A call's result: counted with the reference it was returned with, or in the arena.
             string arenaLabel = NewLabel("closure_slot_successor_call_result_done");
@@ -162,6 +162,7 @@ public sealed partial class Lowering
             Emit(new IrInst.Label(nextLabel));
         }
 
+        EmitJumpWhenStageCopyMadeForSuccessor(successorTemp, doneLabel);
         Emit(new IrInst.RcDup(NewTemp(), successorTemp, RuntimeManaged: true));
         Emit(new IrInst.Label(doneLabel));
         return ownsSlot;
