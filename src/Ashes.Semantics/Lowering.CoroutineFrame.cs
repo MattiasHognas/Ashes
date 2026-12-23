@@ -438,6 +438,13 @@ public sealed partial class Lowering
             Emit(new IrInst.CmpIntNe(presentTemp, valueTemp, cleared));
             string clearedLabel = NewLabel("frame_slot_cleared");
             Emit(new IrInst.JumpIfFalse(presentTemp, clearedLabel));
+            if (slot.GuardOffsetBytes >= 0)
+            {
+                int guardTemp = NewTemp();
+                Emit(new IrInst.LoadMemOffset(guardTemp, taskTemp, slot.GuardOffsetBytes));
+                Emit(new IrInst.JumpIfFalse(guardTemp, clearedLabel));
+            }
+
             EmitCoroutineFrameSlotDrop(slot, valueTemp);
             Emit(new IrInst.StoreMemOffset(taskTemp, slot.OffsetBytes, cleared));
             Emit(new IrInst.Label(clearedLabel));
@@ -488,6 +495,12 @@ public sealed partial class Lowering
         if (slot.Ownership == CoroutineFrameSlotOwnership.FrameOwnedResource && type is not null)
         {
             EmitResourceBearingDrop(valueTemp, type);
+            return;
+        }
+
+        if (slot.Reason == CoroutineFrameSlotReason.ContractOwnedSlot && type is not null)
+        {
+            EmitContractOwnedFrameSlotDrop(valueTemp, type);
             return;
         }
 

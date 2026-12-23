@@ -283,6 +283,7 @@ public sealed partial class Lowering
         InstantiateDemands(scheme, instance.Body, renaming);
         NoteInstantiatedCallConstraints(instance.Body, instance.Constraints);
         RecordQuantifiedInstantiations(renaming);
+        NoteLocalFunctionInstance(scheme, instance.Body);
         return instance;
     }
 

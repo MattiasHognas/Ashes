@@ -23,7 +23,27 @@ public sealed partial class Lowering
             && GetCallCopyOutKind(named, out _, out _) == CopyOutKind.None
             && named.Symbol.Constructors.Any(constructor =>
                 Enumerable.Range(0, constructor.Arity).Any(index =>
-                    Prune(InstantiateConstructorParameterType(constructor, index, named)) is TypeRef.TFun));
+                    Prune(InstantiateConstructorParameterType(constructor, index, named)) is TypeRef.TFun
+                        || HoldsClosureHolderInField(InstantiateConstructorParameterType(constructor, index, named), [named.Symbol], 0)));
+
+    // A type holding such a type through a field (`All(List(H), List(Str), List(R))` over `H =
+    // Cell(List(Str)) | Fn(Int -> Int)`) is copied to the reference-counted heap and returned owned
+    // the same way, and reached a caller through a forwarder (`through f i = f(i)`) as nobody's:
+    // that caller did not ask, since the function field is one type further in
+    // (GRC_NO_NESTEDCLOSUREHOLDERRESULT). A type is walked once.
+    private bool HoldsClosureHolderInField(TypeRef fieldType, HashSet<TypeSymbol> walked, int depth)
+        => depth < 4
+            && Environment.GetEnvironmentVariable("GRC_NO_NESTEDCLOSUREHOLDERRESULT") is null
+            && Prune(fieldType) switch
+            {
+                TypeRef.TList list => HoldsClosureHolderInField(list.Element, walked, depth + 1),
+                TypeRef.TTuple tuple => tuple.Elements.Any(element => HoldsClosureHolderInField(element, walked, depth + 1)),
+                TypeRef.TNamedType inner => walked.Add(inner.Symbol)
+                    && inner.Symbol.Constructors.Any(constructor => Enumerable.Range(0, constructor.Arity).Any(index =>
+                        Prune(InstantiateConstructorParameterType(constructor, index, inner)) is TypeRef.TFun
+                            || HoldsClosureHolderInField(InstantiateConstructorParameterType(constructor, index, inner), walked, depth + 1))),
+                _ => false,
+            };
 
     private static bool ClosureHolderRequestForwardEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERREQUESTFORWARD") is null;
@@ -50,11 +70,62 @@ public sealed partial class Lowering
             return;
         }
 
+        AnswerWholeHolderResult(resultTemp, resultType);
+    }
+
+    private void AnswerWholeHolderResult(int resultTemp, TypeRef resultType)
+    {
         string keepLabel = NewLabel("closure_holder_result_not_requested");
         EmitJumpUnlessTuplePartsRequested(keepLabel);
         EmitResultHandOverMask(WholeResultHandedOverBit);
         Emit(new IrInst.Label(keepLabel));
         PushOwnedResultToUnknownCaller(resultTemp, resultType);
+    }
+
+    // A loop answers for such a result as any other function does (`let recursive lp i n = if i == n
+    // then Cell(churn(2)([])) else lp(i + 1)(n)`): called through a function that cannot name it
+    // (`apply f n = f(0)(n)`), its counted cell reached a caller that was told nothing, and was
+    // released by nobody. An exit join normalized where it joins (`if i == n then last else let w =
+    // Cell(names) in lp(i + 1)(n)(w)`, whose exit retains the parameter the loop then releases)
+    // holds a reference of its own on every path that reaches it, and is answered for as well
+    // (GRC_NO_LOOPHOLDERRESULT).
+    private void HandOverLoopHolderResult(string label, int resultTemp, TypeRef resultType, bool inLoop)
+    {
+        if (!inLoop || !LoopHolderResultEnabled)
+        {
+            return;
+        }
+
+        if (RequestsClosureHolderResult(resultType) && IsRuntimeManagedResultTemp(resultTemp) && IsNormalizedJoinTemp(resultTemp))
+        {
+            AnswerWholeHolderResult(resultTemp, resultType);
+        }
+        else
+        {
+            HandOverFreshClosureHolderResult(label, resultTemp, resultType);
+        }
+    }
+
+    private static bool LoopHolderResultEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_LOOPHOLDERRESULT") is null;
+
+    // Where the loop's exit finds at run time that its result is a counted parameter it owns and gives
+    // the parameter's reference away with it (`if i == n then last else ..`), it says so.
+    private void AnswerTransferredHolderParameter(TcoContext tco, int parameterSlot)
+    {
+        if (!LoopHolderResultEnabled
+            || _inCoroutineBody
+            || tco.ParamSlots.IndexOf(parameterSlot) is not (>= 0 and int index)
+            || !tco.ParamTypes.TryGetValue(index, out TypeRef? type)
+            || !RequestsClosureHolderResult(type))
+        {
+            return;
+        }
+
+        string keepLabel = NewLabel("transferred_holder_not_requested");
+        EmitJumpUnlessTuplePartsRequested(keepLabel);
+        EmitResultHandOverMask(WholeResultHandedOverBit);
+        Emit(new IrInst.Label(keepLabel));
     }
 
     // A constructor cell allocated on the reference-counted heap by this function: allocated here,
@@ -68,7 +139,7 @@ public sealed partial class Lowering
             return true;
         }
 
-        if (definition is not IrInst.LoadLocal { Slot: int slot } || depth > 4)
+        if (definition is not IrInst.LoadLocal { Slot: int slot } || depth > 4 || IsLoopParameterRead(slot))
         {
             return false;
         }

@@ -226,17 +226,19 @@ public sealed partial class Lowering
             _closureRequestIdentity = keptOwners?.Contract.Identity;
             tupleResultParts ??= [];
         }
-        else if (keptOwners is var (contract, resultType, _) && !requestsArenaResult && AsksForKeptOwnersInsteadOfParts(tupleResultParts, contract, resultType))
+        else if (keptOwners is var (contract, resultType, _) && (!requestsArenaResult || AsksOwnersBesideArenaResult(resultType)) && AsksForKeptOwnersInsteadOfParts(tupleResultParts, contract, resultType))
         {
             runtimeManagedArgumentFlagTemp = EmitKeptOwnerRequestWord(runtimeManagedArgumentFlagTemp, contract, out int cellTemp);
             _keptOwnerRequest = new KeptOwnerRequest(cellTemp, target, contract, resultType, tupleResultParts ?? []);
             tupleResultParts = null;
+            _keptOwnerRequestCallTargets.GetOrCreateValue(_inst).Add(target);
         }
 
         EmitClosureCall(target, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp, requestsArenaResult, tupleResultParts);
         if (asksForClosureToo && keptOwners is var (closureContract, closureType, _))
         {
             NoteOwnersRequestBesideClosure(target, closureContract, closureType);
+            _keptOwnerRequestCallTargets.GetOrCreateValue(_inst).Add(target);
         }
 
         ReceiveOwnersOfIntermediateClosure(keptOwners?.IsLastApplication ?? true);

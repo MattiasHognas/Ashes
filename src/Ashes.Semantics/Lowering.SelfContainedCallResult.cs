@@ -80,7 +80,7 @@ public sealed partial class Lowering
     // The values stored into a local of the function, the empty value left out; none for the
     // environment and the argument, which come in unstored.
     private List<int> LocalSources(int slot)
-        => slot <= 1
+        => slot <= 1 || IsLoopParameterRead(slot)
             ? []
             : [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot && DefinitionOf(store.Source) is not IrInst.LoadConstInt { Value: 0 }).Select(store => store.Source)];
 

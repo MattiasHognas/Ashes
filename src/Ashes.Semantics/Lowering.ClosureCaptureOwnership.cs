@@ -56,6 +56,13 @@ public sealed partial class Lowering
         }
     }
 
+    // The dictionary a counted closure captures, or its function's own name: the environment holds a
+    // counted copy or a reference of its own, released by the closure's dropper
+    // (GRC_NO_COPIEDFUNCTIONCAPTUREOWNS).
+    private bool IsCopiedFunctionCapture(string capture, LoweredValueRequest request)
+        => Environment.GetEnvironmentVariable("GRC_NO_COPIEDFUNCTIONCAPTUREOWNS") is null
+            && (CountedClosureDictionaryCaptureType(capture, request) ?? CountedClosureSelfCaptureType(capture, request)) is not null;
+
     private bool IsTopLevelFunctionCapture(string capture)
         => LookupOwnedValue(capture) is null
             && Lookup(capture)?.DefinitionSpan is { } definition

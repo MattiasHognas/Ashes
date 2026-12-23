@@ -27,7 +27,7 @@ public sealed partial class Lowering
     // (Lowering.ViewedOwnerInOwnedSlot.cs). At the return the mark has done its work, and the slot is
     // offered like any other.
     private List<GeneralRcOwnedSlot> OfferViewedValuesBehindMixedHolder(List<GeneralRcOwnedSlot> kept, TypeRef resultType)
-        => [.. kept.Select(owned => owned.AliasTemp >= 0 && IsValueBehindMixedHolder(owned with { AliasTemp = -1 }, resultType)
+        => [.. kept.Select(owned => owned.AliasTemp >= 0 && (IsValueBehindMixedHolder(owned with { AliasTemp = -1 }, resultType) || IsIterationViewedOwnerLeftToResult(owned))
             ? owned with { AliasTemp = -1 }
             : owned)];
 
@@ -38,7 +38,7 @@ public sealed partial class Lowering
     // a received bag may hold the returned value itself and is left to the rules for it.
     private void ReleaseReceivedBagsBehindCountedMixedResult(List<GeneralRcOwnedSlot> lists)
     {
-        List<GeneralRcOwnedSlot> bags = [.. lists.Where(IsReceivedKeptOwnerBag)];
+        List<GeneralRcOwnedSlot> bags = [.. lists.Where(owned => IsReceivedKeptOwnerBag(owned) || IsViewedOwnerBehindMixedHolder(owned))];
         if (bags.Count == 0
             || _keptOwnerHandOverResultTemp < 0
             || Environment.GetEnvironmentVariable("GRC_NO_BAGBEHINDCOUNTEDMIXEDRESULT") is not null)

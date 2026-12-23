@@ -1592,8 +1592,11 @@ public sealed partial class Lowering
             ResolveSourceLocation(generationSpan));
         AddFunction(coroutineFunc, coroutineOrigin);
 
-        List<CoroutineFrameSlot> frameSlots = BuildCoroutineFrameSlots(
-            transformResult, captureTemps, enclosingTempFacts, placementResult.Instructions, resultType, capturesSharedWithResult);
+        List<CoroutineFrameSlot> frameSlots = OwnContractSlotsOfFrame(
+            BuildCoroutineFrameSlots(
+                transformResult, captureTemps, enclosingTempFacts, placementResult.Instructions, resultType, capturesSharedWithResult),
+            placementResult.Instructions,
+            _generalRcOwnedSlots);
         RecordCoroutineFrameRepresentation(coroutineLabel, coroutineOrigin, frameSlots);
         string? frameDropperLabel = SynthesizeCoroutineFrameDropper(coroutineLabel, frameSlots, coroutineOrigin);
         return new CoroutineEmission(
@@ -2689,7 +2692,9 @@ public sealed partial class Lowering
         HashSet<Expr>? savedResultJoins = _completedTaskResultJoins;
         Dictionary<int, int>? savedResultJoinFlags = _resultJoinOwnedFlagSlots;
         _resultJoinOwnedFlagSlots = null;
-        _completedTaskResultJoins = CompletedTaskResultCopyEnabled && CoroutineResultJoinDemoteEnabled && GeneralRcEnabled
+        bool savedBodyContract = _asyncBodyContract;
+        string? contractLabel = EnterAsyncBodyContract(successType);
+        _completedTaskResultJoins = contractLabel is null && CompletedTaskResultCopyEnabled && CoroutineResultJoinDemoteEnabled && GeneralRcEnabled
             ? CollectResultJoins(valueArg)
             : null;
         _inCoroutineBody = true;
@@ -2721,9 +2726,13 @@ public sealed partial class Lowering
                 DiagnosticCodes.StructuredTaskEscape);
         }
         int okTemp = LowerSingleFieldConstructorValue(
-            okConstructor, NormalizeCoroutineResultToRegion(valueTemp, valueType));
+            okConstructor,
+            contractLabel is null
+                ? NormalizeCoroutineResultToRegion(valueTemp, valueType)
+                : FinishAsyncBodyResult(contractLabel, valueTemp, valueType));
 
         _resultJoinOwnedFlagSlots = savedResultJoinFlags;
+        _asyncBodyContract = savedBodyContract;
         _inCoroutineBody = savedInCoroutine;
         return okTemp;
     }
@@ -2882,32 +2891,61 @@ public sealed partial class Lowering
         bool loopResetEligible)
     {
         bool savedInCoroutine = _inCoroutineBody;
+        bool savedBodyContract = _asyncBodyContract;
+        string? contractLabel = AsyncLoopContractEnabled ? EnterAsyncBodyContract(successType) : null;
+        _asyncBodyContract = contractLabel is not null;
         _inCoroutineBody = true;
 
         var orderedParamSlots = LowerHelperCoroutineTaskBindLoopCaptures(
             coroutineCaptureTemps, info, globalBindings, captureNames, captureTypes);
 
         string restartLabel = $"__async_loop_{_nextAsyncLoopId++}";
-        Emit(new IrInst.Label(restartLabel));
-
         var savedTco = _tcoCtx;
-        var loopTco = LowerHelperCoroutineTaskCreateLoopTco(info, orderedParamSlots, restartLabel, loopResetEligible);
-
+        var loopTco = LowerHelperCoroutineTaskCreateLoopTco(info, orderedParamSlots, restartLabel);
         _tcoCtx = loopTco;
+        for (int ordinal = 0; ordinal < info.ParamNames.Count; ordinal++)
+        {
+            if (!captureNames.Exists(capture => string.Equals(capture.Name, info.ParamNames[ordinal], StringComparison.Ordinal)))
+            {
+                loopTco.UnreadParamSlots.Add(orderedParamSlots[ordinal]);
+            }
+        }
 
-        // A coroutine loop never places a parameter on the reference-counted heap, so every
-        // call-argument flag the body registered under one of its slots resolves to zero here;
-        // the flags of the enclosing function stay its own to resolve.
+        if (contractLabel is not null)
+        {
+            EnterAsyncLoopParameters(loopTco, info, successType);
+        }
+
+        int entryIndex = _inst.Count;
+        Emit(new IrInst.Label(restartLabel));
+        LowerHelperCoroutineTaskSaveLoopWatermark(loopTco, loopResetEligible);
+
+        // Outside the contract a coroutine loop never places a parameter on the reference-counted
+        // heap, so every call-argument flag the body registered under one of its slots resolves to
+        // zero here; the flags of the enclosing function stay its own to resolve.
         var savedPendingRuntimeArgumentFlags = _pendingRuntimeArgumentFlags;
         _pendingRuntimeArgumentFlags = [];
         var (valueTemp, valueType) = LowerExpr(info.Body);
         Unify(valueType, successType);
-        ResolvePendingRuntimeArgumentFlags(loopTco);
+        if (contractLabel is not null && info.Lambda is { } helper)
+        {
+            loopTco.InTailPosition = false;
+            LowerLambdaCoreFinalizeTcoOwnership(helper, [], loopTco, entryIndex, [], valueTemp);
+        }
+        else
+        {
+            ResolvePendingRuntimeArgumentFlags(loopTco);
+        }
+
         _pendingRuntimeArgumentFlags = savedPendingRuntimeArgumentFlags;
 
         _tcoCtx = savedTco;
+        int resultTemp = contractLabel is null
+            ? valueTemp
+            : FinishAsyncLoopResult(contractLabel, loopTco, info, valueTemp, valueType);
+        _asyncBodyContract = savedBodyContract;
         _inCoroutineBody = savedInCoroutine;
-        return valueTemp; // raw body value — no Ok-wrap (transparent to the awaiting call site)
+        return resultTemp; // raw body value — no Ok-wrap (transparent to the awaiting call site)
     }
 
     private List<int> LowerHelperCoroutineTaskBindLoopCaptures(
@@ -2943,7 +2981,18 @@ public sealed partial class Lowering
         var orderedParamSlots = new List<int>(info.ParamNames.Count);
         foreach (var paramName in info.ParamNames)
         {
-            orderedParamSlots.Add(paramSlotByName.TryGetValue(paramName, out int s) ? s : NewLocal());
+            if (paramSlotByName.TryGetValue(paramName, out int s))
+            {
+                orderedParamSlots.Add(s);
+                continue;
+            }
+
+            // The scratch slot holds no value until the first back edge stores one.
+            int scratchSlot = NewLocal();
+            int emptyTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(emptyTemp, 0));
+            Emit(new IrInst.StoreLocal(scratchSlot, emptyTemp));
+            orderedParamSlots.Add(scratchSlot);
         }
 
         return orderedParamSlots;
@@ -2952,32 +3001,36 @@ public sealed partial class Lowering
     private TcoContext LowerHelperCoroutineTaskCreateLoopTco(
         HelperCoroutineInfo info,
         List<int> orderedParamSlots,
-        string restartLabel,
-        bool loopResetEligible)
+        string restartLabel)
     {
         int? selfSlot = Lookup(info.Name) is Binding.Local self ? self.Slot : null;
-        var loopTco = new TcoContext(info.Name, info.ParamNames.Count, new List<string>(info.ParamNames))
-        {
-            ParamSlots = orderedParamSlots,
-            BodyLabel = restartLabel,
-            InTailPosition = true,
-            DescendingChain = false,
-            SelfSlot = selfSlot,
-        };
+        TcoContext loopTco = _asyncBodyContract
+            ? CreateRecursiveTcoContext(info.Name, info.Function, new List<string>(info.ParamNames), info.ParamNames.Count)
+            : new TcoContext(info.Name, info.ParamNames.Count, new List<string>(info.ParamNames));
+        loopTco.ParamSlots.AddRange(orderedParamSlots);
+        loopTco.BodyLabel = restartLabel;
+        loopTco.InTailPosition = true;
+        loopTco.DescendingChain = false;
+        loopTco.SelfSlot = selfSlot;
         loopTco.BuildParamStaticFacts();
-        if (loopResetEligible)
+        return loopTco;
+    }
+
+    // Per-iteration watermark, re-saved on every pass over the restart label. The slots are
+    // ordinary locals, so the loop-aware liveness in StateMachineTransform carries them across
+    // suspends. The back-edge emits the flagged restore/reclaim (gated by the backend);
+    // heap-typed loop-carried args go through the standard copy-out.
+    private void LowerHelperCoroutineTaskSaveLoopWatermark(TcoContext loopTco, bool loopResetEligible)
+    {
+        if (!loopResetEligible)
         {
-            // Per-iteration watermark, re-saved on every pass over the restart label. The slots
-            // are ordinary locals, so the loop-aware liveness in StateMachineTransform carries
-            // them across suspends. The back-edge emits the flagged restore/reclaim (gated by
-            // the backend); heap-typed loop-carried args go through the standard copy-out.
-            loopTco.ArenaCursorSlot = NewLocal();
-            loopTco.ArenaEndSlot = NewLocal();
-            loopTco.CoroutineLoopReset = true;
-            Emit(new IrInst.SaveArenaState(loopTco.ArenaCursorSlot, loopTco.ArenaEndSlot) { CoroutineLoop = true });
+            return;
         }
 
-        return loopTco;
+        loopTco.ArenaCursorSlot = NewLocal();
+        loopTco.ArenaEndSlot = NewLocal();
+        loopTco.CoroutineLoopReset = true;
+        Emit(new IrInst.SaveArenaState(loopTco.ArenaCursorSlot, loopTco.ArenaEndSlot) { CoroutineLoop = true });
     }
 
     /// <summary>

@@ -630,6 +630,10 @@ public sealed partial class Lowering
         // dead C frame.
         public bool CoroutineLoopReset { get; set; }
 
+        // True for such a loop lowered under the ownership contract: its parameters are placed and
+        // released as an ordinary loop's are.
+        public bool CoroutineLoopFollowsContract { get; set; }
+
         // Ownership-scope stack depth at the loop body start. Scopes pushed above this during the
         // iteration hold iteration-local resources that must be closed at the back-edge (else the
         // per-arm Drop becomes dead code after the jump and the resource leaks each iteration).
@@ -1043,7 +1047,32 @@ public sealed partial class Lowering
         /// use-after-close (ASH006) or use-after-move (ASH008) as appropriate. Only the reason is
         /// resource-specific; the derived <see cref="IsDropped"/> flag applies to every owned value.
         /// </summary>
-        public ResourceReleaseKind ReleaseKind { get; set; }
+        public ResourceReleaseKind ReleaseKind
+        {
+            get => _releaseKind;
+            set
+            {
+                bool handedOn = _releaseKind == ResourceReleaseKind.None && value == ResourceReleaseKind.Moved;
+                _releaseKind = value;
+                if (handedOn)
+                {
+                    HandedOn?.Invoke();
+                }
+            }
+        }
+
+        private ResourceReleaseKind _releaseKind;
+
+        /// <summary>
+        /// The name of the keeper bound beside a resource that a function literal captures: a
+        /// reference-counted cell whose last release closes the resource.
+        /// </summary>
+        public string? KeeperName { get; set; }
+
+        /// <summary>
+        /// Run where the value is handed on to another owner, which a keeper must learn of.
+        /// </summary>
+        public Action? HandedOn { get; set; }
 
         /// <summary>
         /// The release a pattern owner's placed protective duplicate is balanced by, set once the

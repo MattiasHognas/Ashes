@@ -40,7 +40,7 @@ public sealed partial class Lowering
     // what the function hands over.
     private KeptOwnerContract? KeptOwnerContractOf(Expr rootExpr, int argumentCount, TypeRef resultType)
     {
-        return ResultHandsKeptOwnersOver(resultType) || HoldsClosuresInSight(resultType) || IsRecordHoldingClosure(resultType) ? KeptOwnerContractAfter(rootExpr, argumentCount) : null;
+        return ResultHandsKeptOwnersOver(resultType) || HoldsClosuresInSight(resultType) || IsRecordHoldingClosure(resultType) || ReturnsArenaListBehindOwners(resultType) ? KeptOwnerContractAfter(rootExpr, argumentCount) : null;
     }
 
     // The contract of the function reached once a named function is applied to its first arguments.
@@ -188,6 +188,7 @@ public sealed partial class Lowering
             || IsPlainOwnerBehindDeclinedResult(owned, resultType)
             || IsOwnerBehindDeclinedClosure(owned, resultType)
             || IsPlainOwnerBehindDeclinedResult(owned, resultType)
+            || IsPlainOwnerBehindArenaList(owned, resultType)
             || IsLoopClosureParameterOwner(owned);
 
     // What a function returning a value of a closure and counted fields hands over behind it. A slot
@@ -198,6 +199,7 @@ public sealed partial class Lowering
         => IsReceivedKeptOwnerBag(owned)
             || IsKeptStageList(owned)
             || IsReplacedCellOwner(owned)
+            || IsViewedOwnerBehindMixedHolder(owned)
             || (Prune(owned.Type) is TypeRef.TFun && IsPlainSlotBehindArenaResult(owned));
 
     // The slots holding a bag a callee answered a request with. Whatever the bag's type, a
@@ -215,6 +217,7 @@ public sealed partial class Lowering
     private bool HandsOwnersOverAtReturn(TypeRef resultType, List<GeneralRcOwnedSlot> kept, bool inLoop)
         => (BorrowsOwnersBehindDeclinedClosure(resultType) && HandsOwnersOnWithClosures(resultType, kept, inLoop))
             || ResultHandsKeptOwnersOver(resultType)
+            || (!inLoop && ReturnsArenaListBehindOwners(resultType))
             || HandsOwnersOnWithClosures(resultType, kept, inLoop)
             || HandsKeptOwnersOnWithClosure(resultType, kept);
 
@@ -235,7 +238,7 @@ public sealed partial class Lowering
         // (BorrowsOwnersBehindDeclinedClosure): every kept slot is handed over, not only received
         // ones, and its caller asks through the result's type, not as for a returned closure.
         bool returnsClosure = !BorrowsOwnersBehindDeclinedClosure(resultType)
-            && (IsClosureResultWithOwners(resultType) || (ClosureLoopKeptOwnerEnabled && !ResultHandsKeptOwnersOver(resultType)));
+            && (IsClosureResultWithOwners(resultType) || (ClosureLoopKeptOwnerEnabled && !ResultHandsKeptOwnersOver(resultType) && !ReturnsArenaListBehindOwners(resultType)));
         if (returnsClosure && !(ClosureLoopKeptOwnerEnabled && inLoop && HoldsClosuresInSight(resultType)))
         {
             kept = [.. kept.Where(owned => IsHandedOnBehindReturnedClosure(owned, resultType))];

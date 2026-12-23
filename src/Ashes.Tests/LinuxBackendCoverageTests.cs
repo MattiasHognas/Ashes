@@ -6644,6 +6644,26 @@ public sealed class LinuxBackendCoverageTests
     }
 
     [Test]
+    public async Task Linux_backend_call_result_a_sibling_parameter_takes_is_read_in_the_next_round()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // The loop above with a sibling parameter that takes each round's list as it is. The scalar
+        // accumulator's type is inferred after the call, so the result is kept as one a successor
+        // may borrow; the back edge releases such a result only when no parameter can hold a part
+        // of it, and here the sibling holds all of it into the next round.
+        foreach (int rounds in new[] { 0, 1, 2, 2000 })
+        {
+            IrProgram ir = LowerProgram(BuildDifferingShapeAccumulatorProgram(rounds, heldBySibling: true));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe($"{rounds * 40}\n");
+        }
+    }
+
+    [Test]
     public async Task Linux_backend_state_threaded_beside_a_variant_parameter_memory_should_plateau()
     {
         if (!OperatingSystem.IsLinux())
@@ -19134,7 +19154,7 @@ public sealed class LinuxBackendCoverageTests
 
     // The element carries a string, which makes it one of the general ownership contract's types;
     // the inner loop is a local closure, as in the self-hosted optimizer this shape comes from.
-    private static string BuildDifferingShapeAccumulatorProgram(int rounds)
+    private static string BuildDifferingShapeAccumulatorProgram(int rounds, bool heldBySibling = false)
         => $$"""
             type Instruction =
                 | InstConst(Int)
@@ -19188,6 +19208,11 @@ public sealed class LinuxBackendCoverageTests
                 if n == 0 then acc
                 else counts(n - 1)((n * 2, 1) :: acc)
 
+            {{(heldBySibling ? DifferingShapeLoopHeldBySibling(rounds) : DifferingShapeLoop(rounds))}}
+            """;
+
+    private static string DifferingShapeLoop(int rounds)
+        => $$"""
             let recursive repeat times total =
                 if times == 0 then total
                 else
@@ -19195,6 +19220,19 @@ public sealed class LinuxBackendCoverageTests
                     in repeat(times - 1)(total + countEntries(singleDefs)(0))
 
             Ashes.IO.print(repeat({{rounds}})(0))
+            """;
+
+    // The same loop with a second unannotated parameter that takes the round's list as it is and is
+    // read in the next round and after the last.
+    private static string DifferingShapeLoopHeldBySibling(int rounds)
+        => $$"""
+            let recursive repeat times last total =
+                if times == 0 then total + countEntries(last)(0)
+                else
+                    let singleDefs = collect(program(20)([]))(counts(20)([]))([])
+                    in repeat(times - 1)(singleDefs)(total + countEntries(singleDefs)(0) + countEntries(last)(0))
+
+            Ashes.IO.print(repeat({{rounds}})([])(0))
             """;
 
     private static string BuildStateBesideVariantParameterProgram(int rounds)

@@ -90,7 +90,7 @@ public sealed partial class Lowering
             {
                 bool ownedByEnvironment = IsScalarCapture(capture) || IsTakenOverStringCapture(owned) || IsArenaCaptureCopiedIntoEnvironment(capture, request);
                 retainsOrCopiesEveryCapture &= ownedByEnvironment;
-                ownsEveryCapture &= ownedByEnvironment || IsTakenOverCompleteCapture(owned) || IsTopLevelFunctionCapture(capture);
+                ownsEveryCapture &= ownedByEnvironment || IsTakenOverCompleteCapture(owned) || IsTopLevelFunctionCapture(capture) || IsCopiedFunctionCapture(capture, request);
                 continue;
             }
 
