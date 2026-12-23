@@ -78,14 +78,35 @@ public sealed partial class Lowering
             : result is TypeRef.TTuple tuple && SoleClosurePart(tuple) >= 0 && ArenaLiteralTemp(resultTemp, 0) is null;
 
     private bool HoldsClosurePart(TypeRef type, int depth)
+        => HoldsClosurePart(type, depth, new Dictionary<string, int>(StringComparer.Ordinal));
+
+    // A type without a closure is walked to the full depth along every field. A syntax tree's
+    // expression type names itself in dozens of fields, so each named type is walked once per
+    // shallower depth it is met at, not once per path to it.
+    private bool HoldsClosurePart(TypeRef type, int depth, Dictionary<string, int> walkedFrom)
         => depth <= MaxReturnedAggregateDepth && Prune(type) switch
         {
             TypeRef.TFun => true,
-            TypeRef.TTuple tuple => tuple.Elements.Any(element => HoldsClosurePart(element, depth + 1)),
-            TypeRef.TList list => HoldsClosurePart(list.Element, depth + 1),
-            TypeRef.TNamedType named => ConstructorFieldTypes(named).Any(field => HoldsClosurePart(field, depth + 1)),
+            TypeRef.TTuple tuple => tuple.Elements.Any(element => HoldsClosurePart(element, depth + 1, walkedFrom)),
+            TypeRef.TList list => HoldsClosurePart(list.Element, depth + 1, walkedFrom),
+            TypeRef.TNamedType named => IsWalkedFromShallower(named, depth, walkedFrom)
+                && ConstructorFieldTypes(named).Any(field => HoldsClosurePart(field, depth + 1, walkedFrom)),
             _ => false,
         };
+
+    // Whether the type is met at a shallower depth than before, which reaches further than the
+    // earlier walk did; a walk from the same depth or deeper has the earlier one's answer.
+    private bool IsWalkedFromShallower(TypeRef.TNamedType named, int depth, Dictionary<string, int> walkedFrom)
+    {
+        string key = Pretty(named);
+        if (walkedFrom.TryGetValue(key, out int earlier) && earlier <= depth)
+        {
+            return false;
+        }
+
+        walkedFrom[key] = depth;
+        return true;
+    }
 
     // A shape of scalars, strings, closures and finite aggregates of them.
     private bool HasReturnedAggregateCopy(TypeRef type, int depth)
