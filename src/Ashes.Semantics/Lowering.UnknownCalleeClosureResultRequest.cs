@@ -51,7 +51,7 @@ public sealed partial class Lowering
         => UnknownCalleeClosureResultRequestEnabled
             && !IsLocalCalleeHandingNoClosureOver(rootExpr, argumentCount)
             && TupleResultPartsSignalEnabled
-            && !ContainsUnresolvedLayoutType(Prune(resultType), [])
+            && (!ContainsUnresolvedLayoutType(Prune(resultType), []) || (AppliedUnknownCallResultEnabled && Prune(resultType) is TypeRef.TFun))
             && (RequestsWholeClosureResult(resultType) || RequestsClosureHolderResult(resultType))
             ? UnknownCalleeClosureResultParts
             : null;
