@@ -38,6 +38,7 @@ public sealed partial class Lowering
     // and a late release the back edge would have made of the same duplicate is withdrawn.
     private void ReleaseNormalizedHeadTupleDuplicates(int tupleTemp)
     {
+        ReleaseRetainsOfTupleElementCells(tupleTemp);
         if (!_arenaTupleOwnerDuplicatesByBody.TryGetValue(_inst, out Dictionary<int, List<(int Temp, TypeRef Type)>>? byTuple)
             || !byTuple.Remove(tupleTemp, out List<(int Temp, TypeRef Type)>? duplicates)
             || !IsArenaCellConstruction(tupleTemp))

@@ -48,19 +48,35 @@ public sealed partial class Lowering
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(ownerType));
         GeneralRcOwnedSlot owned = _generalRcOwnedSlots[^1] with { AliasTemp = resultTemp };
         _generalRcOwnedSlots[^1] = leavesLoop ? owned : owned with { FreshSlot = -1 };
-        if (owned.Loop is { } loop && (!leavesLoop || LoopExitViewedOwnerHandedOnEnabled))
+        if (!leavesLoop && owned.Loop is { } loop)
         {
             _iterationViewedOwnerSlots.Add((loop, ownedSlot));
         }
+
+        if (leavesLoop)
+        {
+            NoteViewedOwnerOfArenaHolder(ownedSlot, resultType);
+        }
     }
 
-    // A scope a loop leaves through (<c>let names = .. in let z = Two("k")(names) in if i == 6 then z
-    // else plain(i + 1)(n)(z)</c>) answers the cell over the list as the loop's result. The slot
-    // holding the list is one of a loop, which the rule for a function that is none passed over: it
-    // is offered at the return like the slot of a scope inside an iteration
-    // (<c>GRC_NO_LOOPEXITVIEWEDOWNERHANDEDON</c>).
-    private static bool LoopExitViewedOwnerHandedOnEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITVIEWEDOWNERHANDEDON") is null;
+    // `let names = .. in let w = Cell(names) in if i == 7 then w else loop(w)`, `Cell` of a type with a
+    // function field: the result stays in the arena and reads the value through the name `w`, so the
+    // slot is no plain one, and the return left it to nobody. It goes to the caller with the result as
+    // the field of a cell written there does. So does the reference taken for each place the name is
+    // stored in outside a loop (`[w, w]`), and the value itself beside the cell in a constructor a loop
+    // returns (GRC_NO_VIEWEDOWNEROFHOLDER).
+    private static bool ViewedOwnerOfHolderEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNEROFHOLDER") is null;
+
+    private void NoteViewedOwnerOfArenaHolder(int ownedSlot, TypeRef resultType)
+    {
+        if (ViewedOwnerOfHolderEnabled
+            && !HasFreeTypeVariables(resultType)
+            && (RequestsClosureHolderResult(resultType) || ResultHandsKeptOwnersOver(resultType) || IsRecordHoldingClosure(resultType)))
+        {
+            _ = _replacedCellFieldSlots.Add((_inst, ownedSlot));
+        }
+    }
 
     private readonly HashSet<(TcoContext Loop, int Slot)> _iterationViewedOwnerSlots = [];
 

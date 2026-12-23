@@ -1254,7 +1254,8 @@ public abstract record IrInst
     public sealed record CleanupResource(
         int SourceTemp,
         string TypeName,
-        IrExternalFunction? Destructor = null) : IrInst;
+        IrExternalFunction? Destructor = null,
+        bool KeepsResources = false) : IrInst;
 
     /// <summary>
     /// Perceus lifetime marker for an ordinary owned heap value whose ownership dies here. During
@@ -1328,10 +1329,16 @@ public abstract record IrInst
     /// needs an owned reference take one to the whole graph when the root tests true, and copy the
     /// graph only when it does not. A runtime that could not reserve the region answers 0 for
     /// everything, which degrades to always copying.
+    ///
+    /// In a program that starts worker threads the answer is 1 only for a block the running thread
+    /// allocated: another thread's block is not this thread's to retain, release or write, so its
+    /// consumer copies it as it copies an arena value. <paramref name="AnyThread"/> asks about the
+    /// region alone, for the one consumer that must tell such a block from an arena value.
     /// </remarks>
     public sealed record IsReferenceCounted(
         int Target,
-        int SourceTemp
+        int SourceTemp,
+        bool AnyThread = false
     ) : IrInst;
 
     /// <summary>

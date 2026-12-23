@@ -1621,9 +1621,17 @@ frame keeps that reference rather than free a value the result points into.
 When an awaited operation closes a socket, it first walks its waiter chain. Each
 frame relinquishes the matching direct socket cleanup before the operating
 system can reuse the handle. Other frame words retain their teardown obligations.
-Ordinary RC placement is scoped by a per-function "may execute inside a
-coroutine" effect, so creating a task does not force unrelated functions onto
-region placement.
+Only the task body itself is placed by the coroutine rules. A function the body
+calls, and a lambda written inside it, returns before the body can suspend, so
+nothing it holds is alive across an `await`: it is lowered under the ownership
+contract of ordinary code, for its callers in tasks and outside them
+(`GRC_NO_ASYNCCALLEECONTRACT=1` restores the earlier rule, which placed every
+function reachable from an `async` body as coroutine code and left the lists it
+built to nobody). The body receives such a callee's reference-counted result as
+its own: a result bound across an `await` is a frame word the dropper releases,
+and a list the body returns is copied into the task's region and released cell
+by cell behind the copy (`GRC_NO_TASKRESULTLISTCELLS`), an empty list having no
+cell to release (`GRC_NO_EMPTYTASKRESULTLIST`).
 
 A coroutine is placed before its state machine transform rather than by the
 program-wide pass. On the linear body an `AwaitTask` is an ordinary control-flow
@@ -3060,10 +3068,19 @@ reference instead (a retain of a reference-counted string, a reference-counted
 copy of any other) and hands it over unadopted, so it is released once the
 result is copied out, or parked in an owned slot while an arena result may hold
 it (`GRC_NO_GENERICSTRARG`, both stages). A loop inserting into a generic tree
-used to grow by one blob copy of the key per call. A partial application still
-copies, since its closure may outlive the call, and so does a call inside a
-generic body whose result type is still unresolved there (`Map`'s own worker,
-for one), which has no point at which the result is copied out.
+used to grow by one blob copy of the key per call. A call inside a generic body
+whose result type is still unresolved there (`Map`'s own worker, for one) still
+copies, since it has no point at which the result is copied out.
+
+An argument of a call whose final result is a closure or holds one
+(`delay(join(""))(names)`, a partial application) may be read by that closure for
+as long as it lives. The caller passes a counted reference (a retain, the
+reference of a fresh value, or one counted copy of an arena value) and keeps it
+behind the result: released at its own return, or with the round of a loop that
+hands nothing on, and given with the other owners to a caller that asks
+(`GRC_NO_GENERICARGUMENTBEHINDRESULT`, stage 0). The persistent copy used to cost
+the argument's whole length at every call: 2,000 calls with a list of 8,000
+strings took 762 MB, and take 8 MB.
 
 A value of the contract's types passed to a quantified parameter goes the same way: it is
 retained when it is reference-counted, or copied onto the reference-counted heap when it is still
@@ -3515,7 +3532,7 @@ shallow-copyable ADT, or a list over such heads), the site reads that bit at the
 call, keeps a reference-counted result as newly produced, and normalizes an arena result into a
 reference-counted copy. Every other result (one whose layout is still unresolved, or a heap shape
 with no flat copy-out such as a constructor or `Result` holding a string), and every result at a
-site in a function that may execute inside a coroutine, asks the arm for the arena form through
+site in an `async` body that completes without suspending, asks the arm for the arena form through
 bit 1 of the ownership word instead; the arm's epilogue copies a reference-counted result into
 the arena and releases the original, and does nothing when its result never was
 reference-counted. The self-hosted compiler's perform site follows the same plan (it has no
