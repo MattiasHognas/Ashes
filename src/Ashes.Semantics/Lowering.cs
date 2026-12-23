@@ -1569,10 +1569,11 @@ public sealed partial class Lowering
         // Skipped entirely while a one-shot capability post pushed this iteration is still pending.
         var tcoCopySkipLabel = BeginLivePostsGuard();
 
+        bool letCellsReleased = TryEmitSuccessorLetCellReleasesBeforeReset(info, successorsCopied: false);
         string? compactSkipLabel = TcoBackEdgeEmitCompactionCheck(info, useFixedWatermark);
 
         var upCopyTemps = TcoBackEdgeEmitPhaseAUpCopies(info);
-
+        _ = letCellsReleased || compactSkipLabel is not null || TryEmitSuccessorLetCellReleasesBeforeReset(info, successorsCopied: true);
         TcoBackEdgeEmitResetAndZeroReservations(info, resetCursorSlot, resetEndSlot, tcoPreRestoreEndSlot);
 
         TcoBackEdgeEmitPhaseBDownCopies(info, upCopyTemps);
@@ -3097,6 +3098,7 @@ public sealed partial class Lowering
         // while a one-shot capability post pushed this iteration is still pending — the
         // post (and its captures) lives in the iteration's allocations.
         var tcoResetSkipLabel = BeginLivePostsGuard();
+        TryEmitSuccessorLetCellReleasesBeforeReset(info, successorsCopied: false);
         Emit(new IrInst.RestoreArenaState(info.ArenaCursorSlot, info.ArenaEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
         Emit(new IrInst.ReclaimArenaChunks(info.ArenaEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
         EndLivePostsGuard(tcoResetSkipLabel);
