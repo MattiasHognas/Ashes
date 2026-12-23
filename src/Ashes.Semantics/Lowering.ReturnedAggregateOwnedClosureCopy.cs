@@ -60,9 +60,10 @@ public sealed partial class Lowering
             ReleaseRetainedClosureFieldsOfCopiedTuple(resultTemp, result);
             Emit(new IrInst.Jump(doneLabel));
             Emit(new IrInst.Label(declinedLabel));
-            KeepLetOwnersBehindUncopiedResult(owners, result);
             ReleaseValuesBehindEvidenceClosure(resultTemp, result, resultSlot, (values, owners), doneLabel);
             ReleaseValuesBehindHandedOverClosure(resultTemp, result, values, owners);
+            // What a counted closure did not take over is handed on.
+            KeepLetOwnersBehindUncopiedResult(owners, result);
         }
 
         if (copiesClosures)

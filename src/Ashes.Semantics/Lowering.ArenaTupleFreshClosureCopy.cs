@@ -37,7 +37,8 @@ public sealed partial class Lowering
 
         for (int i = 0; i < elements.Count; i++)
         {
-            elements[i] = (IsDeclinedFreshClosureElement(elements[i]) ?? IsRetainedLetClosureHead(sources[i], elements[i])) is { } function
+            KeepNamedClosureBehindArenaHolder(sources[i], elements[i]);
+            elements[i] = IsDeclinedFreshClosureElement(elements[i]) is { } function
                 ? CreateLoweredValue(EmitFreshClosureArenaCopy(elements[i].Temp, function), elements[i].Type)
                 : SettleInlineClosureHandOver(sources[i], elements[i]);
         }

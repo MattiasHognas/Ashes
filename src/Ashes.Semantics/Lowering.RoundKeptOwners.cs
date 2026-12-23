@@ -3,7 +3,8 @@ namespace Ashes.Semantics;
 // The owners a call in a loop handed over with its arena result were pushed onto a list beside the
 // loop and released at the loop's return, although the result is used up in the round that made it:
 // nothing was left at exit, but memory grew with the loop
-// (`go(i - 1)(acc + size(some(5)([])))`). A loop whose every parameter is a scalar, or a value the
+// (`go(i - 1)(acc + size(some(5)([])))`). A loop whose every parameter is a scalar, a value every
+// back edge hands on unchanged, or a value the
 // loop holds counted of a type with no function in it (a string, a list of strings), hands nothing
 // of a round on to the next one but values that own themselves, since the back edge copies or
 // retains every part of such a successor:
@@ -29,6 +30,15 @@ public sealed partial class Lowering
             if (!tco.ParamTypes.TryGetValue(index, out TypeRef? type))
             {
                 return false;
+            }
+
+            // A parameter every back edge hands on as it is holds nothing of any round
+            // (GRC_NO_ROUNDKEPTOWNERSINVARIANT).
+            if (tco.ParamFacts.TryGetValue(tco.ParamSlots[index], out TcoParamStaticFacts? facts)
+                && facts.LoopInvariant
+                && Environment.GetEnvironmentVariable("GRC_NO_ROUNDKEPTOWNERSINVARIANT") is null)
+            {
+                continue;
             }
 
             TypeRef parameterType = ResolveTypeDeep(type);
