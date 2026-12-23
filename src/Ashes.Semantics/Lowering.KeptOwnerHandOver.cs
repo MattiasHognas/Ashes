@@ -223,6 +223,7 @@ public sealed partial class Lowering
         if (IsMixedHolderResult(resultType) && Prune(resultType) is TypeRef.TNamedType)
         {
             lists = [.. lists.Where(owned => StandsBehindMixedHolder(owned) || IsValueBehindMixedHolder(owned, resultType))];
+            ReleaseReceivedBagsBehindCountedMixedResult(lists);
         }
 
         if (lists.Count == 0)

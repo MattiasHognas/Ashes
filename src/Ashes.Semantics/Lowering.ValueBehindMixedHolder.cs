@@ -26,4 +26,25 @@ public sealed partial class Lowering
         => [.. kept.Select(owned => owned.AliasTemp >= 0 && IsValueBehindMixedHolder(owned with { AliasTemp = -1 }, resultType)
             ? owned with { AliasTemp = -1 }
             : owned)];
+
+    // `if c then doubled(n) else other(n)`: a callee hands its owners over and then answers with a
+    // counted copy of its result, or the function's own join made one. A counted value owns what it
+    // holds, so the owners a call handed over have nothing left to keep. They are not handed on
+    // behind such a value and are released (GRC_NO_BAGBEHINDCOUNTEDMIXEDRESULT). A slot that is not
+    // a received bag may hold the returned value itself and is left to the rules for it.
+    private void ReleaseReceivedBagsBehindCountedMixedResult(List<GeneralRcOwnedSlot> lists)
+    {
+        List<GeneralRcOwnedSlot> bags = [.. lists.Where(IsReceivedKeptOwnerBag)];
+        if (bags.Count == 0
+            || _keptOwnerHandOverResultTemp < 0
+            || Environment.GetEnvironmentVariable("GRC_NO_BAGBEHINDCOUNTEDMIXEDRESULT") is not null)
+        {
+            return;
+        }
+
+        string arenaLabel = NewLabel("bags_behind_arena_result");
+        EmitSkipUnlessReferenceCounted(_keptOwnerHandOverResultTemp, arenaLabel);
+        EmitGeneralRcOwnedSlotDrops(bags);
+        Emit(new IrInst.Label(arenaLabel));
+    }
 }
