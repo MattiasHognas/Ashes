@@ -44,7 +44,7 @@ public sealed partial class Lowering
     }
 
     // Called when the arms do not borrow. True when no arm may close what it takes out.
-    private bool ArmsCloseNothingOfValue(Expr.Match match)
+    private bool ArmsCloseNothingOfValue(Expr.Match match, TypeRef valueType)
     {
         if (_inCoroutineBody || match.Value is not Expr.Var scrutinee)
         {
@@ -54,6 +54,11 @@ public sealed partial class Lowering
         OwnershipInfo? owner = LookupOwnedValue(scrutinee.Name);
         if (owner is null)
         {
+            if (Lookup(scrutinee.Name) is Binding.Local)
+            {
+                NoteReadingMatchOfUnownedValue(match, valueType);
+            }
+
             return UnownedResourceValueArmEnabled && Lookup(scrutinee.Name) is Binding.Local or Binding.Env;
         }
 

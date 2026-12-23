@@ -3022,6 +3022,18 @@ binding is marked moved, so the resource stays open instead of being closed by o
 the next (`GRC_NO_REUSEDRESOURCEVALUEARM`). In both, a binder a function of the arm captures keeps
 its owner, because the keeper is what closes it. A binding named once keeps the hand-over to the arm.
 
+Across a call the same borrow needs a fact about the callee (`Lowering.ResourceReadingParameter.cs`,
+`GRC_NO_RESOURCEREADINGPARAMETER`). The ownership summaries are computed before types are known, so
+the fact is put together during lowering: the discovery pass records every match over a name its
+function has no owner for, with the scrutinee's type, and hands the emitting pass the ones whose
+type holds a resource; the emitting pass tests the arms of those when it lowers them, with the
+scopes of that place. A call then asks whether the callee's last parameter is mentioned only as the
+scrutinee of such matches, outside any function literal, in a body that awaits nothing. If so, a
+named argument is passed as a borrow and its binding is not marked moved, and an argument written
+as a call is lowered as if a `let` bound it first, which gives it an owner that closes it behind
+the call. A callee is lowered before its callers (declarations are sequential), so only a
+recursive call asks before the answer exists, and gets "not proven".
+
 ### Scoped arenas
 
 Region allocation remains an optimization for values proven not to escape.

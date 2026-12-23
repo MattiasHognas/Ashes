@@ -86,7 +86,7 @@ public sealed partial class Lowering
         {
             _borrowedResourceScrutinees.Add(scrutinee);
         }
-        else if (ArmsCloseNothingOfValue(match))
+        else if (ArmsCloseNothingOfValue(match, valueType))
         {
             _unclosedResourceScrutinees.Add(scrutinee);
         }
