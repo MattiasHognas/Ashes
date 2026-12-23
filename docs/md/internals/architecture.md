@@ -1735,6 +1735,18 @@ parameter saved across an `await` is a frame word guarded by the word of its
 active slot: the frame dropper releases it only while the loop owns it, since
 the exit that would release it is never reached by a task that ends suspended.
 
+A loop that keeps an owner for an arena value, or the old value of a closure
+parameter a successor may borrow, pushes it onto a list released when the
+function returns. Such a list is cut at the back edge where the rounds that may
+still reach a value are bounded (`GRC_NO_NEXTROUNDREACH=1` keeps every list
+whole). A round receives earlier rounds' values through the loop's parameters
+only, so the bound is the longest path of flows between parameters, a flow being
+a successor that names another parameter or a name bound from it; a flow that
+returns to a parameter, a coroutine body, or a body with a handler or an
+operation gives no bound and the list is kept. With a bound, a counted closure an
+arena closure of the round captures is kept by a reference on such a list
+instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`).
+
 One body stays with the older rules: one that completes without suspending. It
 is lowered inside the function creating the task, keeps every value in the
 arena and owns no counted one, while the functions it calls follow the contract.
@@ -1759,7 +1771,16 @@ releases and clears those words. The scheduler runs the teardown when the task
 completes and when it is cancelled, after the operation itself is torn down, so
 it makes no difference whether the task is awaited at once, bound first, handed
 to `all` or `race`, run by `Ashes.Task.run`, or cancelled while its send is
-pending. A task that is created and never started keeps its text. With that
+pending. A task that is created and never started is torn down by the binding
+that holds it: a `let` whose value creates the task, and whose name is used
+only as the operand of an `await` of the same body or not at all, keeps the
+task in an owned slot of its own kind, released like every owned slot (at the
+scope's end, at a back edge leaving the scope, at the function's exit) by
+running the task's teardown unless the task has completed
+(`GRC_NO_UNSTARTEDTASKSLOT=1`, one cell a task). A task bound and used in any
+other way (handed to a combinator, to `spawn`, to a call, chosen by an `if`,
+captured) may be pending in the scheduler and is left alone: never started, it
+keeps its text. With the first
 switch set, an operation written as the operand of the `await` itself still has
 its text released behind the `await` (`GRC_NO_AWAITEDOPERATIONTEXT=1` turns
 that off as well; with both a keep-alive server grows by its response for every
@@ -2141,7 +2162,24 @@ type, or data holding only admitted closures, that reaches an owned value of the
 onto the reference-counted heap wherever the closure was made, the owned values are released behind
 the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`).
 Such a closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for
-(`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). An `if`
+(`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). A
+closure hands a capture to its result without a reference (`given (x) -> (x, text)` builds an arena
+pair pointing at the text its environment owns), so a `let` owning a counted closure does not
+release it at its end when its body applies the closure and yields an unowned value with heap parts:
+outside a loop the let's local becomes an owned slot of the function, released behind the
+function's result or handed over with it. In a loop the closure sits in an owned slot of the
+iteration that every back edge empties: it is released there when no successor can hold a part of
+what the application yielded (each successor is an inline value, the parameter handed on as it is,
+a parameter that path normalized onto the reference-counted heap, or a value that, followed back
+through what it was built from, is never read out of the closure's slot), and otherwise moved onto
+a list beside the loop that is released when the function returns unless its result reaches the
+application's value (`GRC_NO_APPLIEDCLOSURECAPTUREBORROW`). A result that is itself a closure
+takes a reference of its own instead (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`); so does the counted
+closure a call answers without handing it over when the closure applied is read out of an owned
+slot of the function (an element of a list, an Option or a record it built and matched): the
+reference is kept in the slot of the call's handed-over result, moved to the function's result
+when it is that result and released with the slot otherwise
+(`GRC_NO_CLOSURERESULTOFOWNEDCLOSURE`). An `if`
 choosing between closures that take the same owner over moves it on both branches, and the branch
 whose closure does not take it releases it (`GRC_NO_IFBRANCHCLOSUREMOVE`).
 The same holds for such a closure stored into an aggregate the function returns. A reference-counted
@@ -2941,6 +2979,10 @@ the `let`s of its chain are out of scope, so the result of a `let` chain is read
 aliases: in `| x :: _ -> let a = x in a` the result is `x`, the arm takes the reference `x` itself
 would get before the matched list is released, and a name the chain bound to a value of its own is
 never taken for a binding of the same name outside (`GRC_NO_LETALIASRESULT`).
+A `let` that only renames a closure parameter of the loop it stands in (`let st = st0 in ..`, or the
+`let` the dispatch loop of a mutually recursive group makes for a member's parameter) owns nothing:
+the name borrows the parameter, whose reference the loop holds and releases at its back edge, and a
+`let` renaming that name borrows it too (`GRC_NO_CLOSUREPARAMETERRENAMEBORROWS`).
 A join of such a normalized join and an arm handing over a value it just built (the parser's
 `if in then (items, Some(expression), state) else <normalized join>`) owns its value too, so the
 function's return takes it over instead of retaining it a second time (`GRC_NO_FRESHUNIFORMJOIN`).
