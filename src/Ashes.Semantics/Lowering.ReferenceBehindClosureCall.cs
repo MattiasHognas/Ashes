@@ -56,14 +56,19 @@ public sealed partial class Lowering
     // The applications of the argument reach only the reference, not the let's own slot.
     private void NoteResultOfReferencesBehindCall(int resultTemp)
     {
-        if (_finishingCall is not { } call || !_referencesBehindCalls.Exists(entry => ReferenceEquals(entry.Body, _inst)))
+        if (_finishingCall is not { } call)
         {
             return;
         }
 
         List<Expr> arguments = [];
         _ = CollectCallArgs(call, arguments);
-        foreach (ReferenceBehindCall entry in _referencesBehindCalls.Where(entry => ReferenceEquals(entry.Body, _inst) && arguments.Exists(argument => ReferenceEquals(argument, entry.Argument))))
+        NoteResultOfReferencesBehindCall(arguments, resultTemp);
+    }
+
+    private void NoteResultOfReferencesBehindCall(IReadOnlyList<Expr> arguments, int resultTemp)
+    {
+        foreach (ReferenceBehindCall entry in _referencesBehindCalls.Where(entry => ReferenceEquals(entry.Body, _inst) && arguments.Any(argument => ReferenceEquals(argument, entry.Argument))))
         {
             entry.ResultTemp = resultTemp;
             for (int index = _inst.FindLastIndex(instruction => ReferenceEquals(instruction, entry.Taken)) + 1; index < _inst.Count; index++)
