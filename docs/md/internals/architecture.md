@@ -2955,8 +2955,9 @@ the worker stack, TCB, regions, and copied result source.
 
 A closure never crosses a fork. A `both` whose thunks yield a function value, bare or inside a
 constructor or a tuple, is lowered sequentially: both thunks run on the forking thread and in its
-arena, and no thread is created (counted as `clone` calls: none for an `Ashes.Task.Parallel.map`
-whose function returns a closure, one per forked half when it returns an `Int`). Closures a worker
+arena, and no thread is created (measured as `clone` calls of a program running
+`Ashes.Task.Parallel.map` over 60 and then 40 elements: 0 when the mapped function returns a
+closure, 73 when it returns an `Int`). Closures a worker
 builds, keeps and applies stay inside the worker and end with its arena and RC region. A closure
 copied onto the counted heap may therefore keep pointing into the arena it was made in.
 
