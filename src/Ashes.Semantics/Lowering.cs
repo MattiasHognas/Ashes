@@ -9016,6 +9016,7 @@ public sealed partial class Lowering
         }
 
         if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
+            || ParameterReadsAreAllIndependentCopies(argumentSlot, parameterType)
             || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
         {
             _clonedStringParameterLabels.Add(label);

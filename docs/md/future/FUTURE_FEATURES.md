@@ -299,6 +299,11 @@ analysis is not repeated.
   iteration. Such a value is not released, two cells per iteration. Needs its owner kept on a list
   beside the loop and handed to the caller with the accumulator; keeping it there today settles only
   when the loop's result does not hold it, and a caller that takes the accumulator takes no owners.
+- **A possibly redundant copy before a let.** The arena copy of a handed-over result made before a
+  let that reads it (`GRC_NO_CONSEDHANDOVERSUCCESSORLET`) shows no leak when switched off: the copy
+  at the self call that builds the let again (`GRC_NO_REBUILTSUCCESSORNAME`) and the list keeping a
+  loop's earlier holders (`GRC_NO_CLOSUREHOLDERLOOPPREDECESSORKEEP`) cover its test between them. Remove
+  it once a program is found that needs it, or none is.
 - **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
   function field (an `Action` holding a closure) is handed over inside its constructor as a counted
   copy (`GRC_NO_HOLDERCAPTURERESULT`), except when it also captures a local function whose own
