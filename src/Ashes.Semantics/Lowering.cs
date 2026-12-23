@@ -5863,7 +5863,9 @@ public sealed partial class Lowering
 
         return copiesIntoArena
             && LookupOwnedValue(capture) is { RuntimeManaged: true, Type: { } ownedType }
-                ? CopyArenaElementCapture(capture, captureTemp, Prune(ownedType))
+                ? CapturedPartOfOwnerType(capture) is { } partType
+                    ? CopyArenaElementPartCapture(capture, captureTemp, partType)
+                    : CopyArenaElementCapture(capture, captureTemp, Prune(ownedType))
                 : captureTemp;
     }
 

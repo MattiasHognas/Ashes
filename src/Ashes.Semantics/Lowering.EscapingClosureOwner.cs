@@ -98,6 +98,48 @@ public sealed partial class Lowering
         return EmitDeepCopyBehindRelease(captureTemp, ownedType);
     }
 
+    // The type of a captured name that is bound to a part of its owner (`y` of `y :: rest`, owned by
+    // the list), null for the owner itself or a value of its type. The arena closure copied such a
+    // part as a value of the owner's type, a string as the list holding it, and read past it
+    // (GRC_NO_ARENAELEMENTPARTCAPTURE).
+    private TypeRef? CapturedPartOfOwnerType(string capture)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTPARTCAPTURE") is null
+            && LookupOwnedValue(capture) is { Type: { } ownerType } owner
+            && SlotBindingOf(capture) is { } binding
+            && binding.Slot != owner.Slot
+            && !string.Equals(Pretty(Prune(binding.Type)), Pretty(Prune(ownerType)), StringComparison.Ordinal)
+                ? Prune(binding.Type)
+                : null;
+
+    // The part's arena copy; a part no copy covers is stored as it is and its owner is kept.
+    private int CopyArenaElementPartCapture(string capture, int captureTemp, TypeRef partType)
+    {
+        if (CanArenaReset(partType))
+        {
+            return captureTemp;
+        }
+
+        if (!ContainsUnresolvedLayoutType(partType, []))
+        {
+            if (partType is TypeRef.TFun && ArenaClosureTwinEnabled && !HasFreeTypeVariables(partType))
+            {
+                return EmitArenaClosureCaptureCopy(captureTemp, partType);
+            }
+
+            if (ArgumentArenaCopySharesNothing(partType))
+            {
+                return EmitSharesNothingArenaCopy(captureTemp, partType);
+            }
+        }
+
+        if (LookupOwnedValue(capture) is { IsDropped: false } owner)
+        {
+            owner.ReleaseKind = ResourceReleaseKind.Moved;
+        }
+
+        return captureTemp;
+    }
+
     private (int Temp, TypeRef Type) LowerArenaEscapingResult(Expr body, LoweredValueRequest request)
     {
         (int Temp, TypeRef Type) escaping = WithEscapingArenaClosureCopies(body, () => LowerExpr(body, request).AsPair());

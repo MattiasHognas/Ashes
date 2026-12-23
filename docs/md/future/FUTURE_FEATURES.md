@@ -297,6 +297,10 @@ analysis is not repeated.
   cells would avoid the copy, but admitting the open element type as a counted list element left
   them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
   result at the concrete type.
+- **Returned constructors over a list something else reads.** A returned arena constructor beside a
+  closure copies the list it alone owns and releases it (`GRC_NO_RETURNEDCONSTRUCTORFIELDCOPY`). The
+  list is not released where two constructors hold it, or where the function returns another
+  constructor whose closure captured the first one or a name matched out of it.
 - **Accumulated values sharing a kept list.** A loop putting a counted value onto its arena
   accumulator, inside a cell of a type with a function field, copies the value into the arena and
   releases it, but only when the value alone owns its cells (`GRC_NO_SOLEOWNERCOPY`): copying one
