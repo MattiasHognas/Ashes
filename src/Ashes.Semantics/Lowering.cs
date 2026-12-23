@@ -20010,7 +20010,7 @@ public sealed partial class Lowering
         RecordArenaSuccessorTupleElementDuplicates(tuple, tupleTemp, duplicates, elements);
         SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (loopResult, copiedSuccessor));
         DeferArenaCopiesOfLetBoundLiteralTupleParts(tuple, duplicates, runtimeManaged, copiedSuccessor);
-
+        KeepMatchedPartsOfBranchTupleOwned(tuple, duplicates, runtimeManaged);
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
         return (
@@ -20551,7 +20551,7 @@ public sealed partial class Lowering
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_COPIEDCELLFRESHHEAD") is not null
             || headExpression is Expr.Var or Expr.QualifiedVar
-            || !IsNewlyProducedRcTemp(head.Temp))
+            || !(IsNewlyProducedRcTemp(head.Temp) || IsOwnedBranchResult(headExpression, head.Temp)))
         {
             return;
         }
@@ -20810,6 +20810,7 @@ public sealed partial class Lowering
         KeepArenaCellFreshClosureHeadOwned(cons, head, headCopiedIntoArena);
         KeepBackEdgeCellOwnedCallTailOwned(cons, tailTemp, tailType);
         KeepInnerCellMatchedHeadOwned(cons, head);
+        KeepMatchedPartsOfNestedCellOwned(cons, head, tailTemp, tailType);
         return tailTemp;
     }
 
@@ -20905,6 +20906,7 @@ public sealed partial class Lowering
             || Prune(head.Type) is not TypeRef.TStr
             || lateDuplicate
             || !(IsNewlyProducedRcTemp(head.Temp) || retained)
+            || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)
             || IsBackEdgeCopiedCell(cons)
             || (request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
                 && IsRuntimeManageableListElement(head.Type, head.Temp)))
@@ -20937,6 +20939,7 @@ public sealed partial class Lowering
     {
         if (!CopiesFreshScalarListHeadIntoLoopCell(head)
             || lateDuplicate
+            || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)
             || IsBackEdgeCopiedCell(cell)
             || (request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
                 && IsRuntimeManageableListElement(head.Type, head.Temp)))
