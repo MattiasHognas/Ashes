@@ -198,7 +198,6 @@ public sealed partial class Lowering
         if (resultType is TypeRef.TFun)
         {
             _admittedClosureResultCopies.Add(_inst[^1]);
-            _ownedLetClosureReads.Add(_inst[^1]);
         }
 
         return resultTemp;
