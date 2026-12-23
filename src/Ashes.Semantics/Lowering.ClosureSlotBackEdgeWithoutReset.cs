@@ -132,7 +132,7 @@ public sealed partial class Lowering
             return ownsSlot;
         }
 
-        if (SuccessorBringsItsOwnClosureReference(successorTemp))
+        if (SuccessorBringsItsOwnClosureReference(successorTemp) || IsStageClosureCopySuccessor(successorTemp))
         {
             // A call's result: counted with the reference it was returned with, or in the arena.
             string arenaLabel = NewLabel("closure_slot_successor_call_result_done");
