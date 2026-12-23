@@ -51,7 +51,7 @@ public sealed partial class Lowering
             case Expr.Match match:
                 foreach (MatchCase matchCase in match.Cases)
                 {
-                    CollectOwnersOfResultPosition(matchCase.Body, bound, throughLet, owners);
+                    CollectOwnersOfResultPosition(matchCase.Body, WithBindersOfClosedMatch(match, matchCase, bound, throughLet), throughLet, owners);
                 }
 
                 return;
@@ -69,6 +69,35 @@ public sealed partial class Lowering
         {
             CollectOwnersOfResultPosition(part, bound, throughLet, owners);
         }
+    }
+
+    // `let a = match x with | h :: _ -> [h] | [] -> [] in if c then a else st`: the value bound to `a`
+    // is a match whose arm builds a cell over a pattern binding. That binding's scope is closed
+    // too, and what it names is a part of the match's scrutinee: inside a `let` value, or under a
+    // match on a name a `let` of the chain bound, an arm's pattern bindings are read as the
+    // scrutinee, so the owner the scrutinee reads is kept (GRC_NO_LETBOUNDMATCHBINDERREACH).
+    private static Dictionary<string, Expr> WithBindersOfClosedMatch(Expr.Match match, MatchCase matchCase, Dictionary<string, Expr> bound, bool throughLet)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDMATCHBINDERREACH") is not null
+            || !(throughLet || (match.Value is Expr.Var scrutinee && bound.ContainsKey(scrutinee.Name))))
+        {
+            return bound;
+        }
+
+        HashSet<string> binders = new(StringComparer.Ordinal);
+        CollectPatternBinders(matchCase.Pattern, binders);
+        if (binders.Count == 0)
+        {
+            return bound;
+        }
+
+        Dictionary<string, Expr> extended = new(bound, StringComparer.Ordinal);
+        foreach (string binder in binders)
+        {
+            extended[binder] = match.Value;
+        }
+
+        return extended;
     }
 
     private IEnumerable<Expr> PartsOfAggregate(Expr expression)
