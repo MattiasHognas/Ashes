@@ -490,7 +490,14 @@ parked leaves.
 `Ashes.Task.all` / `race` are **parking composite tasks**: children carry the
 composite as their `Waiter`, each completion decrements the composite's counter
 (`all`) or delivers the first result (`race`), and the composite completes to its
-own waiter — a handler blocked in `all` never serializes its peers.
+own waiter — a handler blocked in `all` never serializes its peers. A completion
+is delivered only to a waiter that is still waiting: a waiter that is itself
+complete (a race that resolved and finished, a cancelled loser whose awaited
+sub-task is found complete afterwards) is skipped. Delivering to it replaced the
+race's result with the cancelled loser's `Ok(0)` and enqueued the race again, so
+a race won at once by a task behind a parked one returned 0, and three such
+tasks spun forever (`GRC_NO_COMPLETEDWAITERSKIP=1`, read by the backend at
+compile time, restores that).
 `Ashes.Task.spawn` enqueues a detached task with a **private region**
 (`ArenaOwner` = itself): each scheduler step installs the owning task's arena
 cursor as the global bump allocator and writes it back after, sub-tasks inherit
@@ -1278,9 +1285,15 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
 - An arena cell built over a counted tail and then stored in an arena aggregate (`(None, "b" ::
   ts)`) is copied whole into the arena, as a counted list stored there is, so the aggregate holds
   nothing of the tail and the reference the cell took is released with the function's other owners
-  (`GRC_NO_ARENACELLOVERCOUNTEDCOPY`). Any other arena cell built by the function keeps the slot it
-  passed through within the result's reach (`GRC_NO_DEMOTEDARENACELLREACH`): the slot was taken to
-  hold no counted part, and the reference was released under a result still reading the list.
+  (`GRC_NO_ARENACELLOVERCOUNTEDCOPY`), and so is a cell whose head is such a cell (`(None, ("b" ::
+  ts) :: [])`, `GRC_NO_ARENACELLOVERCOUNTEDHEADCELL`). Any other arena cell built by the function
+  keeps the slot it passed through within the result's reach (`GRC_NO_DEMOTEDARENACELLREACH`): the
+  slot was taken to hold no counted part, and the reference was released under a result still
+  reading the list.
+- A match arm whose result was written over a part of the matched value and, the cell copied, no
+  longer reaches it (`| x :: rest -> (None, "b" :: rest)`) leaves the matched value to the arm's
+  scope, which releases it; parked for the result, it was released nowhere
+  (`GRC_NO_ARMRESULTREACHESOWNER`).
 - An arena cell a loop builds outside every successor, over a tail it owns (a call's result, or a
   choice made to own a reference on each arm: `(t :: "m" :: (if c then ts else us)) :: built(n -
   1)`), keeps that tail in an owned slot, like the cell of a function that is no loop
@@ -1297,6 +1310,11 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   In a loop the slot's earlier value moves to a predecessor slot, released at the back edge where
   no successor can reach it and kept on a list until the return where one can
   (`GRC_NO_PREDECESSORBEHINDREPLACEDSUCCESSORS`, `GRC_NO_OVERWRITTENPREDECESSORKEPT`).
+- A `let` bound to a concatenation is promoted onto the counted heap once the loop parameter it is
+  handed to is placed there, which is after the round's other calls were lowered. A closure call
+  lowered before that with the text as its argument (`carried(n - 1)(s)(mk(s))`) passes no
+  ownership word, so its callee borrows the text; the call is recorded as borrowing, and lifetime
+  placement gives it no reference to consume (`GRC_NO_PROMOTEDCONCATCALLBORROWS`).
 - A tail-modulo-cons function whose base case is a borrowed list (`else rest`) gives that list a
   reference of its own on both close-out branches, so the joined result is an owned
   reference-counted list rather than one the caller copies out of an arena it assumes, stranding the

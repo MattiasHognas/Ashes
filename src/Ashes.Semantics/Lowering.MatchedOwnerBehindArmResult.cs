@@ -33,7 +33,11 @@ public sealed partial class Lowering
             scopes.Exists(scope => scope.Values.Any(scoped => ReferenceEquals(scoped, owner)))));
     }
 
-    // At an arm's exit, before its scope releases the arm's owners.
+    // At an arm's exit, before its scope releases the arm's owners. An owner the result was written
+    // over but no longer points into (`| x :: rest -> (None, "b" :: rest)`: the cell over `rest` was
+    // copied whole into the arena) is left to the arm's scope: parked for a result that does not read
+    // it, a function answering that result as it is released it nowhere
+    // (GRC_NO_ARMRESULTREACHESOWNER).
     private void KeepOwnersReadByArmResult(int resultTemp, TypeRef resultType)
     {
         if (_ownersReadByArmResult.Count == 0 || _ownershipScopes.Count == 0)
@@ -41,9 +45,12 @@ public sealed partial class Lowering
             return;
         }
 
+        HashSet<int>? reached = Environment.GetEnvironmentVariable("GRC_NO_ARMRESULTREACHESOWNER") is null
+            ? LocalSlotsReachingTemps([resultTemp])
+            : null;
         foreach (OwnershipInfo owner in _ownershipScopes.Peek().Values.Distinct().ToList())
         {
-            if (_ownersReadByArmResult.Remove(owner) && !owner.IsDropped)
+            if (_ownersReadByArmResult.Remove(owner) && !owner.IsDropped && reached?.Contains(owner.Slot) != false)
             {
                 KeepMatchedFieldsWithTheirWrapper(owner);
                 ParkViewedOwner(owner, resultTemp, resultType);
