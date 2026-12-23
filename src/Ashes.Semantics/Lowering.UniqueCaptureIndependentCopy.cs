@@ -11,10 +11,15 @@ namespace Ashes.Semantics;
 // An independent copy of a returned closure (Lowering.IndependentResultCopy.cs) took no such capture
 // at all, and so kept the whole result of a call whose parts the closure captures (`match
 // store(maker(i)) with | (box, n) -> given (k) -> lengths(box.items)(k + n)`). It takes one under the
-// same test, and only when it is counted: a value in the arena may be anyone's
-// (GRC_NO_UNIQUECAPTURECOPY).
+// same test (GRC_NO_UNIQUECAPTURECOPY). A value in the arena may be anyone's, so nothing shows the
+// closure owns it alone, and it is copied only when it is small: the record a loop's returned closure
+// stores as an arena copy (Lowering.LoopExitClosureCapture.cs) made the caller keep everything it had
+// built the loop's argument from (GRC_NO_SMALLARENACAPTURECOPY).
 public sealed partial class Lowering
 {
+    private static bool SmallArenaCaptureCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_SMALLARENACAPTURECOPY") is null;
+
     private static bool UniqueCaptureCopyEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_UNIQUECAPTURECOPY") is null;
 
@@ -41,12 +46,12 @@ public sealed partial class Lowering
         int presentTemp = NewTemp();
         Emit(new IrInst.CmpIntNe(presentTemp, captureTemp, zeroTemp));
         Emit(new IrInst.JumpIfFalse(presentTemp, ownedLabel));
+        string sharedLabel = NewLabel("capture_shared");
         if (_independentCopierActive)
         {
-            EmitSkipUnlessReferenceCounted(captureTemp, noCopyLabel);
+            EmitSkipUnlessReferenceCounted(captureTemp, SmallArenaCaptureCopyEnabled ? sharedLabel : noCopyLabel);
         }
 
-        string sharedLabel = NewLabel("capture_shared");
         EmitSkipUnlessSoleOwner(captureTemp, type, sharedLabel);
         Emit(new IrInst.Jump(ownedLabel));
         Emit(new IrInst.Label(sharedLabel));

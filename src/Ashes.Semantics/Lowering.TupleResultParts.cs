@@ -93,6 +93,7 @@ public sealed partial class Lowering
         if (!TryResolveKnownFunctionLabel(rootExpr, out string label))
         {
             return LocalStageCalleeResultParts(rootExpr, argumentCount, resultType)
+                ?? UnknownCalleeWholeTupleRequest(rootExpr, argumentCount, resultType)
                 ?? UnknownCalleeTupleResultParts(candidates, listHeads)
                 ?? UnknownCalleeClosureListRequest(resultType)
                 ?? UnknownCalleeClosureResultRequest(rootExpr, argumentCount, resultType)
@@ -111,14 +112,9 @@ public sealed partial class Lowering
             label = nextLabel;
         }
 
-        if (HandsStringTupleOver(label, resultType))
+        if ((WholeTupleRequest(rootExpr, label, argumentCount, resultType) ?? ClosureTupleExitParts(label, resultType)) is { } tupleParts)
         {
-            return [];
-        }
-
-        if (ClosureTupleExitParts(label, resultType) is { } closureParts)
-        {
-            return closureParts;
+            return tupleParts;
         }
 
         if (!_tupleResultPartLabels.TryGetValue(label, out int[]? calleeParts))

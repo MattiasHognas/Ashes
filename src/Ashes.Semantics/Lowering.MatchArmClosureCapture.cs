@@ -171,7 +171,7 @@ public sealed partial class Lowering
 
         if (binding.Slot == owner.Slot)
         {
-            return null;
+            return IsRetainableClosurePart(type) && IsOwnerBoundBeforeTheBranch(owner) ? type : null;
         }
 
         return _matchedPartSlots.Contains((owner, binding.Slot))

@@ -14,13 +14,20 @@ public sealed partial class Lowering
     private static bool ArenaConsFreshClosureHeadEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_ARENACONSFRESHCLOSUREHEAD") is null;
 
+    // A cell handed to a call inside the next iteration's argument (`loop(i - 1)(acc + run(mk(i) :: []))`)
+    // is no cell of the parameter's new value, as a literal there is not: the call's result holds
+    // references of its own to what it keeps (GRC_NO_TCOCALLARGUMENTCONS).
+    private bool IsCallArgumentConsOfTcoArgument(Expr.Cons cons)
+        => Environment.GetEnvironmentVariable("GRC_NO_TCOCALLARGUMENTCONS") is null
+            && _tcoArgumentCallLiterals.Contains(cons);
+
     private void KeepArenaCellFreshClosureHeadOwned(Expr.Cons cons, LoweredValue head, bool headCopiedIntoArena)
     {
         if (!ArenaConsFreshClosureHeadEnabled
             || !GeneralRcEnabled
             || _inCoroutineBody
             || headCopiedIntoArena
-            || _tcoArgumentDestination is not null
+            || (_tcoArgumentDestination is not null && !IsCallArgumentConsOfTcoArgument(cons))
             || IsBackEdgeCopiedCell(cons)
             || cons.Head is Expr.Var or Expr.QualifiedVar
             || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)

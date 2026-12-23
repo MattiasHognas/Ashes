@@ -39,14 +39,19 @@ public sealed partial class Lowering
     // the earlier ones to the accumulator.
     private bool LowersNonRegularLoopAccumulator()
         => NonRegularLoopRetainedHeadEnabled
-            && GeneralRcEnabled
+            && _tcoCtx is { } tco
+            && FunctionHandlesNonRegularValue(tco)
+            && LowersLoopAccumulator();
+
+    // The same of any loop, whatever it handles.
+    private bool LowersLoopAccumulator()
+        => GeneralRcEnabled
             && !_inCoroutineBody
             && _loweringTcoBackEdgeArguments
             && _tcoCtx is { } tco
             && _tcoArgumentExpression is { } argument
             && _tcoArgumentDestination is { } destination
             && ReferenceEquals(destination.Loop, tco)
-            && FunctionHandlesNonRegularValue(tco)
             && AccumulatesOntoOwnParameter(
                 NamedThroughLoopLets(FreeVars(argument, new HashSet<string>(StringComparer.Ordinal)), tco),
                 tco,
@@ -184,5 +189,6 @@ public sealed partial class Lowering
 
     // A list of owners kept behind an arena value, whatever the owners' type.
     private static bool IsOwnerListBehindArenaValue(GeneralRcOwnedSlot owned)
-        => owned is { HandedOwnersOf: >= 0, Type: TypeRef.TList } or { KeptOf: >= 0, Type: TypeRef.TList };
+        => owned is { HandedOwnersOf: >= 0, Type: TypeRef.TList } or { KeptOf: >= 0, Type: TypeRef.TList }
+            || IsReceivedOwnerLists(owned);
 }

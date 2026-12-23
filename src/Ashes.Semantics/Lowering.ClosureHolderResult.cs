@@ -37,14 +37,15 @@ public sealed partial class Lowering
     // At the return of a function whose result is a cell of such a type it allocated itself on the
     // reference-counted heap: asked for the whole result, it writes the hand-over into the caller's
     // mask. The cell is returned as it was either way.
-    private void HandOverFreshClosureHolderResult(int resultTemp, TypeRef resultType)
+    private void HandOverFreshClosureHolderResult(string label, int resultTemp, TypeRef resultType)
     {
-        if (!RequestsClosureHolderResult(resultType)
-            || !(IsFreshRuntimeManagedCell(resultTemp, 0)
-                || IsOwnedClosureHolderResultCopy(resultTemp)
-                || IsRetainedCaptureResult(resultTemp)
-                || IsReturnedNormalizedCallResult(resultTemp)
-                || IsOwnedJoinOfCallResults(resultTemp)))
+        if (!IsFreshClosureTupleResult(label, resultTemp, resultType)
+            && (!RequestsClosureHolderResult(resultType)
+                || !(IsFreshRuntimeManagedCell(resultTemp, 0)
+                    || IsOwnedClosureHolderResultCopy(resultTemp)
+                    || IsRetainedCaptureResult(resultTemp)
+                    || IsReturnedNormalizedCallResult(resultTemp)
+                    || IsOwnedJoinOfCallResults(resultTemp))))
         {
             return;
         }
@@ -61,7 +62,7 @@ public sealed partial class Lowering
     private bool IsFreshRuntimeManagedCell(int temp, int depth)
     {
         IrInst? definition = DefinitionOf(temp);
-        if (definition is IrInst.AllocAdt { RuntimeManaged: true })
+        if (definition is IrInst.AllocAdt { RuntimeManaged: true } or IrInst.Alloc { RuntimeManaged: true })
         {
             return true;
         }
