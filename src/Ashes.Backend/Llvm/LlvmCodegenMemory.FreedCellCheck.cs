@@ -45,15 +45,21 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, liveBlock);
     }
 
-    // Ends the program at the use. The message is stored word by word, so a site costs few stores.
+    // Ends the program at the use, in a function of its own, so a site costs a call.
     private static void EmitPoisonedBuildAbort(LlvmCodegenState state, string message)
     {
-        if (!IsLinuxFlavor(state.Flavor))
+        if (IsLinuxFlavor(state.Flavor))
+        {
+            EmitCallOfExitingFunction(state, "__ashes_abort_" + FunctionNameOfText(message), function => EmitPoisonedBuildAbortBody(function, message));
+        }
+        else
         {
             EmitPanic(state, EmitStackStringObject(state, message));
-            return;
         }
+    }
 
+    private static void EmitPoisonedBuildAbortBody(LlvmCodegenState state, string message)
+    {
         byte[] text = new byte[(message.Length + sizeof(ulong) - 1) / sizeof(ulong) * sizeof(ulong)];
         System.Text.Encoding.ASCII.GetBytes(message, text);
         LlvmValueHandle messageTemp = EmitStackAlloc(state, text.Length, "freed_cell_message");

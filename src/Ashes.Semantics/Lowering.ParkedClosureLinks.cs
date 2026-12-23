@@ -85,9 +85,64 @@ public sealed partial class Lowering
                 EmitGeneralRcOwnedSlotDrops([predecessor]);
             }
 
+            if (pruned is TypeRef.TFun && HandsParkedLinksOverWithClosure)
+            {
+                string settledLabel = NewLabel("parked_closure_links_settled");
+                Emit(new IrInst.Jump(settledLabel));
+                Emit(new IrInst.Label(keptLabel));
+                EmitKeepParkedLinksBehindArenaClosure(predecessor, resultTemp, settledLabel);
+                Emit(new IrInst.Label(settledLabel));
+                continue;
+            }
+
             Emit(new IrInst.Label(keptLabel));
         }
     }
+
+    private static bool HandsParkedLinksOverWithClosure
+        => KeptOwnerHandOverEnabled
+            && ClosureResultKeptOwnerEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_PARKEDLINKSWITHCLOSURE") is null;
+
+    // An arena closure returned by a loop that chains closures over its calls' results
+    // (`chain(i - 1)(given (x) -> both(pair(f)(same(g)))(x))`) borrows every link. The list goes to
+    // the caller with it, as the owners behind any returned arena closure do, and so do the link
+    // parked last and the last iteration's closure, which is no link yet: it is still in the slot the
+    // next back edge would have saved. A counted closure is no arena value: it may be a link itself,
+    // whose reference it takes over (GRC_NO_PARKEDLINKSWITHCLOSURE).
+    private void EmitKeepParkedLinksBehindArenaClosure(GeneralRcOwnedSlot predecessor, int resultTemp, string settledLabel)
+    {
+        string arenaLabel = NewLabel("parked_closure_links_behind_arena_closure");
+        EmitSkipUnlessReferenceCounted(resultTemp, arenaLabel);
+        Emit(new IrInst.Jump(settledLabel));
+        Emit(new IrInst.Label(arenaLabel));
+        MoveClosureOntoParkedLinks(predecessor, predecessor.Slot);
+        if (predecessor.Origin >= 0)
+        {
+            MoveClosureOntoParkedLinks(predecessor, predecessor.Origin);
+        }
+
+        RegisterParkedLinksBehindResult(predecessor, resultTemp);
+    }
+
+    // The list owns the closure from here on, so the slot it was in is emptied.
+    private void MoveClosureOntoParkedLinks(GeneralRcOwnedSlot predecessor, int slot)
+    {
+        int closureTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(closureTemp, slot));
+        EmitOwnerListPush(closureTemp, _parkedClosureLinkSlots[predecessor]);
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        Emit(new IrInst.StoreLocal(slot, zeroTemp));
+    }
+
+    private void RegisterParkedLinksBehindResult(GeneralRcOwnedSlot predecessor, int resultTemp)
+        => _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(
+            _parkedClosureLinkSlots[predecessor],
+            new TypeRef.TList(Prune(predecessor.Type)),
+            Loop: null,
+            Branches: [],
+            HandedOwnersOf: resultTemp));
 
     // A result holding closures of a declined type in an arena value (`keep(i - 1)(store(named(f)) ::
     // acc)`, `store` pairing the closure it is given) borrows any of the links, and its caller asks for
@@ -114,12 +169,7 @@ public sealed partial class Lowering
             int lastTemp = NewTemp();
             Emit(new IrInst.LoadLocal(lastTemp, predecessor.Slot));
             EmitOwnerListPush(lastTemp, listSlot);
-            _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(
-                listSlot,
-                new TypeRef.TList(Prune(predecessor.Type)),
-                Loop: null,
-                Branches: [],
-                HandedOwnersOf: resultTemp));
+            RegisterParkedLinksBehindResult(predecessor, resultTemp);
         }
     }
 

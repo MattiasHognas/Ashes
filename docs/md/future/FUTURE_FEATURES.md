@@ -109,6 +109,11 @@ analysis is not repeated.
   iteration. Each retirement needs its own proof that a caller asks on every path, a discarded result
   and a match on the result's shape included, because a function whose caller does not ask keeps the
   owners for the rest of the program.
+- **A closure in a cell that replaces a loop's last one.** `loop(i - 1)(Box(run = make(i)))`, where the
+  type of `run` is one the closure data gate declines, stores an arena copy of the closure and releases
+  the counted one at once. The arena keeps every round's copy until the loop returns: 86 MB after
+  400,000 rounds of a closure over a list of two texts at most. A cell that replaces the last one could keep the counted closure in a slot instead, the earlier round's released at the back edge,
+  as the fields of such a cell that are no closures are.
 - **An arena cell shifted through several loop parameters.** A cell of a type with a function field the
   closure data gate declines (`loop(i + 1)(last)(w)`, `w` built over a counted list) stays in the arena,
   and the list it reads is parked beside the loop until the function returns, because a back edge
@@ -420,6 +425,15 @@ analysis is not repeated.
   iterations, 8 MB with the call in a function of its own). A back edge could release the owners of a
   call none of its successors reaches. A list literal passed as an argument
   (`keep(n)([two(1)(1)])`) still leaves such an element, 8 cells, to nobody.
+- **A let-bound closure a call's closure borrows, kept for the whole loop.** A loop that hands on a
+  closure a call built over a `let` of the iteration (`let made = mk(xs) in let next = both(g)(made)
+  in loop(i - 1)(given (k) -> next(k) + ".")`) puts a second reference to the `let` on the list the
+  loop releases at its return (`GRC_NO_CALLCLOSUREBORROWKEPT`, `GRC_NO_CALLCLOSUREBORROWPARKED`),
+  since the copy of the call's closure borrows the `let` as the original did; without it the next
+  round read a freed closure. Each round's closure therefore lives until the loop returns, though
+  only the last round's is still reachable: nothing is left at exit, but memory grows with the loop
+  (127 MB at 400,000 rounds). The copy of the call's closure taking references of its own to what
+  its environment holds would let the back edge release each round's `let`.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
   the value (`GRC_NO_ESCAPINGCELLCHILDREN`). The let copies the cell onto the reference-counted heap
@@ -559,3 +573,7 @@ analysis is not repeated.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.
+- **Code sections beside `.text`.** The ELF image linker maps one `.text` section as code and refuses an
+  object with code in another, such as `.text.unlikely`, where LLVM puts a function marked `cold`.
+  Mapping every `.text.*` section means merging them before symbols and relocations are resolved,
+  which are looked up by the one section's index. It would let rare paths be marked `cold`.
