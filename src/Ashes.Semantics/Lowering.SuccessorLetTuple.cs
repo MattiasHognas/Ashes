@@ -15,7 +15,7 @@ public sealed partial class Lowering
     private static bool SuccessorLetTupleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETTUPLE") is null;
 
-    // A tuple with a heap element, all of whose heap elements are strings.
+    // A tuple with a heap element, all of whose heap elements a release can walk.
     private bool IsSuccessorLetTupleType(TypeRef type)
     {
         if (!SuccessorLetTupleEnabled || Prune(type) is not TypeRef.TTuple tuple)
@@ -32,7 +32,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (pruned is not TypeRef.TStr)
+            if (!IsReleasableTupleElement(pruned))
             {
                 return false;
             }

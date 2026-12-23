@@ -307,7 +307,10 @@ analysis is not repeated.
   releases a child only when the cell is known to hold a reference of its own to it
   (`GRC_NO_PROVENSUCCESSORCHILD`). The checks written before it for a bare field read, a retain left
   without effect and a value an owned slot holds are part of that proof, so the separate test ahead
-  of it can go once the proof has been in use for a while.
+  of it can go once the proof has been in use for a while. A successor written in the call itself
+  still says "release unless known borrowed"; the test
+  `loop_successor_tuple_or_cell_over_a_capture_a_matched_name_a_call_or_a_let_keeps_each` guards it
+  until that path asks for the same proof.
 - **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
   function field (an `Action` holding a closure) is handed over inside its constructor as a counted
   copy (`GRC_NO_HOLDERCAPTURERESULT`), except when it also captures a local function whose own
