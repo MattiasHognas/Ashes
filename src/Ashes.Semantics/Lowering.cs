@@ -1395,6 +1395,10 @@ public sealed partial class Lowering
         // Successors naming an arena closure value of the iteration (Lowering.LoopHandedStageClosureOwner.cs).
         public bool[] HandsOnArenaClosure { get; init; } = [];
 
+        // Owners a call's closure borrowed, at a back edge handing a closure value of the iteration
+        // on: true for one parked at the self call (Lowering.CallClosureBorrowBesideCopiedSuccessor.cs).
+        public Dictionary<OwnershipInfo, bool> BorrowedByCallClosureHandedOn { get; init; } = [];
+
         // Per parameter with a kept-owner slot, per successor: whether the successor names a value
         // derived from the parameter; and the owners a closure borrows that no successor handing on
         // an arena closure reaches (Lowering.LoopKeptStageClosureOwnerSlot.cs).
@@ -14890,6 +14894,7 @@ public sealed partial class Lowering
             SharedNormalizerStableParts = SharedNormalizerStableParts(tco, collectedArgs),
             SuccessorLetCells = SuccessorLetCellsOfTailCall(collectedArgs),
             HandsOnArenaClosure = HandedOnArenaClosureArguments(tco, collectedArgs, (newArgTemps, newArgTypes)),
+            BorrowedByCallClosureHandedOn = OwnersBorrowedByCallClosureHandedOn(tco, collectedArgs, newArgTypes, iterationOwnedDrops),
             KeptOwnerEdge = KeptOwnerEdgeAt(tco, collectedArgs, (newArgTemps, newArgTypes), iterationOwnedDrops),
         };
 
