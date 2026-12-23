@@ -19,7 +19,11 @@ public sealed partial class Lowering
 
     // The let whose value is being lowered, when every self call after it puts the value into an
     // arena accumulator.
-    private sealed record AccumulatedLet(Expr Value, TcoContext Loop);
+    private sealed record AccumulatedLet(Expr Value, TcoContext Loop, List<List<Expr>> SelfCalls)
+    {
+        // The counted lets its cell took copies of (Lowering.AccumulatedCellLetOwner.cs).
+        public List<OwnershipInfo> CopiedOwners { get; } = [];
+    }
 
     private AccumulatedLet? _accumulatedLet;
 
@@ -50,8 +54,6 @@ public sealed partial class Lowering
             TypeRef fieldType = Prune(argumentTypes[index]);
             if (CanArenaReset(fieldType)
                 || ContainsUnresolvedLayoutType(fieldType, [])
-                || !IsFreshOwnedConstructorArgument(arguments[index], argumentTemps[index])
-                || !IsNewlyProducedRcTemp(argumentTemps[index])
                 || !IsWrappedOwnFieldType(fieldType) && !IsGeneralRcValueType(fieldType)
                 || MayHoldHiddenReference(fieldType, new HashSet<string>(StringComparer.Ordinal))
                 || !EmitDeepCopyIsComplete(fieldType)
@@ -60,7 +62,14 @@ public sealed partial class Lowering
                 continue;
             }
 
-            argumentTemps[index] = EmitArenaCopyReleasingFreshValue(argumentTemps[index], fieldType);
+            if (IsFreshOwnedConstructorArgument(arguments[index], argumentTemps[index]) && IsNewlyProducedRcTemp(argumentTemps[index]))
+            {
+                argumentTemps[index] = EmitArenaCopyReleasingFreshValue(argumentTemps[index], fieldType);
+            }
+            else if (IsAccumulatedLetOwnerRead(arguments, index, argumentTemps[index]))
+            {
+                argumentTemps[index] = EmitArenaCopyOfLetOwner(arguments[index], argumentTemps[index], fieldType);
+            }
         }
     }
 
@@ -142,11 +151,10 @@ public sealed partial class Lowering
     private SequentialBindingFrame LowerMarkingAccumulatedValue(Expr.Let let, Func<SequentialBindingFrame> lower)
     {
         (AccumulatedLet? outerLet, TypeRef? outerCallResult) = (_accumulatedLet, _successorCallResultType);
-        _accumulatedLet = AccumulatedCellFreshFieldEnabled && _tcoCtx is { } tco && IsAccumulatedByStraightSelfCall(let)
-            ? new AccumulatedLet(let.Value, tco)
-            : null;
+        _accumulatedLet = AccumulatedCellFreshFieldEnabled ? AccumulatedByEverySelfCall(let) : null;
         _successorCallResultType = null;
         SequentialBindingFrame frame = lower();
+        ForgetOwnersOfCopiedLetCell(let, _accumulatedLet);
         (_accumulatedLet, _successorCallResultType) = (outerLet, outerCallResult);
         return frame;
     }
@@ -159,9 +167,9 @@ public sealed partial class Lowering
             && _typeSymbols.TryGetValue(parent, out TypeSymbol? type)
             && type.Constructors.Any(sibling => sibling.ParameterTypes.Any(field => Prune(field) is TypeRef.TFun)));
 
-    // Every argument of the self call the lets lead to that names the let's value, itself or through
-    // a later one of the lets, keeps the arena parameter it replaces.
-    private bool IsAccumulatedByStraightSelfCall(Expr.Let let)
+    // Every argument of the self calls the lets lead to that names the let's value, itself or through
+    // a later one of the lets, keeps the arena parameter it replaces; null when one does not.
+    private AccumulatedLet? AccumulatedByEverySelfCall(Expr.Let let)
     {
         if (!GeneralRcEnabled
             || _inCoroutineBody
@@ -169,11 +177,13 @@ public sealed partial class Lowering
             || _tcoCtx is not { InTailPosition: true, TmcShapePresent: false } tco
             || SuccessorLetChain(let, tco) is not { } chain)
         {
-            return false;
+            return null;
         }
 
         HashSet<string> names = CollectDerivedNames(let.Body, [let.Name], tco.ParamNames, tco.FlowPolicy);
-        return chain.SelfCalls.TrueForAll(arguments => AccumulatesNamedValue(arguments, names, tco));
+        return chain.SelfCalls.TrueForAll(arguments => AccumulatesNamedValue(arguments, names, tco))
+            ? new AccumulatedLet(let.Value, tco, chain.SelfCalls)
+            : null;
     }
 
     private bool AccumulatesNamedValue(List<Expr> arguments, HashSet<string> names, TcoContext tco)
