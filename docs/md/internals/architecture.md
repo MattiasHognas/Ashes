@@ -1259,6 +1259,12 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   in front of it follows it into the arena) takes the same copy, which shares the counted list the
   arena cells were built over (`GRC_NO_PRODUCERARENALISTHEAD`): the copy that closes the function's
   result moved such a head as it was, and the result pointed at reclaimed arena cells.
+- A counted `let` of a loop's round that the self call hands on and also stores in a constructor
+  consed onto the arena accumulator (`let more = grow(prev)(i) in loop(more)(Cell(more) :: acc)`)
+  has the reference the cell took kept on the list beside the loop
+  (`GRC_NO_HANDEDONLETOWNERKEPT`), and only then: the `let` must be an argument of that self call
+  (`GRC_NO_HANDEDONLETISSELFCALLARGUMENT`). A constructor merely standing inside a self call's
+  argument (`loop(i - 1)(acc + length(show(Jobs(names))))`) holds a `let` its own scope releases.
 - A reference-counted cell owns a reference of its tail, whatever names the tail
   (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
   (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
