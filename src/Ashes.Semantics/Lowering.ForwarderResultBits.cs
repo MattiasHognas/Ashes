@@ -89,12 +89,13 @@ public sealed partial class Lowering
     // result over owned, so clear bits do not say the result is borrowed. Reading them retained the
     // owned list a second time (GRC_NO_GENERICSCHEMEFORWARDEDREAD keeps the run-time read).
     private bool IsGenericResultSchemeRoot(Expr rootExpr, int argumentCount)
-    {
-        if (Environment.GetEnvironmentVariable("GRC_NO_GENERICSCHEMEFORWARDEDREAD") is not null)
-        {
-            return false;
-        }
+        => Environment.GetEnvironmentVariable("GRC_NO_GENERICSCHEMEFORWARDEDREAD") is null
+            && SchemeResultType(rootExpr, argumentCount) is { Quantified: true };
 
+    // What the scheme of a named function gives a call with this many arguments, and whether that is
+    // one of its own type variables; null for a callee without a scheme.
+    private (TypeRef Type, bool Quantified)? SchemeResultType(Expr rootExpr, int argumentCount)
+    {
         TypeScheme? scheme = (rootExpr switch
         {
             Expr.Var variable => Lookup(variable.Name),
@@ -108,7 +109,7 @@ public sealed partial class Lowering
         };
         if (scheme is null)
         {
-            return false;
+            return null;
         }
 
         TypeRef cursor = scheme.Body;
@@ -116,13 +117,14 @@ public sealed partial class Lowering
         {
             if (Prune(cursor) is not TypeRef.TFun fun)
             {
-                return false;
+                return null;
             }
 
             cursor = fun.Ret;
         }
 
-        return Prune(cursor) is TypeRef.TVar result && scheme.Quantified.Any(variable => variable.Id == result.Id);
+        cursor = Prune(cursor);
+        return (cursor, cursor is TypeRef.TVar result && scheme.Quantified.Any(variable => variable.Id == result.Id));
     }
 
     private bool TryGetFinalStageLabel(Expr rootExpr, int argumentCount, out string label)

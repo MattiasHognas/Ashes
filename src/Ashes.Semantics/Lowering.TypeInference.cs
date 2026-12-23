@@ -242,7 +242,7 @@ public sealed partial class Lowering
             .OrderBy(id => id)
             .Select(id => new TypeVar(id, $"t{id}"))
             .ToList();
-        return new TypeScheme(quantified, t, normalizedConstraints);
+        return NoteQuantifiedVariables(new TypeScheme(quantified, t, normalizedConstraints));
     }
 
     // Rename a scheme's quantified variables to brand-new, unbound type-variable IDs (rewriting the

@@ -243,7 +243,8 @@ public sealed partial class Lowering
     // A caller that cannot read from the function's own closure whether its result is counted (it
     // calls the function as a value: `let app f x = f(x)`) asks for the closure and copies one no
     // answer came for, so the copy made here for the caller was held by no one. It is reported as
-    // handed over. A closure that was counted already is left unreported: something else may hold it
+    // handed over. So is a counted closure an owned slot gave its reference up for. Any other closure
+    // that was counted already is left unreported: something else may hold it
     // (GRC_NO_STAGECLOSURECOPYANSWER).
     private void AnswerCallerWithClosureCopy()
     {
@@ -272,17 +273,6 @@ public sealed partial class Lowering
         }
 
         string skipLabel = NewLabel("owned_closure_join_not_requested");
-        int wordTemp = NewTemp();
-        Emit(new IrInst.LoadArgumentOwnership(wordTemp));
-        int arenaBitTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(arenaBitTemp, ArenaResultRequestBit));
-        int arenaTemp = NewTemp();
-        Emit(new IrInst.AndInt(arenaTemp, wordTemp, arenaBitTemp));
-        int zeroTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
-        int countedAskedTemp = NewTemp();
-        Emit(new IrInst.CmpIntEq(countedAskedTemp, arenaTemp, zeroTemp));
-        Emit(new IrInst.JumpIfFalse(countedAskedTemp, skipLabel));
         EmitSkipUnlessReferenceCounted(bodyTemp, skipLabel);
         AnswerCallerWithClosureCopy();
         Emit(new IrInst.Label(skipLabel));
@@ -501,7 +491,7 @@ public sealed partial class Lowering
         Emit(new IrInst.IsReferenceCounted(countedTemp, bodyTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
         RetainBorrowedClosureStageResult(bodyTemp);
-        MoveParkedClosureSlotsHeldByResult(bodyTemp);
+        MoveParkedClosureSlotsHeldByResult(bodyTemp, answersCaller);
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));
         int copyTemp = NewTemp();
