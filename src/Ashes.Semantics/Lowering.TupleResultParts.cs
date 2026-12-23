@@ -123,7 +123,7 @@ public sealed partial class Lowering
             return PartsThroughUnknownStageFunction(label, candidates);
         }
 
-        int[] parts = candidates.Length > 0 ? candidates : calleeParts;
+        int[] parts = candidates.Length > 0 ? WithCalleeClosureParts(candidates, calleeParts, resultType) : calleeParts;
         return parts.Length > 0
             || (_wholeResultHandOverLabels.Contains(label) && IsGeneralRcValueType(resultType))
             || (_wholeResultHandOverLabels.Contains(label) && (RequestsWholeClosureResult(resultType) || RequestsClosureHolderResult(resultType)))
@@ -353,8 +353,7 @@ public sealed partial class Lowering
             EmitOwnedSlotDropsBehindRetainedParts([.. _generalRcOwnedSlots.Except(kept)], partTemps);
         }
 
-        EmitReferenceCountedPartsOfArenaResult(resultTemp, (TypeRef.TTuple)Prune(resultType), normalizedParts);
-        ReleaseOwnersKeptByCopiedClosureParts(cells, (TypeRef.TTuple)Prune(resultType), normalizedParts, reachedSlots);
+        HandOverCopiedParts(resultTemp, cells, (TypeRef.TTuple)Prune(resultType), normalizedParts, reachedSlots);
 
         EmitTupleResultPartsMask(parts);
         EmitGeneralRcOwnedSlotDrops(handedOver);

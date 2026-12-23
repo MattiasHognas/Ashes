@@ -202,7 +202,7 @@ public sealed partial class Lowering
             _closureRequestIdentity = keptOwners?.Contract.Identity;
             tupleResultParts ??= [];
         }
-        else if (keptOwners is var (contract, resultType, _) && !requestsArenaResult && AsksForKeptOwnersInsteadOfParts(tupleResultParts, resultType))
+        else if (keptOwners is var (contract, resultType, _) && !requestsArenaResult && AsksForKeptOwnersInsteadOfParts(tupleResultParts, contract, resultType))
         {
             runtimeManagedArgumentFlagTemp = EmitKeptOwnerRequestWord(runtimeManagedArgumentFlagTemp, contract, out int cellTemp);
             _keptOwnerRequest = new KeptOwnerRequest(cellTemp, target, contract, resultType, tupleResultParts ?? []);
