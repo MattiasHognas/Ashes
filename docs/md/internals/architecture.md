@@ -1735,6 +1735,18 @@ parameter saved across an `await` is a frame word guarded by the word of its
 active slot: the frame dropper releases it only while the loop owns it, since
 the exit that would release it is never reached by a task that ends suspended.
 
+A loop that keeps an owner for an arena value, or the old value of a closure
+parameter a successor may borrow, pushes it onto a list released when the
+function returns. Such a list is cut at the back edge where the rounds that may
+still reach a value are bounded (`GRC_NO_NEXTROUNDREACH=1` keeps every list
+whole). A round receives earlier rounds' values through the loop's parameters
+only, so the bound is the longest path of flows between parameters, a flow being
+a successor that names another parameter or a name bound from it; a flow that
+returns to a parameter, a coroutine body, or a body with a handler or an
+operation gives no bound and the list is kept. With a bound, a counted closure an
+arena closure of the round captures is kept by a reference on such a list
+instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`).
+
 One body stays with the older rules: one that completes without suspending. It
 is lowered inside the function creating the task, keeps every value in the
 arena and owns no counted one, while the functions it calls follow the contract.
