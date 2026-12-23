@@ -2643,11 +2643,47 @@ types. Ordinary immutable heap values (`Str`, `Bytes`, `List`, tuples, ADTs,
 records, `BigInt`, and closures) use compiler-inferred ownership and RC/region
 lowering but introduce no use-after-move restriction in source code — see §17.
 
-### 16.6 No Garbage Collection
+### 16.6 Resources Held by Functions
 
-All resource cleanup is deterministic and compile-time verified. It does not
-depend on ordinary reference counts or a garbage collector. The compiler
-guarantees exactly-once cleanup for every resource ownership path.
+A function value that captures a resource and leaves the scope that owned the resource takes the
+resource with it: the scope does not close it, and the function reads an open resource for as long
+as anything can still apply it.
+
+```ash
+let reader path =
+    match Ashes.IO.File.open(path) with
+        | Error(_e) ->
+            given (n) -> ""
+        | Ok(file) ->
+            given (n) ->
+                match Ashes.IO.File.readChunk(file)(n) with
+                    | Ok(chunk) -> chunk
+                    | Error(_e) -> ""
+```
+
+The resource is closed when the last holder of the function is gone, and never before. A holder is a
+binding of the function, an aggregate storing it (a tuple, a list, a record, a constructor), or
+another function that captured it. The rule is the same for every resource type of this chapter.
+
+- The resource is closed at most once, however many holders the function had, and also when the
+  function was never applied.
+- Closing the resource explicitly, in the scope that owns it, stays immediate and is not delayed by
+  a function that captured it. Using the resource in that scope afterwards is `ASH006` as before; a
+  function that captured it and is applied afterwards fails the way any use of a closed resource
+  fails at run time (a read answers `Error`).
+- When the compiler cannot prove that a holder is the last one, the resource stays open until the
+  program ends. A resource left open is always preferred to one closed under a function that can
+  still be applied. Today the proof exists for a function bound by a `let` to a function literal or
+  to the result of calling a named function that always returns a function it made itself, and
+  applied or dropped in that `let`'s scope. A function taken out of an aggregate, returned by a
+  function that may return one it was given or one bound elsewhere, or stored in an aggregate or
+  captured by another function that leaves the scope, keeps its resource open until the program
+  ends.
+
+### 16.7 No Garbage Collection
+
+Resource cleanup is deterministic: where a resource is closed is decided at compile time and does
+not depend on a garbage collector. A resource is never closed twice.
 
 ---
 

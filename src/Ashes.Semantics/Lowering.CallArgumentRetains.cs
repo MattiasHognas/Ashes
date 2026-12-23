@@ -438,7 +438,7 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreLocal(slot, EmitArenaCopyOfReferenceCounted(successorTemp, type, releasesSource: true)));
         }
 
-        CopyFreshCallResultsIntoArena(info);
+        ReleaseParkedFreshCallResults(info);
     }
 
     // Whether a value of the type is a bounded graph: no list and no recursive type, so copying it
@@ -523,7 +523,7 @@ public sealed partial class Lowering
             }
         }
 
-        CopyFreshCallResultsIntoArena(info);
+        ReleaseParkedFreshCallResults(info);
         return true;
     }
 
