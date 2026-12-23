@@ -1283,6 +1283,14 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   arena value still borrowing the `let`: the list is tied to the `let`'s slot, kept behind a result
   that reaches the slot and handed to the caller asking for the owners behind the result
   (`GRC_NO_PARKEDBORROWREACHEDBYSLOT`).
+- A named value handed to a call that returns a closure is passed as a reference of its own, which
+  waits in an owned slot behind the closure; the `let` is then released at its scope's end as if the
+  value had been passed as a copy, when it holds no closure (`GRC_NO_PARKEDARGUMENTCLOSUREBORROW`).
+  In a loop the slot's earlier value moves to a predecessor slot; what that slot still holds when
+  the next round stores it again goes onto a list tied to the owned slot, released at the return
+  unless the result reaches the slot and handed to the caller that asks for the owners behind the
+  result (`GRC_NO_OVERWRITTENSTAGEARGUMENTKEPT`). The list grows by one cell for each round whose
+  value a successor may still hold.
 - A tail-modulo-cons function whose base case is a borrowed list (`else rest`) gives that list a
   reference of its own on both close-out branches, so the joined result is an owned
   reference-counted list rather than one the caller copies out of an arena it assumes, stranding the
