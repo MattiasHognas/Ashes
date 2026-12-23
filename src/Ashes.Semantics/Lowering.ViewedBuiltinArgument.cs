@@ -44,6 +44,24 @@ public sealed partial class Lowering
     // The viewed argument of a saturated call to a viewing builtin, when it is an expression that
     // may produce a value of its own (not a name or a literal, which have their owners already).
     private Expr? ViewedBuiltinArgument(Expr expression)
+        => ViewingBuiltinCallArgument(expression) is { } argument
+            && argument is not (Expr.Var or Expr.QualifiedVar or Expr.StrLit or Expr.IntLit)
+            ? argument
+            : null;
+
+    private static bool ViewingCallResultRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_VIEWINGCALLRESULT") is null;
+
+    // Whether `expression` is a saturated call to a viewing builtin on the binding `ownerName`: its
+    // result is a view of that binding's bytes.
+    private bool IsViewingBuiltinCallOf(Expr expression, string ownerName)
+        => ViewingCallResultRuleEnabled
+            && GeneralRcEnabled
+            && ViewingBuiltinCallArgument(expression) is Expr.Var variable
+            && string.Equals(variable.Name, ownerName, StringComparison.Ordinal);
+
+    // The viewed argument of a saturated call to a viewing builtin.
+    private Expr? ViewingBuiltinCallArgument(Expr expression)
     {
         if (expression is not Expr.Call)
         {
@@ -71,14 +89,7 @@ public sealed partial class Lowering
                 break;
         }
 
-        if (!viewing || arguments.Count != arity)
-        {
-            return null;
-        }
-
-        return arguments[0] is Expr.Var or Expr.QualifiedVar or Expr.StrLit or Expr.IntLit
-            ? null
-            : arguments[0];
+        return viewing && arguments.Count == arity ? arguments[0] : null;
     }
 
     // The builtin call with its viewed argument replaced by the anonymous binding's name.

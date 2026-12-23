@@ -2211,7 +2211,11 @@ The IR makes every remaining copy operation declare its purpose:
 | `ArenaResultBoundary` | A reference-counted result handed to a caller that cannot own one (a generic body applying a closure parameter): the callee clones it into the arena and releases the original. |
 
 A scope that releases a value its result may view (a split of a let-bound string) copies the result
-into the arena first. When the result is a join that owns its reference (normalized, or every arm
+into the arena first. A scope whose result is itself the viewing builtin's call on the bound value
+(`let s = trim(text) in Ashes.Byte.fromText(s)`, and the anonymous binding of a text produced in
+place: `Ashes.Byte.fromText(build(n))` as a function result, a field, or the value of a `let`
+behind another one) is such a scope (`GRC_NO_VIEWINGCALLRESULT`); before, the view left the scope
+naming the text the scope had just released. When the result is a join that owns its reference (normalized, or every arm
 handing over one of its own: nil, a value it just produced, a retain it took, or another such join),
 the join is released behind the copy (`GRC_NO_VIEWCOPYRELEASE`); before, a path function returning
 its parts this way leaked the tuple, its strings and the parts list on every call. A result of the
