@@ -21,6 +21,24 @@ public sealed partial class Lowering
             _ => false,
         };
 
+    // The parts of an arena tuple hold their references apart from each other: `(h, t)` over a
+    // parameter handed on as it was takes one to the text `h` and only reads the list `t`. Judged as
+    // one, the part that borrows kept the other's reference from being released. Each heap element
+    // is judged, and released, through the tuple's type with every other element masked as a number
+    // (GRC_NO_TUPLEPARTSAPART).
+    private List<TypeRef> TuplePartsApart(TypeRef type)
+    {
+        if (Prune(type) is not TypeRef.TTuple tuple || Environment.GetEnvironmentVariable("GRC_NO_TUPLEPARTSAPART") is not null)
+        {
+            return [type];
+        }
+
+        List<int> heap = [.. Enumerable.Range(0, tuple.Elements.Count).Where(index => !CanArenaReset(Prune(tuple.Elements[index])))];
+        return heap.Count < 2
+            ? [type]
+            : [.. heap.Select(part => new TypeRef.TTuple([.. tuple.Elements.Select((element, index) => index == part ? element : new TypeRef.TInt())]))];
+    }
+
     // The release tests whether the element is reference counted: an empty list has nothing to
     // release, and neither has a cell built in the arena.
     private bool TupleStoresOwnedNonTextElement(int stored)

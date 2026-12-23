@@ -72,7 +72,10 @@ public sealed partial class Lowering
         int copiedTemp = EmitRuntimeManagedTcoDeepCopy(sourceTemp, tuple);
         if (sourceExpression is not Expr.TupleLit)
         {
-            ReleaseNamedTupleSuccessorElements(sourceTemp, tuple);
+            foreach (TypeRef part in TuplePartsApart(tuple))
+            {
+                ReleaseNamedTupleSuccessorElements(sourceTemp, (TypeRef.TTuple)Prune(part));
+            }
         }
 
         return copiedTemp;
