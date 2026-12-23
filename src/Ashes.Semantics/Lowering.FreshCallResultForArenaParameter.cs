@@ -65,6 +65,20 @@ public sealed partial class Lowering
         }
     }
 
+    // The round's reference is released on the back edges that keep the arena only. A parameter
+    // that is not reference counted and has no inline value keeps every back edge of its loop from
+    // resetting, so a back edge that resets has parked nothing for such a parameter.
+    [System.Diagnostics.Conditional("DEBUG")]
+    private static void AssertNoParkedFreshCallResultAtReset(PendingTcoReset info)
+    {
+        for (int i = 0; i < info.FreshCallResultArgs.Length && i < info.ParamPlacements.Length; i++)
+        {
+            System.Diagnostics.Debug.Assert(
+                !info.FreshCallResultArgs[i] || info.ParamPlacements[i]?.Representation == TcoPlacementRepresentation.RuntimeRc,
+                "a back edge that resets the arena holds a parked call result it never releases");
+        }
+    }
+
     // A reference-counted value a call of this iteration returned, which no owned slot holds: the
     // call's own result, or the slot a call's result was settled into (owned as it came, or copied
     // out of the callee's arena).

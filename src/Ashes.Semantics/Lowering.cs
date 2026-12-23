@@ -3104,6 +3104,7 @@ public sealed partial class Lowering
         // All copy types and/or in-place-reused accumulators: plain reset. Skipped
         // while a one-shot capability post pushed this iteration is still pending — the
         // post (and its captures) lives in the iteration's allocations.
+        AssertNoParkedFreshCallResultAtReset(info);
         var tcoResetSkipLabel = BeginLivePostsGuard();
         TryEmitSuccessorLetCellReleasesBeforeReset(info, successorsCopied: false);
         Emit(new IrInst.RestoreArenaState(info.ArenaCursorSlot, info.ArenaEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
@@ -3327,6 +3328,8 @@ public sealed partial class Lowering
 
     private void TcoBackEdgeEmitResetAndZeroReservations(PendingTcoReset info, int resetCursorSlot, int resetEndSlot, int tcoPreRestoreEndSlot)
     {
+        AssertNoParkedFreshCallResultAtReset(info);
+
         // Reset (pointer reset only, no chunk freeing): cursor → W.
         Emit(new IrInst.RestoreArenaState(resetCursorSlot, resetEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
 
