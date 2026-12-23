@@ -1266,7 +1266,9 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   ts) :: acc)`), take a reference when they are reference-counted and a copy sharing their
   reference-counted suffix when they are not. Before, only a name holding the function's own
   recursive result was treated so, and the other cells pointed at a released list, at the caller's
-  list without a reference, or at an arena cell.
+  list without a reference, or at an arena cell. A list bound out of a pattern and read through
+  the duplicate its placement made for the cell (`(argument :: sources) :: recordCall(rest)(flow)`)
+  has its reference already and takes no second one (`GRC_NO_NAMEDTAILPATTERNDUPLICATE`).
 - An arena cell built over a counted tail and then stored in an arena aggregate (`(None, "b" ::
   ts)`) is copied whole into the arena, as a counted list stored there is, so the aggregate holds
   nothing of the tail and the reference the cell took is released with the function's other owners

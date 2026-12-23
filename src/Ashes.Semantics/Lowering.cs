@@ -21146,7 +21146,7 @@ public sealed partial class Lowering
         }
 
         tailTemp = PrepareRuntimeRcListTail(tail, tailTemp, request);
-        bool namedTail = CountedCellOwnsNamedTail(tail, request);
+        bool namedTail = CountedCellOwnsNamedTail(tail, request) && !PatternDuplicateOwnsNamedTail(tailTemp);
         if (request.RuntimeListTailBinding is not null
             || !(IsRecursiveProducerTail(tail) || namedTail)
             || (namedTail && TryOwnLoopParameterTail(tail, ref tailTemp, tailType)))
