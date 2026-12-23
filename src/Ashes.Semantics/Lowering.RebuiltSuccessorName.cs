@@ -332,6 +332,8 @@ public sealed partial class Lowering
         int heldTemp = NewTemp();
         Emit(new IrInst.LoadLocal(heldTemp, owned.Slot));
         EmitSkipUnlessReferenceCounted(heldTemp, doneLabel);
+        string sharedLabel = UnifiedKeptOwnersEnabled ? NewLabel("fresh_field_shared") : doneLabel;
+        EmitSkipUnlessSoleOwner(heldTemp, owned.Type, sharedLabel);
         int copyTemp = EmitDeepCopyBehindRelease(heldTemp, Prune(owned.Type));
         RebuildSource source = new([], tco.ParamSlots, valueTemp, copyTemp);
         foreach ((int slot, int temp) in built)
@@ -342,6 +344,7 @@ public sealed partial class Lowering
         }
 
         EmitGeneralRcOwnedSlotDrops([owned]);
+        MoveSharedSlotValueBehindAccumulator(owned, heldTemp, sharedLabel, doneLabel);
         Emit(new IrInst.Label(doneLabel));
     }
 }

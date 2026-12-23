@@ -298,7 +298,7 @@ public sealed partial class Lowering
 
     // Every value reaching the slot's read is a cell this function built, and each stores, for
     // every heap child, a reference of the cell's own: not a retain left without effect, a bare
-    // read of another value's field, or a borrow.
+    // read of another value's field, a value an owned slot or a let holds, or a borrow.
     private bool SuccessorLetCellsOwnTheirChildren(int cellTemp, TypeRef type, TcoContext loop)
     {
         if (Prune(type) is TypeRef.TTuple tuple)
@@ -326,6 +326,7 @@ public sealed partial class Lowering
                 if (ConstructionFieldSource(cell, child.Index) is not int stored
                     || IsUnrealizedConstructionRetain(stored)
                     || IsBareFieldRead(stored)
+                    || IsHeldByOwnedSlot(stored, loop)
                     || (IsDefinedBy<IrInst.Borrow>(stored) && !IsOwnedLetBoundArenaTupleChild(stored, child.Type, [.. loop.ParamSlots])))
                 {
                     return false;

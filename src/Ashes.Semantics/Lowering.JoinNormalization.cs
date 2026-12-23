@@ -862,6 +862,7 @@ public sealed partial class Lowering
             NoteReplacedCellPredecessor(replaced, predecessorSlot, ownedSlot, fieldType);
             NoteFreshFieldOwnedSlot(freshFieldSlot, arguments[i]);
             NoteFreshFieldHandOverSlot(freshFieldSlot);
+            NoteSlotHeldFieldValue(argumentTemps[i]);
             _ownedSlotConstructorArguments.Add(arguments[i]);
         }
     }
@@ -1314,6 +1315,7 @@ public sealed partial class Lowering
         (int Temp, TypeRef Type, IrInst.StoreLocal Store) otherwise,
         TypeRef resultType)
     {
+        PromoteCapturelessClosureArms([(then.Temp, iff.Then), (otherwise.Temp, iff.Else)], resultType);
         JoinArm[] arms =
         [
             new JoinArm(then.Store, then.Type, IsRuntimeManagedResultTemp(then.Temp), BranchJoinsRuntimeManagedResult(iff.Then, resultType), iff.Then),
@@ -1358,6 +1360,7 @@ public sealed partial class Lowering
         if (!IsRuntimeManagedResultTemp(resultTemp))
         {
             KeepOwnedArmsOfMixedJoin(resultTemp, arms, resultType);
+            KeepOwnedClosureArmsOfMixedJoin(resultTemp, arms, resultType);
         }
 
         return arms;

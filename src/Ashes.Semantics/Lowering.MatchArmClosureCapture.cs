@@ -148,7 +148,59 @@ public sealed partial class Lowering
     private bool IsRetainableClosurePart(TypeRef type)
         => !CanArenaReset(type)
             && !ContainsUnresolvedLayoutType(type, [])
-            && (type is TypeRef.TFun ? !HasFreeTypeVariables(type) : DeepCopyIsComplete(type));
+            && (type is TypeRef.TFun ? !HasFreeTypeVariables(type) : DeepCopyIsComplete(type) || IsRetainableClosureHolder(type));
+
+    // A part holding closures (`Action(f)`, `Many(xs, f)`) has no complete deep copy, but a retain
+    // copies nothing: every closure counted data holds is of an admitted type and owns its captures,
+    // and the part's release, by its live constructor, reaches them all
+    // (GRC_NO_CLOSUREHOLDERPARTCAPTURE).
+    private static bool ClosureHolderCaptureEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERPARTCAPTURE") is null;
+
+    private bool IsRetainableClosureHolder(TypeRef type)
+        => ClosureHolderCaptureEnabled
+            && type is TypeRef.TNamedType or TypeRef.TTuple
+            && !HasFreeTypeVariables(type)
+            && HoldsClosurePart(type, 0)
+            && HasReleasedParts(type, 0)
+            && CountedResultOwnsItsClosures(type, new HashSet<string>(StringComparer.Ordinal));
+
+    // A finite shape every part of which the release by type reaches.
+    private bool HasReleasedParts(TypeRef type, int depth)
+        => HasReleasedParts(type, depth, new Dictionary<string, int>(StringComparer.Ordinal));
+
+    private bool HasReleasedParts(TypeRef type, int depth, Dictionary<string, int> releasedFrom)
+        => depth <= MaxReturnedAggregateDepth && Prune(type) switch
+        {
+            TypeRef.TFun or TypeRef.TStr or TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune => true,
+            TypeRef.TTuple tuple => tuple.Elements.All(element => HasReleasedParts(element, depth + 1, releasedFrom)),
+            TypeRef.TList list => HasReleasedParts(list.Element, depth + 1, releasedFrom),
+            TypeRef.TNamedType named => HasReleasedFields(named, depth, releasedFrom),
+            _ => false,
+        };
+
+    // A named type whose fields were all reached from this depth or a deeper one is reached from here
+    // as well, so it is walked once per depth and not once per path to it. It is noted only after the
+    // walk: a type met again inside itself runs into the depth limit and declines.
+    private bool HasReleasedFields(TypeRef.TNamedType named, int depth, Dictionary<string, int> releasedFrom)
+    {
+        string key = Pretty(named);
+        if (releasedFrom.TryGetValue(key, out int earlier) && earlier >= depth)
+        {
+            return true;
+        }
+
+        if (named.Symbol.IsZeroCost
+            || BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+            || (named.Symbol.Constructors.Count != 1 && !ReleasesByLiveConstructor(named))
+            || !ConstructorFieldTypes(named).All(field => HasReleasedParts(field, depth + 1, releasedFrom)))
+        {
+            return false;
+        }
+
+        releasedFrom[key] = depth;
+        return true;
+    }
 
     private int RetainCountedClosurePart(int captureTemp, TypeRef type)
     {

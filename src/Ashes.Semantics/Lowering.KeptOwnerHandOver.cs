@@ -108,11 +108,7 @@ public sealed partial class Lowering
             _appliedKeptOwnerContract = (ErasedKeptOwnerContract, resultType, isLast);
         }
 
-        if (_appliedKeptOwnerContract is null && isLast && UnknownStageOwnerContractOf(rootExpr, arguments.Count, resultType) is { } stageOwner)
-        {
-            _appliedKeptOwnerContract = (stageOwner, resultType, isLast);
-        }
-
+        NoteUnknownStageOwnersOfCall(rootExpr, arguments, isLast, resultType);
         return SummaryParameterIndex(arguments, index);
     }
 
@@ -125,6 +121,7 @@ public sealed partial class Lowering
     {
         KeptOwnerRequest? request = _keptOwnerRequest;
         _keptOwnerRequest = null;
+        ReceiveUnknownStageOwners(result.Item1);
         if (request is null)
         {
             return result;
@@ -138,11 +135,7 @@ public sealed partial class Lowering
 
     private void EmitKeptOwnerReceipt(KeptOwnerRequest request)
     {
-        if (ReleaseUnknownStageOwnersAtOnce(request))
-        {
-            return;
-        }
-
+        NoteOwnersBesideHolder(request);
         string doneLabel = NewLabel("kept_owners_none");
         int bagTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(bagTemp, request.CellTemp, 8));

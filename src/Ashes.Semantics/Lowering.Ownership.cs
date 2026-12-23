@@ -473,7 +473,7 @@ public sealed partial class Lowering
 
             if (keepOwned)
             {
-                KeepAliasOwnerRetainOwned(ownerTemp, duplicatedTemp, owner.Type, storedTemp);
+                KeepAliasOwnerRetainOwned(ownerTemp, duplicatedTemp, owner.Type, storedTemp, variable.Name);
             }
         }
     }
@@ -483,7 +483,7 @@ public sealed partial class Lowering
     // again. It is recorded for the call it is an argument of, or goes to an owned slot released
     // once the function's result holds references of its own. The slot remembers the alias it keeps
     // the owner alive for: a result reaching the alias reaches the slot.
-    private void KeepAliasOwnerRetainOwned(int ownerTemp, int retainedTemp, TypeRef? ownerType, int aliasTemp)
+    private void KeepAliasOwnerRetainOwned(int ownerTemp, int retainedTemp, TypeRef? ownerType, int aliasTemp, string aliasName)
     {
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERSLOT") is not null
@@ -510,6 +510,7 @@ public sealed partial class Lowering
         }
 
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(ownerType), owned.Binders, ownedSlot);
+        NoteAliasOwnerPredecessor(predecessorSlot, aliasName);
     }
 
     // Inside a loop the alias owner's slot is stored once per iteration: the reference an earlier
@@ -4178,6 +4179,7 @@ public sealed partial class Lowering
             {
                 case ClosureNormalizerCapture.Rejected:
                     NoteHolderClosurePlan(closureLabel, captures, bindings, capturesSelf || capturesEvidence);
+                    NoteCapturedClosureOfDeclinedTypePlan(closureLabel, captures, bindings, capturesSelf || capturesEvidence);
                     return;
                 case ClosureNormalizerCapture.Shared:
                     sharedCaptureOffsets.Add(index * 8);
@@ -4239,15 +4241,22 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.NormalizedClosure;
         }
 
-        if (!capturesSelf && (CanRuntimeNormalizeClosureCapture(type) || IsContractClosureCapture(type) || IsStaticFunctionCapture(name, binding, type)))
+        if (!capturesSelf && (CanRuntimeNormalizeClosureCapture(type) || IsContractClosureCapture(type) || IsStaticFunctionCapture(name, binding, type) || IsRetainableClosureHolder(type)))
         {
             return ClosureNormalizerCapture.Normalized;
         }
 
         // A captured closure of a type admitted to reference-counted data is copied as the closure
         // capturing it is: retained when it is reference-counted, otherwise copied through its own
-        // normalizer, and released by the dropper.
-        if (!capturesSelf && type is TypeRef.TFun && CapturedClosureNormalizeEnabled && IsClosureTypeAdmitted(type))
+        // normalizer, and released by the dropper. One of an open type (`f: a -> b` in the stage of
+        // `let app f x = f(x)` applied inside a generic function) is judged as the label's coverage
+        // judges it: refused here, the label lacked the bit its coverage promised, and every
+        // admission of the program was given up for it (GRC_NO_OPENCAPTUREDCLOSURENORMALIZE).
+        if (!capturesSelf
+            && type is TypeRef.TFun
+            && CapturedClosureNormalizeEnabled
+            && (IsClosureTypeAdmitted(type)
+                || (Environment.GetEnvironmentVariable("GRC_NO_OPENCAPTUREDCLOSURENORMALIZE") is null && IsCapturedClosureTypeAdmitted(type))))
         {
             return ClosureNormalizerCapture.NewlyNormalizedClosure;
         }

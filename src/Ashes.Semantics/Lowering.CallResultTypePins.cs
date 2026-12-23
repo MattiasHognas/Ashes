@@ -61,11 +61,13 @@ public sealed partial class Lowering
         var proven = new Dictionary<string, TypeRef>(StringComparer.Ordinal);
         var conflicting = new HashSet<string>(StringComparer.Ordinal);
         Dictionary<int, TypeRef> settled = SettledQuantifiedVariables();
+        HashSet<int>? generalized = NeverFixedVariablePinEnabled ? GeneralizedVariables() : null;
         foreach ((string key, TypeRef type) in _pendingCallResultTypes)
         {
             TypeRef resolved = IsDeepCopySiteKey(key)
                 ? SettleQuantifiedVariable(PruneConstraintType(type), settled)
                 : PruneConstraintType(type);
+            resolved = generalized is null || resolved is TypeRef.TVar ? resolved : FixNeverFixedVariables(resolved, generalized);
             if (!IsPinnableType(resolved))
             {
                 conflicting.Add(key);

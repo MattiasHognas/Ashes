@@ -123,6 +123,12 @@ public sealed partial class Lowering
             return stageCopyTemp;
         }
 
+        int joinedCopyTemp = OwnJoinedClosureResult(bodyTemp, resultType);
+        if (joinedCopyTemp >= 0)
+        {
+            return joinedCopyTemp;
+        }
+
         int literalCopyTemp = OwnReturnedClosureLiteral(bodyTemp, resultType);
         return literalCopyTemp >= 0 ? literalCopyTemp : OwnAdmittedClosureResult(bodyTemp, resultType);
     }
@@ -231,7 +237,63 @@ public sealed partial class Lowering
             return -1;
         }
 
-        return EmitStageClosureResultCopy(bodyTemp, resultType);
+        return EmitStageClosureResultCopy(bodyTemp, resultType, answersCaller: true);
+    }
+
+    // A caller that cannot read from the function's own closure whether its result is counted (it
+    // calls the function as a value: `let app f x = f(x)`) asks for the closure and copies one no
+    // answer came for, so the copy made here for the caller was held by no one. It is reported as
+    // handed over. So is a counted closure an owned slot gave its reference up for. Any other closure
+    // that was counted already is left unreported: something else may hold it
+    // (GRC_NO_STAGECLOSURECOPYANSWER).
+    private void AnswerCallerWithClosureCopy()
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURECOPYANSWER") is not null
+            || !TupleResultPartsEnabled
+            || !WholeResultHandOverEnabled
+            || _inCoroutineBody)
+        {
+            return;
+        }
+
+        string skipLabel = NewLabel("rc_stage_closure_result_not_requested");
+        EmitJumpUnlessTuplePartsRequested(skipLabel);
+        EmitResultHandOverMask(WholeResultHandedOverBit);
+        Emit(new IrInst.Label(skipLabel));
+    }
+
+    // A function returning a closure it retained in one branch and a call's own counted closure in
+    // another (`if n == 1 then held else make(n)`) returns a reference its caller owns, and a caller
+    // naming it releases that reference. One that asks is told the same.
+    private void AnswerCallerWithOwnedClosureJoin(int bodyTemp, TypeRef bodyType)
+    {
+        if (!GeneralRcEnabled || Prune(bodyType) is not TypeRef.TFun || !IsJoinOfOwnedClosures(bodyTemp))
+        {
+            return;
+        }
+
+        string skipLabel = NewLabel("owned_closure_join_not_requested");
+        EmitSkipUnlessReferenceCounted(bodyTemp, skipLabel);
+        AnswerCallerWithClosureCopy();
+        Emit(new IrInst.Label(skipLabel));
+    }
+
+    // Every value the result can be is a retain or the counted result of a call this function names,
+    // whose own request, had it made or passed on one, would have been answered by that call.
+    private bool IsJoinOfOwnedClosures(int temp, int depth = 0)
+    {
+        switch (DefinitionOf(temp))
+        {
+            case IrInst.RcDup { RuntimeManaged: true }:
+                return depth > 0 && !StoredIntoOwnedSlot(temp);
+            case IrInst.CallClosure { RuntimeManagedArgumentFlagTemp: < 0 }:
+                return IsRuntimeManagedResultTemp(temp) && !StoredIntoOwnedSlot(temp);
+            case IrInst.LoadLocal { Slot: int slot } when depth < 8:
+                List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
+                return stores.Count > 0 && stores.TrueForAll(store => IsJoinOfOwnedClosures(store.Source, depth + 1));
+            default:
+                return false;
+        }
     }
 
     // A closure built by a call recorded above, directly or, when its type is admitted to
@@ -414,7 +476,7 @@ public sealed partial class Lowering
     private static bool TuplePatternStageClosureEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_TUPLEPATTERNSTAGECLOSURE") is null;
 
-    private int EmitStageClosureResultCopy(int bodyTemp, TypeRef resultType)
+    private int EmitStageClosureResultCopy(int bodyTemp, TypeRef resultType, bool answersCaller = false)
     {
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, bodyTemp));
@@ -429,12 +491,17 @@ public sealed partial class Lowering
         Emit(new IrInst.IsReferenceCounted(countedTemp, bodyTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
         RetainBorrowedClosureStageResult(bodyTemp);
-        MoveParkedClosureSlotsHeldByResult(bodyTemp);
+        MoveParkedClosureSlotsHeldByResult(bodyTemp, answersCaller);
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));
         int copyTemp = NewTemp();
         Emit(new IrInst.CopyOutClosure(copyTemp, bodyTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        if (answersCaller)
+        {
+            AnswerCallerWithClosureCopy();
+        }
+
         Emit(new IrInst.Label(doneLabel));
         KeepArenaTuplesReadAtTheCopy(bodyTemp);
         int resultTemp = NewTemp();
