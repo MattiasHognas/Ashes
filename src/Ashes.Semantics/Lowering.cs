@@ -2451,6 +2451,10 @@ public sealed partial class Lowering
             return sourceTemp;
         }
 
+        if (valueType is TypeRef.TResourceKeeper)
+        {
+            return EmitResourceKeeperRetain(sourceTemp);
+        }
         int resultTemp = NewTemp();
         switch (valueType)
         {
@@ -5694,7 +5698,7 @@ public sealed partial class Lowering
                 {
                     RuntimeManaged: true,
                     Type: TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt or TypeRef.TList
-                        or TypeRef.TTuple or TypeRef.TNamedType,
+                        or TypeRef.TTuple or TypeRef.TNamedType or TypeRef.TResourceKeeper,
                 })
             {
                 return true;
@@ -5726,7 +5730,7 @@ public sealed partial class Lowering
         foreach (string name in FreeVars(lambda.Body, bound))
         {
             OwnershipInfo? owned = LookupOwnedValue(name);
-            if (owned is null || SuccessorClosureIgnoresFunctionCapture(name, owned))
+            if (owned is null || SuccessorClosureIgnoresFunctionCapture(name, owned) || IsKeptResource(name))
             {
                 continue;
             }
@@ -5760,7 +5764,7 @@ public sealed partial class Lowering
         foreach (string name in free)
         {
             OwnershipInfo? owned = LookupOwnedValue(name);
-            if (owned is null || IsEmptyEnvironmentFunctionCapture(name, owned))
+            if (owned is null || IsEmptyEnvironmentFunctionCapture(name, owned) || IsKeptResource(name))
             {
                 continue;
             }
@@ -5778,7 +5782,8 @@ public sealed partial class Lowering
                 && owned.Type is not TypeRef.TBigInt
                 && owned.Type is not TypeRef.TList
                 && owned.Type is not TypeRef.TTuple
-                && owned.Type is not TypeRef.TNamedType)
+                && owned.Type is not TypeRef.TNamedType
+                && owned.Type is not TypeRef.TResourceKeeper)
             {
                 return false;
             }
@@ -5808,6 +5813,11 @@ public sealed partial class Lowering
     // releases. Null for a capture the closure borrows or takes over as it is.
     private int NormalizeLambdaCapture(Expr.Lambda lambda, string capture, int captureTemp, TypeRef captureType, LoweredValueRequest request)
     {
+        if (IsResourceKeeperCapture(capture))
+        {
+            return StoreKeeperCapture(lambda, capture, captureTemp, request);
+        }
+
         int copyStart = _inst.Count;
         int storedTemp = SuccessorClosureParameterCaptureType(capture, request) is { } parameterClosure
             ? RetainSuccessorClosureParameterCapture(captureTemp, parameterClosure)
@@ -10920,6 +10930,7 @@ public sealed partial class Lowering
                         LoweredValueRuntimeRepresentation.Closure)));
             }
 
+            _fillsStackClosure = stackAllocateClosure;
             fillRanges = new List<CaptureFillRange>(captures.Count);
             for (int i = 0; i < captures.Count; i++)
             {
@@ -12664,7 +12675,11 @@ public sealed partial class Lowering
         for (int ci = 0; ci < captures.Count; ci++)
         {
             var owned = LookupOwnedValue(captures[ci]);
-            if (owned is not null && (owned.IsResource || owned.IsResourceBearing))
+            if (IsKeptCapture(captures[ci], ci * 8, runtimeManagedClosure, runtimeManagedCaptures))
+            {
+                NoteKeptResourceCapture(captures[ci], ci * 8, owned, resourceCaptures);
+            }
+            else if (owned is not null && (owned.IsResource || owned.IsResourceBearing))
             {
                 // The resource now lives inside this closure's environment. If the closure outlives
                 // the owning scope — directly, via an aggregate, or through a chain of closures — the
@@ -12856,7 +12871,7 @@ public sealed partial class Lowering
             return fusedResult;
         }
 
-        if (LowerCallTryDirectForms(call, rootExpr, collectedArgs, request) is { } directResult)
+        if ((TryLowerResourceKeeper(rootExpr, collectedArgs) ?? LowerCallTryDirectForms(call, rootExpr, collectedArgs, request)) is { } directResult)
         {
             return directResult;
         }
