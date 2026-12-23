@@ -1,11 +1,12 @@
-// expect: 200 0 | 101 303 | 6 | 12 | 5151 | 303 | 349 | 150 | 6 | 30 | 900000 1000
+// expect: 200 0 | 101 303 | 6 | 12 | 5151 | 303 | 349 | 150 | 6 | 30 | 900000 1000 | 300 201
 // Curried recursive functions that read an owned string of their scope and pass a string or a list
 // made for the call before their last argument. The call goes to the running stage over an
 // environment with the new value in it, and the frame that made the value owns it: released behind
 // the call when the result is a number, and kept until the frame returns when the result may
 // hold it. The value returned from the deepest level and read by every caller, joined at every
 // level, captured by the closure returned, handed on unchanged, picked by a condition, let-bound and
-// read after the call, two at once, lists of numbers and of strings, and results read after further
+// read after the call, two at once, lists of numbers and of strings, a byte buffer, a big integer, and
+// results read after further
 // allocations.
 let make (n: Int) = Ashes.Text.fromInt(n) + "ab"
 
@@ -88,6 +89,22 @@ let recursive listOf (xs: List(Str)) (n: Int) =
             | [] -> xs
             | r -> r
 
+let recursive buffered (b: Bytes) (n: Int) =
+    if n <= Ashes.Text.byteLength(base) - 3
+    then Ashes.Byte.length(b)
+    else
+        buffered("zz"
+        |> Ashes.Byte.fromText
+        |> Ashes.Byte.append(b))(n - 1) + 1
+
+let recursive scaled (b: BigInt) (n: Int) =
+    if n <= Ashes.Text.byteLength(base) - 3
+    then
+        b
+        |> Ashes.Text.fromBigInt
+        |> Ashes.Text.byteLength
+    else scaled(b * 10N)(n - 1) + 1
+
 let recursive upTo (n: Int) acc =
     if n <= 0
     then acc
@@ -122,4 +139,4 @@ let size (s: Str) =
     |> Ashes.Text.byteLength
     |> show
 
-Ashes.IO.print(show(counted("")(100)) + " " + show(counted("")(0)) + " | " + size(deepest("")(100)) + " " + show(Ashes.Text.byteLength(joined("")(2)) * 101) + " | " + size(kept) + " | " + show(f(3) + f(3)) + " | " + show(lent("")(101)) + " | " + show(both("a")("bc")(100)) + " | " + show(numbers([])(100) + numbers([])(50) - 1 + 48) + " | " + show(picked("")(100)) + " | " + show(bytes(words([])(6))(0)) + " | " + show(bytes(held)(0) - 1) + " | " + show(rounds(100000)(0)) + " " + show(later))
+Ashes.IO.print(show(counted("")(100)) + " " + show(counted("")(0)) + " | " + size(deepest("")(100)) + " " + show(Ashes.Text.byteLength(joined("")(2)) * 101) + " | " + size(kept) + " | " + show(f(3) + f(3)) + " | " + show(lent("")(101)) + " | " + show(both("a")("bc")(100)) + " | " + show(numbers([])(100) + numbers([])(50) - 1 + 48) + " | " + show(picked("")(100)) + " | " + show(bytes(words([])(6))(0)) + " | " + show(bytes(held)(0) - 1) + " | " + show(rounds(100000)(0)) + " " + show(later) + " | " + show(buffered(Ashes.Byte.fromText(""))(100)) + " " + show(scaled(1N)(100)))
