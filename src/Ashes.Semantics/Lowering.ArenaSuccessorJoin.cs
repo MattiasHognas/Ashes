@@ -156,8 +156,8 @@ public sealed partial class Lowering
             return;
         }
 
-        int target = index;
-        for (int i = index + 1; i < _inst.Count; i++)
+        int target = LastArmResetBehindReleases(store, index);
+        for (int i = target + 1; i < _inst.Count; i++)
         {
             IrInst instruction = _inst[i];
             if (instruction is IrInst.RestoreArenaState or IrInst.ReclaimArenaChunks)
@@ -178,5 +178,39 @@ public sealed partial class Lowering
         _inst.Insert(target, store);
         ShiftRecordedInstructionIndices(index, -1);
         ShiftRecordedInstructionIndices(target - 1, 1);
+    }
+
+    // The jump that ends each match arm, by the arm's store of its value.
+    private readonly Dictionary<IrInst.StoreLocal, IrInst.Jump> _armEndJumpByStore = new(ReferenceEqualityComparer.Instance);
+
+    private void EmitArmEndJump(IrInst.StoreLocal armStore, string endLabel)
+    {
+        Emit(new IrInst.Jump(endLabel));
+        _armEndJumpByStore[armStore] = (IrInst.Jump)_inst[^1];
+    }
+
+    // An arm that owns what it matched or bound releases those owners between its store and its
+    // arena resets (`| s :: js -> let x = [s] in match x with ..`, the cells of the scrutinee released
+    // there), so the resets do not directly follow the store. The last reset before the arm's end
+    // is the place: the value copied holds a reference of its own, or is borrowed from a loop
+    // parameter, and so outlives the arm's releases (GRC_NO_ARENAJOINCOPYBEHINDARMRELEASES).
+    private int LastArmResetBehindReleases(IrInst.StoreLocal store, int index)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENAJOINCOPYBEHINDARMRELEASES") is not null
+            || !_armEndJumpByStore.TryGetValue(store, out IrInst.Jump? end))
+        {
+            return index;
+        }
+
+        int target = index;
+        for (int i = index + 1; i < _inst.Count && !ReferenceEquals(_inst[i], end); i++)
+        {
+            if (_inst[i] is IrInst.RestoreArenaState or IrInst.ReclaimArenaChunks)
+            {
+                target = i;
+            }
+        }
+
+        return target;
     }
 }

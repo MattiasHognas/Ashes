@@ -1017,7 +1017,7 @@ public sealed partial class Lowering
                 armStore,
                 bodyType));
         }
-        Emit(new IrInst.Jump(endLabel));
+        EmitArmEndJump(armStore, endLabel);
     }
 
     // An arm whose result is an arena aggregate built from parts of a reference-counted owner the
