@@ -241,10 +241,12 @@ analysis is not repeated.
   result at the concrete type.
 - **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
   function field (an `Action` holding a closure) is handed over inside its constructor as a counted
-  copy (`GRC_NO_HOLDERCAPTURERESULT`), except when it also captures a function whose own environment
-  is not empty, or when the captured value or a captured list lies in the arena at run time. Its
-  owners then stay. The first needs such a function capture shared or retained by the copy; the
+  copy (`GRC_NO_HOLDERCAPTURERESULT`), except when it also captures a local function whose own
+  environment is not empty, or when the captured value or a captured list lies in the arena at run
+  time. Its owners then stay. The first needs such a function capture retained by the copy; the
   second needs a complete copy of an arena value of the type, without copying a list on every call.
+  A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
+  copy into the arena list covers only the constructors without a closure.
 - **Owners kept behind escaping arena closures.** A let an arena closure borrows is kept when the
   function's result may hold that closure (`GRC_NO_ARENACLOSUREOWNERKEPT`; turning it off crashes),
   and released behind the function's admitted result copy (`GRC_NO_KEPTOWNERBEHINDRESULTCOPY`),

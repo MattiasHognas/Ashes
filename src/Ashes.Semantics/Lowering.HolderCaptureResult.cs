@@ -42,7 +42,7 @@ public sealed partial class Lowering
         for (int index = 0; index < bindings.Count; index++)
         {
             TypeRef type = Prune(bindings[index].Type);
-            if (CanArenaReset(type))
+            if (CanArenaReset(type) || IsSharedTopLevelFunctionCapture(captures[index], bindings[index], type))
             {
                 continue;
             }
