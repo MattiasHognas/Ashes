@@ -275,6 +275,7 @@ public sealed partial class Lowering
         EmitJumpUnlessTuplePartsRequested(skipLabel);
         EmitResultHandOverMask(WholeResultHandedOverBit);
         Emit(new IrInst.Label(skipLabel));
+        NoteClosureCopyAnswer();
     }
 
     // A function returning a closure it retained in one branch and a call's own counted closure in
