@@ -2678,20 +2678,20 @@ another function that captured it. The rule is the same for every resource type 
   still be applied. The holders are followed for a resource bound by a `match` arm
   (`| Ok(file) -> ...`) and captured by a function literal in that arm, wherever the function goes
   afterwards: bound by a `let`, returned through other functions, stored in a tuple, an option, a
-  list, a record or a constructor, captured by another function, applied or never applied. Three
-  cases are not followed and keep the resource open:
-  - a function literal written inside a constructor application or a list literal in the arm that
-    binds the resource (`| Ok(file) -> Some(given (n) -> ...)`), rather than returned from the arm
-    by itself or in a tuple;
+  list, a record or a constructor, captured by another function, applied or never applied; the literal
+  may itself be written inside a tuple, an option, a list or a record in that arm. Three cases are
+  not followed and keep the resource open:
   - a resource bound inside an `async` body;
-  - a resource bound in any other way than by a `match` arm.
+  - a resource bound in any other way than by a `match` arm, a `let?` among them;
+  - a function holding a resource that is passed to a loop as the call that makes it
+    (`loop(3)(reader(path))(0)`) rather than through a `let`.
 
   A list of such functions built in the body of a loop is held by the loop: its resources are closed
   when the loop ends, not at each step.
 - A function holding a resource may be handed to a parallel worker or to an `async` body like any
   other value. Neither closes the resource: it stays open at least as long as the value that handed
-  the function over holds it. A parallel worker cannot apply such a function, since its work must
-  need no capabilities.
+  the function over holds it. A parallel worker cannot apply such a function, and cannot open
+  a resource of its own, since its work must need no capabilities (`ASH018`).
 
 ### 16.7 No Garbage Collection
 
