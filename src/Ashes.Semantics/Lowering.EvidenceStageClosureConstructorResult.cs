@@ -45,19 +45,7 @@ public sealed partial class Lowering
     private int ReleaseRequestedStagesBehindConstructor(List<(int Stage, int MaskCell)> requestedStages, int resultTemp, TypeRef resultType)
     {
         (int resultSlot, int releaseSlot) = CopyClosureConstructorResultIntoArena(resultTemp, (TypeRef.TNamedType)Prune(resultType));
-        string keptLabel = NewLabel("evidence_constructor_result_stages_kept");
-        int releaseTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(releaseTemp, releaseSlot));
-        Emit(new IrInst.JumpIfFalse(releaseTemp, keptLabel));
-        foreach ((int stage, int maskCell) in requestedStages)
-        {
-            ReleaseHandedOverEvidenceStage(stage, maskCell);
-        }
-
-        Emit(new IrInst.Label(keptLabel));
-        int copiedTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(copiedTemp, resultSlot));
-        return copiedTemp;
+        return ReleaseOrKeepRequestedStages(requestedStages, resultSlot, releaseSlot, "evidence_constructor_result_stages_kept");
     }
 
     // The slot holding the result, rebuilt in the arena when it is an arena cell, and the slot
@@ -174,15 +162,12 @@ public sealed partial class Lowering
         (int resultSlot, int releaseSlot) = Prune(resultType) is TypeRef.TTuple tuple
             ? CopyClosureTupleResultIntoArena(resultTemp, tuple)
             : CopyClosureConstructorResultIntoArena(resultTemp, (TypeRef.TNamedType)Prune(resultType));
-        string keptLabel = NewLabel("intermediate_stages_kept_behind_result");
-        int releaseTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(releaseTemp, releaseSlot));
-        Emit(new IrInst.JumpIfFalse(releaseTemp, keptLabel));
-        ReleaseIntermediateStageClosures(rootExpression, stageTemps, resultType, dictionaryEntry: true, resultCopied: true);
-        Emit(new IrInst.Label(keptLabel));
-        int copiedTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(copiedTemp, resultSlot));
-        return copiedTemp;
+        return ReleaseOrKeepStagesBehindResult(
+            resultSlot,
+            releaseSlot,
+            "intermediate_stages_kept_behind_result",
+            () => ReleaseIntermediateStageClosures(rootExpression, stageTemps, resultType, dictionaryEntry: true, resultCopied: true),
+            keptResultTemp => KeepIntermediateStages(rootExpression, stageTemps, keptResultTemp));
     }
 
     // As the constructor's copy: an arena tuple rebuilt, a counted one keeping the stages.

@@ -33,7 +33,7 @@ public sealed partial class Lowering
     private void NoteLoopExitClosureCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request)
     {
         if (!LoopExitClosureCaptureEnabled
-            || !GeneralRcEnabled
+            || !ArmClosureRulesApply
             || _inCoroutineBody
             || request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             || _tcoCtx is not { Body: { } body } tco
@@ -131,7 +131,7 @@ public sealed partial class Lowering
         List<int> parameters = [.. tco.RuntimeManagedSlotsInOrder.Where(slot => tco.TryGetRuntimeManagedActiveSlot(slot, out _))];
         List<LoopExitClosureCapture> captures = _loopExitClosureCaptures.FindAll(capture => ReferenceEquals(capture.Tco, tco));
         _loopExitClosureCaptures.RemoveAll(capture => ReferenceEquals(capture.Tco, tco));
-        if (!LoopExitClosureCaptureEnabled || !GeneralRcEnabled || _inCoroutineBody || parameters.Count == 0)
+        if (!LoopExitClosureCaptureEnabled || !ArmClosureRulesApply || _inCoroutineBody || parameters.Count == 0)
         {
             return [];
         }
