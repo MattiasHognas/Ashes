@@ -916,7 +916,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (IsArenaCellPatternOwnerMarker(argumentTemps[i]) && IsBorrowedRetainableParameterType(fieldType))
+            if (IsArenaCellPatternOwnerMarker(argumentTemps[i]) && (IsBorrowedRetainableParameterType(fieldType) || IsClosureFieldOfLoopExitCell(fieldType)))
             {
                 HandArenaCellMarkerToOwnedSlot(argumentTemps[i], fieldType);
                 NoteLoopExitCellFieldSlot(cellType, _generalRcOwnedSlots[^1]);
