@@ -30,7 +30,8 @@ public sealed partial class Lowering
         foreach (IGrouping<int, (IrInst.StoreMemOffset Store, int Source, bool Fresh, bool ReadOut)> part in partStores.GroupBy(entry => entry.Store.OffsetBytes / 8))
         {
             if (IsAdmittedClosureElement(tuple.Elements[part.Key])
-                && part.All(entry => !entry.Fresh && ArenaClosureLabelOf(entry.Source) is { } label && IsEnvironmentOwnedWhenCopiedLabel(label)))
+                && part.All(entry => !entry.Fresh
+                    && ((ArenaClosureLabelOf(entry.Source) is { } label && IsEnvironmentOwnedWhenCopiedLabel(label)) || IsCopyableArenaClosureOfKnownCall(entry.Source))))
             {
                 parts.Add(part.Key);
             }
@@ -80,17 +81,27 @@ public sealed partial class Lowering
         }
     }
 
-    // On the hand-over path, behind the counted copies of the arena closure parts: a kept owner a
-    // copied closure captured, which nothing else of the result reaches, is held by the copy's
-    // own reference, so the function's is released. Only for a result that is one cell whose
-    // closure part is stored once: the closure, and the let it captures, were then made on the path
-    // reaching the return.
-    private void ReleaseOwnersKeptByCopiedClosureParts(List<int>? cells, TypeRef.TTuple tuple, List<int> normalizedParts, HashSet<int> reachedSlots)
+    // On the hand-over path the arena closure parts are replaced by counted copies, and a kept owner
+    // a copied closure captured, which nothing else of the result reaches, is held by the copy's own
+    // reference, so the function's is released. The closures are looked up before the copies are
+    // stored: a result that is the cell itself then holds a second store of each part.
+    private void HandOverCopiedParts(int resultTemp, List<int>? cells, TypeRef.TTuple tuple, List<int> normalizedParts, HashSet<int> reachedSlots)
     {
-        if (cells is not [int cell]
-            || !_escapingArenaClosureKeptOwners.TryGetValue(_inst, out List<OwnershipInfo>? owners))
+        List<int>? closureSources = CopiedClosurePartSources(cells, tuple, normalizedParts);
+        EmitReferenceCountedPartsOfArenaResult(resultTemp, tuple, normalizedParts);
+        if (closureSources is not null)
         {
-            return;
+            ReleaseOwnersKeptByCopiedClosureParts(closureSources, reachedSlots);
+        }
+    }
+
+    // Only for a result that is one cell whose closure part is stored once: the closure, and the let
+    // it captures, were then made on the path reaching the return.
+    private List<int>? CopiedClosurePartSources(List<int>? cells, TypeRef.TTuple tuple, List<int> normalizedParts)
+    {
+        if (cells is not [int cell])
+        {
+            return null;
         }
 
         List<int> closureSources = [];
@@ -99,10 +110,20 @@ public sealed partial class Lowering
             List<IrInst.StoreMemOffset> stores = [.. _inst.OfType<IrInst.StoreMemOffset>().Where(store => store.BasePtr == cell && store.OffsetBytes == part * 8)];
             if (stores.Count != 1)
             {
-                return;
+                return null;
             }
 
             closureSources.Add(stores[0].Source);
+        }
+
+        return closureSources;
+    }
+
+    private void ReleaseOwnersKeptByCopiedClosureParts(List<int> closureSources, HashSet<int> reachedSlots)
+    {
+        if (!_escapingArenaClosureKeptOwners.TryGetValue(_inst, out List<OwnershipInfo>? owners))
+        {
+            return;
         }
 
         HashSet<int> captured = LocalSlotsReachingTemps(closureSources);
@@ -122,19 +143,14 @@ public sealed partial class Lowering
     private TupleResultPartsRequest? _closurePartsCopyRequest;
 
     private TupleResultPartsRequest? TakeClosurePartsCopyRequest(int resultTemp, TypeRef resultType)
-    {
-        if (!TupleClosurePartsEnabled
-            || Prune(resultType) is not TypeRef.TTuple tuple
-            || ContainsUnresolvedLayoutType(tuple, [])
-            || !_inst.Exists(instruction => instruction is IrInst.CallClosure call && call.Target == resultTemp && _tupleResultPartsRequests.TryGetValue(call, out TupleResultPartsRequest? pending)
-                && pending.Parts.Length > 0
-                && Array.TrueForAll(pending.Parts, part => part < tuple.Elements.Count && IsAdmittedClosureElement(tuple.Elements[part]))))
-        {
-            return null;
-        }
+        => AsksForClosureParts(resultTemp, resultType) ? TakeTupleResultPartsRequest(resultTemp, withdraw: false) : null;
 
-        return TakeTupleResultPartsRequest(resultTemp, withdraw: false);
-    }
+    private bool AsksForClosureParts(int resultTemp, TypeRef resultType)
+        => TupleClosurePartsEnabled
+            && Prune(resultType) is TypeRef.TTuple tuple
+            && !ContainsUnresolvedLayoutType(tuple, [])
+            && _inst.Exists(instruction => instruction is IrInst.CallClosure call && call.Target == resultTemp && _tupleResultPartsRequests.TryGetValue(call, out TupleResultPartsRequest? pending)
+                && IsClosurePartsRequest(pending.Parts, tuple));
 
     // A kept request no copy took: the callee keeps its references, as for any withdrawn request.
     private void WithdrawUnusedClosurePartsCopyRequest()

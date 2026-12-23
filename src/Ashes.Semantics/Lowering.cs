@@ -15736,7 +15736,7 @@ public sealed partial class Lowering
         bool resultDiscarded = false,
         IReadOnlyList<int>? arenaSuccessorParameters = null)
     {
-        _finishingCallResultTemp = currentTemp;
+        NoteFinishingCallResult(rootExpr, collectedArgs.Count, currentTemp, currentType);
         UnifyExpectedType(currentType, request);
         RecordOrPinCallResultType(rootExpr, collectedArgs.Count, currentType);
         TypeRef callResultType = NoteScalarResultCall(currentTemp, ResolveCallPhantomResultLayout(rootExpr, collectedArgs.Count, Prune(currentType)));
