@@ -70,11 +70,13 @@ public sealed partial class Lowering
         _resultIndependentArgumentCalls.Add(_inst[^1]);
         int copiedTemp = NewTemp();
         Emit(new IrInst.CmpIntNe(copiedTemp, copyTemp, zeroTemp));
-        Emit(new IrInst.JumpIfFalse(copiedTemp, doneLabel));
+        string uncopiedLabel = UnifiedKeptOwnersEnabled ? NewLabel("arena_holder_closure_uncopied") : doneLabel;
+        Emit(new IrInst.JumpIfFalse(copiedTemp, uncopiedLabel));
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
         Emit(new IrInst.RcDrop(closureTemp, "Function", RuntimeManaged: true));
-        Emit(new IrInst.Label(doneLabel));
         int resultTemp = NewTemp();
+        KeepUncopiedClosureBehindArenaHolder(closureTemp, function, resultTemp, uncopiedLabel, doneLabel);
+        Emit(new IrInst.Label(doneLabel));
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         return resultTemp;
     }
