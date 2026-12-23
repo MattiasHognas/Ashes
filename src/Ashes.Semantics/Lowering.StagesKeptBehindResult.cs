@@ -116,7 +116,19 @@ public sealed partial class Lowering
     // successor borrows from the result, so the stage belongs to the round and is released at its
     // back edge; in any other loop it stays on the list until the return.
     private void KeepStageOwner(int stageTemp, int resultTemp)
-        => KeepOwnerOfRound(stageTemp, StageOwnerType(), resultTemp);
+    {
+        KeepOwnerOfRound(stageTemp, StageOwnerType(), resultTemp);
+        _ = _keptStageSlots.Add((_inst, _generalRcOwnedSlots[^1].Slot));
+    }
+
+    // The slots keeping stages, by the body they belong to. A stage is no part of any result: a
+    // function handing over the owners of a constructor with a closure beside a string
+    // (`Held(f)(u)`), which leaves out the slots that may hold the constructor or a part of it, hands
+    // these over all the same.
+    private readonly HashSet<(List<IrInst> Body, int Slot)> _keptStageSlots = [];
+
+    private bool IsKeptStageList(GeneralRcOwnedSlot owned)
+        => _keptStageSlots.Contains((_inst, owned.Slot));
 
     private void KeepOwnerOfRound(int ownerTemp, TypeRef ownerType, int resultTemp)
     {

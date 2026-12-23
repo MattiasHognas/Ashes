@@ -109,6 +109,13 @@ analysis is not repeated.
   iteration. Each retirement needs its own proof that a caller asks on every path, a discarded result
   and a match on the result's shape included, because a function whose caller does not ask keeps the
   owners for the rest of the program.
+- **An arena cell shifted through several loop parameters.** A cell of a type with a function field the
+  closure data gate declines (`loop(i + 1)(last)(w)`, `w` built over a counted list) stays in the arena,
+  and the list it reads is parked beside the loop until the function returns, because a back edge
+  releases only the value of the round before. Nothing is left behind, but the loop holds every
+  round's list: 78 MB after 400,000 rounds, where a cell that replaces its parameter directly stays at
+  16 MB. The remedy is one predecessor slot per parameter the cell passes through, the last of which
+  the back edge releases.
 - **Private arenas for interleaved tasks.** Children of `all` / `race` and both sides of a `fork`
   share the awaiter's arena, so a scope whose save and restore straddle an await must not rewind it.
   Such a release is skipped while the task is interleaved (see
@@ -189,11 +196,11 @@ analysis is not repeated.
   successor closure captures while it shares a growing loop parameter (`let xs = push(x)(acc)`: the
   arena copy of the let is taken only when it is bounded by the iteration's work,
   `GRC_NO_ARENASUCCESSORLETCOPYBOUND`, so the loop is flat and keeps four cells per iteration).
-- **Values behind a returned closure in a program the closure-data gate lowers once.** A function
-  hands the values its returned arena closure still reads to a caller that asks
-  (`GRC_NO_OWNERBEHINDDECLINEDCLOSURE`), but only in a lowering made with the gate's facts. Where the
-  gate keeps the first lowering, because no later one agreed with its admissions, a value too large
-  to copy with the closure stays with the function.
+- **Closures of a program too large to lower more than twice.** Where the lowering made with the
+  closure-data gate's admissions is rejected, one with every function type declined is tried
+  (`GRC_NO_DECLINEDRETRYWITHOUTLETS`), but not for a program of more than a million lowered
+  instructions. Such a program keeps its first lowering, in which a list literal does not release
+  closures calls returned to it. No program this large that is rejected is known.
 - **The open type of an empty-list arm at a join.** When one arm is `[]` and the other's type is not yet
   unified with it, the join reads the element type as one no value has and would copy a list as
   scalars; no program is known where the copied list is not empty.
@@ -241,6 +248,18 @@ analysis is not repeated.
   measured (shift, gather, stay, wrap, pairs, a closure kept in a list or pair beside the parameter,
   and a successor chosen by a call), singly or together; they are kept for the parameters the rule
   does not reach (open types, coroutine bodies, programs with capability handlers).
+- **Closures replaced beside an arena wrapper live until the loop returns.** A loop handing on a new
+  closure each round beside a wrapper closure calling the old one
+  (`go(i - 1)(next)(given (u) -> a(u) + ".")`) keeps the wrapper in the arena when its function type
+  is declined, so the loop never resets its region and never normalizes its successors. It leaks
+  nothing: the old closure's reference is parked on a list until the loop returns, because a
+  wrapper may hold the closure, and a wrapper that could not copy it (a long shared list) keeps a
+  reference of its own on a second list. Each round therefore costs the closure it replaced, two
+  list cells and the wrapper: 37 MB at 100,000 rounds, 70 MB at 200,000 and 127 MB at 400,000 for
+  two such loops over a 500-element list, linear, against 16, 25 and 37 MB where the wrapper is
+  built counted and released at the back edge, about 3.4 times. Needs the wrapper counted where it
+  captures only the loop's closure parameters, so the predecessor is released at the back edge and
+  the region is reset.
 - **Relowering for the closure data gate.** A function type is admitted to the counted heap only by
   the label facts of a whole lowering, so a program whose first lowering asks the gate about a
   function type is lowered a second time with those facts. A let whose literal captures a let the
