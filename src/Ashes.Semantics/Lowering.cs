@@ -5174,7 +5174,7 @@ public sealed partial class Lowering
             case Expr.Let let:
                 if (!string.Equals(let.Name, name, StringComparison.Ordinal)
                     && ValueKeepsName(let.Value, name)
-                    && (SelfCallOrdinalPassing(let.Body, let.Name, selfName)
+                    && (KeepingLetSelfCallOrdinalPassing(let.Body, let.Name, selfName)
                         ?? KeepingLetOrdinalPassing(let.Body, let.Name, selfName, hops - 1)) is int found)
                 {
                     return found;
