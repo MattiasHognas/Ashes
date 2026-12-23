@@ -610,6 +610,12 @@ analysis is not repeated.
   the turn that replaces the state makes the list before it dead. That needs the back edge to know
   which parameter holds the scope's result, as the replaced-cell predecessor does for a cell written
   in the successor (`GRC_NO_REPLACEDCELLFRESHFIELD`).
+- **A fresh field a loop's arena accumulator keeps a part of.** `match Jobs(churn(k)([])) with |
+  Jobs(js) -> loop(i + 1)(n)(Jobs(js) :: acc)`: each turn's list stays counted and is kept on a list
+  beside the loop, one extra cell a turn, until the function returns
+  (`GRC_NO_FRESHFIELDLEFTTOSUCCESSOR`). An arena copy of the list where it alone owns its cells, as a
+  cell consed directly takes (`GRC_NO_ACCUMULATEDCELLFRESHFIELD`), would free the counted cells each
+  turn and need no list; it needs the matched part rebuilt over the copy.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.
