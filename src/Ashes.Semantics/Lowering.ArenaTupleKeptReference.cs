@@ -31,7 +31,11 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
-        int predecessorSlot = SaveReplacedCellField(replaced, ownedSlot);
+        // A part the back edge left to a successor (the tuple written again around it, shifted into
+        // a second parameter, or not handed on in this turn) is kept for the return when the next
+        // one replaces it, as a replaced cell's field is (GRC_NO_REPLACEDTUPLEELEMENTKEPT).
+        TypeRef? keptType = Environment.GetEnvironmentVariable("GRC_NO_REPLACEDTUPLEELEMENTKEPT") is null ? type : null;
+        int predecessorSlot = SaveReplacedCellField(replaced, ownedSlot, keptType);
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
