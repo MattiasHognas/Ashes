@@ -327,6 +327,13 @@ analysis is not repeated.
   | Beside such a handler, called outside it | 0 to 265 |
   | With the contract on | 0, two shapes 155 and 230 |
 
+  Ordinary data an async body builds, or a function it calls builds, is not released before the program
+  ends: about 2 counted cells per element of a list of integers, 4 per element of a list of texts and 2
+  per small closure, for every list or closure ever built rather than for the largest at one time (five
+  calls building 1,000 integers each leave 9,995). A function some async body calls leaks the same way
+  when ordinary code calls it. A text a loop replaces is released. The async row
+  above is almost entirely one such list.
+
   A chain of successor closures in worker code stays in the arena
   (`GRC_NO_WORKERSUCCESSORCHAINARENA`) and leaks four cells per link, the closure a call returned into
   it. Two rules that bring worker loops other than chains to zero are written but not applied, waiting

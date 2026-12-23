@@ -32,6 +32,12 @@ public sealed partial class Lowering
         }
     }
 
+    // A caller taking a result as an arena value and collecting owners is given the owner of a counted
+    // list of closures, which has no arena copy. Any other list is copied into the arena for it and
+    // released right away: given to the caller as an owner too, it would be released twice.
+    private bool ReleasesResultBehindArenaCopy(TypeRef resultType)
+        => IsCountedListHandOverType(resultType) && CanNormalizeRuntimeManagedResultIntoArena(resultType);
+
     // A generic function hands its own arena request on beside its caller's request, since a tuple's
     // parts are handed over on an arena result. A counted list handed over whole stays counted: the
     // caller releases what the mask names, and copied into the arena behind the answer, it would
