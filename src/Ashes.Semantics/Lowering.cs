@@ -2077,6 +2077,7 @@ public sealed partial class Lowering
         else if (info.RuntimeManagedArgResults[index] && info.ArgExpressions[index] is Expr.Cons)
         {
             WithdrawLoopParameterRetainsOfCopiedChainHeads(info, index);
+            WithdrawParameterRetainsOfCopiedHeads(info, index);
         }
 
         if (IsIdentityClosureSuccessorReference(info, index, argType))
@@ -12344,15 +12345,22 @@ public sealed partial class Lowering
             string dropLabel = NewLabel("rc_tco_exit_transfer_not_selected");
             string doneLabel = NewLabel("rc_tco_exit_transfer_done");
             Emit(new IrInst.JumpIfFalse(canTransferTemp, dropLabel));
-            int oneTemp = NewTemp();
-            Emit(new IrInst.LoadConstInt(oneTemp, 1));
-            Emit(new IrInst.StoreLocal(transferSelectedSlot, oneTemp));
+            EmitTransferSelected(tco, slot, transferSelectedSlot);
             Emit(new IrInst.Jump(doneLabel));
             Emit(new IrInst.Label(dropLabel));
             EmitBorrowedClosureParameterExitRetain(tco, slot, sourceTemp, activeSlot, matchesResultTemp, transferSelectedSlot);
             EmitRuntimeManagedTcoExitParamDrop(tco, slot, sourceTemp, activeSlot);
             Emit(new IrInst.Label(doneLabel));
         }
+    }
+
+    // The parameter is the result: its reference goes with it, and no other parameter's does.
+    private void EmitTransferSelected(TcoContext tco, int slot, int transferSelectedSlot)
+    {
+        int oneTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(oneTemp, 1));
+        Emit(new IrInst.StoreLocal(transferSelectedSlot, oneTemp));
+        AnswerTransferredHolderParameter(tco, slot);
     }
 
     // Whether the loop can return one of the parameters it owns, read out bare. The exit has to hand
@@ -19964,6 +19972,7 @@ public sealed partial class Lowering
         else if (CanRuntimeManageTcoListElement(elementType))
         {
             normalizedTemp = EmitRuntimeManagedTcoDeepCopy(lowered.Temp, elementType);
+            _headsCopiedForCell?.Add(lowered.Temp);
             if (elementType is TypeRef.TTuple && normalizedTemp != lowered.Temp)
             {
                 ReleaseNormalizedHeadTupleDuplicates(lowered.Temp);
