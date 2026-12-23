@@ -36,7 +36,9 @@ public sealed partial class Lowering
             || ContainsUnresolvedLayoutType(pruned, [])
             || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsProducerChainJoin(reaching, pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned) || IsNormalizableBytesJoin(pruned)))
         {
-            if (GeneralRcEnabled && RetainBorrowedArmsOfCountedJoin(reaching, pruned))
+            if (GeneralRcEnabled
+                ? RetainBorrowedArmsOfCountedJoin(reaching, pruned)
+                : RetainParameterArmsOutsideContract(reaching, pruned))
             {
                 return true;
             }
