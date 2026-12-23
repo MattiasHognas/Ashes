@@ -46,8 +46,9 @@ public sealed partial class Lowering
 
     // The same for a closure result (`chain(n)(mk(1))`, `mk` returning a counted copy it reports as
     // handed over): the call's consumer releases the closure it owns, and a slot holding it released
-    // it a second time. The request stands, since its cell also asks for the owners behind the
-    // closure; only the slot is left out (GRC_NO_STATICOWNEDCLOSUREUNKEPT).
+    // it a second time. A result owned only on some paths keeps its slot, left empty on those the
+    // header announces (EmitSkipIfAdoptedByHeader). The request stands, since its cell also asks for
+    // the owners behind the closure; only the slot is left out (GRC_NO_STATICOWNEDCLOSUREUNKEPT).
     private static bool StaticOwnedClosureUnkeptEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_STATICOWNEDCLOSUREUNKEPT") is null;
 

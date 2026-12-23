@@ -838,7 +838,8 @@ public sealed partial class Lowering
             TypeRef T,
             int EnvSizeBytes,
             TextSpan? Span = null,
-            IReadOnlyList<TraitConstraint>? Requirements = null) : Binding(T)
+            IReadOnlyList<TraitConstraint>? Requirements = null,
+            int EnvSlot = 0) : Binding(T)
         {
             public override TextSpan? DefinitionSpan => Span;
         }

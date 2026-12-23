@@ -34,7 +34,7 @@ public sealed partial class Lowering
             || !IsNewlyProducedRcTemp(head.Temp)
             || CollectsCallArgumentRetain(head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
-            || !(IsLiteralFreshClosureHead(head.Type) || IsFreshClosureHolderHead(head.Type) || IsFreshPlainTupleHead(head.Type)))
+            || !(IsLiteralFreshClosureHead(head.Type) || IsFreshClosureHolderHead(head.Type) || IsFreshPlainTupleHead(head.Type) || IsFreshPlainListHead(head)))
         {
             return;
         }
@@ -74,6 +74,18 @@ public sealed partial class Lowering
             && !HasFreeTypeVariables(tuple)
             && !HoldsClosurePart(tuple, 0)
             && HasReleasedParts(tuple, 0);
+
+    // And for a counted list (`let ws = words(1) :: words(2) :: []`), as a literal `[words(1)]` keeps
+    // it: the inner lists of a list of lists built with cells stayed until the program ended
+    // (GRC_NO_ARENACONSFRESHLISTHEAD). Inside a loop a list the cell copies into the arena is released
+    // behind that copy, which is made after this.
+    private bool IsFreshPlainListHead(LoweredValue head)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENACONSFRESHLISTHEAD") is null
+            && !CopiesFreshScalarListHeadIntoLoopCell(head)
+            && Prune(head.Type) is TypeRef.TList list
+            && !HasFreeTypeVariables(list)
+            && !HoldsClosurePart(list, 0)
+            && HasReleasedParts(list, 0);
 
     private static bool ClosureHeadOverCountedCellEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHEADOVERCOUNTEDCELL") is null;

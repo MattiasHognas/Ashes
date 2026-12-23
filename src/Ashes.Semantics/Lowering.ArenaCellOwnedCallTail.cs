@@ -54,7 +54,14 @@ public sealed partial class Lowering
             current = StripOrSelf(cell.Tail);
         }
 
-        return false;
+        // Cells in front of a call inside a branch chosen as the tail (`a :: (if c then b ::
+        // append(xs)(acc) else acc)`) are copied with the rest of the chain.
+        return ArenaCellOwnedTailSlotEnabled && current switch
+        {
+            Expr.If conditional => IsOnTailChainOf(conditional.Then, inner) || IsOnTailChainOf(conditional.Else, inner),
+            Expr.Match match => match.Cases.Any(matchCase => IsOnTailChainOf(matchCase.Body, inner)),
+            _ => false,
+        };
     }
 
     private void KeepBackEdgeCellOwnedCallTailOwned(Expr.Cons cons, int tailTemp, TypeRef tailType)
@@ -114,8 +121,38 @@ public sealed partial class Lowering
     private bool IsOwnedChoiceTail(Expr.Cons cons, int tailTemp)
         => ArenaCellOwnedTailSlotEnabled
             && StripOrSelf(cons.Tail) is Expr.If or Expr.Match
-            && IsNormalizedJoinTemp(tailTemp)
-            && IsRuntimeManagedResultTemp(tailTemp);
+            && IsRuntimeManagedResultTemp(tailTemp)
+            && (IsNormalizedJoinTemp(tailTemp) || EveryArmStoresItsOwnReference(tailTemp));
+
+    // Beside a call's result, an arm answering a matched name (`else rest`) stores the reference
+    // taken for it, so the join needed no normalization.
+    private bool EveryArmStoresItsOwnReference(int joinTemp)
+        => DefinitionOf(joinTemp) is IrInst.LoadLocal { Slot: int slot }
+            && _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot).Select(store => store.Source).ToList() is { Count: > 0 } sources
+            && sources.TrueForAll(source => IsNormalizedJoinTemp(source)
+                || IsOwnedScopeJoinTemp(source)
+                || IsNewlyProducedRcTemp(source)
+                || IsRuntimeRetainTemp(source)
+                || IsNotedFunctionTemp(_deepCopiedOwnedListResults, source)
+                || (_retainedPatternOwnerArmTempsByBody.TryGetValue(_inst, out HashSet<int>? retained) && retained.Contains(source))
+                || DefinitionOf(source) is IrInst.LoadConstInt { Value: 0 });
+
+    // The reference taken for a matched name an inner cell of the chain heads (`a :: x :: append(xs)
+    // (rest)`, `x` out of the list the loop walks) has no holder that releases it, as the same name
+    // in a constructor's cell has none: the slot takes it once the function's owners are placed
+    // (GRC_NO_INNERCELLMATCHEDHEAD).
+    private void KeepInnerCellMatchedHeadOwned(Expr.Cons cons, LoweredValue head)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_INNERCELLMATCHEDHEAD") is null
+            && GeneralRcEnabled
+            && !IsSuccessorCellOfCountedLoopParameter(cons)
+            && IsInnerCellOfCountedLoopParameterSuccessor(cons)
+            && IsArenaCellPatternOwnerMarker(head.Temp)
+            && IsBorrowedRetainableParameterType(Prune(head.Type)))
+        {
+            HandArenaCellMarkerToOwnedSlot(head.Temp, Prune(head.Type));
+        }
+    }
 
     // A cell a `let` in tail position of a loop binds (`let more = a :: append(xs)(acc) in
     // loop(more)`), or one a call is handed (`append(a :: append(xs)([]))(acc)`), holds the same
