@@ -1277,6 +1277,12 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   choice made to own a reference on each arm: `(t :: "m" :: (if c then ts else us)) :: built(n -
   1)`), keeps that tail in an owned slot, like the cell of a function that is no loop
   (`GRC_NO_LOOPCELLOWNEDTAILSLOT`): whatever holds the cell copies it with a reference of its own.
+- A loop that hands on a closure a call built over a `let` of the round parks a second reference to
+  the `let` on a list it releases at its return. Where the closure is handed on inside another value
+  (`latest(n - 1)(Some(two(t)(g(Unit))))`, a tuple, a record, a constructor), the loop returns that
+  arena value still borrowing the `let`: the list is tied to the `let`'s slot, kept behind a result
+  that reaches the slot and handed to the caller asking for the owners behind the result
+  (`GRC_NO_PARKEDBORROWREACHEDBYSLOT`).
 - A tail-modulo-cons function whose base case is a borrowed list (`else rest`) gives that list a
   reference of its own on both close-out branches, so the joined result is an owned
   reference-counted list rather than one the caller copies out of an arena it assumes, stranding the
