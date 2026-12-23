@@ -1,3 +1,5 @@
+using Ashes.Frontend;
+
 namespace Ashes.Semantics;
 
 public sealed partial class Lowering
@@ -8,6 +10,19 @@ public sealed partial class Lowering
     // an await is a saved local of the frame, which releases it when the task ends suspended.
     private static bool AsyncBodyContractEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_ASYNCBODYCONTRACT") is null;
+
+    // The looping coroutine of an async `let recursive` helper follows the contract as its task's
+    // body does: its back edge and exit are those of an ordinary loop.
+    private static bool AsyncLoopContractEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ASYNCLOOPCONTRACT") is null;
+
+    private static bool AsyncBodyClosureRulesEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ASYNCBODYCLOSURERULES") is null;
+
+    // The rules that keep a closure a call returned as the caller's own counted value decline in a
+    // task body that is not under the contract: nothing there releases the slot keeping it.
+    private bool DeclinesClosureRulesInTaskBody
+        => _inCoroutineBody && !(_asyncBodyContract && AsyncBodyClosureRulesEnabled);
 
     // True while lowering a task body that follows the contract.
     private bool _asyncBodyContract;
@@ -32,10 +47,12 @@ public sealed partial class Lowering
     }
 
     // The body's value, made independent of the owned slots, which are released behind it, and
-    // copied into the task's region: nobody owns a task's result.
-    private int FinishAsyncBodyResult(string label, int valueTemp, TypeRef valueType)
+    // copied into the task's region: nobody owns a task's result. A loop's parameters are released
+    // behind the independent value too.
+    private int FinishAsyncBodyResult(string label, int valueTemp, TypeRef valueType, TcoContext? loop = null, Action<int>? releaseBehindResult = null)
     {
-        int returnedTemp = FinishGeneralRcFunctionResult(label, valueTemp, valueType);
+        int returnedTemp = FinishLoopFunctionResult(label, valueTemp, valueType, closesProducerChain: false, loop);
+        releaseBehindResult?.Invoke(returnedTemp);
         _builtAsyncBodyUnderContract = true;
         TypeRef resolved = Prune(valueType);
         bool ownsResult = IsGeneralRcValueType(resolved) || returnedTemp != valueTemp || IsRuntimeManagedResultTemp(returnedTemp);
@@ -45,6 +62,55 @@ public sealed partial class Lowering
         }
 
         return NormalizeCoroutineResultToRegion(returnedTemp, valueType);
+    }
+
+    // The loop's parameters are placed as an ordinary loop's, from the same facts about the
+    // helper: those that hold reference-counted values get the slot saying whether the loop owns
+    // the value in them.
+    private void EnterAsyncLoopParameters(TcoContext tco, HelperCoroutineInfo info, TypeRef successType)
+    {
+        tco.CoroutineLoopFollowsContract = true;
+        tco.ResultType = successType;
+        tco.Body = info.Body;
+        if (info.Lambda is { } helper)
+        {
+            RecordGeneralRcSpecializationAccumulators(helper, tco);
+        }
+
+        LowerLambdaCoreIdentifyRuntimeManagedTcoParams(
+            _scopes.Peek(), tco, TcoPlacementResolutionPoint.ProvisionalLoopEntry, includeFreshClosures: true);
+        RecomputeTcoParameterFlow(tco, routed: true);
+        WithdrawPlacementsTheBodysFlowBlocks(_scopes.Peek(), tco);
+        foreach (int slot in tco.RuntimeManagedSlotsInOrder)
+        {
+            if (tco.IsRuntimeManagedClosureSlot(slot))
+            {
+                tco.RuntimeManagedClosureActiveSlots[slot] = NewLocal();
+                tco.RuntimeManagedClosureSlotsNeedingEntryInitialization.Add(slot);
+            }
+            else
+            {
+                tco.RuntimeManagedParamActiveSlots[slot] = NewLocal();
+            }
+        }
+    }
+
+    // The exit releases the parameters behind a result made independent of them.
+    private int FinishAsyncLoopResult(string label, TcoContext tco, HelperCoroutineInfo info, int valueTemp, TypeRef valueType)
+    {
+        if (info.Lambda is not { } helper)
+        {
+            return FinishAsyncBodyResult(label, valueTemp, valueType);
+        }
+
+        int resultTemp = FinishAsyncBodyResult(
+            label,
+            valueTemp,
+            valueType,
+            tco,
+            returnedTemp => LowerLambdaCoreEmitTcoExitReleases(helper, tco, returnedTemp, valueType, IsRuntimeManagedResultTemp(returnedTemp)));
+        NoteAsyncLoopParameters(tco);
+        return resultTemp;
     }
 
     // Whether the coroutine built last had its body lowered under the contract.
@@ -96,7 +162,51 @@ public sealed partial class Lowering
             };
         }
 
+        OwnLoopParametersOfFrame(slots);
         return slots;
+    }
+
+    // The parameters the loop of the coroutine built last holds as reference-counted values, each
+    // with the slot saying whether the loop owns the value in it.
+    private List<(int Slot, TypeRef Type, int ActiveSlot)> _asyncLoopParameters = [];
+
+    private void NoteAsyncLoopParameters(TcoContext tco)
+    {
+        _asyncLoopParameters = [];
+        foreach (int slot in tco.RuntimeManagedSlotsInOrder)
+        {
+            if (tco.TryGetRuntimeManagedActiveSlot(slot, out int activeSlot))
+            {
+                _asyncLoopParameters.Add((slot, Prune(tco.GetRuntimeManagedType(slot)), activeSlot));
+            }
+        }
+    }
+
+    // A loop parameter saved across an await is the frame's while its slot says the loop owns it:
+    // the exit that would release it is never reached by a task that ends suspended.
+    private void OwnLoopParametersOfFrame(List<CoroutineFrameSlot> slots)
+    {
+        foreach ((int parameterSlot, TypeRef type, int activeSlot) in _asyncLoopParameters)
+        {
+            int index = slots.FindIndex(slot => slot.Kind == CoroutineFrameSlotKind.SavedLocal && slot.SourceIndex == parameterSlot);
+            CoroutineFrameSlot? guard = slots.Find(slot => slot.Kind == CoroutineFrameSlotKind.SavedLocal && slot.SourceIndex == activeSlot);
+            if (index < 0 || guard is null)
+            {
+                continue;
+            }
+
+            slots[index] = slots[index] with
+            {
+                Ownership = CoroutineFrameSlotOwnership.FrameOwnedRuntimeRc,
+                Type = type,
+                TypeName = GetOwnedTypeName(type),
+                MayBeEmpty = type is TypeRef.TList,
+                Reason = CoroutineFrameSlotReason.ContractOwnedSlot,
+                GuardOffsetBytes = guard.OffsetBytes,
+            };
+        }
+
+        _asyncLoopParameters = [];
     }
 
     private static void DisownSavedWordsTheBodyNeverReleases(List<CoroutineFrameSlot> slots, List<IrInst> body)

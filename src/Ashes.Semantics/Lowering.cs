@@ -135,7 +135,7 @@ public sealed partial class Lowering
     // blocking scheduler runs. Self tail calls restart that coroutine in place (store params + jump),
     // and every saturated call site awaits the returned task implicitly, keeping the helper's source
     // type (its body's type) at the call site.
-    private sealed record HelperCoroutineInfo(string Name, List<string> ParamNames, Expr Body);
+    private sealed record HelperCoroutineInfo(string Name, List<string> ParamNames, Expr Body, FuncKey? Function = null, Expr.Lambda? Lambda = null);
     private HelperCoroutineInfo? _pendingHelperCoroutine;
     private int _nextAsyncLoopId;
 
@@ -1614,7 +1614,7 @@ public sealed partial class Lowering
         PendingTcoReset info,
         int tcoPreRestoreEndSlot)
     {
-        if (info.CoroutineLoop
+        if (info.CoroutineLoop && !info.Tco.CoroutineLoopFollowsContract
             || !info.ParamPlacements.Any(decision =>
                 decision?.Representation == TcoPlacementRepresentation.RuntimeRc)
             || Enumerable.Range(0, info.ArgTypes.Length).Any(i =>
@@ -1663,7 +1663,7 @@ public sealed partial class Lowering
         }
 
         string? reclaimSkipLabel = RuntimeManagedTcoResetPostGuardEnabled ? BeginLivePostsGuard() : null;
-        Emit(new IrInst.ReclaimArenaChunks(resetEndSlot, tcoPreRestoreEndSlot));
+        Emit(new IrInst.ReclaimArenaChunks(resetEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
         EndLivePostsGuard(reclaimSkipLabel);
         return true;
     }
@@ -7857,7 +7857,7 @@ public sealed partial class Lowering
         var savedPending = _pendingHelperCoroutine;
         var savedHelperTco = _tcoCtx;
         _tcoCtx = null;
-        _pendingHelperCoroutine = new HelperCoroutineInfo(letRecursive.Name, CollectLambdaParams(lam), GetInnermostBody(lam));
+        _pendingHelperCoroutine = new HelperCoroutineInfo(letRecursive.Name, CollectLambdaParams(lam), GetInnermostBody(lam), GetRegisteredFunctionKey(letRecursive), lam);
 
         var valueAndType = LowerLambdaRecursive(
             letRecursive.Name,

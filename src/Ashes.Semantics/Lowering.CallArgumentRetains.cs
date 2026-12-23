@@ -488,7 +488,7 @@ public sealed partial class Lowering
     {
         if (!GeneralRcEnabled && Environment.GetEnvironmentVariable("GRC_NO_BACKEDGERCOUTSIDECONTRACT") is not null
             || Environment.GetEnvironmentVariable("GRC_NO_BACKEDGERC") is not null
-            || info.CoroutineLoop
+            || info.CoroutineLoop && !info.Tco.CoroutineLoopFollowsContract
             || !Enumerable.Range(0, info.ArgTypes.Length).Any(i =>
                 info.ParamPlacements[i]?.Representation == TcoPlacementRepresentation.RuntimeRc
                 && Prune(info.ArgTypes[i]) is not TypeRef.TFun)

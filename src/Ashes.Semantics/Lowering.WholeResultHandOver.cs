@@ -558,7 +558,7 @@ public sealed partial class Lowering
         => WholeClosureResultRequestEnabled
             && GeneralRcEnabled
             && WholeResultHandOverEnabled
-            && !_inCoroutineBody
+            && !DeclinesClosureRulesInTaskBody
             && Prune(resultType) is TypeRef.TFun;
 
     // The whole-result request of the call producing a closure result, or a named result a callee
