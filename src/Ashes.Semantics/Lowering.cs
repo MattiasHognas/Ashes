@@ -7137,7 +7137,7 @@ public sealed partial class Lowering
             {
                 TrackLetOwnershipAlias(let.Name, aliasSource.Name, aliasedOwner);
             }
-            else
+            else if (!NoteClosureParameterRename(let, slot, prunedValueType))
             {
                 var isResource = GetResourceTypeName(prunedValueType) is not null;
                 bool runtimeManaged = IsRuntimeManagedResultTemp(valueTemp) && !IsBorrowedOwnershipTemp(valueTemp);

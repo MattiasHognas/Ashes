@@ -2933,6 +2933,10 @@ the `let`s of its chain are out of scope, so the result of a `let` chain is read
 aliases: in `| x :: _ -> let a = x in a` the result is `x`, the arm takes the reference `x` itself
 would get before the matched list is released, and a name the chain bound to a value of its own is
 never taken for a binding of the same name outside (`GRC_NO_LETALIASRESULT`).
+A `let` that only renames a closure parameter of the loop it stands in (`let st = st0 in ..`, or the
+`let` the dispatch loop of a mutually recursive group makes for a member's parameter) owns nothing:
+the name borrows the parameter, whose reference the loop holds and releases at its back edge, and a
+`let` renaming that name borrows it too (`GRC_NO_CLOSUREPARAMETERRENAMEBORROWS`).
 A join of such a normalized join and an arm handing over a value it just built (the parser's
 `if in then (items, Some(expression), state) else <normalized join>`) owns its value too, so the
 function's return takes it over instead of retaining it a second time (`GRC_NO_FRESHUNIFORMJOIN`).
