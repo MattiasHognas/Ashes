@@ -3286,10 +3286,13 @@ public sealed partial class Lowering
             && ConsChainHeads(structural).All(head => !ReadsLoopParameter(head, parameterScope));
     }
 
-    // A chain of two or more cells pushed onto the consumed tail (`walk(fresh :: more :: rest)`) leaked
-    // its cells once the list was placed on the reference-counted heap, so only a single cell counts.
+    // A chain of two or more cells pushed onto the consumed tail (`walk(fresh :: more :: rest)`) counts
+    // like a single one while the back edge's copy covers every cell of it (CollectCopiedChainCells).
     private static bool ConsedTailChainsCount
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSEDTAILSINGLECELL") is not null;
+        => CopiedChainCellsEnabled;
+
+    private static bool CopiedChainCellsEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COPIEDCHAINCELLS") is null;
 
     private static bool IsOwnedConsumedTail(Expr arm, int ordinal, IReadOnlyDictionary<string, int> tailOwners)
         => arm is Expr.Var tail && tailOwners.TryGetValue(tail.Name, out int owner) && owner == ordinal;
