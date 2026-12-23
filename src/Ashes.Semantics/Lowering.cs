@@ -16732,7 +16732,7 @@ public sealed partial class Lowering
                 rootExpr, currentTemp, argTemp, (needsResultOwnership, needsResultOwnership && RequestsArenaShallowUnlessOwned(rootExpr, collectedArgs.Count, resultType)),
                 RequestsArenaResult(funType.Ret)
                     || (i == collectedArgs.Count - 1 && (RequestsArenaResultInOlderRuleBody(resultType) || RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership))),
-                AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType),
+                AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType), KeptOwnerContractAskedWithToSpaceArgument(rootExpr, collectedArgs, i, resultType),
                 ref runtimeManagedResultFlagTemp);
             return;
         }
