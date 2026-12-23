@@ -7,7 +7,9 @@ namespace Ashes.Semantics;
 /// tail-call loop, left one reference behind at each iteration. Whether the cell reaches a successor
 /// is decided for each back edge here. An edge the cell does not reach releases the reference right
 /// before its jump; an edge it reaches forgets it, as before, for the copy to take over
-/// (GRC_NO_BACKEDGECELLRELEASE).
+/// (GRC_NO_BACKEDGECELLRELEASE). No program is known that takes the second kind of edge: a loop
+/// carrying the cell has had its owner placed by another rule in every one tried. That edge is
+/// reasoned about and untested.
 /// </summary>
 internal static partial class PerceusLifetimePlacement
 {
