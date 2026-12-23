@@ -5389,6 +5389,11 @@ public sealed partial class Lowering
     private int MaterializeScopeResultViews(TypeRef? resultType, int resultTemp)
     {
         ClearViewsOfEscapingLetCopies();
+        if (OwnResultReadThroughClosureCall(resultType, resultTemp) is >= 0 and int ownedTemp)
+        {
+            return ownedTemp;
+        }
+
         if (resultType is null
             || resultTemp < 0
             || !ScopeReleasesViewedValue()
