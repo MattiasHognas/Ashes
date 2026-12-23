@@ -18136,6 +18136,10 @@ public sealed partial class Lowering
             Emit(new IrInst.CleanupResource(temp, "Function"));
             Emit(new IrInst.RcDrop(temp, "Function", RuntimeManaged: true));
         }
+        else if (preserveEscapedChildren && !calleeCompiledResultVerifiedRuntimeManaged && !resultDeepCopied && !resultCopiedWithElements && KeepsArgumentBehindDeclinedClosure(temp, valueType, resultType))
+        {
+            // Kept whole until the result that may read its parts is used up.
+        }
         else if (preserveEscapedChildren && KeepsArgumentBehindUncopiedArenaResult(temp, valueType, resultType))
         {
             // Kept in an owned slot until this function returns.
