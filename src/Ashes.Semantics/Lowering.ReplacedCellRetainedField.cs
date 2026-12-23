@@ -111,7 +111,7 @@ public sealed partial class Lowering
             && _tcoCtx is not null
             && _tcoArgumentDestination is null
             && !_loweringTcoBackEdgeArguments
-            && RequestsClosureHolderResult(cellType))
+            && (RequestsClosureHolderResult(cellType) || (ViewedOwnerOfHolderEnabled && IsRecordHoldingClosure(cellType))))
         {
             _ = _replacedCellFieldSlots.Add((_inst, owned.Slot));
         }
