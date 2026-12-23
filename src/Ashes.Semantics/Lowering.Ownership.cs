@@ -2591,7 +2591,7 @@ public sealed partial class Lowering
     /// Emits Drop instructions for all alive (not yet dropped) owned values in the current scope.
     /// Called at scope exit.
     /// </summary>
-    private void EmitDropsForCurrentScope()
+    private void EmitDropsForCurrentScope(TypeRef? resultType)
     {
         if (_ownershipScopes.Count == 0)
         {
@@ -2599,10 +2599,16 @@ public sealed partial class Lowering
         }
 
         var scope = _ownershipScopes.Peek();
-        foreach (var (_, info) in scope)
+        foreach (var (name, info) in scope)
         {
             if (info.IsDropped)
             {
+                continue;
+            }
+
+            if (ScopeResultMayHoldClosure(name, info, resultType))
+            {
+                info.ReleaseKind = ResourceReleaseKind.Moved;
                 continue;
             }
 
@@ -2779,7 +2785,7 @@ public sealed partial class Lowering
         SkipDropsForResourcesEscapingViaResult(resultTemp);
         bool hadAliveOwned = HasAliveOwnedValuesInCurrentScope();
         resultTemp = MaterializeScopeResultViews(resultType, resultTemp);
-        EmitDropsForCurrentScope();
+        EmitDropsForCurrentScope(resultType);
 
         var (cursorSlot, endSlot) = _arenaWatermarks.Pop();
 
@@ -4173,6 +4179,7 @@ public sealed partial class Lowering
             {
                 case ClosureNormalizerCapture.Rejected:
                     NoteHolderClosurePlan(closureLabel, captures, bindings, capturesSelf || capturesEvidence);
+                    NoteCapturedClosureOfDeclinedTypePlan(closureLabel, captures, bindings, capturesSelf || capturesEvidence);
                     return;
                 case ClosureNormalizerCapture.Shared:
                     sharedCaptureOffsets.Add(index * 8);
@@ -4241,8 +4248,15 @@ public sealed partial class Lowering
 
         // A captured closure of a type admitted to reference-counted data is copied as the closure
         // capturing it is: retained when it is reference-counted, otherwise copied through its own
-        // normalizer, and released by the dropper.
-        if (!capturesSelf && type is TypeRef.TFun && CapturedClosureNormalizeEnabled && IsClosureTypeAdmitted(type))
+        // normalizer, and released by the dropper. One of an open type (`f: a -> b` in the stage of
+        // `let app f x = f(x)` applied inside a generic function) is judged as the label's coverage
+        // judges it: refused here, the label lacked the bit its coverage promised, and every
+        // admission of the program was given up for it (GRC_NO_OPENCAPTUREDCLOSURENORMALIZE).
+        if (!capturesSelf
+            && type is TypeRef.TFun
+            && CapturedClosureNormalizeEnabled
+            && (IsClosureTypeAdmitted(type)
+                || (Environment.GetEnvironmentVariable("GRC_NO_OPENCAPTUREDCLOSURENORMALIZE") is null && IsCapturedClosureTypeAdmitted(type))))
         {
             return ClosureNormalizerCapture.NewlyNormalizedClosure;
         }
@@ -5454,7 +5468,7 @@ public sealed partial class Lowering
     /// Tracks owned bindings created by pattern matching.
     /// Scans pattern bindings for owned types and registers them for tracking.
     /// </summary>
-    private void TrackOwnedBindingsInPattern(IReadOnlyDictionary<string, TypeRef> patternBindings)
+    private void TrackOwnedBindingsInPattern(IReadOnlyDictionary<string, TypeRef> patternBindings, Expr matchValue, Expr armBody)
     {
         foreach (var (name, type) in patternBindings)
         {
@@ -5471,6 +5485,7 @@ public sealed partial class Lowering
                 {
                     var isResource = GetResourceTypeName(prunedType) is not null;
                     TrackOwnedValue(name, local.Slot, ownedTypeName, isResource, local.DefinitionSpan, prunedType);
+                    NoteClosureArmBody(name, matchValue, armBody);
                 }
             }
         }

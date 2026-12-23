@@ -86,7 +86,7 @@ public sealed partial class Lowering
             || !IsLoopExitLeaf(tco, lambda)
             || !IsCountedExitClosureLiteral(tco, lambda))
         {
-            return LowerLambda(lambda, request: request);
+            return LowerRetainingArmClosure(lambda, request);
         }
 
         TcoContext? saved = _countedSuccessorClosureLoop;

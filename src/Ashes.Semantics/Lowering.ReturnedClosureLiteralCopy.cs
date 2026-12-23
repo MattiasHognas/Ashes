@@ -98,7 +98,7 @@ public sealed partial class Lowering
         }
 
         _resultCopyOwnsClosureCaptures = true;
-        return EmitStageClosureResultCopy(bodyTemp, resultType);
+        return EmitStageClosureResultCopy(bodyTemp, resultType, answersCaller: true);
     }
 
     // An owned slot of the function the result can reach, or a let settlement of this body awaiting a
