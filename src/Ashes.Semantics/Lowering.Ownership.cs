@@ -1265,6 +1265,14 @@ public sealed partial class Lowering
 
             foreach (var (_, info) in scope)
             {
+                // A coroutine loop's turn owners are released by their scope-end releases, which
+                // lifetime placement moves in front of the back edge. The release of a value the
+                // scope's result may view is not placed, so only that one is the back edge's.
+                if (tco.CoroutineLoopFollowsContract && !info.ResultMayViewValue)
+                {
+                    continue;
+                }
+
                 // Runtime-managed values must release before the jump because their lexical drop is
                 // unreachable on this path. Resources and resource-bearing values retain the same
                 // deterministic cleanup behavior.

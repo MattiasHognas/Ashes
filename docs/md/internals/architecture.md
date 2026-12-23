@@ -1740,6 +1740,11 @@ from the helper's own parameter facts; its parameters are placed, normalized in
 front of the restart label, replaced at the back edge and released at the exit
 by the code an ordinary loop uses, and the back edge's arena reset and reclaim
 carry the coroutine-loop flag, so a task interleaved with others skips them. A
+value a scope of the turn owns is released by the scope's own release, which
+lifetime placement moves in front of the back edge; the release of a value the
+scope's result may view is not placed, so the back edge releases that one, as an
+ordinary loop's does (`GRC_NO_ASYNCLOOPTURNOWNERS=1`: a text split in place in
+a turn and read after an await stayed, one a turn). A
 parameter the body never reads starts empty and inactive. A closure parameter
 is not placed: it stays the arena value it was, because the rules that keep a
 counted closure across a back edge have no part for a loop that suspends (one
@@ -2223,9 +2228,10 @@ naming the text the scope had just released. When the result is a join that owns
 (normalized, or every arm handing over one of its own: nil, a value it just produced, a retain it
 took, or another such join), the join is released behind the copy (`GRC_NO_VIEWCOPYRELEASE`);
 before, a path function returning its parts this way leaked the tuple, its strings and the parts
-list on every call. A result of the contract's types that has no arena copy (a record with a recursive child) is normalized onto the
-reference-counted heap instead, retained when it already is and copied otherwise, and the values
-it may view are released behind it; it is handed on as a value just produced
+list on every call. A result of the contract's types that has no arena copy (a record with a
+recursive child) is normalized onto the reference-counted heap instead, retained when it already
+is and copied otherwise, and the values it may view are released behind it; it is handed on as a
+value just produced
 (`GRC_NO_VIEWBACKINGNORMALIZE`, stage 0 only, since stage 1 keeps no such backing). Before, the
 backing was kept for the program's life: stage 1's optimizer kept one label table per program
 this way. An explicit

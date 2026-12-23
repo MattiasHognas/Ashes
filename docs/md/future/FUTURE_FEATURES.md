@@ -496,11 +496,6 @@ analysis is not repeated.
     takes the task, so that a release can tell a pending task from one never started;
   - an `async` body bound by a `let` and never started: its frame is dropped by nobody, so the
     owned values it captured stay;
-  - a text produced in place and split in an arm of an async `let recursive` loop whose tail is read
-    after an await in the same turn (`match Ashes.Text.uncons(label(i)) with | Some((_, rest)) ->
-    match await t with | Ok(_) -> go(i - 1)(acc + rest)`): one text a turn stays. The binding of the
-    viewed text reaches the back edge behind an await, where the let-bound tail-call argument rules
-    do not release it; the remedy is to release it at the back edge as an owned slot of the loop;
   - a task still suspended when the program ends through `Ashes.IO.exit` called inside a run: its
     frame is not dropped, so every owned value it holds stays. A run that returns drops the frames
     of the tasks it abandons (`GRC_NO_ABANDONEDFRAMETEARDOWN`).
