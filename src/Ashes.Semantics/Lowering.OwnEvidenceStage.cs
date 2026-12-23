@@ -48,6 +48,11 @@ public sealed partial class Lowering
             AstSpans.Set(applied, GetSpan(call));
         }
 
+        if (arguments.Count == evidenceCount + 1 && OpenClosureSelfCallAsksEnabled && ReturnsLambda(running.Lambda.Body, []))
+        {
+            NameClosureResult(stageType);
+        }
+
         _ownEvidenceStageLabels.Add(running.Label);
         _scopes.Push(_scopes.Peek().SetItem(name, new Binding.Self(running.Label, stageType, running.Captures.Count * 8)));
         try
@@ -57,6 +62,51 @@ public sealed partial class Lowering
         finally
         {
             _scopes.Pop();
+        }
+    }
+
+    // Whether a branch of the body returns a lambda, written there or bound to the name it returns:
+    // the function's result is a function then, which a self-call met before the end of the body
+    // cannot read off its type yet.
+    private static bool ReturnsLambda(Expr body, HashSet<string> lambdas)
+    {
+        while (true)
+        {
+            switch (body)
+            {
+                case Expr.Lambda:
+                    return true;
+                case Expr.Var name:
+                    return lambdas.Contains(name.Name);
+                case Expr.Let let:
+                    lambdas = [.. lambdas];
+                    if (let.Value is not Expr.Lambda || !lambdas.Add(let.Name))
+                    {
+                        lambdas.Remove(let.Name);
+                    }
+
+                    body = let.Body;
+                    continue;
+                case Expr.If branch:
+                    return ReturnsLambda(branch.Then, lambdas) || ReturnsLambda(branch.Else, lambdas);
+                case Expr.Match match:
+                    return match.Cases.Any(arm => ReturnsLambda(arm.Body, [.. lambdas.Where(name => !PatternBinds(arm.Pattern, name))]));
+                default:
+                    return false;
+            }
+        }
+    }
+
+    private void NameClosureResult(TypeRef stageType)
+    {
+        TypeRef.TFun closure = new(NewTypeVar(), NewTypeVar()) { Row = NewTypeVar() };
+        if (Prune(stageType) is TypeRef.TVar)
+        {
+            Unify(stageType, new TypeRef.TFun(NewTypeVar(), closure) { Row = NewTypeVar() });
+        }
+        else if (Prune(stageType) is TypeRef.TFun { Ret: var result } && Prune(result) is TypeRef.TVar)
+        {
+            Unify(result, closure);
         }
     }
 
