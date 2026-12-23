@@ -20605,6 +20605,7 @@ public sealed partial class Lowering
 
         head = OwnConsClosureHeadOverCountedCell(cons, OwnChainHeadOverReferenceCountedTail(cons, head, tailTemp, request), tailTemp, request);
         (int lateHeadDuplicate, int lateTailDuplicate) = DuplicateConsCellPatternOwners(cons, ref head, ref tailTemp);
+        request = WithoutCountedCellOverArenaTail(request, tailTemp);
 
         if (request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
             && IsRuntimeManageableListElement(head.Type, head.Temp))
@@ -20617,7 +20618,6 @@ public sealed partial class Lowering
         }
         MarkResourceArgMoved(cons.Head);
         MarkResourceArgMoved(cons.Tail);
-
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
         // A reference-counted cell never points at an arena one: a chain cell whose tail cell stayed
