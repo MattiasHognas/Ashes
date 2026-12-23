@@ -1604,6 +1604,7 @@ public sealed partial class Lowering
             argTemps,
             runtimeManagedCandidate,
             request.RuntimeAdtChildBindings);
+        NoteLetsBorrowedByArenaCell(args, argTemps, runtimeManagedCandidate);
         CloneNormalizedStringParameterIntoArenaCell(args, argTemps, argTypes, resultType, runtimeManagedCandidate);
         CopyRequestedResultPartsIntoArenaCell(argTemps, argTypes, runtimeManagedCandidate || stackAllocate);
 

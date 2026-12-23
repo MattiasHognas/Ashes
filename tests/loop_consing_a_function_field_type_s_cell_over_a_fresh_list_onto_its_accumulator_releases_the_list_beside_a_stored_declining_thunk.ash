@@ -2,13 +2,19 @@
 // `Jobs` over a list a call just built, consed onto an arena accumulator of a type with a function
 // constructor. The cell takes an arena copy of the list and the counted one is released at once:
 // built in the argument, from the parts of a handed-over result, bound by a let read again before
-// the self call and consed twice. Beside a used
-// declining thunk.
+// the self call and consed twice.
+// Beside a stored declining thunk.
 let thunk f x =
     given (_u) -> f(x)
 
+let storedThunks =
+    [thunk(given (s: Str) -> s + "!")("used"), thunk(given (s: Str) -> s + "?")("kept")]
+
 let usedThunk =
-    thunk(given (s: Str) -> s + "!")("used")
+    match storedThunks with
+        | t :: _ -> t
+        | [] ->
+            thunk(given (s: Str) -> s + "?")("none")
 
 type R =
     | Name(Str)

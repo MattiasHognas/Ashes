@@ -59,10 +59,18 @@ public sealed partial class Lowering
     private bool IsBorrowOfLetBoundCell(IReadOnlyList<Expr> arguments, string ownerName, int temp)
         => _accumulatedLet is { } let
             && IsConstructionOf(let.Value, arguments)
-            && !TakesReferenceForCell(temp)
-            && LookupOwnedValue(ownerName) is { } owner
+            && BorrowedCountedLet(arguments, ownerName, temp) is not null;
+
+    // The counted let of this frame the temp reads without a reference, when every read of it among
+    // the arguments is a field of its own.
+    private OwnershipInfo? BorrowedCountedLet(IReadOnlyList<Expr> arguments, string ownerName, int temp)
+        => LookupOwnedValue(ownerName) is
+        { RuntimeManaged: true, IsDropped: false, PerceusPatternOwner: false, IsResource: false, IsResourceBearing: false } owner
+            && owner.FrameDepth == _lambdaDepth
             && ReadsSlot(temp, owner.Slot)
-            && arguments.All(argument => argument is Expr.Var || !ExprMentionsName(argument, ownerName, 0));
+            && arguments.All(argument => argument is Expr.Var || !ExprMentionsName(argument, ownerName, 0))
+            ? owner
+            : null;
 
     private bool ReadsSlot(int temp, int slot)
         => DefinitionOf(temp) switch

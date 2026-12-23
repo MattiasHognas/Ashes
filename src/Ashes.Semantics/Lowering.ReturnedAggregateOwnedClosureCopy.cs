@@ -44,6 +44,7 @@ public sealed partial class Lowering
         bool copiesAll = independentOnly is > 0 and <= MaxReturnedAggregateOwnedClosures && HoldsClosurePart(result, 0) && HasReturnedAggregateCopy(result, 0);
         if (!copiesClosures && !copiesAll)
         {
+            KeepLetOwnersBehindUncopiedResult(owners, result);
             return resultTemp;
         }
 
@@ -54,9 +55,12 @@ public sealed partial class Lowering
         {
             string declinedLabel = NewLabel("independent_result_copy_declined");
             EmitSkipUnlessAnyKeptValue([.. owners.Select(entry => entry.Owner.Slot), .. values.Select(owned => owned.Slot), .. applied.Select(owned => owned.Slot)], declinedLabel);
-            EmitIndependentResultCopy(resultTemp, result, resultSlot, slots.Count is > 0 and <= MaxReturnedAggregateOwnedClosures ? [.. slots, .. values] : values, owners, declinedLabel);
+            List<GeneralRcOwnedSlot> closures = result is TypeRef.TFun ? ClosureSlotsBehindIndependentClosureCopy(kept) : slots;
+            EmitIndependentResultCopy(resultTemp, result, resultSlot, closures.Count is > 0 and <= MaxReturnedAggregateOwnedClosures ? [.. closures, .. values] : values, owners, declinedLabel);
             Emit(new IrInst.Jump(doneLabel));
             Emit(new IrInst.Label(declinedLabel));
+            KeepLetOwnersBehindUncopiedResult(owners, result);
+            ReleaseValuesBehindEvidenceClosure(resultTemp, result, resultSlot, (values, owners), doneLabel);
         }
 
         if (copiesClosures)
@@ -72,20 +76,51 @@ public sealed partial class Lowering
         return returnedTemp;
     }
 
+    // A closure result's independent copy (`let g = single(src) in let h = wrap(g)("w") in h`, made
+    // for the owned list) holds an arena copy of every closure it captured, so the owned closures
+    // are released behind it as they are behind an aggregate's; kept, they were never released,
+    // since the copy's captured closure is no counted one a later counted copy could own
+    // (GRC_NO_CLOSURESBEHINDINDEPENDENTCLOSURECOPY).
+    private List<GeneralRcOwnedSlot> ClosureSlotsBehindIndependentClosureCopy(List<GeneralRcOwnedSlot> kept)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURESBEHINDINDEPENDENTCLOSURECOPY") is null
+            ? [.. kept.Where(HasArenaCopyOfOwnedClosureSlot)]
+            : [];
+
     private bool CopiesReturnedAggregate(TypeRef result, int resultTemp)
         => ReturnedAggregateOwnedClosureCopyEnabled
             ? result is not TypeRef.TFun && HoldsClosurePart(result, 0) && HasReturnedAggregateCopy(result, 0)
             : result is TypeRef.TTuple tuple && SoleClosurePart(tuple) >= 0 && ArenaLiteralTemp(resultTemp, 0) is null;
 
     private bool HoldsClosurePart(TypeRef type, int depth)
+        => HoldsClosurePart(type, depth, new Dictionary<string, int>(StringComparer.Ordinal));
+
+    // A type without a closure is walked to the full depth along every field. A syntax tree's
+    // expression type names itself in dozens of fields, so each named type is walked once per
+    // shallower depth it is met at, not once per path to it.
+    private bool HoldsClosurePart(TypeRef type, int depth, Dictionary<string, int> walkedFrom)
         => depth <= MaxReturnedAggregateDepth && Prune(type) switch
         {
             TypeRef.TFun => true,
-            TypeRef.TTuple tuple => tuple.Elements.Any(element => HoldsClosurePart(element, depth + 1)),
-            TypeRef.TList list => HoldsClosurePart(list.Element, depth + 1),
-            TypeRef.TNamedType named => ConstructorFieldTypes(named).Any(field => HoldsClosurePart(field, depth + 1)),
+            TypeRef.TTuple tuple => tuple.Elements.Any(element => HoldsClosurePart(element, depth + 1, walkedFrom)),
+            TypeRef.TList list => HoldsClosurePart(list.Element, depth + 1, walkedFrom),
+            TypeRef.TNamedType named => IsWalkedFromShallower(named, depth, walkedFrom)
+                && ConstructorFieldTypes(named).Any(field => HoldsClosurePart(field, depth + 1, walkedFrom)),
             _ => false,
         };
+
+    // Whether the type is met at a shallower depth than before, which reaches further than the
+    // earlier walk did; a walk from the same depth or deeper has the earlier one's answer.
+    private bool IsWalkedFromShallower(TypeRef.TNamedType named, int depth, Dictionary<string, int> walkedFrom)
+    {
+        string key = Pretty(named);
+        if (walkedFrom.TryGetValue(key, out int earlier) && earlier <= depth)
+        {
+            return false;
+        }
+
+        walkedFrom[key] = depth;
+        return true;
+    }
 
     // A shape of scalars, strings, closures and finite aggregates of them.
     private bool HasReturnedAggregateCopy(TypeRef type, int depth)

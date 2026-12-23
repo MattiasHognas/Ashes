@@ -3,13 +3,19 @@
 // function building it keeps the fields in owned slots; asked by its caller, it hands over a
 // counted cell with references of its own to every field and releases the slots. The same tuple in
 // both fields of `Pair`, a value read again after the call that wrapped it, and a loop that conses
-// the parts matched out of the cell onto its accumulator. Beside a used
-// declining thunk.
+// the parts matched out of the cell onto its accumulator.
+// Beside a stored declining thunk.
 let thunk f x =
     given (_u) -> f(x)
 
+let storedThunks =
+    [thunk(given (s: Str) -> s + "!")("used"), thunk(given (s: Str) -> s + "?")("kept")]
+
 let usedThunk =
-    thunk(given (s: Str) -> s + "!")("used")
+    match storedThunks with
+        | t :: _ -> t
+        | [] ->
+            thunk(given (s: Str) -> s + "?")("none")
 
 type R =
     | Name(Str)

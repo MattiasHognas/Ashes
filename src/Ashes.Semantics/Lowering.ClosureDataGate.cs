@@ -137,11 +137,12 @@ public sealed partial class Lowering
             return false;
         }
 
-        AddFunctionPartTypes(holder, dependencies);
+        AddFunctionPartTypes(holder, dependencies, new HashSet<string>(StringComparer.Ordinal));
         return true;
     }
 
-    private void AddFunctionPartTypes(TypeRef type, List<TypeRef> functions)
+    // Each named type's functions once, however many fields name it.
+    private void AddFunctionPartTypes(TypeRef type, List<TypeRef> functions, HashSet<string> collected)
     {
         switch (Prune(type))
         {
@@ -151,17 +152,17 @@ public sealed partial class Lowering
             case TypeRef.TTuple tuple:
                 foreach (TypeRef element in tuple.Elements)
                 {
-                    AddFunctionPartTypes(element, functions);
+                    AddFunctionPartTypes(element, functions, collected);
                 }
 
                 break;
             case TypeRef.TList list:
-                AddFunctionPartTypes(list.Element, functions);
+                AddFunctionPartTypes(list.Element, functions, collected);
                 break;
-            case TypeRef.TNamedType named:
+            case TypeRef.TNamedType named when collected.Add(Pretty(named)):
                 foreach (TypeRef field in ConstructorFieldTypes(named))
                 {
-                    AddFunctionPartTypes(field, functions);
+                    AddFunctionPartTypes(field, functions, collected);
                 }
 
                 break;
@@ -370,7 +371,7 @@ public sealed partial class Lowering
         }
 
         facts = CollectClosureLabelFacts(first);
-        return Relower(program, facts, soundLetLiterals, createRelowering) is { } accepted
+        return Relower(program, facts, soundLetLiterals, createRelowering) is { } accepted && !GainsNothingFromOpenCaptureCopiers(first, accepted)
             ? accepted
             : RelowerWithLetLiteralsAlone(program, first, facts, soundLetLiterals, createRelowering) ?? (null, first);
     }
@@ -410,6 +411,71 @@ public sealed partial class Lowering
     // its admissions alone.
     private bool _onlyAdmissionsDisagreed;
 
+    // The labels whose copier copies a captured closure of an open type (ClassifyClosureNormalizerCapture).
+    private readonly HashSet<string> _openCaptureCopierLabels = new(StringComparer.Ordinal);
+
+    // A lowering whose labels agree with its admissions only by such copiers gives every closure of
+    // the program an environment copier and a dropper. In a program that keeps its closures in the
+    // arena (a parser's curried functions) nothing ever runs them, and they were a tenth of its
+    // code. The lowering is kept when it changes the program's own functions; otherwise, and in a
+    // program over the let literals' lowering budget, it is rejected as it was without the copiers.
+    private bool GainsNothingFromOpenCaptureCopiers(IrProgram first, (Lowering Lowering, IrProgram Program) accepted)
+    {
+        Lowering relowering = accepted.Lowering;
+        if (relowering._openCaptureCopierLabels.Count == 0
+            || relowering.AgreesWithClosureDataAdmissions(accepted.Program, relowering._openCaptureCopierLabels)
+            || (FitsLetLiteralFixpointBudget(first) && !HaveSameOwnInstructions(first, accepted.Program)))
+        {
+            return false;
+        }
+
+        _onlyAdmissionsDisagreed = relowering._reliedLetLiterals.Count > 0 || relowering._reliedOnDeclinedClosureType;
+        return true;
+    }
+
+    // Whether the program's own functions hold as many instructions of each kind, on the counted
+    // heap and off it. A lowering that gives a value an owner retains, copies, releases or reports it
+    // there; the slots it empties and never fills are no difference.
+    private static bool HaveSameOwnInstructions(IrProgram left, IrProgram right)
+    {
+        Dictionary<(Type Kind, bool Counted), int> counts = [];
+        foreach (IrInst instruction in OwnInstructions(left))
+        {
+            counts[InstructionKind(instruction)] = counts.GetValueOrDefault(InstructionKind(instruction)) + 1;
+        }
+
+        foreach (IrInst instruction in OwnInstructions(right))
+        {
+            counts[InstructionKind(instruction)] = counts.GetValueOrDefault(InstructionKind(instruction)) - 1;
+        }
+
+        if (Environment.GetEnvironmentVariable("ASHES_CLOSURE_DATA_TRACE") is not null)
+        {
+            Console.Error.WriteLine($"closure-data own instructions changed: {string.Join(" ", counts.Where(entry => entry.Value != 0).Select(entry => $"{entry.Key.Kind.Name}{(entry.Key.Counted ? "+" : "")}:{-entry.Value}"))}");
+        }
+
+        return counts.Values.All(count => count == 0);
+    }
+
+    private static (Type Kind, bool Counted) InstructionKind(IrInst instruction)
+        => (instruction.GetType(), instruction switch
+        {
+            IrInst.MakeClosure { RuntimeManaged: true } or IrInst.Alloc { RuntimeManaged: true } or IrInst.AllocAdt { RuntimeManaged: true }
+                or IrInst.RcDup { RuntimeManaged: true } or IrInst.RcDrop { RuntimeManaged: true } or IrInst.ConcatStr { RuntimeManaged: true }
+                or IrInst.CopyOutClosure { RuntimeManaged: true } or IrInst.CopyOutList { RuntimeManaged: true } or IrInst.CopyOutArena { RuntimeManaged: true } => true,
+            _ => false,
+        });
+
+    private static IEnumerable<IrInst> OwnInstructions(IrProgram program)
+        => FunctionsThatCanRun(program)
+            .Where(IsOwnFunction)
+            .SelectMany(function => function.Instructions)
+            .Where(instruction => instruction is not (IrInst.LoadConstInt or IrInst.StoreLocal));
+
+    private static bool IsOwnFunction(IrFunction function)
+        => !function.Label.StartsWith("__", StringComparison.Ordinal)
+            && !function.Label.EndsWith("$env_normalize", StringComparison.Ordinal);
+
     // A lowering relying on the admissions can make a counted closure the first one did not, of a
     // type variables of which could stand for an admitted type (a constrained function's stage
     // retaining a top-level list, `a -> a`, beside an admitted `List(Str) -> List(Str)`). It was
@@ -445,16 +511,13 @@ public sealed partial class Lowering
     // a lowering that leaves this count as it was only made copiers larger.
     private static int OwnInstructionCount(IrProgram program)
         => program.EntryFunction.Instructions.Count
-            + program.Functions
-                .Where(function => !function.Label.StartsWith("__", StringComparison.Ordinal)
-                    && !function.Label.EndsWith("$env_normalize", StringComparison.Ordinal))
-                .Sum(function => function.Instructions.Count);
+            + program.Functions.Where(IsOwnFunction).Sum(function => function.Instructions.Count);
 
     // A label this lowering made without the bit, of a type it admitted, would put an arena pointer
-    // into reference-counted data.
-    private bool AgreesWithClosureDataAdmissions(IrProgram program)
+    // into reference-counted data. The labels named are judged as lacking it.
+    private bool AgreesWithClosureDataAdmissions(IrProgram program, HashSet<string>? withoutBit = null)
     {
-        foreach (ClosureLabelFact fact in CollectClosureLabelFacts(program, program.EnvironmentOwnedWhenCopiedLabels.Contains))
+        foreach (ClosureLabelFact fact in CollectClosureLabelFacts(program, label => program.EnvironmentOwnedWhenCopiedLabels.Contains(label) && withoutBit?.Contains(label) != true))
         {
             if (fact.CoveredIf is not null)
             {
