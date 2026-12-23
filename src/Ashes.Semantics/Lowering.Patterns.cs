@@ -98,6 +98,11 @@ public sealed partial class Lowering
             prunedResultType,
             runtimeManagedResultArms,
             cases);
+        if (joinArms is not null && !IsRuntimeManagedResultTemp(resultTemp))
+        {
+            KeepOwnedClosureArmsOfMixedJoin(resultTemp, joinArms, prunedResultType);
+        }
+
         return (DemoteScalarTupleJoin(resultTemp, joinArms, prunedResultType), prunedResultType);
     }
 
@@ -1803,9 +1808,27 @@ public sealed partial class Lowering
                 && bindingOwner.PerceusPatternOwner;
             if (!CanArenaReset(Prune(bindingType)) && !hasIndependentPatternOwner)
             {
+                LeaveClosurePartToItsOwner(bindingName, ownerName);
                 SetScopedOwnershipAlias(bindingName, ownerName);
                 NoteMatchedPart(bindingName, ownerName);
             }
+        }
+    }
+
+    // A closure bound out of a reference-counted value (`match make(n) with (Action(f), ns) -> ns`)
+    // is reference-counted itself and released with that value. The cleanup the scope's exit gives a
+    // closure of its own does nothing to a counted one but read it, and the value's release is placed
+    // after its last use, ahead of that exit: the cleanup then read a released closure
+    // (GRC_NO_MATCHEDCLOSUREPARTCLEANUP).
+    private void LeaveClosurePartToItsOwner(string bindingName, string ownerName)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_MATCHEDCLOSUREPARTCLEANUP") is null
+            && _ownershipScopes.Peek().TryGetValue(bindingName, out OwnershipInfo? part)
+            && part is { RuntimeManaged: false, IsDropped: false, PerceusPatternOwner: false }
+            && IsFunctionOwnership(part)
+            && LookupOwnedValue(ownerName) is { RuntimeManaged: true })
+        {
+            part.ReleaseKind = ResourceReleaseKind.Moved;
         }
     }
 
