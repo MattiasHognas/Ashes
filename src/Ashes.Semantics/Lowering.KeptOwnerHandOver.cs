@@ -186,7 +186,6 @@ public sealed partial class Lowering
             || IsReplacedCellFieldSlot(owned)
             || IsUncopiedClosureBehindDeclinedResult(owned, resultType)
             || IsPlainOwnerBehindDeclinedResult(owned, resultType)
-            || IsPlainOwnerBehindDeclinedClosure(owned, resultType)
             || IsOwnerBehindDeclinedClosure(owned, resultType)
             || IsLoopClosureParameterOwner(owned);
 
@@ -254,6 +253,7 @@ public sealed partial class Lowering
             return;
         }
 
+        PushHandedOwnersToUnknownCaller(resultType, lists);
         _keptOwnersHandedOverBody = _inst;
         List<GeneralRcOwnedSlot> filledInLater = [.. ClosuresFilledInBehindDeclinedCopy(resultType, keptAtReturn, lists, inLoop), .. ValuesFilledInBehindKeptArenaResult(resultType, keptAtReturn, lists, inLoop)];
         if (!inLoop && filledInLater.TrueForAll(HoldsForwardedCallsResultOnly) && AnswersWithForwardedCallsContract(label, lists))

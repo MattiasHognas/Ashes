@@ -19,12 +19,39 @@ public sealed partial class Lowering
     private bool PushesKeptOwnersBehindClosure(TypeRef resultType)
         => KeptOwnersToUnknownCallerEnabled && BorrowsOwnersBehindDeclinedClosure(resultType);
 
-    // Behind such a result the lists of owners the function received or made are pushed too.
-    private bool IsOwnerPushedBehindClosure(GeneralRcOwnedSlot owned, TypeRef resultType)
-        => PushesKeptOwnersBehindClosure(resultType)
-            && !owned.Predecessor
-            && !ContainsUnresolvedLayoutType(owned.Type, [])
-            && (IsOwnerListBehindArenaValue(owned) || IsReceivedKeptOwnerBag(owned) || IsLetOwnerBehindUncopiedResult(owned));
+    // The owners the hand-over selected, pushed when the caller offered its list and no request cell:
+    // the same slots under the same conditions, in a loop's return too. The hand-over that follows
+    // finds the slots empty.
+    private void PushHandedOwnersToUnknownCaller(TypeRef resultType, List<GeneralRcOwnedSlot> lists)
+    {
+        List<GeneralRcOwnedSlot> pushed = [.. lists.Where(owned => !ContainsUnresolvedLayoutType(owned.Type, []))];
+        if (!PushesKeptOwnersBehindClosure(resultType) || pushed.Count == 0)
+        {
+            return;
+        }
+
+        _keptOwnerPushingLabels.UnionWith(_loweringFunctionLabels);
+        string skipLabel = NewLabel("kept_owners_not_offered_a_list");
+        int wordTemp = NewTemp();
+        Emit(new IrInst.LoadArgumentOwnership(wordTemp));
+        EmitJumpUnlessMaskBit(wordTemp, UnknownStageOwnersRequestBit, skipLabel);
+        EmitSkipHandOverBehindCountedMixedResult(resultType, skipLabel);
+        EmitOneOwnerPerSharedClosureResult(pushed);
+        foreach (GeneralRcOwnedSlot owned in pushed)
+        {
+            string absentLabel = NewLabel("kept_owner_to_push_absent");
+            int valueTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(valueTemp, owned.Slot));
+            EmitSkipUnlessReferenceCounted(valueTemp, absentLabel);
+            EmitUnknownOwnerPush(EmitOwningClosure(valueTemp, owned.Type));
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
+            Emit(new IrInst.Label(absentLabel));
+        }
+
+        Emit(new IrInst.Label(skipLabel));
+    }
 
     // A loop handing nothing of a round on releases the owners of a call's result with the round.
     private bool LoopTakesOwnersBehindClosure(TypeRef resultType)
