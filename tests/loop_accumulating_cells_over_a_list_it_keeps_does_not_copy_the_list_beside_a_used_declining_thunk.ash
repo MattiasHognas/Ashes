@@ -3,7 +3,9 @@
 // inside a cell of a type with a function constructor: fresh in the argument, through a call, and
 // in a handed-over result kept on one branch. An arena copy of such a value would copy the whole
 // shared list every iteration, memory quadratic in the loop's length (over 4 GB here), so a value
-// is copied only when it alone owns its cells. A shared one is not released: its new cell stays.
+// is copied only when it alone owns its cells. A shared one is not copied: its reference goes onto
+// the owners the loop hands to its caller with the accumulator, which releases them when it is done
+// with the list. `same` keeps the type's function out of counted data, so the cells are arena cells.
 // Beside a used declining thunk.
 let thunk f x =
     given (_u) -> f(x)
@@ -62,6 +64,9 @@ let weight a =
         | Fn(f) -> f(0)
 
 let app f = f(0)
+
+let same r =
+    app(given (u) -> r)
 
 let captureInResult n =
     Fn(given (x) ->
