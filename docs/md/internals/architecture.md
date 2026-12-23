@@ -1684,7 +1684,16 @@ parameter saved across an `await` is a frame word guarded by the word of its
 active slot: the frame dropper releases it only while the loop owns it, since
 the exit that would release it is never reached by a task that ends suspended.
 
-One body stays with the older rules: one that completes without suspending. A
+One body stays with the older rules: one that completes without suspending. It
+is lowered inside the function creating the task, keeps every value in the
+arena and owns no counted one, while the functions it calls follow the contract.
+Its calls therefore ask the callee for the arena form of a result
+(`GRC_NO_OLDERRULEBODYARENARESULT=1` takes the counted result instead: nothing
+released a call result matched on directly, and a part of a `let`-bound one
+returned as the task's value was read after its release): the callee copies its
+result into the arena and releases its own, and the caller drops the static
+claim that the result is counted. The same holds for a suspending body lowered
+with `GRC_NO_ASYNCBODYCONTRACT=1`. A
 handler given to `serve`, `serveParallel` or `serveTls` is ordinary task code:
 those start reactor processes, not threads, so its frame is never resumed on
 another thread, and its body follows the contract.
