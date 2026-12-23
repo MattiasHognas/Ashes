@@ -338,10 +338,6 @@ analysis is not repeated.
   which is declined inside a loop, in coroutines and in async or parallel workers. A result chosen
   on one branch (`if n % 2 == 0 then viaField(n) else Name(..)`, `r41-s0-shapes` worktree
   `work/s12/t1.ash`) still keeps the owner: 3 cells at the top level, 628,567 in a loop of 100,000.
-- **A closure derived from a matched call's parts.** A function matching a call's tuple result and
-  returning a closure over its parts keeps the parts when one of them is a list whose element type
-  is never fixed (`drive(n)(Map.empty)([])` consing `[]`: 201 cells in one program), or when the
-  closure's type is declined, though a counted copy of the closure would own its captures.
 - **Release of long constructor chains.** The dropper of a recursive type (`__rcdrop_general_N`)
   calls itself for a field of its own type, one stack frame per level: `Link(Str, Chain)` and a tree
   that is deep on its left, both of 1,000,000 levels, overflow the default 8 MB stack at their
@@ -357,6 +353,19 @@ analysis is not repeated.
 - **`List.map` to lists of records.** `mapGo` is lowered to a loop when the mapped function returns a
   record, and stays recursive when it returns a list of records, about 1 KB of stack per element:
   `map(given (i) -> jobs(i % 4))` over 200,000 elements overflows the default stack.
+- **Known functions captured by closures.** A closure calling a top-level function captures that
+  function's closure value, also when the function has an empty environment and is therefore one
+  constant (`look k m` captures the library's `getInt`, and every closure calling `look` captures
+  `look`). The capture costs an environment word and a copy of the function's closure per counted
+  copy, and it declines the type of the capturing closure for counted data: by type, because a
+  generic library closure that cannot be copied may have the captured function's type, and by the
+  function itself, because `look(k)` reads `getInt` out of `look`'s environment, so a released copy
+  of `look` would leave a dangling pointer. The values behind such a closure are then handed to the
+  caller as kept owners (`GRC_NO_UNIFIEDKEPTOWNERS`) instead of being released at the return. Not
+  capturing a known function with an empty environment, and rebuilding its closure where it is used,
+  would leave `look` without captures, and so on up the callers: smaller environments, fewer copies,
+  more types admitted. It changes the code of every program, so it needs its own round of
+  verification.
 - **A sequential `both` of closure lists.** A `Parallel.both` whose thunk returns a list of closures
   that a call copies onto the counted heap is lowered as the tuple literal of its two applications,
   which owns both results (`GRC_NO_SEQUENTIALBOTHCLOSURELIST`); with the list on the left, the right
