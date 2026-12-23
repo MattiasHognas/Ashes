@@ -39,11 +39,85 @@ public sealed partial class Lowering
         int ownerTemp = NewTemp();
         Emit(new IrInst.LoadLocal(ownerTemp, owner.Slot));
         int ownedSlot = NewLocal();
+        if (!leavesLoop)
+        {
+            KeepViewedOwnerLeftToSuccessor(ownedSlot, Prune(ownerType), resultTemp);
+        }
+
         Emit(new IrInst.StoreLocal(ownedSlot, ownerTemp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(ownerType));
         GeneralRcOwnedSlot owned = _generalRcOwnedSlots[^1] with { AliasTemp = resultTemp };
         _generalRcOwnedSlots[^1] = leavesLoop ? owned : owned with { FreshSlot = -1 };
+        if (!leavesLoop && owned.Loop is { } loop)
+        {
+            _iterationViewedOwnerSlots.Add((loop, ownedSlot));
+        }
+
+        if (leavesLoop)
+        {
+            NoteViewedOwnerOfArenaHolder(ownedSlot, resultType);
+        }
     }
+
+    // `let names = .. in let w = Cell(names) in if i == 7 then w else loop(w)`, `Cell` of a type with a
+    // function field: the result stays in the arena and reads the value through the name `w`, so the
+    // slot is no plain one, and the return left it to nobody. It goes to the caller with the result as
+    // the field of a cell written there does. So does the reference taken for each place the name is
+    // stored in outside a loop (`[w, w]`), and the value itself beside the cell in a constructor a loop
+    // returns (GRC_NO_VIEWEDOWNEROFHOLDER).
+    private static bool ViewedOwnerOfHolderEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNEROFHOLDER") is null;
+
+    private void NoteViewedOwnerOfArenaHolder(int ownedSlot, TypeRef resultType)
+    {
+        if (ViewedOwnerOfHolderEnabled
+            && !HasFreeTypeVariables(resultType)
+            && (RequestsClosureHolderResult(resultType) || ResultHandsKeptOwnersOver(resultType) || IsRecordHoldingClosure(resultType)))
+        {
+            _ = _replacedCellFieldSlots.Add((_inst, ownedSlot));
+        }
+    }
+
+    private readonly HashSet<(TcoContext Loop, int Slot)> _iterationViewedOwnerSlots = [];
+
+    // The last turn's value of such a slot, when the back edge left it: at the return its mark has
+    // done its work, and it is offered to the caller like the turns before it.
+    private bool IsIterationViewedOwnerLeftToResult(GeneralRcOwnedSlot owned)
+        => owned is { AliasTemp: >= 0, Loop: { } loop }
+            && _iterationViewedOwnerSlots.Contains((loop, owned.Slot))
+            && Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR") is null;
+
+    // Before the slot is stored again: the back edge clears the slot when it releases the value, so
+    // one still there was left to a successor that may point into it (<c>loop(i - 1)((let names = ..
+    // in let z = Two("k")(names) in z) :: acc)</c> with the accumulator in the arena, a helper
+    // written into the loop). The slot holds one turn's value, and the next store lost it. It is
+    // moved onto a list beside the loop, released at the return or handed on with a result reaching
+    // the scope's (<c>GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR</c>).
+    private void KeepViewedOwnerLeftToSuccessor(int ownedSlot, TypeRef ownerType, int resultTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR") is not null
+            || ReachesNonRegularType(ownerType))
+        {
+            return;
+        }
+
+        int heldTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(heldTemp, ownedSlot));
+        KeepOwnerBehindArenaValue(heldTemp, ownerType, resultTemp);
+        _viewedOwnerListSlots.Add((_inst, _generalRcOwnedSlots[^1].Slot));
+    }
+
+    private readonly HashSet<(List<IrInst> Body, int Slot)> _viewedOwnerListSlots = [];
+
+    // A function answering a value of a closure and counted fields itself (<c>latest(i + 1)(n)(r)</c>
+    // with <c>r</c> the scope's cell) hands on only the slots that cannot hold the answer. These hold
+    // the scopes' values, a list of texts and never the cell over it, so they go with an arena
+    // answer and are released behind a counted one, which owns what it holds.
+    private bool IsViewedOwnerBehindMixedHolder(GeneralRcOwnedSlot owned)
+        => Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR") is null
+            && !HoldsMixedHolder(owned.Type, 0)
+            && (_viewedOwnerListSlots.Contains((_inst, owned.Slot))
+                || (owned.Loop is { } loop && _iterationViewedOwnerSlots.Contains((loop, owned.Slot))));
 
     private bool LeavesLoopThroughScopeOf(OwnershipInfo owner)
         => (_tcoCtx ?? _generalRcBackEdgeLoop) is not { } loop

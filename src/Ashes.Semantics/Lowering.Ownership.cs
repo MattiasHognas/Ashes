@@ -517,6 +517,10 @@ public sealed partial class Lowering
             _ = _replacedCellFieldSlots.Add((_inst, ownedSlot));
             _ = _replacedCellFieldSlots.Add((_inst, predecessorSlot));
         }
+        else if ((_tcoCtx ?? _generalRcBackEdgeLoop) is null && LookupOwnedValue(aliasName)?.Type is { } aliasType)
+        {
+            NoteViewedOwnerOfArenaHolder(ownedSlot, aliasType);
+        }
     }
 
     // Inside a loop the alias owner's slot is stored once per iteration: the reference an earlier
@@ -1402,7 +1406,7 @@ public sealed partial class Lowering
 
     private void EmitFunctionDrop(int loadTemp, OwnershipInfo info)
     {
-        Emit(new IrInst.CleanupResource(loadTemp, info.TypeName));
+        Emit(ClosureOwnerCleanup(loadTemp, info));
         if (info.RuntimeManaged)
         {
             // A pinned release stays here, as EmitSimpleOwnedValueDrop places one.
@@ -5520,6 +5524,7 @@ public sealed partial class Lowering
                     var isResource = GetResourceTypeName(prunedType) is not null;
                     TrackOwnedValue(name, local.Slot, ownedTypeName, isResource, local.DefinitionSpan, prunedType);
                     NoteClosureArmBody(name, matchValue, armBody);
+                    NoteArmClosureOwnerProof(name, matchValue);
                 }
             }
         }

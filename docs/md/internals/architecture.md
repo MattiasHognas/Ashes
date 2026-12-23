@@ -1649,9 +1649,37 @@ frame keeps that reference rather than free a value the result points into.
 When an awaited operation closes a socket, it first walks its waiter chain. Each
 frame relinquishes the matching direct socket cleanup before the operating
 system can reuse the handle. Other frame words retain their teardown obligations.
-Ordinary RC placement is scoped by a per-function "may execute inside a
-coroutine" effect, so creating a task does not force unrelated functions onto
-region placement.
+Only the task body itself is placed by the coroutine rules. A function the body
+calls, and a lambda written inside it, returns before the body can suspend, so
+nothing it holds is alive across an `await`: it is lowered under the ownership
+contract of ordinary code, for its callers in tasks and outside them
+(`GRC_NO_ASYNCCALLEECONTRACT=1` restores the earlier rule, which placed every
+function reachable from an `async` body as coroutine code and left the lists it
+built to nobody).
+
+A suspending body follows the contract too (`GRC_NO_ASYNCBODYCONTRACT=1` restores
+the older rules there). A call's owned result sits in an owned slot of the body.
+At its end the body makes its value independent of the slots, as a function
+does at its return, releases them, and copies the value into the task's region,
+releasing the reference-counted original: nobody owns a task's result. An owned
+slot alive across an `await` is a saved local of the frame; the frame dropper
+releases it, behind the same test of its representation the body uses, when the
+task ends while suspended (a race loser, a cancelled or reaped task). Resuming
+clears the frame word, so the body and the dropper never both release it. Under
+the contract a reference-counted value in a saved word can be borrowed (a view
+of an owned text, a part read out of an owned record), so its representation no
+longer says that the frame owns it: a saved temp or local is frame-owned only
+when the body itself releases it, by a release of that temp, a synthesized
+dropper called on it, or a release loop walking it. A viewing builtin's new
+argument is not bound by a let of its own in a body: as the value of another let
+it left the text and its view each owning the same cell. Three
+bodies stay with the older rules: one that completes without suspending, the
+looping coroutine of an async `let recursive` helper, and a body created in a
+function a parallel worker may run, because a frame resumed on another thread
+than the one that counted its cells would release nothing. Under the older
+rules a list the body returns is copied into the task's region and released
+cell by cell behind the copy (`GRC_NO_TASKRESULTLISTCELLS`), an empty list
+having no cell to release (`GRC_NO_EMPTYTASKRESULTLIST`).
 
 A coroutine is placed before its state machine transform rather than by the
 program-wide pass. On the linear body an `AwaitTask` is an ordinary control-flow
@@ -1932,7 +1960,8 @@ program has to be recompiled with the variable set:
 | `ASHES_ARENA_POISON=1` | Every region release overwrites the bytes it gives back with `0xA5`: `RestoreArenaState` records the cursor it abandons, and the `ReclaimArenaChunks` that follows it, behind the copy-outs that still read the abandoned range, fills from the cursor those copy-outs left up to the recorded one (to the end of the saved chunk when the released range ran on into later chunks, which the reclaim unmaps). A value read after its region was reset then shows an invalid pointer, an implausible length or an unknown tag instead of the bytes that happened to survive until a later allocation. Stage 0 only, all four targets. The fill costs one pass over the bytes released, so a loop that resets its region every iteration pays for what the iteration allocated. |
 | `ASHES_ARENA_POISON=2` | Released region memory is never handed out again. With `=1` the poison lasts until the next allocation, and a loop allocates the same shapes at the same addresses each round, so a stale read finds a valid value of the current round. Here a restore leaves the cursor in place, and the reclaim behind it releases everything from the saved cursor to the abandoned one: whole pages become inaccessible, which also gives their memory back, and the rest is filled with a poison word. Every load of a cell's word, a tag, a captured variable or a string's length that finds the poison ends the program with `released region read` on standard error and exit code 134 on Linux (a panic with the same text on Windows); a read of an inaccessible page faults. The chunks of a finished worker or task become inaccessible too. With `ASHES_RC_LEAKCHECK=1` the live count is reported in either case but a fault. Memory stays near the normal build's; time grows with what is released. Stage 0 only, all four targets. |
 | `ASHES_RC_VERIFY=1` | Every lowered store into an RC cell checks that the stored value does not point at arena or stack memory, raising `SIGABRT` at the first violating store (linux-x64). |
-| `ASHES_RC_LEAKCHECK=1` | The program counts the RC cells it allocates and releases and, when it ends normally or through `Ashes.IO.exit`, writes `ashes-rc-live N` (the cells still live) to standard error. A value kept to the end counts as live, so a leak shows as the difference between one round of the same work and two. The count is not synchronized: only single-threaded programs report an exact figure. The self-hosted compiler honours the same variable, counting in its region allocator (`__ashes_rc_alloc` up, `__ashes_rc_free` down), so a C string it builds for a system call counts as live where stage 0's arena copy does not. |
+| `ASHES_RC_LEAKCHECK=1` | The program counts the RC cells it allocates and releases and, when it ends normally or through `Ashes.IO.exit`, writes `ashes-rc-live N` (the cells still live) to standard error. A value kept to the end counts as live, so a leak shows as the difference between one round of the same work and two. The count is updated atomically, so it is exact with worker threads; the cells a worker still holds when it ends are taken out of it before the worker's region is reclaimed. The self-hosted compiler honours the same variable, counting in its region allocator (`__ashes_rc_alloc` up, `__ashes_rc_free` down), so a C string it builds for a system call counts as live where stage 0's arena copy does not. |
+| `ASHES_RC_LEAKCHECK=2` | As `=1`, and a second line `ashes-rc-worker-live N`: the total, over all `Ashes.Task.Parallel` workers, of the cells each still held when it ended. A worker ends with its result and what the result reaches; what grows beyond that with the work it did was leaked inside the worker, which `ashes-rc-live` cannot show. Stage 0 only. |
 
 Running the end-to-end suite with `ASHES_RC_POISON=1` set is the quickest way
 to surface a latent use-after-free of a counted cell, and with
@@ -2471,7 +2500,9 @@ The function cannot release them behind the result, so it hands them to its call
   set, the cell starts with the accept word, and its second word names this function or nobody. It
   writes the owners into the second word and clears the slots that held them. A function that is
   not asked keeps its owners unreleased: a leak, never a release under the result. The result
-  itself can be handed over through the same cell, by the mask in its first word.
+  itself can be handed over through the same cell, by the mask in its first word. The mask
+  replaces the accept word, so a return that does both writes its owners first: after the mask the
+  cell no longer accepts any.
 - **The forms of the bag.** One owner goes as its own value, of the contract's type. A plain owned
   slot's value goes as a list of one, empty when the slot holds nothing counted. Several owners go
   as a counted tuple with one place each, and not at all when every place is empty
@@ -3088,10 +3119,19 @@ reference instead (a retain of a reference-counted string, a reference-counted
 copy of any other) and hands it over unadopted, so it is released once the
 result is copied out, or parked in an owned slot while an arena result may hold
 it (`GRC_NO_GENERICSTRARG`, both stages). A loop inserting into a generic tree
-used to grow by one blob copy of the key per call. A partial application still
-copies, since its closure may outlive the call, and so does a call inside a
-generic body whose result type is still unresolved there (`Map`'s own worker,
-for one), which has no point at which the result is copied out.
+used to grow by one blob copy of the key per call. A call inside a generic body
+whose result type is still unresolved there (`Map`'s own worker, for one) still
+copies, since it has no point at which the result is copied out.
+
+An argument of a call whose final result is a closure or holds one
+(`delay(join(""))(names)`, a partial application) may be read by that closure for
+as long as it lives. The caller passes a counted reference (a retain, the
+reference of a fresh value, or one counted copy of an arena value) and keeps it
+behind the result: released at its own return, or with the round of a loop that
+hands nothing on, and given with the other owners to a caller that asks
+(`GRC_NO_GENERICARGUMENTBEHINDRESULT`, stage 0). The persistent copy used to cost
+the argument's whole length at every call: 2,000 calls with a list of 8,000
+strings took 762 MB, and take 8 MB.
 
 A value of the contract's types passed to a quantified parameter goes the same way: it is
 retained when it is reference-counted, or copied onto the reference-counted heap when it is still
@@ -3543,7 +3583,7 @@ shallow-copyable ADT, or a list over such heads), the site reads that bit at the
 call, keeps a reference-counted result as newly produced, and normalizes an arena result into a
 reference-counted copy. Every other result (one whose layout is still unresolved, or a heap shape
 with no flat copy-out such as a constructor or `Result` holding a string), and every result at a
-site in a function that may execute inside a coroutine, asks the arm for the arena form through
+site in an `async` body that completes without suspending, asks the arm for the arena form through
 bit 1 of the ownership word instead; the arm's epilogue copies a reference-counted result into
 the arena and releases the original, and does nothing when its result never was
 reference-counted. The self-hosted compiler's perform site follows the same plan (it has no

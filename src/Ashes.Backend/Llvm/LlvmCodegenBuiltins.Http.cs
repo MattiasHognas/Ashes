@@ -10,7 +10,8 @@ internal static partial class LlvmCodegen
         LlvmCodegenState state,
         LlvmValueHandle value,
         string typeName,
-        IrExternalFunction? destructor)
+        IrExternalFunction? destructor,
+        bool keepsResources = false)
     {
         if (destructor is not null)
         {
@@ -54,7 +55,7 @@ internal static partial class LlvmCodegen
             case "Function":
                 // A closure may carry a dropper (closure+24) that closes resources moved into it
                 // when it captured-and-escaped them (deterministic close).
-                EmitClosureDrop(state, value);
+                EmitClosureDrop(state, value, keepsResources);
                 return false;
 
             default:
@@ -68,9 +69,12 @@ internal static partial class LlvmCodegen
     /// Cleans up an arena closure: if it carries a resource dropper at offset 24 (non-zero), invoke
     /// it as <c>dropper(0, env)</c> to close the resources the closure owns. Ordinary closures have
     /// a zero dropper and this is a no-op. A reference-counted closure is skipped: its dropper runs
-    /// with its last <c>RcDrop</c>, once every reference is gone.
+    /// with its last <c>RcDrop</c>, once every reference is gone. With
+    /// <paramref name="keepsResources"/> the cleanup is that of a binding not proven to be the
+    /// closure's last holder: a dropper that closes resources is left alone, since another holder may
+    /// still apply the closure, and any other dropper runs as before.
     /// </summary>
-    private static void EmitClosureDrop(LlvmCodegenState state, LlvmValueHandle closure)
+    private static void EmitClosureDrop(LlvmCodegenState state, LlvmValueHandle closure, bool keepsResources)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle packedEnvironmentSize = LoadMemory(state, closure, 16, "closure_drop_env_size");
@@ -78,6 +82,18 @@ internal static partial class LlvmCodegen
             LlvmApi.ConstInt(state.I64, ClosureRuntimeManagedBit, 0), "closure_drop_runtime_managed");
         LlvmValueHandle isArena = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq,
             runtimeManaged, LlvmApi.ConstInt(state.I64, 0, 0), "closure_drop_is_arena");
+        if (keepsResources)
+        {
+            LlvmValueHandle dropper = LoadMemory(state, closure, 24, "closure_drop_kept_dropper");
+            foreach ((string label, LlvmValueHandle function) in state.LiftedFunctions
+                .Where(pair => pair.Key.StartsWith(ClosureResourceDropperPrefix, StringComparison.Ordinal))
+                .OrderBy(pair => pair.Key, StringComparer.Ordinal))
+            {
+                LlvmValueHandle isOther = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, dropper,
+                    LlvmApi.BuildPtrToInt(builder, function, state.I64, $"closure_drop_kept_{label}"), "closure_drop_not_resource_dropper");
+                isArena = LlvmApi.BuildAnd(builder, isArena, isOther, "closure_drop_runs_dropper");
+            }
+        }
 
         var arenaBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "closure_drop_arena");
         var endBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "closure_drop_end");

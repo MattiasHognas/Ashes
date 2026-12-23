@@ -23,6 +23,7 @@ public sealed partial class Lowering
     private void NoteCapturingLetClosures(Expr.Let let, TypeRef valueType, bool runtimeManaged)
     {
         NoteClosureScopeBody(let.Name, let.Body);
+        NoteLetClosureOwnerProof(let);
         List<Expr.Lambda> closures = [];
         if (!runtimeManaged
             || !CapturingLetClosureCopyEnabled

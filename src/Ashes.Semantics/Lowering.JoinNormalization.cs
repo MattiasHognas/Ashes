@@ -916,7 +916,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (IsArenaCellPatternOwnerMarker(argumentTemps[i]) && IsBorrowedRetainableParameterType(fieldType))
+            if (IsArenaCellPatternOwnerMarker(argumentTemps[i]) && (IsBorrowedRetainableParameterType(fieldType) || IsClosureFieldOfLoopExitCell(fieldType)))
             {
                 HandArenaCellMarkerToOwnedSlot(argumentTemps[i], fieldType);
                 NoteLoopExitCellFieldSlot(cellType, _generalRcOwnedSlots[^1]);
@@ -939,6 +939,7 @@ public sealed partial class Lowering
 
             int ownedSlot = NewLocal();
             int predecessorSlot = SaveReplacedCellField(replaced, ownedSlot, fieldType);
+            KeepFreshFieldLeftToSuccessor(ownedSlot, predecessorSlot, fieldType, argumentTemps[i]);
             Emit(new IrInst.StoreLocal(ownedSlot, argumentTemps[i]));
             GeneralRcOwnedSlot freshFieldSlot = RegisterGeneralRcOwnedSlot(ownedSlot, fieldType);
             NoteReplacedCellPredecessor(replaced, predecessorSlot, ownedSlot, fieldType);
@@ -1046,6 +1047,7 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_CTORRETAIN") is null
             && !(_tcoCtx is { } loop
                 && !IsCellOfNestedCallArgument
+                && !IsSuccessorLetCellRetain(temp)
                 && (_tcoArgumentDestination is { } destination && ReferenceEquals(destination.Loop, loop)
                     || ReferenceEquals(_arenaSuccessorLetLoop, loop)))
             && FindLastInstruction(instruction => instruction switch
