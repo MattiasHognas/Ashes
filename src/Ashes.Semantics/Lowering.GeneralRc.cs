@@ -1495,6 +1495,7 @@ public sealed partial class Lowering
         {
             HandOverOwnedClosureListResultCopy(label, resultTemp, resultType);
             HandOverLoopHolderResult(label, resultTemp, resultType, inLoop);
+            HandOverLoopExitCallClosure(label, resultTemp, resultType, inLoop);
             return resultTemp;
         }
 
