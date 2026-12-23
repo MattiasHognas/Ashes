@@ -4256,7 +4256,7 @@ public sealed partial class Lowering
             && type is TypeRef.TFun
             && CapturedClosureNormalizeEnabled
             && (IsClosureTypeAdmitted(type)
-                || (Environment.GetEnvironmentVariable("GRC_NO_OPENCAPTUREDCLOSURENORMALIZE") is null && IsCapturedClosureTypeAdmitted(type))))
+                || (!_refusesOpenCaptures && Environment.GetEnvironmentVariable("GRC_NO_OPENCAPTUREDCLOSURENORMALIZE") is null && IsCapturedClosureTypeAdmitted(type))))
         {
             return ClosureNormalizerCapture.NewlyNormalizedClosure;
         }
@@ -5404,7 +5404,7 @@ public sealed partial class Lowering
                 return NormalizeViewingResultBeforeBackings(resultTemp, resultType);
             }
 
-            KeepViewedBackingsAlive();
+            KeepViewedBackingsAlive(resultTemp, resultType);
             return resultTemp;
         }
 
@@ -5441,12 +5441,13 @@ public sealed partial class Lowering
         return normalizedTemp;
     }
 
-    private void KeepViewedBackingsAlive()
+    private void KeepViewedBackingsAlive(int resultTemp, TypeRef resultType)
     {
         foreach (var (_, info) in _ownershipScopes.Peek())
         {
             if (info is { IsDropped: false, ResultMayViewValue: true })
             {
+                ParkViewedOwner(info, resultTemp, resultType);
                 info.ReleaseKind = ResourceReleaseKind.Moved;
             }
         }
