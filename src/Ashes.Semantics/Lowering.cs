@@ -13779,6 +13779,7 @@ public sealed partial class Lowering
         LowerCallTcoMarkMovedArgs(tco, collectedArgs);
         List<OwnershipInfo> drops = CollectTcoBackEdgeOwnedDrops(tco);
         KeepOwnersCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps, drops);
+        CopyTextsOfTuplesCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps);
         return drops;
     }
 
