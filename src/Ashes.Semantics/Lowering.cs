@@ -3607,9 +3607,9 @@ public sealed partial class Lowering
             or Expr.ListLit or Expr.Cons or Expr.TupleLit
             || e is Expr.QualifiedVar qualifiedTraitMethod && TryGetTraitMethod(qualifiedTraitMethod, out _, out _);
         TypeRef? expectedType = request.ExpectedType;
-        var lowered = LowerExprDispatch(
+        var lowered = OwnBranchedHead(e, LowerExprDispatch(
             e,
-            forwardsExpectedType ? request : request.WithoutExpectedType());
+            forwardsExpectedType ? request : request.WithoutExpectedType()));
         if (expectedType is not null && (!forwardsExpectedType || e is Expr.Var))
         {
             UnifyUnderRequest(expectedType, lowered.Type, request);
@@ -5791,6 +5791,7 @@ public sealed partial class Lowering
     // releases. Null for a capture the closure borrows or takes over as it is.
     private int NormalizeLambdaCapture(Expr.Lambda lambda, string capture, int captureTemp, TypeRef captureType, LoweredValueRequest request)
     {
+        int copyStart = _inst.Count;
         int storedTemp = SuccessorClosureParameterCaptureType(capture, request) is { } parameterClosure
             ? RetainSuccessorClosureParameterCapture(captureTemp, parameterClosure)
             : TryCopyArenaSuccessorCellCapture(lambda, capture, captureTemp, request, out int cellCopyTemp)
@@ -5801,6 +5802,10 @@ public sealed partial class Lowering
         if (storedTemp == captureTemp)
         {
             NoteLoopExitClosureCapture(lambda, capture, captureTemp, request);
+        }
+        else
+        {
+            NoteCompleteCaptureCopy(copyStart, captureTemp, captureType);
         }
 
         return NoteLiteralCapture(lambda, capture, captureTemp, _viewCopyingClosures.Contains(lambda)
@@ -8822,7 +8827,8 @@ public sealed partial class Lowering
             || fillRanges is null
             || captureAllocIndex < 0
             || _collectInferredTraitElaboration
-            || KeepsForcedCaptures(loweredFunction.Label))
+            || KeepsForcedCaptures(loweredFunction.Label)
+            || _ownEvidenceStageLabels.Contains(loweredFunction.Label))
         {
             return captures;
         }
@@ -12821,7 +12827,7 @@ public sealed partial class Lowering
             return tailCallResult;
         }
 
-        if (TryLowerCoroutineHelperCall(call, rootExpr, collectedArgs, request) is { } helperResult)
+        if ((TryLowerCoroutineHelperCall(call, rootExpr, collectedArgs, request) ?? TryLowerOwnEvidenceStageCall(call, rootExpr, collectedArgs, request)) is { } helperResult)
         {
             return helperResult;
         }
@@ -14541,7 +14547,9 @@ public sealed partial class Lowering
             && tco.ParamTypes.TryGetValue(index, out TypeRef? type)
             && Prune(type) is TypeRef.TList list
             && !tco.ParamFacts[tco.ParamSlots[index]].AffineConsList
-            && IsGeneralRcAccumulatorList(tco, tco.ParamFacts[tco.ParamSlots[index]], list);
+            && (IsGeneralRcAccumulatorList(tco, tco.ParamFacts[tco.ParamSlots[index]], list)
+                || (Environment.GetEnvironmentVariable("GRC_NO_BORROWEDWALKEDSUCCESSOR") is null
+                    && IsWalkedOrRefilledList(tco, tco.ParamFacts[tco.ParamSlots[index]], list)));
 
     // A list literal of heap elements written as the successor of a list parameter on the
     // reference-counted heap (`go([(other, [k])])`): the back edge copies its arena cells, and the
@@ -19733,15 +19741,14 @@ public sealed partial class Lowering
         {
             elementRequest = elementRequest.WithCallerReportedExpectedType(expectedElementType);
         }
-        LoweredValue lowered = LowerArenaAggregateElement(
-            element,
-            elementRequest,
-            runtimeManagedList || listRequest.TransfersRuntimeManagedChildren);
-        if (runtimeManagedList)
+        LoweredValue lowered = LowerBranchedTupleHead(element, listRequest, () =>
         {
-            lowered = NormalizeRuntimeManagedBytesValue(lowered);
-        }
-        lowered = NormalizeRuntimeManagedListElement(lowered, listRequest);
+            LoweredValue value = LowerArenaAggregateElement(
+                element,
+                elementRequest,
+                runtimeManagedList || listRequest.TransfersRuntimeManagedChildren);
+            return runtimeManagedList ? NormalizeRuntimeManagedBytesValue(value) : value;
+        });
         if (runtimeManagedList)
         {
             lowered = NormalizePatternOwnerElement(element, lowered);

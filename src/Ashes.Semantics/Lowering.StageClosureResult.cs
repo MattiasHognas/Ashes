@@ -103,7 +103,7 @@ public sealed partial class Lowering
 
     // A result that reaches owned values of the function, copied so it holds references of its
     // own: a tuple the owned parts move into, or a curry stage's closure. -1 for any other result.
-    private int OwnedCopyOfReachingResult(int bodyTemp, TypeRef resultType)
+    private int OwnedCopyOfReachingResult(int bodyTemp, TypeRef resultType, TcoContext? loopTco)
     {
         if (MovesOwnedPartsIntoTupleResult(bodyTemp, resultType) || MovesClosureParametersIntoExitTuple(bodyTemp, resultType))
         {
@@ -130,7 +130,8 @@ public sealed partial class Lowering
         }
 
         int literalCopyTemp = OwnReturnedClosureLiteral(bodyTemp, resultType);
-        return literalCopyTemp >= 0 ? literalCopyTemp : OwnAdmittedClosureResult(bodyTemp, resultType);
+        int admittedCopyTemp = literalCopyTemp >= 0 ? literalCopyTemp : OwnAdmittedClosureResult(bodyTemp, resultType);
+        return admittedCopyTemp >= 0 ? admittedCopyTemp : OwnClosureResultOverLoopParameter(loopTco, bodyTemp, resultType);
     }
 
     // The same closure as the result of a `let` whose reference-counted owner it reads
@@ -292,6 +293,12 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(skipLabel));
     }
 
+    // A closure the function reads and returns as it is (`given (_z) -> own`) is retained for the
+    // caller: the caller owns that reference whether it learns so from the function's own closure or
+    // by asking (GRC_NO_RETAINEDCLOSURERESULTANSWER).
+    private static bool RetainedClosureResultAnswerEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDCLOSURERESULTANSWER") is null;
+
     // Every value the result can be is a retain or the counted result of a call this function names,
     // whose own request, had it made or passed on one, would have been answered by that call.
     private bool IsJoinOfOwnedClosures(int temp, int depth = 0)
@@ -302,7 +309,7 @@ public sealed partial class Lowering
             case { } definition when depth > 0 && (IsFreshOwningClosure(definition) || IsOwnedClosureCopyRead(definition)):
                 return true;
             case IrInst.RcDup { RuntimeManaged: true }:
-                return depth > 0 && !StoredIntoOwnedSlot(temp);
+                return (depth > 0 || RetainedClosureResultAnswerEnabled) && !StoredIntoOwnedSlot(temp);
             case IrInst.CallClosure { RuntimeManagedArgumentFlagTemp: < 0 }:
                 return IsRuntimeManagedResultTemp(temp) && !StoredIntoOwnedSlot(temp);
             case IrInst.LoadLocal { Slot: int slot } when depth < 8:
