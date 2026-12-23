@@ -1,4 +1,4 @@
-// expect: used! 280 296 312
+// expect: used! 365 386 407
 // A loop binds a pair over a text and a list matched out of its parameter and conses a closure
 // that reads the pair onto its accumulator: the text first or second, two closures over one pair,
 // and the pair read in the loop as well.
@@ -81,9 +81,23 @@ let recursive readToo i n last acc =
                         readToo(i + 1)(n)(last)((given (x) -> size(v) + x) :: acc)
             | _ -> acc
 
+let recursive leaves stop i n last acc =
+    if i == n
+    then acc
+    else
+        match last with
+            | (_s, h :: t) ->
+                let v = (h, t)
+                in
+                    if i == stop
+                    then acc
+                    else
+                        leaves(stop)(i + 1)(n)(last)((given (x) -> size(v) + x) :: acc)
+            | _ -> acc
+
 let go k =
     (let start = (Ashes.Text.fromInt(12 + k), churn(6 + k)([]))
     in
-        calls(textFirst(0)(3)(start)([]))(0) + calls(textSecond(0)(3)(start)([]))(0) + calls(twice(0)(2)(start)([]))(0) + calls(readToo(0)(3)(start)([]))(0) + size(start))
+        calls(leaves(0)(0)(4)(start)([]))(0) + calls(leaves(2)(0)(4)(start)([]))(0) + calls(leaves(3)(0)(4)(start)([]))(0) + calls(textFirst(0)(3)(start)([]))(0) + calls(textSecond(0)(3)(start)([]))(0) + calls(twice(0)(2)(start)([]))(0) + calls(readToo(0)(3)(start)([]))(0) + size(start))
 
 Ashes.IO.print(usedThunk(Unit) + " " + Ashes.Text.fromInt(go(1)) + " " + Ashes.Text.fromInt(go(2)) + " " + Ashes.Text.fromInt(go(Ashes.Collection.List.length(Ashes.IO.args) + 3)))
