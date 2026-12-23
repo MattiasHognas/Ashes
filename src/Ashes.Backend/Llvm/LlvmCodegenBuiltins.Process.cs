@@ -226,7 +226,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, listLoopBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, listTooManyBlock);
-        EmitPanic(state, EmitStackStringObject(state, "Process.spawn: too many arguments"));
+        EmitPanicWithText(state, "Process.spawn: too many arguments");
 
         LlvmApi.PositionBuilderAtEnd(builder, listDoneBlock);
         // argv[argc] = null
@@ -738,7 +738,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, continueBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, overflowBlock);
-        EmitPanic(state, EmitStackStringObject(state, "Process.readLine: line too long"));
+        EmitPanicWithText(state, "Process.readLine: line too long");
 
         LlvmApi.PositionBuilderAtEnd(builder, continueBlock);
     }

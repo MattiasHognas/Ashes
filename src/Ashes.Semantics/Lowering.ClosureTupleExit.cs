@@ -91,8 +91,17 @@ public sealed partial class Lowering
         }
     }
 
-    // With `heldSlots`, only a retain of a value read from one of them: a parameter is released
-    // behind the copy, a value an arm bound may be released where the arm ends.
+    // A closure an exit matched out of a parameter (`match m with | Some(f) -> (f, b)`): its
+    // duplicate is a retain only when the parameter is a counted one, which the loop releases behind
+    // the copy, so the closure is alive until then though the arm gave up its own reference
+    // (GRC_NO_EXITTUPLESMATCHEDMOVE).
+    private bool IsMatchedOutOfLoopParameter(int storedTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_EXITTUPLESMATCHEDMOVE") is null
+            && IsWithdrawablePatternOwnerDuplicate(storedTemp);
+
+    // With `heldSlots`, only a retain of a value read from one of them or matched out of one: a
+    // parameter is released behind the copy, any other value an arm bound may be released where the
+    // arm ends.
     private void WithdrawClosureRetainsOfExitCell(int cell, TypeRef.TTuple tuple, HashSet<int>? heldSlots)
     {
         foreach (IrInst.StoreMemOffset store in _inst.OfType<IrInst.StoreMemOffset>().Where(store => store.BasePtr == cell).ToList())
@@ -106,7 +115,7 @@ public sealed partial class Lowering
 
             int index = FindLastInstruction(instruction => instruction is IrInst.RcDup duplicate && duplicate.Target == store.Source);
             if (index >= 0 && _inst[index] is IrInst.RcDup { RuntimeManaged: true } duplicate && TempUseCount(store.Source, index) == 1
-                && (heldSlots is null || ReadsLoopParameter(duplicate.SourceTemp, heldSlots)))
+                && (heldSlots is null || ReadsLoopParameter(duplicate.SourceTemp, heldSlots) || IsMatchedOutOfLoopParameter(store.Source)))
             {
                 _inst[index] = duplicate with { RuntimeManaged = false, MayBeEmpty = false };
             }

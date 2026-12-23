@@ -61,6 +61,11 @@ public sealed partial class Lowering
             return false;
         }
 
+        if (info.BorrowedByCallClosureHandedOn.TryGetValue(owned, out bool parked))
+        {
+            return !parked;
+        }
+
         for (int i = 0; i < info.HandsOnArenaClosure.Length; i++)
         {
             if (info.HandsOnArenaClosure[i]
@@ -94,5 +99,7 @@ public sealed partial class Lowering
     // A loop without an arena reset releases at the self call itself.
     private bool KeptForHandedOnArenaClosure(TcoContext tco, List<Expr> arguments, (int[] Temps, TypeRef[] Types) lowered, OwnershipInfo owned)
         => owned.BorrowedByArenaClosure
-            && HandedOnArenaClosureArguments(tco, arguments, lowered).Any(handed => handed);
+            && (OwnersBorrowedByCallClosureHandedOn(tco, arguments, lowered.Types, [owned]).TryGetValue(owned, out bool parked)
+                ? !parked
+                : HandedOnArenaClosureArguments(tco, arguments, lowered).Any(handed => handed));
 }
