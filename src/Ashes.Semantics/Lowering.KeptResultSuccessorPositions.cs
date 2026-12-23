@@ -12,9 +12,17 @@ public sealed partial class Lowering
     private static bool KeptResultSuccessorPositionsEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_KEPTRESULTSUCCESSORPOSITIONS") is null;
 
+    // A closure handed over whole is kept the same way, beside the call's result the loop goes on
+    // using: consed onto an arena accumulator (`collect(n - 1)(applied(n) :: acc)`, a list of a
+    // closure type no counted cell holds), it was released at the next back edge while the list
+    // still held it (GRC_NO_KEPTCLOSURESUCCESSORPOSITIONS).
+    private static bool KeptClosureSuccessorPositionsEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_KEPTCLOSURESUCCESSORPOSITIONS") is null;
+
     private void AddKeptResultSuccessorPositions(GeneralRcOwnedSlot kept, int ownedSlot, int[] parameterSlots, HashSet<int> positions)
     {
-        if (!KeptResultSuccessorPositionsEnabled || !RequestsClosureHolderResult(kept.Type))
+        if (!KeptResultSuccessorPositionsEnabled
+            || !(RequestsClosureHolderResult(kept.Type) || (KeptClosureSuccessorPositionsEnabled && Prune(kept.Type) is TypeRef.TFun)))
         {
             return;
         }
