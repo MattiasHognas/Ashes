@@ -26,6 +26,7 @@ public sealed partial class Lowering
             return;
         }
 
+        KeepCapturedCellRetainsForExit(tco);
         foreach (int parameter in LoopParametersBehindClosure(tco, resultTemp, resultType))
         {
             if (!tco.TryGetRuntimeManagedActiveSlot(parameter, out int activeSlot)

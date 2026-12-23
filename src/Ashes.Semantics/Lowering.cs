@@ -1328,6 +1328,7 @@ public sealed partial class Lowering
         if (!_collectInferredTraitElaboration && _diag.StructuredErrors.Count == 0)
         {
             ResolveDeferredTcoResets();
+            RemoveWithdrawnCellRetainStores();
             ResolveDeferredTupleMaterializations();
         }
         SynthesizeSharedNormalizerHelpers();
