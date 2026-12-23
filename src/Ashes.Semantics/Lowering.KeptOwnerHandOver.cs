@@ -163,13 +163,7 @@ public sealed partial class Lowering
 
         Emit(new IrInst.StoreLocal(keptSlot, keptTemp));
         Emit(new IrInst.Label(doneLabel));
-        _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(
-            keptSlot,
-            keptType,
-            Loop: null,
-            Branches: [],
-            HandedOwnersOf: request.CallTemp,
-            BehindHolderTuple: request.CallTemp >= 0 && !ReachesNonRegularType(request.ResultType)));
+        RegisterReceivedKeptOwners(keptSlot, keptType, request);
         _receivedKeptOwnerBagSlots.Add((_inst, keptSlot));
     }
 
@@ -213,7 +207,7 @@ public sealed partial class Lowering
             kept = [.. kept.Where(owned => owned.HandedOwnersOf >= 0)];
         }
 
-        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned) || IsLetOwnerBehindUncopiedResult(owned) || IsReceivedKeptOwnerBag(owned)))];
+        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned) || IsLetOwnerBehindUncopiedResult(owned) || IsReceivedKeptOwnerBag(owned) || IsUncopiedClosureBehindDeclinedResult(owned, resultType)))];
         if (lists.Count == 0)
         {
             return;

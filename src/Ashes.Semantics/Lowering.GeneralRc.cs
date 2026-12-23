@@ -1421,7 +1421,7 @@ public sealed partial class Lowering
             resultTemp = EmitGeneralRcOwnedFunctionResult(bodyTemp, pruned, contractResult, closesProducerChain || bodyTemp == ownedParameterTemp, loopTco);
             _generalRcIndependentResultTemp = resultTemp;
         }
-        else if (!handsStringTuple && OwnedCopyOfReachingResult(bodyTemp, pruned) is int ownedCopyTemp and >= 0)
+        else if (!handsStringTuple && OwnedCopyOfReachingResult(bodyTemp, pruned, loopTco) is int ownedCopyTemp and >= 0)
         {
             resultTemp = ownedCopyTemp;
             _generalRcIndependentResultTemp = resultTemp;
@@ -1529,6 +1529,7 @@ public sealed partial class Lowering
         ReleaseOwnedSlotsBehindIndependentForwardedResult(resultTemp, resultType, releasable, inLoop);
         NoteOwnedSlotsKeptBehindAbstractResult(resultType, _generalRcOwnedSlots.Count - releasable.Count);
         resultTemp = CopyResultAheadOfItsOwners(resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
+        CopyOwnedFieldsOfReturnedConstructor(resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         resultTemp = HandOverStringTuple(label, resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);

@@ -1528,8 +1528,8 @@ public sealed partial class Lowering
     private void EmitTcoBackEdgeArenaBlock(PendingTcoReset info)
     {
         info = TcoBackEdgeRefreshRuntimeManagedParams(info);
+        EmitOwnedClosureParameterBackEdge(info);
         EmitKeptOwnerSlotBackEdge(info);
-        var argTypes = info.ArgTypes;
         int tcoPreRestoreEndSlot = NewLocal();
 
         if (TcoBackEdgeTryEmitRuntimeManagedReset(info, tcoPreRestoreEndSlot)
@@ -1568,10 +1568,11 @@ public sealed partial class Lowering
         // Skipped entirely while a one-shot capability post pushed this iteration is still pending.
         var tcoCopySkipLabel = BeginLivePostsGuard();
 
+        bool letCellsReleased = TryEmitSuccessorLetCellReleasesBeforeReset(info, successorsCopied: false);
         string? compactSkipLabel = TcoBackEdgeEmitCompactionCheck(info, useFixedWatermark);
 
         var upCopyTemps = TcoBackEdgeEmitPhaseAUpCopies(info);
-
+        _ = letCellsReleased || compactSkipLabel is not null || TryEmitSuccessorLetCellReleasesBeforeReset(info, successorsCopied: true);
         TcoBackEdgeEmitResetAndZeroReservations(info, resetCursorSlot, resetEndSlot, tcoPreRestoreEndSlot);
 
         TcoBackEdgeEmitPhaseBDownCopies(info, upCopyTemps);
@@ -3096,6 +3097,7 @@ public sealed partial class Lowering
         // while a one-shot capability post pushed this iteration is still pending — the
         // post (and its captures) lives in the iteration's allocations.
         var tcoResetSkipLabel = BeginLivePostsGuard();
+        TryEmitSuccessorLetCellReleasesBeforeReset(info, successorsCopied: false);
         Emit(new IrInst.RestoreArenaState(info.ArenaCursorSlot, info.ArenaEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
         Emit(new IrInst.ReclaimArenaChunks(info.ArenaEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
         EndLivePostsGuard(tcoResetSkipLabel);
@@ -5789,6 +5791,7 @@ public sealed partial class Lowering
     // releases. Null for a capture the closure borrows or takes over as it is.
     private int NormalizeLambdaCapture(Expr.Lambda lambda, string capture, int captureTemp, TypeRef captureType, LoweredValueRequest request)
     {
+        int copyStart = _inst.Count;
         int storedTemp = SuccessorClosureParameterCaptureType(capture, request) is { } parameterClosure
             ? RetainSuccessorClosureParameterCapture(captureTemp, parameterClosure)
             : TryCopyArenaSuccessorCellCapture(lambda, capture, captureTemp, request, out int cellCopyTemp)
@@ -5799,6 +5802,10 @@ public sealed partial class Lowering
         if (storedTemp == captureTemp)
         {
             NoteLoopExitClosureCapture(lambda, capture, captureTemp, request);
+        }
+        else
+        {
+            NoteCompleteCaptureCopy(copyStart, captureTemp, captureType);
         }
 
         return NoteLiteralCapture(lambda, capture, captureTemp, _viewCopyingClosures.Contains(lambda)
@@ -5863,7 +5870,9 @@ public sealed partial class Lowering
 
         return copiesIntoArena
             && LookupOwnedValue(capture) is { RuntimeManaged: true, Type: { } ownedType }
-                ? CopyArenaElementCapture(capture, captureTemp, Prune(ownedType))
+                ? CapturedPartOfOwnerType(capture) is { } partType
+                    ? CopyArenaElementPartCapture(capture, captureTemp, partType)
+                    : CopyArenaElementCapture(capture, captureTemp, Prune(ownedType))
                 : captureTemp;
     }
 
@@ -7262,7 +7271,8 @@ public sealed partial class Lowering
             && !IsBytelessLetValue(let)
             && FreeVars(let.Value, new HashSet<string>(StringComparer.Ordinal)).Contains(ownerName)
             && FreeVars(let.Body, new HashSet<string>(StringComparer.Ordinal)).Contains(let.Name)
-            && !CallReachesOwnerOnlyThroughBytelessArguments((Expr.Call)let.Value, ownerName);
+            && !CallReachesOwnerOnlyThroughBytelessArguments((Expr.Call)let.Value, ownerName)
+            && ScopeResultMayNameLet(let);
 
     // Whether this body can return something a callee read out of the binding's own bytes. A callee
     // is free to hand an argument's bytes back inside its result rather than copy them — a string
@@ -8610,7 +8620,7 @@ public sealed partial class Lowering
         _tcoCtx = outerTcoCtx;
         if (isChainLambda) _tcoCtx!.DescendingChain = isChainLambda;
 
-        bodyTemp = savedTcoCtx is { TmcActivated: true } tmc ? LowerLambdaCoreCloseTmcChain(tmc, bodyTemp) : bodyTemp;
+        bodyTemp = WithdrawMovedTailCellRetains(savedTcoCtx) is { TmcActivated: true } tmc ? LowerLambdaCoreCloseTmcChain(tmc, bodyTemp) : bodyTemp;
         bodyTemp = WithBorrowedResultFunction(lam, savedTcoCtx, () => FinishLoopFunctionResult(label, ReleaseNormalizedParameterBehindResult(lam, label, argSlot, paramTy, KeepPredictedRuntimeManagedResult(label, FinalizeLambdaBodyOwnership(lam.Body, bodyTemp, bodyType, retTy), bodyType), bodyType, savedTcoCtx is null && !isChainLambda), bodyType, savedTcoCtx is { TmcActivated: true }, savedTcoCtx));
         RecordReturnedClosureLabel(label, bodyTemp);
         // Accurate regardless of *why* the result is RuntimeManaged (fresh construction, TCO accumulator
@@ -9023,7 +9033,7 @@ public sealed partial class Lowering
         }
 
         if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
-            || ParameterReadsAreAllIndependentCopies(argumentSlot, parameterType)
+            || ParameterReadsAreAllIndependentCopies(argumentSlot, parameterType, bodyTemp)
             || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
         {
             _clonedStringParameterLabels.Add(label);
@@ -9275,10 +9285,11 @@ public sealed partial class Lowering
         => expression is Expr.Var variable && string.Equals(variable.Name, name, StringComparison.Ordinal);
 
     // Whether the name occurs at all, as a variable or as the record of a field read; shadowing is
-    // ignored, which only errs towards reporting a mention.
+    // ignored, which only errs towards reporting a mention. Each node is looked at once: asking
+    // ExprReferencesName at every node walked the rest of the program again at every level of it.
     private static bool ExprMentionsName(Expr expression, string name, int depth)
         => depth > 256
-            || ExprReferencesName(expression, name)
+            || IsVariableNamed(expression, name)
             || (expression is Expr.QualifiedVar qualified && string.Equals(qualified.Module, name, StringComparison.Ordinal))
             || ExprMentionsNameInChildren(expression, name, depth + 1);
 
@@ -14439,7 +14450,7 @@ public sealed partial class Lowering
         }
     }
 
-    // The list literals of a tail self-call argument that are a function call's argument (`keep([f(x)])`,
+    // The list literals and cons cells of a tail self-call argument that are a function call's argument (`keep([f(x)])`,
     // `[f(x)] |> wrap(acc)`) rather than cells of the parameter's new value: the call's result holds
     // references of its own to whatever of the literal it keeps, as a call's outside a loop does, so
     // the literal's fresh head goes to an owned slot like one there. A literal the argument builds
@@ -14479,7 +14490,7 @@ public sealed partial class Lowering
                 }
 
                 return;
-            case Expr.ListLit when insideCall:
+            case Expr.ListLit or Expr.Cons when insideCall:
                 literals.Add(expression);
                 break;
         }
@@ -14833,6 +14844,7 @@ public sealed partial class Lowering
         int pendingId = _nextTcoResetId++;
         _pendingTcoResets[pendingId] = resetInfo = resetInfo with { SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco) };
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps);
+        PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
         Emit(new IrInst.TcoResetPending(
             pendingId,
@@ -18698,6 +18710,7 @@ public sealed partial class Lowering
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         MarkRuntimeManagedTemp(resultTemp);
+        NoteDeepCopiedOwnedListResult(resultTemp);
         return resultTemp;
     }
 
@@ -19661,7 +19674,8 @@ public sealed partial class Lowering
             || !request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
             || IsRuntimeManageableListElement(headType, headTemp)
             || headType is not (TypeRef.TTuple or TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt
-                or TypeRef.TList or TypeRef.TNamedType))
+                or TypeRef.TList or TypeRef.TNamedType)
+            || !HeadHasCountedCopy(headType))
         {
             return headTemp;
         }
@@ -20631,7 +20645,8 @@ public sealed partial class Lowering
             || !IsRuntimeManagedResultTemp(tailTemp)
             || IsRuntimeManageableListElement(headType, head.Temp)
             || headType is not (TypeRef.TTuple or TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt
-                or TypeRef.TList or TypeRef.TNamedType))
+                or TypeRef.TList or TypeRef.TNamedType)
+            || !HeadHasCountedCopy(headType))
         {
             return head;
         }
@@ -20724,6 +20739,7 @@ public sealed partial class Lowering
         }
 
         KeepArenaCellFreshClosureHeadOwned(cons, head, headCopiedIntoArena);
+        KeepBackEdgeCellOwnedCallTailOwned(cons, tailTemp, tailType);
         return tailTemp;
     }
 

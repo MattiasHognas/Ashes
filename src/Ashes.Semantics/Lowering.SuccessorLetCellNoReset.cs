@@ -33,4 +33,32 @@ public sealed partial class Lowering
 
         EmitSuccessorLetCellBackEdgeReleases(info);
     }
+
+    // A back edge none of whose parameters is counted (`let w = (h, t) in loop(i + 1)(last)(sum +
+    // size(w))`, `last` the same all along) gives the iteration's arena back, and with it the cells
+    // of its `let`s, which kept their references. They are released once no successor reads the
+    // iteration's values: at once when each is a number or a parameter handed on as it is, behind
+    // the copies made of the others when those hold nothing of what they copied
+    // (GRC_NO_SUCCESSORLETCELLARENARESET).
+    private bool TryEmitSuccessorLetCellReleasesBeforeReset(PendingTcoReset info, bool successorsCopied)
+    {
+        if (info.SuccessorLetCells.Length == 0
+            || info.CoroutineLoop
+            || Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETCELLARENARESET") is not null
+            || !Enumerable.Range(0, info.ArgTypes.Length).All(index =>
+                info.PassThrough[index]
+                || CanArenaReset(Prune(info.ArgTypes[index]))
+                || (successorsCopied && IsCopiedWholeAtBackEdge(info, index))))
+        {
+            return false;
+        }
+
+        EmitSuccessorLetCellBackEdgeReleases(info);
+        return true;
+    }
+
+    private bool IsCopiedWholeAtBackEdge(PendingTcoReset info, int index)
+        => TcoBackEdgeArgCopyOutKind(info, index, out _, out _) != CopyOutKind.None
+            && (Prune(info.ArgTypes[index]) is TypeRef.TStr
+                || (TcoBackEdgeArgCopyOutKind(info, index, out _, out _) == CopyOutKind.DeepAdt && EmitDeepCopyIsComplete(info.ArgTypes[index])));
 }
