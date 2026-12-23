@@ -192,7 +192,13 @@ public sealed partial class Lowering
             tail = cons.Tail;
         }
 
-        if (tail is not Expr.Call call)
+        return IsFullSelfCall(tail, label);
+    }
+
+    // A call of the function whose innermost stage has the label, given all of its arguments.
+    private bool IsFullSelfCall(Expr expression, string label)
+    {
+        if (expression is not Expr.Call call)
         {
             return false;
         }
@@ -307,7 +313,7 @@ public sealed partial class Lowering
                 case var cell when IsConsChainCell(cell):
                     return current;
                 case IrInst.LoadLocal load:
-                    List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == load.Slot)];
+                    List<IrInst.StoreLocal> stores = ReachingStores(load.Slot);
                     if (stores.Count != 1)
                     {
                         return -1;
