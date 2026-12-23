@@ -4461,6 +4461,7 @@ public sealed partial class Lowering
             binding.Name,
             scheme,
             GetDeclaredHoverParameterNames(binding.Value));
+        NoteGeneralizedLocalFunction(binding, scheme);
         return scheme;
     }
 
@@ -4973,6 +4974,13 @@ public sealed partial class Lowering
     }
 
     private (int Temp, TypeRef Type) LowerLetValue(
+        Expr.Let let,
+        LoweredValueRequest request)
+        => SingleInstanceLocalFunctionType(let) is { } type
+            ? LowerSingleInstanceLocalFunction(let, request, type)
+            : LowerGeneralizableLetValue(let, request);
+
+    private (int Temp, TypeRef Type) LowerGeneralizableLetValue(
         Expr.Let let,
         LoweredValueRequest request)
     {
