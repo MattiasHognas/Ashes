@@ -8,7 +8,10 @@ namespace Ashes.Semantics;
 // slot was left to nobody. A user type with a declined closure beside counted fields already hands
 // the closures its arena value borrows to the caller that asks; it hands on a kept text or list the
 // same way. A counted result owns what it holds, and nothing is handed over behind one
-// (EmitSkipHandOverBehindCountedMixedResult) (GRC_NO_VALUEBEHINDMIXEDHOLDER).
+// (EmitSkipHandOverBehindCountedMixedResult). A value that is or holds such a user type is not
+// taken: its slot may hold the result a callee answered with (`own n = viaCapture(n)`), an arena
+// cell whose text the slot owns, which the rule for whole results settles
+// (GRC_NO_VALUEBEHINDMIXEDHOLDER).
 public sealed partial class Lowering
 {
     private bool IsValueBehindMixedHolder(GeneralRcOwnedSlot owned, TypeRef resultType)
@@ -16,6 +19,7 @@ public sealed partial class Lowering
             && Prune(resultType) is TypeRef.TNamedType
             && IsMixedHolderResult(resultType)
             && owned.Loop is null
+            && !HoldsMixedHolder(owned.Type, 0)
             && IsPlainOwnedValueSlot(owned)
             && IsPlainSlotBehindArenaResult(owned);
 
@@ -26,6 +30,33 @@ public sealed partial class Lowering
         => [.. kept.Select(owned => owned.AliasTemp >= 0 && IsValueBehindMixedHolder(owned with { AliasTemp = -1 }, resultType)
             ? owned with { AliasTemp = -1 }
             : owned)];
+
+    // On a path that released its values already (`| 0 -> Name(..)` beside arms that use `names`)
+    // every slot is empty. The bag of several would still be a cell of its own, which a forwarder
+    // whose caller asked another function cannot hand on: none is made, and the caller finds its
+    // request as it wrote it. A bag with places filled in later is made whole
+    // (GRC_NO_EMPTYBAGSKIPPED).
+    private void EmitSkipUnlessAnyOwner(int[] valueTemps, int bagSlot, string skipLabel)
+    {
+        if (bagSlot >= 0 || Environment.GetEnvironmentVariable("GRC_NO_EMPTYBAGSKIPPED") is not null)
+        {
+            return;
+        }
+
+        int anyTemp = valueTemps[0];
+        foreach (int valueTemp in valueTemps.Skip(1))
+        {
+            int joinedTemp = NewTemp();
+            Emit(new IrInst.OrInt(joinedTemp, anyTemp, valueTemp));
+            anyTemp = joinedTemp;
+        }
+
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int presentTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(presentTemp, anyTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, skipLabel));
+    }
 
     // `if c then doubled(n) else other(n)`: a callee hands its owners over and then answers with a
     // counted copy of its result, or the function's own join made one. A counted value owns what it

@@ -280,6 +280,7 @@ public sealed partial class Lowering
         int bagTemp = valueTemps[0];
         if (valueTemps.Length > 1)
         {
+            EmitSkipUnlessAnyOwner(valueTemps, bagSlot, skipLabel);
             bagTemp = NewTemp();
             Emit(new IrInst.Alloc(bagTemp, valueTemps.Length * 8, RuntimeManaged: true));
             for (int i = 0; i < valueTemps.Length; i++)
