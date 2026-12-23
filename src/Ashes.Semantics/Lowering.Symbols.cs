@@ -2059,7 +2059,12 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (shared)
+            if (IsMatchedPartOfOwner(variable, info))
+            {
+                argumentTemps[i] = EmitRuntimeManagedConstructorFieldRetain(argumentTemps[i], mayBeEmpty: true);
+                info.RuntimeDeepUnique = false;
+            }
+            else if (shared)
             {
                 int duplicatedTemp = NewTemp();
                 Emit(new IrInst.RcDup(duplicatedTemp, argumentTemps[i], RuntimeManaged: true));
