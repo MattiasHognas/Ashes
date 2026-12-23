@@ -446,6 +446,17 @@ analysis is not repeated.
   iterations, 8 MB with the call in a function of its own). A back edge could release the owners of a
   call none of its successors reaches. A list literal passed as an argument
   (`keep(n)([two(1)(1)])`) still leaves such an element, 8 cells, to nobody.
+- **A call's new value for a loop parameter kept in the arena, held for the whole loop.** A list
+  parameter an arena constructor stores (`loop(i + 1)(churn(2)([]))(Cell(prev))`, `Cell` of a type
+  holding a declined closure) stays in the arena, and the call result handed to it each round is
+  kept by a second reference on the list the loop releases at its return
+  (`GRC_NO_FRESHCALLRESULTFORARENAPARAMETER`): nothing is left at exit, but every round's value
+  lives until the loop returns, one list cell a round beside it. A reference-counted parameter whose
+  arena constructor takes a reference the back edge releases with the constructor would free each
+  round's value as soon as no successor holds it; so would an arena the back edge resets. The same
+  loop with the call's result bound by a `let` first (`let more = grow(prev)(i) in loop(..)(more)`)
+  still leaves the round's cells to nobody: the `let` owner is moved into the successor and the
+  self call does not see a call result.
 - **A let-bound closure a call's closure borrows, kept for the whole loop.** A loop that hands on a
   closure a call built over a `let` of the iteration (`let made = mk(xs) in let next = both(g)(made)
   in loop(i - 1)(given (k) -> next(k) + ".")`) puts a second reference to the `let` on the list the
