@@ -28,6 +28,7 @@ public sealed partial class Lowering
 
         List<Expr.Lambda> closures = [];
         CollectEscapingTerminalLambdas(body, closures, 0);
+        CollectNamedTerminalLambdas(body, closures, 0);
         // A closure an enclosing arm returns too keeps the enclosing arm's registration.
         List<Expr.Lambda> added = closures.FindAll(closure => _matchArmResultClosures.TryAdd(closure, _ownershipScopes.Peek()));
         // A call the arm returns is handed arena copies of the parts it is passed as a chain's
@@ -44,6 +45,33 @@ public sealed partial class Lowering
             {
                 _matchArmResultClosures.Remove(closure);
             }
+        }
+    }
+
+    // The closure literals an arm returns under a name (`| c :: rest -> let k = given (u) -> .. in k`).
+    // Built counted, such a closure retains the parts; built in the arena it stored them bare, and the
+    // matched value was kept for it whichever of the two ran (GRC_NO_NAMEDARMCLOSURECOPY).
+    private static void CollectNamedTerminalLambdas(Expr body, List<Expr.Lambda> closures, int depth)
+    {
+        if (depth > 16 || Environment.GetEnvironmentVariable("GRC_NO_NAMEDARMCLOSURECOPY") is not null)
+        {
+            return;
+        }
+
+        switch (body)
+        {
+            case Expr.Let let:
+                if (let.Value is Expr.Lambda lambda && TerminalReturnsBinding(let.Body, let.Name, 0))
+                {
+                    closures.Add(lambda);
+                }
+
+                CollectNamedTerminalLambdas(let.Body, closures, depth + 1);
+                break;
+            case Expr.If conditional:
+                CollectNamedTerminalLambdas(conditional.Then, closures, depth + 1);
+                CollectNamedTerminalLambdas(conditional.Else, closures, depth + 1);
+                break;
         }
     }
 
