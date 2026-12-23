@@ -108,13 +108,13 @@ public sealed partial class Lowering
     {
         if (MovesOwnedPartsIntoTupleResult(bodyTemp, resultType) || MovesClosureParametersIntoExitTuple(bodyTemp, resultType))
         {
-            List<int>? besideCounted = ArenaTuplesBesideOwnCountedOnes(bodyTemp);
-            int copyTemp = besideCounted is null
-                ? EmitRuntimeManagedTcoDeepCopy(bodyTemp, resultType)
-                : EmitOwnedResultOrCopy(bodyTemp, resultType);
+            OwnTupleExits? exits = TuplesOfExitsBesideCountedOnes(bodyTemp);
+            int copyTemp = exits is { OnlyTheResultHoldsCounted: true }
+                ? EmitOwnedResultOrCopy(bodyTemp, resultType)
+                : EmitRuntimeManagedTcoDeepCopy(bodyTemp, resultType);
             if (_borrowedResultLoop is not null)
             {
-                WithdrawClosureRetainsOfCopiedExitTuple(bodyTemp, resultType, besideCounted);
+                WithdrawClosureRetainsOfCopiedExitTuple(bodyTemp, resultType, exits?.ArenaCells);
             }
 
             MarkRuntimeManagedTemp(copyTemp);
