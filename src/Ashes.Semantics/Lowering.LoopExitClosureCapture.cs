@@ -214,8 +214,10 @@ public sealed partial class Lowering
             }
         }
 
+        // A counted parameter holds references of its own: what an earlier iteration built its value
+        // from is no part of the result.
         HashSet<int> visited = [];
-        _ = LocalSlotsReachingTemps([bodyTemp], independentTemps: independentTemps, visitedTemps: visited);
+        _ = LocalSlotsReachingTemps([bodyTemp], independentSlots: [.. parameters], independentTemps: independentTemps, visitedTemps: visited);
         visited.ExceptWith(independentTemps);
         List<int> builders = [];
         foreach (IrInst instruction in _inst)
