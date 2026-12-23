@@ -1538,6 +1538,7 @@ public sealed partial class Lowering
             NoteKeptFreshFieldSlots(label, releasable);
         }
 
+        _forwardedKeptOwnerCallTemp = _forwardedResultCallTemp;
         ReleaseOwnedSlotsBehindIndependentForwardedResult(resultTemp, resultType, releasable, inLoop);
         NoteOwnedSlotsKeptBehindAbstractResult(resultType, _generalRcOwnedSlots.Count - releasable.Count);
         resultTemp = CopyResultAheadOfItsOwners(resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
