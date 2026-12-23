@@ -2167,8 +2167,9 @@ public static class TaskStructLayout
     /// <summary>Offset of the nearest spawned-ancestor whose arena this task shares; 0 = global (i64).</summary>
     public const int ArenaOwner = 136;     // nearest spawned-ancestor whose arena this task shares; 0 = global (i64)
     /// <summary>
-    /// Offset of the scheduler flag word (i64): <see cref="SchedulerFlagLoopReset"/> and
-    /// <see cref="SchedulerFlagInterleaved"/>. An async-loop coroutine resets its arena at the restart
+    /// Offset of the scheduler flag word (i64): <see cref="SchedulerFlagLoopReset"/>,
+    /// <see cref="SchedulerFlagInterleaved"/> and <see cref="SchedulerFlagForked"/>. An async-loop
+    /// coroutine resets its arena at the restart
     /// back-edge only while the word equals <see cref="SchedulerFlagLoopReset"/> exactly.
     /// </summary>
     public const int LoopResetOk = 144;    // scheduler flag word: bit 0 loop reset eligible, bit 1 interleaved (i64)
@@ -2181,6 +2182,11 @@ public static class TaskStructLayout
     /// suspension is stale when it resumes, so the task releases no arena range across a suspension.
     /// </summary>
     public const long SchedulerFlagInterleaved = 2;
+    /// <summary>
+    /// Flag bit: `fork` has already put this task on the ready queue. A task that awaits it later
+    /// (through `join`) only becomes its waiter; it is not queued a second time.
+    /// </summary>
+    public const long SchedulerFlagForked = 4;
     /// <summary>
     /// Offset of the coroutine's frame-teardown function, or 0 when the frame owns nothing (i64).
     /// </summary>
