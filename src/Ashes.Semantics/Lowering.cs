@@ -12189,6 +12189,11 @@ public sealed partial class Lowering
 
             int sourceTemp = NewTemp();
             Emit(new IrInst.LoadLocal(sourceTemp, slot));
+            if (TryBorrowUncountedInvariantTextParameter(tco, slot, sourceTemp))
+            {
+                continue;
+            }
+
             int normalizedTemp = slot == 1
                 ? EmitRuntimeManagedTcoArgumentNormalization(sourceTemp, tco.GetRuntimeManagedType(slot))
                 : EmitRuntimeManagedTcoParamCopy(sourceTemp, tco.GetRuntimeManagedType(slot));
