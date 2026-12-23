@@ -492,6 +492,13 @@ analysis is not repeated.
   only the last round's is still reachable: nothing is left at exit, but memory grows with the loop
   (127 MB at 400,000 rounds). The copy of the call's closure taking references of its own to what
   its environment holds would let the back edge release each round's `let`.
+- **A call result an arena closure of the round borrows, in a loop that returns the closure inside
+  another value.** `latest(n - 1)(Some(two(t)(g(Unit))))` beside a stored declining thunk keeps the
+  text `g(Unit)` returned in an owned slot the closure borrows, and the slot holding the round
+  before's text is stored again unreleased: one text for each such round is left at exit (49,998 at
+  100,000 rounds; the released compiler read a freed text there). The older text is dead once the
+  closure that borrowed it is replaced, which the back edge does not prove; parking it on the list
+  the loop hands its caller, as a closure link is, would release it with the result.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
   the value (`GRC_NO_ESCAPINGCELLCHILDREN`). The let copies the cell onto the reference-counted heap

@@ -17320,7 +17320,7 @@ public sealed partial class Lowering
             RegisterConsumedRuntimeArgument(
                 rootExpr, argumentIndex, originalArgumentTemp, argumentTemp, argumentType,
                 freshRuntimeArgument, transfersFreshRuntimeArgument, calleeResultMayReachThisParameter,
-                retainedForCalleeResult, retainedAdoptionFlagTemp, runtimeManagedArgumentFlagTemp, consumedRuntimeArguments,
+                NotingOwnReference(retainedForCalleeResult, argument, argumentTemp), retainedAdoptionFlagTemp, runtimeManagedArgumentFlagTemp, consumedRuntimeArguments,
                 keptWholeUnderOwnedResult);
         }
         argumentTemp = ReleaseFreshBorrowedArgument((rootExpr, argumentIndex), argument, (originalArgumentTemp, argumentTemp), argumentType, (borrowsOnly && freshRuntimeArgument, calleeResultMayReachThisParameter), consumedRuntimeArguments);
@@ -18044,6 +18044,7 @@ public sealed partial class Lowering
             }
 
             GeneralRcOwnedSlot parkedSlot = RegisterGeneralRcOwnedSlot(ownedSlot, valueType);
+            NoteOwnReferenceParked(argument.Temp);
             NoteParkedClosureArgumentSlot(parkedSlot);
             RegisterGeneralRcOwnedPredecessor(predecessorSlot, valueType, parkedSlot.Binders, ownedSlot);
             NoteParkedClosurePredecessor(predecessorSlot);
