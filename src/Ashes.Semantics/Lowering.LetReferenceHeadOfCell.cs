@@ -34,8 +34,9 @@ public sealed partial class Lowering
 
     // A literal's cell naming a let's text inside another holder (`let s = join(xs) in Box("odd")([s])`)
     // is the same arena cell: the holder's copy takes a reference of its own to the text, and the
-    // cell's was released by nobody. A cons copies such a text into its arena cell instead
-    // (GRC_NO_ESCAPINGCELLNAMEDTEXT).
+    // cell's was released by nobody. Only a literal's cell: a cons settles the text it names by rules
+    // of its own, and a slot given here released it a second time (`x :: h :: t` over the matched
+    // result of the function's own call) (GRC_NO_ESCAPINGCELLNAMEDTEXT).
     private bool IsEscapingCellNamedTextHead(TypeRef type)
         => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCELLNAMEDTEXT") is null
             && IsFlatCountedType(type);

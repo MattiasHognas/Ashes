@@ -19624,7 +19624,7 @@ public sealed partial class Lowering
             if (!tailIsReferenceCounted && !evidenceClosureCopied && headTemp == head.Temp && (_tcoArgumentDestination is null || _tcoArgumentCallLiterals.Contains(list)))
             {
                 KeepArenaListLiteralFreshHeadOwned(head);
-                KeepEscapingArenaCellNamedHeadOwned(list.Elements[i], head);
+                KeepEscapingArenaCellNamedHeadOwned(list.Elements[i], head, literalCell: true);
                 bool isLoopResult = IsLoopResultLiteral(list, savedTailPos);
                 KeepLoopResultLiteralParameterRetainOwned(list.Elements[i], head, isLoopResult);
                 KeepLoopResultLiteralBindingRetainOwned(list.Elements[i], head, isLoopResult);
@@ -20844,7 +20844,7 @@ public sealed partial class Lowering
     // took a reference to it, since the let's own is released with its scope, and released nothing.
     // The reference goes to an owned slot, as the one to its tail does. A successor's cell is the back
     // edge's to settle (GRC_NO_ESCAPINGCELLNAMEDHEAD).
-    private void KeepEscapingArenaCellNamedHeadOwned(Expr headExpression, LoweredValue head)
+    private void KeepEscapingArenaCellNamedHeadOwned(Expr headExpression, LoweredValue head, bool literalCell = false)
     {
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCELLNAMEDHEAD") is not null
@@ -20852,7 +20852,7 @@ public sealed partial class Lowering
             || _tcoArgumentDestination is not null
             || !IsCellReferenceOfCountedLet(headExpression, head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
-            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsEscapingCellNamedClosureHead(head.Type) || IsEscapingCellNamedTextHead(head.Type)))
+            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsEscapingCellNamedClosureHead(head.Type) || (literalCell && IsEscapingCellNamedTextHead(head.Type))))
         {
             return;
         }
