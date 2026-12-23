@@ -19964,6 +19964,7 @@ public sealed partial class Lowering
         else if (CanRuntimeManageTcoListElement(elementType))
         {
             normalizedTemp = EmitRuntimeManagedTcoDeepCopy(lowered.Temp, elementType);
+            NoteNormalizedClosureHead(elementType, lowered.Temp, normalizedTemp);
             if (elementType is TypeRef.TTuple && normalizedTemp != lowered.Temp)
             {
                 ReleaseNormalizedHeadTupleDuplicates(lowered.Temp);

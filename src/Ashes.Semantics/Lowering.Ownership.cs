@@ -629,6 +629,11 @@ public sealed partial class Lowering
     // parameter left in the arena) is not that copy and keeps its retain.
     private bool IsParameterReadNormalizationCopy(int elementTemp)
     {
+        if (IsNormalizedClosureHead(elementTemp))
+        {
+            return true;
+        }
+
         if (!NormalizedParameterCopyKeptRuleEnabled || !IsNewlyProducedRcTemp(elementTemp))
         {
             return false;
