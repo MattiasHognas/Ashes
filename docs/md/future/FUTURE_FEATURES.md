@@ -312,6 +312,13 @@ analysis is not repeated.
   second needs a complete copy of an arena value of the type, without copying a list on every call.
   A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
   copy into the arena list covers only the constructors without a closure.
+- **An owned string behind a returned arena constructor.** A generic constructor returned with a
+  let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
+  the value (`GRC_NO_ESCAPINGCELLCHILDREN`). When the type has more than one constructor the cell
+  stays in the arena, and a loop consing such results onto a list copies the cell with a reference of
+  its own and leaves the first one: one cell for each element kept. The loop does not know that the
+  cell it copies carries a reference to give up; storing an arena copy of the string instead would
+  copy it on every call, however long it is.
 - **Owners kept behind escaping arena closures.** A let an arena closure borrows is kept when the
   function's result may hold that closure (`GRC_NO_ARENACLOSUREOWNERKEPT`; turning it off crashes),
   and released behind the function's admitted result copy (`GRC_NO_KEPTOWNERBEHINDRESULTCOPY`),
