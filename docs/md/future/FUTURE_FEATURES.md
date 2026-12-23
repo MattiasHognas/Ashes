@@ -95,6 +95,22 @@ Fixes that are correct today but pay a cost a better design would not, and the c
 open. Each entry records what was chosen, what it costs, and the design judged workable, so the
 analysis is not repeated.
 
+- **Resources held by functions that have more than one holder.** A function that captured a
+  resource closes it when the `let` binding the function ends, and only where that `let` is proven
+  to be the last holder (the language reference, §16.6): the function is a literal or the result of
+  a named function that always returns a function it made itself. Everywhere else the resource
+  stays open until the program ends: a function taken out of a tuple, a list, a record or a
+  constructor, one returned by a function that may hand back its argument or a function bound
+  elsewhere, one stored in an aggregate or captured by another function that leaves the scope, a
+  loop parameter, and every such function in arena memory, which has no owner at all. A program
+  opening files through such values in a loop runs out of descriptors. Closing these needs a count
+  of the holders that survives the two ways a function value is duplicated without its owner
+  knowing: a copy out of a region (which copies the environment word for word and hands the copy
+  the source's dropper) and a copy for a parallel worker. The design judged workable is a counted
+  cell beside the resource, captured with it, that closes the resource on its last release, so that
+  a copy of the function retains the cell as it retains a captured string; a function in arena
+  memory then still needs an owner, or a release when its region is given back.
+
 - **One hand-over of the owners behind an arena result.** A function returning an arena value that
   borrows counted values it owns (a list of cells of a type with a function field, a tuple or record
   holding a closure, a value of a non-regular type) hands those owners to a caller that asks, through
