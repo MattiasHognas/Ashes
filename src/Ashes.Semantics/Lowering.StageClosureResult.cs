@@ -117,6 +117,7 @@ public sealed partial class Lowering
                 WithdrawClosureRetainsOfCopiedExitTuple(bodyTemp, resultType, exits?.ArenaCells);
             }
 
+            WithdrawExitRetainsOfCopiedResult(bodyTemp, loopTco);
             MarkRuntimeManagedTemp(copyTemp);
             return copyTemp;
         }
@@ -135,6 +136,11 @@ public sealed partial class Lowering
 
         int literalCopyTemp = OwnReturnedClosureLiteral(bodyTemp, resultType);
         int admittedCopyTemp = literalCopyTemp >= 0 ? literalCopyTemp : OwnAdmittedClosureResult(bodyTemp, resultType);
+        if (admittedCopyTemp >= 0 && literalCopyTemp < 0 && resultType is not TypeRef.TFun)
+        {
+            WithdrawExitRetainsOfCopiedResult(bodyTemp, loopTco);
+        }
+
         return admittedCopyTemp >= 0 ? admittedCopyTemp : OwnClosureResultOverLoopParameter(loopTco, bodyTemp, resultType);
     }
 

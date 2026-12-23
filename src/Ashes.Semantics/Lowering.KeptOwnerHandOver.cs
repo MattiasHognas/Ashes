@@ -187,6 +187,7 @@ public sealed partial class Lowering
             || IsUncopiedClosureBehindDeclinedResult(owned, resultType)
             || IsPlainOwnerBehindDeclinedResult(owned, resultType)
             || IsOwnerBehindDeclinedClosure(owned, resultType)
+            || IsPlainOwnerBehindDeclinedResult(owned, resultType)
             || IsLoopClosureParameterOwner(owned);
 
     // What a function returning a value of a closure and counted fields hands over behind it. A slot
@@ -241,10 +242,10 @@ public sealed partial class Lowering
         }
 
         kept = OfferViewedValuesBehindMixedHolder(kept, resultType);
-        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => MayHoldKeptOwner(owned) && (HoldsHandedOnOwner(owned, resultType) || IsValueBehindMixedHolder(owned, resultType)))];
+        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => MayHoldKeptOwner(owned) && (HoldsHandedOnOwner(owned, resultType) || IsValueBehindMixedHolder(owned, resultType) || (inLoop && IsLoopValueBehindMixedResult(owned, resultType))))];
         if (IsMixedHolderResult(resultType) && Prune(resultType) is TypeRef.TNamedType)
         {
-            lists = [.. lists.Where(owned => StandsBehindMixedHolder(owned) || IsValueBehindMixedHolder(owned, resultType))];
+            lists = [.. lists.Where(owned => StandsBehindMixedHolder(owned) || IsValueBehindMixedHolder(owned, resultType) || (inLoop && IsLoopValueBehindMixedResult(owned, resultType)))];
             ReleaseReceivedBagsBehindCountedMixedResult(lists);
         }
 
@@ -309,11 +310,9 @@ public sealed partial class Lowering
         }
 
         Emit(new IrInst.StoreMemOffset(cellTemp, 8, EmitErasedKeptOwnerWhenUnnamed(cellTemp, bagTemp, bagType)));
-        int zeroTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         foreach (GeneralRcOwnedSlot owned in lists)
         {
-            Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
+            ClearHandedOverSlot(owned, resultType);
         }
 
         Emit(new IrInst.Label(skipLabel));

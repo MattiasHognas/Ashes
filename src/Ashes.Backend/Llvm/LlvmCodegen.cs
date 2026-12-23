@@ -810,6 +810,7 @@ internal static partial class LlvmCodegen
     {
         // Process-wide on every flavor: the region is one reservation all threads allocate from.
         AddReferenceCountedRegionGlobals(target, i64);
+        AddCellOwnerGlobal(target, i64, program);
         AddLeakCheckGlobal(target, i64);
         AddUncopiedCaptureCheckGlobal(target, i64);
         AddAllocationSiteGlobal(target, i64);
@@ -2315,7 +2316,7 @@ internal static partial class LlvmCodegen
             // Erased Perceus marker: identity-preserving for arena-managed values.
             IrInst.RcDup dup => StoreTemp(state, dup.Target, LoadTemp(state, dup.SourceTemp)),
             IrInst.IsReferenceCounted test => StoreTemp(state, test.Target,
-                EmitIsReferenceCounted(state, LoadTemp(state, test.SourceTemp), $"is_reference_counted_{test.Target}")),
+                EmitRepresentationTest(state, LoadTemp(state, test.SourceTemp), test.AnyThread, $"is_reference_counted_{test.Target}")),
             IrInst.RcIsUnique unique => StoreTemp(state, unique.Target,
                 EmitRuntimeManagedUniqueValue(state, unique)),
             // CreateTask: allocate task struct with coroutine function + captures.
