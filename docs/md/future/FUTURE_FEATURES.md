@@ -518,7 +518,7 @@ analysis is not repeated.
   whose type it never learns keeps the tuple in the arena; a fresh list of cells with a function
   field in it is owned for one turn (`GRC_NO_REPLACEDTUPLEELEMENT`). Handed on for more turns (the
   same tuple on another branch, a tuple rebuilt from its parts, the previous tuple beside the new
-  one) or inside a nested tuple, it is not released. Needs the same list of owners beside the loop.
+  one), it is kept until the loop returns. Needs the same list of owners beside the loop.
 - **A possibly redundant copy before a let.** The arena copy of a handed-over result made before a
   let that reads it (`GRC_NO_CONSEDHANDOVERSUCCESSORLET`) shows no leak when switched off: the copy
   at the self call that builds the let again (`GRC_NO_REBUILTSUCCESSORNAME`) and the list keeping a
