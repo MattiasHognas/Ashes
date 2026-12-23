@@ -165,7 +165,9 @@ public sealed partial class Lowering
     {
         int tokenSlot = NewLocal();
         int referenceCountedTemp = NewTemp();
-        Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, valueTemp));
+        // Asked of the region alone: another thread's counted node must not take the arena arm,
+        // which reuses the node as it is; the counted arm gives no token for it.
+        Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, valueTemp, AnyThread: true));
         string arenaLabel = NewLabel("counted_token_arena");
         string doneLabel = NewLabel("counted_token_done");
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, arenaLabel));

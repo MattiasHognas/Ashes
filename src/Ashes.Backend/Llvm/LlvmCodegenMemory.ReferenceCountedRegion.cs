@@ -94,6 +94,7 @@ internal static partial class LlvmCodegen
             LlvmApi.BuildStore(builder, mapped, ReferenceCountedRegionGlobal(state, ReferenceCountedRegionNextName));
             LlvmApi.BuildStore(builder, LlvmApi.BuildAdd(builder, mapped, size, $"rc_region_end_{attempt}"),
                 ReferenceCountedRegionGlobal(state, ReferenceCountedRegionEndName));
+            EmitReserveCellOwnerTable(state, size, $"rc_region_{attempt}");
             LlvmApi.BuildBr(builder, doneBlock);
 
             LlvmApi.PositionBuilderAtEnd(builder, nextBlock);
@@ -227,6 +228,7 @@ internal static partial class LlvmCodegen
         // Windows charges every committed page, touched or not, so only the pages asked for are
         // committed; the addresses up to the next granule stay reserved.
         LlvmApi.PositionBuilderAtEnd(builder, insideBlock);
+        EmitRecordCellOwner(state, claimed, rounded);
         LlvmApi.BuildRet(builder, IsLinuxFlavor(state.Flavor)
             ? EmitLinuxSyscall6(state, SyscallMmap,
                 claimed,

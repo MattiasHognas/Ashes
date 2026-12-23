@@ -173,7 +173,7 @@ public sealed partial class Lowering
     /// active flag, or -1. A retain is withdrawn only when the cell holds its sole reference and the
     /// parameter it reads is not released ahead of the loop's end.
     /// </summary>
-    private void WithdrawLoopParameterRetainsOfCopiedCells(int valueTemp, IReadOnlyCollection<(int Slot, int ActiveSlot)> parameters, bool resultCopy = false)
+    private void WithdrawLoopParameterRetainsOfCopiedCells(int valueTemp, IReadOnlyCollection<(int Slot, int ActiveSlot)> parameters, bool resultCopy = false, string? bodyLabel = null)
     {
         if (parameters.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_COPIEDCELLRETAINS") is not null)
         {
@@ -181,7 +181,7 @@ public sealed partial class Lowering
         }
 
         HashSet<int> parameterSlots = [.. parameters.Select(parameter => parameter.Slot)];
-        HashSet<int> heldSlots = ParametersHeldToTheEnd(parameters);
+        HashSet<int> heldSlots = ParametersHeldToTheEnd(parameters, bodyLabel);
         var visited = new HashSet<int>();
         foreach (int cell in ArenaCellsCarrying(valueTemp, resultCopy ? ResultCopyCarrierSlots(parameterSlots) : BorrowingCopyCarrierSlots(parameterSlots)))
         {
@@ -251,21 +251,25 @@ public sealed partial class Lowering
     /// on as the root of a pattern-bound successor is released there and its active flag cleared,
     /// unless the back edge sets it again for the retained successor.
     /// </summary>
-    private HashSet<int> ParametersHeldToTheEnd(IReadOnlyCollection<(int Slot, int ActiveSlot)> parameters)
+    private HashSet<int> ParametersHeldToTheEnd(IReadOnlyCollection<(int Slot, int ActiveSlot)> parameters, string? bodyLabel = null)
     {
         var zeroTemps = new HashSet<int>();
         var clearedSlots = new HashSet<int>();
         HashSet<int> transientClears = SuccessorResetFlagClearEnabled
             ? _successorResetActiveFlagClearsByBody.GetValueOrDefault(_inst) ?? []
             : [];
+        bool inBody = bodyLabel is null;
         foreach (IrInst instruction in _inst)
         {
             switch (instruction)
             {
+                case IrInst.Label label when string.Equals(label.Name, bodyLabel, StringComparison.Ordinal):
+                    inBody = true;
+                    break;
                 case IrInst.LoadConstInt { Value: 0 } zero when !transientClears.Contains(zero.Target):
                     zeroTemps.Add(zero.Target);
                     break;
-                case IrInst.StoreLocal store when zeroTemps.Contains(store.Source):
+                case IrInst.StoreLocal store when inBody && zeroTemps.Contains(store.Source):
                     clearedSlots.Add(store.Slot);
                     break;
             }
