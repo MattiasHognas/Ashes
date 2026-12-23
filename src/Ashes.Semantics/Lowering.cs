@@ -8527,7 +8527,6 @@ public sealed partial class Lowering
         _declinedBranchSibling = sibling;
         temp = TransferDirectRuntimeManagedBranchResult(branch, temp, _tcoCtx?.InTailPosition ?? false, matchArm: false);
         _declinedBranchSibling = outerSibling;
-        temp = ArenaCopyOfDeclinedArgumentReturnedByCall(branch, sibling, temp, type);
         Emit(new IrInst.StoreLocal(slot, temp));
         store = (IrInst.StoreLocal)_inst[^1];
         return (temp, Prune(type));
@@ -17877,9 +17876,6 @@ public sealed partial class Lowering
         int normalizedOwnedResultTemp = -1,
         bool resultDiscarded = false)
     {
-        consumedRuntimeArguments = SettleArgumentsHeldByResultSlots(consumedRuntimeArguments, single => LowerCallDropConsumedRuntimeArguments(
-            resultType, single, calleeCompiledResultVerifiedRuntimeManaged, resultNormalized, resultDeepCopied, calleeResultPoisoned, elementCopyingFlagTemp,
-            resultCopiedWithElements, resultCopySeversArgumentReferences, resultCopyFlagTemp, normalizedOwnedResultTemp, resultDiscarded));
         if (Prune(resultType) is TypeRef.TFun)
         {
             ParkArgumentsHandedToCurryStage(consumedRuntimeArguments);

@@ -16,12 +16,20 @@ public sealed partial class Lowering
     private static bool MatchArmClosureOwnerKeptEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_MATCHARMCLOSUREOWNERKEPT") is null;
 
+    // An arm owns the value it matched whether or not the general contract is on, and its scope
+    // releases it, so the closure it returns needs copies of the parts, or the owner kept, in code a
+    // parallel worker may run and beside a handler whose post owns nothing as well; a loop's exit
+    // releases its counted parameters the same way. There such a closure read a released text or
+    // list (GRC_NO_ARMCLOSURERULESOUTSIDECONTRACT).
+    private bool ArmClosureRulesApply
+        => GeneralRcEnabled || Environment.GetEnvironmentVariable("GRC_NO_ARMCLOSURERULESOUTSIDECONTRACT") is null;
+
     // The closure literals the arms being lowered return, each with the ownership scope of its arm.
     private readonly Dictionary<Expr.Lambda, Dictionary<string, OwnershipInfo>> _matchArmResultClosures = new(ReferenceEqualityComparer.Instance);
 
     private T WithMatchArmResultClosures<T>(Expr body, Func<T> lower)
     {
-        if (!MatchArmClosureCaptureCopyEnabled || !GeneralRcEnabled || _ownershipScopes.Count == 0)
+        if (!MatchArmClosureCaptureCopyEnabled || !ArmClosureRulesApply || _ownershipScopes.Count == 0)
         {
             return lower();
         }
@@ -154,7 +162,7 @@ public sealed partial class Lowering
     private TypeRef? CountedClosurePartCaptureType(string capture, LoweredValueRequest request)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_COUNTEDCLOSUREPARTCAPTURE") is not null
-            || !GeneralRcEnabled
+            || !ArmClosureRulesApply
             || !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             || LookupOwnedValue(capture) is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, PerceusPatternOwner: false, Type: { } ownerType } owner
             || owner.FrameDepth != _lambdaDepth
@@ -265,7 +273,7 @@ public sealed partial class Lowering
     // At an arm's exit, before its scope releases the arm's owners.
     private void KeepArmOwnersBorrowedByResultClosure((int Temp, TypeRef Type) result)
     {
-        if (!MatchArmClosureOwnerKeptEnabled || !GeneralRcEnabled || _ownershipScopes.Count == 0)
+        if (!MatchArmClosureOwnerKeptEnabled || !ArmClosureRulesApply || _ownershipScopes.Count == 0)
         {
             return;
         }
