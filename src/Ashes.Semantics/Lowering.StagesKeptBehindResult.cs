@@ -67,9 +67,9 @@ public sealed partial class Lowering
 
     // The stages the intermediate-stage release answers for. One that borrowed its captures loses
     // its dropper first, as that release takes it, so only its own cells are freed at the return.
-    private void KeepIntermediateStages(Expr rootExpression, List<int> stageTemps, int resultTemp)
+    private void KeepIntermediateStages(Expr rootExpression, List<int> stageTemps, int resultTemp, bool dictionaryEntry = true)
     {
-        List<string>? stageLabels = StageClosureLabels(rootExpression, stageTemps.Count, dictionaryEntry: true);
+        List<string>? stageLabels = StageClosureLabels(rootExpression, stageTemps.Count, dictionaryEntry);
         for (int index = 0; index < stageTemps.Count; index++)
         {
             if (StageHeldByOwnedSlot(stageTemps[index]))
@@ -77,7 +77,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (index > 0 && !(stageLabels is not null && StageOwnsRetainedOuterCaptures(stageLabels[index])))
+            if ((index > 0 || !dictionaryEntry) && !(stageLabels is not null && StageOwnsRetainedOuterCaptures(stageLabels[index])))
             {
                 string arenaLabel = NewLabel("kept_stage_in_arena");
                 EmitSkipUnlessReferenceCounted(stageTemps[index], arenaLabel);
@@ -91,12 +91,36 @@ public sealed partial class Lowering
         }
     }
 
+    // A curried call returning a closure (`let f = adder(i)(1) in f(2) + f(3)`, `adder` reading an
+    // owned string of its scope) released none of its stages, since the closure may read them, and
+    // nothing owned them. They are this function's as well, until it returns or its round of the
+    // loop ends, when no other rule released them behind this call (GRC_NO_STAGESBEHINDCLOSURERESULT).
+    private void KeepStagesBehindClosureResult(Expr rootExpression, List<int> stageTemps, (int Temp, TypeRef Type) result, int emittedBefore)
+    {
+        if (stageTemps.Count == 0
+            || _inst.Count != emittedBefore
+            || !GeneralRcEnabled
+            || _inCoroutineBody
+            || Prune(result.Type) is not TypeRef.TFun
+            || Environment.GetEnvironmentVariable("GRC_NO_STAGESBEHINDCLOSURERESULT") is not null
+            || !CalleeBuildsRuntimeManagedStages(rootExpression, stageTemps.Count)
+            || !LocalStageReleaseIsSound(rootExpression, stageTemps.Count, dictionaryEntry: false))
+        {
+            return;
+        }
+
+        KeepIntermediateStages(rootExpression, stageTemps, result.Temp, dictionaryEntry: false);
+    }
+
     // In a loop that hands on only values owning themselves (Lowering.RoundKeptOwners.cs) no
     // successor borrows from the result, so the stage belongs to the round and is released at its
     // back edge; in any other loop it stays on the list until the return.
     private void KeepStageOwner(int stageTemp, int resultTemp)
+        => KeepOwnerOfRound(stageTemp, StageOwnerType(), resultTemp);
+
+    private void KeepOwnerOfRound(int ownerTemp, TypeRef ownerType, int resultTemp)
     {
-        KeepOwnerBehindArenaValue(stageTemp, StageOwnerType(), resultTemp);
+        KeepOwnerBehindArenaValue(ownerTemp, ownerType, resultTemp);
         if (!LoopHandsOnOnlySelfOwningValues())
         {
             return;

@@ -1540,7 +1540,9 @@ public sealed partial class Lowering
         resultTemp = HandOverStringTuple(label, resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
+        _keptOwnerHandOverResultTemp = resultTemp;
         HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
+        _keptOwnerHandOverResultTemp = -1;
         PushKeptOwnersBesideUnknownStages(resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         int handedTemp = TryHandOverOwnedResultWhole(label, resultTemp, resultType, releasable, inLoop);
         if (handedTemp >= 0)
@@ -2154,7 +2156,8 @@ public sealed partial class Lowering
             }
 
             if (NoSuccessorCanHoldPartOf(info, owned.Type, parameterParts, successorsNormalized, useParameterParts: true)
-                || NoSuccessorNamesPartOf(info, owned, successorsNormalized))
+                || NoSuccessorNamesPartOf(info, owned, successorsNormalized)
+                || UnnamedValueReachesNoSuccessor(info, owned, successorsNormalized))
             {
                 int freshTemp = NewTemp();
                 Emit(new IrInst.LoadLocal(freshTemp, owned.FreshSlot));

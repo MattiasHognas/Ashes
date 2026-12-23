@@ -334,6 +334,13 @@ analysis is not repeated.
   | Beside such a handler, called outside it | 0 to 265 |
   | With the contract on | 0, two shapes 155 and 230 |
 
+  Ordinary data an async body builds, or a function it calls builds, is not released before the program
+  ends: about 2 counted cells per element of a list of integers, 4 per element of a list of texts and 2
+  per small closure, for every list or closure ever built rather than for the largest at one time (five
+  calls building 1,000 integers each leave 9,995). A function some async body calls leaks the same way
+  when ordinary code calls it. A text a loop replaces is released. The async row
+  above is almost entirely one such list.
+
   A chain of successor closures in worker code stays in the arena
   (`GRC_NO_WORKERSUCCESSORCHAINARENA`) and leaks four cells per link, the closure a call returned into
   it. Two rules that bring worker loops other than chains to zero are written but not applied, waiting
@@ -377,11 +384,11 @@ analysis is not repeated.
   second needs a complete copy of an arena value of the type, without copying a list on every call.
   A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
   copy into the arena list covers only the constructors without a closure.
-- **Owners behind a closure of an open type.** A function returning, in a tuple or a list, a closure
-  that reads a list the function owns hands the list's owner to a caller that asks, but none asks when
-  the closure's type has a variable (`given (_u) -> join("")(names)`, whose parameter is never used):
-  8 cells a call for a list of four strings, 0 with the parameter annotated. Asking there needs the
-  callee and every caller to agree on the request by a type neither knows fully.
+- **Owners behind a closure beside a value of an open type.** A function returning, in a pair, a value
+  of a type variable beside a closure that reads a list the function owns
+  (`let names = ... in (x, given (_u) -> join("")(names))`, `x` a parameter of any type) does not hand
+  the list over: 6 cells a call for a list of three strings. The hand-over answers only for a result
+  whose variables stand inside function types (`GRC_NO_OPENCLOSURERESULTOWNERS`).
 - **Owners a loop holds until it returns.** A loop calling a function that hands owners over with an
   arena result (`go(i - 1)(acc + size(some(5)([])))`, `some` keeping tuples of closures of a declined
   type) puts each call's owners on a list released at the loop's return, though the result is used up
