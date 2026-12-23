@@ -437,7 +437,7 @@ public sealed partial class Lowering
     // is unique.
     private void RetainBorrowedRuntimeOwnersOfAlias(Expr argument, int storedTemp, bool keepOwned = false)
     {
-        if (argument is not Expr.Var variable
+        if (AliasOrItsFieldRead(argument, storedTemp) is not { } variable
             || LookupOwnedValue(variable.Name) is not
             { RuntimeManaged: false, IsDropped: false, BorrowedRuntimeOwners: { Count: > 0 } borrowed })
         {
@@ -5550,6 +5550,7 @@ public sealed partial class Lowering
                     var isResource = GetResourceTypeName(prunedType) is not null;
                     TrackOwnedValue(name, local.Slot, ownedTypeName, isResource, local.DefinitionSpan, prunedType);
                     NoteReusedResourceValue(name, armBody);
+                    HandBorrowedOwnersToPartOfAlias(name, matchValue);
                     NoteClosureArmBody(name, matchValue, armBody);
                     NoteArmClosureOwnerProof(name, matchValue);
                 }
