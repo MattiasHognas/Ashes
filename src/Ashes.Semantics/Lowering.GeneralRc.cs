@@ -1436,7 +1436,7 @@ public sealed partial class Lowering
             DemoteOwnedValuesOfReturnedResult(bodyTemp, pruned, loopTco is not null);
         }
 
-        KeepCapturedCellRetainsBehindIndependentResult(loopTco);
+        KeepCapturedCellRetainsBehindIndependentResult(loopTco, resultTemp, pruned);
         AnchorLetSettlesBehindResultCopy(label, (bodyTemp, _generalRcIndependentResultTemp), pruned, loopTco is not null);
         if (contractResult)
         {
