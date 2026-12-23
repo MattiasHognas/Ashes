@@ -160,10 +160,10 @@ public sealed partial class Lowering
     // The arms and branches being lowered, outermost first.
     private readonly List<GeneralRcBranch> _generalRcBranches = [];
 
-    private void EnterGeneralRcBranch(string join, int arm)
+    private void EnterGeneralRcBranch(string join, int arm, bool settlesMoves = false)
     {
         _generalRcBranches.Add(new GeneralRcBranch(join, arm));
-        _branchScopeCounts.Add(_ownershipScopes.Count);
+        _branchScopeCounts.Add((_ownershipScopes.Count, settlesMoves));
     }
 
     private void LeaveGeneralRcBranch()
