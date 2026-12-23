@@ -84,7 +84,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, isArena, arenaBlock, endBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, arenaBlock);
-        EmitClosureDropperCall(state, closure, "closure_drop");
+        _ = EmitClosureDropperCall(state, closure, LlvmApi.ConstInt(state.I64, 0, 0), "closure_drop");
         LlvmApi.BuildBr(builder, endBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, endBlock);
