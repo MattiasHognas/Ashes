@@ -118,6 +118,10 @@ public abstract record TypeRef
     /// FFI handles the compiler treats abstractly.</summary>
     /// <param name="Name">The opaque type's name.</param>
     public sealed record TOpaque(string Name) : TypeRef;
+    /// <summary>The compiler's own keeper of a resource a function literal captures: a
+    /// reference-counted cell whose last release closes the resource. No program can name it.</summary>
+    /// <param name="Resource">The name of the kept resource's type.</param>
+    public sealed record TResourceKeeper(string Resource) : TypeRef;
     /// <summary>A raw pointer to <paramref name="Pointee"/>, used at the FFI boundary and in low-level
     /// intrinsics.</summary>
     /// <param name="Pointee">The pointed-to type.</param>

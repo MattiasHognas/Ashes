@@ -18,3 +18,17 @@ public sealed partial class Lowering
                 ? request with { RuntimeRepresentation = request.RuntimeRepresentation & ~LoweredValueRuntimeRepresentation.List }
                 : request;
 }
+
+// The other way round: a list a producer's cell holds as its head, built in the arena because one of
+// its own cells could not be counted (`(t :: "m" :: ts) :: built(n - 1)`: a literal is no counted
+// head, and the cell over it follows it into the arena). The producer's cell would follow too, and
+// the copy that closes the function's result moves the heads of such cells as they are: the result
+// pointed at arena cells. The head is copied onto the counted heap like a tuple or a string head
+// (GRC_NO_PRODUCERARENALISTHEAD); the copy shares the counted lists the arena cells were built over.
+public sealed partial class Lowering
+{
+    private bool IsArenaListHeadOfProducerCell(TypeRef headType, int headTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_PRODUCERARENALISTHEAD") is null
+            && headType is TypeRef.TList
+            && IsArenaCellBuiltHere(headTemp, 0);
+}
