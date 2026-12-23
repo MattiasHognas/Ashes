@@ -7,12 +7,12 @@ public sealed partial class Lowering
     // A let-bound arena tuple over a matched text, captured by an arena closure a tail self call
     // hands on (`| (_s, h :: t) -> let v = (h, t) in loop(i + 1)(n)(last)((given (x) -> size(v) + x)
     // :: acc)`): the closure carries the tuple out of the iteration, and the reference the tuple
-    // took to the text, real once the text's own owner is placed, was released by nobody. The tuple
-    // holds a copy of the text in the arena instead, which lives as long as the tuple does
-    // (GRC_NO_CAPTUREDTUPLETEXTCOPY).
-    private void CopyTextsOfTuplesCapturedByArenaSuccessorClosures(List<Expr> arguments, int[] argumentTemps)
+    // took to the text, real once the text's own owner is placed, was released by nobody. The
+    // tail call that hands the closure on puts that reference on a list kept beside the successor
+    // until the function returns or hands it on with its result (GRC_NO_CAPTUREDTUPLETEXTKEPT).
+    private void KeepTextsOfTuplesCapturedByArenaSuccessorClosures(List<Expr> arguments, int[] argumentTemps)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDTUPLETEXTCOPY") is not null || !GeneralRcEnabled)
+        if (Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDTUPLETEXTKEPT") is not null || !GeneralRcEnabled)
         {
             return;
         }
@@ -30,13 +30,13 @@ public sealed partial class Lowering
             {
                 if (SlotBindingOf(name) is { } binding && Prune(binding.Type) is TypeRef.TTuple tuple)
                 {
-                    CopyTextsOfCapturedArenaTuple(binding.Slot, tuple);
+                    KeepTextsOfCapturedArenaTuple(binding.Slot, tuple, argumentTemps[i]);
                 }
             }
         }
     }
 
-    private void CopyTextsOfCapturedArenaTuple(int slot, TypeRef.TTuple tuple)
+    private void KeepTextsOfCapturedArenaTuple(int slot, TypeRef.TTuple tuple, int successorTemp)
     {
         if (_inst.FindLast(instruction => instruction is IrInst.StoreLocal store && store.Slot == slot) is not IrInst.StoreLocal bound
             || DefinitionOf(bound.Source) is not IrInst.Alloc { RuntimeManaged: false })
@@ -44,6 +44,7 @@ public sealed partial class Lowering
             return;
         }
 
+        List<(int Temp, TypeRef Type)> kept = [];
         for (int i = 0; i < _inst.Count; i++)
         {
             if (_inst[i] is not IrInst.StoreMemOffset store
@@ -58,15 +59,15 @@ public sealed partial class Lowering
             int index = _inst.FindLastIndex(i, instruction => instruction is IrInst.RcDup duplicate && duplicate.Target == store.Source);
             if (index >= 0 && _inst[index] is IrInst.RcDup { RuntimeManaged: false } marker)
             {
-                _inst[index] = new IrInst.CopyOutArena(
-                    marker.Target,
-                    marker.SourceTemp,
-                    TcoRuntimeManagedCopySize(Prune(tuple.Elements[store.OffsetBytes / 8])),
-                    RuntimeManaged: false,
-                    IrInst.CopyOutPurpose.ArenaScopeBoundary)
-                { Location = marker.Location };
+                _inst[index] = marker with { RuntimeManaged = true };
                 PatternOwnerAggregateDuplicates.Remove(marker.Target);
+                kept.Add((marker.Target, Prune(tuple.Elements[store.OffsetBytes / 8])));
             }
+        }
+
+        foreach ((int temp, TypeRef type) in kept)
+        {
+            KeepOwnerBehindArenaValue(temp, type, successorTemp);
         }
     }
 }

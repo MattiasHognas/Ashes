@@ -3,7 +3,7 @@
 // that reads the pair onto its accumulator: the text first or second, two closures over one pair,
 // and the pair read in the loop as well.
 // Beside a stored declining thunk the pair and the closure stay in the arena; the reference the
-// pair took for the text was never given back, one text a turn. The pair holds an arena copy.
+// pair took for the text was never given back. It is kept on a list until the closures are done.
 let thunk f x =
     given (_u) -> f(x)
 

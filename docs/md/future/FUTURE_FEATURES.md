@@ -728,12 +728,12 @@ analysis is not repeated.
   program reaches the rule's branch for a counted cell of a constructor with a function field (such
   a cell is in the arena wherever the owners are handed over), so its retain is untested.
 - **A text in a pair that a loop's consed closures capture.** `let v = (h, t) in cl(i + 1)(n)(last)(
-  (given (x) -> size(v) + x) :: acc)` beside a stored declining thunk: the pair holds an arena copy
-  of the text (`GRC_NO_CAPTUREDTUPLETEXTCOPY`), one copy a turn, so the memory is the turns times
-  the size of the text where it was the turns times one closure: with a 1 KB text 463 MB against
-  49 MB at 400,000 turns in one loop run. A loop run from a caller that drops the closures is flat.
-  One reference kept for the whole loop run instead, released when the function returns, would cost
-  a word a turn or nothing; it needs an owner for the pair's reference that outlives the turn.
+  (given (x) -> size(v) + x) :: acc)` beside a stored declining thunk: the reference the pair takes
+  to the text is kept on a list, one cell a turn, until the function returns or hands the list on
+  with its closures (`GRC_NO_CAPTUREDTUPLETEXTKEPT`). An arena copy of the text was tried and
+  dropped: one copy a turn, 463 MB against 49 MB at 400,000 turns with a 1 KB text. Where every turn
+  reads the same text, one reference for the whole loop run would do; that needs the loop to know
+  that the matched value does not change between turns.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.
