@@ -13,8 +13,9 @@ public sealed partial class Lowering
     private static bool ArenaClosureOwnerKeptEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSUREOWNERKEPT") is null;
 
-    private static void NoteArenaClosureBorrow(OwnershipInfo? owned)
+    private void NoteArenaClosureBorrow(OwnershipInfo? owned)
     {
+        NoteBorrowPath(owned);
         if (ArenaClosureOwnerKeptEnabled
             && owned is { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, IsDropped: false })
         {
@@ -87,6 +88,7 @@ public sealed partial class Lowering
             || ResultIsRetainingClosureJoin(result.Temp, result.Type)
             || ResultIsTupleOfRetainingClosures(result.Temp, result.Type)
             || BorrowersAllApplyTheirEvidence(owner)
+            || TryReleaseOwnerBehindSelfCallProof(owner)
             || TryKeepAppliedClosureInOwnedSlot(owner)
             || TryKeepMatchArmOwnerInOwnedSlot(owner))
         {
