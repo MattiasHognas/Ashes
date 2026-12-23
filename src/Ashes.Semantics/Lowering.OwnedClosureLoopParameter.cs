@@ -207,6 +207,7 @@ public sealed partial class Lowering
             Emit(new IrInst.Label(nextLabel));
         }
 
+        EmitTakeStageCopyMadeForSuccessor(successorTemp, bringsReference ? -1 : StageCopyMadeFlagOfSuccessor(successorTemp), takenSlot, doneLabel);
         int retainedTemp = successorTemp;
         if (!bringsReference)
         {
