@@ -37,17 +37,19 @@ let recursive totals ts sum =
         | [] -> sum
         | h :: t -> totals(t)(sum + value(h))
 
-let first ts d =
+let none = Leaf(0)
+
+let first ts =
     match ts with
         | h :: _ -> h
-        | [] -> d
+        | [] -> none
 
 let shadowed x ts =
-    (let x = first(ts)(Leaf(0))
+    (let x = first(ts)
     in bumpShadowed(x)(3) :: ts)
 
 let renamed x ts =
-    (let y = first(ts)(Leaf(0))
+    (let y = first(ts)
     in bumpRenamed(y)(3) :: ts)
 
 let items = [Leaf(1), Node(Leaf(0))(2)]

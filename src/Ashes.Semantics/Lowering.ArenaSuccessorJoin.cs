@@ -60,7 +60,9 @@ public sealed partial class Lowering
             case Expr.Match match:
                 foreach (MatchCase matchCase in match.Cases)
                 {
-                    if (TailSelfCallOrdinalPassing(matchCase.Body, name, selfName) is int found)
+                    // An arm whose pattern binds the name passes that binding, not the one asked about.
+                    if (!(MoveArgumentIdentityEnabled && PatternBinds(matchCase.Pattern, name))
+                        && TailSelfCallOrdinalPassing(matchCase.Body, name, selfName) is int found)
                     {
                         return found;
                     }
