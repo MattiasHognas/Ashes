@@ -3786,7 +3786,7 @@ public sealed partial class Lowering
         var ownerInfo = LookupOwnedValue(v.Name);
         bool runtimeManagedResult = ownerInfo is { RuntimeManaged: true }
             || IsStableRuntimePatternTransfer(b)
-            || b is Binding.Local runtimeLocal && IsRuntimeManagedTcoParamSlot(runtimeLocal);
+            || b is Binding.Local runtimeLocal && IsRuntimeManagedTcoParamSlot(runtimeLocal) && !IsEarlyPlacedClosureParameter(runtimeLocal);
         if (runtimeManagedResult)
         {
             MarkRuntimeManagedTemp(result.Temp, ownership: (b is Binding.Scheme && !_tempOwnershipFacts.ContainsKey(result.Temp)) || IsBorrowedCaptureRead(b)
@@ -17491,7 +17491,7 @@ public sealed partial class Lowering
             {
                 int acceptsFlagTemp = flagTemp;
                 flagTemp = EmitForcedRetainFlag();
-                if (RecordsPendingArgumentRetain(Prune(argumentType)))
+                if (RecordsPendingArgumentRetain(Prune(argumentType)) || IsEarlyPlacedClosureArgument(pendingParameterSlot))
                 {
                     retainedAdoptionFlagTemp = EmitPendingRetainAdoptionFlag(acceptsFlagTemp, flagTemp);
                     pendingRetainedForCalleeResult = true;
@@ -17783,7 +17783,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        if (tco.IsRuntimeManagedSlot(parameter.Slot))
+        if (tco.IsRuntimeManagedSlot(parameter.Slot) && !IsEarlyPlacedClosurePosition(tco, parameter.Slot))
         {
             return true;
         }
