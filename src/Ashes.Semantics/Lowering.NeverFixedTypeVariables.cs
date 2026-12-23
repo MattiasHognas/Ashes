@@ -18,9 +18,15 @@ public sealed partial class Lowering
     {
         if (_collectInferredTraitElaboration)
         {
+            HashSet<int> quantified = _generalizingValue ? _valueQuantifiedVariables : _quantifiedVariables;
             foreach (TypeVar variable in scheme.Quantified)
             {
-                _quantifiedVariables.Add(variable.Id);
+                quantified.Add(variable.Id);
+            }
+
+            if (_generalizingValue)
+            {
+                NoteFunctionVariablesOfValue(scheme.Body);
             }
 
             foreach (TraitConstraint constraint in scheme.Constraints)
@@ -44,6 +50,7 @@ public sealed partial class Lowering
     // The variables some binding generalizes, by the variable each stands for now.
     private HashSet<int> GeneralizedVariables()
     {
+        ResolveValueGeneralizedVariables();
         HashSet<int> generalized = [];
         foreach (int variable in _quantifiedVariables)
         {
@@ -58,6 +65,7 @@ public sealed partial class Lowering
             }
         }
 
+        _functionGeneralizedVariables = generalized;
         return generalized;
     }
 
@@ -74,6 +82,7 @@ public sealed partial class Lowering
         {
             standIn = new TypeRef.TInt();
             _neverFixedStandIns[variable] = standIn;
+            NoteValueStandIn(variable, standIn);
         }
 
         return standIn;
@@ -85,6 +94,8 @@ public sealed partial class Lowering
         {
             _shownVariables[standIn] = NewTypeVar();
         }
+
+        _valueStandIns.UnionWith(discovery._valueStandIns);
     }
 
     // The type as a reader of the program sees it (a hover, the interactive prompt): every stand-in

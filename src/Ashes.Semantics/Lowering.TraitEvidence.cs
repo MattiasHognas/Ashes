@@ -1544,7 +1544,10 @@ public sealed partial class Lowering
             instantiatedConstraints,
             span);
 
-        return ApplyTraitDictionaryCallChain(rootExpression, function.functionTemp, dictionaries, loweredArguments.Value, functionType: function.functionType);
+        TakeReferencesBehindEvidenceCall(arguments, loweredArguments.Value.Temps, function.functionType, loweredArguments.Value.Result);
+        (int Temp, TypeRef Type) result = ApplyTraitDictionaryCallChain(rootExpression, function.functionTemp, dictionaries, loweredArguments.Value, functionType: function.functionType);
+        KeepReferencesBehindEvidenceCall(arguments, result.Temp);
+        return result;
     }
 
     // The dictionary call's chain: the dictionaries, then the real arguments. Every closure the chain

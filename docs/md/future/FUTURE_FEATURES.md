@@ -260,6 +260,21 @@ analysis is not repeated.
   built counted and released at the back edge, about 3.4 times. Needs the wrapper counted where it
   captures only the loop's closure parameters, so the predecessor is released at the back edge and
   the region is reset.
+- **A let's closure wrapped for the next round lives until the loop returns.** A loop handing the
+  next round an arena wrapper over a counted closure one of its lets made
+  (`let next = mk(xs) in go(i - 1)(given (k) -> next(k) + ".")`) leaks nothing: the wrapper holds the
+  closure with a reference a list beside the loop owns, released when the loop returns or handed to
+  the caller with a result that reaches it. Each round therefore keeps its closure and one list
+  cell: 29 MB at 100,000 rounds, 49 MB at 200,000 and 90 MB at 400,000 over a 500-element list,
+  linear, against 25, 41 and 78 MB for the same loop leaking four cells a round before. Needs the
+  same remedy as the entry above: the wrapper counted, so it owns the closure and the back edge
+  releases the wrapper it replaces.
+- **An argument cell built inside such a round is not released.** Beside an arena wrapper
+  successor the back edge keeps every owned slot a closure might reach, and a cell or call result
+  passed as an argument inside the iteration (`let next = mk(Ashes.Text.fromInt(i) :: xs)`,
+  `both(g)(mk(xs))`) sits in a slot whose predecessor slot is then overwritten: two cells a round
+  are left to nobody. Needs the back edge to know that a wrapper holding only counted closures with
+  references of their own borrows none of the iteration's slots.
 - **Relowering for the closure data gate.** A function type is admitted to the counted heap only by
   the label facts of a whole lowering, so a program whose first lowering asks the gate about a
   function type is lowered a second time with those facts. A let whose literal captures a let the
@@ -336,7 +351,13 @@ analysis is not repeated.
 - **Code outside the general ownership contract.** The contract is off in code a parallel worker may
   run, in coroutine bodies, and in a whole program some handler of which can leave a post that owns
   nothing. Counted values are released there only by the older rules, so programs leak that are at
-  zero otherwise. Eleven closure-loop shapes, run on small inputs, with no crash in any:
+  zero otherwise. A thunk handed to `Ashes.Task.Parallel.both` directly, or through
+  `bothWithWorkers`, and everything it calls is such code too: it used to be lowered under the
+  contract and counted, from two threads, values both hold (`GRC_NO_PARALLELBOTHWORKERSEED`). Every
+  zero measured before that with `Parallel.both` was therefore not a worker result, the `both` half
+  of the first row below included; two loop tests that ended with no live cell end with 278,758 and
+  408,088 as worker code. A function such a thunk reaches is outside the contract for every caller,
+  ordinary code included. Eleven closure-loop shapes, run on small inputs, with no crash in any:
 
   | Context | Live cells at exit |
   |---|---|
@@ -405,11 +426,14 @@ analysis is not repeated.
   (`keep(n)([two(1)(1)])`) still leaves such an element, 8 cells, to nobody.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
-  the value (`GRC_NO_ESCAPINGCELLCHILDREN`). When the type has more than one constructor the cell
-  stays in the arena, and a loop consing such results onto a list copies the cell with a reference of
-  its own and leaves the first one: one cell for each element kept. The loop does not know that the
-  cell it copies carries a reference to give up; storing an arena copy of the string instead would
-  copy it on every call, however long it is.
+  the value (`GRC_NO_ESCAPINGCELLCHILDREN`). The let copies the cell onto the reference-counted heap
+  on its way out and releases the reference the arena cell took (`GRC_NO_COPIEDARENACELLRETAINS`).
+  That release finds the cell only when the let's result is the one constructor: with the
+  constructor in one arm of a conditional and a constructor without fields in the other
+  (`if n % 2 == 0 then Empty else Held(tag)((v, 1))`) the result is a join of two values, the copy
+  takes its own reference, and the arm's cell keeps the first: one cell for each call that builds
+  the constructor. The release belongs in the arm, where the cell is known, once the arm's value is
+  what the let copies.
 - **Owners kept behind escaping arena closures.** A let an arena closure borrows is kept when the
   function's result may hold that closure (`GRC_NO_ARENACLOSUREOWNERKEPT`; turning it off crashes),
   and released behind the function's admitted result copy (`GRC_NO_KEPTOWNERBEHINDRESULTCOPY`),
