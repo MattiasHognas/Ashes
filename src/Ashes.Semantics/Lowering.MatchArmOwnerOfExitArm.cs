@@ -49,3 +49,21 @@ public sealed partial class Lowering
         return true;
     }
 }
+
+// A match outside tail position in a loop (`let v = match mks(i) with | _ :: x :: _ -> part(x) | _ ->
+// st in ..`) ends its arm inside the round, with the round's back edges still to come: the value
+// it matched is kept for the round as an applied closure is, in an owned slot each back edge
+// empties. The edge releases it where no successor left in the arena reaches it, and moves it onto
+// a list released when the function returns where one does (GRC_NO_MATCHARMOWNEROFROUND).
+public sealed partial class Lowering
+{
+    // The result of the arm whose owners are being kept.
+    private int _matchArmResultTemp = -1;
+
+    private bool MatchArmStaysInItsRound()
+        => Environment.GetEnvironmentVariable("GRC_NO_MATCHARMOWNEROFROUND") is null
+            && GeneralRcEnabled
+            && _generalRcBackEdgeLoop is null
+            && _tcoCtx is not null
+            && _matchArmBodyLowered is { Start: >= 0, Tail: false };
+}
