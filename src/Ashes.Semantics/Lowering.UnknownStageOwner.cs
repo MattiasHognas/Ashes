@@ -54,8 +54,67 @@ public sealed partial class Lowering
 
     private (int CellTemp, int CallTemp, TypeRef ResultType)? _unknownStageOwnersRequest;
 
-    private void NoteUnknownStageOwnersOfCall(Expr rootExpr, int argumentCount, bool isLast, TypeRef resultType)
+    // The functions that may push owners of their own beside the stages, their callers' lists or a
+    // function's around them included.
+    private readonly HashSet<string> _keptOwnerPushingLabels = new(StringComparer.Ordinal);
+
+    // Nothing is ever pushed when the callee pushes no owner of its own and every closure it is
+    // given is a local function whose stages all stay in the arena (`foldLeft(prepend)([])(map)`).
+    // Asked all the same, the caller kept an owned slot for the list, so its own result was settled as
+    // one that may point into it: a counted result took a second reference, never released
+    // (GRC_NO_SILENTSTAGESUNASKED).
+    private bool HandsNoStageOver(Expr rootExpr, List<Expr> arguments)
     {
+        if (Environment.GetEnvironmentVariable("GRC_NO_SILENTSTAGESUNASKED") is not null
+            || !TryResolveKnownFunctionLabel(rootExpr, out string callee)
+            || _keptOwnerPushingLabels.Contains(callee)
+            || SchemeResultType(rootExpr, 0) is not { Type: var calleeType })
+        {
+            return false;
+        }
+
+        foreach (Expr argument in arguments)
+        {
+            if (Prune(calleeType) is not TypeRef.TFun parameter)
+            {
+                return false;
+            }
+
+            calleeType = parameter.Ret;
+            if (Prune(parameter.Arg) is TypeRef.TFun && !IsLocalFunctionOfArenaStages(argument))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool IsLocalFunctionOfArenaStages(Expr argument)
+    {
+        if (!TryResolveLocalStageEntryLabel(argument, out string label))
+        {
+            return false;
+        }
+
+        while (!_freshClosureHandOverLabels.Contains(label)
+            && !_tupleResultPartLabels.ContainsKey(label)
+            && !_wholeResultHandOverLabels.Contains(label))
+        {
+            if (!TryGetStageReturnedClosureLabel(label, out string next))
+            {
+                return true;
+            }
+
+            label = next;
+        }
+
+        return false;
+    }
+
+    private void NoteUnknownStageOwnersOfCall(Expr rootExpr, List<Expr> arguments, bool isLast, TypeRef resultType)
+    {
+        int argumentCount = arguments.Count;
         _asksUnknownStageOwners = null;
         _passesUnknownStageOwnersOn = false;
         if (!isLast || !UnknownStageOwnerEnabled || !GeneralRcEnabled || _inCoroutineBody)
@@ -76,6 +135,7 @@ public sealed partial class Lowering
         if (_unknownStageFunctionLabels.Count > 0
             && _appliedKeptOwnerContract is null
             && TakesUnknownStageOwners(resultType)
+            && !HandsNoStageOver(rootExpr, arguments)
             && (CalleeMayApplyUnknownStages(rootExpr, argumentCount)
                 || (UnknownStageArgumentOwnerEnabled && argumentCount > 1 && CallRoot(rootExpr) is Expr.Var && !TryResolveKnownFunctionLabel(rootExpr, out _))))
         {
@@ -98,10 +158,20 @@ public sealed partial class Lowering
                 : null;
     }
 
+    // A function whose result type is not one of its own type variables makes its result itself
+    // (`build o lower = (lower(Var(o)), 1)`, `toList map = foldLeft(prepend)([])(map)`), whatever
+    // unknown closures it applies on the way: the result is returned as any function's of that type
+    // is, and asked for as one an unknown closure made, it was copied once more and the counted
+    // original left behind (GRC_NO_OWNRESULTUNASKED).
+    private bool BuildsItsOwnResult(Expr rootExpr, int argumentCount)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNRESULTUNASKED") is null
+            && SchemeResultType(rootExpr, argumentCount) is { Quantified: false, Type: not TypeRef.TVar };
+
     // A tuple a function hands on from a closure it cannot name comes back as that closure's own
     // call would return it: counted unless an arena result is asked for.
     private bool RequestsArenaTupleThroughUnknownStages(Expr rootExpr, int argumentCount, TypeRef resultType)
         => UnknownStageOwnerEnabled
+            && !BuildsItsOwnResult(rootExpr, argumentCount)
             && Prune(resultType) is TypeRef.TTuple
             && CalleeMayApplyUnknownStages(rootExpr, argumentCount)
             && !ContainsUnresolvedLayoutType(resultType, [])
@@ -158,6 +228,7 @@ public sealed partial class Lowering
 
     private bool RequestsArenaListUnlessOwned(Expr rootExpr, int argumentCount, TypeRef resultType)
         => UnknownStageOwnerEnabled
+            && !BuildsItsOwnResult(rootExpr, argumentCount)
             && Prune(resultType) is TypeRef.TList
             && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.List
             && CalleeMayApplyUnknownStages(rootExpr, argumentCount)
@@ -390,6 +461,8 @@ public sealed partial class Lowering
         {
             return;
         }
+
+        _keptOwnerPushingLabels.UnionWith(_loweringFunctionLabels);
 
         string skipLabel = NewLabel("unknown_stage_argument_owners_not_requested");
         int wordTemp = NewTemp();
