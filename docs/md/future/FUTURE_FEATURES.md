@@ -316,6 +316,8 @@ analysis is not repeated.
   successor closures in the arena (`GRC_NO_WORKERSUCCESSORCHAINARENA`), since nothing there may
   retain the previous closure. A counted closure a call returned into a link is not released, four
   cells per link. A successor over a list the loop builds still copies the list every iteration.
+  More generally, code a worker may reach is lowered outside the general contract and has no owned
+  slots: the counted copy it makes of a closure a call returned is never released.
 - **Release of a long closure chain.** Outside worker code a chain is counted and its release calls
   one dropper inside another, so a chain of 400,000 closures, or of 80,000 whose links name the
   previous closure through another one, overflows an 8 MB stack.
