@@ -765,6 +765,7 @@ public sealed partial class Lowering
                 continue;
             }
 
+            TakeReleasedArgumentFromResultSlot(argTemps[tracked.Index]);
             EmitRuntimeManagedChildDrop(argTemps[tracked.Index], Prune(argTypes[tracked.Index]));
             MarkTempTransferred(argTemps[tracked.Index]);
             released.Add(tracked.Index);
@@ -789,6 +790,7 @@ public sealed partial class Lowering
             return;
         }
 
+        TakeReleasedArgumentFromResultSlot(sourceTemp);
         EmitRuntimeManagedChildDrop(sourceTemp, Prune(argType));
         MarkTempTransferred(sourceTemp);
     }
@@ -829,6 +831,7 @@ public sealed partial class Lowering
                 continue;
             }
 
+            TakeReleasedArgumentFromResultSlot(argTemps[i]);
             EmitRuntimeManagedChildDrop(argTemps[i], Prune(argTypes[i]));
         }
     }
