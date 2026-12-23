@@ -57,7 +57,7 @@ public sealed partial class Lowering
                 return null;
             }
 
-            TypeRef type = Prune(binding.Type);
+            TypeRef type = CapturedClosureType(name, binding);
             if (IsStaticFunctionCapture(name, binding, type))
             {
                 continue;

@@ -16,7 +16,8 @@ public sealed partial class Lowering
         => Prune(element) switch
         {
             TypeRef.TStr => true,
-            TypeRef.TList list => SuccessorTupleElementRuleEnabled && Prune(list.Element) is not TypeRef.TFun && CanRuntimeManageTcoListElement(list.Element),
+            TypeRef.TList list => SuccessorTupleElementRuleEnabled
+                && (Prune(list.Element) is TypeRef.TFun function ? IsReleasableClosureElement(function) : CanRuntimeManageTcoListElement(list.Element)),
             TypeRef.TNamedType named => SuccessorTupleElementRuleEnabled && CanRuntimeManageTcoAdt(named),
             TypeRef.TFun function => IsReleasableClosureElement(function),
             _ => false,

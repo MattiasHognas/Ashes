@@ -54,6 +54,64 @@ public sealed partial class Lowering
         }
 
         _pushedResult = (_inst, resultTemp);
+        Emit(new IrInst.LoadConstInt(NewTemp(), 0));
+        _ownedResultPushSites[_inst[^1]] = (resultTemp, resultType);
+    }
+
+    // The returns that may push, by the instruction marking where. Whether the program has a caller
+    // asking for owners, and whether the function's closure reaches a call that does not name it, is
+    // known once the whole program is lowered.
+    private readonly Dictionary<IrInst, (int ResultTemp, TypeRef ResultType)> _ownedResultPushSites = new(ReferenceEqualityComparer.Instance);
+
+    // A call of the program asked for the owners behind an unknown stage: no other word holds the bit.
+    private bool _asksForUnknownStageOwners;
+
+    // With the program lowered, the push written at each marked return a call can ask at.
+    private IrProgram WithAskedOwnedResultPushes(IrProgram program)
+    {
+        if (!_asksForUnknownStageOwners || _ownedResultPushSites.Count == 0 || _diag.StructuredErrors.Count > 0)
+        {
+            return program;
+        }
+
+        HashSet<string> named = CollectCalleeOnlyClosureLabels(program);
+        int functions = _funcs.Count;
+        for (int index = 0; index < functions; index++)
+        {
+            if (!named.Contains(_funcs[index].Label))
+            {
+                _funcs[index] = WithOwnedResultPushes(_funcs[index]);
+            }
+        }
+
+        return program;
+    }
+
+    private IrFunction WithOwnedResultPushes(IrFunction function)
+    {
+        for (int index = function.Instructions.Count - 1; index >= 0; index--)
+        {
+            if (!_ownedResultPushSites.TryGetValue(function.Instructions[index], out (int ResultTemp, TypeRef ResultType) site))
+            {
+                continue;
+            }
+
+            SynthesizedBodyState saved = BeginSynthesizedBody();
+            _nextTempSlot = function.TempCount;
+            _nextLocalSlot = function.LocalCount;
+            EmitOwnedResultPush(site.ResultTemp, site.ResultType);
+            List<IrInst> push = [.. _inst];
+            function = function with { TempCount = _nextTempSlot, LocalCount = _nextLocalSlot };
+            RestoreEnclosingBodyState(saved);
+            function.Instructions.RemoveAt(index);
+            function.Instructions.InsertRange(index, push);
+        }
+
+        return function;
+    }
+
+    private void EmitOwnedResultPush(int resultTemp, TypeRef resultType)
+    {
         string skipLabel = NewLabel("owned_result_not_pushed");
         int wordTemp = NewTemp();
         Emit(new IrInst.LoadArgumentOwnership(wordTemp));
