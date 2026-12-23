@@ -7266,7 +7266,8 @@ public sealed partial class Lowering
             && !IsBytelessLetValue(let)
             && FreeVars(let.Value, new HashSet<string>(StringComparer.Ordinal)).Contains(ownerName)
             && FreeVars(let.Body, new HashSet<string>(StringComparer.Ordinal)).Contains(let.Name)
-            && !CallReachesOwnerOnlyThroughBytelessArguments((Expr.Call)let.Value, ownerName);
+            && !CallReachesOwnerOnlyThroughBytelessArguments((Expr.Call)let.Value, ownerName)
+            && ScopeResultMayNameLet(let);
 
     // Whether this body can return something a callee read out of the binding's own bytes. A callee
     // is free to hand an argument's bytes back inside its result rather than copy them — a string
