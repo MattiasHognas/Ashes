@@ -189,6 +189,12 @@ analysis is not repeated.
   successor closure captures while it shares a growing loop parameter (`let xs = push(x)(acc)`: the
   arena copy of the let is taken only when it is bounded by the iteration's work,
   `GRC_NO_ARENASUCCESSORLETCOPYBOUND`, so the loop is flat and keeps four cells per iteration).
+- **A returned closure over a large arena value.** A function that built what a returned closure reads
+  copies the closure into the arena and releases its own values. A captured arena list, or a record
+  holding one, has no count to show who else reads it, so it is copied only when it reaches at most 64
+  cells (`GRC_NO_SMALLARENACAPTURECOPY`); over a larger one the function keeps what it built (a record
+  with a list of 100 texts leaves 400 cells per call). Needs the loop that made the arena copy to say
+  that the closure's captures are its own, so that no second copy is needed.
 - **A loop exit tuple of closures the caller cannot take over.** A loop returning a tuple of its
   counted closure parameters hands each closure's reference to the caller that copies the tuple
   (`GRC_NO_CLOSURETUPLEEXITPARTS`), but only when every exit tuple stores each closure parameter once
@@ -208,6 +214,16 @@ analysis is not repeated.
   back edge replaces it (`GRC_NO_LOOPKEPTSTAGECLOSUREOWNERSLOT`), so cells do not leak; only the
   arena grows. Needs the closure admission above, after which the back edge copies the closure to
   the counted heap and resets.
+- **Loops replacing a closure parameter keep their region.** A loop handing a new closure to its
+  next iteration (`hold(i - 1)(step(i)(i))`) leaks no cell, but never restores its region at the back
+  edge, so memory is linear in the iteration count. The parameter is placed in the arena, so its
+  successor may point into the region. A named callee does return an arena closure there (20.5 MB at
+  100,000 iterations, 69.7 MB at 400,000). A constrained local function's closure is counted, but an
+  owned slot keeps it and the parameter only reads it (`GRC_NO_REPLACEDCLOSURESUCCESSOR` releases the
+  replaced one): 49 MB at 100,000 iterations, 94 MB at 200,000 and 180 MB at 400,000, about 440 bytes
+  an iteration. Needs such a parameter placed counted, with the owned slot's reference moved into it
+  at the back edge, and the copy of a constrained call's closure made independent of the region: a
+  copy may still share a capture that lies there (`CopyOutClosure.SourceRegionKept`). Not tried.
 - **Relowering for the closure data gate.** A function type is admitted to the counted heap only by
   the label facts of a whole lowering, so a program whose first lowering asks the gate about a
   function type is lowered a second time with those facts. A let whose literal captures a let the
@@ -255,23 +271,12 @@ analysis is not repeated.
   retaining the shared one: 46.5 MB where 41.6 MB sufficed at 50,000 names, 165 MB where 146 MB did
   at 200,000. Keeping the duplicate a retain when every closure capturing the literal is copied
   before the window ends would remove it.
-- **Stages kept behind a closure result.** A dictionary entry's curried call keeps its intermediate
-  stages when the result's type may hold a closure (`Some(f)`, `(f, n)`): an arena closure a stage
-  built by applying a constrained function's evidence borrows that stage's captures, and releasing
-  the stage was a use after free (`GRC_NO_STAGERELEASECLOSURERESULT`). For a tuple, or a named type
-  whose fields are scalars, strings and closures, the result is now rebuilt in the arena and the
-  stages released behind it (`GRC_NO_EVIDENCESTAGECLOSURETUPLERESULT`,
-  `GRC_NO_EVIDENCESTAGECLOSURECONSTRUCTORRESULT`). A closure whose label has no arena twin
-  (`Some(given (y) -> pairUp(y + x))`, `r41-s0-oldred` worktree `work/ad27/a3.ash`, 13 cells) still
-  keeps the stages, as does a loop capturing the top-level entry that runs no iteration
-  (`work/ad27/v0.ash`, 4: the loop's copy of the entry).
-- **A partial application a generic function returns.** A generic function applying a closure past its
-  first stage (`let use g = g(xs)(0)`) hands every such stage, and a list it builds itself for the
-  call, to the caller that knows the result's type, through the functions in between
-  (`GRC_NO_UNKNOWNSTAGEOWNER`, `GRC_NO_UNKNOWNSTAGEARGUMENTOWNER`). A call whose result is itself a
-  function does not ask: `let useF g n = g([num(n)])(n)` applied to a function of three arguments
-  leaves one cell a call. The result still needs the stage it was made by, so its owner would have to
-  own the stages as well.
+- **Closure arguments of a constrained call at a type kept out of counted data.** A counted closure a
+  loop passes to a constrained function that may return it, or a closure over it (`choose(first)
+  (second)(n) :: acc`), is retained for the result and released behind the caller's copy of it
+  (`GRC_NO_DICTIONARYCALLCLOSUREARGUMENT`). When some closure of the type cannot be owned by counted
+  data the copy may still read the argument, so the retain is left: 160 cells for 60 iterations
+  keeping their results in a list.
 - **A closure over a loop parameter the exit keeps.** A loop called with an arena list copies it onto
   the reference-counted heap at its entry and releases the copy at its exit. A closure in one of its
   exits over a name matched out of the list stores an arena copy when the loop alone holds the list
@@ -304,6 +309,14 @@ analysis is not repeated.
   at the self call that builds the let again (`GRC_NO_REBUILTSUCCESSORNAME`) and the list keeping a
   loop's earlier holders (`GRC_NO_CLOSUREHOLDERLOOPPREDECESSORKEEP`) cover its test between them. Remove
   it once a program is found that needs it, or none is.
+- **Older checks beside the proof of a successor's children.** The copy of a named loop successor
+  releases a child only when the cell is known to hold a reference of its own to it
+  (`GRC_NO_PROVENSUCCESSORCHILD`). The checks written before it for a bare field read, a retain left
+  without effect and a value an owned slot holds are part of that proof, so the separate test ahead
+  of it can go once the proof has been in use for a while. A successor written in the call itself
+  still says "release unless known borrowed"; the test
+  `loop_successor_tuple_or_cell_over_a_capture_a_matched_name_a_call_or_a_let_keeps_each` guards it
+  until that path asks for the same proof.
 - **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
   function field (an `Action` holding a closure) is handed over inside its constructor as a counted
   copy (`GRC_NO_HOLDERCAPTURERESULT`), except when it also captures a local function whose own
@@ -312,6 +325,13 @@ analysis is not repeated.
   second needs a complete copy of an arena value of the type, without copying a list on every call.
   A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
   copy into the arena list covers only the constructors without a closure.
+- **An owned string behind a returned arena constructor.** A generic constructor returned with a
+  let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
+  the value (`GRC_NO_ESCAPINGCELLCHILDREN`). When the type has more than one constructor the cell
+  stays in the arena, and a loop consing such results onto a list copies the cell with a reference of
+  its own and leaves the first one: one cell for each element kept. The loop does not know that the
+  cell it copies carries a reference to give up; storing an arena copy of the string instead would
+  copy it on every call, however long it is.
 - **Owners kept behind escaping arena closures.** A let an arena closure borrows is kept when the
   function's result may hold that closure (`GRC_NO_ARENACLOSUREOWNERKEPT`; turning it off crashes),
   and released behind the function's admitted result copy (`GRC_NO_KEPTOWNERBEHINDRESULTCOPY`),
