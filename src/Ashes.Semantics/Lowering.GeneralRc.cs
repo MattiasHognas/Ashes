@@ -1325,6 +1325,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(keptSlot, cellTemp));
         Emit(new IrInst.Label(skipLabel));
         _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(keptSlot, new TypeRef.TList(Prune(callResultType)), Loop: null, Branches: [], KeptOf: ownedSlot));
+        NoteKeptResultList(_generalRcOwnedSlots[^1]);
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, ownedSlot));
         return resultTemp;

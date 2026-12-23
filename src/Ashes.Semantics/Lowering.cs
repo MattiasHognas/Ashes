@@ -18995,6 +18995,7 @@ public sealed partial class Lowering
                 int backEdgeBlockStart = _inst.Count;
                 _resolvingBackEdgeLoop = info.Tco;
                 ReleaseExitOnlyRetains(info.Tco);
+                ReleaseKeptResultsNoParameterHolds(info.Tco);
                 EmitTcoBackEdgeArenaBlock(info);
                 _resolvingBackEdgeLoop = null;
                 FlushSharedNormalizerTableBehindBackEdge(info, backEdgeBlockStart);
