@@ -2077,6 +2077,7 @@ public sealed partial class Lowering
         else if (info.RuntimeManagedArgResults[index] && info.ArgExpressions[index] is Expr.Cons)
         {
             WithdrawLoopParameterRetainsOfCopiedChainHeads(info, index);
+            WithdrawParameterRetainsOfCopiedHeads(info, index);
         }
 
         if (IsIdentityClosureSuccessorReference(info, index, argType))
@@ -19964,6 +19965,7 @@ public sealed partial class Lowering
         else if (CanRuntimeManageTcoListElement(elementType))
         {
             normalizedTemp = EmitRuntimeManagedTcoDeepCopy(lowered.Temp, elementType);
+            _headsCopiedForCell?.Add(lowered.Temp);
             if (elementType is TypeRef.TTuple && normalizedTemp != lowered.Temp)
             {
                 ReleaseNormalizedHeadTupleDuplicates(lowered.Temp);
