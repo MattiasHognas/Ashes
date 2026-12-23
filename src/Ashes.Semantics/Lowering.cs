@@ -9874,6 +9874,7 @@ public sealed partial class Lowering
         LowerLambdaCoreRefreshRuntimeManagedTcoResult(tco, bodyTemp);
         SettleHandedOverMarkerSlots();
         SettleLoopResultOwnerDuplicateMarkers();
+        SettleLoopExitRetainOwners();
     }
 
     private void FinalizePerceusPatternBindingOwners(TcoContext? tco)
