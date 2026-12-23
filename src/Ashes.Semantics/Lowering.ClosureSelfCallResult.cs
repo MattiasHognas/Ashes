@@ -27,6 +27,12 @@ public sealed partial class Lowering
             && _loweringFunctionLabels.Contains(label)
             && CalleeResultUnsettled(label, argumentCount);
 
+    // The reads of a let's closure result retained or copied for the let (EmitAdmittedLetResultCopy).
+    private readonly HashSet<IrInst> _ownedLetClosureReads = new(ReferenceEqualityComparer.Instance);
+
+    private bool IsOwnedClosureCopyRead(IrInst definition)
+        => ClosureSelfCallAsksEnabled && (_stageClosureResultCopies.Contains(definition) || _ownedLetClosureReads.Contains(definition));
+
     // A closure made on the counted heap that owns each of its captures, or captures nothing.
     private bool IsFreshOwningClosure(IrInst definition)
         => ClosureSelfCallAsksEnabled
