@@ -304,7 +304,7 @@ public sealed partial class Lowering
     // a value an earlier iteration left to a successor (a parameter threaded through a call) that
     // no back edge released. Returns that slot, or -1 outside a loop. With the value's type given, a
     // loop over a non-regular type keeps what that slot still holds itself.
-    private int SaveGeneralRcOwnedPredecessor(int ownedSlot, TypeRef? type = null, bool parksClosure = false)
+    private int SaveGeneralRcOwnedPredecessor(int ownedSlot, TypeRef? type = null, bool parksClosure = false, TypeRef? replacedFieldType = null)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_PREDECESSOR") is not null
             || (_tcoCtx ?? _generalRcBackEdgeLoop) is null)
@@ -323,6 +323,11 @@ public sealed partial class Lowering
         if (parksClosure)
         {
             KeepUnreleasedParkedClosureLink(predecessorSlot);
+        }
+
+        if (replacedFieldType is not null)
+        {
+            KeepUnreleasedReplacedCellField(predecessorSlot, ownedSlot, replacedFieldType);
         }
 
         int previousTemp = NewTemp();
@@ -2151,7 +2156,8 @@ public sealed partial class Lowering
             }
 
             if (NoSuccessorCanHoldPartOf(info, owned.Type, parameterParts, successorsNormalized, useParameterParts: true)
-                || NoSuccessorNamesPartOf(info, owned, successorsNormalized))
+                || NoSuccessorNamesPartOf(info, owned, successorsNormalized)
+                || UnnamedValueReachesNoSuccessor(info, owned, successorsNormalized))
             {
                 int freshTemp = NewTemp();
                 Emit(new IrInst.LoadLocal(freshTemp, owned.FreshSlot));

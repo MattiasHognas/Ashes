@@ -43,7 +43,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        copyTemp = EmitDemotedClosureArenaCopy(captureTemp, function);
+        copyTemp = EmitDemotedClosureArenaCopy(captureTemp, function, KeptParameterCaptureHolder);
         if (!_arenaCopiedClosureParameterCaptures.TryGetValue(lambda, out HashSet<string>? copied))
         {
             copied = new HashSet<string>(StringComparer.Ordinal);
@@ -53,6 +53,13 @@ public sealed partial class Lowering
         copied.Add(capture);
         return true;
     }
+
+    // The reference a wrapper takes of a captured parameter that has no arena copy is owned by a
+    // list beside the loop: the arena wrapper releases nothing, and a later wrapper may hold it, so
+    // the list is released when the loop returns, or handed on with a result that reaches the
+    // value the wrapper stores (GRC_NO_SUCCESSORCLOSUREPARAMETERKEPTOWNER).
+    private static int KeptParameterCaptureHolder
+        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCLOSUREPARAMETERKEPTOWNER") is null ? DemotedClosureIsItsOwnHolder : -1;
 
     // A position whose every successor is the parameter itself or a value built without a closure
     // literal and without the loop's closure parameters (`next = mk(i) |> same`): the closure it

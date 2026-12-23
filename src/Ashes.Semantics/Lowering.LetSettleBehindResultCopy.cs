@@ -30,7 +30,7 @@ public sealed partial class Lowering
     private void AnchorLetSettlesBehindResultCopy(string label, (int Body, int Copy) result, TypeRef resultType, bool loop)
     {
         NoteLetHolderClosureDemotes(label, result.Body, loop);
-        ReleaseKeptOwnersBehindResultCopy(loop ? -1 : result.Copy);
+        ReleaseKeptOwnersBehindResultCopy(loop ? -1 : result.Copy, loop ? -1 : result.Body, resultType);
         int copyTemp = result.Copy;
         List<LetSettleAwaitingResultCopy> awaiting = _letSettlesAwaitingResultCopy.FindAll(entry => string.Equals(entry.Label, label, StringComparison.Ordinal));
         _ = _letSettlesAwaitingResultCopy.RemoveAll(entry => string.Equals(entry.Label, label, StringComparison.Ordinal));

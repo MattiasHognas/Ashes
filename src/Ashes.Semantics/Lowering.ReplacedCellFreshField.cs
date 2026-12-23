@@ -60,9 +60,10 @@ public sealed partial class Lowering
             : null;
     }
 
-    // Before the owned slot of the cell's field is stored; -1 for any other cell.
-    private int SaveReplacedCellField(ReplacedCellEntry? entry, int ownedSlot)
-        => entry is null ? -1 : SaveGeneralRcOwnedPredecessor(ownedSlot);
+    // Before the owned slot of the cell's field is stored; -1 for any other cell. Given the field's
+    // type, an earlier value the back edge left to a successor is kept.
+    private int SaveReplacedCellField(ReplacedCellEntry? entry, int ownedSlot, TypeRef? keptType = null)
+        => entry is null ? -1 : SaveGeneralRcOwnedPredecessor(ownedSlot, replacedFieldType: keptType);
 
     // The origin ties the predecessor to its owned slot at the return: a result that reaches this
     // iteration's value reaches the earlier one the same way. At a back edge the rules for call
@@ -74,6 +75,8 @@ public sealed partial class Lowering
         {
             RegisterGeneralRcOwnedPredecessor(predecessorSlot, type, binders: null, origin: ownedSlot);
             _replacedCellPredecessors[(entry.Loop, predecessorSlot)] = entry;
+            _ = _replacedCellFieldSlots.Add((_inst, ownedSlot));
+            _ = _replacedCellFieldSlots.Add((_inst, predecessorSlot));
         }
     }
 
