@@ -122,9 +122,10 @@ public sealed partial class Lowering
         }
 
         // A capture of unbounded size (a list, a recursive type) is not copied: a function called once
-        // per element of a list its results all capture would copy that list on every call.
+        // per element of a list its results all capture would copy that list on every call. One held
+        // by nothing else is (Lowering.UniqueCaptureIndependentCopy.cs).
         List<TypeRef>? plan = ArenaEnvironmentCopyPlan(closureLabel);
-        string? twin = plan is null || !plan.TrueForAll(capture => HasReturnedAggregateCopy(capture, 1)) ? null : ArenaClosureTwinLabel(closureLabel);
+        string? twin = plan is null || !plan.TrueForAll(HasIndependentCaptureCopy) ? null : ArenaClosureTwinLabel(closureLabel);
         string? label = twin is null ? null : closureLabel + "$independent_copy";
         _independentEnvironmentCopierLabels.Add(closureLabel, label);
         if (label is not null)
