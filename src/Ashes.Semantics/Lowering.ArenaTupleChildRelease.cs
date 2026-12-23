@@ -71,6 +71,11 @@ public sealed partial class Lowering
                 continue;
             }
 
+            if (ConstructionWordSource(tupleTemp, index * 8) is int held && IsSlotHeldLetTupleElement(held))
+            {
+                return false;
+            }
+
             if (Prune(tuple.Elements[index]) is not TypeRef.TStr
                 && IsReleasableTupleElement(tuple.Elements[index])
                 && ConstructionWordSource(tupleTemp, index * 8) is int word

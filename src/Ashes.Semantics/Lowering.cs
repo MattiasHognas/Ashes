@@ -14786,6 +14786,7 @@ public sealed partial class Lowering
         }
 
         Expr.Cons? outerLetBoundExitCell = _letBoundExitCell;
+        Expr.Let? outerMatchedTupleLet = EnterMatchedTupleLet(let);
         Expr.ListLit? outerLetBoundLiteral = EnterLetBoundLiteral(let);
         LetBoundLiteralHeldRetains? outerHeldRetains = EnterLetBoundLiteralHeldRetains(let);
         _letBoundExitCell = LetBoundExitCellOf(let, inTailPosition);
@@ -14796,6 +14797,7 @@ public sealed partial class Lowering
         LeaveLetBoundLiteralHeldRetains(outerHeldRetains, value.Temp);
         _letBoundExitCell = outerLetBoundExitCell;
         _letBoundLiteral = outerLetBoundLiteral;
+        _matchedTupleLet = outerMatchedTupleLet;
         _affineAppendCtx = savedAffineCtx;
         return value;
     }
@@ -20119,6 +20121,7 @@ public sealed partial class Lowering
         SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (loopResult, copiedSuccessor));
         DeferArenaCopiesOfLetBoundLiteralTupleParts(tuple, duplicates, runtimeManaged, copiedSuccessor);
         KeepMatchedPartsOfBranchTupleOwned(tuple, duplicates, runtimeManaged);
+        HandMatchedLetTupleMarkersToOwnedSlots(tuple, elements, runtimeManaged);
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
         return (
