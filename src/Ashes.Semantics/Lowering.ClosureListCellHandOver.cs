@@ -223,7 +223,11 @@ public sealed partial class Lowering
         EmitJumpUnlessTuplePartsRequested(keepLabel);
         EmitResultHandOverMask(WholeResultHandedOverBit);
         Emit(new IrInst.Label(keepLabel));
-        PushOwnedResultToUnknownCaller(resultTemp, resultType);
+        if (!ReleasesResultBehindArenaCopy(resultType))
+        {
+            PushOwnedResultToUnknownCaller(resultTemp, resultType);
+        }
+
         NoteAnsweredCountedListRequest(resultType);
         _closureListCellHandOverLabels.Add(label);
         _tupleResultPartLabels.TryAdd(label, []);
