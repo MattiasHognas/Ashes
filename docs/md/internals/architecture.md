@@ -490,7 +490,14 @@ parked leaves.
 `Ashes.Task.all` / `race` are **parking composite tasks**: children carry the
 composite as their `Waiter`, each completion decrements the composite's counter
 (`all`) or delivers the first result (`race`), and the composite completes to its
-own waiter — a handler blocked in `all` never serializes its peers.
+own waiter — a handler blocked in `all` never serializes its peers. A completion
+is delivered only to a waiter that is still waiting: a waiter that is itself
+complete (a race that resolved and finished, a cancelled loser whose awaited
+sub-task is found complete afterwards) is skipped. Delivering to it replaced the
+race's result with the cancelled loser's `Ok(0)` and enqueued the race again, so
+a race won at once by a task behind a parked one returned 0, and three such
+tasks spun forever (`GRC_NO_COMPLETEDWAITERSKIP=1`, read by the backend at
+compile time, restores that).
 `Ashes.Task.spawn` enqueues a detached task with a **private region**
 (`ArenaOwner` = itself): each scheduler step installs the owning task's arena
 cursor as the global bump allocator and writes it back after, sub-tasks inherit
