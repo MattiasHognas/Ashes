@@ -26,7 +26,7 @@ public sealed partial class Lowering
     {
         TypeRef pruned = Prune(element);
         if (Environment.GetEnvironmentVariable("GRC_NO_TMCCLOSURELISTBASE") is not null
-            || pruned is not TypeRef.TTuple
+            || pruned is not (TypeRef.TFun or TypeRef.TTuple)
             || ContainsUnresolvedLayoutType(pruned, [])
             || !HoldsClosurePart(pruned, 0))
         {
