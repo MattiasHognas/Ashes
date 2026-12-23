@@ -312,6 +312,13 @@ analysis is not repeated.
   cells would avoid the copy, but admitting the open element type as a counted list element left
   them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
   result at the concrete type.
+- **Closure chains in parallel worker code.** A loop a parallel worker may run keeps a chain of
+  successor closures in the arena (`GRC_NO_WORKERSUCCESSORCHAINARENA`), since nothing there may
+  retain the previous closure. A counted closure a call returned into a link is not released, four
+  cells per link. A successor over a list the loop builds still copies the list every iteration.
+- **Release of a long closure chain.** Outside worker code a chain is counted and its release calls
+  one dropper inside another, so a chain of 400,000 closures, or of 80,000 whose links name the
+  previous closure through another one, overflows an 8 MB stack.
 - **Returned constructors over a list something else reads.** A returned arena constructor beside a
   closure copies the list it alone owns and releases it (`GRC_NO_RETURNEDCONSTRUCTORFIELDCOPY`). The
   list is not released where two constructors hold it, or where the function returns another
