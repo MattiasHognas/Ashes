@@ -5783,6 +5783,11 @@ public sealed partial class Lowering
                     : TryCopyClosurePositionCapture(lambda, capture, captureTemp, request, out int positionCopyTemp)
                     ? positionCopyTemp
                     : NormalizeArenaCapture(lambda, capture, captureTemp, request);
+        if (storedTemp == captureTemp)
+        {
+            NoteLoopExitClosureCapture(lambda, capture, captureTemp, request);
+        }
+
         return _viewCopyingClosures.Contains(lambda)
             ? CopyViewCapture(lambda, capture, captureTemp, storedTemp, captureType, request)
             : storedTemp;
@@ -12306,7 +12311,11 @@ public sealed partial class Lowering
         int sourceTemp,
         int activeSlot)
     {
-        if (tco.IsRuntimeManagedClosureSlot(slot))
+        if (_loopExitParametersKept.Remove(slot))
+        {
+            EmitUnlessSoleHolder(sourceTemp, () => EmitRuntimeManagedTcoExitParamDrop(tco, slot, sourceTemp, activeSlot));
+        }
+        else if (tco.IsRuntimeManagedClosureSlot(slot))
         {
             EmitRuntimeManagedClosureDropIfActive(sourceTemp, activeSlot);
         }

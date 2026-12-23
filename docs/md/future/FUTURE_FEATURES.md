@@ -228,12 +228,14 @@ analysis is not repeated.
   function does not ask: `let useF g n = g([num(n)])(n)` applied to a function of three arguments
   leaves one cell a call. The result still needs the stage it was made by, so its owner would have to
   own the stages as well.
-- **A closure over the tail of a list a loop copied.** `let recursive clo xs n` walking a list and
-  returning `given (k) -> k + size(tail)`, bare, in `Some` or in a tuple, reads freed memory when it is
-  called with an arena list (a list literal, or a call result a loop keeps in the arena). The loop's
-  entry copies the list onto the reference-counted heap and its exit releases that copy, while the
-  closure's environment holds the tail without a reference of its own. With a counted argument the
-  caller's reference hides it.
+- **A closure over a loop parameter the exit keeps.** A loop called with an arena list copies it onto
+  the reference-counted heap at its entry and releases the copy at its exit. A closure in one of its
+  exits over a name matched out of the list stores an arena copy when the loop alone holds the list
+  (`GRC_NO_LOOPEXITCLOSURECAPTURE`). Two results still reach the list another way, and it is kept
+  unreleased for them: a closure bound before the loop decides whether to go on (`let read = given (k)
+  -> .. tail in if n == 0 then read else loop(tail)`), where a copy would be made every iteration, and
+  a call over a matched part (`reader(tail)`). An owner handed on behind an arena result would release
+  both.
 - **An arena aggregate holding a closure of a polymorphic label.** A closure a constrained function
   builds (`a -> (a, Str)`, capturing its dictionary at the open type `a -> a -> a`) is counted. The
   gate now judges such an open captured type by the facts, its variables as wildcards
