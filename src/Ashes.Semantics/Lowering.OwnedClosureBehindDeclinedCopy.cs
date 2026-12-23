@@ -28,8 +28,37 @@ public sealed partial class Lowering
             && Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCOPYCONTRACTAPART") is null;
 
     // The bag the return being lowered handed over with empty places: the slot holding it, zero
-    // when no caller asked, and the place of each closure.
-    private (List<IrInst> Body, int BagSlot, List<(GeneralRcOwnedSlot Owned, int Place)> Places)? _closurePlacesInHandedBag;
+    // when no caller asked or no owner was there to hand over yet, and the place of each closure;
+    // and the slots of all its places, for a bag made only when a closure is filled in.
+    private (List<IrInst> Body, int BagSlot, List<(GeneralRcOwnedSlot Owned, int Place)> Places, List<GeneralRcOwnedSlot> AllPlaces, bool ReturnsClosure)? _closurePlacesInHandedBag;
+
+    private static bool EmptyKeptOwnerBagSkipped
+        => Environment.GetEnvironmentVariable("GRC_NO_EMPTYOWNERBAG") is null;
+
+    // A bag of several places none of which holds anything is not handed over: the caller keeps
+    // whatever bag it gets, and one whose own result may still read the call's never releases it.
+    // Each application of a stage with a place to fill in later cost a tuple, its wrapper and the
+    // list cell the caller put it in (GRC_NO_EMPTYOWNERBAG).
+    private void EmitSkipEmptyKeptOwnerBag(IReadOnlyList<int> valueTemps, string skipLabel)
+    {
+        if (!EmptyKeptOwnerBagSkipped)
+        {
+            return;
+        }
+
+        int anyTemp = valueTemps[0];
+        foreach (int valueTemp in valueTemps.Skip(1))
+        {
+            int joinedTemp = NewTemp();
+            Emit(new IrInst.OrInt(joinedTemp, anyTemp, valueTemp));
+            anyTemp = joinedTemp;
+        }
+
+        int zeroTemp = EmitEmptyKeptOwnerPlace();
+        int filledTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(filledTemp, anyTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(filledTemp, skipLabel));
+    }
 
     private bool IsClosureHandedOnBehindDeclinedCopy(GeneralRcOwnedSlot candidate)
         => candidate is { Loop: null, Predecessor: false }
@@ -53,17 +82,17 @@ public sealed partial class Lowering
         return [.. WholeResultCandidates(releasable, inLoop).Where(candidate => IsClosureHandedOnBehindDeclinedCopy(candidate) && !lists.Contains(candidate))];
     }
 
-    private int EmitBagSlotForClosuresFilledInLater(int firstPlace, List<GeneralRcOwnedSlot> closures)
+    private int EmitBagSlotForClosuresFilledInLater(List<GeneralRcOwnedSlot> lists, List<GeneralRcOwnedSlot> closures, bool returnsClosure)
     {
         int bagSlot = NewLocal();
         Emit(new IrInst.StoreLocal(bagSlot, EmitEmptyKeptOwnerPlace()));
         List<(GeneralRcOwnedSlot Owned, int Place)> places = [];
         for (int index = 0; index < closures.Count; index++)
         {
-            places.Add((closures[index], firstPlace + index));
+            places.Add((closures[index], lists.Count + index));
         }
 
-        _closurePlacesInHandedBag = (_inst, bagSlot, places);
+        _closurePlacesInHandedBag = (_inst, bagSlot, places, [.. lists, .. closures], returnsClosure);
         return bagSlot;
     }
 
@@ -134,7 +163,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(declinedLabel));
         if (places.Count > 0)
         {
-            EmitFillClosurePlacesInHandedBag(_closurePlacesInHandedBag!.Value.BagSlot, places, keepLabel);
+            EmitFillClosurePlacesOrHandOn(label, resultType, places, keepLabel);
             return;
         }
 
@@ -171,6 +200,24 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(acceptsTemp, copyLabel));
         Emit(new IrInst.Jump(handOnLabel));
         Emit(new IrInst.Label(copyLabel));
+    }
+
+    // Into the bag handed over at the return when it held an owner; otherwise the bag is made here,
+    // the slots of its other places being empty.
+    private void EmitFillClosurePlacesOrHandOn(string label, TypeRef resultType, List<(GeneralRcOwnedSlot Owned, int Place)> places, string keepLabel)
+    {
+        (_, int bagSlot, _, List<GeneralRcOwnedSlot> allPlaces, bool returnsClosure) = _closurePlacesInHandedBag!.Value;
+        if (!EmptyKeptOwnerBagSkipped)
+        {
+            EmitFillClosurePlacesInHandedBag(bagSlot, places, keepLabel);
+            return;
+        }
+
+        string noBagLabel = NewLabel("kept_owner_bag_not_made");
+        EmitFillClosurePlacesInHandedBag(bagSlot, places, noBagLabel);
+        Emit(new IrInst.Jump(keepLabel));
+        Emit(new IrInst.Label(noBagLabel));
+        EmitKeptOwnerBagHandOver(label, resultType, allPlaces, returnsClosure);
     }
 
     private void EmitFillClosurePlacesInHandedBag(int bagSlot, List<(GeneralRcOwnedSlot Owned, int Place)> places, string keepLabel)

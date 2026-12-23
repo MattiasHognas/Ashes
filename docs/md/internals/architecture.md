@@ -2446,7 +2446,8 @@ The function cannot release them behind the result, so it hands them to its call
   itself can be handed over through the same cell, by the mask in its first word.
 - **The forms of the bag.** One owner goes as its own value, of the contract's type. A plain owned
   slot's value goes as a list of one, empty when the slot holds nothing counted. Several owners go
-  as a counted tuple with one place each. A bag for a caller that named nobody is wrapped in a
+  as a counted tuple with one place each, and not at all when every place is empty
+  (`GRC_NO_EMPTYOWNERBAG`). A bag for a caller that named nobody is wrapped in a
   counted closure whose dropper releases it by its type, since that caller knows none. A place for
   an owned closure is left empty at the return and filled on the one branch where the result's
   counted copy is declined (a closure whose capture is an arena list is never copied): there the
