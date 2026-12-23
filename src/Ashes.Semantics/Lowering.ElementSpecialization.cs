@@ -370,6 +370,7 @@ public sealed partial class Lowering
             _quantifiedListResultSpecializationRoots.Add(rootName);
         }
 
+        _routedRootOrigins[rootName] = rootExpression;
         if (candidate.TypeCopy)
         {
             _typeCopyRootOrigins[rootName] = rootExpression;
