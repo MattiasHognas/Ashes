@@ -288,7 +288,7 @@ public sealed partial class Lowering
         if (IsStaticConstructorArm(body, out TypeRef.TNamedType? staticType) && staticType is not null)
         {
             var (arenaTemp, arenaType) = LowerExpr(body, request).AsPair();
-            return (EmitRuntimeManagedTcoDeepCopy(arenaTemp, staticType), arenaType);
+            return (IsSettledLoopHeadBranch(body) ? arenaTemp : EmitRuntimeManagedTcoDeepCopy(arenaTemp, staticType), arenaType);
         }
 
         return null;
