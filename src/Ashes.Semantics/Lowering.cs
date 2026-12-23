@@ -1707,12 +1707,10 @@ public sealed partial class Lowering
         // predecessor parameter, so releasing a predecessor while later successors are still
         // being normalized lets the exact-size free list reuse and overwrite storage that those
         // later normalizations still need. Establish ownership for every successor first.
-        for (int i = 0; i < info.ArgTypes.Length; i++)
+        HashSet<OwnershipInfo> cleaned = EmitClosureCleanupsBeforePredecessorDrops(info, dropPredecessor);
+        foreach (int i in Enumerable.Range(0, info.ArgTypes.Length).Where(index => dropPredecessor[index]))
         {
-            if (dropPredecessor[i])
-            {
-                TcoBackEdgeDropRuntimeManagedArg(info, i, Prune(info.ArgTypes[i]));
-            }
+            TcoBackEdgeDropRuntimeManagedArg(info, i, Prune(info.ArgTypes[i]));
         }
 
         // Arena successor aggregates borrow their RC children. Keep iteration-local owners alive
@@ -1720,7 +1718,7 @@ public sealed partial class Lowering
         // reset invalidates the borrowed shells.
         EmitDeferredTransferredRootDrops(info);
         EmitLateCopiedHeadTupleDuplicateDrops(info);
-        EmitDeferredTcoBackEdgeOwnedDrops(info, successorsNormalized: true);
+        EmitDeferredTcoBackEdgeOwnedDrops(info, successorsNormalized: true, cleaned);
         EmitGeneralRcBackEdgeDrops(info, successorsNormalized: true);
 
         return normalizedTemps;
@@ -1731,11 +1729,16 @@ public sealed partial class Lowering
     // the value's cells without references of its own (a generic callee rebuilds a list around the
     // tail it was given): a value such a successor reaches is left unreleased, as an owned slot of
     // the contract is in the same place.
-    private void EmitDeferredTcoBackEdgeOwnedDrops(PendingTcoReset info, bool successorsNormalized)
+    private void EmitDeferredTcoBackEdgeOwnedDrops(PendingTcoReset info, bool successorsNormalized, HashSet<OwnershipInfo>? cleaned = null)
     {
         HashSet<int>? reachedSlots = null;
         foreach (OwnershipInfo owned in info.IterationOwnedDrops)
         {
+            if (cleaned?.Contains(owned) == true)
+            {
+                continue;
+            }
+
             if (IsParkedArenaCellRetainOwner(owned))
             {
                 EmitParkedArenaCellRetainReleases(info, owned, successorsNormalized);
