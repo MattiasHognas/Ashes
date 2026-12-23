@@ -80,19 +80,48 @@ public sealed partial class Lowering
     // The cell just built into cellTemp holds the tail whose retain was noted for it. Answers the cell.
     private int ClaimCellTailOwner(int cellTemp)
     {
-        if (_pendingCellTailOwner is not { } owner)
+        List<GeneralRcOwnedSlot> owners = [.. _pendingCellAliasOwners];
+        _pendingCellAliasOwners.Clear();
+        if (_pendingCellTailOwner is { } owner)
+        {
+            owners.Add(owner);
+            _pendingCellTailOwner = null;
+        }
+
+        if (owners.Count == 0)
         {
             return cellTemp;
         }
 
-        _pendingCellTailOwner = null;
         if (!_literalHeadOwnersByBody.TryGetValue(_inst, out Dictionary<int, List<GeneralRcOwnedSlot>>? literals))
         {
             literals = [];
             _literalHeadOwnersByBody[_inst] = literals;
         }
 
-        literals[cellTemp] = [owner];
+        literals[cellTemp] = owners;
         return cellTemp;
+    }
+
+    // A cell over a let's list left in the arena (`let p = tx(i) in let x = [p, p] in .. tx(i + 7) ::
+    // x`) retains each owner the list borrows, once for every word that names it, into owned slots
+    // of their own. A copying consumer of the cell (a join that normalizes the arm's value for a
+    // counted loop parameter) holds the texts by references of its own, and the back edge keeps
+    // such a slot for a successor that reaches the list, so the references were released by
+    // nothing. They are the cell's, released behind its copy like its tail's retain; a cell no
+    // consumer copies keeps them as before (GRC_NO_COPIEDCELLALIASOWNERRELEASE).
+    private readonly List<GeneralRcOwnedSlot> _pendingCellAliasOwners = [];
+
+    private bool _notingCellTailAliasOwners;
+
+    private void NotePendingCellAliasOwner(GeneralRcOwnedSlot owned)
+    {
+        if (_notingCellTailAliasOwners
+            && CopiedLiteralHeadReleaseRuleEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_COPIEDCELLTAILRELEASE") is null
+            && Environment.GetEnvironmentVariable("GRC_NO_COPIEDCELLALIASOWNERRELEASE") is null)
+        {
+            _pendingCellAliasOwners.Add(owned);
+        }
     }
 }

@@ -20837,7 +20837,18 @@ public sealed partial class Lowering
     // tuple's retained child does, since the arena cell never releases it.
     private int RetainEscapingArenaCellTail(Expr tail, int tailTemp, TypeRef tailType)
     {
-        int retainedTemp = RetainRuntimeManagedAggregateChild(tail, tailTemp, tailType);
+        _pendingCellAliasOwners.Clear();
+        _notingCellTailAliasOwners = true;
+        int retainedTemp;
+        try
+        {
+            retainedTemp = RetainRuntimeManagedAggregateChild(tail, tailTemp, tailType);
+        }
+        finally
+        {
+            _notingCellTailAliasOwners = false;
+        }
+
         if (!RecordCallArgumentArenaRetain(tailTemp, retainedTemp, tailType)
             && Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCELLTAILSLOT") is null
             && KeepEscapingArenaCellTailRetainOwned(tailTemp, retainedTemp, tailType)
@@ -20960,7 +20971,8 @@ public sealed partial class Lowering
             || _tcoArgumentDestination is not null
             || !IsCellReferenceOfCountedLet(headExpression, head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
-            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsEscapingCellNamedClosureHead(head.Type) || (literalCell && IsEscapingCellNamedTextHead(head.Type))))
+            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsEscapingCellNamedClosureHead(head.Type) || (literalCell && IsEscapingCellNamedTextHead(head.Type)))
+            || (!literalCell && CopiesNamedHeadIntoSuccessorJoinCell(head)))
         {
             return;
         }
