@@ -433,10 +433,12 @@ analysis is not repeated.
   (`GRC_NO_FRESHCALLRESULTFORARENAPARAMETER`): nothing is left at exit, but every round's value
   lives until the loop returns, one list cell a round beside it. A reference-counted parameter whose
   arena constructor takes a reference the back edge releases with the constructor would free each
-  round's value as soon as no successor holds it; so would an arena the back edge resets. The same
-  loop with the call's result bound by a `let` first (`let more = grow(prev)(i) in loop(..)(more)`)
-  still leaves the round's cells to nobody: the `let` owner is moved into the successor and the
-  self call does not see a call result.
+  round's value as soon as no successor holds it; so would an arena the back edge resets. A list a
+  `let` names first (`let more = grow(prev)(i) in loop(..)(more)`) is kept the same way
+  (`GRC_NO_RETAINEDOWNERFORARENAPARAMETER`). Still left to nobody, two cells a round: the named
+  list handed on and stored by a constructor consed onto an arena accumulator in the same round
+  (`let more = grow(prev)(i) in loop(..)(more)(Cell(more) :: acc)`), where the cell's own reference
+  is neither copied (the list is handed on) nor kept.
 - **A let-bound closure a call's closure borrows, kept for the whole loop.** A loop that hands on a
   closure a call built over a `let` of the iteration (`let made = mk(xs) in let next = both(g)(made)
   in loop(i - 1)(given (k) -> next(k) + ".")`) puts a second reference to the `let` on the list the

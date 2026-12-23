@@ -23,7 +23,7 @@ public sealed partial class Lowering
         for (int i = 0; i < successorTemps.Length && i < types.Length && i < tco.ParamSlots.Count; i++)
         {
             TypeRef type = Prune(types[i]);
-            if (!IsFreshCallResultOfIteration(successorTemps[i])
+            if (!(IsFreshCallResultOfIteration(successorTemps[i]) || IsRetainedOwnerWithoutBoundedCopy(successorTemps[i], type))
                 || tco.ParamPlacements[tco.ParamSlots[i]].Current?.Representation == TcoPlacementRepresentation.RuntimeRc
                 || CanArenaReset(type)
                 || type is TypeRef.TFun
@@ -72,6 +72,16 @@ public sealed partial class Lowering
         => IsNewlyProducedRcTemp(temp)
             && !StoredIntoOwnedSlot(temp)
             && (DefinitionOf(temp) is IrInst.CallKnown or IrInst.CallClosure || IsSettledCallResult(temp));
+
+    // A successor that took a reference of its own out of an owner the iteration releases (a `let`
+    // naming the value: `let more = grow(prev)(i) in loop(..)(more)(Cell(prev))`). A bounded value is
+    // copied into the arena at the back edge and released there; a list or a recursive value has no
+    // such copy, so its reference is parked like a call's own result
+    // (GRC_NO_RETAINEDOWNERFORARENAPARAMETER).
+    private bool IsRetainedOwnerWithoutBoundedCopy(int temp, TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDOWNERFORARENAPARAMETER") is null
+            && IsTransferRetainedSuccessor(temp)
+            && !HasBoundedCopy(type, []);
 
     private bool IsSettledCallResult(int temp)
     {
