@@ -22,12 +22,19 @@ public sealed partial class Lowering
         _keepingMatchArmOwners = false;
     }
 
+    // In the program entry the kept value is a top-level one (`let kept = match pair with | (x, y) ->
+    // given (u) -> x(u) + y(u)`): its owned slot is released at the program's exit, behind every read
+    // of the closure over it (GRC_NO_ENTRYMATCHOWNERINOWNEDSLOT).
+    private bool IsProgramEntryMatchOwnerKept()
+        => Environment.GetEnvironmentVariable("GRC_NO_ENTRYMATCHOWNERINOWNEDSLOT") is null
+            && _activeFunctionOrigin is { Kind: IrFunctionOriginKind.ProgramEntry };
+
     private bool TryKeepMatchArmOwnerInOwnedSlot(OwnershipInfo owner)
     {
         if (!_keepingMatchArmOwners
             || !MatchArmOwnerInOwnedSlotEnabled
             || (_tcoCtx ?? _generalRcBackEdgeLoop) is not null
-            || _lambdaDepth == 0
+            || (_lambdaDepth == 0 && !IsProgramEntryMatchOwnerKept())
             || _inCoroutineBody
             || owner.FrameDepth != _lambdaDepth
             || owner is not

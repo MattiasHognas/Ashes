@@ -61,7 +61,7 @@ public sealed partial class Lowering
         _resultCopyOwnsClosureCaptures = true;
         _admittedClosureResultCopied = true;
         return resultType is TypeRef.TFun
-            ? EmitStageClosureResultCopy(bodyTemp, resultType)
+            ? EmitStageClosureResultCopy(bodyTemp, resultType, answersCaller: true)
             : EmitAdmittedClosureDataResultCopy(bodyTemp, resultType);
     }
 
