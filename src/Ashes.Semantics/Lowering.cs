@@ -1316,7 +1316,7 @@ public sealed partial class Lowering
         // Running lifetime placement over that IR cannot affect those elaborations.
         return _collectInferredTraitElaboration
             ? loweredProgram
-            : PlaceWithArenaCurryBorrows(loweredProgram with { UncopiedClosurePointerCaptures = UncopiedClosurePointerCaptures() });
+            : PlaceWithArenaCurryBorrows(WithAskedOwnedResultPushes(loweredProgram) with { UncopiedClosurePointerCaptures = UncopiedClosurePointerCaptures() });
     }
 
     private void FinishEntryInference(TypeRef resultType)
@@ -1674,7 +1674,7 @@ public sealed partial class Lowering
         for (int i = 0; i < info.ArgTypes.Length; i++)
         {
             if (info.ParamPlacements[i]?.Representation != TcoPlacementRepresentation.RuntimeRc
-                || info.PassThrough[i])
+                || BackEdgeLeavesSlot(info, i))
             {
                 continue;
             }
@@ -8527,6 +8527,7 @@ public sealed partial class Lowering
         _declinedBranchSibling = sibling;
         temp = TransferDirectRuntimeManagedBranchResult(branch, temp, _tcoCtx?.InTailPosition ?? false, matchArm: false);
         _declinedBranchSibling = outerSibling;
+        temp = ArenaCopyOfDeclinedArgumentReturnedByCall(branch, sibling, temp, type);
         Emit(new IrInst.StoreLocal(slot, temp));
         store = (IrInst.StoreLocal)_inst[^1];
         return (temp, Prune(type));
@@ -12496,6 +12497,7 @@ public sealed partial class Lowering
         TurnOnClosureTupleExitGuards();
         TurnOnSelfCallOwnerGuards();
         _promotedConcatOwnerSlotsByBody.Remove(_inst);
+        RecordClosureCopyAnsweringLabel(label);
         var func = new IrFunction(
             Label: label,
             Instructions: _collectInferredTraitElaboration ? [] : new List<IrInst>(_inst),
@@ -15695,7 +15697,8 @@ public sealed partial class Lowering
     // reference-counted captures: the chain of returned closure labels is followed from its entry.
     private bool CalleeBuildsRuntimeManagedStages(Expr rootExpr, int stageCount, bool dictionaryEntry = false)
     {
-        if (!TryResolveStageEntryLabel(rootExpr, out string label))
+        if (!TryResolveStageEntryLabel(rootExpr, out string label)
+            || (dictionaryEntry && OverAppliedEvidenceCalleeHandsClosureOver(label, stageCount)))
         {
             return false;
         }
@@ -16598,7 +16601,7 @@ public sealed partial class Lowering
         (int preparedArgumentTemp, bool copiedToSpace) = PrepareGenericCallArgument(
             rootExpr, collectedArgs[i], i, funType, collectedArgs.Count - 1 - i,
             argTemp, argType, consumedRuntimeArguments);
-        argTemp = preparedArgumentTemp;
+        argTemp = NotingHowArgumentIsPassed(collectedArgs[i], preparedArgumentTemp);
 
         // The applied arrow's capabilities happen here: record them in the ambient row.
         using (PushDiagnosticSpan(GetSpan(call)))
@@ -17874,6 +17877,9 @@ public sealed partial class Lowering
         int normalizedOwnedResultTemp = -1,
         bool resultDiscarded = false)
     {
+        consumedRuntimeArguments = SettleArgumentsHeldByResultSlots(consumedRuntimeArguments, single => LowerCallDropConsumedRuntimeArguments(
+            resultType, single, calleeCompiledResultVerifiedRuntimeManaged, resultNormalized, resultDeepCopied, calleeResultPoisoned, elementCopyingFlagTemp,
+            resultCopiedWithElements, resultCopySeversArgumentReferences, resultCopyFlagTemp, normalizedOwnedResultTemp, resultDiscarded));
         if (Prune(resultType) is TypeRef.TFun)
         {
             ParkArgumentsHandedToCurryStage(consumedRuntimeArguments);
@@ -17916,11 +17922,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (!ConsumedDeepCopiedListStaysWithCallee(
-                    temp,
-                    calleeCompiledResultVerifiedRuntimeManaged,
-                    resultNormalized,
-                    calleeResultPoisoned))
+            if (!ConsumedDeepCopiedListStaysWithCallee(temp, calleeCompiledResultVerifiedRuntimeManaged, resultNormalized, calleeResultPoisoned))
             {
                 LowerCallDropConsumedRuntimeArgument(
                     temp,
@@ -20092,6 +20094,13 @@ public sealed partial class Lowering
                 tuple.Elements[i],
                 elements[i].Temp,
                 elements[i].Type);
+            if (runtimeManaged && retainedTemp == elements[i].Temp && Prune(elements[i].Type) is TypeRef.TFun)
+            {
+                // The counted tuple takes a call's closure result as it is: the reference the
+                // hand-over kept in a slot is the tuple's now.
+                TakeClosureFromHandedOverResultSlot(retainedTemp);
+            }
+
             if (!runtimeManaged
                 && !RecordCallArgumentArenaRetain(elements[i].Temp, retainedTemp, elements[i].Type))
             {
@@ -21361,7 +21370,9 @@ public sealed partial class Lowering
         => !bodyRuntimeManaged
             && tco.ResultType is { } closedType
             && Prune(closedType) is TypeRef.TList closedList
-            && (CanEmitRuntimeManagedListElementDeepCopy(closedList.Element) || IsTmcNamedListBaseElement(closedList.Element))
+            && (CanEmitRuntimeManagedListElementDeepCopy(closedList.Element)
+                || IsTmcNamedListBaseElement(closedList.Element)
+                || IsTmcClosureListBaseElement(closedList.Element))
             && Environment.GetEnvironmentVariable("GRC_NO_TMCLISTBASE") is null;
 
     /// <summary>

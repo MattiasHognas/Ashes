@@ -22,11 +22,23 @@ public sealed partial class Lowering
             && UnknownCalleeClosureResultRequestEnabled
             && TupleResultPartsSignalEnabled
             && RequestsWholeClosureResult(resultType)
-            && !ContainsUnresolvedLayoutType(Prune(resultType), [])
             && TryResolveKnownFunctionLabel(CallRoot(rootExpr), out string label)
+            && (!ContainsUnresolvedLayoutType(Prune(resultType), []) || AsksForOpenClosureResult(label))
             && _loweringFunctionLabels.Contains(label)
             && !IsPartialSelfCall(label, argumentCount)
             && CalleeResultUnsettled(label, argumentCount);
+
+    // The self-call of a constrained function (`let g = levels(n - 1) in given (x) -> g(x)` with an
+    // `x + x` at the last level) has a result of an open type for good: the function is lowered once
+    // for every type its evidence stands for. The closure is released by its header, whatever its
+    // type, so the call asks for it as well: unasked, the counted copy the last level made of its
+    // evidence stage's result was left to the level above, which took it as an arena value
+    // (GRC_NO_OPENCLOSURESELFCALLASKS).
+    private bool AsksForOpenClosureResult(string label)
+        => OpenClosureSelfCallAsksEnabled && _ownEvidenceStageLabels.Contains(label);
+
+    private static bool OpenClosureSelfCallAsksEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_OPENCLOSURESELFCALLASKS") is null;
 
     // The parameters each function takes, those of the lambdas its body is made of included.
     private readonly Dictionary<string, int> _curriedParameterCounts = new(StringComparer.Ordinal);

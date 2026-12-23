@@ -129,6 +129,30 @@ public sealed partial class Lowering
         return stored;
     }
 
+    // A loop's closure position rebuilt as a literal takes a counted slot whether or not the general
+    // contract is on: it is off in code a parallel worker may run and in a whole program some handler
+    // of which can leave a post that owns nothing. The rules keeping an arena closure out of that slot
+    // asked for the contract, so there the loop released, or returned as counted, a closure of its own
+    // or its caller's arena (GRC_NO_CLOSURESLOTRULESOUTSIDECONTRACT).
+    private bool ClosureSlotRulesApply
+        => GeneralRcEnabled || Environment.GetEnvironmentVariable("GRC_NO_CLOSURESLOTRULESOUTSIDECONTRACT") is null;
+
+    private bool BackEdgeLeavesSlot(PendingTcoReset info, int index)
+        => info.PassThrough[index] || BackEdgeLeavesClosureSlot(info, index);
+
+    // A back edge handing a counted closure position its own parameter, beside another that rebuilds
+    // it (`if c then go(i - 1)(f) else go(i - 1)(given (k) -> ..)`). The slot keeps what it holds: a
+    // closure it owns, or, while its active flag is unset, the caller's, which lies below the loop's
+    // arena window. A retain and a release in its place counted a reference in the caller's arena
+    // closure and marked the slot as owning it (GRC_NO_HANDEDONCLOSURESLOT).
+    private bool BackEdgeLeavesClosureSlot(PendingTcoReset info, int index)
+        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDONCLOSURESLOT") is null
+            && info.RuntimeManagedClosureActiveSlots[index] >= 0
+            && info.RuntimeManagedPredecessorAliases[index]
+            && Prune(info.ArgTypes[index]) is TypeRef.TFun
+            && DefinitionOf(info.ArgTemps[index]) is IrInst.LoadLocal { Slot: int slot }
+            && slot == info.ParamSlots[index];
+
     // A reference-counted closure slot whose successor was left in the arena (a closure literal the
     // counted request declined, such as one capturing a `let` arena closure) got no copy at the back
     // edge: the raw arena closure went into the counted slot, its active flag was never set, and the
@@ -136,10 +160,11 @@ public sealed partial class Lowering
     // copied onto the counted heap here, as any arena successor of a counted slot is, when its type
     // is admitted to reference-counted data: every closure of that type carries the
     // environment-owned-when-copied bit, so the copy holds references of its own and the arena
-    // window can be reset behind it (GRC_NO_ARENASUCCESSORCLOSURECOPY).
+    // window can be reset behind it (GRC_NO_ARENASUCCESSORCLOSURECOPY). The slot is counted outside
+    // the general contract too, and the copy needs nothing of it.
     private bool BackEdgeCopiesArenaSuccessorClosure(PendingTcoReset info, int index)
         => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCLOSURECOPY") is null
-            && GeneralRcEnabled
+            && ClosureSlotRulesApply
             && !info.PassThrough[index]
             && info.RuntimeManagedClosureActiveSlots[index] >= 0
             && Prune(info.ArgTypes[index]) is TypeRef.TFun function
@@ -163,7 +188,7 @@ public sealed partial class Lowering
         }
 
         if (Environment.GetEnvironmentVariable("GRC_NO_DECLINEDSUCCESSORSLOT") is not null
-            || !GeneralRcEnabled)
+            || !ClosureSlotRulesApply)
         {
             return false;
         }
