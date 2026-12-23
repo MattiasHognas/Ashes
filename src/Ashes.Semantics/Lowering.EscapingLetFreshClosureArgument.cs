@@ -64,15 +64,76 @@ public sealed partial class Lowering
         }
     }
 
-    private static bool TerminalHoldsBindingInAggregate(Expr expression, string name, int depth)
+    // A constructor applied to the closure (`Some(r)`, `Held(r)(n)`) returns it as a tuple does, alone or
+    // inside another aggregate (GRC_NO_CONSTRUCTORHELDCLOSUREARGUMENT).
+    private static bool ConstructorHeldClosureArgumentEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRUCTORHELDCLOSUREARGUMENT") is null;
+
+    private bool ConstructorHoldsBinding(Expr expression, string name, int depth)
+    {
+        if (!ConstructorHeldClosureArgumentEnabled || depth > 16)
+        {
+            return false;
+        }
+
+        IEnumerable<Expr> parts = expression switch
+        {
+            Expr.Call call when IsConstructorApplication(call, out List<Expr> arguments) => arguments,
+            Expr.Cons or Expr.ListLit or Expr.TupleLit or Expr.RecordLit => EnumerateChildren(expression),
+            _ => [],
+        };
+        bool constructor = expression is Expr.Call;
+        return parts.Any(part => (constructor && TerminalReturnsBinding(part, name, depth + 1)) || ConstructorHoldsBinding(part, name, depth + 1));
+    }
+
+    private bool TerminalHoldsBindingInAggregate(Expr expression, string name, int depth)
         => depth <= 16 && expression switch
         {
             Expr.Let let => !string.Equals(let.Name, name, StringComparison.Ordinal) && TerminalHoldsBindingInAggregate(let.Body, name, depth + 1),
             Expr.If conditional => TerminalHoldsBindingInAggregate(conditional.Then, name, depth + 1) || TerminalHoldsBindingInAggregate(conditional.Else, name, depth + 1),
             Expr.Match match => match.Cases.Any(matchCase => TerminalHoldsBindingInAggregate(matchCase.Body, name, depth + 1)),
-            Expr.Cons or Expr.ListLit or Expr.TupleLit or Expr.RecordLit => TerminalReturnsBinding(expression, name, depth),
+            Expr.Cons or Expr.ListLit or Expr.TupleLit or Expr.RecordLit => TerminalReturnsBinding(expression, name, depth) || ConstructorHoldsBinding(expression, name, depth),
+            Expr.Call => ConstructorHoldsBinding(expression, name, depth),
             _ => false,
         };
+
+    // The element of a tuple, list literal or constructor being lowered.
+    private Expr? _aggregateElement;
+
+    private T AsAggregateElement<T>(Expr element, Func<T> lower)
+    {
+        Expr? outer = _aggregateElement;
+        _aggregateElement = element;
+        try
+        {
+            return lower();
+        }
+        finally
+        {
+            _aggregateElement = outer;
+        }
+    }
+
+    // The call is written in the aggregate itself (`Some(countOf(build(n)))`, no let). Only for an
+    // argument made from scalars and literals, which shares nothing with a longer value
+    // (GRC_NO_AGGREGATEELEMENTCLOSUREARGUMENT).
+    private bool IsAggregateElementCall(Expr.Call call)
+    {
+        Expr? element = Environment.GetEnvironmentVariable("GRC_NO_AGGREGATEELEMENTCLOSUREARGUMENT") is null && _aggregateElement is { } current
+            ? StripOrSelf(current)
+            : null;
+        while (element is Expr.Call application)
+        {
+            if (ReferenceEquals(application, call))
+            {
+                return true;
+            }
+
+            element = application.Func;
+        }
+
+        return false;
+    }
 
     // A function written `shout (s) = given (u) -> ..` counts as declaring both parameters, so the call
     // is a partial application of it as well: its closure keeps the argument all the same.
@@ -81,7 +142,9 @@ public sealed partial class Lowering
         NoteOwnedStringArgumentOfEscapingLet(call, argument, argumentTemp, argumentType, finalResultType);
         copyTemp = argumentTemp;
         TypeRef type = Prune(argumentType);
-        if (!(_tcoCtx is null ? _aggregateHeldClosureCalls.Contains(call) : LoopKeepsClosureOf(call) && IsBuiltThisIteration(argument, 0))
+        if (!(_tcoCtx is null
+                ? _aggregateHeldClosureCalls.Contains(call) || (IsAggregateElementCall(call) && IsBuiltThisIteration(argument, 0))
+                : LoopKeepsClosureOf(call) && IsBuiltThisIteration(argument, 0))
             || !DeclinedClosureArgumentArenaCopyEnabled
             || _inCoroutineBody
             || argument is Expr.Var or Expr.Cons
@@ -91,20 +154,40 @@ public sealed partial class Lowering
             return false;
         }
 
-        if (OwnedSlotOfCallArgument(argument, argumentTemp) is { } ownedSlot)
-        {
-            copyTemp = CopyOwnedSlotArgument(argumentTemp, type, ownedSlot);
-            return true;
-        }
-
-        if (!IsFreshRuntimeArgument(argument, argumentTemp))
+        GeneralRcOwnedSlot? ownedSlot = OwnedSlotOfCallArgument(argument, argumentTemp);
+        if (ownedSlot is null && !IsFreshRuntimeArgument(argument, argumentTemp))
         {
             return false;
         }
 
-        copyTemp = EmitSharesNothingArenaCopy(argumentTemp, type);
-        EmitRuntimeManagedChildDrop(argumentTemp, type);
+        copyTemp = EmitSoleOwnerArgumentCopy(argumentTemp, type, ownedSlot);
         return true;
+    }
+
+    // An argument that alone owns its cells is copied and released: the copy costs what building it
+    // did. One sharing a cell with another value (`push("q")(big)`, one new cell over a list the
+    // caller keeps) was built for less, and copied at every call it used memory quadratic in the
+    // number of calls: it is passed as it is, its reference unreleased (GRC_NO_SOLEOWNERCOPY).
+    private int EmitSoleOwnerArgumentCopy(int argumentTemp, TypeRef type, GeneralRcOwnedSlot? ownedSlot)
+    {
+        int passedSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(passedSlot, argumentTemp));
+        string doneLabel = NewLabel("closure_argument_passed");
+        EmitSkipUnlessReferenceCounted(argumentTemp, doneLabel);
+        EmitSkipUnlessSoleOwner(argumentTemp, type, doneLabel);
+        Emit(new IrInst.StoreLocal(passedSlot, EmitSharesNothingArenaCopy(argumentTemp, type)));
+        EmitRuntimeManagedChildDrop(argumentTemp, type);
+        if (ownedSlot is not null)
+        {
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            Emit(new IrInst.StoreLocal(ownedSlot.Slot, zeroTemp));
+        }
+
+        Emit(new IrInst.Label(doneLabel));
+        int passedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(passedTemp, passedSlot));
+        return passedTemp;
     }
 
     // A program none of whose function types is admitted was given back as first lowered, before any

@@ -89,15 +89,14 @@ public sealed partial class Lowering
         Expr.Call call)
     {
         _arenaCopiedClosureArguments.Remove(argument);
+        if (PassesArgumentOfCopiedResultCall(call, argument))
+        {
+            return argumentTemp;
+        }
+
         if (IsEscapingLetDeclinedClosureCall(call, argument, argumentTemp, argumentType, finalResultType))
         {
-            int copyTemp = CopyBorrowedArgumentKeptByDeclinedClosureResult(argument, argumentTemp, argumentType);
-            if (copyTemp != argumentTemp)
-            {
-                _escapingLetCopiedArguments.Add((Expr.Var)argument);
-            }
-
-            return copyTemp;
+            return CopyEscapingLetArgument((Expr.Var)argument, argumentTemp, argumentType);
         }
 
         if (TryCopyFreshArgumentOfAggregateHeldClosure(call, argument, argumentTemp, argumentType, finalResultType, out int freshCopy)

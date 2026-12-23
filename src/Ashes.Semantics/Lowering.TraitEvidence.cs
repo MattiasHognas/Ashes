@@ -1577,6 +1577,7 @@ public sealed partial class Lowering
         for (int i = 0; i < loweredArguments.Temps.Count; i++)
         {
             int next = NewTemp();
+            NoteUnknownStageOwnersOfChain(rootExpression, dictionaries.Count + loweredArguments.Temps.Count, i == loweredArguments.Temps.Count - 1, resultType);
             if (i == loweredArguments.Temps.Count - 1 && requests.ArenaStringResult && ArenaStringResultEnabled)
             {
                 // The string is asked for as an arena copy, which holds nothing of the stages.

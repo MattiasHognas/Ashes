@@ -415,6 +415,7 @@ public sealed partial class Lowering
 
         if (type is not TypeRef.TFun)
         {
+            EmitJumpUnlessCaptureSolelyOwned(fieldTemp, type, noCopyLabel);
             return EmitSharesNothingArenaCopy(fieldTemp, type);
         }
 
