@@ -76,13 +76,14 @@ public sealed partial class Lowering
 
     // The stores of a call's owned closure into the result's join, through joins of joins. A named
     // slot is a let or a binder, which owns what it holds, and a value read anywhere else may have
-    // another owner: neither is followed.
+    // another owner: neither is followed. A let whose one read is the result (`let g = mk(i) in g`)
+    // gave its closure up to it and releases nothing: it is followed (GRC_NO_LOOPEXITLETCLOSURE).
     private void CollectOwnedCallExits(int temp, TcoContext tco, List<IrInst.StoreLocal> exits, int depth)
     {
         if (depth >= 8
             || DefinitionOf(temp) is not IrInst.LoadLocal load
             || tco.ParamSlots.Contains(load.Slot)
-            || _localNames.ContainsKey(load.Slot)
+            || (_localNames.ContainsKey(load.Slot) && !IsLetMovedIntoResult(load.Slot))
             || _generalRcOwnedSlots.Exists(owned => owned.Slot == load.Slot))
         {
             return;
@@ -103,4 +104,10 @@ public sealed partial class Lowering
             }
         }
     }
+
+    // A named slot stored once and read once, by the result.
+    private bool IsLetMovedIntoResult(int slot)
+        => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITLETCLOSURE") is null
+            && _inst.Count(instruction => instruction is IrInst.StoreLocal store && store.Slot == slot) == 1
+            && _inst.Count(instruction => instruction is IrInst.LoadLocal read && read.Slot == slot) == 1;
 }

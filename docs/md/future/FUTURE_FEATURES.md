@@ -160,45 +160,36 @@ analysis is not repeated.
   non-regular types, so no step short of all of them changes a program.
 - **`exit` below the top level.** A function calling `Ashes.IO.exit` releases what it owns; its callers'
   frames do not unwind. Full unwinding to the entry point is the planned form.
-- **A resource captured by an escaping closure stays open until exit.** A closure over a file or socket
-  closes it when the scope binding the closure ends, but only when the scope's result cannot hold the
-  closure and no named value does (`GRC_NO_SCOPERESULTCLOSURECLEANUP`), and only when the binding is
-  proven to be the closure's last holder (`GRC_NO_UNPROVENCLOSUREOWNER`, the language reference
-  §16.6): its value is a function literal, a call of a named function whose every result is a closure
-  it made itself, or a choice among those, and a match arm's binding only when the matched value is
-  written there as a tuple, list or constructor of such closures. Otherwise it stays open until a
-  later scope binds the closure under those conditions, and until the program exits when none does; a
-  loop doing so runs out of descriptors. Closing it at the end of the
-  scope, as before, closed it under the value still using it, whose reads then failed or reached the
-  file opened next. Never closed, with `hold(n)` opening a file and returning a closure over it:
+- **A resource captured by an escaping closure can stay open until exit.** A file or socket a match
+  arm binds and a function literal of the arm reads is closed with the function's last holder
+  (`GRC_NO_RESOURCEKEEPER`, the language reference §16.6): the arm binds a counted keeper cell beside
+  the resource, each such literal holds it, and its last release closes the resource. With `hold(n)`
+  opening a file and returning a closure over it, these close at the end of each round of a loop:
+  a `let` of the call, a call through other functions, the closure never applied, shared by a list,
+  stored in `Some`, a record, a tuple or a list built in a helper, captured by another closure, a
+  curried literal, a second read of the file in the arm after the closure, and two files in one
+  closure. What still stays open, or costs memory:
 
-  | Shape | Closed |
+  | Shape | Today |
   |---|---|
-  | `let f = hold(n) in f(4)`, `f` applied any number of times | at the end of the scope |
-  | `let f = pick(n) in f(4)`, `pick` returning its argument, a closure bound elsewhere or one read out of a value | never |
-  | `hold(n)(4)`, applied where it is made | never |
-  | built inside a tuple, `Some`, a list or a constructor | never |
-  | captured by another closure | never |
-  | handed to the next iteration of a loop | never |
-  | read by a match out of a value that has a name, or out of a call's result | never |
+  | the literal written inside a constructor or list literal in the binding arm (`\| Ok(fh) -> Some(given (n) -> ...)`) | stays open; one 16-byte keeper cell per open is never released |
+  | a resource bound inside an `async` body | stays open (no keeper is bound there) |
+  | a resource bound by anything but a match arm (`let`, `let?`, a parameter) | as before the keeper: closed by its scope or moved into the closure, never counted |
+  | a list literal of such closures built in a loop's own body | closed when the loop function returns, not per iteration: the loop holds the counted closures until then, so a long loop runs out of descriptors |
+  | a counted closure holding a keeper, captured by a region closure that has no counted twin (a top-level closure over a `let`-bound `hold(n)`) | stays open; the counted closure's cells stay live at exit |
 
-  Such a closure is always placed in the arena, whose cells are reclaimed without being released, so
-  there is no point at which to close the resource. Two designs give one. (A) The closure is
-  reference-counted and its dropper closes the resource with the last reference: the aggregates holding
-  it are counted too, and no arena copy of it may be made, since the copy would share the descriptor.
-  (B) The closure is registered with the arena it is built in, and resetting that arena closes what was
-  registered since its mark: every arena shape is covered, but a copy into an outer arena has to move
-  the registration, and a resource can stay open longer than its last use. (A) makes cleanup depend on
-  reference counts; the language reference now states the rule by holders (§16.6), which either design
-  implements. Both must count through the two ways a closure is duplicated without its owner knowing:
-  a copy out of a region copies the environment word for word and hands the copy the source's
-  dropper, and a parallel worker receives its own copy. A counted cell beside the resource, captured
-  with it and closing the resource on its last release, would let a copy retain the cell as it
-  retains a captured string; a worker's copy cannot share that count and has to borrow.
-  One cost stays until one of them is built: every shape of the table runs out of descriptors in a
-  loop, among them a tuple bound to a name and matched once before a tail call
-  (`let p = (hold(n), n) in match p with | (f, _) -> loop(..)`), which closed its file at the back
-  edge before the last-holder proof and is not proven by it.
+  The first row is the closure being placed in a region because the aggregate around it is built
+  there: the arm's keeper owner is then kept rather than released, since nothing says when the region
+  closure dies. Placing the aggregate on the counted heap whenever a keeper is among the captures of a
+  closure in it closes that row. The fourth row is the existing accumulation of owners behind a
+  region value in a loop frame; releasing them at the back edge closes it for every counted value.
+  A resource bound by a `let` needs the same rewrite at the `let`. A parallel worker handed
+  such a closure borrows it from the scope that started the workers and cannot apply it, since its
+  work needs no capability; a worker that copies the closure would retain the keeper from its own
+  thread, and whether that count is safe there follows the rule for every counted cell a worker
+  shares.
+  The earlier last-holder proof (`GRC_NO_UNPROVENCLOSUREOWNER`, `GRC_NO_SCOPERESULTCLOSURECLEANUP`)
+  still decides the closures that hold a resource without a keeper.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
   closure of its function type has a complete copy. One helper whose capture has an unknown layout
   (`thunk f x = given (_u) -> f(x)`) therefore declines every type it is used at, program-wide, and
@@ -211,6 +202,17 @@ analysis is not repeated.
   successor closure captures while it shares a growing loop parameter (`let xs = push(x)(acc)`: the
   arena copy of the let is taken only when it is bounded by the iteration's work,
   `GRC_NO_ARENASUCCESSORLETCOPYBOUND`, so the loop is flat and keeps four cells per iteration).
+- **A local function without annotations declines every type its closure could have.** A `let f n =
+  given (acc) -> ...` inside a function is generalized, so the closure it returns is recorded at its
+  open type (`a -> a`) with a capture of an abstract type, which no normalizer can copy. That label
+  declines every function type it could be an instance of, `Int -> Int` included, for the whole
+  program, although `f` is applied at one type only. Closures of a declined type that capture
+  another closure and are stored in a list are then not released: a map over such a function
+  keeps 6 to 11 cells per element, and `Ashes.Task.Parallel.map` keeps the same. Annotating the
+  parameter (`let f (n: Int) = ...`) admits the type and the leak is gone. The remedy is to record
+  such a label at the instances its binding is applied at when the binding does not escape its
+  scope (one label per instance, as element specialization does for top-level functions), so the
+  capture has a concrete type; until then the decline is sound and costs the cells above.
 - **Closures of a program too large to lower more than twice.** Where the lowering made with the
   closure-data gate's admissions is rejected, one with every function type declined is tried
   (`GRC_NO_DECLINEDRETRYWITHOUTLETS`), but not for a program of more than a million lowered
@@ -386,19 +388,22 @@ analysis is not repeated.
   and outside them (`GRC_NO_ASYNCCALLEECONTRACT`). Five calls building 1,000 integers each left 9,995
   cells and now leave none; a loop of 400,000 awaits calling a list function each turn went from
   495 MB to 8 MB. Fourteen bodies holding closures, texts, records and joins across awaits went from
-  4,114 to 5,729 cells to none for four and 7 to 153 for ten. What the body itself still leaves, the
-  coroutine rules being the older ones:
+  4,114 to 5,729 cells to none for four and 7 to 153 for ten.
 
-  - a closure a callee returned, bound in the body: the list it captured, and 2 cells, a task;
-  - a task result built in the body as an arena cell or tuple over reference-counted parts
-    (`label(t) :: names`, the pair an async loop returns): the parts, 2 cells per element of a list of
-    texts and 1 per element of a list of integers; a list result that is itself reference-counted is
-    released (`GRC_NO_TASKRESULTLISTCELLS`);
-  - one cell a task on the path taken after an awaited `Error`.
+  A body that suspends follows the contract as well (`GRC_NO_ASYNCBODYCONTRACT`): its owned slots are
+  saved locals of the frame, and the dropper releases them when the task ends suspended. A task result
+  built in the body over reference-counted parts (`label(t) :: names`) and the cell a task left on the
+  path after an awaited `Error` are released: 606 and 4 cells to none. Every rule that declines in a
+  coroutine body still declines there, so what the body leaves is what those rules would release:
 
-  These need the contract in the body itself: owned slots that the frame saves across an await and
-  that the dropper releases on cancellation, in place of the rules that copy fresh values into arena
-  cells there.
+  - a closure a callee returned, bound in the body: the list it captured, and 2 cells, a task
+    (the whole-closure-result request declines in a body);
+  - the looping coroutine of an async `let recursive` helper, which is not under the contract: the
+    parts of the pair it returns, 1 cell per element;
+  - a body that completes without suspending, which is not under the contract either;
+  - 7 to 153 cells in seven of the fourteen bodies above (closures and joins held across awaits);
+  - a spawned task still suspended when the program ends: its frame is never dropped, so every owned
+    value it holds stays (2 cells a task for two texts).
 
   A chain of successor closures in worker code stays in the arena
   (`GRC_NO_WORKERSUCCESSORCHAINARENA`) and leaks four cells per link, the closure a call returned into
@@ -621,6 +626,19 @@ analysis is not repeated.
   the turn that replaces the state makes the list before it dead. That needs the back edge to know
   which parameter holds the scope's result, as the replaced-cell predecessor does for a cell written
   in the successor (`GRC_NO_REPLACEDCELLFRESHFIELD`).
+- **A fresh field a loop's arena accumulator keeps a part of.** `match Jobs(churn(k)([])) with |
+  Jobs(js) -> loop(i + 1)(n)(Jobs(js) :: acc)`: each turn's list stays counted and is kept on a list
+  beside the loop, one extra cell a turn, until the function returns
+  (`GRC_NO_FRESHFIELDLEFTTOSUCCESSOR`). An arena copy of the list where it alone owns its cells, as a
+  cell consed directly takes (`GRC_NO_ACCUMULATEDCELLFRESHFIELD`), would free the counted cells each
+  turn and need no list; it needs the matched part rebuilt over the copy.
+- **A matched name a loop writes into the cell that replaces its parameter.** `| Jobs(h :: t) ->
+  loop(i + 1)(n)(Name(h))`: the reference taken for the new cell is kept on the same kind of list,
+  one cell and one text a turn, until the function returns
+  (`GRC_NO_PROMOTEDMARKERLEFTTOSUCCESSOR`); measured 41 MB against 29 MB leaked before at 800,000
+  turns. The value lives one or two turns only. Releasing it when the parameter that holds it is
+  replaced needs the owner of a value to follow the cell it was written into, which is the
+  one-turn-owner proposal.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.

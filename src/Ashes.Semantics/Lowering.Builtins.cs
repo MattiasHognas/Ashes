@@ -1592,8 +1592,11 @@ public sealed partial class Lowering
             ResolveSourceLocation(generationSpan));
         AddFunction(coroutineFunc, coroutineOrigin);
 
-        List<CoroutineFrameSlot> frameSlots = BuildCoroutineFrameSlots(
-            transformResult, captureTemps, enclosingTempFacts, placementResult.Instructions, resultType, capturesSharedWithResult);
+        List<CoroutineFrameSlot> frameSlots = OwnContractSlotsOfFrame(
+            BuildCoroutineFrameSlots(
+                transformResult, captureTemps, enclosingTempFacts, placementResult.Instructions, resultType, capturesSharedWithResult),
+            placementResult.Instructions,
+            _generalRcOwnedSlots);
         RecordCoroutineFrameRepresentation(coroutineLabel, coroutineOrigin, frameSlots);
         string? frameDropperLabel = SynthesizeCoroutineFrameDropper(coroutineLabel, frameSlots, coroutineOrigin);
         return new CoroutineEmission(
@@ -2689,7 +2692,9 @@ public sealed partial class Lowering
         HashSet<Expr>? savedResultJoins = _completedTaskResultJoins;
         Dictionary<int, int>? savedResultJoinFlags = _resultJoinOwnedFlagSlots;
         _resultJoinOwnedFlagSlots = null;
-        _completedTaskResultJoins = CompletedTaskResultCopyEnabled && CoroutineResultJoinDemoteEnabled && GeneralRcEnabled
+        bool savedBodyContract = _asyncBodyContract;
+        string? contractLabel = EnterAsyncBodyContract(successType);
+        _completedTaskResultJoins = contractLabel is null && CompletedTaskResultCopyEnabled && CoroutineResultJoinDemoteEnabled && GeneralRcEnabled
             ? CollectResultJoins(valueArg)
             : null;
         _inCoroutineBody = true;
@@ -2721,9 +2726,13 @@ public sealed partial class Lowering
                 DiagnosticCodes.StructuredTaskEscape);
         }
         int okTemp = LowerSingleFieldConstructorValue(
-            okConstructor, NormalizeCoroutineResultToRegion(valueTemp, valueType));
+            okConstructor,
+            contractLabel is null
+                ? NormalizeCoroutineResultToRegion(valueTemp, valueType)
+                : FinishAsyncBodyResult(contractLabel, valueTemp, valueType));
 
         _resultJoinOwnedFlagSlots = savedResultJoinFlags;
+        _asyncBodyContract = savedBodyContract;
         _inCoroutineBody = savedInCoroutine;
         return okTemp;
     }
@@ -2882,7 +2891,9 @@ public sealed partial class Lowering
         bool loopResetEligible)
     {
         bool savedInCoroutine = _inCoroutineBody;
+        bool savedBodyContract = _asyncBodyContract;
         _inCoroutineBody = true;
+        _asyncBodyContract = false;
 
         var orderedParamSlots = LowerHelperCoroutineTaskBindLoopCaptures(
             coroutineCaptureTemps, info, globalBindings, captureNames, captureTypes);
@@ -2906,6 +2917,7 @@ public sealed partial class Lowering
         _pendingRuntimeArgumentFlags = savedPendingRuntimeArgumentFlags;
 
         _tcoCtx = savedTco;
+        _asyncBodyContract = savedBodyContract;
         _inCoroutineBody = savedInCoroutine;
         return valueTemp; // raw body value — no Ok-wrap (transparent to the awaiting call site)
     }

@@ -74,11 +74,22 @@ public sealed partial class Lowering
         => Prune(type) switch
         {
             TypeRef.TNamedType named => Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREINFIELD") is null
-                && HoldsDeclinedClosureBesideCountedFields(named, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance) { named.Symbol }),
+                && (HoldsDeclinedClosureBesideCountedFields(named, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance) { named.Symbol })
+                    || HoldsMixedHolderAsTypeArgument(named, depth)),
             TypeRef.TList list => MixedHolderInAggregateEnabled(depth) && HoldsMixedHolder(list.Element, depth + 1),
             TypeRef.TTuple tuple => MixedHolderInAggregateEnabled(depth) && tuple.Elements.Any(element => HoldsMixedHolder(element, depth + 1)),
             _ => false,
         };
+
+    // Inside a list or a pair, a value of a parameterized type over such a type (`[Some(Cell(xs))]`
+    // with `Cell(List(Str))` beside `Fn(Int -> Int)`) is an arena cell around the holder as the
+    // list's cell is: the function's kept slots are handed over behind it the same way
+    // (GRC_NO_MIXEDHOLDERASTYPEARGUMENT).
+    private bool HoldsMixedHolderAsTypeArgument(TypeRef.TNamedType named, int depth)
+        => depth > 0
+            && MixedHolderInAggregateEnabled(depth)
+            && Environment.GetEnvironmentVariable("GRC_NO_MIXEDHOLDERASTYPEARGUMENT") is null
+            && named.TypeArgs.Any(argument => HoldsMixedHolder(argument, depth + 1));
 
     private static bool MixedHolderInAggregateEnabled(int depth)
         => depth < 4 && Environment.GetEnvironmentVariable("GRC_NO_MIXEDHOLDERINAGGREGATE") is null;
@@ -110,10 +121,32 @@ public sealed partial class Lowering
             _ => false,
         };
 
-    private bool HoldsDeclinedClosureBesideCountedFields(TypeRef.TNamedType named, HashSet<TypeSymbol> walked)
-        => Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREINMIXEDFIELD") is null
+    private bool HoldsDeclinedClosureBesideCountedFields(TypeRef.TNamedType named, HashSet<TypeSymbol> walked, HashSet<TypeSymbol>? outer = null)
+    {
+        HashSet<TypeSymbol> holders = outer ?? new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance);
+        holders.Add(named.Symbol);
+        return Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREINMIXEDFIELD") is null
             && named.Symbol.Constructors.Any(constructor => Enumerable.Range(0, constructor.Arity)
-                .Any(index => HoldsDeclinedClosure(InstantiateConstructorParameterType(constructor, index, named), walked)));
+                .Any(index => HoldsDeclinedClosure(InstantiateConstructorParameterType(constructor, index, named), walked)
+                    || HoldsMixedHolderInField(InstantiateConstructorParameterType(constructor, index, named), holders, 0)));
+    }
+
+    // A user type whose field holds such a type in turn (`All(List(H), List(Str), List(R))` over
+    // `H = Cell(List(Str)) | Fn(Int -> Int)`): its arena value borrows the owners of the counted
+    // values its other fields hold just the same, and a function returning one (`All([])([])(
+    // [Jobs(names)])`) handed nothing over, so the counted cell was left to nobody
+    // (GRC_NO_MIXEDHOLDERINFIELD). A type is walked once.
+    private bool HoldsMixedHolderInField(TypeRef fieldType, HashSet<TypeSymbol> holders, int depth)
+        => depth < 4
+            && Environment.GetEnvironmentVariable("GRC_NO_MIXEDHOLDERINFIELD") is null
+            && Prune(fieldType) switch
+            {
+                TypeRef.TList list => HoldsMixedHolderInField(list.Element, holders, depth + 1),
+                TypeRef.TTuple tuple => tuple.Elements.Any(element => HoldsMixedHolderInField(element, holders, depth + 1)),
+                TypeRef.TNamedType inner => !holders.Contains(inner.Symbol)
+                    && HoldsDeclinedClosureBesideCountedFields(inner, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance) { inner.Symbol }, holders),
+                _ => false,
+            };
 
     // A user type answered for only through its counted fields beside a closure: of its function's
     // kept slots only the uncopied closures are handed over, since every other slot may hold the

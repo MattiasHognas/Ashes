@@ -88,6 +88,7 @@ public sealed partial class Lowering
             if (pruned is TypeRef.TFun && HandsParkedLinksOverWithClosure)
             {
                 string settledLabel = NewLabel("parked_closure_links_settled");
+                ReleaseParkedSlotsBehindOwningClosure(predecessor, resultTemp);
                 Emit(new IrInst.Jump(settledLabel));
                 Emit(new IrInst.Label(keptLabel));
                 EmitKeepParkedLinksBehindArenaClosure(predecessor, resultTemp, settledLabel);
@@ -96,6 +97,32 @@ public sealed partial class Lowering
             }
 
             Emit(new IrInst.Label(keptLabel));
+        }
+    }
+
+    // Behind a counted closure that owns its captures the link parked last and the one before it,
+    // still in their slots, are as dead as the list's: where the loop has another exit returning a
+    // closure that borrows them, the return keeps those slots for that exit and released them on
+    // none (GRC_NO_PARKEDSLOTSBEHINDOWNINGCLOSURE). A slot holding the result itself is left to it.
+    private void ReleaseParkedSlotsBehindOwningClosure(GeneralRcOwnedSlot predecessor, int resultTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_PARKEDSLOTSBEHINDOWNINGCLOSURE") is not null)
+        {
+            return;
+        }
+
+        foreach (int slot in new[] { predecessor.Slot, predecessor.Origin }.Where(slot => slot >= 0))
+        {
+            string skipLabel = NewLabel("parked_closure_slot_kept");
+            int heldTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(heldTemp, slot));
+            EmitSkipUnlessReferenceCounted(heldTemp, skipLabel);
+            int otherTemp = NewTemp();
+            Emit(new IrInst.CmpIntNe(otherTemp, heldTemp, resultTemp));
+            Emit(new IrInst.JumpIfFalse(otherTemp, skipLabel));
+            Emit(new IrInst.RcDrop(heldTemp, "Function", RuntimeManaged: true));
+            EmitClearSlot(slot);
+            Emit(new IrInst.Label(skipLabel));
         }
     }
 

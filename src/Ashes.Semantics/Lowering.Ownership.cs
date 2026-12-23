@@ -46,6 +46,7 @@ public sealed partial class Lowering
             TypeRef.TFun => "Function",
             TypeRef.TNamedType named => RuntimeManagedAdtTypeName(named),
             TypeRef.TOpaque opaque when _externalResourceTypes.ContainsKey(opaque.Name) => opaque.Name,
+            TypeRef.TResourceKeeper => ResourceKeeperTypeName,
             _ => null // Copy types (Int, Float, Bool), TNever, TVar, TTypeParam
         };
     }
@@ -629,6 +630,11 @@ public sealed partial class Lowering
     // parameter left in the arena) is not that copy and keeps its retain.
     private bool IsParameterReadNormalizationCopy(int elementTemp)
     {
+        if (IsNormalizedClosureHead(elementTemp))
+        {
+            return true;
+        }
+
         if (!NormalizedParameterCopyKeptRuleEnabled || !IsNewlyProducedRcTemp(elementTemp))
         {
             return false;
@@ -1166,6 +1172,7 @@ public sealed partial class Lowering
     /// </summary>
     private bool TryMarkDropped(string name)
     {
+        DisarmResourceKeeperOf(name);
         var info = LookupOwnedValue(name); // already resolves aliases
         if (info is null)
         {
@@ -1208,7 +1215,7 @@ public sealed partial class Lowering
         var escaping = new List<(int EnvOffset, TypeRef Type)>();
         foreach (var (envOffset, name, type) in captures)
         {
-            if (scope.TryGetValue(name, out var info) && info.IsResource && !info.IsDropped)
+            if (scope.TryGetValue(name, out var info) && info is { IsResource: true, IsDropped: false, KeeperName: null })
             {
                 // The resource is owned by this exiting scope and captured by its escaping result
                 // closure, so after this scope it is reachable only through the closure: move it in.
@@ -1382,7 +1389,15 @@ public sealed partial class Lowering
         }
         else if (info.IsResource)
         {
-            EmitResourceCleanup(loadTemp, info.TypeName);
+            // A kept resource is closed by its keeper, whose reference this scope releases beside it.
+            if (info.KeeperName is null)
+            {
+                EmitResourceCleanup(loadTemp, info.TypeName);
+            }
+        }
+        else if (info is { RuntimeManaged: true, Type: TypeRef.TResourceKeeper keeper })
+        {
+            EmitResourceKeeperDrop(loadTemp, keeper);
         }
         else
         {
@@ -1724,6 +1739,9 @@ public sealed partial class Lowering
                 break;
             case TypeRef.TBigInt:
                 Emit(new IrInst.RcDrop(valueTemp, "BigInt", RuntimeManaged: true));
+                break;
+            case TypeRef.TResourceKeeper keeper:
+                EmitResourceKeeperDrop(valueTemp, keeper);
                 break;
             case TypeRef.TFun:
                 // A reference-counted closure child: the release runs the closure's dropper on the
@@ -4205,7 +4223,7 @@ public sealed partial class Lowering
                     return;
                 case ClosureNormalizerCapture.Shared:
                     sharedCaptureOffsets.Add(index * 8);
-                    coversEveryCapture = false;
+                    coversEveryCapture &= IsKeptResource(captures[index]);
                     continue;
                 case ClosureNormalizerCapture.NormalizedForResultCopy:
                     resultCopyOnly = true;
@@ -4263,7 +4281,7 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.NormalizedClosure;
         }
 
-        if (!capturesSelf && (CanRuntimeNormalizeClosureCapture(type) || IsContractClosureCapture(type) || IsStaticFunctionCapture(name, binding, type) || IsRetainableClosureHolder(type)))
+        if (!capturesSelf && (CanRuntimeNormalizeClosureCapture(type) || IsContractClosureCapture(type) || IsStaticFunctionCapture(name, binding, type) || IsRetainableClosureHolder(type) || Prune(type) is TypeRef.TResourceKeeper))
         {
             return ClosureNormalizerCapture.Normalized;
         }
@@ -4295,7 +4313,7 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.NormalizedForResultCopy;
         }
 
-        return capturesSelf || capturesEvidence && type is TypeRef.TVar
+        return capturesSelf || capturesEvidence && type is TypeRef.TVar || IsKeptResource(name)
             ? ClosureNormalizerCapture.Shared
             : ClosureNormalizerCapture.Rejected;
     }
@@ -4502,6 +4520,11 @@ public sealed partial class Lowering
         if (pruned is TypeRef.TNamedType named)
         {
             EmitRuntimeManagedAdtDrop(capturedTemp, named);
+            return;
+        }
+        if (pruned is TypeRef.TResourceKeeper keeper)
+        {
+            EmitResourceKeeperDrop(capturedTemp, keeper);
             return;
         }
 

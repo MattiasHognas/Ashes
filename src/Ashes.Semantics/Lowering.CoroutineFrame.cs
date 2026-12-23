@@ -491,6 +491,12 @@ public sealed partial class Lowering
             return;
         }
 
+        if (slot.Reason == CoroutineFrameSlotReason.ContractOwnedSlot && type is not null)
+        {
+            EmitContractOwnedFrameSlotDrop(valueTemp, type);
+            return;
+        }
+
         switch (slot.DropKind)
         {
             case OrdinaryHeapChildDropKind.List when type is TypeRef.TList list:

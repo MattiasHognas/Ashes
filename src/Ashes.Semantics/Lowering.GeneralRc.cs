@@ -116,7 +116,7 @@ public sealed partial class Lowering
         && AllowsOrdinaryRcPlacement
         && AllowsAsyncIndependentRcPlacement
         && !ProgramMayRunUnderLiveHandlerPost
-        && !_inCoroutineBody
+        && (!_inCoroutineBody || _asyncBodyContract)
         && !InReuseSpecializationBody;
 
     // The contract is one calling convention for the whole program, and a function that may run
@@ -1496,6 +1496,7 @@ public sealed partial class Lowering
             HandOverOwnedClosureListResultCopy(label, resultTemp, resultType);
             HandOverLoopHolderResult(label, resultTemp, resultType, inLoop);
             HandOverLoopExitCallClosure(label, resultTemp, resultType, inLoop);
+            AnswerForClosureRetainedAtLoopExit(label, resultTemp, resultType, inLoop && resultTemp == unreleasedResultTemp);
             return resultTemp;
         }
 

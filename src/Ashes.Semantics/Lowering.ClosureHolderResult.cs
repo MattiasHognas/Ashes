@@ -23,7 +23,27 @@ public sealed partial class Lowering
             && GetCallCopyOutKind(named, out _, out _) == CopyOutKind.None
             && named.Symbol.Constructors.Any(constructor =>
                 Enumerable.Range(0, constructor.Arity).Any(index =>
-                    Prune(InstantiateConstructorParameterType(constructor, index, named)) is TypeRef.TFun));
+                    Prune(InstantiateConstructorParameterType(constructor, index, named)) is TypeRef.TFun
+                        || HoldsClosureHolderInField(InstantiateConstructorParameterType(constructor, index, named), [named.Symbol], 0)));
+
+    // A type holding such a type through a field (`All(List(H), List(Str), List(R))` over `H =
+    // Cell(List(Str)) | Fn(Int -> Int)`) is copied to the reference-counted heap and returned owned
+    // the same way, and reached a caller through a forwarder (`through f i = f(i)`) as nobody's:
+    // that caller did not ask, since the function field is one type further in
+    // (GRC_NO_NESTEDCLOSUREHOLDERRESULT). A type is walked once.
+    private bool HoldsClosureHolderInField(TypeRef fieldType, HashSet<TypeSymbol> walked, int depth)
+        => depth < 4
+            && Environment.GetEnvironmentVariable("GRC_NO_NESTEDCLOSUREHOLDERRESULT") is null
+            && Prune(fieldType) switch
+            {
+                TypeRef.TList list => HoldsClosureHolderInField(list.Element, walked, depth + 1),
+                TypeRef.TTuple tuple => tuple.Elements.Any(element => HoldsClosureHolderInField(element, walked, depth + 1)),
+                TypeRef.TNamedType inner => walked.Add(inner.Symbol)
+                    && inner.Symbol.Constructors.Any(constructor => Enumerable.Range(0, constructor.Arity).Any(index =>
+                        Prune(InstantiateConstructorParameterType(constructor, index, inner)) is TypeRef.TFun
+                            || HoldsClosureHolderInField(InstantiateConstructorParameterType(constructor, index, inner), walked, depth + 1))),
+                _ => false,
+            };
 
     private static bool ClosureHolderRequestForwardEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERREQUESTFORWARD") is null;
