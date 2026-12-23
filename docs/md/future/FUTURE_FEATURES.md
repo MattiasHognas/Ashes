@@ -563,3 +563,7 @@ analysis is not repeated.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.
+- **Code sections beside `.text`.** The ELF image linker maps one `.text` section as code and refuses an
+  object with code in another, such as `.text.unlikely`, where LLVM puts a function marked `cold`.
+  Mapping every `.text.*` section means merging them before symbols and relocations are resolved,
+  which are looked up by the one section's index. It would let rare paths be marked `cold`.
