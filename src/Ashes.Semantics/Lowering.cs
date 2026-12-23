@@ -15527,7 +15527,7 @@ public sealed partial class Lowering
 
         List<ConsumedRuntimeArgument> consumedRuntimeArguments = [];
         int elementSpecializationScopeDepth = -1;
-        List<int> stageClosures = [];
+        (List<int> stageClosures, TypeRef rootType) = ([], currentType);
         (CallArgumentRetainFrame? outerRetainFrame, LoweredValueRequest? outerCallRequest) = (EnterCallArgumentRetainFrame(), EnterCallResultTransfers(request));
         (int, TypeRef)? result = null;
         try
@@ -15550,7 +15550,7 @@ public sealed partial class Lowering
                 consumedRuntimeArguments,
                 runtimeManagedResultFlagTemp,
                 _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call))));
-            FinishCallStageClosures(rootExpr, stageClosures, collectedArgs.Count, ReceiveKeptOwners(result.Value));
+            FinishCallStageClosures(rootExpr, stageClosures, (collectedArgs.Count, rootType), ReceiveKeptOwners(result.Value));
             return result.Value;
         }
         finally

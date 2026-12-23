@@ -14,13 +14,17 @@ public sealed partial class Lowering
     private static bool StageClosureResultOwnsRuleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURERESULTOWNS") is null;
 
-    private void FinishCallStageClosures(Expr rootExpr, List<int> stageTemps, int argumentCount, (int Temp, TypeRef Type) result)
+    private void FinishCallStageClosures(Expr rootExpr, List<int> stageTemps, (int ArgumentCount, TypeRef RootType) call, (int Temp, TypeRef Type) result)
     {
         int emittedBefore = _inst.Count;
-        ReleaseIntermediateStageClosures(rootExpr, stageTemps, result.Type);
+        if (!KeepOwningStagesBehindArenaResult(rootExpr, stageTemps, call.RootType, result))
+        {
+            ReleaseIntermediateStageClosures(rootExpr, stageTemps, result.Type);
+        }
+
         ReleaseLetBoundStageIntermediates(rootExpr, stageTemps, emittedBefore);
         KeepStagesBehindClosureResult(rootExpr, stageTemps, result, emittedBefore);
-        NoteNormalizableStageClosureResult(rootExpr, argumentCount, result.Temp, result.Type);
+        NoteNormalizableStageClosureResult(rootExpr, call.ArgumentCount, result.Temp, result.Type);
     }
 
     // Records a call whose result is the closure a known curry stage builds, when that closure's
