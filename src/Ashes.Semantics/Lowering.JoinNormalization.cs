@@ -1065,7 +1065,8 @@ public sealed partial class Lowering
         List<LoweredValue> elements,
         bool runtimeManaged,
         List<(int Temp, TypeRef Type)>? deferredReleases = null,
-        bool destructuredScrutinee = false)
+        bool destructuredScrutinee = false,
+        Ashes.Frontend.Expr.TupleLit? tuple = null)
     {
         bool[] demoted = new bool[elements.Count];
         if (runtimeManaged
@@ -1100,7 +1101,7 @@ public sealed partial class Lowering
             bool releasesSource = IsNewlyProducedRcTemp(sourceTemp);
             bool defersRelease = releasesSource && deferredReleases is not null && !keepsReference && EmitDeepCopyIsComplete(type);
             int copiedTemp = EmitArenaCopyOfReferenceCounted(sourceTemp, type, releasesSource && !defersRelease, keepsReference: keepsReference);
-            HandArenaTupleReferenceToOwnedSlot(copiedTemp, type, keepsReference);
+            HandArenaTupleReferenceToOwnedSlot(copiedTemp, type, keepsReference, tuple, i);
             if (defersRelease)
             {
                 deferredReleases!.Add((sourceTemp, type));

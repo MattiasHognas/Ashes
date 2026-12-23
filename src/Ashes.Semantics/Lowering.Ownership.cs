@@ -4665,7 +4665,7 @@ public sealed partial class Lowering
 
         _adtCopierInProgress.Add(key);
         string label = $"__deepcopy_{_nextLambdaId++}";
-        _adtCopierLabels[key] = label; // register before the body so self-type fields resolve to it
+        RegisterAdtCopier(key, label, named); // before the body so self-type fields resolve to it
 
         // Build the copier body in isolation (mirrors LowerLambdaCore's state save/restore).
         var saved = BeginSynthesizedBody();
