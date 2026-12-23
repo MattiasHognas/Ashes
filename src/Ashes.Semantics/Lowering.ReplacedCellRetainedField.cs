@@ -85,9 +85,44 @@ public sealed partial class Lowering
         _generalRcOwnedSlots[^1] = _generalRcOwnedSlots[^1] with { KeptOf = ownedSlot, HandedOwnersOf = -1 };
     }
 
+    // A let-bound cell consed onto an accumulator beside the value it reads (`let w = Jobs(names) in
+    // loop(names)(w :: acc)`) takes no copy of it: the reference kept beside the cell was left by the
+    // back edge, which the accumulator still held, and overwritten by the next round's. It is kept
+    // for the return as a replaced cell's field is. A value with a keep of its own type is left to
+    // that one (GRC_NO_ALIASOWNERKEPT).
+    private bool KeepsAliasOwnerOfEveryRound(string aliasName, TypeRef ownerType)
+        => Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERKEPT") is null
+            && ReplacedCellRetainedFieldEnabled
+            && _tcoCtx is { TmcShapePresent: false }
+            && !_inCoroutineBody
+            && LookupOwnedValue(aliasName)?.Type is { } aliasType
+            && RequestsClosureHolderResult(aliasType)
+            && !IsGeneralRcValueType(ownerType)
+            && !RequestsClosureHolderResult(ownerType)
+            && !ReachesNonRegularType(ownerType);
+
+    // A cell a loop builds outside its self call's arguments (`if i == 7 then Jobs(names) else ..`): the
+    // slot of a fresh value or a let's reference it holds is handed over with the result the same way
+    // (Lowering.LoopExitCellField.cs has the parameters it reads).
+    private void NoteLoopExitCellFieldSlot(TypeRef? cellType, GeneralRcOwnedSlot owned)
+    {
+        if (cellType is not null
+            && LoopExitCellFieldEnabled
+            && _tcoCtx is not null
+            && _tcoArgumentDestination is null
+            && !_loweringTcoBackEdgeArguments
+            && RequestsClosureHolderResult(cellType))
+        {
+            _ = _replacedCellFieldSlots.Add((_inst, owned.Slot));
+        }
+    }
+
     // Such a slot is handed over whatever its type: a list of texts is no contract value.
     private bool IsReplacedCellFieldSlot(GeneralRcOwnedSlot owned)
-        => ReplacedCellRetainedFieldEnabled && _replacedCellFieldSlots.Contains((_inst, owned.Slot)) && IsPlainSlotBehindArenaResult(owned);
+        => ReplacedCellRetainedFieldEnabled
+            && KeptOwnerPlainSlotsEnabled
+            && owned is { KeptOf: < 0, HandedOwnersOf: < 0 }
+            && _replacedCellFieldSlots.Contains((_inst, owned.Slot));
 
     // The slot, or the list of what the back edges left of it: a function returning the cell itself
     // hands it over beside the result (GRC_NO_REPLACEDCELLOWNERHANDED).

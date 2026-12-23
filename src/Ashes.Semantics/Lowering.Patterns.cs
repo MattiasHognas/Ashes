@@ -159,6 +159,7 @@ public sealed partial class Lowering
             && runtimeManagedResultArms.All(arm => arm.NewlyProduced))
             || retainedBesideFresh
             || (joinArms is not null && ReachingArmsAllNewlyProduced(joinArms))
+            || (uniform && OwnedUniformJoinIsFresh(resultTemp, joinArms))
             || (normalized && NormalizedArmsAllOwnTheirReference(joinArms!))
             || (uniform && joinArms is not null && TryTakeOverNilBesideFreshCells(joinArms))
             || (uniform && runtimeManagedResultArms is not null && NilBesideNewlyProducedArms(cases, runtimeManagedResultArms));
@@ -287,7 +288,7 @@ public sealed partial class Lowering
         if (IsStaticConstructorArm(body, out TypeRef.TNamedType? staticType) && staticType is not null)
         {
             var (arenaTemp, arenaType) = LowerExpr(body, request).AsPair();
-            return (EmitRuntimeManagedTcoDeepCopy(arenaTemp, staticType), arenaType);
+            return (IsSettledLoopHeadBranch(body) ? arenaTemp : EmitRuntimeManagedTcoDeepCopy(arenaTemp, staticType), arenaType);
         }
 
         return null;

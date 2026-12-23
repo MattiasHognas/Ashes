@@ -265,7 +265,7 @@ public sealed partial class Lowering
         tco.ApplyPlacementDecision(slot, decision, runtime ? acceptedType : null);
         if (!runtime && wasRuntime)
         {
-            AssertOnlyClosureLeavesTheHeap(facts, type);
+            AssertOnlyClosureLeavesTheHeap(facts, type, resolutionPoint);
             ClearTcoRuntimeManagedActivity(tco, slot);
         }
     }
@@ -432,7 +432,7 @@ public sealed partial class Lowering
         bool consumedTail = facts.ConsumedListTail
             && (!CanArenaReset(Prune(list.Element)) || IsTupleScrutineeTailBesideHeapParameter(tco, facts.ParameterOrdinal))
             && !IsBorrowableInspectOnlyList(tco, facts.ParameterOrdinal, list);
-        bool freshRebuiltList = facts.FreshRebuiltList || IsHandedOnFreshScalarList(tco, facts, list);
+        bool freshRebuiltList = facts.FreshRebuiltList || IsHandedOnFreshScalarList(tco, facts, list) || IsHandedOverList(tco, facts, list);
         TcoRcEligibilityReason reason = freshRebuiltList
             ? TcoRcEligibilityReason.FreshListRebuild
             : facts.AffineConsList

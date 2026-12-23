@@ -58,6 +58,19 @@ public sealed partial class Lowering
         return bagSlot;
     }
 
+    // A function lowered again within one lowering hands over the bag of the contract its first
+    // lowering made: a bag of closures alone, or one with places filled in later, has as many
+    // places as that contract's.
+    [System.Diagnostics.Conditional("DEBUG")]
+    private void AssertBagAgreesWithContract(string label, KeptOwnerContract contract, int places, bool filledInLater)
+    {
+        if (filledInLater || _declinedCopyOwnerLabels.Contains(label))
+        {
+            int contractPlaces = Prune(contract.BagType) is TypeRef.TTuple tuple && places > 1 ? tuple.Elements.Count : 1;
+            System.Diagnostics.Debug.Assert(contractPlaces == places, $"kept-owner bag of {label} has {places} places, its contract {contractPlaces}");
+        }
+    }
+
     private int EmitEmptyKeptOwnerPlace()
     {
         int zeroTemp = NewTemp();
