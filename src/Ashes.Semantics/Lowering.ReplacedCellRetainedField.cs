@@ -117,6 +117,30 @@ public sealed partial class Lowering
         }
     }
 
+    // A function that is no loop and returns such cells in a list, a tuple or a constructor (`wrap n =
+    // [Cell([text(n)])]`): the values the cells read wait in owned slots of the function, and one of a
+    // type of no contract value, a list of texts or a text, was left to nobody where the result
+    // reaches it. It is handed over with the result (GRC_NO_SLOTSBEHINDARENAHOLDERS). A cell that is
+    // the whole result is handed over counted, its slot's reference in it.
+    private void NoteOwnedSlotsBehindArenaHolders(TypeRef resultType, bool settledOtherwise)
+    {
+        if (settledOtherwise
+            || Environment.GetEnvironmentVariable("GRC_NO_SLOTSBEHINDARENAHOLDERS") is not null
+            || !GeneralRcEnabled
+            || _inCoroutineBody
+            || HasFreeTypeVariables(resultType)
+            || RequestsClosureHolderResult(resultType)
+            || !(BorrowsOwnersAsHolderList(resultType) || IsMixedHolderResult(resultType) || IsRecordHoldingClosure(resultType)))
+        {
+            return;
+        }
+
+        foreach (GeneralRcOwnedSlot owned in _generalRcOwnedSlots.Where(owned => IsPlainSlotBehindArenaResult(owned) && IsWrappedOwnFieldType(owned.Type)))
+        {
+            _ = _replacedCellFieldSlots.Add((_inst, owned.Slot));
+        }
+    }
+
     // Such a slot is handed over whatever its type: a list of texts is no contract value.
     private bool IsReplacedCellFieldSlot(GeneralRcOwnedSlot owned)
         => ReplacedCellRetainedFieldEnabled

@@ -1487,6 +1487,7 @@ public sealed partial class Lowering
         }
 
         HandLoopExitRetainsToOwnedSlots(resultTemp, resultType, inLoop && !resultIndependent);
+        NoteOwnedSlotsBehindArenaHolders(resultType, inLoop || resultIndependent);
         if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, resultType, inLoop))
         {
             resultTemp = ReleaseOwnedSlotsBehindResult(label, resultTemp, resultType, resultIndependent, inLoop);
