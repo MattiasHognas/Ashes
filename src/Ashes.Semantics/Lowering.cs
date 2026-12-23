@@ -2746,7 +2746,7 @@ public sealed partial class Lowering
             string? sharedCellLabel = BeginSharedSuccessorCellGuard(sourceTemp, fieldExpressions is null);
             foreach ((int childTemp, TypeRef childType, int index) in originalChildren)
             {
-                if (fieldExpressions is null && NamedSuccessorBorrowsChild(sourceTemp, constructor, index))
+                if (fieldExpressions is null && NamedSuccessorBorrowsChild(sourceTemp, constructor, index, childType))
                 {
                     continue;
                 }
