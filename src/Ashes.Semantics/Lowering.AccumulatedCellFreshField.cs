@@ -70,8 +70,28 @@ public sealed partial class Lowering
             {
                 argumentTemps[index] = EmitArenaCopyOfLetOwner(arguments[index], argumentTemps[index], fieldType);
             }
+            else if (IsHandedOnLetOwnerReference(arguments[index], argumentTemps[index]))
+            {
+                KeepOwnerBehindArenaValue(argumentTemps[index], fieldType, argumentTemps[index]);
+            }
         }
     }
+
+    // A counted let of this iteration that the loop hands on as well (`let more = grow(prev)(i) in
+    // loop(more)(Cell(more) :: acc)`) is not copied for the cell, and the reference the cell took
+    // was left to nobody. It goes onto the list beside the loop, as a shared fresh value does
+    // (GRC_NO_HANDEDONLETOWNERKEPT).
+    private bool IsHandedOnLetOwnerReference(Expr argument, int temp)
+        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDONLETOWNERKEPT") is null
+            && UnifiedKeptOwnersEnabled
+            && AccumulatedCellLetOwnerEnabled
+            && argument is Expr.Var variable
+            && _tcoCtx is { TmcShapePresent: false } tco
+            && TakesReferenceForCell(temp)
+            && LookupOwnedValue(variable.Name) is
+            { RuntimeManaged: true, IsDropped: false, PerceusPatternOwner: false, IsResource: false, IsResourceBearing: false } owner
+            && owner.FrameDepth == _lambdaDepth
+            && !tco.ParamSlots.Contains(owner.Slot);
 
     // The value itself when it is not the sole owner of its cells (Lowering.SoleOwnerCopy.cs).
     private int EmitArenaCopyReleasingFreshValue(int valueTemp, TypeRef type)

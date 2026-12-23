@@ -458,10 +458,21 @@ analysis is not repeated.
   (`GRC_NO_FRESHCALLRESULTFORARENAPARAMETER`): nothing is left at exit, but every round's value
   lives until the loop returns, one list cell a round beside it. A reference-counted parameter whose
   arena constructor takes a reference the back edge releases with the constructor would free each
-  round's value as soon as no successor holds it; so would an arena the back edge resets. The same
-  loop with the call's result bound by a `let` first (`let more = grow(prev)(i) in loop(..)(more)`)
-  still leaves the round's cells to nobody: the `let` owner is moved into the successor and the
-  self call does not see a call result.
+  round's value as soon as no successor holds it; so would an arena the back edge resets. A list a
+  `let` names first (`let more = grow(prev)(i) in loop(..)(more)`) is kept the same way
+  (`GRC_NO_RETAINEDOWNERFORARENAPARAMETER`), and so is the reference a constructor consed onto an
+  arena accumulator takes of such a list in the same round
+  (`let more = grow(prev)(i) in loop(..)(more)(Cell(more) :: acc)`, `GRC_NO_HANDEDONLETOWNERKEPT`):
+  one more list cell a round.
+- **A pair's list a later turn still holds, kept for the whole loop.** A loop generic in one part of
+  a pair keeps the pair in the arena. A new list in it that a later turn carries on (the pair
+  written again around it, the old pair handed on in place of the new one, or shifted into a second
+  parameter) is kept until the loop returns once the next new list takes its slot
+  (`GRC_NO_REPLACEDTUPLEELEMENTKEPT`): nothing is left at exit, but peak memory grows with the turns
+  (25 / 41 / 78 MB at 100,000 / 200,000 / 400,000 turns of a loop shifting the pair, 12 / 25 / 45 MB
+  before closures of such types were counted, when the lists lived in the loop's arena). An owner
+  that moves with the parameters at the back edge would release each list in the turn that drops
+  it.
 - **A let-bound closure a call's closure borrows, kept for the whole loop.** A loop that hands on a
   closure a call built over a `let` of the iteration (`let made = mk(xs) in let next = both(g)(made)
   in loop(i - 1)(given (k) -> next(k) + ".")`) puts a second reference to the `let` on the list the
