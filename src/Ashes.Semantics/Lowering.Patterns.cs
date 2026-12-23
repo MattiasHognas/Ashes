@@ -821,6 +821,7 @@ public sealed partial class Lowering
         var patternBindings = new Dictionary<string, TypeRef>(StringComparer.Ordinal);
         var patternType = InferPatternType(match.Cases[i].Pattern, patternBindings);
         NoteResolvedMatchBinders(valueTemp, patternBindings.Keys);
+        NoteMatchedHandedOverClosure(match.Cases[i].Pattern, valueTemp, patternBindings);
         var hasTupleArityMismatch = ValidateTuplePatternArity(Prune(valueType), match.Cases[i].Pattern);
         if (hasTupleArityMismatch)
         {
