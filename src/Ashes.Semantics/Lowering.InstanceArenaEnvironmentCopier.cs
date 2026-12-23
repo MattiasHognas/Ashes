@@ -98,12 +98,13 @@ public sealed partial class Lowering
                 _ => binding.Type,
             };
             TypeRef resolved = Prune(ResolveTypeDeep(type));
-            if (resolved is not TypeRef.TFun)
+            bool dictionary = IsCapturedDictionary(capture, resolved);
+            if (resolved is not TypeRef.TFun && !dictionary)
             {
                 resolved = Prune(ResolveTypeDeep(SubstituteTypeVariables(resolved, bound)));
             }
 
-            if (!ArenaEnvironmentCaptureCopyable(resolved))
+            if (!dictionary && !ArenaEnvironmentCaptureCopyable(resolved))
             {
                 return null;
             }
