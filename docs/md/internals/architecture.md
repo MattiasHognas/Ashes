@@ -1525,9 +1525,10 @@ runs and counts as a cell (`GRC_NO_CONSEDTAILCHOICE`). An arm handing on the bar
 before the binding's scope releases it, so the arm hands the join a reference of its own whenever the binding's root parameter is placed on
 the reference-counted heap, at the loop's entry or by its back edge, in both stages; under an arena
 root the retain stays an identity marker and the arm a plain read. A chain of two or more cells pushed onto the
-consumed tail (`walk(targets(name) :: more :: rest)`, a worklist's push) is not one: placed on the
-reference-counted heap its cells were never released, so it keeps the placement it had before
-(`GRC_NO_CONSEDTAILSINGLECELL` takes chains again). In a list of lists of copy-type values the
+consumed tail (`walk(targets(name) :: more :: rest)`, a worklist's push) counts like a single cell in
+stage 0: the back edge copies every arena cell of the chain down to the counted tail, so each of
+them borrows its parts as the first one does (`GRC_NO_COPIEDCHAINCELLS`). Stage 1 still counts a
+single cell only, since the cells below the first keep references there that nothing releases. In a list of lists of copy-type values the
 inner cells of such a successor
 (`walk((x - 1 :: xs) :: rest)`) are copied with the outer cell, and their counted suffix is shared
 with a reference of the copy's own, so they borrow their tail as the outer cell borrows its parts

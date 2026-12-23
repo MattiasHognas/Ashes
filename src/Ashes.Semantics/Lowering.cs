@@ -14068,6 +14068,7 @@ public sealed partial class Lowering
             CollectChoiceArmCells(argument, _backEdgeCopiedArmCells);
         }
 
+        CollectCopiedChainCells(copiedSuccessor);
         CollectCopiedInnerListCells(tco, index);
         if (Environment.GetEnvironmentVariable("GRC_NO_COPIEDHEADTUPLE") is null)
         {
@@ -14079,6 +14080,32 @@ public sealed partial class Lowering
         }
 
         NoteLateCopiedHeadTuples(tco, index, argument, copiedSuccessor);
+    }
+
+    // The further cells of a copied successor written as a chain (`walk(fresh :: head :: rest)`): the
+    // copy walks every arena cell down to the counted tail and takes references of its own to each
+    // head and to that tail, so a cell below the first borrows its parts like the first. Taking
+    // references as a cell of its own it kept them, which nothing released.
+    private void CollectCopiedChainCells(bool copiedSuccessor)
+    {
+        if (!copiedSuccessor || !CopiedCellBorrowsEnabled || !CopiedChainCellsEnabled)
+        {
+            return;
+        }
+
+        List<Expr> firstCells = [.. _backEdgeCopiedArmCells];
+        if (_backEdgeCopiedCell is not null)
+        {
+            firstCells.Add(_backEdgeCopiedCell);
+        }
+
+        foreach (Expr first in firstCells)
+        {
+            for (Expr cell = first; cell is Expr.Cons { Tail: Expr.Cons next }; cell = next)
+            {
+                _backEdgeCopiedArmCells.Add(next);
+            }
+        }
     }
 
     // The inner cells of a copied successor of a list of lists of copy-type values
