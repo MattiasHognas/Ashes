@@ -293,6 +293,11 @@ analysis is not repeated.
   at the self call that builds the let again (`GRC_NO_REBUILTSUCCESSORNAME`) and the list keeping a
   loop's earlier holders (`GRC_NO_CLOSUREHOLDERLOOPPREDECESSORKEEP`) cover its test between them. Remove
   it once a program is found that needs it, or none is.
+- **Older checks beside the proof of a successor's children.** The copy of a named loop successor
+  releases a child only when the cell is known to hold a reference of its own to it
+  (`GRC_NO_PROVENSUCCESSORCHILD`). The checks written before it for a bare field read, a retain left
+  without effect and a value an owned slot holds are part of that proof, so the separate test ahead
+  of it can go once the proof has been in use for a while.
 - **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
   function field (an `Action` holding a closure) is handed over inside its constructor as a counted
   copy (`GRC_NO_HOLDERCAPTURERESULT`), except when it also captures a local function whose own
@@ -301,6 +306,13 @@ analysis is not repeated.
   second needs a complete copy of an arena value of the type, without copying a list on every call.
   A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
   copy into the arena list covers only the constructors without a closure.
+- **An owned string behind a returned arena constructor.** A generic constructor returned with a
+  let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
+  the value (`GRC_NO_ESCAPINGCELLCHILDREN`). When the type has more than one constructor the cell
+  stays in the arena, and a loop consing such results onto a list copies the cell with a reference of
+  its own and leaves the first one: one cell for each element kept. The loop does not know that the
+  cell it copies carries a reference to give up; storing an arena copy of the string instead would
+  copy it on every call, however long it is.
 - **Owners kept behind escaping arena closures.** A let an arena closure borrows is kept when the
   function's result may hold that closure (`GRC_NO_ARENACLOSUREOWNERKEPT`; turning it off crashes),
   and released behind the function's admitted result copy (`GRC_NO_KEPTOWNERBEHINDRESULTCOPY`),

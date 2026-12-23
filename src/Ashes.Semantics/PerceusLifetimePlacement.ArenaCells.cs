@@ -257,17 +257,18 @@ internal static partial class PerceusLifetimePlacement
         if (retain != ArenaCellRetain.Borrow && !escapedReleased)
         {
             AddReturnedCellReleases(
-                instructions, ownerAliases, arenaAdtCells, anchor, functionLabel, returnsScalar, insertions, ref tempCount, ref localCount);
+                instructions, blocks, ownerAliases, arenaAdtCells, anchor, functionLabel, returnsScalar, insertions, ref tempCount, ref localCount);
         }
     }
 
     // A retaining arena cell's reference outlives every reader of the cell once the function
     // returns a reference-counted value: such a value never points at arena memory, so nothing the
-    // caller receives reaches the cell, and the reference is released right before the return. A
-    // function with a back edge (whose copy of a successor cell takes its children over) or an
-    // await keeps the reference, as does a return of anything else (GRC_NO_RETURNEDCELLRELEASE).
+    // caller receives reaches the cell, and the reference is released right before the return. In a
+    // function with loops each back edge is decided on its own (PlanBackEdgeCells). An await keeps
+    // the reference, as does a return of anything else (GRC_NO_RETURNEDCELLRELEASE).
     private static void AddReturnedCellReleases(
         List<IrInst> instructions,
+        List<Block> blocks,
         HashSet<int> ownerAliases,
         HashSet<int> arenaAdtCells,
         IrInst.RcDrop anchor,
@@ -278,30 +279,25 @@ internal static partial class PerceusLifetimePlacement
         ref int localCount)
     {
         if (localCount < 0
-            || Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCELLRELEASE") is not null
-            || HasBackEdgeOrAwait(instructions))
+            || Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCELLRELEASE") is not null)
+        {
+            return;
+        }
+
+        List<int> cellStores = RetainingCellStores(instructions, ownerAliases, arenaAdtCells, insertions);
+        BackEdgeCellPlan? loops = null;
+        if (cellStores.Count == 0
+            || (HasBackEdgeOrAwait(instructions) && (loops = PlanBackEdgeCells(instructions, blocks, ownerAliases, cellStores)) is null))
         {
             return;
         }
 
         List<int> pendingSlots = [];
-        foreach ((int index, List<IrInst> added) in insertions.ToList())
+        foreach (int index in cellStores)
         {
-            if (index < instructions.Count
-                && instructions[index] is IrInst.SetAdtField store
-                && arenaAdtCells.Contains(store.Ptr)
-                && ownerAliases.Contains(store.Source)
-                && added.Any(inserted => inserted is IrInst.RcDup dup && dup.SourceTemp == store.Source))
-            {
-                int slot = localCount++;
-                pendingSlots.Add(slot);
-                AddInsertion(insertions, index + 1, new IrInst.StoreLocal(slot, store.Source));
-            }
-        }
-
-        if (pendingSlots.Count == 0)
-        {
-            return;
+            int slot = localCount++;
+            pendingSlots.Add(slot);
+            AddInsertion(insertions, index + 1, new IrInst.StoreLocal(slot, ((IrInst.SetAdtField)instructions[index]).Source));
         }
 
         int zero = tempCount++;
@@ -311,9 +307,14 @@ internal static partial class PerceusLifetimePlacement
             AddInsertion(insertions, 0, new IrInst.StoreLocal(slot, zero));
         }
 
+        if (loops is not null)
+        {
+            AddBackEdgeCellReleases(insertions, loops, pendingSlots, anchor, ref tempCount);
+        }
+
         for (int index = 0; index < instructions.Count; index++)
         {
-            if (instructions[index] is IrInst.Return ret)
+            if (instructions[index] is IrInst.Return ret && loops?.ReturnMayHoldCell(ret) != true)
             {
                 string skipLabel = returnsScalar && Environment.GetEnvironmentVariable("GRC_NO_SCALARRETURNEDCELLRELEASE") is null
                     ? ""
@@ -322,6 +323,16 @@ internal static partial class PerceusLifetimePlacement
             }
         }
     }
+
+    // The field stores of arena cells that take a reference of their own to the owner.
+    private static List<int> RetainingCellStores(List<IrInst> instructions, HashSet<int> ownerAliases, HashSet<int> arenaAdtCells, Dictionary<int, List<IrInst>> insertions)
+        => [.. insertions
+            .Where(insertion => insertion.Key < instructions.Count
+                && instructions[insertion.Key] is IrInst.SetAdtField store
+                && arenaAdtCells.Contains(store.Ptr)
+                && ownerAliases.Contains(store.Source)
+                && insertion.Value.Exists(inserted => inserted is IrInst.RcDup dup && dup.SourceTemp == store.Source))
+            .Select(insertion => insertion.Key)];
 
     // Behind a counted result only, tested at run time, unless the skip label is empty: a function
     // returning a scalar reaches no cell through its result, whose word tests as uncounted
