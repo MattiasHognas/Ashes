@@ -97,8 +97,7 @@ internal static partial class LlvmCodegen
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle allocationBase = LlvmApi.BuildSub(builder, closurePtr,
             LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0), "rc_closure_base");
-        LlvmValueHandle count = LoadMemory(state, allocationBase,
-            HeapLayouts.RcHeader.ReferenceCountOffsetBytes, "rc_closure_count");
+        LlvmValueHandle count = EmitLoadOwnedReferenceCount(state, allocationBase, "rc_closure_count");
         LlvmValueHandle isLast = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, count,
             LlvmApi.ConstInt(state.I64, 1, 0), "rc_closure_last");
         LlvmBasicBlockHandle releaseOwnedBlock = LlvmApi.AppendBasicBlockInContext(

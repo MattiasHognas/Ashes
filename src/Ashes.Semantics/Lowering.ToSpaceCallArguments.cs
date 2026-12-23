@@ -106,11 +106,26 @@ public sealed partial class Lowering
             return (lent, true);
         }
 
+        // Borrowed from a reference kept behind the result, as the persistent copy was lent.
+        if (KeepsGenericArgumentBehindResult(resolved, functionType, remainingArguments))
+        {
+            return (EmitGenericArgumentBehindResult(argument, argumentTemp, resolved), true);
+        }
+
         if (PassesGenericParameterPartString(argument, resolved, functionType, remainingArguments))
         {
             return (argumentTemp, false);
         }
 
+        return CopyGenericArgumentToSpace(argument, argumentTemp, resolved, consumedRuntimeArguments);
+    }
+
+    private (int Temp, bool CopiedToSpace) CopyGenericArgumentToSpace(
+        Expr argument,
+        int argumentTemp,
+        TypeRef resolved,
+        List<ConsumedRuntimeArgument> consumedRuntimeArguments)
+    {
         bool freshOwnedSource = IsFreshRuntimeArgument(argument, argumentTemp);
         int copied = GenericNullaryArgumentEnabled && IsSoleNullaryConstructorType(resolved)
             ? EmitSharedNullaryArgument()
