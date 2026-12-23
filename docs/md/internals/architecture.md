@@ -1265,6 +1265,11 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   (`GRC_NO_HANDEDONLETOWNERKEPT`), and only then: the `let` must be an argument of that self call
   (`GRC_NO_HANDEDONLETISSELFCALLARGUMENT`). A constructor merely standing inside a self call's
   argument (`loop(i - 1)(acc + length(show(Jobs(names))))`) holds a `let` its own scope releases.
+- A constructor written as a tail self call's argument takes over the reference of a counted `let`
+  it stores once only when no later argument of that call reads the name again
+  (`loop(Cell(more))(more)`, `loop(Cell(more))(Cell(more) :: acc)`): otherwise it takes a
+  reference of its own and the back edge releases the binding's
+  (`GRC_NO_SUCCESSORCHILDREADLATER`).
 - A reference-counted cell owns a reference of its tail, whatever names the tail
   (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
   (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
