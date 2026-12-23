@@ -307,8 +307,8 @@ public sealed partial class Lowering
             _ => null,
         };
         if (ownerName is null
-            || LookupOwnedValue(ownerName) is not
-            { RuntimeManaged: true, IsDropped: false, PerceusPatternOwner: false })
+            || LookupOwnedValue(ownerName) is not { RuntimeManaged: true, PerceusPatternOwner: false } owner
+            || owner.IsDropped && !IsHeldByCountedClosure(owner))
         {
             RetainBorrowedRuntimeOwnersOfAlias(argument, argumentTemp, keepOwned: true);
             return argumentTemp;
@@ -329,6 +329,16 @@ public sealed partial class Lowering
         MarkRuntimeManagedTemp(duplicatedTemp);
         return duplicatedTemp;
     }
+
+    // An owner a reference-counted closure of its scope took over (`(given (x) -> f(names), names)`):
+    // the one reference it had is the closure environment's, released with the closure, so another
+    // aggregate storing the value takes a reference of its own, as a second closure capturing it
+    // does (TakesOverMovedCapture). Stored without one, the value was released by both
+    // (GRC_NO_CLOSUREHELDOWNERRETAIN).
+    private static bool IsHeldByCountedClosure(OwnershipInfo owner)
+        => owner is { RuntimeManaged: true, CapturedByClosure: true, ReleaseKind: ResourceReleaseKind.Moved, IsResource: false, IsResourceBearing: false }
+            && EscapingClosureOwnsCapturesEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHELDOWNERRETAIN") is null;
 
     // The runtime-managed owners an aggregate literal borrows a child of: a read of such an
     // owner, whole or by field, or a read of a binding that borrows one, at any depth of the
