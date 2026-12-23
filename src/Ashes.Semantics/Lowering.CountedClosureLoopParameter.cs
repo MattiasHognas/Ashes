@@ -32,13 +32,24 @@ public sealed partial class Lowering
         }
     }
 
+    // A counted pair or constructor holding a closure is handed over at the exit the same way
+    // (`| [] -> best | (f, i) :: rest -> let p = (f, i) in last(rest)(p)`): the loop took a reference
+    // of its own to the first one at its entry. Unannounced, the caller copied the result and left it
+    // behind (GRC_NO_COUNTEDHOLDERLOOPRESULT).
+    private bool IsCountedClosureHolderParameter(TcoContext tco, int slot)
+        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDHOLDERLOOPRESULT") is null
+            && tco.IsRuntimeManagedSlot(slot)
+            && tco.TryGetRuntimeManagedActiveSlot(slot, out _)
+            && Prune(tco.GetRuntimeManagedType(slot)) is TypeRef.TTuple or TypeRef.TNamedType
+            && HoldsClosurePart(tco.GetRuntimeManagedType(slot), 0);
+
     private bool JoinsCountedClosureParameters(TcoContext tco, int temp, ref bool parameter, int depth)
     {
         switch (DefinitionOf(temp))
         {
             case IrInst.LoadConstInt { Value: 0 }:
                 return depth > 0;
-            case IrInst.LoadLocal { Slot: int slot } when tco.IsRuntimeManagedClosureSlot(slot):
+            case IrInst.LoadLocal { Slot: int slot } when tco.IsRuntimeManagedClosureSlot(slot) || IsCountedClosureHolderParameter(tco, slot):
                 parameter = true;
                 return true;
             case IrInst.LoadLocal { Slot: int slot } when depth < 16:

@@ -2,7 +2,8 @@
 // A loop a parallel worker runs hands on a closure over the one before it, 20,000 deep, directly or
 // through a closure the iteration names; others close over a list the loop builds or over what the
 // iteration made. Copying the chain at every iteration overflowed the worker's stack.
-// Beside a stored declining thunk.
+// Outside the general contract: the closures a link takes from a call are not released. Beside a stored
+// declining thunk.
 
 let thunk f x =
     given (_u) -> f(x)
