@@ -2452,6 +2452,10 @@ public sealed partial class Lowering
             return sourceTemp;
         }
 
+        if (valueType is TypeRef.TResourceKeeper)
+        {
+            return EmitResourceKeeperRetain(sourceTemp);
+        }
         int resultTemp = NewTemp();
         switch (valueType)
         {
@@ -3104,6 +3108,7 @@ public sealed partial class Lowering
         // All copy types and/or in-place-reused accumulators: plain reset. Skipped
         // while a one-shot capability post pushed this iteration is still pending — the
         // post (and its captures) lives in the iteration's allocations.
+        AssertNoParkedFreshCallResultAtReset(info);
         var tcoResetSkipLabel = BeginLivePostsGuard();
         TryEmitSuccessorLetCellReleasesBeforeReset(info, successorsCopied: false);
         Emit(new IrInst.RestoreArenaState(info.ArenaCursorSlot, info.ArenaEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
@@ -3327,6 +3332,8 @@ public sealed partial class Lowering
 
     private void TcoBackEdgeEmitResetAndZeroReservations(PendingTcoReset info, int resetCursorSlot, int resetEndSlot, int tcoPreRestoreEndSlot)
     {
+        AssertNoParkedFreshCallResultAtReset(info);
+
         // Reset (pointer reset only, no chunk freeing): cursor → W.
         Emit(new IrInst.RestoreArenaState(resetCursorSlot, resetEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
 
@@ -5703,7 +5710,7 @@ public sealed partial class Lowering
                 {
                     RuntimeManaged: true,
                     Type: TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt or TypeRef.TList
-                        or TypeRef.TTuple or TypeRef.TNamedType,
+                        or TypeRef.TTuple or TypeRef.TNamedType or TypeRef.TResourceKeeper,
                 })
             {
                 return true;
@@ -5735,7 +5742,7 @@ public sealed partial class Lowering
         foreach (string name in FreeVars(lambda.Body, bound))
         {
             OwnershipInfo? owned = LookupOwnedValue(name);
-            if (owned is null || SuccessorClosureIgnoresFunctionCapture(name, owned))
+            if (owned is null || SuccessorClosureIgnoresFunctionCapture(name, owned) || IsKeptResource(name))
             {
                 continue;
             }
@@ -5769,7 +5776,7 @@ public sealed partial class Lowering
         foreach (string name in free)
         {
             OwnershipInfo? owned = LookupOwnedValue(name);
-            if (owned is null || IsEmptyEnvironmentFunctionCapture(name, owned))
+            if (owned is null || IsEmptyEnvironmentFunctionCapture(name, owned) || IsKeptResource(name))
             {
                 continue;
             }
@@ -5787,7 +5794,8 @@ public sealed partial class Lowering
                 && owned.Type is not TypeRef.TBigInt
                 && owned.Type is not TypeRef.TList
                 && owned.Type is not TypeRef.TTuple
-                && owned.Type is not TypeRef.TNamedType)
+                && owned.Type is not TypeRef.TNamedType
+                && owned.Type is not TypeRef.TResourceKeeper)
             {
                 return false;
             }
@@ -5817,6 +5825,11 @@ public sealed partial class Lowering
     // releases. Null for a capture the closure borrows or takes over as it is.
     private int NormalizeLambdaCapture(Expr.Lambda lambda, string capture, int captureTemp, TypeRef captureType, LoweredValueRequest request)
     {
+        if (IsResourceKeeperCapture(capture))
+        {
+            return StoreKeeperCapture(lambda, capture, captureTemp, request);
+        }
+
         int copyStart = _inst.Count;
         int storedTemp = SuccessorClosureParameterCaptureType(capture, request) is { } parameterClosure
             ? RetainSuccessorClosureParameterCapture(captureTemp, parameterClosure)
@@ -7406,7 +7419,7 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
 
-        if (OwnedResultLetResultMatch(letResult, okConstructor, errorConstructor) is { } match)
+        if ((OwnedResultLetResultMatch(letResult, okConstructor, errorConstructor) ?? ResourceLetResultMatch(letResult, okConstructor, errorConstructor)) is { } match)
         {
             return LowerExpr(match, request).AsPair();
         }
@@ -7423,6 +7436,7 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
 
+        NoteLetResultPayloadType(letResult, successType);
         var resultSlot = NewLocal();
         var errorLabel = NewLabel("let_result_error");
         var endLabel = NewLabel("let_result_end");
@@ -10929,6 +10943,7 @@ public sealed partial class Lowering
                         LoweredValueRuntimeRepresentation.Closure)));
             }
 
+            _fillsStackClosure = stackAllocateClosure;
             fillRanges = new List<CaptureFillRange>(captures.Count);
             for (int i = 0; i < captures.Count; i++)
             {
@@ -12680,7 +12695,11 @@ public sealed partial class Lowering
         for (int ci = 0; ci < captures.Count; ci++)
         {
             var owned = LookupOwnedValue(captures[ci]);
-            if (owned is not null && (owned.IsResource || owned.IsResourceBearing))
+            if (IsKeptCapture(captures[ci], ci * 8, runtimeManagedClosure, runtimeManagedCaptures))
+            {
+                NoteKeptResourceCapture(captures[ci], ci * 8, owned, resourceCaptures);
+            }
+            else if (owned is not null && (owned.IsResource || owned.IsResourceBearing))
             {
                 // The resource now lives inside this closure's environment. If the closure outlives
                 // the owning scope — directly, via an aggregate, or through a chain of closures — the
@@ -12872,7 +12891,7 @@ public sealed partial class Lowering
             return fusedResult;
         }
 
-        if (LowerCallTryDirectForms(call, rootExpr, collectedArgs, request) is { } directResult)
+        if ((TryLowerResourceKeeper(rootExpr, collectedArgs) ?? LowerCallTryDirectForms(call, rootExpr, collectedArgs, request)) is { } directResult)
         {
             return directResult;
         }
@@ -15553,7 +15572,7 @@ public sealed partial class Lowering
 
         List<ConsumedRuntimeArgument> consumedRuntimeArguments = [];
         int elementSpecializationScopeDepth = -1;
-        List<int> stageClosures = [];
+        (List<int> stageClosures, TypeRef rootType) = ([], currentType);
         (CallArgumentRetainFrame? outerRetainFrame, LoweredValueRequest? outerCallRequest) = (EnterCallArgumentRetainFrame(), EnterCallResultTransfers(request));
         (int, TypeRef)? result = null;
         try
@@ -15576,7 +15595,7 @@ public sealed partial class Lowering
                 consumedRuntimeArguments,
                 runtimeManagedResultFlagTemp,
                 _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call))));
-            FinishCallStageClosures(rootExpr, stageClosures, collectedArgs.Count, ReceiveKeptOwners(result.Value));
+            FinishCallStageClosures(rootExpr, stageClosures, (collectedArgs.Count, rootType), ReceiveKeptOwners(result.Value));
             return result.Value;
         }
         finally
@@ -17309,7 +17328,7 @@ public sealed partial class Lowering
             RegisterConsumedRuntimeArgument(
                 rootExpr, argumentIndex, originalArgumentTemp, argumentTemp, argumentType,
                 freshRuntimeArgument, transfersFreshRuntimeArgument, calleeResultMayReachThisParameter,
-                retainedForCalleeResult, retainedAdoptionFlagTemp, runtimeManagedArgumentFlagTemp, consumedRuntimeArguments,
+                NotingOwnReference(retainedForCalleeResult, argument, argumentTemp), retainedAdoptionFlagTemp, runtimeManagedArgumentFlagTemp, consumedRuntimeArguments,
                 keptWholeUnderOwnedResult);
         }
         argumentTemp = ReleaseFreshBorrowedArgument((rootExpr, argumentIndex), argument, (originalArgumentTemp, argumentTemp), argumentType, (borrowsOnly && freshRuntimeArgument, calleeResultMayReachThisParameter), consumedRuntimeArguments);
@@ -18033,6 +18052,7 @@ public sealed partial class Lowering
             }
 
             GeneralRcOwnedSlot parkedSlot = RegisterGeneralRcOwnedSlot(ownedSlot, valueType);
+            NoteOwnReferenceParked(argument.Temp);
             NoteParkedClosureArgumentSlot(parkedSlot);
             RegisterGeneralRcOwnedPredecessor(predecessorSlot, valueType, parkedSlot.Binders, ownedSlot);
             NoteParkedClosurePredecessor(predecessorSlot);

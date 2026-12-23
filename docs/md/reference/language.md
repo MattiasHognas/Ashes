@@ -2671,14 +2671,27 @@ another function that captured it. The rule is the same for every resource type 
   a function that captured it. Using the resource in that scope afterwards is `ASH006` as before; a
   function that captured it and is applied afterwards fails the way any use of a closed resource
   fails at run time (a read answers `Error`).
-- When the compiler cannot prove that a holder is the last one, the resource stays open until the
+- The scope that owns the resource is a holder too: a function that captured the resource and is
+  gone before that scope ends does not close it under a later use in the scope.
+- When the compiler cannot follow the holders of a function, the resource stays open until the
   program ends. A resource left open is always preferred to one closed under a function that can
-  still be applied. Today the proof exists for a function bound by a `let` to a function literal or
-  to the result of calling a named function that always returns a function it made itself, and
-  applied or dropped in that `let`'s scope. A function taken out of an aggregate, returned by a
-  function that may return one it was given or one bound elsewhere, or stored in an aggregate or
-  captured by another function that leaves the scope, keeps its resource open until the program
-  ends.
+  still be applied. The holders are followed for a resource bound by a `match` arm
+  (`| Ok(file) -> ...`) or by a `let?`, and captured by a function literal in that arm or body,
+  wherever the function goes afterwards: bound by a `let`, returned through other functions, stored
+  in a tuple, an option, a list, a record or a constructor, captured by another function, applied or
+  never applied; the literal may itself be written inside a tuple, an option, a list or a record in
+  that arm. Three cases are not followed and keep the resource open:
+  - a resource bound inside an `async` body;
+  - a resource bound in any other way than by a `match` arm or a `let?`;
+  - a function holding a resource that is passed to a loop as the call that makes it
+    (`loop(3)(reader(path))(0)`) rather than through a `let`.
+
+  A list of such functions built in the body of a loop is held by the loop: its resources are closed
+  when the loop ends, not at each step.
+- A function holding a resource may be handed to a parallel worker or to an `async` body like any
+  other value. Neither closes the resource: it stays open at least as long as the value that handed
+  the function over holds it. A parallel worker cannot apply such a function, and cannot open
+  a resource of its own, since its work must need no capabilities (`ASH018`).
 
 ### 16.7 No Garbage Collection
 

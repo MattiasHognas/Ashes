@@ -160,45 +160,46 @@ analysis is not repeated.
   non-regular types, so no step short of all of them changes a program.
 - **`exit` below the top level.** A function calling `Ashes.IO.exit` releases what it owns; its callers'
   frames do not unwind. Full unwinding to the entry point is the planned form.
-- **A resource captured by an escaping closure stays open until exit.** A closure over a file or socket
-  closes it when the scope binding the closure ends, but only when the scope's result cannot hold the
-  closure and no named value does (`GRC_NO_SCOPERESULTCLOSURECLEANUP`), and only when the binding is
-  proven to be the closure's last holder (`GRC_NO_UNPROVENCLOSUREOWNER`, the language reference
-  §16.6): its value is a function literal, a call of a named function whose every result is a closure
-  it made itself, or a choice among those, and a match arm's binding only when the matched value is
-  written there as a tuple, list or constructor of such closures. Otherwise it stays open until a
-  later scope binds the closure under those conditions, and until the program exits when none does; a
-  loop doing so runs out of descriptors. Closing it at the end of the
-  scope, as before, closed it under the value still using it, whose reads then failed or reached the
-  file opened next. Never closed, with `hold(n)` opening a file and returning a closure over it:
+- **A resource captured by an escaping closure can stay open until exit.** A file or socket a match
+  arm binds and a function literal of the arm reads is closed with the function's last holder
+  (`GRC_NO_RESOURCEKEEPER`, the language reference §16.6): the arm binds a counted keeper cell beside
+  the resource, each such literal holds it, and its last release closes the resource. With `hold(n)`
+  opening a file and returning a closure over it, these close at the end of each round of a loop:
+  a `let` of the call, a call through other functions, the closure never applied, shared by a list,
+  stored in `Some`, a record, a tuple or a list built in a helper, captured by another closure, a
+  curried literal, a second read of the file in the arm after the closure, two files in one closure,
+  and the literal written inside an option, a list or a record in the binding arm
+  (`GRC_NO_KEEPERBEHINDRESULTCOPY`). What still stays open, or costs memory:
 
-  | Shape | Closed |
+  | Shape | Today |
   |---|---|
-  | `let f = hold(n) in f(4)`, `f` applied any number of times | at the end of the scope |
-  | `let f = pick(n) in f(4)`, `pick` returning its argument, a closure bound elsewhere or one read out of a value | never |
-  | `hold(n)(4)`, applied where it is made | never |
-  | built inside a tuple, `Some`, a list or a constructor | never |
-  | captured by another closure | never |
-  | handed to the next iteration of a loop | never |
-  | read by a match out of a value that has a name, or out of a call's result | never |
+  | a resource bound inside an `async` body | stays open (no keeper is bound there) |
+  | a `Result` holding a resource that is a parameter (`let use r = match r with \| Ok(fh) -> ...`) | stays open: the arm borrows the payload of a value it does not own |
+  | a resource bound by a `let` or a parameter | as before the keeper: closed by its scope or moved into the closure, never counted |
+  | a list literal of such closures built in a loop's own body | closed when the loop function returns, not per iteration: the loop holds the counted closures until then, so a long loop runs out of descriptors |
+  | the closure passed to a loop as the call that makes it (`loop(3)(hold(1))(0)`) | stays open; the closure, its environment and the keeper stay live at exit (3 cells per call) |
 
-  Such a closure is always placed in the arena, whose cells are reclaimed without being released, so
-  there is no point at which to close the resource. Two designs give one. (A) The closure is
-  reference-counted and its dropper closes the resource with the last reference: the aggregates holding
-  it are counted too, and no arena copy of it may be made, since the copy would share the descriptor.
-  (B) The closure is registered with the arena it is built in, and resetting that arena closes what was
-  registered since its mark: every arena shape is covered, but a copy into an outer arena has to move
-  the registration, and a resource can stay open longer than its last use. (A) makes cleanup depend on
-  reference counts; the language reference now states the rule by holders (§16.6), which either design
-  implements. Both must count through the two ways a closure is duplicated without its owner knowing:
-  a copy out of a region copies the environment word for word and hands the copy the source's
-  dropper, and a parallel worker receives its own copy. A counted cell beside the resource, captured
-  with it and closing the resource on its last release, would let a copy retain the cell as it
-  retains a captured string; a worker's copy cannot share that count and has to borrow.
-  One cost stays until one of them is built: every shape of the table runs out of descriptors in a
-  loop, among them a tuple bound to a name and matched once before a tail call
-  (`let p = (hold(n), n) in match p with | (f, _) -> loop(..)`), which closed its file at the back
-  edge before the last-holder proof and is not proven by it.
+  A `let?` whose payload type holds a resource is lowered as the match it abbreviates
+  (`GRC_NO_RESOURCELETRESULTMATCH`), so its binder is owned and kept like an arm's; before, it had no
+  owner and the resource stayed open with or without a closure. The sites are found by the pass that
+  discovers types before the emitting one; a program that pass does not run over (one with
+  inferred-trait elaboration off) keeps the old lowering. The loop
+  row is the existing accumulation of owners behind a region value in a loop frame; releasing them at
+  the back edge closes it for every counted value. The last row: a closure result is never taken as
+  counted from the callee's static summary (`IsConcretelyRuntimeManageableResultType` answers no for
+  a function type), and the summary is computed before the keeper exists, so the argument is not a
+  fresh counted argument and nobody releases it; a closure over a text made by a call is one, through
+  a path the keeper closure does not take. A `let` of the call asks the callee for the closure owned
+  and is released.
+  A parallel worker handed such a closure borrows it from the scope that started the workers, also
+  when the worker's callback is the function's only holder (`map(callback(hold(v)))(xs)`): the
+  callback is released by the thread that made it. A worker cannot apply the function or open a
+  resource of its own (`ASH018`), so no keeper is ever allocated on a worker.
+  A reference a top-level region closure takes to a counted closure without an arena copy
+  (`let g = hold(1)` then `let pick v = g`) is owned by a slot of the program entry and released at
+  its normal end (`GRC_NO_ENTRYKEPTCLOSURECAPTURE`); inside a function it still has no owner.
+  The earlier last-holder proof (`GRC_NO_UNPROVENCLOSUREOWNER`, `GRC_NO_SCOPERESULTCLOSURECLEANUP`)
+  still decides the closures that hold a resource without a keeper.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
   closure of its function type has a complete copy. One helper whose capture has an unknown layout
   (`thunk f x = given (_u) -> f(x)`) therefore declines every type it is used at, program-wide, and
@@ -469,10 +470,21 @@ analysis is not repeated.
   (`GRC_NO_FRESHCALLRESULTFORARENAPARAMETER`): nothing is left at exit, but every round's value
   lives until the loop returns, one list cell a round beside it. A reference-counted parameter whose
   arena constructor takes a reference the back edge releases with the constructor would free each
-  round's value as soon as no successor holds it; so would an arena the back edge resets. The same
-  loop with the call's result bound by a `let` first (`let more = grow(prev)(i) in loop(..)(more)`)
-  still leaves the round's cells to nobody: the `let` owner is moved into the successor and the
-  self call does not see a call result.
+  round's value as soon as no successor holds it; so would an arena the back edge resets. A list a
+  `let` names first (`let more = grow(prev)(i) in loop(..)(more)`) is kept the same way
+  (`GRC_NO_RETAINEDOWNERFORARENAPARAMETER`), and so is the reference a constructor consed onto an
+  arena accumulator takes of such a list in the same round
+  (`let more = grow(prev)(i) in loop(..)(more)(Cell(more) :: acc)`, `GRC_NO_HANDEDONLETOWNERKEPT`):
+  one more list cell a round.
+- **A pair's list a later turn still holds, kept for the whole loop.** A loop generic in one part of
+  a pair keeps the pair in the arena. A new list in it that a later turn carries on (the pair
+  written again around it, the old pair handed on in place of the new one, or shifted into a second
+  parameter) is kept until the loop returns once the next new list takes its slot
+  (`GRC_NO_REPLACEDTUPLEELEMENTKEPT`): nothing is left at exit, but peak memory grows with the turns
+  (25 / 41 / 78 MB at 100,000 / 200,000 / 400,000 turns of a loop shifting the pair, 12 / 25 / 45 MB
+  before closures of such types were counted, when the lists lived in the loop's arena). An owner
+  that moves with the parameters at the back edge would release each list in the turn that drops
+  it.
 - **A let-bound closure a call's closure borrows, kept for the whole loop.** A loop that hands on a
   closure a call built over a `let` of the iteration (`let made = mk(xs) in let next = both(g)(made)
   in loop(i - 1)(given (k) -> next(k) + ".")`) puts a second reference to the `let` on the list the
@@ -482,6 +494,13 @@ analysis is not repeated.
   only the last round's is still reachable: nothing is left at exit, but memory grows with the loop
   (127 MB at 400,000 rounds). The copy of the call's closure taking references of its own to what
   its environment holds would let the back edge release each round's `let`.
+- **A call result an arena closure of the round borrows, in a loop that returns the closure inside
+  another value.** `latest(n - 1)(Some(two(t)(g(Unit))))` beside a stored declining thunk keeps the
+  text `g(Unit)` returned in an owned slot the closure borrows, and the slot holding the round
+  before's text is stored again unreleased: one text for each such round is left at exit (49,998 at
+  100,000 rounds; the released compiler read a freed text there). The older text is dead once the
+  closure that borrowed it is replaced, which the back edge does not prove; parking it on the list
+  the loop hands its caller, as a closure link is, would release it with the result.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
   the value (`GRC_NO_ESCAPINGCELLCHILDREN`). The let copies the cell onto the reference-counted heap
@@ -632,6 +651,13 @@ analysis is not repeated.
   (`GRC_NO_FRESHFIELDLEFTTOSUCCESSOR`). An arena copy of the list where it alone owns its cells, as a
   cell consed directly takes (`GRC_NO_ACCUMULATEDCELLFRESHFIELD`), would free the counted cells each
   turn and need no list; it needs the matched part rebuilt over the copy.
+- **A matched name a loop writes into the cell that replaces its parameter.** `| Jobs(h :: t) ->
+  loop(i + 1)(n)(Name(h))`: the reference taken for the new cell is kept on the same kind of list,
+  one cell and one text a turn, until the function returns
+  (`GRC_NO_PROMOTEDMARKERLEFTTOSUCCESSOR`); measured 41 MB against 29 MB leaked before at 800,000
+  turns. The value lives one or two turns only. Releasing it when the parameter that holds it is
+  replaced needs the owner of a value to follow the cell it was written into, which is the
+  one-turn-owner proposal.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.

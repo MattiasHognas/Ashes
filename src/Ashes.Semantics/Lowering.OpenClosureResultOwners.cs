@@ -26,9 +26,18 @@ public sealed partial class Lowering
     {
         TypeRef pruned = Prune(resultType);
         return pruned is TypeRef.TTuple tuple && OpenClosureResultOwnersEnabled && OwnersBesideOpenElementEnabled
-            ? tuple.Elements.All(element => IsTypeVariable(Prune(element)) || IsKnownPartBesideClosures(element))
+            ? tuple.Elements.All(element => IsTypeVariable(Prune(element)) || IsListOfOpenElement(element) || IsKnownPartBesideClosures(element))
             : IsKnownPartBesideClosures(pruned);
     }
+
+    // A part that is a list of a variable's type (the `[]` of `([Cell(prev)], ["a"], [])`, whose
+    // element type only the caller knows) says as little as a part of a variable's type and stands
+    // in the way of the hand-over no more than one does: with it the function answered nothing, and
+    // the list its cell reads was left to nobody (GRC_NO_OPENLISTELEMENTPART).
+    private bool IsListOfOpenElement(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_OPENLISTELEMENTPART") is null
+            && Prune(type) is TypeRef.TList list
+            && IsTypeVariable(Prune(list.Element));
 
     private bool IsKnownPartBesideClosures(TypeRef type)
         => !ContainsUnresolvedLayoutType(Prune(type), [])
@@ -43,6 +52,15 @@ public sealed partial class Lowering
         => OwnersBesideOpenElementEnabled
             && (contract is { Identity: not UnnamedKeptOwnerIdentity, ReturnsClosure: false } || (KeptOwnersToUnknownCallerEnabled && contract.Identity == UnnamedKeptOwnerIdentity))
             && HoldsClosuresInSight(tuple);
+
+    // A call whose result has such a part and no other open one (`let v = lp(0)(n)([])`, bound
+    // before anything names the element) asks for an arena result, and asked for no owners beside
+    // it: the request for an arena value says where the tuple is built, not who releases what its
+    // cells read. It asks for both.
+    private bool AsksOwnersBesideArenaResult(TypeRef resultType)
+        => Prune(resultType) is TypeRef.TTuple tuple
+            && tuple.Elements.Any(IsListOfOpenElement)
+            && tuple.Elements.All(element => IsListOfOpenElement(element) || !ContainsUnresolvedLayoutType(Prune(element), []));
 
     private bool HasVariableOutsideFunctions(TypeRef type)
         => Prune(type) switch

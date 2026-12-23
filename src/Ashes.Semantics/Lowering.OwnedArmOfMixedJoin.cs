@@ -98,7 +98,6 @@ public sealed partial class Lowering
         NoteKeptClosureHolderResult(owned, resultTemp, resultType);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
     }
-
     // An arm answering a part of the value it matched (`match held with | Wrap(h, k) -> h | Bare(k)
     // -> Cell(..)`) retains the part for the join, since the matched value is released behind the
     // match. Beside an arm that stays in the arena the join is no owned value, so that reference was
