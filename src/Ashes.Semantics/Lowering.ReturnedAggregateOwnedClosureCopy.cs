@@ -57,6 +57,7 @@ public sealed partial class Lowering
             EmitIndependentResultCopy(resultTemp, result, resultSlot, slots.Count is > 0 and <= MaxReturnedAggregateOwnedClosures ? [.. slots, .. values] : values, owners, declinedLabel);
             Emit(new IrInst.Jump(doneLabel));
             Emit(new IrInst.Label(declinedLabel));
+            ReleaseValuesBehindEvidenceClosure(resultTemp, result, resultSlot, (values, owners), doneLabel);
         }
 
         if (copiesClosures)
