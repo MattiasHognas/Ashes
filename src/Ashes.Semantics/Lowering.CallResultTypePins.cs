@@ -201,6 +201,7 @@ public sealed partial class Lowering
     {
         CopyBytelessLetBoundViewArguments(discovery);
         CopyResourceLetResultSites(discovery);
+        CopyResourceReadingMatchSites(discovery);
         CopySingleInstanceLocalFunctions(discovery);
         foreach ((string key, TypeRef type) in discovery.ResolveProvenCallResultTypes())
         {

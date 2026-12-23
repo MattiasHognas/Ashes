@@ -1,0 +1,69 @@
+namespace Ashes.Semantics;
+
+/// <summary>
+/// A join whose every arm is a loop's counted parameter, or a part of one
+/// (<c>let nx = if i % 2 == 0 then st else st in loop(i + 1)(n)(nx)(nx :: acc)</c>). The parameter
+/// arms make the join reference-counted, and a join that is reference-counted on every path was
+/// taken as it is: a let binding it became the owner of a reference no arm had taken and released
+/// it when its scope closed, and a successor or a cell took the join's value as a reference handed
+/// over. The parameter lost one reference a round and its value was freed while the list still
+/// held it.
+/// <para>
+/// Such a join is an owned value, as a join of the parameter beside an owned value is: each arm
+/// takes a reference of its own before its store (<c>GRC_NO_JOINOFBORROWEDPARAMETERS</c>), and
+/// the loop releases its parameters as it does for any other value. Not a join some arm of which
+/// never reaches it (a loop's exit beside its tail calls), where the exit hands the parameter out,
+/// and not a join that is the loop's answer (<c>if n == 9 then best else best</c> in an exit): the
+/// exit hands the caller the parameter's own reference, and a reference per arm would be one more.
+/// </para>
+/// </summary>
+public sealed partial class Lowering
+{
+    // Set while the join being judged stands in the loop's tail position: its value is the answer.
+    private bool _joinIsLoopAnswer;
+
+    private T JudgedAsLoopAnswer<T>(bool inTailPosition, Func<T> judge)
+    {
+        _joinIsLoopAnswer = inTailPosition;
+        try
+        {
+            return judge();
+        }
+        finally
+        {
+            _joinIsLoopAnswer = false;
+        }
+    }
+
+    private bool JoinsOnlyBorrowedParameters(IReadOnlyList<JoinArm> arms)
+        => Environment.GetEnvironmentVariable("GRC_NO_JOINOFBORROWEDPARAMETERS") is null
+            && GeneralRcEnabled
+            && !_joinIsLoopAnswer
+            && arms.Count >= 2
+            && arms.All(arm => !IsOwnershipNeutralArm(arm)
+                && arm.Store is { } store
+                && (IsSlotRead(store.Source) || !ValueIsBorrowedParameterEnabled)
+                && BorrowsLoopParameter(arm));
+
+    // The same join where its type gives no copy to normalize an arm with, or is not yet known: a
+    // counted parameter's value is counted whatever its type, so each arm is retained as it is.
+    private bool RetainArmsOfBorrowedParameterJoin(IReadOnlyList<JoinArm> arms)
+    {
+        if (!JoinsOnlyBorrowedParameters(arms))
+        {
+            return false;
+        }
+
+        foreach (JoinArm arm in arms)
+        {
+            ReplaceJoinArmStore(arm.Store!, source =>
+            {
+                int retainedTemp = NewTemp();
+                Emit(new IrInst.RcDup(retainedTemp, source, RuntimeManaged: true));
+                return retainedTemp;
+            });
+        }
+
+        return true;
+    }
+}

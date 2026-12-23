@@ -1,4 +1,4 @@
-// expect: 1,0,ok,ok|31,31,ok,ok|2683,2683,ok,ok
+// expect: 1,1,ok,ok|31,31,ok,ok|2683,2683,ok,ok
 import Ashes.IO
 import Ashes.Task
 import Ashes.Text
