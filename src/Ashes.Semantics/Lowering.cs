@@ -10174,6 +10174,7 @@ public sealed partial class Lowering
         while (changed);
 
         PromoteLoopBoundStringConcats(tco, managedTemps, managedLocals, reachableInstructions, bodyTemp);
+        MarkCountedClosureParameterResult(tco, bodyTemp);
     }
 
     // The concatenations the walk reached become reference-counted when their value ends at a loop
