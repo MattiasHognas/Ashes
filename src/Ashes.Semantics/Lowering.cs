@@ -1673,7 +1673,7 @@ public sealed partial class Lowering
         for (int i = 0; i < info.ArgTypes.Length; i++)
         {
             if (info.ParamPlacements[i]?.Representation != TcoPlacementRepresentation.RuntimeRc
-                || info.PassThrough[i])
+                || BackEdgeLeavesSlot(info, i))
             {
                 continue;
             }
