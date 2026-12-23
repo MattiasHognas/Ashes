@@ -116,7 +116,7 @@ public sealed partial class Lowering
             return true;
         }
 
-        if (definition is not IrInst.LoadLocal { Slot: int slot } || depth > 4)
+        if (definition is not IrInst.LoadLocal { Slot: int slot } || depth > 4 || IsLoopParameterRead(slot))
         {
             return false;
         }

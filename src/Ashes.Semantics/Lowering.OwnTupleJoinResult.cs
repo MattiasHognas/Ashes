@@ -46,6 +46,8 @@ public sealed partial class Lowering
                     break;
                 case IrInst.LoadConstInt { Value: 0 }:
                     break;
+                case IrInst.LoadLocal load when IsLoopParameterRead(load.Slot):
+                    return null;
                 case IrInst.LoadLocal load:
                     onlyResultHolds &= UseCountOfTemp(temp) <= (temp == resultTemp ? 0 : 1)
                         && _inst.Count(instruction => instruction is IrInst.LoadLocal read && read.Slot == load.Slot) == 1;
