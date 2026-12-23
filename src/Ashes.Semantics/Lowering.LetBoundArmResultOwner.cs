@@ -32,6 +32,33 @@ public sealed partial class Lowering
         CollectOwnersOfResultPosition(armBody, new Dictionary<string, Expr>(StringComparer.Ordinal), false, owners);
         _ownersReadByArmResult.UnionWith(owners.Where(owner =>
             _ownershipScopes.Peek().Values.Any(scoped => ReferenceEquals(scoped, owner))));
+        MarkOuterOwnersReadThroughLetsOfArm(owners, resultType);
+    }
+
+    // `let w = ls(i) in match w with | s :: _ -> (let a = Some(s) in a) | [] -> st`: the owner the
+    // arm's cell reads is the matched `let` itself, which belongs to a scope around the match. The
+    // arm's exit keeps nothing of it, and that scope's exit released the list under the cell it
+    // answers. Such an owner is one its scope's result may view: the exit copies the result onto
+    // the counted heap before the release, or keeps the owner behind a result it cannot copy
+    // (GRC_NO_LETBOUNDARMRESULTOUTEROWNER).
+    private void MarkOuterOwnersReadThroughLetsOfArm(List<OwnershipInfo> owners, TypeRef resultType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDARMRESULTOUTEROWNER") is not null
+            || !GeneralRcEnabled
+            || !TypeCarriesTextBytes(resultType, []))
+        {
+            return;
+        }
+
+        foreach (OwnershipInfo owner in owners)
+        {
+            if (owner is { RuntimeManaged: true, PerceusPatternOwner: false, IsDropped: false, ResultMayViewValue: false }
+                && owner.FrameDepth == _lambdaDepth
+                && !_ownershipScopes.Peek().Values.Any(scoped => ReferenceEquals(scoped, owner)))
+            {
+                owner.ResultMayViewValue = true;
+            }
+        }
     }
 
     // The values the enclosing `let`s bound are in `bound`; `throughLet` says the expression is itself
