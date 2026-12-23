@@ -1545,6 +1545,9 @@ public sealed partial class Lowering
             case TypeRef.TList:
                 EmitRuntimeManagedListSpineDrop(valueTemp);
                 break;
+            case TypeRef.TTuple tuple when ResultHoldsNoPartOfTuple(tuple, resultType):
+                EmitRuntimeManagedChildDrop(valueTemp, pruned);
+                break;
             case TypeRef.TTuple:
                 EmitRuntimeManagedShallowAggregateDrop(valueTemp, "Tuple");
                 break;
