@@ -21185,7 +21185,8 @@ public sealed partial class Lowering
             || Environment.GetEnvironmentVariable("GRC_NO_PRODUCERHEADCOPY") is not null
             || !request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
             || !(headType is TypeRef.TTuple
-                || (headType is TypeRef.TStr && Environment.GetEnvironmentVariable("GRC_NO_PRODUCERSTRINGHEAD") is null))
+                || (headType is TypeRef.TStr && Environment.GetEnvironmentVariable("GRC_NO_PRODUCERSTRINGHEAD") is null)
+                || IsArenaListHeadOfProducerCell(headType, head.Temp))
             || IsRuntimeManageableListElement(headType, head.Temp)
             || !CanEmitRuntimeManagedListElementDeepCopy(headType))
         {
