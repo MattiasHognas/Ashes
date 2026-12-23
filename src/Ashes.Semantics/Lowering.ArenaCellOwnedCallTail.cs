@@ -77,7 +77,7 @@ public sealed partial class Lowering
 
         bool copiedAtBackEdge = IsSuccessorCellOfCountedLoopParameter(cons) || IsInnerCellOfCountedLoopParameterSuccessor(cons);
         if (!(copiedAtBackEdge && (StripOrSelf(cons.Tail) is Expr.Call || ArenaCellOwnedTailSlotEnabled))
-            && !KeepsOwnedTailUnderAnotherName(cons))
+            && !KeepsOwnedTailUnderAnotherName(cons, tailTemp))
         {
             return;
         }
@@ -115,6 +115,14 @@ public sealed partial class Lowering
             Expr.Cons cell => IsOnTailChainOf(cell, cons),
             _ => false,
         };
+
+    // A cell with a constant head stays in the arena in front of one whose head was built counted
+    // (`let more = Name("b") :: Name(fromInt(n)) :: two(n - 1) in more`): the counted cell's one
+    // reference is held by the arena cell alone (GRC_NO_COUNTEDCELLUNDERARENACELL).
+    private bool IsCountedCellWrittenAsTail(Expr.Cons cons, int tailTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDCELLUNDERARENACELL") is null
+            && StripOrSelf(cons.Tail) is Expr.Cons
+            && DefinitionOf(tailTemp) is IrInst.Alloc { RuntimeManaged: true };
 
     // The tail a branch chooses (`a :: (if c then append(xs)(acc) else acc)`) is owned when the
     // join was made to hold a reference of its own on every arm.
@@ -160,9 +168,9 @@ public sealed partial class Lowering
     // when every successor holds references of its own. So does the cell a loop answers from an exit,
     // and any cell of a function that is no loop, which builds it once a call. The slot is tied to
     // the tail, so a result that reaches the cell reaches it (GRC_NO_ARENACELLOWNEDTAILSLOT).
-    private bool KeepsOwnedTailUnderAnotherName(Expr.Cons cons)
+    private bool KeepsOwnedTailUnderAnotherName(Expr.Cons cons, int tailTemp)
         => ArenaCellOwnedTailSlotEnabled
-            && StripOrSelf(cons.Tail) is Expr.Call or Expr.If or Expr.Match
+            && (StripOrSelf(cons.Tail) is Expr.Call or Expr.If or Expr.Match || IsCountedCellWrittenAsTail(cons, tailTemp))
             && ((_loopCellLet is { } let && IsOnTailChainOf(let.Value, cons))
                 || (_tcoCtx?.Body is { } body && _tcoArgumentDestination is null && IsExitResultCell(body, cons))
                 || (_tcoCtx ?? _generalRcBackEdgeLoop) is null
