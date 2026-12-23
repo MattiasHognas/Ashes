@@ -40,14 +40,16 @@ let recursive totals ts sum =
         | [] -> sum
         | h :: t -> totals(t)(sum + value(h))
 
-let first ts d =
+let none = Leaf(0)
+
+let first ts =
     match ts with
         | h :: _ -> h
-        | [] -> d
+        | [] -> none
 
 let shadowed x ts =
-    handle Leaf(0)
-    |> first(ts)
+    handle ts
+    |> first
     |> Pick.pick with
         | Pick.pick(x) ->
             3
@@ -56,8 +58,8 @@ let shadowed x ts =
         | return(r) -> r
 
 let renamed x ts =
-    handle Leaf(0)
-    |> first(ts)
+    handle ts
+    |> first
     |> Pick.pick with
         | Pick.pick(y) ->
             3
