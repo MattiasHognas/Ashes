@@ -231,7 +231,73 @@ public sealed partial class Lowering
             return -1;
         }
 
-        return EmitStageClosureResultCopy(bodyTemp, resultType);
+        return EmitStageClosureResultCopy(bodyTemp, resultType, answersCaller: true);
+    }
+
+    // A caller that cannot read from the function's own closure whether its result is counted (it
+    // calls the function as a value: `let app f x = f(x)`) asks for the closure and copies one no
+    // answer came for, so the copy made here for the caller was held by no one. It is reported as
+    // handed over. A closure that was counted already is left unreported: something else may hold it
+    // (GRC_NO_STAGECLOSURECOPYANSWER).
+    private void AnswerCallerWithClosureCopy()
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURECOPYANSWER") is not null
+            || !TupleResultPartsEnabled
+            || !WholeResultHandOverEnabled
+            || _inCoroutineBody)
+        {
+            return;
+        }
+
+        string skipLabel = NewLabel("rc_stage_closure_result_not_requested");
+        EmitJumpUnlessTuplePartsRequested(skipLabel);
+        EmitResultHandOverMask(WholeResultHandedOverBit);
+        Emit(new IrInst.Label(skipLabel));
+    }
+
+    // A function returning a closure it retained in one branch and a call's own counted closure in
+    // another (`if n == 1 then held else make(n)`) returns a reference its caller owns, and a caller
+    // naming it releases that reference. One that asks is told the same.
+    private void AnswerCallerWithOwnedClosureJoin(int bodyTemp, TypeRef bodyType)
+    {
+        if (!GeneralRcEnabled || Prune(bodyType) is not TypeRef.TFun || !IsJoinOfOwnedClosures(bodyTemp))
+        {
+            return;
+        }
+
+        string skipLabel = NewLabel("owned_closure_join_not_requested");
+        int wordTemp = NewTemp();
+        Emit(new IrInst.LoadArgumentOwnership(wordTemp));
+        int arenaBitTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(arenaBitTemp, ArenaResultRequestBit));
+        int arenaTemp = NewTemp();
+        Emit(new IrInst.AndInt(arenaTemp, wordTemp, arenaBitTemp));
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int countedAskedTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(countedAskedTemp, arenaTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(countedAskedTemp, skipLabel));
+        EmitSkipUnlessReferenceCounted(bodyTemp, skipLabel);
+        AnswerCallerWithClosureCopy();
+        Emit(new IrInst.Label(skipLabel));
+    }
+
+    // Every value the join stores is a retain or the counted result of a call this function names.
+    private bool IsJoinOfOwnedClosures(int temp)
+    {
+        if (DefinitionOf(temp) is not IrInst.LoadLocal { Slot: int slot })
+        {
+            return false;
+        }
+
+        List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
+        return stores.Count > 1
+            && stores.TrueForAll(store => DefinitionOf(store.Source) switch
+            {
+                IrInst.RcDup { RuntimeManaged: true } => !StoredIntoOwnedSlot(store.Source),
+                IrInst.CallClosure { RuntimeManagedArgumentFlagTemp: < 0 } => IsRuntimeManagedResultTemp(store.Source),
+                _ => false,
+            });
     }
 
     // A closure built by a call recorded above, directly or, when its type is admitted to
@@ -414,7 +480,7 @@ public sealed partial class Lowering
     private static bool TuplePatternStageClosureEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_TUPLEPATTERNSTAGECLOSURE") is null;
 
-    private int EmitStageClosureResultCopy(int bodyTemp, TypeRef resultType)
+    private int EmitStageClosureResultCopy(int bodyTemp, TypeRef resultType, bool answersCaller = false)
     {
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, bodyTemp));
@@ -435,6 +501,11 @@ public sealed partial class Lowering
         int copyTemp = NewTemp();
         Emit(new IrInst.CopyOutClosure(copyTemp, bodyTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        if (answersCaller)
+        {
+            AnswerCallerWithClosureCopy();
+        }
+
         Emit(new IrInst.Label(doneLabel));
         KeepArenaTuplesReadAtTheCopy(bodyTemp);
         int resultTemp = NewTemp();
