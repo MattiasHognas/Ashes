@@ -39,5 +39,6 @@ public sealed partial class Lowering
         Emit(new IrInst.RcDup(NewTemp(), resultTemp, RuntimeManaged: true));
         Emit(new IrInst.StoreLocal(ownedSlot, resultTemp));
         Emit(new IrInst.Label(arenaLabel));
+        NoteClosureAnswerOwnedWhenCounted(resultTemp);
     }
 }

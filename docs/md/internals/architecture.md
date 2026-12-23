@@ -2158,7 +2158,10 @@ closure a call answers without handing it over when the closure applied is read 
 slot of the function (an element of a list, an Option or a record it built and matched): the
 reference is kept in the slot of the call's handed-over result, moved to the function's result
 when it is that result and released with the slot otherwise
-(`GRC_NO_CLOSURERESULTOFOWNEDCLOSURE`). An `if`
+(`GRC_NO_CLOSURERESULTOFOWNEDCLOSURE`). In a loop that hands such an answer on as its next state,
+the applied closure's slot is released at the back edge when every successor that could hold a
+part of it is such an answer and is counted at run time
+(`GRC_NO_OWNEDCLOSUREBEHINDITSCOUNTEDRESULT`). An `if`
 choosing between closures that take the same owner over moves it on both branches, and the branch
 whose closure does not take it releases it (`GRC_NO_IFBRANCHCLOSUREMOVE`).
 The same holds for such a closure stored into an aggregate the function returns. A reference-counted
