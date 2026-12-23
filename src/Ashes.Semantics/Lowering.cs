@@ -4430,6 +4430,7 @@ public sealed partial class Lowering
     {
         KeepUnstartedOperationTask(let, valueTemp);
         LeaveSuccessorLetCells();
+        EndLetValueParkingHeads(let);
         NoteGeneralRcOwnedSlotBinders(valueTemp, [let.Name]);
         NoteHandedOverClosureBinding(valueTemp, let.Name);
         int slot = NewLocal();
@@ -5037,9 +5038,9 @@ public sealed partial class Lowering
 
         try
         {
-            return TryLowerRuntimeManagedLetValue(let, request, out (int Temp, TypeRef Type) lowered)
+            return LowerLetParkingHeads(let, () => TryLowerRuntimeManagedLetValue(let, request, out (int Temp, TypeRef Type) lowered)
                 ? lowered
-                : LowerRemainingLetValue(let, request);
+                : LowerRemainingLetValue(let, request));
         }
         finally
         {
@@ -13798,6 +13799,7 @@ public sealed partial class Lowering
         KeepTextsOfTuplesCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps);
         KeepConsedTextsOfArenaSuccessorCells(tco, successors);
         KeepMatchedPartsOfArenaSuccessorLetCells(tco, successors);
+        SettleParkedHeadsAtTailSelfCall(tco, collectedArgs);
         return drops;
     }
 
@@ -20998,6 +21000,11 @@ public sealed partial class Lowering
             || IsBackEdgeCopiedCell(cons)
             || (request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
                 && IsRuntimeManageableListElement(head.Type, head.Temp)))
+        {
+            return head;
+        }
+
+        if (retained && !IsNewlyProducedRcTemp(head.Temp) && TryParkRetainedHeadOfSuccessorLetCell(head.Temp))
         {
             return head;
         }
