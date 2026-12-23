@@ -488,7 +488,8 @@ analysis is not repeated.
     under the contract would take the counted result as it is;
   - a text a call builds for a runtime operation whose task is created, never started, and bound to
     a name used otherwise than as the operand of an `await` of the same body (one of two tasks an
-    `if` chooses between, a task handed to a function that drops it): one cell a task. A task that
+    `if` chooses between, a task handed to a function that drops it): one cell a task, and the same
+    for a named text such a task took a reference to (`GRC_NO_OPERATIONTASKRETAINSTEXT`). A task that
     runs owns its text and releases it at its teardown (`GRC_NO_TASKOWNEDTEXT`); one bound and
     awaited in place or not used at all is torn down by its binding (`GRC_NO_UNSTARTEDTASKSLOT`).
     The remedy for the rest is a started flag in the task header, set where the scheduler first

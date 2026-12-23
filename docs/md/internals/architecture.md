@@ -1759,7 +1759,20 @@ releases and clears those words. The scheduler runs the teardown when the task
 completes and when it is cancelled, after the operation itself is torn down, so
 it makes no difference whether the task is awaited at once, bound first, handed
 to `all` or `race`, run by `Ashes.Task.run`, or cancelled while its send is
-pending. A task that is created and never started is torn down by the binding
+pending. A text something else owns (a name, a part of a record or list bound
+by a name) stays its owner's. When it is a reference-counted text the task
+takes a reference of its own, kept in an owned word and released by the same
+teardown (`GRC_NO_OPERATIONTASKRETAINSTEXT=1`), so a task handed out of the
+owner's scope (returned by the function that named the text) still reads live
+bytes. The task also holds the owner as a borrow does:
+lifetime placement treats the task, and whatever the task is handed to (a
+spawned copy, an `all` or `race` over a list holding it, a forked or joined
+handle), as an alias of the owner, so the owner's release lands behind the
+last use of the task, an `await` of it included, never right behind the
+instruction creating it (`GRC_NO_OPERATIONTASKKEEPSTEXT=1`; without it a
+pending send read freed bytes and a cancelled one crashed on a large text). A
+text live across the `await` is a saved local the body releases, so a
+cancelled frame releases it. A task that is created and never started is torn down by the binding
 that holds it: a `let` whose value creates the task, and whose name is used
 only as the operand of an `await` of the same body or not at all, keeps the
 task in an owned slot of its own kind, released like every owned slot (at the
