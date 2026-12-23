@@ -44,6 +44,7 @@ public sealed partial class Lowering
         bool copiesAll = independentOnly is > 0 and <= MaxReturnedAggregateOwnedClosures && HoldsClosurePart(result, 0) && HasReturnedAggregateCopy(result, 0);
         if (!copiesClosures && !copiesAll)
         {
+            KeepLetOwnersBehindUncopiedResult(owners, result);
             return resultTemp;
         }
 
@@ -58,6 +59,8 @@ public sealed partial class Lowering
             EmitIndependentResultCopy(resultTemp, result, resultSlot, closures.Count is > 0 and <= MaxReturnedAggregateOwnedClosures ? [.. closures, .. values] : values, owners, declinedLabel);
             Emit(new IrInst.Jump(doneLabel));
             Emit(new IrInst.Label(declinedLabel));
+            KeepLetOwnersBehindUncopiedResult(owners, result);
+            ReleaseValuesBehindEvidenceClosure(resultTemp, result, resultSlot, (values, owners), doneLabel);
         }
 
         if (copiesClosures)

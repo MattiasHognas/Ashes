@@ -1316,7 +1316,7 @@ public sealed partial class Lowering
         // Running lifetime placement over that IR cannot affect those elaborations.
         return _collectInferredTraitElaboration
             ? loweredProgram
-            : PlaceWithArenaCurryBorrows(loweredProgram);
+            : PlaceWithArenaCurryBorrows(loweredProgram with { UncopiedClosurePointerCaptures = UncopiedClosurePointerCaptures() });
     }
 
     private void FinishEntryInference(TypeRef resultType)
@@ -9016,6 +9016,7 @@ public sealed partial class Lowering
         }
 
         if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
+            || ParameterReadsAreAllIndependentCopies(argumentSlot, parameterType)
             || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
         {
             _clonedStringParameterLabels.Add(label);

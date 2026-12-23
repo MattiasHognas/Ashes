@@ -90,6 +90,7 @@ public sealed partial class Lowering
     // depends on the let.
     private void RecordClosureCapturesHoldNoClosure(string closureLabel, IReadOnlyList<string> captures)
     {
+        RecordClosurePointerCaptures(closureLabel, captures);
         bool none = true;
         HashSet<LetLiteralKey> captured = [];
         foreach (string name in captures)
