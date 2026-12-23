@@ -22,6 +22,147 @@ public sealed partial class Lowering
         {
             ReleaseNormalizedHeadConstructorDuplicates(cell);
         }
+        else if (cell < 0)
+        {
+            ReleaseRetainsOfJoinedArenaCells(cellValueTemp);
+        }
+    }
+
+    // A let whose result joins several values (`let tag = tagOf(n) in if n % 2 == 0 then Empty else
+    // Held(tag)((v, 1))`): which cell the copy was made of is known when it runs. The reference each
+    // cell took is kept in a slot of its own from where it was taken, empty on the other arms, and
+    // released behind the copy (GRC_NO_JOINEDARENACELLRETAINS).
+    private void ReleaseRetainsOfJoinedArenaCells(int joinedTemp)
+        => EmitReleaseOfKeptRetains(KeepRetainsOfJoinedArenaCells(joinedTemp));
+
+    // Beside an arm whose cell is counted from the start (`| 1 -> Held(tag)(("w", 2)) | _ ->
+    // Held("x")((tag, 2))`) an arena value is copied on its own arm: the references its cell took, or
+    // the cells a choice inside the arm built, are released there, behind the copy.
+    private void ReleaseRetainsBehindArmCopy(int storeIndex, List<(int Slot, TypeRef Type)> retains)
+    {
+        if (storeIndex < 0 || retains.Count == 0)
+        {
+            return;
+        }
+
+        int from = _inst.Count;
+        EmitReleaseOfKeptRetains(retains);
+        List<IrInst> emitted = _inst.GetRange(from, _inst.Count - from);
+        _inst.RemoveRange(from, emitted.Count);
+        _inst.InsertRange(storeIndex + 1, emitted);
+        ShiftRecordedInstructionIndices(storeIndex, emitted.Count);
+    }
+
+    // The slots keeping the references the cells among the joined values took. One read from a loop's
+    // parameter is the loop's to withdraw.
+    private List<(int Slot, TypeRef Type)> KeepRetainsOfJoinedArenaCells(int joinedTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_JOINEDARENACELLRETAINS") is not null)
+        {
+            return [];
+        }
+
+        HashSet<int> parameterSlots = _tcoCtx is { } tco ? [.. tco.ParamSlots] : [];
+        List<(int Slot, TypeRef Type)> kept = [];
+        foreach (int cell in ArenaCellsJoinedInto(joinedTemp).Where(cell => IsHeldByJoinAlone(cell) && !HoldsFieldAnOwnedSlotReleases(cell)))
+        {
+            foreach (int source in _inst.OfType<IrInst.SetAdtField>().Where(field => field.Ptr == cell).Select(field => field.Source).ToList())
+            {
+                if (ConstructorTransferDuplicates.TryGetValue(source, out TypeRef? type)
+                    && !(DefinitionOf(source) is IrInst.RcDup retain && ReadsLoopParameter(retain.SourceTemp, parameterSlots)))
+                {
+                    ConstructorTransferDuplicates.Remove(source);
+                    kept.Add((KeepRetainInSlot(source), type));
+                }
+            }
+        }
+
+        return kept;
+    }
+
+    private int KeepRetainInSlot(int retainedTemp)
+    {
+        int definition = FindLastInstruction(instruction => StateMachineTransform.GetDefinedTemps(instruction).Contains(retainedTemp));
+        int retainSlot = NewLocal();
+        _inst.Insert(definition + 1, new IrInst.StoreLocal(retainSlot, retainedTemp) { Location = _inst[definition].Location });
+        ShiftRecordedInstructionIndices(definition, 1);
+        return retainSlot;
+    }
+
+    private void EmitReleaseOfKeptRetains(List<(int Slot, TypeRef Type)> retains)
+    {
+        foreach ((int slot, TypeRef type) in retains)
+        {
+            string absentLabel = NewLabel("joined_cell_retain_absent");
+            int heldTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(heldTemp, slot));
+            EmitSkipUnlessPresent(heldTemp, absentLabel);
+            EmitRuntimeManagedChildDrop(heldTemp, type);
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            Emit(new IrInst.StoreLocal(slot, zeroTemp));
+            Emit(new IrInst.Label(absentLabel));
+        }
+    }
+
+    // A cell whose fields are filled and which is then stored in one slot read once: the joined value
+    // is the only holder of it. The join's own read is not emitted yet when its arms are settled.
+    private bool IsHeldByJoinAlone(int cell)
+    {
+        int slot = -1;
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.SetAdtField field && field.Ptr == cell && field.Source != cell)
+            {
+                continue;
+            }
+
+            if (instruction is IrInst.StoreLocal store && store.Source == cell && slot < 0)
+            {
+                slot = store.Slot;
+            }
+            else if (StateMachineTransform.GetUsedTemps(instruction).Contains(cell))
+            {
+                return false;
+            }
+        }
+
+        return slot >= 0 && ReadOnceAtMost(slot);
+    }
+
+    private bool ReadOnceAtMost(int slot)
+        => _inst.Count(instruction => instruction is IrInst.LoadLocal load && load.Slot == slot) <= 1;
+
+    // The arena constructor cells among the values stored into the joined value's slot, or into the
+    // slot of a join inside it, each slot read by the join around it alone.
+    private List<int> ArenaCellsJoinedInto(int joinedTemp)
+    {
+        List<int> cells = [];
+        HashSet<int> visited = [];
+        Stack<int> pending = new([joinedTemp]);
+        while (pending.TryPop(out int temp))
+        {
+            if (!visited.Add(temp))
+            {
+                continue;
+            }
+
+            switch (DefinitionOf(temp))
+            {
+                case IrInst.AllocAdt { RuntimeManaged: false }:
+                    cells.Add(temp);
+                    break;
+                case IrInst.LoadLocal load when ReadOnceAtMost(load.Slot):
+                    foreach (IrInst.StoreLocal store in _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == load.Slot))
+                    {
+                        pending.Push(store.Source);
+                    }
+
+                    break;
+            }
+        }
+
+        return cells;
     }
 
     // A reference the cell took that an owned slot holds as well (a type of one constructor) is
