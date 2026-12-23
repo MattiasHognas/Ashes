@@ -1316,7 +1316,7 @@ public sealed partial class Lowering
         // Running lifetime placement over that IR cannot affect those elaborations.
         return _collectInferredTraitElaboration
             ? loweredProgram
-            : PlaceWithArenaCurryBorrows(loweredProgram with { UncopiedClosurePointerCaptures = UncopiedClosurePointerCaptures() });
+            : PlaceWithArenaCurryBorrows(WithAskedOwnedResultPushes(loweredProgram) with { UncopiedClosurePointerCaptures = UncopiedClosurePointerCaptures() });
     }
 
     private void FinishEntryInference(TypeRef resultType)
@@ -14068,6 +14068,7 @@ public sealed partial class Lowering
             CollectChoiceArmCells(argument, _backEdgeCopiedArmCells);
         }
 
+        CollectCopiedChainCells(copiedSuccessor);
         CollectCopiedInnerListCells(tco, index);
         if (Environment.GetEnvironmentVariable("GRC_NO_COPIEDHEADTUPLE") is null)
         {
@@ -14079,6 +14080,32 @@ public sealed partial class Lowering
         }
 
         NoteLateCopiedHeadTuples(tco, index, argument, copiedSuccessor);
+    }
+
+    // The further cells of a copied successor written as a chain (`walk(fresh :: head :: rest)`): the
+    // copy walks every arena cell down to the counted tail and takes references of its own to each
+    // head and to that tail, so a cell below the first borrows its parts like the first. Taking
+    // references as a cell of its own it kept them, which nothing released.
+    private void CollectCopiedChainCells(bool copiedSuccessor)
+    {
+        if (!copiedSuccessor || !CopiedCellBorrowsEnabled || !CopiedChainCellsEnabled)
+        {
+            return;
+        }
+
+        List<Expr> firstCells = [.. _backEdgeCopiedArmCells];
+        if (_backEdgeCopiedCell is not null)
+        {
+            firstCells.Add(_backEdgeCopiedCell);
+        }
+
+        foreach (Expr first in firstCells)
+        {
+            for (Expr cell = first; cell is Expr.Cons { Tail: Expr.Cons next }; cell = next)
+            {
+                _backEdgeCopiedArmCells.Add(next);
+            }
+        }
     }
 
     // The inner cells of a copied successor of a list of lists of copy-type values
@@ -17838,6 +17865,9 @@ public sealed partial class Lowering
         int normalizedOwnedResultTemp = -1,
         bool resultDiscarded = false)
     {
+        consumedRuntimeArguments = SettleArgumentsHeldByResultSlots(consumedRuntimeArguments, single => LowerCallDropConsumedRuntimeArguments(
+            resultType, single, calleeCompiledResultVerifiedRuntimeManaged, resultNormalized, resultDeepCopied, calleeResultPoisoned, elementCopyingFlagTemp,
+            resultCopiedWithElements, resultCopySeversArgumentReferences, resultCopyFlagTemp, normalizedOwnedResultTemp, resultDiscarded));
         if (Prune(resultType) is TypeRef.TFun)
         {
             ParkArgumentsHandedToCurryStage(consumedRuntimeArguments);
@@ -17880,11 +17910,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (!ConsumedDeepCopiedListStaysWithCallee(
-                    temp,
-                    calleeCompiledResultVerifiedRuntimeManaged,
-                    resultNormalized,
-                    calleeResultPoisoned))
+            if (!ConsumedDeepCopiedListStaysWithCallee(temp, calleeCompiledResultVerifiedRuntimeManaged, resultNormalized, calleeResultPoisoned))
             {
                 LowerCallDropConsumedRuntimeArgument(
                     temp,

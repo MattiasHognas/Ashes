@@ -1389,7 +1389,8 @@ public sealed partial class Lowering
         Emit(new IrInst.CleanupResource(loadTemp, info.TypeName));
         if (info.RuntimeManaged)
         {
-            Emit(new IrInst.RcDrop(loadTemp, info.TypeName, info.Slot, RuntimeManaged: true));
+            // A pinned release stays here, as EmitSimpleOwnedValueDrop places one.
+            Emit(new IrInst.RcDrop(loadTemp, info.TypeName, _ownersKeptAtBackEdge.Contains(info) ? -1 : info.Slot, RuntimeManaged: true));
         }
     }
 
@@ -4174,7 +4175,7 @@ public sealed partial class Lowering
         bool resultCopyOnly = false;
         for (int index = 0; index < bindings.Count; index++)
         {
-            TypeRef type = Prune(bindings[index].Type);
+            TypeRef type = CapturedClosureType(captures[index], bindings[index]);
             switch (ClassifyClosureNormalizerCapture(captures[index], bindings[index], type, capturesSelf, capturesEvidence))
             {
                 case ClosureNormalizerCapture.Rejected:
