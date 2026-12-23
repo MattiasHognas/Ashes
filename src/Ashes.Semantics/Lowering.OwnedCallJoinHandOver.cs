@@ -138,6 +138,19 @@ public sealed partial class Lowering
     // result, or, beside such a call, the retain of a let the arm returns or a counted cell the
     // arm built (`let v = viaCapture(n) in if .. then v else viaField(n)`), which own their cell
     // as the call's result does (GRC_NO_OWNEDLETARMHANDOVER).
+    // A loop parameter's slot is no join: what is stored into it are the successors of the back
+    // edges, and its first value, the caller's argument, is stored by nothing a walk can see. A
+    // loop building a counted cell for the next iteration (`ea(i + 1)(n)(Cell(..))`) made the
+    // parameter itself read as a join of cells the function owns. The exit returning the parameter
+    // beside one returning a new cell then kept the parameter in an owned slot, and the loop's exit
+    // released it once more. Every walk that reads what a value is from the stores into its slot
+    // (a cell or closure made here, a call's owned result, a tuple or cell built here) stops at
+    // such a slot (`GRC_NO_LOOPPARAMETERISNOJOIN`).
+    private bool IsLoopParameterRead(int slot)
+        => Environment.GetEnvironmentVariable("GRC_NO_LOOPPARAMETERISNOJOIN") is null
+            && _tcoCtx is { } tco
+            && tco.ParamSlots.Contains(slot);
+
     private bool EveryJoinedStoreIsAnOwnedCallResult(int temp, int depth)
     {
         if (depth >= 16)
@@ -153,6 +166,8 @@ public sealed partial class Lowering
                 return true;
             case IrInst.RcDup { RuntimeManaged: true } or IrInst.AllocAdt { RuntimeManaged: true }:
                 return OwnedLetArmHandOverEnabled && depth > 0 && IsRuntimeManagedResultTemp(temp);
+            case IrInst.LoadLocal load when IsLoopParameterRead(load.Slot):
+                return false;
             case IrInst.LoadLocal load:
                 List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == load.Slot)];
                 return stores.Count > 0

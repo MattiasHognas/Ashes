@@ -162,7 +162,11 @@ analysis is not repeated.
   frames do not unwind. Full unwinding to the entry point is the planned form.
 - **A resource captured by an escaping closure stays open until exit.** A closure over a file or socket
   closes it when the scope binding the closure ends, but only when the scope's result cannot hold the
-  closure and no named value does (`GRC_NO_SCOPERESULTCLOSURECLEANUP`). Otherwise it stays open until a
+  closure and no named value does (`GRC_NO_SCOPERESULTCLOSURECLEANUP`), and only when the binding is
+  proven to be the closure's last holder (`GRC_NO_UNPROVENCLOSUREOWNER`, the language reference
+  §16.6): its value is a function literal, a call of a named function whose every result is a closure
+  it made itself, or a choice among those, and a match arm's binding only when the matched value is
+  written there as a tuple, list or constructor of such closures. Otherwise it stays open until a
   later scope binds the closure under those conditions, and until the program exits when none does; a
   loop doing so runs out of descriptors. Closing it at the end of the
   scope, as before, closed it under the value still using it, whose reads then failed or reached the
@@ -171,11 +175,12 @@ analysis is not repeated.
   | Shape | Closed |
   |---|---|
   | `let f = hold(n) in f(4)`, `f` applied any number of times | at the end of the scope |
+  | `let f = pick(n) in f(4)`, `pick` returning its argument, a closure bound elsewhere or one read out of a value | never |
   | `hold(n)(4)`, applied where it is made | never |
   | built inside a tuple, `Some`, a list or a constructor | never |
   | captured by another closure | never |
   | handed to the next iteration of a loop | never |
-  | read by a match out of a value that has a name | never |
+  | read by a match out of a value that has a name, or out of a call's result | never |
 
   Such a closure is always placed in the arena, whose cells are reclaimed without being released, so
   there is no point at which to close the resource. Two designs give one. (A) The closure is
@@ -184,12 +189,16 @@ analysis is not repeated.
   (B) The closure is registered with the arena it is built in, and resetting that arena closes what was
   registered since its mark: every arena shape is covered, but a copy into an outer arena has to move
   the registration, and a resource can stay open longer than its last use. (A) makes cleanup depend on
-  reference counts, which the language reference excludes for resources, so it changes that promise.
-  Three costs stay until one of them is built. A `let` bound to a call that returns a closure it was
-  given (`let f = same(g) in f(2)`) still closes the resource of `g` early. A match on a fresh result
-  holding the same closure twice (`match share(n) with | f :: g :: _`, `share` returning `[f, f]`)
-  closes the resource twice in a row. The same list matched through a name closes nothing, so 200
-  rounds of it fail under a limit of 100 open files.
+  reference counts; the language reference now states the rule by holders (§16.6), which either design
+  implements. Both must count through the two ways a closure is duplicated without its owner knowing:
+  a copy out of a region copies the environment word for word and hands the copy the source's
+  dropper, and a parallel worker receives its own copy. A counted cell beside the resource, captured
+  with it and closing the resource on its last release, would let a copy retain the cell as it
+  retains a captured string; a worker's copy cannot share that count and has to borrow.
+  One cost stays until one of them is built: every shape of the table runs out of descriptors in a
+  loop, among them a tuple bound to a name and matched once before a tail call
+  (`let p = (hold(n), n) in match p with | (f, _) -> loop(..)`), which closed its file at the back
+  edge before the last-holder proof and is not proven by it.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
   closure of its function type has a complete copy. One helper whose capture has an unknown layout
   (`thunk f x = given (_u) -> f(x)`) therefore declines every type it is used at, program-wide, and
@@ -368,17 +377,28 @@ analysis is not repeated.
   | Context | Live cells at exit |
   |---|---|
   | `Parallel` worker (`map` and `both`) | 0 to 29 |
-  | Called from an async body | 1 for three shapes, 4,833 to 5,034 for eight |
+  | Called from an async body (measured before `GRC_NO_ASYNCCALLEECONTRACT`, not since) | 1 for three shapes, 4,833 to 5,034 for eight |
   | Under a pending post that owns nothing | 0 to 156 |
   | Beside such a handler, called outside it | 0 to 265 |
   | With the contract on | 0, two shapes 155 and 230 |
 
-  Ordinary data an async body builds, or a function it calls builds, is not released before the program
-  ends: about 2 counted cells per element of a list of integers, 4 per element of a list of texts and 2
-  per small closure, for every list or closure ever built rather than for the largest at one time (five
-  calls building 1,000 integers each leave 9,995). A function some async body calls leaks the same way
-  when ordinary code calls it. A text a loop replaces is released. The async row
-  above is almost entirely one such list.
+  A function an async body calls is no longer such code: it keeps the contract, for callers in tasks
+  and outside them (`GRC_NO_ASYNCCALLEECONTRACT`). Five calls building 1,000 integers each left 9,995
+  cells and now leave none; a loop of 400,000 awaits calling a list function each turn went from
+  495 MB to 8 MB. Fourteen bodies holding closures, texts, records and joins across awaits went from
+  4,114 to 5,729 cells to none for four and 7 to 153 for ten. What the body itself still leaves, the
+  coroutine rules being the older ones:
+
+  - a closure a callee returned, bound in the body: the list it captured, and 2 cells, a task;
+  - a task result built in the body as an arena cell or tuple over reference-counted parts
+    (`label(t) :: names`, the pair an async loop returns): the parts, 2 cells per element of a list of
+    texts and 1 per element of a list of integers; a list result that is itself reference-counted is
+    released (`GRC_NO_TASKRESULTLISTCELLS`);
+  - one cell a task on the path taken after an awaited `Error`.
+
+  These need the contract in the body itself: owned slots that the frame saves across an await and
+  that the dropper releases on cancellation, in place of the rules that copy fresh values into arena
+  cells there.
 
   A chain of successor closures in worker code stays in the arena
   (`GRC_NO_WORKERSUCCESSORCHAINARENA`) and leaks four cells per link, the closure a call returned into
@@ -594,6 +614,14 @@ analysis is not repeated.
   first two. It checks the loads generated for a program's own reads, not those inside runtime
   helpers: a copy of a stale cell copies the poison and is caught when the copy is read, and bytes
   behind a string view are not checked.
+- **A scope's list behind a cell that replaces a loop's state.** `let r = (let names = .. in let z =
+  Jobs(names) in z) in latest(i + 1)(n)(r)`, with the cell's type kept in the arena (a declined
+  function field): each turn's list is moved onto a list beside the loop and released when the
+  function returns, or handed on with its result (`GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR`). Memory grows
+  by one list a turn until then, as it did when they leaked, where a one-turn owner would hold one:
+  the turn that replaces the state makes the list before it dead. That needs the back edge to know
+  which parameter holds the scope's result, as the replaced-cell predecessor does for a cell written
+  in the successor (`GRC_NO_REPLACEDCELLFRESHFIELD`).
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.

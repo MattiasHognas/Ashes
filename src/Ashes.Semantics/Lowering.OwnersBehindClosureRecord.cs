@@ -14,11 +14,19 @@ public sealed partial class Lowering
     private static bool OwnersBehindClosureRecordEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_OWNERSBEHINDCLOSURERECORD") is null;
 
-    // A named type with a function in one of its fields, directly or through other parts.
+    // A named type with a function in one of its fields, directly or through other parts, or a
+    // list of such values: a loop collecting the records its calls return
+    // (`collect(i - 1)(carried(0)(n)(Apply(f)) :: acc)`) keeps the owners each call handed over, and
+    // its list borrows them as one record does (GRC_NO_CLOSURERECORDLISTOWNERS).
     private bool IsRecordHoldingClosure(TypeRef type)
         => OwnersBehindClosureRecordEnabled
-            && Prune(type) is TypeRef.TNamedType named
+            && RecordOf(Prune(type)) is TypeRef.TNamedType named
             && HoldsClosureInField(named, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance));
+
+    private TypeRef RecordOf(TypeRef type)
+        => type is TypeRef.TList list && Environment.GetEnvironmentVariable("GRC_NO_CLOSURERECORDLISTOWNERS") is null
+            ? RecordOf(Prune(list.Element))
+            : type;
 
     private bool HoldsClosureInField(TypeRef type, HashSet<TypeSymbol> visited)
         => Prune(type) switch
