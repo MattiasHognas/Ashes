@@ -146,6 +146,19 @@ public sealed partial class Lowering
     private bool IsSettledLoopHeadBranch(Expr branch)
         => _loopHeadBranches.TryGetValue(branch, out LoopHeadBranches? branches) && branches.Settled.ContainsKey(branch);
 
+    // Whether an arm is such a branch, or a choice between some.
+    private bool YieldsSettledLoopHead(Expr arm)
+    {
+        if (_loopHeadBranches.Count == 0)
+        {
+            return false;
+        }
+
+        List<Expr> endings = [];
+        CollectFreshEscapeTerminals(arm, endings);
+        return endings.Exists(IsSettledLoopHeadBranch);
+    }
+
     // The value as a counted one with a reference the cell takes over.
     private LoweredValue OwnLoopHead(Expr source, LoweredValue value)
     {
