@@ -93,3 +93,17 @@ public sealed partial class Lowering
         return false;
     }
 }
+
+public sealed partial class Lowering
+{
+    // An owner parked at the self call has a second reference on the loop's list, which outlives
+    // every round that can read it. The back edge releases the round's own reference whatever a
+    // successor left in the arena may reach (`loop(i + 1)(n)(part(x))`, the call's list of closures
+    // over a part of the matched value): held back for such a successor as an owner without a
+    // parked reference is, it was released by no one, and the list's reference alone went at the
+    // function's return (GRC_NO_PARKEDOWNERRELEASEDATBACKEDGE).
+    private static bool IsParkedBehindHandedOnCallClosure(PendingTcoReset info, OwnershipInfo owned)
+        => Environment.GetEnvironmentVariable("GRC_NO_PARKEDOWNERRELEASEDATBACKEDGE") is null
+            && info.BorrowedByCallClosureHandedOn.TryGetValue(owned, out bool parked)
+            && parked;
+}
