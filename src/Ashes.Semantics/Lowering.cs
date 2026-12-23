@@ -13450,7 +13450,7 @@ public sealed partial class Lowering
             Emit(new IrInst.StoreLocal(tco.ParamSlots[i], newArgTemps[i]));
         }
 
-        List<OwnershipInfo> iterationOwnedDrops = LowerCallTcoPrepareOwnedDrops(tco, collectedArgs, newArgTemps);
+        List<OwnershipInfo> iterationOwnedDrops = LowerCallTcoPrepareOwnedDrops(tco, collectedArgs, (newArgTemps, newArgTypes));
 
         // Arena reset: restore heap state to loop-iteration watermark before
         // jumping back.
@@ -13725,11 +13725,12 @@ public sealed partial class Lowering
         }
     }
 
-    private List<OwnershipInfo> LowerCallTcoPrepareOwnedDrops(TcoContext tco, List<Expr> collectedArgs, int[] newArgTemps)
+    private List<OwnershipInfo> LowerCallTcoPrepareOwnedDrops(TcoContext tco, List<Expr> collectedArgs, (int[] Temps, TypeRef[] Types) successors)
     {
-        LowerCallTcoMarkMovedArgs(collectedArgs);
+        PlaceOwnedClosureLoopParameters(tco, successors.Types);
+        LowerCallTcoMarkMovedArgs(tco, collectedArgs);
         List<OwnershipInfo> drops = CollectTcoBackEdgeOwnedDrops(tco);
-        KeepOwnersCapturedByArenaSuccessorClosures(collectedArgs, newArgTemps, drops);
+        KeepOwnersCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps, drops);
         return drops;
     }
 
@@ -13899,14 +13900,15 @@ public sealed partial class Lowering
     // the next iteration's parameter drop sees it as shared and stops at a decrement, and the
     // whole graph is never reclaimed. Releasing the owner at the back-edge (after the successor
     // is established) balances the retain.
-    private void LowerCallTcoMarkMovedArgs(List<Expr> collectedArgs)
+    private void LowerCallTcoMarkMovedArgs(TcoContext tco, List<Expr> collectedArgs)
     {
-        foreach (var arg in collectedArgs)
+        for (int index = 0; index < collectedArgs.Count; index++)
         {
-            if (arg is Expr.Var argVar
+            if (collectedArgs[index] is Expr.Var argVar
                 && LookupOwnedValue(argVar.Name) is
                 { IsDropped: false, PerceusPatternOwner: false } movedOwned
-                && !IsPlainRuntimeManagedData(movedOwned))
+                && !IsPlainRuntimeManagedData(movedOwned)
+                && !OwnedClosureParameterTakesItsOwnReference(tco, index, movedOwned))
             {
                 movedOwned.ReleaseKind = ResourceReleaseKind.Moved;
             }
