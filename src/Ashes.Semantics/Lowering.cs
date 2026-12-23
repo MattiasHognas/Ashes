@@ -18015,7 +18015,7 @@ public sealed partial class Lowering
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_HANDEDSLOT") is not null
             || resultVerifiedRuntimeManaged
-            || valueType is TypeRef.TFun
+            || (valueType is TypeRef.TFun && !IsDeclinedClosureBehindOpenResult(temp, valueType, resultType))
             || ContainsUnresolvedLayoutType(valueType, [])
             || (ContainsUnresolvedLayoutType(Prune(resultType), []) && !UnresolvedResultHandedSlotRuleEnabled)
             || !CallResultMayContainArgumentType(resultType, valueType, new HashSet<string>(StringComparer.Ordinal)))
