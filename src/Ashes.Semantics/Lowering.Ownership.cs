@@ -2591,7 +2591,7 @@ public sealed partial class Lowering
     /// Emits Drop instructions for all alive (not yet dropped) owned values in the current scope.
     /// Called at scope exit.
     /// </summary>
-    private void EmitDropsForCurrentScope()
+    private void EmitDropsForCurrentScope(TypeRef? resultType)
     {
         if (_ownershipScopes.Count == 0)
         {
@@ -2599,10 +2599,16 @@ public sealed partial class Lowering
         }
 
         var scope = _ownershipScopes.Peek();
-        foreach (var (_, info) in scope)
+        foreach (var (name, info) in scope)
         {
             if (info.IsDropped)
             {
+                continue;
+            }
+
+            if (ScopeResultMayHoldClosure(name, info, resultType))
+            {
+                info.ReleaseKind = ResourceReleaseKind.Moved;
                 continue;
             }
 
@@ -2779,7 +2785,7 @@ public sealed partial class Lowering
         SkipDropsForResourcesEscapingViaResult(resultTemp);
         bool hadAliveOwned = HasAliveOwnedValuesInCurrentScope();
         resultTemp = MaterializeScopeResultViews(resultType, resultTemp);
-        EmitDropsForCurrentScope();
+        EmitDropsForCurrentScope(resultType);
 
         var (cursorSlot, endSlot) = _arenaWatermarks.Pop();
 
@@ -5454,7 +5460,7 @@ public sealed partial class Lowering
     /// Tracks owned bindings created by pattern matching.
     /// Scans pattern bindings for owned types and registers them for tracking.
     /// </summary>
-    private void TrackOwnedBindingsInPattern(IReadOnlyDictionary<string, TypeRef> patternBindings)
+    private void TrackOwnedBindingsInPattern(IReadOnlyDictionary<string, TypeRef> patternBindings, Expr matchValue, Expr armBody)
     {
         foreach (var (name, type) in patternBindings)
         {
@@ -5471,6 +5477,7 @@ public sealed partial class Lowering
                 {
                     var isResource = GetResourceTypeName(prunedType) is not null;
                     TrackOwnedValue(name, local.Slot, ownedTypeName, isResource, local.DefinitionSpan, prunedType);
+                    NoteClosureArmBody(name, matchValue, armBody);
                 }
             }
         }
