@@ -293,6 +293,12 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(skipLabel));
     }
 
+    // A closure the function reads and returns as it is (`given (_z) -> own`) is retained for the
+    // caller: the caller owns that reference whether it learns so from the function's own closure or
+    // by asking (GRC_NO_RETAINEDCLOSURERESULTANSWER).
+    private static bool RetainedClosureResultAnswerEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDCLOSURERESULTANSWER") is null;
+
     // Every value the result can be is a retain or the counted result of a call this function names,
     // whose own request, had it made or passed on one, would have been answered by that call.
     private bool IsJoinOfOwnedClosures(int temp, int depth = 0)
@@ -303,7 +309,7 @@ public sealed partial class Lowering
             case { } definition when depth > 0 && (IsFreshOwningClosure(definition) || IsOwnedClosureCopyRead(definition)):
                 return true;
             case IrInst.RcDup { RuntimeManaged: true }:
-                return depth > 0 && !StoredIntoOwnedSlot(temp);
+                return (depth > 0 || RetainedClosureResultAnswerEnabled) && !StoredIntoOwnedSlot(temp);
             case IrInst.CallClosure { RuntimeManagedArgumentFlagTemp: < 0 }:
                 return IsRuntimeManagedResultTemp(temp) && !StoredIntoOwnedSlot(temp);
             case IrInst.LoadLocal { Slot: int slot } when depth < 8:

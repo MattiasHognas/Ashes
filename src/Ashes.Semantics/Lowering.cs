@@ -8827,7 +8827,8 @@ public sealed partial class Lowering
             || fillRanges is null
             || captureAllocIndex < 0
             || _collectInferredTraitElaboration
-            || KeepsForcedCaptures(loweredFunction.Label))
+            || KeepsForcedCaptures(loweredFunction.Label)
+            || _ownEvidenceStageLabels.Contains(loweredFunction.Label))
         {
             return captures;
         }
@@ -12826,7 +12827,7 @@ public sealed partial class Lowering
             return tailCallResult;
         }
 
-        if (TryLowerCoroutineHelperCall(call, rootExpr, collectedArgs, request) is { } helperResult)
+        if ((TryLowerCoroutineHelperCall(call, rootExpr, collectedArgs, request) ?? TryLowerOwnEvidenceStageCall(call, rootExpr, collectedArgs, request)) is { } helperResult)
         {
             return helperResult;
         }
@@ -14546,7 +14547,9 @@ public sealed partial class Lowering
             && tco.ParamTypes.TryGetValue(index, out TypeRef? type)
             && Prune(type) is TypeRef.TList list
             && !tco.ParamFacts[tco.ParamSlots[index]].AffineConsList
-            && IsGeneralRcAccumulatorList(tco, tco.ParamFacts[tco.ParamSlots[index]], list);
+            && (IsGeneralRcAccumulatorList(tco, tco.ParamFacts[tco.ParamSlots[index]], list)
+                || (Environment.GetEnvironmentVariable("GRC_NO_BORROWEDWALKEDSUCCESSOR") is null
+                    && IsWalkedOrRefilledList(tco, tco.ParamFacts[tco.ParamSlots[index]], list)));
 
     // A list literal of heap elements written as the successor of a list parameter on the
     // reference-counted heap (`go([(other, [k])])`): the back edge copies its arena cells, and the
