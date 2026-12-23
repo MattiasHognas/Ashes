@@ -160,9 +160,17 @@ public sealed partial class Lowering
     // The arms and branches being lowered, outermost first.
     private readonly List<GeneralRcBranch> _generalRcBranches = [];
 
-    private void EnterGeneralRcBranch(string join, int arm) => _generalRcBranches.Add(new GeneralRcBranch(join, arm));
+    private void EnterGeneralRcBranch(string join, int arm, bool settlesMoves = false)
+    {
+        _generalRcBranches.Add(new GeneralRcBranch(join, arm));
+        _branchScopeCounts.Add((_ownershipScopes.Count, settlesMoves));
+    }
 
-    private void LeaveGeneralRcBranch() => _generalRcBranches.RemoveAt(_generalRcBranches.Count - 1);
+    private void LeaveGeneralRcBranch()
+    {
+        _generalRcBranches.RemoveAt(_generalRcBranches.Count - 1);
+        _branchScopeCounts.RemoveAt(_branchScopeCounts.Count - 1);
+    }
 
     // Whether a slot stored inside these branches can hold this iteration's value where the current
     // branches are: not when the two sit in different arms of the same join, which one iteration

@@ -108,6 +108,7 @@ public sealed partial class Lowering
             if (!CanArenaReset(Prune(info.ArgTypes[index]))
                 && !info.PassThrough[index]
                 && !(successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc)
+                && !SuccessorIsTheKeptClosure(info, index, predecessor.Origin)
                 && LocalSlotsReachingTemp(info.ArgTemps[index]).Contains(predecessor.Origin))
             {
                 return true;
@@ -115,5 +116,37 @@ public sealed partial class Lowering
         }
 
         return false;
+    }
+
+    // Whether the temp is all the slot ever keeps. Read from the instructions: the back edge is
+    // emitted into a list of its own, which _loopKeptClosureResults does not know.
+    private bool KeepsOnlyValue(int slot, int temp)
+    {
+        List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>()
+            .Where(store => store.Slot == slot && DefinitionOf(store.Source) is not IrInst.LoadConstInt { Value: 0 })];
+        return stores.Count > 0 && stores.TrueForAll(store => store.Source == temp);
+    }
+
+    // A successor that is this iteration's closure itself (`hold(i - 1)(f(i))`) replaces the earlier
+    // one instead of holding it, so the earlier closure is judged by what the successors name, like
+    // any other value: kept here, it was released only after the last iteration, and every one before
+    // it by nobody (GRC_NO_REPLACEDCLOSURESUCCESSOR). A join may still yield the earlier closure.
+    private bool SuccessorIsTheKeptClosure(PendingTcoReset info, int index, int originSlot)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_REPLACEDCLOSURESUCCESSOR") is not null
+            || Prune(info.ArgTypes[index]) is not TypeRef.TFun)
+        {
+            return false;
+        }
+
+        int temp = info.ArgTemps[index];
+        while (DefinitionOf(temp) is IrInst.Borrow borrow)
+        {
+            temp = borrow.SourceTemp;
+        }
+
+        // The loop may use the call's result itself, beside the slot keeping it.
+        return DefinitionOf(temp) is IrInst.LoadLocal load && load.Slot == originSlot
+            || KeepsOnlyValue(originSlot, temp);
     }
 }

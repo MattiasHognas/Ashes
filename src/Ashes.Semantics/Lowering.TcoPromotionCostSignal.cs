@@ -483,11 +483,14 @@ public sealed partial class Lowering
     // of inline values (a worklist of block indices), whose heads need no protection, or of strings
     // or of lists of strings (a worklist of paths): a head of either matched out of the list is
     // protected wherever it escapes, where a head of any other heap type returned from the loop
-    // would be released with the list.
+    // would be released with the list. A loop that also conses onto its own result
+    // (`if c then go(None :: found) else f(found) :: go(found)`) takes the placement when the cells
+    // of its result own what they hold, which a head stored in one is then retained for
+    // (GRC_NO_TMCREFILLEDLIST).
     private bool IsWalkedOrRefilledList(TcoContext tco, TcoParamStaticFacts facts, TypeRef.TList list)
         => GeneralRcEnabled
             && Environment.GetEnvironmentVariable("GRC_NO_WALKREFILL") is null
-            && !tco.TmcShapePresent
+            && (!tco.TmcShapePresent || (Environment.GetEnvironmentVariable("GRC_NO_TMCREFILLEDLIST") is null && TmcResultOwnsWhatItHolds(tco)))
             && !facts.ConsumedListTail
             && !facts.LoopInvariant
             && (IsWalkedOrRefilledElement(Prune(list.Element))

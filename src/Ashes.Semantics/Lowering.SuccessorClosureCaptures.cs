@@ -70,7 +70,8 @@ public sealed partial class Lowering
 
             if (DefinitionOf(store.Source) is not IrInst.MakeClosure make
                 || !_closureLabelCoverage.TryGetValue(make.FuncLabel, out List<TypeRef>? dependencies)
-                || dependencies is not { Count: 0 })
+                || dependencies is not { Count: 0 }
+                || !CopiesItsLetLiteralCaptures(make.FuncLabel))
             {
                 return false;
             }
