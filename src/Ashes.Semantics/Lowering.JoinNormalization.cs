@@ -28,7 +28,7 @@ public sealed partial class Lowering
         TypeRef pruned = ResolveJoinPhantomLayout(Prune(resultType));
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
         if (!GeneralRcEnabled
-            || reaching.Count < 2
+            || (reaching.Count < 2 && !IsSoleConsBesideTailCalls(arms, reaching, pruned))
             || !reaching.Any(arm => IsReferenceCountedJoinArm(arm) || ConsesOntoOwnedSelfResult(arm, pruned))
             || reaching.All(IsReferenceCountedJoinArm) && !OwnedArmBesideBorrowedParameter(reaching)
             || reaching.Any(arm => arm.Store is null)
@@ -73,6 +73,19 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // A join only one arm of which reaches it, consing onto the function's own result, beside tail
+    // self-calls (`if skip then go(n - 1) else f :: go(n - 1)`, a list of closures, whose cells no loop
+    // builds). The arm's cell is the only holder of the counted result it was consed onto. Left as
+    // it is, the join around it saw an arm that is a choice, not a cons, and nothing released that
+    // result (GRC_NO_SOLECONSBESIDETAILCALLS).
+    private bool IsSoleConsBesideTailCalls(IReadOnlyList<JoinArm> arms, List<JoinArm> reaching, TypeRef pruned)
+        => Environment.GetEnvironmentVariable("GRC_NO_SOLECONSBESIDETAILCALLS") is null
+            && reaching.Count == 1
+            && arms.Count > 1
+            && pruned is TypeRef.TList list
+            && Prune(list.Element) is TypeRef.TFun
+            && ConsesOntoOwnedSelfResult(reaching[0], pruned);
 
     // A byte buffer has the string's representation and its copy into a counted buffer: a join of
     // an owned counted buffer (a callee's normalized result) beside a borrowed one is normalized
