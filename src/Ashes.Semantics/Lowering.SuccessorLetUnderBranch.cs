@@ -21,4 +21,14 @@ public sealed partial class Lowering
             ?? (Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETUNDERBRANCH") is null
                 ? TailSelfCallOrdinalPassing(body, name, selfName)
                 : null);
+
+    // The same for a later binding that keeps the name (`let a = match x with | h :: _ -> h :: st
+    // | [] -> st in let b = "b" :: a in if c then loop(i + 1)(n)(b) else loop(i + 1)(n)(st)`): the
+    // self call passing that binding was looked for in its body and operands only, so behind the
+    // `if` the first binding was no successor `let` either and its cell borrowed the matched head
+    // (<c>GRC_NO_KEPTLETSUCCESSORUNDERBRANCH</c>).
+    private static int? KeepingLetSelfCallOrdinalPassing(Expr body, string name, string selfName)
+        => Environment.GetEnvironmentVariable("GRC_NO_KEPTLETSUCCESSORUNDERBRANCH") is null
+            ? SuccessorLetOrdinalPassing(body, name, selfName)
+            : SelfCallOrdinalPassing(body, name, selfName);
 }

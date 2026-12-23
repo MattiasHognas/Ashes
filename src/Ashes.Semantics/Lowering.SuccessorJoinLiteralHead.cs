@@ -57,6 +57,29 @@ public sealed partial class Lowering
 
     private LoweredValue? TryCopyFreshHeadIntoSuccessorJoinCell(Expr cell, LoweredValue head, LoweredValueRequest request, bool lateDuplicate)
         => CopiesFreshHeadIntoSuccessorJoinCell(cell, head, request, lateDuplicate)
-            ? CreateLoweredValue(EmitArenaCopyOfReferenceCounted(head.Temp, Prune(head.Type), releasesSource: true), head.Type)
-            : null;
+            || (!lateDuplicate && _namedHeadsCopiedIntoSuccessorJoinCells.Remove((_inst, head.Temp)))
+                ? CreateLoweredValue(EmitArenaCopyOfReferenceCounted(head.Temp, Prune(head.Type), releasesSource: true), head.Type)
+                : null;
+
+    // The same cell heading a counted let (`let p = (tx(i + 7), i) in p :: x`, `Some(..)` bound the
+    // same way) took a reference to it, since the let's own is released with its scope. An owned
+    // slot of the iteration cannot hold that reference either: the cell may be the arena parameter
+    // for any number of rounds, and the next round that builds the cell stores over the slot. The
+    // cell takes an arena copy of the let's value and its reference is released behind the copy
+    // (GRC_NO_SUCCESSORJOINCELLNAMEDHEADCOPY).
+    private readonly HashSet<(List<IrInst> Body, int Temp)> _namedHeadsCopiedIntoSuccessorJoinCells = [];
+
+    private bool CopiesNamedHeadIntoSuccessorJoinCell(LoweredValue head)
+    {
+        TypeRef type = Prune(head.Type);
+        return Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORJOINCELLNAMEDHEADCOPY") is null
+            && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORJOINCELLHEADCOPY") is null
+            && _tcoCtx is not null
+            && _arenaSuccessorJoin is not null
+            && !_inCoroutineBody
+            && type is TypeRef.TTuple or TypeRef.TNamedType
+            && !ContainsUnresolvedLayoutType(type, [])
+            && EmitDeepCopyIsComplete(type)
+            && _namedHeadsCopiedIntoSuccessorJoinCells.Add((_inst, head.Temp));
+    }
 }

@@ -1732,8 +1732,12 @@ of an owned text, a part read out of an owned record), so its representation no
 longer says that the frame owns it: a saved temp or local is frame-owned only
 when the body itself releases it, by a release of that temp, a synthesized
 dropper called on it, or a release loop walking it. A viewing builtin's new
-argument is not bound by a let of its own in a body: as the value of another let
-it left the text and its view each owning the same cell. A closure a call
+argument is bound by a let of its own in such a body, as in a function, and a
+scope of the body copies a result that may view a value before it releases the
+value (`GRC_NO_TASKBODYVIEWCOPY=1` restores the earlier behaviour: no such
+binding, and a viewed value kept for the program's life, one text per
+`match Ashes.Text.uncons(label(n)) with ...` a body ran). A result the arena
+copy cannot reproduce still keeps the value it may view. A closure a call
 returns is asked for whole in such a body, as in a function, and kept in an
 owned slot (`GRC_NO_ASYNCBODYCLOSURERULES=1` declines the request there again).
 
@@ -1743,6 +1747,11 @@ from the helper's own parameter facts; its parameters are placed, normalized in
 front of the restart label, replaced at the back edge and released at the exit
 by the code an ordinary loop uses, and the back edge's arena reset and reclaim
 carry the coroutine-loop flag, so a task interleaved with others skips them. A
+value a scope of the turn owns is released by the scope's own release, which
+lifetime placement moves in front of the back edge; the release of a value the
+scope's result may view is not placed, so the back edge releases that one, as an
+ordinary loop's does (`GRC_NO_ASYNCLOOPTURNOWNERS=1`: a text split in place in
+a turn and read after an await stayed, one a turn). A
 parameter the body never reads starts empty and inactive. A closure parameter
 is not placed: it stays the arena value it was, because the rules that keep a
 counted closure across a back edge have no part for a loop that suspends (one
@@ -2235,13 +2244,18 @@ The IR makes every remaining copy operation declare its purpose:
 | `ArenaResultBoundary` | A reference-counted result handed to a caller that cannot own one (a generic body applying a closure parameter): the callee clones it into the arena and releases the original. |
 
 A scope that releases a value its result may view (a split of a let-bound string) copies the result
-into the arena first. When the result is a join that owns its reference (normalized, or every arm
-handing over one of its own: nil, a value it just produced, a retain it took, or another such join),
-the join is released behind the copy (`GRC_NO_VIEWCOPYRELEASE`); before, a path function returning
-its parts this way leaked the tuple, its strings and the parts list on every call. A result of the
-contract's types that has no arena copy (a record with a recursive child) is normalized onto the
-reference-counted heap instead, retained when it already is and copied otherwise, and the values
-it may view are released behind it; it is handed on as a value just produced
+into the arena first. A scope whose result is itself the viewing builtin's call on the bound value
+(`let s = trim(text) in Ashes.Byte.fromText(s)`, and the anonymous binding of a text produced in
+place: `Ashes.Byte.fromText(build(n))` as a function result, a field, or the value of a `let`
+behind another one) is such a scope (`GRC_NO_VIEWINGCALLRESULT`); before, the view left the scope
+naming the text the scope had just released. When the result is a join that owns its reference
+(normalized, or every arm handing over one of its own: nil, a value it just produced, a retain it
+took, or another such join), the join is released behind the copy (`GRC_NO_VIEWCOPYRELEASE`);
+before, a path function returning its parts this way leaked the tuple, its strings and the parts
+list on every call. A result of the contract's types that has no arena copy (a record with a
+recursive child) is normalized onto the reference-counted heap instead, retained when it already
+is and copied otherwise, and the values it may view are released behind it; it is handed on as a
+value just produced
 (`GRC_NO_VIEWBACKINGNORMALIZE`, stage 0 only, since stage 1 keeps no such backing). Before, the
 backing was kept for the program's life: stage 1's optimizer kept one label table per program
 this way. An explicit
