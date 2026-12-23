@@ -1421,7 +1421,7 @@ public sealed partial class Lowering
             resultTemp = EmitGeneralRcOwnedFunctionResult(bodyTemp, pruned, contractResult, closesProducerChain || bodyTemp == ownedParameterTemp, loopTco);
             _generalRcIndependentResultTemp = resultTemp;
         }
-        else if (!handsStringTuple && OwnedCopyOfReachingResult(bodyTemp, pruned) is int ownedCopyTemp and >= 0)
+        else if (!handsStringTuple && OwnedCopyOfReachingResult(bodyTemp, pruned, loopTco) is int ownedCopyTemp and >= 0)
         {
             resultTemp = ownedCopyTemp;
             _generalRcIndependentResultTemp = resultTemp;

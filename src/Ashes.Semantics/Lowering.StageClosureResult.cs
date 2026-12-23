@@ -103,7 +103,7 @@ public sealed partial class Lowering
 
     // A result that reaches owned values of the function, copied so it holds references of its
     // own: a tuple the owned parts move into, or a curry stage's closure. -1 for any other result.
-    private int OwnedCopyOfReachingResult(int bodyTemp, TypeRef resultType)
+    private int OwnedCopyOfReachingResult(int bodyTemp, TypeRef resultType, TcoContext? loopTco)
     {
         if (MovesOwnedPartsIntoTupleResult(bodyTemp, resultType) || MovesClosureParametersIntoExitTuple(bodyTemp, resultType))
         {
@@ -130,7 +130,8 @@ public sealed partial class Lowering
         }
 
         int literalCopyTemp = OwnReturnedClosureLiteral(bodyTemp, resultType);
-        return literalCopyTemp >= 0 ? literalCopyTemp : OwnAdmittedClosureResult(bodyTemp, resultType);
+        int admittedCopyTemp = literalCopyTemp >= 0 ? literalCopyTemp : OwnAdmittedClosureResult(bodyTemp, resultType);
+        return admittedCopyTemp >= 0 ? admittedCopyTemp : OwnClosureResultOverLoopParameter(loopTco, bodyTemp, resultType);
     }
 
     // The same closure as the result of a `let` whose reference-counted owner it reads
