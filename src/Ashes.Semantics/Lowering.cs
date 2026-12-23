@@ -5782,6 +5782,8 @@ public sealed partial class Lowering
                 ? cellCopyTemp
                 : CountedClosurePartCaptureType(capture, request) is { } partType
                     ? RetainCountedClosurePart(captureTemp, partType)
+                    : TryCopyClosurePositionCapture(lambda, capture, captureTemp, request, out int positionCopyTemp)
+                    ? positionCopyTemp
                     : NormalizeArenaCapture(lambda, capture, captureTemp, request);
         return _viewCopyingClosures.Contains(lambda)
             ? CopyViewCapture(lambda, capture, captureTemp, storedTemp, captureType, request)
@@ -12574,12 +12576,7 @@ public sealed partial class Lowering
             }
             else if (runtimeManagedClosure && owned is { RuntimeManaged: true, Type: not null })
             {
-                if (!RetainsOuterFrameCapture(owned, request))
-                {
-                    owned.CapturedByClosure = true;
-                    owned.ReleaseKind = ResourceReleaseKind.Moved;
-                }
-
+                TakeOverOrRetainOwnedCapture(owned, ci * 8, request);
                 runtimeManagedCaptures.Add((ci * 8, owned.Type));
             }
             else if (SuccessorClosureParameterCaptureType(captures[ci], request) is { } parameterClosureType)
@@ -14722,9 +14719,7 @@ public sealed partial class Lowering
             newArgTypes,
             collectedArgs.ToArray(),
             newArgTemps.Select(IsRuntimeManagedResultTemp).ToArray(),
-            collectedArgs.Select(argument => argument is Expr.Var variable
-                && Lookup(variable.Name) is Binding.Local local
-                && tco.ParamSlots.Contains(local.Slot)).ToArray(),
+            collectedArgs.Select((argument, index) => SuccessorIsLoopParameter(argument, newArgTemps[index], tco)).ToArray(),
             facts.PassThrough,
             facts.SingleFreshCons,
             facts.FreshListRebuild,
@@ -15648,7 +15643,7 @@ public sealed partial class Lowering
             ? (LowerGeneralRcCallResult(callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, calleeReturnsOwned,
                 ArenaSuccessorKeepsPartOfCallResult(arenaSuccessorParameters, callResultType)), true, true)
             : LowerCallRestoreArenaFor(rootExpr, collectedArgs.Count, callWmCursorSlot, callWmEndSlot, currentTemp, callResultType, runtimeManagedResult || stableReuseResult, runtimeManagedResultFlagTemp);
-        currentTemp = KeepHandedOverClosureResult(currentTemp, callResultType, RequestLeftByStaticOwner(currentTemp, RequestLeftByNormalization(closureResultRequest), callResultType, runtimeManagedResult), runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp);
+        currentTemp = NoteSelfContainedCallResult(rootExpr, collectedArgs.Count, KeepHandedOverClosureResult(currentTemp, callResultType, RequestLeftByStaticOwner(currentTemp, RequestLeftByNormalization(closureResultRequest), callResultType, runtimeManagedResult), runtimeManagedResult ? -1 : runtimeManagedResultFlagTemp));
         // An owned result of the general contract holds its own reference to every part it keeps.
         (resultCopySeversArgumentReferences, resultCopyFlagTemp) = DeepCopiedResultSevers(
             resultDeepCopied, generalRcResult ? -1 : runtimeManagedResultFlagTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);
