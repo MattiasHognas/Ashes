@@ -410,6 +410,12 @@ analysis is not repeated.
   `List(Str)` parameter on unchanged at 33 / 61 MB for 200,000 / 400,000 iterations although no
   successor reaches the result. The last case needs the successor's reach, or a counted parameter
   slot.
+- **Cost of handing on a closure a captured pair keeps.** A closure capturing a pair of closures over
+  a long shared list (`cap((mk(xs), mk(xs)))`) no longer leaks the closures the pair stores uncopied:
+  each goes onto a list handed to the caller with the capturing closure. A loop keeping 400,000
+  such closures peaks at 184 / 365 / 725 MB for 100,000 / 200,000 / 400,000 iterations against
+  102 / 201 / 393 MB while it leaked, both linear. A capturing closure that owned the pair's closures
+  itself would need neither the list nor the wrapper around it.
 - **LLVM version check of the self-hosted compiler.** The expected version is read from the marker
   file staged beside the executable, which proves the library matches what was staged. A constant
   compiled into the compiler would be stricter and needs a build step the self-hosted packages lack.
