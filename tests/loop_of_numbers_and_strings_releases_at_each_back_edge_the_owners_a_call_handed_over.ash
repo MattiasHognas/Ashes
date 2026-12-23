@@ -4,9 +4,9 @@
 // the closure borrows. The result is used up in the round that made it, so the owners are released
 // at the back edge instead of being kept on a list until the loop returns. The call sits in the
 // tail call's argument, in one arm of several, in a let read twice, and in the exit arm, whose pair
-// leaves the loop with its owner; one loop's next pair takes the very list the owner holds. A loop
-// consing the pairs onto its accumulator, and one handing a borrowed list on, keep the owners as
-// before. Loops run
+// leaves the loop with its owner; one loop's next pair takes the very list the owner holds, and
+// one hands a borrowed list on unchanged. A loop consing the pairs onto its accumulator keeps the
+// owners as before. Loops run
 // zero, one, two and three thousand times, and results kept at the top level are called after a
 // thousand further allocations. The closure over a Box keeps the closures' type out of counted
 // data.

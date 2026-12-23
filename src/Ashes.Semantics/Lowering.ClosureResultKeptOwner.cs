@@ -16,7 +16,25 @@ public sealed partial class Lowering
     private bool HandsKeptOwnersOnWithClosure(TypeRef resultType, List<GeneralRcOwnedSlot> kept)
         => ClosureResultKeptOwnerEnabled
             && IsClosureResultWithOwners(resultType)
-            && kept.Exists(owned => owned.HandedOwnersOf >= 0 && HandsOwnerOnWithClosure(owned));
+            && kept.Exists(owned => (owned.HandedOwnersOf >= 0 && HandsOwnerOnWithClosure(owned)) || IsOwnerBehindDeclinedClosure(owned, resultType));
+
+    // A value the function owns and its returned closure still reaches (`make n = pick([Item(name, tags
+    // = labels(n))])(1)`, the closure over a record holding the list `labels` returned). A closure of
+    // an admitted type is counted and owns its captures; one of a declined type stays in the arena and
+    // borrows them, and the value was left to nobody whenever the closure had no arena copy to
+    // release it behind (Lowering.IndependentResultCopy.cs). The lowering that only collects the
+    // gate's facts declines every type and hands nothing over (GRC_NO_OWNERBEHINDDECLINEDCLOSURE).
+    private bool IsOwnerBehindDeclinedClosure(GeneralRcOwnedSlot owned, TypeRef resultType)
+        => ReturnsDeclinedClosure(resultType)
+            && IsPlainOwnedValueSlot(owned)
+            && IsPlainSlotBehindArenaResult(owned);
+
+    private bool ReturnsDeclinedClosure(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNERBEHINDDECLINEDCLOSURE") is null
+            && _closureLabelFacts is not null
+            && Prune(resultType) is TypeRef.TFun function
+            && !HasFreeTypeVariables(function)
+            && !IsClosureTypeAdmitted(function);
 
     // A closure, or a list of closures that stay in the arena.
     private bool IsClosureResultWithOwners(TypeRef resultType)

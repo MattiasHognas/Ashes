@@ -235,6 +235,7 @@ public sealed partial class Lowering
             return;
         }
 
+        ReleaseOtherSlotsHoldingHandedClosure(resultTemp, others);
         string skipLabel = NewLabel("whole_result_closure_shares_captures");
         string ownsLabel = NewLabel("whole_result_closure_owns_captures");
         int zeroTemp = NewTemp();
