@@ -35,7 +35,9 @@ public sealed partial class Lowering
             label = nextLabel;
         }
 
+        // A request with a closure part is the copy's (CopyReleasingHandedOverClosureParts).
         if (!_tupleResultPartLabels.ContainsKey(label)
+            || (CallReturnedClosurePartEnabled && AsksForClosureParts(resultTemp, resultType))
             || _wholeResultHandOverLabels.Contains(label)
             || _listHeadHandOverLabels.Contains(label)
             || TakeTupleResultPartsRequest(resultTemp, withdraw: false) is not { } request)

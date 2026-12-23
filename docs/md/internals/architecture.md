@@ -2424,6 +2424,39 @@ loop's back edge, as it keeps a closure handed over whole. A matched parameter i
 owned, and takes no part of this; a callee the caller cannot name is not asked and still keeps its
 owned value (`GRC_NO_OWNEDSCRUTINEEPART`).
 
+A result that stays in the arena owns nothing, and may still read values its function owns: a
+closure of a type declined for counted data borrows its captures, and so does a value of a
+non-regular type or an aggregate holding such a closure. The owned values such a result reads are
+its owners: call results the function kept, lists and strings bound by a `let`, counted closures.
+The function cannot release them behind the result, so it hands them to its caller
+(`GRC_NO_KEPTOWNERHANDOVER`):
+
+- **Who may ask.** A caller that names the function and finds its contract, which is the
+  function's identity and the type of what it hands over; and, once any function of the program
+  has a contract for a closure result, a caller of a closure it cannot name. The request is the
+  one a tuple's parts are asked with, bit 2 of the hidden ownership word, carrying the address of
+  an arena cell of two words: the accept word (bit 57, which no hand-over mask sets) and the
+  identity of the function asked, or zero for a callee without a name.
+- **Who may answer.** A function whose return has owners to hand over, when the request bit is
+  set, the cell starts with the accept word, and its second word names this function or nobody. It
+  writes the owners into the second word and clears the slots that held them. A function that is
+  not asked keeps its owners unreleased: a leak, never a release under the result. The result
+  itself can be handed over through the same cell, by the mask in its first word.
+- **The forms of the bag.** One owner goes as its own value, of the contract's type. A plain owned
+  slot's value goes as a list of one, empty when the slot holds nothing counted. Several owners go
+  as a counted tuple with one place each. A bag for a caller that named nobody is wrapped in a
+  counted closure whose dropper releases it by its type, since that caller knows none. A place for
+  an owned closure is left empty at the return and filled on the one branch where the result's
+  counted copy is declined (a closure whose capture is an arena list is never copied): there the
+  result stays the arena closure that borrows the owned one (`GRC_NO_OWNEDCLOSUREBEHINDDECLINEDCOPY`).
+- **What the caller does with it.** It keeps the bag in an owned slot like a call result of its
+  own that an arena value borrows: released at its return or at the loop's back edge, unless its
+  own result still reaches the call's result, in which case it hands the bag on as it is, under
+  its own contract.
+
+The one predicate decides on both sides: what a function would hand over for a result type is what
+its caller asks for.
+
 A result built as an arena record of a type with one constructor and copied onto the
 reference-counted heap is garbage once the copy holds references of its own. A field joining
 retains the function took, which no owned slot releases, with arena nullary values moves into the

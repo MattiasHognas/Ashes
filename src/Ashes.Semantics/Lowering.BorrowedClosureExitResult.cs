@@ -62,6 +62,16 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(skipLabel));
     }
 
+    // The copy a function makes of a closure result takes a closure that already is counted as it is:
+    // in a loop that may be a counted parameter (`match names with | [] -> f | _ :: rest -> let g =
+    // given (k) -> .. rest .. in if i == 0 then g else now(rest)(g)(i - 1)`), whose release at the
+    // exit then freed the closure returned (GRC_NO_CLOSURECOPYMAYBEPARAMETER).
+    private bool ClosureCopyMayBeLoopParameter(TcoContext tco, int bodyTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURECOPYMAYBEPARAMETER") is null
+            && DefinitionOf(bodyTemp) is { } definition
+            && _stageClosureResultCopies.Contains(definition)
+            && tco.RuntimeManagedSlotsInOrder.Any(tco.IsRuntimeManagedClosureSlot);
+
     private Expr.Lambda? _borrowedResultFunction;
 
     private TcoContext? _borrowedResultLoop;

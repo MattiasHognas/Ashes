@@ -1436,6 +1436,7 @@ public sealed partial class Lowering
             DemoteOwnedValuesOfReturnedResult(bodyTemp, pruned, loopTco is not null);
         }
 
+        KeepCapturedCellRetainsBehindIndependentResult(loopTco);
         AnchorLetSettlesBehindResultCopy(label, (bodyTemp, _generalRcIndependentResultTemp), pruned, loopTco is not null);
         if (contractResult)
         {
@@ -1482,6 +1483,7 @@ public sealed partial class Lowering
             ForwardTupleResultPartsRequestThroughGenericResult(label, resultTemp, resultType, inLoop);
         }
 
+        HandLoopExitRetainsToOwnedSlots(resultTemp, resultType, inLoop && !resultIndependent);
         if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, resultType, inLoop))
         {
             resultTemp = ReleaseOwnedSlotsBehindResult(label, resultTemp, resultType, resultIndependent, inLoop);
@@ -1540,6 +1542,7 @@ public sealed partial class Lowering
         resultTemp = HandOverStringTuple(label, resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         TryTakeOverAtReturn(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
         EmitKeptOwnedSlotChildPreservingDrops(resultType, [.. _generalRcOwnedSlots.Except(releasable)]);
+        OfferLoopParametersBehindClosure(resultTemp, resultType);
         _keptOwnerHandOverResultTemp = resultTemp;
         HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         _keptOwnerHandOverResultTemp = -1;
@@ -1972,7 +1975,11 @@ public sealed partial class Lowering
     // arena result borrows its children ahead of the loop's exit releases.
     private int EmitGeneralRcOwnedFunctionResult(int bodyTemp, TypeRef pruned, bool contractResult, bool closesProducerChain, TcoContext? loopTco)
     {
-        if (contractResult && loopTco is not null)
+        // A result copied only because the function owns values beside it is copied the same way: the
+        // copy takes a reference to every counted part, and the exit's list or constructor over the
+        // loop's parameters (`then [older, last]`) held one of its own to each
+        // (GRC_NO_OWNEDSLOTCOPYRETAINS).
+        if (loopTco is not null && (contractResult || Environment.GetEnvironmentVariable("GRC_NO_OWNEDSLOTCOPYRETAINS") is null))
         {
             WithdrawLoopParameterRetainsOfCopiedCells(bodyTemp, LoopParametersOf(loopTco), resultCopy: true);
         }
