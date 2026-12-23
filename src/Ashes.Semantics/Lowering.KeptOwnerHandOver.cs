@@ -208,9 +208,9 @@ public sealed partial class Lowering
         }
 
         List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned) || IsLetOwnerBehindUncopiedResult(owned) || IsReceivedKeptOwnerBag(owned) || IsUncopiedClosureBehindDeclinedResult(owned, resultType) || IsOwnerBehindDeclinedClosure(owned, resultType)))];
-        if (IsMixedHolderResult(resultType))
+        if (IsMixedHolderResult(resultType) && Prune(resultType) is TypeRef.TNamedType)
         {
-            lists = [.. lists.Where(owned => Prune(owned.Type) is TypeRef.TFun && IsPlainSlotBehindArenaResult(owned))];
+            lists = [.. lists.Where(owned => IsReceivedKeptOwnerBag(owned) || (Prune(owned.Type) is TypeRef.TFun && IsPlainSlotBehindArenaResult(owned)))];
         }
 
         if (lists.Count == 0)

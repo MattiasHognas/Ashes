@@ -141,6 +141,7 @@ public sealed partial class Lowering
     /// </summary>
     private void ReleaseLetBoundLiteralRetainsUnreadInBranch(Expr branch, IEnumerable<Expr> siblings)
     {
+        NoteArmTupleBesideArenaTuple(branch, siblings);
         if (!UnreadBranchLiteralRetainsEnabled || _letBoundLiteralRetainRecords.Count == 0)
         {
             return;

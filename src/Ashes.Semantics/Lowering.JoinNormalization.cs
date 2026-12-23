@@ -1251,7 +1251,7 @@ public sealed partial class Lowering
     {
         // A constrained value's literal holding a closure its evidence applied stays in the arena:
         // its caller takes the parts the mask names and never the tuple itself.
-        bool handsPartsOver = HoldsEvidenceThunkElement(elements);
+        bool handsPartsOver = HoldsEvidenceThunkElement(elements) || IsArmTupleBesideArenaTuple(sources);
         bool holdsReferenceCounted = !handsPartsOver && HoldsReferenceCountedElement(elements);
         bool runtimeManaged = (!handsPartsOver && request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple))
             || holdsReferenceCounted;
