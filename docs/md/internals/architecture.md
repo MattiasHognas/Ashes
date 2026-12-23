@@ -1690,9 +1690,22 @@ parameter saved across an `await` is a frame word guarded by the word of its
 active slot: the frame dropper releases it only while the loop owns it, since
 the exit that would release it is never reached by a task that ends suspended.
 
-Two bodies stay with the older rules: one that completes without suspending, and
-a body created in a function a parallel worker may run, because a frame resumed
-on another thread than the one that counted its cells would release nothing.
+One body stays with the older rules: one that completes without suspending. A
+handler given to `serve`, `serveParallel` or `serveTls` is ordinary task code:
+those start reactor processes, not threads, so its frame is never resumed on
+another thread, and its body follows the contract.
+
+A text an awaited runtime operation reads (the text of a `send`, the url and
+body of an HTTP request, the host of a `connect` or handshake) is borrowed by
+the operation's task until it completes. When the operation is the operand of
+the `await` itself and the text is a value nothing else owns (a call's result
+written in place), the body releases it behind the `await`
+(`GRC_NO_AWAITEDOPERATIONTEXT=1` leaves it, one cell a send: a keep-alive
+server then grows by its response for every request). Across the suspension the
+text is a saved temp the body releases, so the frame owns it if the task ends
+suspended. A task bound or passed on before it is awaited may run later, and its
+texts are left alone.
+
 Under the older
 rules a list the body returns is copied into the task's region and released
 cell by cell behind the copy (`GRC_NO_TASKRESULTLISTCELLS`), an empty list

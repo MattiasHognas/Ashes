@@ -21605,6 +21605,7 @@ public sealed partial class Lowering
         var expectedType = new TypeRef.TNamedType(taskSymbol, [errorType, successType]);
         Unify(taskType, expectedType);
 
+        int[] operationTexts = TextsOfAwaitedOperation(taskTemp);
         int resultTemp = NewTemp();
         if (_inCoroutineBody)
         {
@@ -21617,6 +21618,8 @@ public sealed partial class Lowering
         {
             Emit(new IrInst.RunTask(resultTemp, taskTemp));
         }
+
+        ReleaseTextsOfAwaitedOperation(operationTexts);
 
         var resultType = new TypeRef.TNamedType(resultSymbol, [Prune(errorType), Prune(successType)]);
         return (resultTemp, resultType);

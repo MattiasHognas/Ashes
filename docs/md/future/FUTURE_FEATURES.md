@@ -417,8 +417,10 @@ analysis is not repeated.
   - a record a loop binds before an await and hands on or drops after it: 24 cells in one body, where
     the older rules left 7 and the same loop outside a task leaves none;
   - 7 cells in one more of the fourteen bodies (texts held across awaits);
-  - a body that completes without suspending, and a body made in code a parallel worker may run,
-    neither of which is under the contract;
+  - a body that completes without suspending, which is not under the contract;
+  - a text a call builds for a runtime operation whose task is bound or passed on before it is
+    awaited (`let t = Ashes.Net.Tcp.send(sock)(render(x)) in await t`): one cell a task. Written as
+    the operand of the `await` it is released behind it (`GRC_NO_AWAITEDOPERATIONTEXT`);
   - a spawned task still suspended when the program ends: its frame is never dropped, so every owned
     value it holds stays (2 cells a task for two texts).
 
