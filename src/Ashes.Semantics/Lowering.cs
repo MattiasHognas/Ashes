@@ -19705,7 +19705,7 @@ public sealed partial class Lowering
             tailIsFreshCell = tailIsReferenceCounted;
             if (!tailIsReferenceCounted && !evidenceClosureCopied && headTemp == head.Temp && (_tcoArgumentDestination is null || _tcoArgumentCallLiterals.Contains(list)))
             {
-                KeepArenaListLiteralFreshHeadOwned(head);
+                KeepArenaListLiteralFreshHeadOwned(head, tailTemp, storedTemp);
                 KeepEscapingArenaCellNamedHeadOwned(list.Elements[i], head, literalCell: true);
                 bool isLoopResult = IsLoopResultLiteral(list, savedTailPos);
                 KeepLoopResultLiteralParameterRetainOwned(list.Elements[i], head, isLoopResult);
@@ -19734,13 +19734,14 @@ public sealed partial class Lowering
     // own, so the cell's reference goes to an owned slot, released once the function's result holds
     // references of its own. A literal that escapes (a call's argument the callee's result may reach)
     // keeps it the same way, as an escaping arena cons cell does.
-    private void KeepArenaListLiteralFreshHeadOwned(LoweredValue head)
+    private void KeepArenaListLiteralFreshHeadOwned(LoweredValue head, int cellTemp, int storedTemp)
     {
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_ARENALISTFRESHHEAD") is not null
             || !IsNewlyProducedRcTemp(head.Temp)
             || ContainsUnresolvedLayoutType(Prune(head.Type), [])
-            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsLiteralFreshStringHead(head.Type) || IsLiteralFreshClosureHead(head.Type)))
+            || !(IsGeneralRcValueType(head.Type) || IsCopiedOutFreshHeadType(Prune(head.Type)) || IsLiteralFreshStringHead(head.Type) || IsLiteralFreshClosureHead(head.Type))
+            || TryCopyFreshHeadIntoSuccessorJoinLiteralCell(head, cellTemp, storedTemp))
         {
             return;
         }
@@ -20695,7 +20696,7 @@ public sealed partial class Lowering
         }
         else
         {
-            tailTemp = KeepArenaCellPartsOwned(cons, head, CopyFreshConstructorListTailIntoArenaCell(cons, tailTemp, tailType), tailType, transfersChildren, CopiesFreshConstructorHeadIntoLoopCell(cons, head, request, lateHeadDuplicate >= 0));
+            tailTemp = KeepArenaCellPartsOwned(cons, head, CopyFreshConstructorListTailIntoArenaCell(cons, tailTemp, tailType), tailType, transfersChildren, CopiesFreshConstructorHeadIntoLoopCell(cons, head, request, lateHeadDuplicate >= 0) || CopiesFreshHeadIntoSuccessorJoinCell(cons, head, request, lateHeadDuplicate >= 0));
         }
         MarkResourceArgMoved(cons.Head);
         MarkResourceArgMoved(cons.Tail);
@@ -20726,7 +20727,7 @@ public sealed partial class Lowering
         DeferArenaCopiesOfLoopResultCellPatternParts(cons, cellTemp, savedTailPos, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
         RecordNestedCellOwnerDuplicates(cons, cellTemp, savedTailPos, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
         NoteListHeadCell(cons, head, tailTemp, cellTemp);
-        return (cellTemp, cellType);
+        return (ClaimCellTailOwner(cellTemp), cellType);
     }
 
     // A tail that is itself a cell (`first :: second :: more`) escapes with the cell it is the tail
@@ -20848,7 +20849,7 @@ public sealed partial class Lowering
 
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
-        RegisterGeneralRcOwnedSlot(ownedSlot, Prune(tailType));
+        NotePendingCellTailOwner(RegisterGeneralRcOwnedSlot(ownedSlot, Prune(tailType)));
         return true;
     }
 
@@ -20957,7 +20958,7 @@ public sealed partial class Lowering
             return copiedList;
         }
 
-        if (TryCopyFreshConstructorHeadIntoArenaCell(cons, head, request, lateDuplicate) is { } copiedConstructor)
+        if ((TryCopyFreshConstructorHeadIntoArenaCell(cons, head, request, lateDuplicate) ?? TryCopyFreshHeadIntoSuccessorJoinCell(cons, head, request, lateDuplicate)) is { } copiedConstructor)
         {
             return copiedConstructor;
         }
