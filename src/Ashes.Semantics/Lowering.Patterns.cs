@@ -148,7 +148,8 @@ public sealed partial class Lowering
             return joinArms;
         }
 
-        bool normalized = besideBorrowed || (!uniform && joinArms is not null && NormalizeMixedJoinArms(joinArms, resultType));
+        bool normalized = besideBorrowed
+            || (joinArms is not null && (!uniform || JoinsOnlyBorrowedParameters(joinArms)) && NormalizeMixedJoinArms(joinArms, resultType));
         if (!uniform && !normalized && joinArms is not null && DemoteOwnedArmsBesideArenaJoin(resultTemp, joinArms, resultType))
         {
             return joinArms;
@@ -1017,7 +1018,7 @@ public sealed partial class Lowering
                 armStore,
                 bodyType));
         }
-        EmitArmEndJump(armStore, endLabel);
+        EmitArmEnd(armStore, new IrInst.Jump(endLabel));
     }
 
     // An arm whose result is an arena aggregate built from parts of a reference-counted owner the
