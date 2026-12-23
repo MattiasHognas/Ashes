@@ -13,8 +13,9 @@ public sealed partial class Lowering
     private static bool ArenaClosureOwnerKeptEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSUREOWNERKEPT") is null;
 
-    private static void NoteArenaClosureBorrow(OwnershipInfo? owned)
+    private void NoteArenaClosureBorrow(OwnershipInfo? owned)
     {
+        NoteBorrowPath(owned);
         if (ArenaClosureOwnerKeptEnabled
             && owned is { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, IsDropped: false })
         {
@@ -27,7 +28,8 @@ public sealed partial class Lowering
     {
         if (!ArenaClosureOwnerKeptEnabled
             || HoldsNoArenaClosure(resultType, new HashSet<string>(StringComparer.Ordinal))
-            || (Prune(resultType) is TypeRef.TFun && IsRuntimeManagedResultTemp(resultTemp)))
+            || (Prune(resultType) is TypeRef.TFun && IsRuntimeManagedResultTemp(resultTemp))
+            || IsCountedResultOwningItsClosures(resultTemp, resultType))
         {
             return;
         }
@@ -49,6 +51,15 @@ public sealed partial class Lowering
             }
         }
     }
+
+    // A callee handing over a counted aggregate copied the closures in it onto the counted heap when
+    // their type is admitted to counted data, each with references of its own to what it captured
+    // from the arguments (`facts(rest)(Some(reaches))`, a list of closures): the arguments' owners
+    // are released at the end of their lets (GRC_NO_COUNTEDAGGREGATERESULTOWNS).
+    private bool IsCountedResultOwningItsClosures(int resultTemp, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDAGGREGATERESULTOWNS") is null
+            && IsRuntimeManagedResultTemp(resultTemp)
+            && CountedResultOwnsItsClosures(resultType, new HashSet<string>(StringComparer.Ordinal));
 
     // The values a cell built as the argument itself holds as they are: `countOf("0" :: xs)` makes an
     // arena cell over `xs`, and the closure over the cell reads `xs` through it. With the owner taken
@@ -87,6 +98,7 @@ public sealed partial class Lowering
             || ResultIsRetainingClosureJoin(result.Temp, result.Type)
             || ResultIsTupleOfRetainingClosures(result.Temp, result.Type)
             || BorrowersAllApplyTheirEvidence(owner)
+            || TryReleaseOwnerBehindSelfCallProof(owner)
             || TryKeepAppliedClosureInOwnedSlot(owner)
             || TryKeepMatchArmOwnerInOwnedSlot(owner))
         {
