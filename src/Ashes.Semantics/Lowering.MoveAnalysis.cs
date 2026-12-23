@@ -4290,6 +4290,7 @@ public sealed partial class Lowering
             && encKey is { } resolvedKey
             && enc.Params.Contains(v.Name)
             && IsMoveLinear(v.Name, enc.Body)
+            && IsUseOfScopeBinding(v, enc.Body)
             && IsParamMoveSafe(resolvedKey, v.Name))
         {
             return true;
@@ -4321,7 +4322,8 @@ public sealed partial class Lowering
             // any path there, never captured. Counting in the scope — not the whole enclosing
             // body — is essential: the whole-body count would stop at this very definition
             // (treating it as a shadow) and spuriously report zero uses.
-            && MaxPathOccurrences(v.Name, boundScope) <= 1)
+            && MaxPathOccurrences(v.Name, boundScope) <= 1
+            && IsUseOfScopeBinding(v, boundScope))
         {
             return true;
         }
