@@ -86,6 +86,10 @@ public sealed partial class Lowering
         {
             _borrowedResourceScrutinees.Add(scrutinee);
         }
+        else if (ArmsCloseNothingOfValue(match))
+        {
+            _unclosedResourceScrutinees.Add(scrutinee);
+        }
         else if (scrutinee is Expr.Var scrutineeVar
             && LookupOwnedValue(scrutineeVar.Name) is { IsDropped: false } scrutineeInfo
             && (scrutineeInfo.IsResource || scrutineeInfo.IsResourceBearing))

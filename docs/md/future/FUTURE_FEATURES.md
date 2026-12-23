@@ -209,17 +209,17 @@ analysis is not repeated.
 
   | Shape | Today | By the reference |
   |---|---|---|
-  | `use(open(..))`, `let r = open(..) in use(r)`, `use(r) + use(r)`, where `use` matches and only reads | stays open | closed once by the caller behind the call(s) |
+  | `use(open(..))`, `let r = open(..) in use(r)`, `use(r) + use(r)`, where `use` matches and only reads | stays open, also when `use` annotates its parameter (that form closed in the callee's arm before `GRC_NO_UNOWNEDRESOURCEVALUEARM`, right for one call and twice for two) | closed once by the caller behind the call(s) |
   | `use(take(open(..)))`, `hold(open(..))` | stays open | closed by the caller, or by the function's last holder |
   | the value passed to a function, then matched or passed again | compiles | `ASH008` when the callee is not proven to borrow |
-  | a match whose arm mentions the matched binding itself, or one of the patterns below, then a second match | compiles; the second arm may read a closed file | `ASH008` when the first consumed |
-  | a pattern the borrow walk does not see through (an or-pattern, a record pattern, a list cell) matched twice | closed twice | borrowed |
+  | a value named more than once in its scope, matched through a list cell or a binder whose type is still a variable, by an arm that does more than read a name it binds (`\| Ok(fh) :: rest -> read(fh) + length(rest)`) | stays open (`GRC_NO_REUSEDRESOURCEVALUEARM`): the walk cannot tell whether the arm consumed the resource, and "named more than once" is a count, not liveness, so the last match does not close either | borrowed, closed once by the value |
+  | the same with a function of the arm capturing a binder | as before: the arm hands the resource to the keeper, and a later match binds it again | `ASH008` at the later match |
 
   The callee side needs a summary bit per parameter ("only reads the resources inside it") beside
-  the one a direct resource parameter has, and a caller-side owner for an unnamed argument. A
-  parameter's type is usually still a variable when its arms are lowered, which is the only reason
-  an arm over a parameter binds no owner today; a parameter whose type is already known there would
-  close the caller's resource.
+  the one a direct resource parameter has, and a caller-side owner for an unnamed argument. An arm
+  over a value its function has no owner for (a parameter) closes nothing implicitly
+  (`GRC_NO_UNOWNEDRESOURCEVALUEARM`); without an annotation that was already so, because the
+  parameter's type is still a variable when the arm is lowered.
   The earlier last-holder proof (`GRC_NO_UNPROVENCLOSUREOWNER`, `GRC_NO_SCOPERESULTCLOSURECLEANUP`)
   still decides the closures that hold a resource without a keeper.
 - **Closure admission by function type.** A closure may live on the counted heap only when every

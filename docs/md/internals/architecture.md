@@ -2966,11 +2966,20 @@ hand the resource to the arm's binder and mark the binding moved, whatever the a
 arm only reads the resources it takes out (the first argument of a reading built-in, or an argument a
 named function is proven to borrow), the binders get no owner and the binding keeps its own
 (`Lowering.BorrowedResourceArm.cs`, `GRC_NO_BORROWEDRESOURCEARM`), so the value can be matched again
-and the resource is closed once. Any other arm, and any pattern the walk cannot type (it sees
-through tuples and constructors), keeps the hand-over to the arm. When the walk could read every arm
-and one of them does more than read, the binding's owner is recorded as consumed by an arm, and a
+and the resource is closed once. The walk types tuple, constructor and record patterns and
+alternatives; through a pattern it cannot type (a list cell, a binder whose type is still a
+variable) an arm that only reads every name it binds borrows as well. When the walk could read every
+arm and one of them does more than read, the binding's owner is recorded as consumed by an arm, and a
 later match over the binding while it is still moved is reported as `ASH008`
-(`GRC_NO_CONSUMEDRESOURCEVALUEMATCH`).
+(`GRC_NO_CONSUMEDRESOURCEVALUEMATCH`), once per match however often its body is lowered.
+
+Two more matches close nothing implicitly (`Lowering.UnclosedResourceArm.cs`). An arm over a name
+its function has no owner for, a parameter, gives the resources it takes out no owner: the value
+belongs to the caller (`GRC_NO_UNOWNEDRESOURCEVALUEARM`). And when the walk cannot tell what the
+arms do and the binding is named more than once in its scope, the binders get no owner and the
+binding is marked moved, so the resource stays open instead of being closed by one match and read by
+the next (`GRC_NO_REUSEDRESOURCEVALUEARM`). In both, a binder a function of the arm captures keeps
+its owner, because the keeper is what closes it. A binding named once keeps the hand-over to the arm.
 
 ### Scoped arenas
 
