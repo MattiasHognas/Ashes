@@ -16,6 +16,15 @@ public sealed partial class Lowering
     private static bool ArenaTupleKeptReferenceEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLEKEPTREFERENCE") is null;
 
+    // A value that is no such cell itself but holds some (a list of them, built by a call for a pair
+    // whose other part the function does not know: `(first, cells(4)([]))`) has no complete arena
+    // copy either, and stayed in the tuple with the reference it came with
+    // (GRC_NO_ARENATUPLEHOLDERLISTKEPT).
+    private bool IsKeptValueWithoutArenaCopy(TypeRef type, bool keepsReference)
+        => !keepsReference
+            && Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLEHOLDERLISTKEPT") is null
+            && !EmitDeepCopyIsComplete(type);
+
     private void HandArenaTupleReferenceToOwnedSlot(int elementTemp, TypeRef type, bool keepsReference, Ashes.Frontend.Expr.TupleLit? tuple, int element)
     {
         if (!ArenaTupleKeptReferenceEnabled || (!keepsReference && EmitDeepCopyIsComplete(type)))
@@ -25,7 +34,7 @@ public sealed partial class Lowering
 
         ReplacedCellEntry? replaced = keepsReference ? null : ReplacedTupleEntryOf(tuple, element);
         bool inLoop = _tcoCtx is not null || _generalRcBackEdgeLoop is not null;
-        if (replaced is null && (inLoop || !RequestsClosureHolderResult(type)))
+        if (replaced is null && (inLoop || !(RequestsClosureHolderResult(type) || IsKeptValueWithoutArenaCopy(type, keepsReference))))
         {
             return;
         }

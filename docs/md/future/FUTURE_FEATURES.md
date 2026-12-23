@@ -467,8 +467,7 @@ analysis is not repeated.
   (25 / 41 / 78 MB at 100,000 / 200,000 / 400,000 turns of a loop shifting the pair, 12 / 25 / 45 MB
   before closures of such types were counted, when the lists lived in the loop's arena). An owner
   that moves with the parameters at the back edge would release each list in the turn that drops
-  it. A caller that is itself generic in the pair's first part still leaves the list it built for
-  the loop's first turn to nobody.
+  it.
 - **A let-bound closure a call's closure borrows, kept for the whole loop.** A loop that hands on a
   closure a call built over a `let` of the iteration (`let made = mk(xs) in let next = both(g)(made)
   in loop(i - 1)(given (k) -> next(k) + ".")`) puts a second reference to the `let` on the list the
