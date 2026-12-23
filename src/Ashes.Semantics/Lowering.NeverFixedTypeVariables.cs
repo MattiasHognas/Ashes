@@ -8,7 +8,8 @@ namespace Ashes.Semantics;
 // variable has no known layout, so the closure over acc could not own its captures, stayed in the
 // arena, and the call's map was kept for it. Once the discovery pass has inferred the whole program,
 // such a variable of a call's result type is taken to be Int, the emitting pass pinning the site as
-// it does one a later use settled (GRC_NO_NEVERFIXEDVARIABLEPIN).
+// it does one a later use settled (GRC_NO_NEVERFIXEDVARIABLEPIN). The type shown to the user keeps the
+// open variable.
 public sealed partial class Lowering
 {
     private readonly HashSet<int> _quantifiedVariables = [];
@@ -60,10 +61,66 @@ public sealed partial class Lowering
         return generalized;
     }
 
-    private static TypeRef FixNeverFixedVariables(TypeRef resolved, HashSet<int> generalized)
+    // The Int standing for each never-fixed variable, by the discovery pass's variable. One instance
+    // per variable, told from every other Int by reference: only code generation takes it for Int.
+    private readonly Dictionary<int, TypeRef.TInt> _neverFixedStandIns = [];
+
+    // The open variable a stand-in is shown as, in the pass whose types are shown.
+    private readonly Dictionary<TypeRef, TypeRef> _shownVariables = new(ReferenceEqualityComparer.Instance);
+
+    private TypeRef.TInt NeverFixedStandIn(int variable)
+    {
+        if (!_neverFixedStandIns.TryGetValue(variable, out TypeRef.TInt? standIn))
+        {
+            standIn = new TypeRef.TInt();
+            _neverFixedStandIns[variable] = standIn;
+        }
+
+        return standIn;
+    }
+
+    private void CopyNeverFixedStandIns(Lowering discovery)
+    {
+        foreach (TypeRef.TInt standIn in discovery._neverFixedStandIns.Values)
+        {
+            _shownVariables[standIn] = NewTypeVar();
+        }
+    }
+
+    // The type as a reader of the program sees it (a hover, the interactive prompt): every stand-in
+    // is the open variable again. GetTypeAtPosition and LastLoweredType hand types out through it; any
+    // other reader of inferred types outside code generation must do the same, or it shows Int.
+    private TypeRef ShownType(TypeRef type)
+    {
+        if (_shownVariables.Count == 0)
+        {
+            return type;
+        }
+
+        TypeRef pruned = Prune(type);
+        return pruned switch
+        {
+            TypeRef.TInt => _shownVariables.GetValueOrDefault(pruned, pruned),
+            TypeRef.TList list => new TypeRef.TList(ShownType(list.Element)),
+            TypeRef.TTuple tuple => new TypeRef.TTuple([.. tuple.Elements.Select(ShownType)]),
+            TypeRef.TNamedType named => new TypeRef.TNamedType(named.Symbol, [.. named.TypeArgs.Select(ShownType)]),
+            TypeRef.TPtr pointer => new TypeRef.TPtr(ShownType(pointer.Pointee)),
+            TypeRef.TFun function => new TypeRef.TFun(ShownType(function.Arg), ShownType(function.Ret))
+            {
+                Row = function.Row is null ? null : ShownType(function.Row),
+            },
+            TypeRef.TCapability capability => new TypeRef.TCapability(capability.Symbol, [.. capability.Args.Select(ShownType)]),
+            TypeRef.TRow row => new TypeRef.TRow(
+                [.. row.Capabilities.Select(capability => (TypeRef.TCapability)ShownType(capability))],
+                row.Tail is null ? null : ShownType(row.Tail)),
+            _ => pruned,
+        };
+    }
+
+    private TypeRef FixNeverFixedVariables(TypeRef resolved, HashSet<int> generalized)
         => resolved switch
         {
-            TypeRef.TVar variable when !generalized.Contains(variable.Id) => new TypeRef.TInt(),
+            TypeRef.TVar variable when !generalized.Contains(variable.Id) => NeverFixedStandIn(variable.Id),
             TypeRef.TList list => new TypeRef.TList(FixNeverFixedVariables(list.Element, generalized)),
             TypeRef.TTuple tuple => new TypeRef.TTuple([.. tuple.Elements.Select(element => FixNeverFixedVariables(element, generalized))]),
             TypeRef.TNamedType named => new TypeRef.TNamedType(named.Symbol, [.. named.TypeArgs.Select(argument => FixNeverFixedVariables(argument, generalized))]),

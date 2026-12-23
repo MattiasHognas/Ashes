@@ -3,12 +3,19 @@
 // it and the result go onto the arena accumulator. The kept cell is copied into the arena before
 // the first such let, so the value built there points at the copy and the slot releases the cell:
 // one let, two of which the first binds a part again under its own name, and a list and a closure
-// over the whole result. Beside a used declining thunk.
+// over the whole result.
+// Beside a stored declining thunk.
 let thunk f x =
     given (_u) -> f(x)
 
+let storedThunks =
+    [thunk(given (s: Str) -> s + "!")("used"), thunk(given (s: Str) -> s + "?")("kept")]
+
 let usedThunk =
-    thunk(given (s: Str) -> s + "!")("used")
+    match storedThunks with
+        | t :: _ -> t
+        | [] ->
+            thunk(given (s: Str) -> s + "?")("none")
 
 type R =
     | Name(Str)

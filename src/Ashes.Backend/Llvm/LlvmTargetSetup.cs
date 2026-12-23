@@ -232,6 +232,12 @@ internal sealed record LlvmTargetContext(
     /// </summary>
     public IReadOnlySet<string> EnvironmentOwnedWhenCopiedLabels { get; set; } = new HashSet<string>(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The program's <see cref="Ashes.Semantics.IrProgram.UncopiedClosurePointerCaptures"/>, set when
+    /// the program's module is emitted.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<int>> UncopiedClosurePointerCaptures { get; set; } = new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal);
+
     private readonly Dictionary<string, LlvmValueHandle> _stringLiteralGlobals = new(StringComparer.Ordinal);
 
     private readonly Dictionary<string, LlvmValueHandle> _namedGlobals = new(StringComparer.Ordinal);

@@ -3,12 +3,18 @@
 // iteration. The list an iteration built is released at the next one's back edge, once the parameter
 // that held its cell is replaced: bound by a let, built in the argument beside an accumulator, read
 // before it is replaced, and replaced by another constructor on each of three branches.
-// Beside a used declining thunk.
+// Beside a stored declining thunk.
 let thunk f x =
     given (_u) -> f(x)
 
+let storedThunks =
+    [thunk(given (s: Str) -> s + "!")("used"), thunk(given (s: Str) -> s + "?")("kept")]
+
 let usedThunk =
-    thunk(given (s: Str) -> s + "!")("used")
+    match storedThunks with
+        | t :: _ -> t
+        | [] ->
+            thunk(given (s: Str) -> s + "?")("none")
 
 type R =
     | Name(Str)

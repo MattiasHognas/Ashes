@@ -549,6 +549,22 @@ public sealed partial class Lowering
                 && _parameterBorrowingJoinTempsByBody.TryGetValue(_inst, out HashSet<int>? temps)
                 && temps.Contains(store.Source));
 
+    // A join answering a loop parameter on some arm (`if i > 5 then acc else loop(..)`) borrows it, and
+    // so does the reload of the join where the scope of a let around it closes. Without the note the
+    // enclosing join took the reload for a value of its own beside another exit that had retained
+    // the parameter, and the return released the parameter the loop had just answered
+    // (GRC_NO_RELOADEDPARAMETERBORROW).
+    private void RecordParameterBorrowOfReload(int target, int source)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_RELOADEDPARAMETERBORROW") is null
+            && !IsNormalizedJoinTemp(source)
+            && _parameterBorrowingJoinTempsByBody.TryGetValue(_inst, out HashSet<int>? temps)
+            && temps.Contains(source))
+        {
+            temps.Add(target);
+        }
+    }
+
     // A join all of whose arms are neutral is neutral itself; one with an arm borrowing from a loop
     // parameter borrows from it too.
     private void RecordNeutralJoin(int resultTemp, IReadOnlyList<JoinArm> arms)

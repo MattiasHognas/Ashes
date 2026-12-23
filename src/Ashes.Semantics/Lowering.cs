@@ -897,7 +897,7 @@ public sealed partial class Lowering
             }
         }
 
-        return best;
+        return best is { } found ? found with { Type = ShownType(found.Type) } : null;
     }
 
     /// <summary>Renders <paramref name="type"/> in the canonical human-readable form used for hovers and diagnostics.</summary>
@@ -1316,7 +1316,7 @@ public sealed partial class Lowering
         // Running lifetime placement over that IR cannot affect those elaborations.
         return _collectInferredTraitElaboration
             ? loweredProgram
-            : PlaceWithArenaCurryBorrows(loweredProgram);
+            : PlaceWithArenaCurryBorrows(loweredProgram with { UncopiedClosurePointerCaptures = UncopiedClosurePointerCaptures() });
     }
 
     private void FinishEntryInference(TypeRef resultType)
@@ -1332,7 +1332,7 @@ public sealed partial class Lowering
         }
         SynthesizeSharedNormalizerHelpers();
         CheckUnhandledCapabilities();
-        LastLoweredType = Prune(resultType);
+        LastLoweredType = ShownType(Prune(resultType));
     }
 
     /// <summary>
@@ -3786,7 +3786,7 @@ public sealed partial class Lowering
             || b is Binding.Local runtimeLocal && IsRuntimeManagedTcoParamSlot(runtimeLocal);
         if (runtimeManagedResult)
         {
-            MarkRuntimeManagedTemp(result.Temp, ownership: b is Binding.Scheme && !_tempOwnershipFacts.ContainsKey(result.Temp)
+            MarkRuntimeManagedTemp(result.Temp, ownership: (b is Binding.Scheme && !_tempOwnershipFacts.ContainsKey(result.Temp)) || IsBorrowedCaptureRead(b)
                 ? LoweredTempOwnershipKind.Borrowed : null);
         }
         if (ownerInfo is not null && !ownerInfo.IsDropped)
@@ -3803,6 +3803,15 @@ public sealed partial class Lowering
 
         return result;
     }
+
+    // A read of a closure's own environment borrows from it, whatever became of the owner in the
+    // enclosing function: one a sibling arm's counted closure took over no longer counts as live, and
+    // the read passed for a value just produced, so the closure's body released its own capture
+    // (`match rest with | d :: more -> let k = given (u) -> c + d .. in k | [] -> let k = given (u) ->
+    // c + "one" in k`) (GRC_NO_CAPTUREREADBORROWED).
+    private static bool IsBorrowedCaptureRead(Binding binding)
+        => binding is Binding.Env or Binding.EnvScheme
+            && Environment.GetEnvironmentVariable("GRC_NO_CAPTUREREADBORROWED") is null;
 
     private bool IsStableRuntimePatternTransfer(Binding binding)
     {
@@ -5780,17 +5789,15 @@ public sealed partial class Lowering
                 ? cellCopyTemp
                 : CountedClosurePartCaptureType(capture, request) is { } partType
                     ? RetainCountedClosurePart(captureTemp, partType)
-                    : TryCopyClosurePositionCapture(lambda, capture, captureTemp, request, out int positionCopyTemp)
-                    ? positionCopyTemp
                     : NormalizeArenaCapture(lambda, capture, captureTemp, request);
         if (storedTemp == captureTemp)
         {
             NoteLoopExitClosureCapture(lambda, capture, captureTemp, request);
         }
 
-        return _viewCopyingClosures.Contains(lambda)
+        return NoteLiteralCapture(lambda, capture, captureTemp, _viewCopyingClosures.Contains(lambda)
             ? CopyViewCapture(lambda, capture, captureTemp, storedTemp, captureType, request)
-            : storedTemp;
+            : storedTemp, captureType);
     }
 
     private int NormalizeArenaCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request)
@@ -7821,6 +7828,7 @@ public sealed partial class Lowering
         // Detect lambda chain for TCO: given (x) -> given (y) -> body
         (List<string> tcoParamNames, Expr innermostBody) = DescribeTcoLambdaChain(lam2);
         var paramCount = tcoParamNames.Count;
+        NoteSelfFunction(lam2, letRecursive.Name, innermostBody, paramCount);
         var hasTailSelfCalls = HasTailSelfCalls(innermostBody, letRecursive.Name, paramCount);
         // A `head :: self(...)` producer has no tail self-call, but its recursive result is consumed by
         // exactly one constructor field, so the same loop can build the spine iteratively and fill that
@@ -9009,6 +9017,7 @@ public sealed partial class Lowering
         }
 
         if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
+            || ParameterReadsAreAllIndependentCopies(argumentSlot, parameterType)
             || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
         {
             _clonedStringParameterLabels.Add(label);
@@ -10167,6 +10176,7 @@ public sealed partial class Lowering
         while (changed);
 
         PromoteLoopBoundStringConcats(tco, managedTemps, managedLocals, reachableInstructions, bodyTemp);
+        MarkCountedClosureParameterResult(tco, bodyTemp);
     }
 
     // The concatenations the walk reached become reference-counted when their value ends at a loop
@@ -10738,6 +10748,7 @@ public sealed partial class Lowering
         LoweredValueRequest request)
     {
         HashSet<string> free = LowerLambdaCoreCollectFreeVariables(lam, selfName);
+        BeginLiteralCaptures(lam, recursiveGroup is null && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure));
 
         // For a mutual-recursion group member, every member shares one identical environment so a
         // sibling's closure can be reconstructed (via Binding.Self) using the current member's env.
@@ -12456,6 +12467,7 @@ public sealed partial class Lowering
         SettlePromotedConcatOwnerReleases();
         TurnOnAcceptedReplacedCellGuards();
         TurnOnClosureTupleExitGuards();
+        TurnOnSelfCallOwnerGuards();
         _promotedConcatOwnerSlotsByBody.Remove(_inst);
         var func = new IrFunction(
             Label: label,
@@ -12469,7 +12481,10 @@ public sealed partial class Lowering
             LocalTypes: _collectInferredTraitElaboration
                 ? new Dictionary<int, TypeRef>()
                 : SnapshotLocalTypes()
-        );
+        )
+        {
+            ReturnsScalar = _scalarResultLabels.Contains(label),
+        };
 
         AddFunction(func, origin);
         return func;

@@ -1628,7 +1628,21 @@ public abstract record IrInst
         int SrcTemp,
         bool RuntimeManaged,
         CopyOutPurpose Purpose
-    ) : IrInst, IRuntimeManagedDestinationResult;
+    ) : IrInst, IRuntimeManagedDestinationResult
+    {
+        /// <summary>
+        /// The copy is dropped again right behind itself when it shares the source's captures. Set in
+        /// builds with ASHES_RC_POISON only, whose check for uncopied captures leaves such a copy out.
+        /// </summary>
+        public bool DeclinedWhenShared { get; init; }
+
+        /// <summary>
+        /// Every function holding the copy keeps the region the source was made in, so a capture the
+        /// copy shares with it stays valid. Set in builds with ASHES_RC_POISON only, whose check for
+        /// uncopied captures is off for this copy and the copies its normalizer makes.
+        /// </summary>
+        public bool SourceRegionKept { get; init; }
+    }
 
     /// <summary>
     /// TCO-specific: copies a single cons cell (16 bytes) out of the arena and also
@@ -2269,6 +2283,12 @@ public sealed record IrFunction(
     /// placement must not run again over its state-dispatch form.
     /// </summary>
     public bool LifetimesPlaced { get; init; }
+
+    /// <summary>
+    /// True when the function returns a scalar: one word that points at nothing, so no value the
+    /// function holds is reachable from its result.
+    /// </summary>
+    public bool ReturnsScalar { get; init; }
 }
 
 /// <summary>A stable description of one hidden trait dictionary parameter in the evidence ABI.</summary>
@@ -2355,6 +2375,13 @@ public sealed record IrProgram(
     /// arena pointer.
     /// </summary>
     public IReadOnlySet<string> EnvironmentOwnedWhenCopiedLabels { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// For each closure label without an environment normalizer, the environment offsets of the
+    /// captures that point to values which may not outlive a copy of the closure. Filled in builds with
+    /// ASHES_RC_POISON only, which check them where such a closure is copied.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<int>> UncopiedClosurePointerCaptures { get; init; } = new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal);
 
     /// <summary>Convenience constructor for a program with no external functions or opaque types, defaulting
     /// those to empty collections.</summary>

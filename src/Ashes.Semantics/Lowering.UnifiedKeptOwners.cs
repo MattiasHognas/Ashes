@@ -54,6 +54,80 @@ public sealed partial class Lowering
             _ => false,
         };
 
+    // A pair, a list or a value of a parameterized type (`Some(r)`) holding a closure whose function
+    // type the closure data gate declines. Such a closure stays an arena value and borrows what it
+    // captured: a cell built over a let-bound list keeps pointing at the list, whose owner is a
+    // slot of the function that returns the closure. The slot could not be released behind the
+    // result and was left to nobody; it is handed over like the owners a function received for an
+    // arena value. A closure that is itself the result has rules of its own
+    // (Lowering.ClosureResultKeptOwner.cs) and is not answered for here, and neither is a type with
+    // a variable in it: a caller that cannot see the closure in its result's type does not ask.
+    private bool BorrowsOwnersBehindDeclinedClosure(TypeRef resultType)
+        => UnifiedKeptOwnersEnabled
+            && Prune(resultType) is not TypeRef.TFun
+            && !HasFreeTypeVariables(resultType)
+            && !ContainsUnresolvedLayoutType(Prune(resultType), [])
+            && HoldsDeclinedClosure(resultType);
+
+    private bool HoldsDeclinedClosure(TypeRef type)
+        => Prune(type) switch
+        {
+            TypeRef.TFun function => !IsClosureTypeAdmitted(function),
+            TypeRef.TList list => HoldsDeclinedClosure(list.Element),
+            TypeRef.TTuple tuple => tuple.Elements.Any(HoldsDeclinedClosure),
+            TypeRef.TNamedType named => named.TypeArgs.Any(HoldsDeclinedClosure),
+            _ => false,
+        };
+
+    // Where a function returns such a result as it was, its independent copy declined (a capture
+    // sharing cells with another value is not copied) or not available: the let owners the result's
+    // closures borrow were kept past their lets for the rest of the program. Each moves into an
+    // owned slot of the function, which the return hands to a caller that asks, in a cell made only
+    // then; unasked the owner stays as it was. The let's own slot is read by nothing after the
+    // return, and this path is not the one that copied the result and released the owners.
+    private void KeepLetOwnersBehindUncopiedResult(List<KeptOwnerAwaitingResultCopy> owners, TypeRef resultType)
+    {
+        if (owners.Count == 0 || !BorrowsOwnersBehindDeclinedClosure(resultType))
+        {
+            return;
+        }
+
+        foreach (KeptOwnerAwaitingResultCopy entry in owners)
+        {
+            int ownedSlot = NewLocal();
+            int valueTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(valueTemp, entry.Owner.Slot));
+            Emit(new IrInst.StoreLocal(ownedSlot, valueTemp));
+            _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(ownedSlot, Prune(entry.Type), Loop: null, Branches: []));
+            _ = _letOwnerSlotsBehindResult.Add((_inst, ownedSlot));
+        }
+    }
+
+    // The slots KeepLetOwnersBehindUncopiedResult made, by the body they belong to.
+    private readonly HashSet<(List<IrInst> Body, int Slot)> _letOwnerSlotsBehindResult = [];
+
+    // Such a slot is handed over whatever its owner's type: a list, a tuple, a string.
+    private bool IsLetOwnerBehindUncopiedResult(GeneralRcOwnedSlot owned)
+        => _letOwnerSlotsBehindResult.Contains((_inst, owned.Slot)) && IsPlainSlotBehindArenaResult(owned);
+
+    // A counted closure an arena holder takes (a cell consed onto a loop's accumulator, a tuple)
+    // whose label has no arena copy, or whose copy was declined because it captures a long list it
+    // shares with another value (Lowering.UniqueCaptureIndependentCopy.cs): the holder stores the
+    // counted closure as it is, and an arena holder releases nothing. Its reference goes onto a
+    // list beside the function, released at the return unless the result reaches the value the
+    // holder stores (`storedTemp`), and handed to the caller with a result that does.
+    private void KeepUncopiedClosureBehindArenaHolder(int closureTemp, TypeRef.TFun function, int storedTemp, string uncopiedLabel, string doneLabel)
+    {
+        if (!UnifiedKeptOwnersEnabled)
+        {
+            return;
+        }
+
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(uncopiedLabel));
+        KeepOwnerBehindArenaValue(closureTemp, function, storedTemp);
+    }
+
     // The shared path of an arena copy a loop makes of a value it accumulates
     // (Lowering.SoleOwnerCopy.cs): the value shares cells with another, so the accumulator's arena
     // cell keeps pointing at it and its reference needs an owner that lives as long as the

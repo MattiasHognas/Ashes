@@ -49,9 +49,50 @@ public sealed partial class Lowering
             heapCaptures.Add(new HolderClosureCapture(index * 8, type, mustBeCounted));
         }
 
-        if (capturesClosure)
+        if (!capturesClosure)
         {
-            SynthesizeHolderClosureNormalizer(closureLabel, new HolderClosurePlan(heapCaptures, bindings.Count));
+            return;
+        }
+
+        HolderClosurePlan plan = new(heapCaptures, bindings.Count);
+        if (IsCountedCopyOfClosureLabelDemanded(closureLabel))
+        {
+            SynthesizeHolderClosureNormalizer(closureLabel, plan);
+        }
+        else
+        {
+            _capturedClosureOfDeclinedTypePlans[closureLabel] = plan;
+        }
+    }
+
+    // The normalizer is made on demand: a program builds many such closures that never leave the
+    // arena. A label waits here until a function returning a closure of its type makes the counted
+    // copy for a caller that asked.
+    private readonly Dictionary<string, HolderClosurePlan> _capturedClosureOfDeclinedTypePlans = new(StringComparer.Ordinal);
+
+    private readonly List<TypeRef> _demandedCountedClosureCopyTypes = [];
+
+    private bool IsCountedCopyOfClosureLabelDemanded(string closureLabel)
+        => _closureLabelTypes.TryGetValue(closureLabel, out TypeRef? type)
+            && ResolveTypeDeep(type) is { } resolved
+            && _demandedCountedClosureCopyTypes.Exists(demanded => TypesStructurallyEqual(resolved, demanded));
+
+    private void DemandCountedCopyOfClosureType(TypeRef resultType)
+    {
+        TypeRef resolved = ResolveTypeDeep(resultType);
+        if (!CapturedClosureOfDeclinedTypeEnabled
+            || resolved is not TypeRef.TFun function
+            || HasFreeTypeVariables(function)
+            || _demandedCountedClosureCopyTypes.Exists(demanded => TypesStructurallyEqual(resolved, demanded)))
+        {
+            return;
+        }
+
+        _demandedCountedClosureCopyTypes.Add(resolved);
+        foreach (string label in _capturedClosureOfDeclinedTypePlans.Keys.Where(IsCountedCopyOfClosureLabelDemanded).Order(StringComparer.Ordinal).ToList())
+        {
+            _capturedClosureOfDeclinedTypePlans.Remove(label, out HolderClosurePlan? plan);
+            SynthesizeHolderClosureNormalizer(label, plan!);
         }
     }
 

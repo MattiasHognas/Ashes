@@ -1,14 +1,20 @@
-// expect: used! |kept:1,2|kept:1,2;kept:1,2#1000#kept:1,2;kept:1,2|t:1,2,3;1,2;t:1,2,3;1,2#1000#t:1,2,3;1,2;t:1,2,3;1,2|kept:1;1;x;1;kept:1;1#1000#kept:1;1;x;1;kept:1;1|1;1#1000#1;1|6|400000|250000|90000|50000|100000
-// A cell over a fresh list, of a type with a function constructor, is the argument of a call whose
-// result a loop puts onto its arena accumulator. The call may keep the list, choose between two
-// cells, or answer one of the list's texts, so the cell takes an arena copy and the counted list is
-// released at once. A call that answers a number keeps nothing and copies nothing.
-// Beside a used declining thunk.
+// expect: used! |1,2|1,2,3;1,2;1,2,3;1,2#1000#1,2,3;1,2;1,2,3;1,2|3:1,2;3:1,2;3:1,2;2:1,2;2:1,2;1:1,2;1:1,2;1:1,2;0:1,2;0:1,2#1000#3:1,2;3:1,2;3:1,2;2:1,2;2:1,2;1:1,2;1:1,2;1:1,2;0:1,2;0:1,2|1,2,3#1000#1,2,3|1;1,2#1000#1;1,2|4000|17225
+// A let binds a fresh list, a second let a cell over it, and the self call hands the cell on: onto
+// an accumulator, on two branches, in place of a parameter, and shifted to a second parameter. The
+// reference kept for the list beside the cell was released at the next back edge while the loop
+// still held the cell (a crash). It is released only once no parameter may hold the cell.
+// Beside a stored declining thunk.
 let thunk f x =
     given (_u) -> f(x)
 
+let storedThunks =
+    [thunk(given (s: Str) -> s + "!")("used"), thunk(given (s: Str) -> s + "?")("kept")]
+
 let usedThunk =
-    thunk(given (s: Str) -> s + "!")("used")
+    match storedThunks with
+        | t :: _ -> t
+        | [] ->
+            thunk(given (s: Str) -> s + "?")("none")
 
 type R =
     | Name(Str)
@@ -99,60 +105,51 @@ let firstOf r =
         | Jobs(h :: _) -> h
         | _ -> "-"
 
-let recursive loopKept i n acc =
+let recursive loopCell i n acc =
     if i == n
     then acc
     else
-        loopKept(i + 1)(n)(keep([]
-        |> churn(2)
-        |> Jobs) :: acc)
+        let names = churn(2 + i % 2)([])
+        in
+            let w = Jobs(names)
+            in loopCell(i + 1)(n)(w :: acc)
 
-let recursive loopPicked i n acc =
+let recursive loopBranches i n acc =
     if i == n
     then acc
     else
-        loopPicked(i + 1)(n)(pick(i)([]
-        |> churn(2)
-        |> Jobs)([]
-        |> churn(3)
-        |> Two("t")
-        |> keep) :: acc)
+        let names = churn(2)([])
+        in
+            let w =
+                Two(Ashes.Text.fromInt(i))(names)
+            in
+                let label = show(w)
+                in
+                    if i % 2 == 0
+                    then loopBranches(i + 1)(n)(w :: Name(label) :: acc)
+                    else loopBranches(i + 1)(n)(Name(label) :: keep(w) :: w :: acc)
 
-let recursive loopNested i n acc =
+let recursive loopReplaced i n last =
     if i == n
-    then acc
+    then last
     else
-        acc
-        |> Ashes.Collection.List.append([Name("x")
-        |> pick(i)([]
-        |> churn(1)
-        |> Jobs)
-        |> keep, []
-        |> churn(1)
-        |> Jobs])
-        |> loopNested(i + 1)(n)
+        let names = churn(2 + i % 2)([])
+        in
+            let w = Jobs(names)
+            in loopReplaced(i + 1)(n)(w)
 
-let recursive loopFirst i n acc =
+let recursive loopShifted i n older last =
     if i == n
-    then acc
+    then [older, last]
     else
-        loopFirst(i + 1)(n)(Name([]
-        |> churn(2)
-        |> Jobs
-        |> firstOf) :: acc)
-
-let recursive loopWeighed i n acc sum =
-    if i == n
-    then
-        Name(Ashes.Text.fromInt(sum)) :: acc
-    else
-        loopWeighed(i + 1)(n)(acc)(sum + weight([]
-        |> churn(2)
-        |> Jobs))
+        let names = churn(1 + i % 3)([])
+        in
+            let w = Jobs(names)
+            in loopShifted(i + 1)(n)(last)(w)
 
 let afterBurn xs =
     (let noise = burn(1000)([])
     in
         showAll(xs) + "#" + Ashes.Text.fromInt(Ashes.Collection.List.length(noise)) + "#" + showAll(xs))
 
-Ashes.IO.print(usedThunk(Unit) + " " + showAll(loopKept(0)(0)([])) + "|" + showAll(loopKept(0)(1)([])) + "|" + afterBurn(loopKept(0)(2)([])) + "|" + afterBurn(loopPicked(0)(4)([])) + "|" + afterBurn(loopNested(0)(3)([])) + "|" + afterBurn(loopFirst(0)(2)([])) + "|" + showAll(loopWeighed(0)(3)([])(0)) + "|" + Ashes.Text.fromInt(total(loopKept(0)(50000)([]))(0)) + "|" + Ashes.Text.fromInt(total(loopPicked(0)(50000)([]))(0)) + "|" + Ashes.Text.fromInt(total(loopNested(0)(20000)([]))(0)) + "|" + Ashes.Text.fromInt(total(loopFirst(0)(50000)([]))(0)) + "|" + showAll(loopWeighed(0)(50000)([])(0)))
+Ashes.IO.print(usedThunk(Unit) + " " + showAll(loopCell(0)(0)([])) + "|" + showAll(loopCell(0)(1)([])) + "|" + afterBurn(loopCell(0)(4)([])) + "|" + afterBurn(loopBranches(0)(4)([])) + "|" + afterBurn([loopReplaced(0)(4)(Name("a"))]) + "|" + afterBurn(loopShifted(0)(5)(Name("a"))(Name("b"))) + "|" + Ashes.Text.fromInt(total(loopCell(0)(1000)([]))(0)) + "|" + Ashes.Text.fromInt(total(loopBranches(0)(1000)([]))(0)))
