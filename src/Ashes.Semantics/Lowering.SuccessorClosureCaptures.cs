@@ -8,11 +8,58 @@ public sealed partial class Lowering
     // the loop's caller does not release the closure it returns. A literal built counted for it was
     // never released, with its environment and the counted copy of the head it took, so such a
     // literal stays in the arena with the stack it reads (GRC_NO_ARENACLOSUREPOSITIONLITERAL).
-    private static bool ClosurePositionKeptInArena(TcoContext tco, int index)
+    private bool ClosurePositionKeptInArena(TcoContext tco, int index)
         => Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSUREPOSITIONLITERAL") is null
             && index < tco.ParamSlots.Count
             && tco.ParamPlacements.TryGetValue(tco.ParamSlots[index], out TcoParamPlacementState? placement)
-            && placement.Current is { Representation: TcoPlacementRepresentation.Arena };
+            && placement.Current is { Representation: TcoPlacementRepresentation.Arena }
+            && !ClosurePositionPromotedAfterBody(tco, index);
+
+    // The placement a self-call meets is not the final one: a position whose type, or a sibling's,
+    // was still open at the loop's entry is recorded as an arena one, and is placed again once the
+    // body is lowered. A literal left in the arena for such a position would sit in a counted slot,
+    // so the later decision is made here from the types known by now: nothing restricts the
+    // position, and no sibling that stays in the arena blocks it. A sibling of a type still open
+    // blocks nothing yet (GRC_NO_UNSETTLEDCLOSUREPOSITION).
+    private bool ClosurePositionPromotedAfterBody(TcoContext tco, int index)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_UNSETTLEDCLOSUREPOSITION") is not null)
+        {
+            return false;
+        }
+
+        TypeRef?[] types = ResolveTcoParamTypes(_scopes.Peek(), tco);
+        var counted = new bool[types.Length];
+        for (int ordinal = 0; ordinal < types.Length; ordinal++)
+        {
+            if (types[ordinal] is TypeRef.TVar)
+            {
+                types[ordinal] = null;
+            }
+
+            int slot = tco.ParamSlots[ordinal];
+            TcoParamStaticFacts facts = tco.ParamFacts[slot];
+            bool placeable = facts.HasVisibleBinding
+                && GetTcoPlacementRestriction(tco, facts, applyReuseRestrictions: false) == TcoPlacementReason.Eligible;
+            if (ordinal == index)
+            {
+                if (!placeable)
+                {
+                    return false;
+                }
+
+                counted[ordinal] = true;
+                continue;
+            }
+
+            counted[ordinal] = tco.IsRuntimeManagedSlot(slot)
+                || placeable
+                && types[ordinal] is { } type and not TypeRef.TFun
+                && EvaluateTcoRcEligibility(tco, facts, type, includeFreshClosures: true) is { OwnershipShapeEligible: true, ResolvedLayoutEligible: true };
+        }
+
+        return FindBlockingSiblingForCandidate(tco, types, counted, index) is null;
+    }
 
     // A closure literal handed to the next iteration through a parameter rebuilt as a fresh closure
     // on every self-call: that parameter's slot holds a counted closure, and the closure is returned
