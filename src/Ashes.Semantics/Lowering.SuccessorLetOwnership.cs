@@ -65,23 +65,38 @@ public sealed partial class Lowering
         {
             NoteSuccessorLetCell(let, slot, type);
         }
-        else if (ReadLetListCellType(let.Value, type) is { } cell)
+        else if (Prune(type) is TypeRef.TList list && Environment.GetEnvironmentVariable("GRC_NO_READLETLISTCELL") is null)
         {
-            NoteSuccessorLetCell(let, slot, cell);
+            NoteReadLetListCells(let, slot, new TypeRef.TTuple([list.Element, list]));
         }
     }
 
     // A list cell a loop puts in front of a list matched out of its parameter (`| e :: rest -> let y =
     // 1 :: e in rev(rest)(y :: acc)`) holds a reference to that list as such a pair does: the counted
     // cell it is consed into holds a copy, and the reference stayed behind. The cell has the layout of
-    // a pair of its head and its tail, and is released as one. A tail that is a fresh cell itself is
-    // left out (GRC_NO_READLETLISTCELL).
-    private TypeRef.TTuple? ReadLetListCellType(Expr value, TypeRef type)
-        => value is Expr.Cons { Tail: not (Expr.Cons or Expr.ListLit) }
-            && Prune(type) is TypeRef.TList list
-            && Environment.GetEnvironmentVariable("GRC_NO_READLETLISTCELL") is null
-                ? new TypeRef.TTuple([list.Element, list])
-                : null;
+    // a pair of its head and its tail, and is released as one. Of several such cells (`a :: b :: e`)
+    // each is, the inner ones from slots of their own; a tail written as a list literal is left out
+    // (GRC_NO_READLETLISTCELL).
+    private void NoteReadLetListCells(Expr.Let let, int slot, TypeRef.TTuple cellType)
+    {
+        int? cell = (FindLastInstruction(instruction => instruction is IrInst.StoreLocal store && store.Slot == slot) is int bound and >= 0)
+            ? ((IrInst.StoreLocal)_inst[bound]).Source
+            : null;
+        for (Expr value = let.Value; value is Expr.Cons cons && cons.Tail is not Expr.ListLit; value = cons.Tail)
+        {
+            NoteSuccessorLetCell(let, slot, cellType);
+            if (cons.Tail is not Expr.Cons
+                || cell is not int outer
+                || ConstructionWordSource(outer, HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex)) is not int inner)
+            {
+                return;
+            }
+
+            cell = inner;
+            slot = NewLocal();
+            Emit(new IrInst.StoreLocal(slot, inner));
+        }
+    }
 
     // The slots a loop result's copy does not follow when it withdraws the retains its cells were
     // built with: a cell bound by a successor `let` also reaches the back edge, whose copy releases

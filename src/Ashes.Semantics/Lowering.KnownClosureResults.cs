@@ -222,7 +222,7 @@ public sealed partial class Lowering
             return (head, request);
         }
 
-        if (!CanArenaReset(headType) && !CellTakesOverFreshHead(head.Temp))
+        if (!CanArenaReset(headType) && !CellTakesOverFreshHead(head.Temp) && !FreshTailCellTakesOverLetReference(cons, head.Temp))
         {
             int ownedHeadTemp = EmitRuntimeManagedTcoDeepCopy(head.Temp, headType);
             ReleaseDuplicatesOfCopiedFreshTailTupleHead(head.Temp, ownedHeadTemp, headType);
