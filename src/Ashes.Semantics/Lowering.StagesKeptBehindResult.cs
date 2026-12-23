@@ -116,8 +116,11 @@ public sealed partial class Lowering
     // successor borrows from the result, so the stage belongs to the round and is released at its
     // back edge; in any other loop it stays on the list until the return.
     private void KeepStageOwner(int stageTemp, int resultTemp)
+        => KeepOwnerOfRound(stageTemp, StageOwnerType(), resultTemp);
+
+    private void KeepOwnerOfRound(int ownerTemp, TypeRef ownerType, int resultTemp)
     {
-        KeepOwnerBehindArenaValue(stageTemp, StageOwnerType(), resultTemp);
+        KeepOwnerBehindArenaValue(ownerTemp, ownerType, resultTemp);
         if (!LoopHandsOnOnlySelfOwningValues())
         {
             return;
