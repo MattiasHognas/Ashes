@@ -4280,7 +4280,7 @@ public sealed partial class Lowering
             {
                 SettleLetScopedTakenOver(settledLet);
                 result = SettleChainLetResult(settledLet, current, result);
-                KeepOwnerBorrowedByEscapingArenaClosure(settledLet.Name, result);
+                KeepOwnerBorrowedByScopeResult(settledLet, result);
                 KeepCurryStageArgumentOwnersOfEscapingClosure(settledLet, result);
             }
 
