@@ -1759,7 +1759,16 @@ releases and clears those words. The scheduler runs the teardown when the task
 completes and when it is cancelled, after the operation itself is torn down, so
 it makes no difference whether the task is awaited at once, bound first, handed
 to `all` or `race`, run by `Ashes.Task.run`, or cancelled while its send is
-pending. A task that is created and never started keeps its text. With that
+pending. A task that is created and never started is torn down by the binding
+that holds it: a `let` whose value creates the task, and whose name is used
+only as the operand of an `await` of the same body or not at all, keeps the
+task in an owned slot of its own kind, released like every owned slot (at the
+scope's end, at a back edge leaving the scope, at the function's exit) by
+running the task's teardown unless the task has completed
+(`GRC_NO_UNSTARTEDTASKSLOT=1`, one cell a task). A task bound and used in any
+other way (handed to a combinator, to `spawn`, to a call, chosen by an `if`,
+captured) may be pending in the scheduler and is left alone: never started, it
+keeps its text. With the first
 switch set, an operation written as the operand of the `await` itself still has
 its text released behind the `await` (`GRC_NO_AWAITEDOPERATIONTEXT=1` turns
 that off as well; with both a keep-alive server grows by its response for every

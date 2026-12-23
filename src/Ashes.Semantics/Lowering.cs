@@ -4294,7 +4294,7 @@ public sealed partial class Lowering
             bool ownedResult = IsRuntimeManagedResultTemp(result.Temp) || IsNormalizedJoinTemp(result.Temp) || HoldsNoPartOfSuccessorLet(result.Type);
             int scopeEndStart = _inst.Count;
             result = frame.Kind == SequentialBindingKind.Ordinary
-                ? PopLetScope(result.Temp, result.Type, frame.SuppressArenaReclaim)
+                ? PopChainLetScope(frame, result)
                 : PopRecursiveLetScope(result);
             if (frame.Binding is Expr.Let closedLet)
             {
@@ -4422,6 +4422,7 @@ public sealed partial class Lowering
     // the value reads, if any.
     private int StoreSequentialLetValue(Expr.Let let, int valueTemp, TypeRef valueType)
     {
+        KeepUnstartedOperationTask(let, valueTemp);
         LeaveSuccessorLetCells();
         NoteGeneralRcOwnedSlotBinders(valueTemp, [let.Name]);
         NoteHandedOverClosureBinding(valueTemp, let.Name);

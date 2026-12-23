@@ -486,9 +486,15 @@ analysis is not repeated.
   - a body that completes without suspending is not under the contract: it asks its callees for
     arena results (`GRC_NO_OLDERRULEBODYARENARESULT`), one copy of each call result, where a body
     under the contract would take the counted result as it is;
-  - a text a call builds for a runtime operation whose task is created and never started
-    (`let unused = Ashes.Net.Tcp.send(sock)(render(x)) in ..`): one cell a task. A task that runs
-    owns its text and releases it at its teardown (`GRC_NO_TASKOWNEDTEXT`);
+  - a text a call builds for a runtime operation whose task is created, never started, and bound to
+    a name used otherwise than as the operand of an `await` of the same body (one of two tasks an
+    `if` chooses between, a task handed to a function that drops it): one cell a task. A task that
+    runs owns its text and releases it at its teardown (`GRC_NO_TASKOWNEDTEXT`); one bound and
+    awaited in place or not used at all is torn down by its binding (`GRC_NO_UNSTARTEDTASKSLOT`).
+    The remedy for the rest is a started flag in the task header, set where the scheduler first
+    takes the task, so that a release can tell a pending task from one never started;
+  - an `async` body bound by a `let` and never started: its frame is dropped by nobody, so the
+    owned values it captured stay;
   - a spawned task still suspended when the program ends: its frame is never dropped, so every owned
     value it holds stays (2 cells a task for two texts).
 
