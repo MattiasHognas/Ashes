@@ -137,11 +137,12 @@ public sealed partial class Lowering
             return false;
         }
 
-        AddFunctionPartTypes(holder, dependencies);
+        AddFunctionPartTypes(holder, dependencies, new HashSet<string>(StringComparer.Ordinal));
         return true;
     }
 
-    private void AddFunctionPartTypes(TypeRef type, List<TypeRef> functions)
+    // Each named type's functions once, however many fields name it.
+    private void AddFunctionPartTypes(TypeRef type, List<TypeRef> functions, HashSet<string> collected)
     {
         switch (Prune(type))
         {
@@ -151,17 +152,17 @@ public sealed partial class Lowering
             case TypeRef.TTuple tuple:
                 foreach (TypeRef element in tuple.Elements)
                 {
-                    AddFunctionPartTypes(element, functions);
+                    AddFunctionPartTypes(element, functions, collected);
                 }
 
                 break;
             case TypeRef.TList list:
-                AddFunctionPartTypes(list.Element, functions);
+                AddFunctionPartTypes(list.Element, functions, collected);
                 break;
-            case TypeRef.TNamedType named:
+            case TypeRef.TNamedType named when collected.Add(Pretty(named)):
                 foreach (TypeRef field in ConstructorFieldTypes(named))
                 {
-                    AddFunctionPartTypes(field, functions);
+                    AddFunctionPartTypes(field, functions, collected);
                 }
 
                 break;
