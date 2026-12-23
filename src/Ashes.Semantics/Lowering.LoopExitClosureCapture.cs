@@ -216,6 +216,7 @@ public sealed partial class Lowering
     {
         TypeRef type = Prune(resultType);
         if (bodyTemp == _generalRcIndependentResultTemp
+            || ResultOfFunctionBeingLoweredReadsNoArgument()
             || ContainsUnresolvedLayoutType(type, [])
             || HoldsNoArenaClosure(type, new HashSet<string>(StringComparer.Ordinal)))
         {
@@ -252,6 +253,16 @@ public sealed partial class Lowering
         reached.IntersectWith(parameters);
         return reached;
     }
+
+    // A result holding what the function's own call returned (`(given (u) -> .. s) :: go(n - 1)(Some(s))`)
+    // reaches the parameter through that call's arguments alone. When every closure the function
+    // builds owns its captures, no step of the recursion returns one over an argument, and the
+    // parameter is released (GRC_NO_LOOPEXITSELFCALLRESULT). Asked with the whole body lowered.
+    private bool ResultOfFunctionBeingLoweredReadsNoArgument()
+        => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITSELFCALLRESULT") is null
+            && SelfCallResultOwnsCapturesEnabled
+            && FunctionBeingLowered() is { } function
+            && ResultReadsNoArgument(function.Body, function, [], 0);
 
     // Around the exit's release of such a parameter: a value the function alone holds is kept.
     private void EmitUnlessSoleHolder(int parameterTemp, Action release)
