@@ -384,9 +384,14 @@ public sealed partial class Lowering
         List<ClosureLabelFact> facts,
         HashSet<LetLiteralKey> soundLetLiterals,
         Func<Lowering> createRelowering)
-        => Relower(program, facts, soundLetLiterals, createRelowering) is { } accepted && !GainsNothingFromOpenCaptureCopiers(first, accepted)
-            ? accepted
-            : null;
+        => Relower(program, facts, soundLetLiterals, createRelowering) is { } accepted
+            && !GainsNothingFromOpenCaptureCopiers(first, accepted)
+            && (accepted.Lowering.ReliedOnTheGate() || OwnInstructionCount(accepted.Program) != OwnInstructionCount(first))
+                ? accepted
+                : null;
+
+    private bool ReliedOnTheGate()
+        => _closureDataAdmittedTypes.Count > 0 || _reliedLetLiterals.Count > 0 || _reliedOnDeclinedClosureType;
 
     // Whether a captured closure of an open type is refused a normalizer (ClassifyClosureNormalizerCapture).
     private bool _refusesOpenCaptures;
@@ -441,7 +446,7 @@ public sealed partial class Lowering
             Console.Error.WriteLine($"closure-data let literals: relied {string.Join(" ", relowering._reliedLetLiterals.Select(let => let.Name))}; unsound {string.Join(" ", _letLiteralClosureLabels.Keys.Where(let => !soundLetLiterals.Contains(let) && !let.Name.StartsWith("Ashes_", StringComparison.Ordinal)).Select(let => let.Name))}");
         }
 
-        bool reliedBesideAdmissions = relowering._reliedLetLiterals.Count > 0 || relowering._reliedOnDeclinedClosureType;
+        bool reliedBesideAdmissions = relowering._reliedLetLiterals.Count > 0 || relowering._reliedOnDeclinedClosureType || DeclinedRetryWithoutLetsEnabled;
         bool agreesWithLets = relowering._diag.StructuredErrors.Count == 0
             && (relowering._closureDataAdmittedTypes.Count > 0 || reliedBesideAdmissions)
             && relowering.AgreesWithLetLiteralCaptures();
@@ -464,6 +469,13 @@ public sealed partial class Lowering
     // The last rejected lowering relied on let literals or on a declined type, and was rejected for
     // its admissions alone.
     private bool _onlyAdmissionsDisagreed;
+
+    // A lowering with every function type declined knows which are, where the first lowering does not
+    // yet: a list literal keeps the closures calls returned to it, and a function hands on what its
+    // arena closure reads. It is tried behind rejected admissions whether or not a let was relied on,
+    // and kept when it changes the program's own functions (GRC_NO_DECLINEDRETRYWITHOUTLETS).
+    private static bool DeclinedRetryWithoutLetsEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_DECLINEDRETRYWITHOUTLETS") is null;
 
     // The labels whose copier copies a captured closure of an open type (ClassifyClosureNormalizerCapture).
     private readonly HashSet<string> _openCaptureCopierLabels = new(StringComparer.Ordinal);
