@@ -12,6 +12,11 @@ public sealed partial class Lowering
     // Such a caller asks the forwarder for the whole result; the function that made the cell says
     // in the caller's mask that it handed it over, and the caller keeps it in an owned slot.
     private bool RequestsClosureHolderResult(TypeRef resultType)
+        => IsClosureHolderResultType(resultType, throughFields: true);
+
+    // With throughFields off, only a type whose own constructor has a function field: the answer
+    // for a reader that must not take a type holding such a type one field further in for one.
+    private bool IsClosureHolderResultType(TypeRef resultType, bool throughFields)
         => ClosureHolderResultRuleEnabled
             && GeneralRcEnabled
             && WholeResultHandOverEnabled
@@ -24,7 +29,7 @@ public sealed partial class Lowering
             && named.Symbol.Constructors.Any(constructor =>
                 Enumerable.Range(0, constructor.Arity).Any(index =>
                     Prune(InstantiateConstructorParameterType(constructor, index, named)) is TypeRef.TFun
-                        || HoldsClosureHolderInField(InstantiateConstructorParameterType(constructor, index, named), [named.Symbol], 0)));
+                        || (throughFields && HoldsClosureHolderInField(InstantiateConstructorParameterType(constructor, index, named), [named.Symbol], 0))));
 
     // A type holding such a type through a field (`All(List(H), List(Str), List(R))` over `H =
     // Cell(List(Str)) | Fn(Int -> Int)`) is copied to the reference-counted heap and returned owned
