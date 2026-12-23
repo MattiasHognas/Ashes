@@ -727,6 +727,13 @@ analysis is not repeated.
   (`TryHandOverOwnedResultWhole`), which today only hands over a value an owned slot holds. No
   program reaches the rule's branch for a counted cell of a constructor with a function field (such
   a cell is in the arena wherever the owners are handed over), so its retain is untested.
+- **A text in a pair that a loop's consed closures capture.** `let v = (h, t) in cl(i + 1)(n)(last)(
+  (given (x) -> size(v) + x) :: acc)` beside a stored declining thunk: the pair holds an arena copy
+  of the text (`GRC_NO_CAPTUREDTUPLETEXTCOPY`), one copy a turn, so the memory is the turns times
+  the size of the text where it was the turns times one closure: with a 1 KB text 463 MB against
+  49 MB at 400,000 turns in one loop run. A loop run from a caller that drops the closures is flat.
+  One reference kept for the whole loop run instead, released when the function returns, would cost
+  a word a turn or nothing; it needs an owner for the pair's reference that outlives the turn.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.
