@@ -14092,7 +14092,7 @@ public sealed partial class Lowering
                     LoweredValueRuntimeRepresentation.TcoAdt)
                 .WithRuntimeAdtContext(
                     freshAdt
-                        ? LowerCallTcoAdtChildBindings(constructorArguments!)
+                        ? LowerCallTcoAdtChildBindings(constructorArguments!, index)
                         : null);
             if (expectedType is not null)
             {
@@ -14674,7 +14674,9 @@ public sealed partial class Lowering
             && Prune(type) is TypeRef.TList { Element: var element }
             && !CanArenaReset(Prune(element));
 
-    private Dictionary<string, bool> LowerCallTcoAdtChildBindings(IReadOnlyList<Expr> arguments)
+    // Each counted binding the constructor stores, and whether it is shared: stored more than once
+    // by the constructor, or read again by a later argument of the self call.
+    private Dictionary<string, bool> LowerCallTcoAdtChildBindings(IReadOnlyList<Expr> arguments, int index)
     {
         return arguments
             .OfType<Expr.Var>()
@@ -14683,7 +14685,7 @@ public sealed partial class Lowering
             .GroupBy(variable => variable.Name, StringComparer.Ordinal)
             .ToDictionary(
                 group => group.Key,
-                group => group.Count() > 1,
+                group => group.Count() > 1 || IsReadByLaterSuccessorArgument(group.Key, index),
                 StringComparer.Ordinal);
     }
 
