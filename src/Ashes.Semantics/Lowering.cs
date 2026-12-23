@@ -14439,7 +14439,7 @@ public sealed partial class Lowering
         }
     }
 
-    // The list literals of a tail self-call argument that are a function call's argument (`keep([f(x)])`,
+    // The list literals and cons cells of a tail self-call argument that are a function call's argument (`keep([f(x)])`,
     // `[f(x)] |> wrap(acc)`) rather than cells of the parameter's new value: the call's result holds
     // references of its own to whatever of the literal it keeps, as a call's outside a loop does, so
     // the literal's fresh head goes to an owned slot like one there. A literal the argument builds
@@ -14479,7 +14479,7 @@ public sealed partial class Lowering
                 }
 
                 return;
-            case Expr.ListLit when insideCall:
+            case Expr.ListLit or Expr.Cons when insideCall:
                 literals.Add(expression);
                 break;
         }
