@@ -8311,12 +8311,7 @@ public sealed partial class Lowering
     // join's RC marking, the exit transfer never engages, and the parameter it returns is released.
     private bool BranchJoinsRuntimeManagedResult(Expr branch, TypeRef resultType)
     {
-        Expr result = branch;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(branch);
         return result switch
         {
             Expr.Var variable => Lookup(variable.Name) is Binding.Local local && IsRuntimeManagedTcoParamSlot(local)
@@ -8405,12 +8400,7 @@ public sealed partial class Lowering
     // binding's release follows the whole `if` and code after it may read the binding.
     private int TransferDirectRuntimeManagedBranchResult(Expr branch, int branchTemp, bool tailPosition, bool matchArm)
     {
-        Expr result = branch;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(branch);
         if (IsSettledLoopHeadBranch(result))
         {
             return branchTemp;
@@ -9778,12 +9768,7 @@ public sealed partial class Lowering
 
     private int RetainDirectCapturedRuntimeManagedLambdaResult(Expr body, int bodyTemp)
     {
-        Expr result = body;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(body);
         if (result is not Expr.Var variable
             || Lookup(variable.Name) is not (Binding.Env or Binding.EnvScheme)
             || LookupOwnedValue(variable.Name) is not

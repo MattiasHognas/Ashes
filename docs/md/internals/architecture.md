@@ -2864,6 +2864,11 @@ tuple that retains each counted element it keeps (`GRC_NO_TUPLEJOIN`). The calle
 tuple it takes apart and releases it with its elements at the end of the arm. A pattern binding of
 such a tuple that a constructor stores beyond the arm is copied into a string of its own first, since
 the binding only borrows from the tuple (`GRC_NO_OWNERPARTCHILD`).
+What a branch's result needs is decided from the result expression once the branch is lowered, when
+the `let`s of its chain are out of scope, so the result of a `let` chain is read through the chain's
+aliases: in `| x :: _ -> let a = x in a` the result is `x`, the arm takes the reference `x` itself
+would get before the matched list is released, and a name the chain bound to a value of its own is
+never taken for a binding of the same name outside (`GRC_NO_LETALIASRESULT`).
 A join of such a normalized join and an arm handing over a value it just built (the parser's
 `if in then (items, Some(expression), state) else <normalized join>`) owns its value too, so the
 function's return takes it over instead of retaining it a second time (`GRC_NO_FRESHUNIFORMJOIN`).
