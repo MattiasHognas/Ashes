@@ -2676,13 +2676,13 @@ another function that captured it. The rule is the same for every resource type 
 - When the compiler cannot follow the holders of a function, the resource stays open until the
   program ends. A resource left open is always preferred to one closed under a function that can
   still be applied. The holders are followed for a resource bound by a `match` arm
-  (`| Ok(file) -> ...`) and captured by a function literal in that arm, wherever the function goes
-  afterwards: bound by a `let`, returned through other functions, stored in a tuple, an option, a
-  list, a record or a constructor, captured by another function, applied or never applied; the literal
-  may itself be written inside a tuple, an option, a list or a record in that arm. Three cases are
-  not followed and keep the resource open:
+  (`| Ok(file) -> ...`) or by a `let?`, and captured by a function literal in that arm or body,
+  wherever the function goes afterwards: bound by a `let`, returned through other functions, stored
+  in a tuple, an option, a list, a record or a constructor, captured by another function, applied or
+  never applied; the literal may itself be written inside a tuple, an option, a list or a record in
+  that arm. Three cases are not followed and keep the resource open:
   - a resource bound inside an `async` body;
-  - a resource bound in any other way than by a `match` arm, a `let?` among them;
+  - a resource bound in any other way than by a `match` arm or a `let?`;
   - a function holding a resource that is passed to a loop as the call that makes it
     (`loop(3)(reader(path))(0)`) rather than through a `let`.
 
