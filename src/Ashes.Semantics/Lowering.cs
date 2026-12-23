@@ -5943,17 +5943,19 @@ public sealed partial class Lowering
             && request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             && LookupOwnedValue(capture) is { RuntimeManaged: true, CapturedByClosure: true, ReleaseKind: ResourceReleaseKind.Moved, IsResource: false, IsResourceBearing: false };
 
-    // The reference such a closure takes. An empty list has no cell to count one in
-    // (GRC_NO_MOVEDCAPTUREEMPTYLIST).
+    // The reference such a closure takes.
     private int RetainMovedCapture(int captureTemp, OwnershipInfo owner)
     {
-        bool mayBeEmpty = owner.Type is { } type
-            && MayUseEmptyListRepresentation(type)
-            && Environment.GetEnvironmentVariable("GRC_NO_MOVEDCAPTUREEMPTYLIST") is null;
         int retainedTemp = NewTemp();
-        Emit(new IrInst.RcDup(retainedTemp, captureTemp, RuntimeManaged: true, MayBeEmpty: mayBeEmpty));
+        Emit(new IrInst.RcDup(retainedTemp, captureTemp, RuntimeManaged: true, MayBeEmpty: RetainMayMeetEmptyList(owner.Type)));
         return retainedTemp;
     }
+
+    // An empty list has no cell to count a reference in (GRC_NO_MOVEDCAPTUREEMPTYLIST).
+    private bool RetainMayMeetEmptyList(TypeRef? type)
+        => type is not null
+            && MayUseEmptyListRepresentation(type)
+            && Environment.GetEnvironmentVariable("GRC_NO_MOVEDCAPTUREEMPTYLIST") is null;
 
     // Closures stored into an arena aggregate that escapes the scope of a reference-counted `let`
     // owner they capture. The arena aggregate cannot release a reference-counted closure, so each
@@ -21313,7 +21315,8 @@ public sealed partial class Lowering
             Emit(new IrInst.RcDup(
                 duplicatedTemp,
                 tailTemp,
-                RuntimeManaged: info.RuntimeManaged));
+                RuntimeManaged: info.RuntimeManaged,
+                MayBeEmpty: RetainMayMeetEmptyList(info.Type)));
             info.RuntimeDeepUnique = false;
             return duplicatedTemp;
         }
