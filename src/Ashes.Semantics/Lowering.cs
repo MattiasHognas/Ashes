@@ -12488,6 +12488,7 @@ public sealed partial class Lowering
         TurnOnClosureTupleExitGuards();
         TurnOnSelfCallOwnerGuards();
         _promotedConcatOwnerSlotsByBody.Remove(_inst);
+        RecordClosureCopyAnsweringLabel(label);
         var func = new IrFunction(
             Label: label,
             Instructions: _collectInferredTraitElaboration ? [] : new List<IrInst>(_inst),
