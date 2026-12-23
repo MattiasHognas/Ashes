@@ -72,6 +72,14 @@ public sealed partial class Lowering
             }
 
             if (Prune(tuple.Elements[index]) is not TypeRef.TStr
+                && IsReleasableTupleElement(tuple.Elements[index])
+                && ConstructionWordSource(tupleTemp, index * 8) is int word
+                && TupleStoresOwnedNonTextElement(word))
+            {
+                continue;
+            }
+
+            if (Prune(tuple.Elements[index]) is not TypeRef.TStr
                 || ConstructionWordSource(tupleTemp, index * 8) is not int stored
                 || !(IsDefinedByRealizedRetain(stored)
                     || IsPendingRetainOfExitRelease(stored)
@@ -235,12 +243,12 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(doneLabel));
     }
 
-    // Releases the reference each string element of an arena tuple holds.
+    // Releases the reference each heap element of an arena tuple holds.
     private void EmitArenaTupleElementsRelease(int childTemp, TypeRef.TTuple tuple)
     {
         for (int index = 0; index < tuple.Elements.Count; index++)
         {
-            if (Prune(tuple.Elements[index]) is not TypeRef.TStr)
+            if (CanArenaReset(Prune(tuple.Elements[index])) || !IsReleasableTupleElement(tuple.Elements[index]))
             {
                 continue;
             }

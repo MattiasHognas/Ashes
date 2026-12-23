@@ -72,6 +72,13 @@ public sealed partial class Lowering
                 CollectNamedTerminalLambdas(conditional.Then, closures, depth + 1);
                 CollectNamedTerminalLambdas(conditional.Else, closures, depth + 1);
                 break;
+            case Expr.Match match:
+                foreach (MatchCase matchCase in match.Cases)
+                {
+                    CollectNamedTerminalLambdas(matchCase.Body, closures, depth + 1);
+                }
+
+                break;
         }
     }
 
@@ -164,7 +171,7 @@ public sealed partial class Lowering
 
         if (binding.Slot == owner.Slot)
         {
-            return null;
+            return IsRetainableClosurePart(type) && IsOwnerBoundBeforeTheBranch(owner) ? type : null;
         }
 
         return _matchedPartSlots.Contains((owner, binding.Slot))

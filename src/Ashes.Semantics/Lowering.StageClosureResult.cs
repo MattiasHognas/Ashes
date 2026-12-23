@@ -195,8 +195,23 @@ public sealed partial class Lowering
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         MarkRuntimeManagedTemp(resultTemp, type: resultType);
+        if (resultType is TypeRef.TFun)
+        {
+            _admittedClosureResultCopies.Add(_inst[^1]);
+            _ownedLetClosureReads.Add(_inst[^1]);
+        }
+
         return resultTemp;
     }
+
+    // The reads that yields for a closure: it owns every capture, a text as bytes of its own, so it
+    // views no owner of the scopes it leaves (`let r = (let xs = .. in let g = countOf(xs) in if c then
+    // mk(n) else g)`), and they release theirs (GRC_NO_ADMITTEDCLOSURELETVIEW).
+    private readonly HashSet<IrInst> _admittedClosureResultCopies = new(ReferenceEqualityComparer.Instance);
+
+    private bool IsAdmittedClosureResultCopy(IrInst definition)
+        => _admittedClosureResultCopies.Contains(definition)
+            && Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCLOSURELETVIEW") is null;
 
     // A let's closure result of a type admitted to reference-counted data, whatever built it
     // (`let gs = stages(n)([]) in firstOf(gs)(4)`: a closure a list element's stage built over its
@@ -284,6 +299,9 @@ public sealed partial class Lowering
     {
         switch (DefinitionOf(temp))
         {
+            // A copy the body made of one branch's closure, or a closure it made counted.
+            case { } definition when depth > 0 && (IsFreshOwningClosure(definition) || IsOwnedClosureCopyRead(definition)):
+                return true;
             case IrInst.RcDup { RuntimeManaged: true }:
                 return depth > 0 && !StoredIntoOwnedSlot(temp);
             case IrInst.CallClosure { RuntimeManagedArgumentFlagTemp: < 0 }:
@@ -486,12 +504,14 @@ public sealed partial class Lowering
         int zeroTemp = NewTemp();
         int presentTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int madeSlot = answersCaller ? -1 : BeginLetStageCopyMadeFlag(zeroTemp);
         Emit(new IrInst.CmpIntNe(presentTemp, bodyTemp, zeroTemp));
         Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
         Emit(new IrInst.IsReferenceCounted(countedTemp, bodyTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
         RetainBorrowedClosureStageResult(bodyTemp);
         MoveParkedClosureSlotsHeldByResult(bodyTemp, answersCaller);
+        AnswerCallerWithRetainedJoinArm(bodyTemp, answersCaller);
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));
         int copyTemp = NewTemp();
@@ -502,12 +522,14 @@ public sealed partial class Lowering
             AnswerCallerWithClosureCopy();
         }
 
+        MarkLetStageCopyMade(madeSlot);
         Emit(new IrInst.Label(doneLabel));
         KeepArenaTuplesReadAtTheCopy(bodyTemp);
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         MarkRuntimeManagedTemp(resultTemp, type: resultType);
         _stageClosureResultCopies.Add(_inst[^1]);
+        NoteLetStageCopyMadeFlag(_inst[^1], madeSlot);
         return resultTemp;
     }
 
@@ -532,7 +554,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        if (_stageClosureResultCopies.Contains(definition))
+        if (_stageClosureResultCopies.Contains(definition) || IsAdmittedClosureResultCopy(definition))
         {
             return true;
         }

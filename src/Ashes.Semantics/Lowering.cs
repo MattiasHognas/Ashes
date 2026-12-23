@@ -2746,7 +2746,7 @@ public sealed partial class Lowering
             string? sharedCellLabel = BeginSharedSuccessorCellGuard(sourceTemp, fieldExpressions is null);
             foreach ((int childTemp, TypeRef childType, int index) in originalChildren)
             {
-                if (fieldExpressions is null && NamedSuccessorBorrowsChild(sourceTemp, constructor, index))
+                if (fieldExpressions is null && NamedSuccessorBorrowsChild(sourceTemp, constructor, index, childType))
                 {
                     continue;
                 }
@@ -2906,7 +2906,8 @@ public sealed partial class Lowering
     private void EmitRuntimeManagedTcoSourceChildRelease(int childTemp, TypeRef childType, Expr? sourceExpression = null, int? storedTemp = null)
     {
         if ((sourceExpression is not null && _ownedSlotConstructorArguments.Contains(sourceExpression))
-            || IsBorrowedBindingChild(sourceExpression, storedTemp))
+            || IsBorrowedBindingChild(sourceExpression, storedTemp)
+            || (storedTemp is int captured && IsCapturedChild(captured)))
         {
             return;
         }
@@ -4265,7 +4266,7 @@ public sealed partial class Lowering
                 // reads from the same moved-at-exit binding still borrow it.
                 MarkRuntimeManagedTemp(result.Temp, type: result.Type, ownership: LoweredTempOwnershipKind.NewlyProduced);
             }
-            bool ownedResult = IsRuntimeManagedResultTemp(result.Temp) || IsNormalizedJoinTemp(result.Temp);
+            bool ownedResult = IsRuntimeManagedResultTemp(result.Temp) || IsNormalizedJoinTemp(result.Temp) || HoldsNoPartOfSuccessorLet(result.Type);
             int scopeEndStart = _inst.Count;
             result = frame.Kind == SequentialBindingKind.Ordinary
                 ? PopLetScope(result.Temp, result.Type, frame.SuppressArenaReclaim)
@@ -4455,6 +4456,11 @@ public sealed partial class Lowering
         RegisterLocalStageEntryLabel(let, slot, valueTemp);
         RegisterLetBoundCallStageLabel(let, slot);
         RegisterLetLiteralClosureLabel(let, scheme, valueTemp);
+        if (!LetValueIsTheLambdaLoweredLast(let, valueTemp))
+        {
+            return;
+        }
+
         if (_lambdaDepth == 0 && _depth0LambdaCount == depth0Before + 1 && _lastLoweredLambdaEmptyEnv)
         {
             _topLevelFunctionRefs[let.Name] = (_lastLoweredLambdaLabel, scheme);
@@ -5795,9 +5801,9 @@ public sealed partial class Lowering
             NoteLoopExitClosureCapture(lambda, capture, captureTemp, request);
         }
 
-        return _viewCopyingClosures.Contains(lambda)
+        return NoteLiteralCapture(lambda, capture, captureTemp, _viewCopyingClosures.Contains(lambda)
             ? CopyViewCapture(lambda, capture, captureTemp, storedTemp, captureType, request)
-            : storedTemp;
+            : storedTemp, captureType);
     }
 
     private int NormalizeArenaCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request)
@@ -7828,6 +7834,7 @@ public sealed partial class Lowering
         // Detect lambda chain for TCO: given (x) -> given (y) -> body
         (List<string> tcoParamNames, Expr innermostBody) = DescribeTcoLambdaChain(lam2);
         var paramCount = tcoParamNames.Count;
+        NoteSelfFunction(lam2, letRecursive.Name, innermostBody, paramCount);
         var hasTailSelfCalls = HasTailSelfCalls(innermostBody, letRecursive.Name, paramCount);
         // A `head :: self(...)` producer has no tail self-call, but its recursive result is consumed by
         // exactly one constructor field, so the same loop can build the spine iteratively and fill that
@@ -8202,9 +8209,9 @@ public sealed partial class Lowering
         request = WithReconcilableFreshStringJoinRequest(iff, request);
         bool normalizeStaticStringBranches = ShouldNormalizeStaticStringIfBranches(iff, request);
 
-        List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)>? releaseKindsAtIf = SnapshotForClosureBranches(request);
+        List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)>? releaseKindsAtIf = SnapshotForClosureBranches(iff, request);
         int slot = NewLocal();
-        EnterGeneralRcBranch(endLabel, 0);
+        EnterGeneralRcBranch(endLabel, 0, settlesMoves: releaseKindsAtIf is not null);
         var (tTemp, thenType) = LowerIfBranchIntoSlot(iff.Then, iff.Else, request, null, normalizeStaticStringBranches, slot, out IrInst.StoreLocal thenStore);
         LeaveGeneralRcBranch();
 
@@ -8216,7 +8223,7 @@ public sealed partial class Lowering
         ClosureBranchMoves? closureMoves = UndoClosureMovesForElse(releaseKindsAtIf, _inst.Count - 2);
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
-        EnterGeneralRcBranch(endLabel, 1);
+        EnterGeneralRcBranch(endLabel, 1, settlesMoves: releaseKindsAtIf is not null);
         var (eTemp, elseType) = LowerIfBranchIntoSlot(iff.Else, iff.Then, request, thenType, normalizeStaticStringBranches, slot, out IrInst.StoreLocal elseStore);
         LeaveGeneralRcBranch();
         SettleClosureBranchMoves(closureMoves, endLabel);
@@ -10175,6 +10182,7 @@ public sealed partial class Lowering
         while (changed);
 
         PromoteLoopBoundStringConcats(tco, managedTemps, managedLocals, reachableInstructions, bodyTemp);
+        MarkCountedClosureParameterResult(tco, bodyTemp);
     }
 
     // The concatenations the walk reached become reference-counted when their value ends at a loop
@@ -10746,6 +10754,7 @@ public sealed partial class Lowering
         LoweredValueRequest request)
     {
         HashSet<string> free = LowerLambdaCoreCollectFreeVariables(lam, selfName);
+        BeginLiteralCaptures(lam, recursiveGroup is null && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure));
 
         // For a mutual-recursion group member, every member shares one identical environment so a
         // sibling's closure can be reconstructed (via Binding.Self) using the current member's env.
@@ -12464,6 +12473,7 @@ public sealed partial class Lowering
         SettlePromotedConcatOwnerReleases();
         TurnOnAcceptedReplacedCellGuards();
         TurnOnClosureTupleExitGuards();
+        TurnOnSelfCallOwnerGuards();
         _promotedConcatOwnerSlotsByBody.Remove(_inst);
         var func = new IrFunction(
             Label: label,
@@ -13714,13 +13724,29 @@ public sealed partial class Lowering
     // An `if` asked for a reference-counted closure chooses between closures that may each take the
     // same owner over (`if c then (given (x) -> x + s) else (given (x) -> s + x)`). Only one branch
     // runs, so the else branch takes the owner over as the then branch did, instead of retaining a
-    // reference the owner's moved release never balances.
-    private List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)>? SnapshotForClosureBranches(LoweredValueRequest request)
-        => request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
+    // reference the owner's moved release never balances. An aggregate a branch returns holds such a
+    // closure too (`if c then (h, given (u) -> r) else (r, given (u) -> h)`): the owner one branch's
+    // closure took over was released on neither branch, though the other stored a reference of its
+    // own (GRC_NO_IFBRANCHHELDCLOSUREMOVE).
+    private List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)>? SnapshotForClosureBranches(Expr.If iff, LoweredValueRequest request)
+        => (request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure) || BranchHoldsClosureLiteral(iff))
             && EscapingClosureOwnsCapturesEnabled
             && Environment.GetEnvironmentVariable("GRC_NO_IFBRANCHCLOSUREMOVE") is null
                 ? SnapshotOwnershipReleaseKinds()
                 : null;
+
+    private static bool BranchHoldsClosureLiteral(Expr.If iff)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_IFBRANCHHELDCLOSUREMOVE") is not null)
+        {
+            return false;
+        }
+
+        HashSet<Expr.Lambda> closures = new(ReferenceEqualityComparer.Instance);
+        CollectClosureLiterals(iff.Then, closures);
+        CollectClosureLiterals(iff.Else, closures);
+        return closures.Count > 0;
+    }
 
     // The owners the then branch's closure took over, their release kinds undone so the else branch
     // can take them over too; the snapshot the else branch's own moves are found against; and the
@@ -16537,7 +16563,7 @@ public sealed partial class Lowering
         // handler post (where ordinary, scope-tied placement is not). Excluding it here left
         // the callee's genuinely reference-counted result copied at ArenaCallBoundary instead
         // of adopted, leaking the original once nothing released it.
-        TypeRef resultType = Prune(funType.Ret);
+        TypeRef resultType = i == collectedArgs.Count - 1 ? AppliedCallResultType(call, funType.Ret) : Prune(funType.Ret);
         bool needsResultOwnership = AllowsAsyncIndependentRcPlacement
             && i == collectedArgs.Count - 1
             && !TryResolveKnownFunctionResultOwnership(rootExpr, collectedArgs.Count, resultType, out _)
@@ -17251,6 +17277,11 @@ public sealed partial class Lowering
                 && runtimeManagedArgumentFlagTemp >= 0
                 && !IsKnownRuntimeNormalizedFunctionArgument(rootExpr, argumentIndex)))
         {
+            if (retainedForCalleeResult)
+            {
+                NoteArgumentRetainedForResult(argumentTemp, argumentType);
+            }
+
             consumedRuntimeArguments.Add(
                 new ConsumedRuntimeArgument(
                     argumentTemp,
@@ -17406,7 +17437,7 @@ public sealed partial class Lowering
             {
                 int acceptsFlagTemp = flagTemp;
                 flagTemp = EmitForcedRetainFlag();
-                if (IsBorrowedRetainableParameterType(Prune(argumentType)))
+                if (RecordsPendingArgumentRetain(Prune(argumentType)))
                 {
                     retainedAdoptionFlagTemp = EmitPendingRetainAdoptionFlag(acceptsFlagTemp, flagTemp);
                     pendingRetainedForCalleeResult = true;

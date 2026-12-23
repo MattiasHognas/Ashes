@@ -20,7 +20,7 @@ public sealed partial class Lowering
     private static bool ForeignSuccessorBorrowsChildrenEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_FOREIGNSUCCESSORCHILDREN") is null;
 
-    private bool NamedSuccessorBorrowsChild(int successorTemp, ConstructorSymbol constructor, int fieldIndex)
+    private bool NamedSuccessorBorrowsChild(int successorTemp, ConstructorSymbol constructor, int fieldIndex, TypeRef childType)
     {
         if (!BorrowedSuccessorChildRuleEnabled
             || _successorCopyParameterSlots is not { } parameterSlots
@@ -43,6 +43,17 @@ public sealed partial class Lowering
                 && (IsBareFieldRead(stored) || IsUnrealizedConstructionRetain(stored) || IsHeldByOwnedSlot(stored)))
             {
                 return true;
+            }
+
+            if (allocation >= 0
+                && ProvenSuccessorChildRuleEnabled
+                && ((IrInst.AllocAdt)_inst[allocation]).Tag == GetConstructorTag(constructor)
+                && !(ConstructionFieldSource(cell, fieldIndex) is int source && CellHoldsReferenceOfItsOwn(source, parameterSlots, [])))
+            {
+                // An arena tuple or list the cell points at is released through its elements, when
+                // every one of them is known to be a reference the construction took.
+                return !ArenaTupleChildOwnsElements(successorTemp, constructor, fieldIndex, childType)
+                    && !ArenaListChildOwnsWords(successorTemp, constructor, fieldIndex, childType);
             }
         }
 
@@ -90,5 +101,29 @@ public sealed partial class Lowering
         => _resolvingBackEdgeLoop is { } loop && IsHeldByOwnedSlot(storedTemp, loop);
 
     private bool IsHeldByOwnedSlot(int storedTemp, TcoContext loop)
-        => SlotHeldSuccessorChildRuleEnabled && _slotHeldFieldValues.Contains((loop, storedTemp));
+        => SlotHeldSuccessorChildRuleEnabled
+            && (_slotHeldFieldValues.Contains((loop, storedTemp)) || IsStoredIntoOwnedSlotOf(loop, storedTemp));
+
+    // Whatever put the value there: a fresh field, a call's result, or the reference taken for a name
+    // a pattern bound out of the parameter (`| Jobs(h :: t) -> let w = Name(h) in loop(i + 1)(w)`,
+    // GRC_NO_SLOTSTOREDSUCCESSORCHILD).
+    private bool IsStoredIntoOwnedSlotOf(TcoContext loop, int storedTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_SLOTSTOREDSUCCESSORCHILD") is not null)
+        {
+            return false;
+        }
+
+        // The back edge is emitted into an instruction list of its own, which has no owned slots: the
+        // ones it releases were recorded with the tail call.
+        List<GeneralRcOwnedSlot> owners = _resolvingBackEdgeLoop is not null && _generalRcBackEdgeSlots.TryGetValue(_generalRcBackEdgeId, out List<GeneralRcOwnedSlot>? recorded)
+            ? recorded
+            : _generalRcOwnedSlots;
+        HashSet<int> slots = [.. owners.Where(owned => !owned.Predecessor && ReferenceEquals(owned.Loop, loop)).Select(owned => owned.Slot)];
+
+        // A pattern owner's reference reaches its slot only once the function's owners are placed:
+        // until then the slot is listed with the reference it waits for.
+        return _handedOverMarkerSlots.Exists(marker => marker.MarkerTemp == storedTemp && slots.Contains(marker.Slot))
+            || FindLastInstruction(instruction => instruction is IrInst.StoreLocal store && store.Source == storedTemp && slots.Contains(store.Slot)) >= 0;
+    }
 }

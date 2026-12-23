@@ -17,7 +17,9 @@ public sealed partial class Lowering
 
     private void NoteCallClosureBorrows(Expr rootExpr, List<Expr> arguments, int resultTemp, TypeRef resultType)
     {
+        _notingSelfCallArguments = IsOwnSelfCall(rootExpr, arguments.Count);
         NoteCallResultClosureBorrows(arguments, resultTemp, resultType);
+        _notingSelfCallArguments = false;
         if (AppliedClosureBorrowEnabled
             && rootExpr is Expr.Var variable
             && LookupOwnedValue(variable.Name) is { RuntimeManaged: true, Type: { } type }

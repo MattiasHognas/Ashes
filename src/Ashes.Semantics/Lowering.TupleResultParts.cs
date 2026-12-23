@@ -83,9 +83,9 @@ public sealed partial class Lowering
             return null;
         }
 
-        if (IsClosureListSelfCall(rootExpr, resultType))
+        if ((IsClosureListSelfCall(rootExpr, resultType) ? [] : UnsettledClosureSelfCallParts(rootExpr, argumentCount, resultType)) is { } selfParts)
         {
-            return [];
+            return selfParts;
         }
 
         int[] candidates = ContractElementParts(resultType);
@@ -113,7 +113,7 @@ public sealed partial class Lowering
 
         if (HandsStringTupleOver(label, resultType))
         {
-            return [];
+            return WholeStringTupleParts;
         }
 
         if (ClosureTupleExitParts(label, resultType) is { } closureParts)

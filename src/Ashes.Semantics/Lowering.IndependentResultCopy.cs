@@ -223,7 +223,7 @@ public sealed partial class Lowering
 
         bool saved = _independentReturnedCopy;
         _independentReturnedCopy = true;
-        int copyTemp = EmitReturnedAggregateCopy(resultTemp, result, slots.Count + owners.Count, keptLabel);
+        int copyTemp = EmitReturnedAggregateCopy(resultTemp, result, ReturnedListLimit(slots.Count + owners.Count), keptLabel);
         _independentReturnedCopy = saved;
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
         EmitGeneralRcOwnedSlotDrops(slots);
