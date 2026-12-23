@@ -16589,7 +16589,7 @@ public sealed partial class Lowering
         (int preparedArgumentTemp, bool copiedToSpace) = PrepareGenericCallArgument(
             rootExpr, collectedArgs[i], i, funType, collectedArgs.Count - 1 - i,
             argTemp, argType, consumedRuntimeArguments);
-        argTemp = preparedArgumentTemp;
+        argTemp = NotingHowArgumentIsPassed(collectedArgs[i], preparedArgumentTemp);
 
         // The applied arrow's capabilities happen here: record them in the ambient row.
         using (PushDiagnosticSpan(GetSpan(call)))
