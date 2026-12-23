@@ -10,11 +10,62 @@ namespace Ashes.Semantics;
 // type or a closure, it may read the stage, which no level can release then. The stage is the
 // code already running over the same environment with other arguments in it, so the call builds that
 // environment in its arena, out of the one it runs in, and goes to the running stage itself. What it
-// borrows, the environment of the running stage keeps alive for the whole call. Only arguments
-// that own nothing go into it: a scalar, or the evidence the function was given
-// (GRC_NO_OWNSTAGEENVIRONMENT).
+// borrows, the environment of the running stage keeps alive for the whole call. A scalar argument
+// and the evidence the function was given own nothing (GRC_NO_OWNSTAGEENVIRONMENT). A string or a
+// list made for the call (`named(s + "z")(n - 1)`) goes in as it is and stays this function's: it is
+// released behind the call when the result is a scalar, and otherwise kept as a stage behind a result
+// is, until the function returns or its round ends (GRC_NO_OWNSTAGEOWNEDARGUMENT).
 public sealed partial class Lowering
 {
+    private static bool OwnStageOwnedArgumentEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNSTAGEOWNEDARGUMENT") is null;
+
+    // Behind the call: the arguments the environment borrowed from this function.
+    private void ReleaseOwnStageArguments(List<(int Temp, TypeRef Type)> owned, int resultTemp, TypeRef resultType)
+    {
+        bool holdsNothing = CanArenaReset(Prune(resultType));
+        foreach ((int temp, TypeRef type) in owned)
+        {
+            if (!holdsNothing)
+            {
+                KeepOwnerOfRound(temp, type, resultTemp);
+                _ = _ownStageArgumentSlots.Add((_inst, _generalRcOwnedSlots[^1].Slot));
+                continue;
+            }
+
+            string arenaLabel = NewLabel("own_stage_argument_in_arena");
+            EmitSkipUnlessReferenceCounted(temp, arenaLabel);
+            EmitRuntimeManagedChildDrop(temp, type);
+            Emit(new IrInst.Label(arenaLabel));
+        }
+    }
+
+    // The slots keeping such arguments behind a result, by the body they belong to.
+    private readonly HashSet<(List<IrInst> Body, int Slot)> _ownStageArgumentSlots = [];
+
+    // The ones a function still keeps because its closure result reads them: a complete counted
+    // copy of that closure holds references of its own to every value without a closure in it, so
+    // they are released behind the copy.
+    private List<GeneralRcOwnedSlot> OwnStageArgumentsBehindCopy(List<GeneralRcOwnedSlot> releasable)
+        => [.. _generalRcOwnedSlots.Where(owned => !owned.Predecessor
+            && owned.Loop is null
+            && _ownStageArgumentSlots.Contains((_inst, owned.Slot))
+            && !releasable.Contains(owned))];
+
+    // A value whose release by type reaches every part of it and that holds no closure: a string, a
+    // list of scalars or strings, or a tuple or a value of a declared type.
+    private bool IsBorrowedStageParameter(AdoptionStageFrame stage)
+        => OwnStageOwnedArgumentEnabled
+            && !_traitDictionaryParameterMetadata.ContainsKey(stage.Lambda.ParamName)
+            && Prune(stage.ParameterType) switch
+            {
+                TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt => true,
+                TypeRef.TList list => Prune(list.Element) is TypeRef.TStr
+                    || (Prune(list.Element) is not TypeRef.TVar && CanArenaReset(Prune(list.Element))),
+                TypeRef.TTuple or TypeRef.TNamedType => IsSelfOwningWhenCounted(Prune(stage.ParameterType)) && IsKeptOwnerReleasableType(Prune(stage.ParameterType)),
+                _ => false,
+            };
+
     private (int, TypeRef)? TryLowerOwnStageEnvironmentCall(
         Expr.Call call,
         Expr rootExpression,
@@ -35,18 +86,9 @@ public sealed partial class Lowering
         int endSlot = NewLocal();
         Emit(new IrInst.SaveArenaState(cursorSlot, endSlot));
         TypeRef stageType = Lookup(function.Name)!.Type;
-        Dictionary<string, int> replaced = new(StringComparer.Ordinal);
-        for (int index = 0; index < stages.Count - 1; index++)
-        {
-            TypeRef.TFun applied = AsFunctionType(stageType);
-            if (!IsOwnEvidenceArgument(stages[index], arguments[index]))
-            {
-                replaced[stages[index].Lambda.ParamName] = LowerCallArgumentValue(rootExpression, arguments, index, applied).Temp;
-            }
-
-            stageType = applied.Ret;
-        }
-
+        List<(int Temp, TypeRef Type)> owned = [];
+        CallArgumentRetainFrame? outerRetainFrame = EnterCallArgumentRetainFrame();
+        Dictionary<string, int> replaced = LowerOwnStageArguments(rootExpression, arguments, stages, ref stageType, owned);
         int environmentSlot = BuildOwnStageEnvironment(running, replaced);
         if (arguments.Count == stages.Count && OpenClosureSelfCallAsksEnabled && ReturnsLambda(running.Lambda.Body, []))
         {
@@ -57,7 +99,7 @@ public sealed partial class Lowering
         string name = $"__own_stage_{running.Label}";
         Expr stageCall = ApplyRemainingArguments(call, rootExpression, name, arguments, stages.Count - 1);
         _scopes.Push(_scopes.Peek().SetItem(name, new Binding.Self(running.Label, stageType, running.Captures.Count * 8, EnvSlot: environmentSlot)));
-        (int Temp, TypeRef Type) result;
+        (int Temp, TypeRef Type)? result = null;
         try
         {
             result = LowerCall((Expr.Call)stageCall, request);
@@ -65,9 +107,11 @@ public sealed partial class Lowering
         finally
         {
             _scopes.Pop();
+            LeaveCallArgumentRetainFrame(outerRetainFrame, result);
         }
 
-        if (CanArenaReset(Prune(result.Type)))
+        ReleaseOwnStageArguments(owned, result.Value.Temp, result.Value.Type);
+        if (CanArenaReset(Prune(result.Value.Type)))
         {
             int preRestoreEndSlot = NewLocal();
             Emit(new IrInst.RestoreArenaState(cursorSlot, endSlot, preRestoreEndSlot));
@@ -75,6 +119,36 @@ public sealed partial class Lowering
         }
 
         return result;
+    }
+
+    // The arguments before the running stage's own, by the parameter each stands for; the evidence
+    // is the running environment's already. The ones made for the call are added to `owned`.
+    private Dictionary<string, int> LowerOwnStageArguments(
+        Expr rootExpression,
+        List<Expr> arguments,
+        List<AdoptionStageFrame> stages,
+        ref TypeRef stageType,
+        List<(int Temp, TypeRef Type)> owned)
+    {
+        Dictionary<string, int> replaced = new(StringComparer.Ordinal);
+        for (int index = 0; index < stages.Count - 1; index++)
+        {
+            TypeRef.TFun applied = AsFunctionType(stageType);
+            stageType = applied.Ret;
+            if (IsOwnEvidenceArgument(stages[index], arguments[index]))
+            {
+                continue;
+            }
+
+            (int Temp, TypeRef Type) argument = LowerCallArgumentValue(rootExpression, arguments, index, applied);
+            replaced[stages[index].Lambda.ParamName] = argument.Temp;
+            if (!IsScalarParameter(stages[index]) && IsOwnedRuntimeManagedTemp(argument.Temp))
+            {
+                owned.Add((argument.Temp, Prune(argument.Type)));
+            }
+        }
+
+        return replaced;
     }
 
     // The running stage's environment with the new arguments in it, in the arena; the slot holding it.
@@ -149,7 +223,7 @@ public sealed partial class Lowering
         {
             if (!TryGetTcoLambdaContinuation(stages[index].Lambda.Body, out Expr.Lambda next)
                 || !ReferenceEquals(next, stages[index + 1].Lambda)
-                || !(IsOwnEvidenceArgument(stages[index], arguments[index]) || IsScalarParameter(stages[index])))
+                || !(IsOwnEvidenceArgument(stages[index], arguments[index]) || IsScalarParameter(stages[index]) || IsBorrowedStageParameter(stages[index])))
             {
                 return null;
             }

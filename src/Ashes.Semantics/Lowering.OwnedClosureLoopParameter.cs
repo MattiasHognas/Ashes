@@ -37,6 +37,7 @@ public sealed partial class Lowering
         for (int ordinal = 0; ordinal < tco.ParamSlots.Count && ordinal < successorTypes.Length; ordinal++)
         {
             int slot = tco.ParamSlots[ordinal];
+            PlaceCountedClosureSlotPark(tco, ordinal, successorTypes[ordinal]);
             if (tco.IsRuntimeManagedClosureSlot(slot)
                 || IsClosurePositionBeingPlacedCounted(tco, ordinal)
                 || Prune(successorTypes[ordinal]) is not TypeRef.TFun function
@@ -80,10 +81,13 @@ public sealed partial class Lowering
                 reached.Add(parameter.OwnedSlot);
             }
         }
+
+        AddCountedClosureSlotParksOfReachedParameters(reached);
     }
 
     private void EmitOwnedClosureParameterBackEdge(PendingTcoReset info)
     {
+        _ownedClosureBackEdgeSafeSlot = -1;
         if (!_ownedClosureLoopParameters.TryGetValue(info.Tco, out List<OwnedClosureParameter>? placed) || CapabilityGlobalCount != 0)
         {
             return;
@@ -120,6 +124,8 @@ public sealed partial class Lowering
         {
             EmitReleaseOrParkOldClosureParameter(parameter, safeSlot);
         }
+
+        _ownedClosureBackEdgeSafeSlot = safeSlot;
 
         for (int index = 0; index < parameters.Count; index++)
         {
@@ -223,23 +229,37 @@ public sealed partial class Lowering
     private void EmitReleaseOrParkOldClosureParameter(OwnedClosureParameter parameter, int safeSlot)
     {
         string doneLabel = NewLabel("owned_closure_parameter_old_done");
-        string parkLabel = NewLabel("owned_closure_parameter_old_kept");
         int oldTemp = NewTemp();
         Emit(new IrInst.LoadLocal(oldTemp, parameter.OwnedSlot));
         EmitSkipUnlessPresent(oldTemp, doneLabel);
+        EmitReleaseOrParkClosureReference(oldTemp, parameter.ParkSlot, safeSlot);
+        Emit(new IrInst.Label(doneLabel));
+    }
+
+    // One reference to a closure: released when `safeSlot` is set, pushed onto the list in
+    // `parkSlot` otherwise.
+    private void EmitReleaseOrParkClosureReference(int closureTemp, int parkSlot, int safeSlot)
+    {
+        string doneLabel = NewLabel("owned_closure_parameter_reference_done");
+        string parkLabel = NewLabel("owned_closure_parameter_old_kept");
         int safeTemp = NewTemp();
         Emit(new IrInst.LoadLocal(safeTemp, safeSlot));
         Emit(new IrInst.JumpIfFalse(safeTemp, parkLabel));
-        Emit(new IrInst.RcDrop(oldTemp, "Function", RuntimeManaged: true));
+        Emit(new IrInst.RcDrop(closureTemp, "Function", RuntimeManaged: true));
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(parkLabel));
+        EmitParkClosureReference(closureTemp, parkSlot);
+        Emit(new IrInst.Label(doneLabel));
+    }
+
+    private void EmitParkClosureReference(int closureTemp, int parkSlot)
+    {
         int previousTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(previousTemp, parameter.ParkSlot));
+        Emit(new IrInst.LoadLocal(previousTemp, parkSlot));
         int cellTemp = NewTemp();
         Emit(new IrInst.Alloc(cellTemp, 16, RuntimeManaged: true));
-        Emit(new IrInst.StoreMemOffset(cellTemp, 0, oldTemp));
+        Emit(new IrInst.StoreMemOffset(cellTemp, 0, closureTemp));
         Emit(new IrInst.StoreMemOffset(cellTemp, 8, previousTemp));
-        Emit(new IrInst.StoreLocal(parameter.ParkSlot, cellTemp));
-        Emit(new IrInst.Label(doneLabel));
+        Emit(new IrInst.StoreLocal(parkSlot, cellTemp));
     }
 }
