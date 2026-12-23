@@ -225,6 +225,18 @@ analysis is not repeated.
   decline `List<Int> -> List<Int>` in any program that uses them). The remedy for those is one
   label per instance, as element specialization makes for top-level functions; until then the
   decline is sound and costs the cells above.
+- **A queued reduce keeps every operand until the program ends.** The reduce queue publishes
+  `f(element)` and `combine(left)(right)` into item slots and nothing releases a slot's value: a
+  reduce over N elements of a counted type leaves 2N-1 values in the workers' chunks (N = 13, 26,
+  52, 104 strings leave 25, 51, 103, 207; `ASHES_RC_LEAKCHECK=2` reports them as
+  `ashes-rc-worker-live`), and the root is copied to the caller. The queue runtime has no types, so
+  it cannot drop a value, and a result's ownership is known only from the producing closure's
+  owned-result bit. The remedy is in the lowering: pass the queue wrappers of `f` and `combine`
+  that normalize each result to an owned cell of the running thread and, in `combine`'s wrapper,
+  drop both operands after the merge. Under the worker owner rule that releases the operands the
+  combining thread allocated itself; an operand another thread allocated needs a list of cells per
+  descriptor that its owner drains before it claims the next task, with the same wrapper as the
+  dropper.
 - **Closures of a program too large to lower more than twice.** Where the lowering made with the
   closure-data gate's admissions is rejected, one with every function type declined is tried
   (`GRC_NO_DECLINEDRETRYWITHOUTLETS`), but not for a program of more than a million lowered

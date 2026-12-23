@@ -1016,7 +1016,13 @@ public sealed partial class Lowering
     /// primary entry point for compiling a source unit.
     /// </summary>
     public IrProgram Lower(Program program)
-        => LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, CreateRelowering), CreateRelowering);
+    {
+        int errorsBefore = _diag.StructuredErrors.Count;
+        IrProgram lowered = LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, CreateRelowering), CreateRelowering);
+        return SettledLocalFunctionsFailed(errorsBefore)
+            ? LowerAgainWithoutSettledLocalFunctions(program, errorsBefore, CreateRelowering)
+            : lowered;
+    }
 
     private Lowering CreateRelowering()
     {
@@ -1034,6 +1040,7 @@ public sealed partial class Lowering
             _isTraitValidationSubpass);
         CopySourceContextTo(relowering);
         relowering._ownedPostsLowering = _ownedPostsLowering;
+        relowering._settlesNoLocalFunctions = _settlesNoLocalFunctions;
         return relowering;
     }
 

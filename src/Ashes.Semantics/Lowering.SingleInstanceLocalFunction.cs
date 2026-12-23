@@ -27,8 +27,15 @@ public sealed partial class Lowering
     // Above zero while a binding's type is only looked at: such an instance is no read.
     private int _bindingTypeInspectionDepth;
 
+    private readonly List<(string Key, TypeRef Instance)> _inspectedLocalFunctionInstances = [];
+
     // Emitting pass: the one closed type of each such function, by its binding's span.
     private readonly Dictionary<string, TypeRef> _singleInstanceLocalFunctionTypes = new(StringComparer.Ordinal);
+
+    // Emitting pass: the functions lowered at their settled type, and whether none may be.
+    private readonly List<string> _settledLocalFunctionNames = [];
+
+    private bool _settlesNoLocalFunctions;
 
     private string? LocalFunctionKey(Expr.Let let)
     {
@@ -59,13 +66,60 @@ public sealed partial class Lowering
     {
         // A closure's environment takes the function with its scheme, and each read inside the closure
         // instantiates that scheme itself.
-        if (_bindingTypeInspectionDepth == 0
-            && _captureFillLambda is null
-            && _generalizedLocalFunctionKeys.TryGetValue(scheme, out string? key))
+        if (_captureFillLambda is not null || !_generalizedLocalFunctionKeys.TryGetValue(scheme, out string? key))
+        {
+            return;
+        }
+
+        if (_bindingTypeInspectionDepth == 0)
         {
             _pendingLocalFunctionInstances.Add((key, instance));
         }
+        else
+        {
+            _inspectedLocalFunctionInstances.Add((key, instance));
+        }
     }
+
+    // An inspected type is no read, but what looked at it may have fixed part of it: a function is
+    // settled only when each inspected instance could still be the settled type.
+    private void RejectInspectionsApartFromSettledTypes(Lowering discovery, Dictionary<string, TypeRef> settled, HashSet<string> rejected)
+    {
+        foreach ((string key, TypeRef instance) in discovery._inspectedLocalFunctionInstances)
+        {
+            if (settled.TryGetValue(key, out TypeRef? type)
+                && !rejected.Contains(key)
+                && !new ClosureTypeUnifier().Unifies(discovery.ResolveTypeDeep(instance), type))
+            {
+                TraceLocalFunction("local function kept general, inspected", key, discovery.Pretty(discovery.ResolveTypeDeep(instance)));
+                rejected.Add(key);
+            }
+        }
+    }
+
+    // The lowering that settled local functions is given up when it reports an error the discovery
+    // pass did not: the program is lowered again with every local function generalized, and that
+    // lowering's errors are the program's. An error that goes away with the settled types is a
+    // fault of this rule, named by the assertion.
+    private IrProgram LowerAgainWithoutSettledLocalFunctions(Program program, int errorsBefore, Func<Lowering> createRelowering)
+    {
+        _diag.TruncateTo(errorsBefore);
+        Lowering general = createRelowering();
+        general._settlesNoLocalFunctions = true;
+        IrProgram lowered = general.Lower(program);
+        System.Diagnostics.Debug.Assert(
+            general._diag.StructuredErrors.Count > 0,
+            $"A local function was settled on a type one of its reads does not have: {string.Join(", ", _settledLocalFunctionNames)}");
+        foreach (DiagnosticEntry error in general._diag.StructuredErrors)
+        {
+            _diag.Error(error.Span, error.Message, error.Code);
+        }
+
+        return lowered;
+    }
+
+    private bool SettledLocalFunctionsFailed(int errorsBefore)
+        => _settledLocalFunctionNames.Count > 0 && _diag.StructuredErrors.Count > errorsBefore;
 
     // A key every read of which settled on the same closed type; a key read at differing types, or
     // lowered more than once with differing reads, is left out. A settled function is no longer
@@ -73,6 +127,11 @@ public sealed partial class Lowering
     // operations resolve where they stand.
     private void CopySingleInstanceLocalFunctions(Lowering discovery)
     {
+        if (_settlesNoLocalFunctions)
+        {
+            return;
+        }
+
         HashSet<string> rejected = new(StringComparer.Ordinal);
         Dictionary<string, TypeRef> settled = new(StringComparer.Ordinal);
         foreach ((string key, TypeRef instance) in discovery._pendingLocalFunctionInstances)
@@ -91,6 +150,7 @@ public sealed partial class Lowering
             settled[key] = resolved;
         }
 
+        RejectInspectionsApartFromSettledTypes(discovery, settled, rejected);
         foreach ((string key, TypeRef type) in settled)
         {
             if (!rejected.Contains(key))
@@ -126,6 +186,7 @@ public sealed partial class Lowering
     {
         // The discovery pass's capability rows are its own variables; this pass infers them again.
         TypeRef type = OpenInferredTraitHintFunctionRows(discovered);
+        _settledLocalFunctionNames.Add(let.Name);
         var savedAnnotationSeed = (_annotationParamTypes, _annotationParamCursor, _annotationTargetLambda);
         SeedLetAnnotationParameterTypes(type, let.Value, CountSourceLambdaParameters(let.Value), hiddenParameterCount: 0);
         (int valueTemp, TypeRef valueType) = LowerGeneralizableLetValue(let, request);
