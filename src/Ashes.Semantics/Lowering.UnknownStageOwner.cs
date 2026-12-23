@@ -128,7 +128,7 @@ public sealed partial class Lowering
             && _loweringFunctionLabels.TryPeek(out string? current))
         {
             NoteUnknownStageFunction(current);
-            _passesUnknownStageOwnersOn = UnknownStageArgumentOwnerEnabled && argumentCount > 1 && _appliedKeptOwnerContract is null;
+            _passesUnknownStageOwnersOn = UnknownStageArgumentOwnerEnabled && (argumentCount > 1 || HandsOwnersToSingleApplication(rootExpr)) && _appliedKeptOwnerContract is null;
             return;
         }
 
@@ -325,8 +325,12 @@ public sealed partial class Lowering
         int wordTemp = NewTemp();
         Emit(new IrInst.OrInt(wordTemp, requestedTemp, ownershipWordTemp));
         _ownersHandedOnFrom = cellTemp;
+        _ownersHandedOnCells.Add((_inst, cellTemp));
         return wordTemp;
     }
+
+    // The cells of calls that hand their caller's request for owners on, by function body.
+    private readonly List<(List<IrInst> Body, int Cell)> _ownersHandedOnCells = [];
 
     // After such a call: the owners written into its own cell, only when the caller asked, are
     // pushed onto the caller's list as one owner.
