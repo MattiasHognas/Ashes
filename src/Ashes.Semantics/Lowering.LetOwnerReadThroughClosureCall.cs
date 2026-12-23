@@ -56,13 +56,22 @@ public sealed partial class Lowering
     private static bool HandsOwnerItselfToCall
         => Environment.GetEnvironmentVariable("GRC_NO_LETOWNERHANDEDTOCALL") is null;
 
+    // A constructor applied to the binding (`let names = read(n) in In(last)(names)`) is no call: its
+    // cell stores the binding with a reference of its own, and hands no part of it back. Taken for
+    // one, the let normalized the arena cell before releasing the binding, and the references the
+    // cell held were released by nobody (GRC_NO_LETOWNERSTOREDINCELL).
+    private bool StoresBindingAsField(Expr.Call call)
+        => Environment.GetEnvironmentVariable("GRC_NO_LETOWNERSTOREDINCELL") is null
+            && TryDescribeConstructorExpression(call, out _, out _, out _);
+
     private bool IsHandedClosureOver(Expr.Call call, string ownerName)
     {
+        bool handsBindings = HandsOwnerItselfToCall && !StoresBindingAsField(call);
         Expr current = call;
         while (current is Expr.Call application)
         {
             if (application.Arg is Expr.Lambda or Expr.Var
-                && (application.Arg is Expr.Lambda || HandsOwnerItselfToCall)
+                && (application.Arg is Expr.Lambda || handsBindings)
                 && FreeVars(application.Arg, new HashSet<string>(StringComparer.Ordinal)).Contains(ownerName))
             {
                 return true;
