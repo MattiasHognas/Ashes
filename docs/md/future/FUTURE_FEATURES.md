@@ -167,27 +167,35 @@ analysis is not repeated.
   opening a file and returning a closure over it, these close at the end of each round of a loop:
   a `let` of the call, a call through other functions, the closure never applied, shared by a list,
   stored in `Some`, a record, a tuple or a list built in a helper, captured by another closure, a
-  curried literal, a second read of the file in the arm after the closure, and two files in one
-  closure. What still stays open, or costs memory:
+  curried literal, a second read of the file in the arm after the closure, two files in one closure,
+  and the literal written inside an option, a list or a record in the binding arm
+  (`GRC_NO_KEEPERBEHINDRESULTCOPY`). What still stays open, or costs memory:
 
   | Shape | Today |
   |---|---|
-  | the literal written inside a constructor or list literal in the binding arm (`\| Ok(fh) -> Some(given (n) -> ...)`) | stays open; one 16-byte keeper cell per open is never released |
   | a resource bound inside an `async` body | stays open (no keeper is bound there) |
-  | a resource bound by anything but a match arm (`let`, `let?`, a parameter) | as before the keeper: closed by its scope or moved into the closure, never counted |
+  | a resource bound by `let?` | stays open, with or without a closure: the binder of a `let?` has no resource owner at all unless the value is a call returning its `Result` owned, which is lowered as a match |
+  | a resource bound by a `let` or a parameter | as before the keeper: closed by its scope or moved into the closure, never counted |
   | a list literal of such closures built in a loop's own body | closed when the loop function returns, not per iteration: the loop holds the counted closures until then, so a long loop runs out of descriptors |
-  | a counted closure holding a keeper, captured by a region closure that has no counted twin (a top-level closure over a `let`-bound `hold(n)`) | stays open; the counted closure's cells stay live at exit |
+  | the closure passed to a loop as the call that makes it (`loop(3)(hold(1))(0)`) | stays open; the closure, its environment and the keeper stay live at exit (3 cells per call) |
 
-  The first row is the closure being placed in a region because the aggregate around it is built
-  there: the arm's keeper owner is then kept rather than released, since nothing says when the region
-  closure dies. Placing the aggregate on the counted heap whenever a keeper is among the captures of a
-  closure in it closes that row. The fourth row is the existing accumulation of owners behind a
-  region value in a loop frame; releasing them at the back edge closes it for every counted value.
-  A resource bound by a `let` needs the same rewrite at the `let`. A parallel worker handed
-  such a closure borrows it from the scope that started the workers and cannot apply it, since its
-  work needs no capability; a worker that copies the closure would retain the keeper from its own
-  thread, and whether that count is safe there follows the rule for every counted cell a worker
-  shares.
+  The `let?` row needs an owner for the binder first: lowering every `let?` whose payload type holds
+  a resource as the match it abbreviates gives it one and the keeper with it, but the payload type is
+  known only once the value is lowered, so the match has to be built over a lowered value. The loop
+  row is the existing accumulation of owners behind a region value in a loop frame; releasing them at
+  the back edge closes it for every counted value. The last row: a closure result is never taken as
+  counted from the callee's static summary (`IsConcretelyRuntimeManageableResultType` answers no for
+  a function type), and the summary is computed before the keeper exists, so the argument is not a
+  fresh counted argument and nobody releases it; a closure over a text made by a call is one, through
+  a path the keeper closure does not take. A `let` of the call asks the callee for the closure owned
+  and is released.
+  A parallel worker handed such a closure borrows it from the scope that started the workers, also
+  when the worker's callback is the function's only holder (`map(callback(hold(v)))(xs)`): the
+  callback is released by the thread that made it. A worker cannot apply the function or open a
+  resource of its own (`ASH018`), so no keeper is ever allocated on a worker.
+  A reference a top-level region closure takes to a counted closure without an arena copy
+  (`let g = hold(1)` then `let pick v = g`) is owned by a slot of the program entry and released at
+  its normal end (`GRC_NO_ENTRYKEPTCLOSURECAPTURE`); inside a function it still has no owner.
   The earlier last-holder proof (`GRC_NO_UNPROVENCLOSUREOWNER`, `GRC_NO_SCOPERESULTCLOSURECLEANUP`)
   still decides the closures that hold a resource without a keeper.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
