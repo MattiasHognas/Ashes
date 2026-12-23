@@ -1399,7 +1399,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, continueBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, overflowBlock);
-        EmitPanic(state, EmitStackStringObject(state, "Ashes.IO.File.readLine input line too long"));
+        EmitPanicWithText(state, "Ashes.IO.File.readLine input line too long");
     }
 
     private static LlvmValueHandle EmitFileClose(LlvmCodegenState state, LlvmValueHandle handleVal)

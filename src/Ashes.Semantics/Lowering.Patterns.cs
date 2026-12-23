@@ -986,6 +986,8 @@ public sealed partial class Lowering
         bodyTemp = NormalizeArmResultBorrowingArmOwner(cases[i].Body, bodyTemp, bodyType, savedTailPos, request, endLabel, i);
         Emit(new IrInst.StoreLocal(resultSlot, bodyTemp));
         IrInst.StoreLocal armStore = (IrInst.StoreLocal)_inst[^1];
+        NoteOwnersReadThroughLetsOfArm(cases[i].Body, bodyTemp, bodyType);
+        KeepOwnersReadByArmResult(bodyTemp, bodyType);
         KeepArmOwnersBorrowedByResultClosure((bodyTemp, bodyType));
         int armFinalTemp = PopOwnershipScope(bodyType, bodyTemp);
         if (armFinalTemp != bodyTemp)
@@ -1142,6 +1144,11 @@ public sealed partial class Lowering
         }
 
         int copyTemp = NormalizeBranchResultBorrowingRuntimeOwner(bodyTemp);
+        if (copyTemp == bodyTemp)
+        {
+            NoteOwnersReadByArmResult(result, bodyType, scopes);
+        }
+
         EnterGeneralRcBranch(endLabel, arm);
         int keptTemp = KeepArmResultCopyOwned(copyTemp, bodyType);
         LeaveGeneralRcBranch();
@@ -1163,7 +1170,13 @@ public sealed partial class Lowering
             return branchTemp;
         }
 
-        return KeepArmResultCopyOwned(NormalizeBranchResultBorrowingRuntimeOwner(branchTemp), type);
+        int copyTemp = NormalizeBranchResultBorrowingRuntimeOwner(branchTemp);
+        if (copyTemp == branchTemp)
+        {
+            NoteOwnersReadByArmResult(result, type, scopes);
+        }
+
+        return KeepArmResultCopyOwned(copyTemp, type);
     }
 
     private (int Temp, TypeRef Type) LowerMatchArmExpressionWithReuseContext(

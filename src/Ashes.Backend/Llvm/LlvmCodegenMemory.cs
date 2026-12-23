@@ -3075,27 +3075,6 @@ internal static partial class LlvmCodegen
         return false;
     }
 
-    private static void EmitHeapAllocFailedPanic(LlvmCodegenState state)
-    {
-        LlvmBuilderHandle builder = state.Target.Builder;
-
-        if (IsLinuxFlavor(state.Flavor))
-        {
-            LlvmValueHandle msgPtr = EmitStackByteArray(state, HeapAllocFailedMessage);
-            LlvmValueHandle msgLen = LlvmApi.ConstInt(state.I64, (ulong)HeapAllocFailedMessage.Length, 0);
-            EmitLinuxSyscall(state, SyscallWrite,
-                LlvmApi.ConstInt(state.I64, 2, 0),
-                LlvmApi.BuildPtrToInt(builder, msgPtr, state.I64, "oom_msg_i64"),
-                msgLen,
-                "sys_write_oom");
-            EmitExit(state, LlvmApi.ConstInt(state.I64, 1, 0));
-        }
-        else
-        {
-            EmitWindowsExitProcess(state, LlvmApi.ConstInt(state.I32, 1, 0));
-        }
-    }
-
     /// <summary>
     /// Allocates memory from the OS.
     /// Linux: mmap(NULL, size, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0)

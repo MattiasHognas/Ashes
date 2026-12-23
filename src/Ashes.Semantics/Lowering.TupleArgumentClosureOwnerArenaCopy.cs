@@ -91,7 +91,7 @@ public sealed partial class Lowering
         int resultTemp = NewTemp();
         holderTemp = holderTemp == DemotedClosureIsItsOwnHolder ? resultTemp : holderTemp;
         int slot = NewLocal();
-        string doneLabel = NewLabel("rc_arena_demote_done");
+        string doneLabel = NewLabel(MayKeepArenaClosure(closureType) ? "rc_arena_closure_demote_done" : "rc_arena_demote_done");
         Emit(new IrInst.StoreLocal(slot, closureTemp));
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, closureTemp));

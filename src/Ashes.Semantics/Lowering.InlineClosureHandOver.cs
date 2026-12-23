@@ -5,10 +5,10 @@ namespace Ashes.Semantics;
 // A closure a callee handed over whole, stored where the call stands into something a loop's
 // successor keeps (`keep(i - 1)(over(g)(xs) :: fs)`, `(over(g)(xs), i) :: fs`, a record's field): the
 // loop's owned slot released the closure one iteration later, since no name of the slot reaches a
-// successor, while the arena cell still held it. A list cell or a tuple stores the closure's arena
-// copy instead, running the twin of its label, and the slot's reference is released at once; without
-// a copy the cell keeps the closure and the slot forgets it. Any other holder keeps the closure from
-// release at the back edge (GRC_NO_INLINECLOSUREHANDOVER).
+// successor, while the arena cell still held it. A list cell, a tuple or a constructor's cell stores
+// the closure's arena copy instead, running the twin of its label, and the slot's reference is
+// released at once; without a copy the cell keeps the closure and the slot forgets it. Any other
+// holder keeps the closure from release at the back edge (GRC_NO_INLINECLOSUREHANDOVER).
 public sealed partial class Lowering
 {
     private static bool InlineClosureHandOverEnabled
@@ -74,6 +74,25 @@ public sealed partial class Lowering
         int settledTemp = NewTemp();
         Emit(new IrInst.LoadLocal(settledTemp, elementSlot));
         return CreateLoweredValue(settledTemp, element.Type);
+    }
+
+    // A constructor's or a record's arena cell written in the self call's arguments
+    // (`holders(i - 1)(g)(Holder(run = over(g)(xs), tag = i) :: fs)`) stores such a closure as a list
+    // cell does: kept from release at the back edge and nothing else, the slot was overwritten by the
+    // next iteration's closure (GRC_NO_INLINECLOSUREINCELL).
+    private void SettleInlineClosureFields(IReadOnlyList<Expr> arguments, List<int> argumentTemps, IReadOnlyList<TypeRef> argumentTypes, bool counted)
+    {
+        if (counted
+            || !_loweringTcoBackEdgeArguments
+            || Environment.GetEnvironmentVariable("GRC_NO_INLINECLOSUREINCELL") is not null)
+        {
+            return;
+        }
+
+        for (int index = 0; index < arguments.Count; index++)
+        {
+            argumentTemps[index] = SettleInlineClosureHandOver(arguments[index], CreateLoweredValue(argumentTemps[index], argumentTypes[index])).Temp;
+        }
     }
 
     private void EmitSettledClosureHandOver(int ownedSlot, int elementSlot, int elementTemp, TypeRef.TFun function)
