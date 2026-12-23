@@ -148,7 +148,7 @@ public sealed partial class Lowering
             || !DeclinedClosureArgumentArenaCopyEnabled
             || _inCoroutineBody
             || argument is Expr.Var or Expr.Cons
-            || !IsDeclinedClosureResult(finalResultType)
+            || !IsDeclinedClosureResult(finalResultType, admitsOpenType: true)
             || !ArgumentArenaCopySharesNothing(type))
         {
             return false;
@@ -196,11 +196,18 @@ public sealed partial class Lowering
     // no label can disagree with it (GRC_NO_DECLINEDONLYLOWERINGKEPT).
     private bool _reliedOnDeclinedClosureType;
 
-    private bool IsDeclinedClosureResult(TypeRef finalResultType)
+    // A closure that never reads its argument has an open type (`(n, delayList(churn(4)([])))`), which no
+    // counted data holds either. Only a fresh argument that alone owns its cells is copied for one: a
+    // named owner may be one new cell over a list the caller keeps, copied whole at every call
+    // (GRC_NO_OPENDECLINEDCLOSURERESULT).
+    private static bool OpenDeclinedClosureResultEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_OPENDECLINEDCLOSURERESULT") is null;
+
+    private bool IsDeclinedClosureResult(TypeRef finalResultType, bool admitsOpenType = false)
     {
         if (_closureLabelFacts is null
             || ResolveTypeDeep(finalResultType) is not TypeRef.TFun function
-            || HasFreeTypeVariables(function)
+            || (HasFreeTypeVariables(function) && !(admitsOpenType && OpenDeclinedClosureResultEnabled))
             || ContainsUnresolvedLayoutType(function, [])
             || IsClosureTypeAdmitted(function))
         {
