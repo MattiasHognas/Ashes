@@ -1193,7 +1193,13 @@ internal static partial class LlvmCodegen
         LlvmValueHandle arg1,
         string prefix)
     {
-        LlvmValueHandle taskPtr = EmitAlloc(state, TaskStructLayout.HeaderSize);
+        const int leafSize = TaskStructLayout.HeaderSize + (TaskStructLayout.OwnedTextWordCount * 8);
+        LlvmValueHandle taskPtr = EmitAlloc(state, leafSize);
+        for (int word = 0; word < TaskStructLayout.OwnedTextWordCount; word++)
+        {
+            StoreMemory(state, taskPtr, TaskStructLayout.OwnedTextWords + (word * 8), LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_owned_text_zero");
+        }
+
         StoreMemory(state, taskPtr, TaskStructLayout.FrameDropper,
             LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_frame_dropper_zero");
 
@@ -1220,7 +1226,7 @@ internal static partial class LlvmCodegen
         StoreMemory(state, taskPtr, TaskStructLayout.WaitData1,
             LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_wait_data1");
         StoreMemory(state, taskPtr, TaskStructLayout.FrameSizeBytes,
-            LlvmApi.ConstInt(state.I64, TaskStructLayout.HeaderSize, 0), prefix + "_frame_size");
+            LlvmApi.ConstInt(state.I64, leafSize, 0), prefix + "_frame_size");
         StoreMemory(state, taskPtr, TaskStructLayout.ArenaCursor,
             LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_arena_cursor");
         StoreMemory(state, taskPtr, TaskStructLayout.ArenaEnd,
@@ -2405,6 +2411,9 @@ internal static partial class LlvmCodegen
             LlvmApi.ConstInt(state.I64, 0, 0), "sleep_arena_cursor");
         StoreMemory(state, taskPtr, TaskStructLayout.ArenaEnd,
             LlvmApi.ConstInt(state.I64, 0, 0), "sleep_arena_end");
+        // The task's memory may be a reused arena range: a stale flag word would carry another
+        // task's scheduler flags.
+        EmitZeroSchedulerFields(state, taskPtr);
 
         return taskPtr;
     }
@@ -2798,7 +2807,7 @@ internal static partial class LlvmCodegen
         StoreMemory(state, child, TaskStructLayout.Waiter, task, prefix + "_child_waiter");
         StoreMemory(state, child, TaskStructLayout.ArenaOwner, owner, prefix + "_child_owner");
         EmitMarkTaskInterleaved(state, child, prefix + "_child");
-        _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [child], prefix + "_enqueue_child");
+        EmitEnqueueUnlessForkedAndRunning(state, child, prefix + "_enqueue_child");
         LlvmApi.BuildStore(builder, LlvmApi.BuildAdd(builder, LlvmApi.BuildLoad2(builder, state.I64, countSlot, prefix + "_count_cur"), LlvmApi.ConstInt(state.I64, 1, 0), prefix + "_count_inc"), countSlot);
         LlvmApi.BuildBr(builder, loopBlock);
         LlvmApi.PositionBuilderAtEnd(builder, afterLoopBlock);
@@ -2867,7 +2876,7 @@ internal static partial class LlvmCodegen
         StoreMemory(state, parent, TaskStructLayout.ArenaOwner,
             LoadMemory(state, task, TaskStructLayout.ArenaOwner, prefix + "_owner"), prefix + "_parent_owner");
         EmitInheritTaskInterleaved(state, task, parent, prefix + "_parent");
-        _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [parent], prefix + "_enqueue_parent");
+        EmitEnqueueUnlessForkedAndRunning(state, parent, prefix + "_enqueue_parent");
         LlvmApi.BuildBr(builder, layout.DoneBlock);
     }
 
@@ -3242,9 +3251,45 @@ internal static partial class LlvmCodegen
         // A task awaited by an interleaved task is interleaved too: it allocates in the same arena
         // while the composite's other children run.
         EmitInheritTaskInterleaved(state, task, awaited, "sched_await");
-        _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [awaited], "sched_enqueue_sub");
+        EmitEnqueueUnlessForkedAndRunning(state, awaited, "sched_enqueue_sub");
         LlvmApi.BuildBr(builder, layout.LoopBlock);
     }
+
+    // Puts a task another task starts to wait for on the ready queue. A forked task that has not
+    // completed is there already, or parked, or suspended on what it awaits: queueing it again would
+    // step it before that has finished, so only its waiter word (set by the caller) changes and its
+    // completion wakes the waiter. A forked task that has completed is queued, and the run loop
+    // delivers its result.
+    private static void EmitEnqueueUnlessForkedAndRunning(LlvmCodegenState state, LlvmValueHandle awaited, string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        if (!ForkedChildQueuedOnceEnabled)
+        {
+            _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [awaited], prefix);
+            return;
+        }
+
+        LlvmValueHandle forked = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne,
+            LlvmApi.BuildAnd(builder, LoadMemory(state, awaited, TaskStructLayout.LoopResetOk, prefix + "_flags"),
+                LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagForked, 0), prefix + "_forked_bit"),
+            LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_forked");
+        LlvmValueHandle running = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne,
+            LoadMemory(state, awaited, TaskStructLayout.StateIndex, prefix + "_state"),
+            LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateCompleted), 1), prefix + "_running");
+        LlvmBasicBlockHandle enqueueBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_do");
+        LlvmBasicBlockHandle afterBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_after");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildAnd(builder, forked, running, prefix + "_queued"), afterBlock, enqueueBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, enqueueBlock);
+        _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [awaited], prefix);
+        LlvmApi.BuildBr(builder, afterBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, afterBlock);
+    }
+
+    private static bool ForkedChildQueuedOnceEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_FORKEDCHILDQUEUEDONCE") is null;
+
+    private static bool CompletedWaiterSkipEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDWAITERSKIP") is null;
 
     private static void EmitSchedulerCompletePhase(LlvmCodegenState state, LlvmValueHandle taskSlot, in SchedulerRunLayout layout)
     {
@@ -3267,6 +3312,13 @@ internal static partial class LlvmCodegen
         // so an awaited spawn currently leaks; fire-and-forget spawns take the no-waiter path and reap.)
         LlvmApi.PositionBuilderAtEnd(builder, layout.DeliverBlock);
         LlvmValueHandle waiterState = LoadMemory(state, waiter, TaskStructLayout.StateIndex, "sched_waiter_state");
+        // A waiter that is itself complete waits for nothing: a race that resolved and finished, or a
+        // cancelled loser whose awaited sub-task is found complete later. Delivering to it would
+        // replace its result with the cancelled task's and enqueue it a second time.
+        LlvmBasicBlockHandle liveWaiterBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_live_waiter");
+        LlvmValueHandle waiterIsDone = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, waiterState, LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateCompleted), 1), "sched_waiter_is_done");
+        LlvmApi.BuildCondBr(builder, waiterIsDone, CompletedWaiterSkipEnabled ? layout.LoopBlock : liveWaiterBlock, liveWaiterBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, liveWaiterBlock);
         LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, waiterState, LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateAllComposite), 1), "sched_waiter_is_all"), layout.AllWaiterBlock, layout.NotAllWaiterBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, layout.AllWaiterBlock);
@@ -4531,6 +4583,10 @@ internal static partial class LlvmCodegen
         // The forked task and the task that forked it run interleaved on one arena from here on.
         EmitMarkTaskInterleaved(state, childTask, "fork_child");
         EmitMarkTaskInterleaved(state, ownerTask, "fork_owner_task");
+        StoreMemory(state, childTask, TaskStructLayout.LoopResetOk,
+            LlvmApi.BuildOr(builder, LoadMemory(state, childTask, TaskStructLayout.LoopResetOk, "fork_child_flags"),
+                LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagForked, 0), "fork_child_flags_forked"),
+            "fork_child_mark_forked");
         _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [childTask], "fork_enqueue");
         return EmitCreateCompletedTask(state, EmitResultOk(state, node));
     }

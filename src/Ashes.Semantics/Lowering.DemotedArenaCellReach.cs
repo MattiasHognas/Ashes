@@ -32,6 +32,8 @@ public sealed partial class Lowering
         };
 
     // The arena list cell, or an arena cell built with it as its tail, holds a counted head or tail.
+    // So does a cell whose head is such a cell (`(None, ("b" :: ts) :: [])`): the copy is deep, and
+    // the inner cell's reference was left to nobody (GRC_NO_ARENACELLOVERCOUNTEDHEADCELL).
     private bool IsArenaCellOverCountedTail(int temp, int depth)
     {
         int cell = ArenaCellBuiltHere(temp, 0);
@@ -40,11 +42,13 @@ public sealed partial class Lowering
             return false;
         }
 
-        int tailOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex);
+        int tailOffset = Environment.GetEnvironmentVariable("GRC_NO_ARENACELLOVERCOUNTEDHEADCELL") is null
+            ? -1
+            : HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex);
         return _inst.OfType<IrInst.StoreMemOffset>().Any(store => store.BasePtr == cell
             && (IsRuntimeManagedResultTemp(store.Source)
                 || DefinitionOf(store.Source) is IrInst.RcDup { RuntimeManaged: true }
-                || (store.OffsetBytes == tailOffset && IsArenaCellOverCountedTail(store.Source, depth + 1))));
+                || ((tailOffset < 0 || store.OffsetBytes == tailOffset) && IsArenaCellOverCountedTail(store.Source, depth + 1))));
     }
 
     // The arena copy of such a cell, or -1.

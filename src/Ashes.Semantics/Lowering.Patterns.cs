@@ -86,7 +86,7 @@ public sealed partial class Lowering
         {
             _borrowedResourceScrutinees.Add(scrutinee);
         }
-        else if (ArmsCloseNothingOfValue(match))
+        else if (ArmsCloseNothingOfValue(match, valueType))
         {
             _unclosedResourceScrutinees.Add(scrutinee);
         }
@@ -1018,7 +1018,7 @@ public sealed partial class Lowering
                 armStore,
                 bodyType));
         }
-        EmitArmEndJump(armStore, endLabel);
+        EmitArmEnd(armStore, new IrInst.Jump(endLabel));
     }
 
     // An arm whose result is an arena aggregate built from parts of a reference-counted owner the

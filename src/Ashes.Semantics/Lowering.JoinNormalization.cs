@@ -1511,7 +1511,9 @@ public sealed partial class Lowering
 
         List<IrInst> function = _inst;
         List<IrInst> buffer = [];
+        List<IrInst>? outerFunction = _armStoreFunction;
         _inst = buffer;
+        _armStoreFunction = outerFunction ?? function;
         try
         {
             int normalizedTemp = normalize(store.Source);
@@ -1525,10 +1527,12 @@ public sealed partial class Lowering
         finally
         {
             _inst = function;
+            _armStoreFunction = outerFunction;
         }
 
         _inst.RemoveAt(index);
         _inst.InsertRange(index, buffer);
+        CarryArmEnd(store, buffer[^1]);
         ShiftRecordedInstructionIndices(index, buffer.Count - 1);
         if (!_joinNormalizedArmSourcesByBody.TryGetValue(_inst, out HashSet<int>? sources))
         {

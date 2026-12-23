@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Ashes.Frontend;
 
 namespace Ashes.Semantics;
@@ -181,13 +182,23 @@ public sealed partial class Lowering
         ShiftRecordedInstructionIndices(target - 1, 1);
     }
 
-    // The jump that ends each match arm, by the arm's store of its value.
-    private readonly Dictionary<IrInst.StoreLocal, IrInst.Jump> _armEndJumpByStore = new(ReferenceEqualityComparer.Instance);
+    // The instruction that ends each match arm and if branch (its jump to the join, or the join's
+    // label for a branch falling into it), by the store of the arm's value.
+    private readonly Dictionary<IrInst.StoreLocal, IrInst> _armEndByStore = new(ReferenceEqualityComparer.Instance);
 
-    private void EmitArmEndJump(IrInst.StoreLocal armStore, string endLabel)
+    private void EmitArmEnd(IrInst.StoreLocal armStore, IrInst end)
     {
-        Emit(new IrInst.Jump(endLabel));
-        _armEndJumpByStore[armStore] = (IrInst.Jump)_inst[^1];
+        Emit(end);
+        _armEndByStore[armStore] = _inst[^1];
+    }
+
+    // The store a join normalization writes in place of an arm's store ends where that one did.
+    private void CarryArmEnd(IrInst.StoreLocal replaced, IrInst replacement)
+    {
+        if (replacement is IrInst.StoreLocal store && _armEndByStore.TryGetValue(replaced, out IrInst? end))
+        {
+            _armEndByStore[store] = end;
+        }
     }
 
     // An arm that owns what it matched or bound releases those owners between its store and its
@@ -197,9 +208,14 @@ public sealed partial class Lowering
     // parameter, and so outlives the arm's releases (GRC_NO_ARENAJOINCOPYBEHINDARMRELEASES).
     private int LastArmResetBehindReleases(IrInst.StoreLocal store, int index)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENAJOINCOPYBEHINDARMRELEASES") is not null
-            || !_armEndJumpByStore.TryGetValue(store, out IrInst.Jump? end))
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENAJOINCOPYBEHINDARMRELEASES") is not null)
         {
+            return index;
+        }
+
+        if (!_armEndByStore.TryGetValue(store, out IrInst? end))
+        {
+            Debug.Assert(false, "An arena successor join arm's store has no recorded arm end: a reset of the arm's window behind it would reclaim the copy.");
             return index;
         }
 

@@ -55,6 +55,11 @@ public sealed partial class Lowering
 
     private (int Temp, TypeRef Type) LowerCallOrRunTimeCountedArmCall(Expr.Call call, LoweredValueRequest request)
     {
+        if (ResourceArgumentLet(call) is { } boundArgument)
+        {
+            return LowerLet(boundArgument, request);
+        }
+
         if (!_runTimeCountedArmCalls.Remove(call, out RunTimeCountedArms? arms) || !ReturnsClosureOwnedWhenCopied(call))
         {
             return LowerCall(call, request);

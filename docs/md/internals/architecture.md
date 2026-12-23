@@ -490,7 +490,22 @@ parked leaves.
 `Ashes.Task.all` / `race` are **parking composite tasks**: children carry the
 composite as their `Waiter`, each completion decrements the composite's counter
 (`all`) or delivers the first result (`race`), and the composite completes to its
-own waiter — a handler blocked in `all` never serializes its peers.
+own waiter — a handler blocked in `all` never serializes its peers. A completion
+is delivered only to a waiter that is still waiting: a waiter that is itself
+complete (a race that resolved and finished, a cancelled loser whose awaited
+sub-task is found complete afterwards) is skipped. Delivering to it replaced the
+race's result with the cancelled loser's `Ok(0)` and enqueued the race again, so
+a race won at once by a task behind a parked one returned 0, and three such
+tasks spun forever (`GRC_NO_COMPLETEDWAITERSKIP=1`, read by the backend at
+compile time, restores that).
+`Ashes.Task.fork` puts its child on the ready queue at once and marks it
+(`SchedulerFlagForked` in the flag word). A task that later waits for a marked
+child that has not completed (`join`, also as an element of `all` or `race`)
+only becomes its waiter; the child is not queued a second time. Queued twice,
+it was stepped before what it awaited had finished, so the join returned 0 or
+the program crashed (`GRC_NO_FORKEDCHILDQUEUEDONCE=1` restores that). A sleep
+task zeroes its scheduler fields like every other task, since its memory may be
+a reused arena range holding another task's flags.
 `Ashes.Task.spawn` enqueues a detached task with a **private region**
 (`ArenaOwner` = itself): each scheduler step installs the owning task's arena
 cursor as the global bump allocator and writes it back after, sub-tasks inherit
@@ -1265,6 +1280,11 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   (`GRC_NO_HANDEDONLETOWNERKEPT`), and only then: the `let` must be an argument of that self call
   (`GRC_NO_HANDEDONLETISSELFCALLARGUMENT`). A constructor merely standing inside a self call's
   argument (`loop(i - 1)(acc + length(show(Jobs(names))))`) holds a `let` its own scope releases.
+- A constructor written as a tail self call's argument takes over the reference of a counted `let`
+  it stores once only when no later argument of that call reads the name again
+  (`loop(Cell(more))(more)`, `loop(Cell(more))(Cell(more) :: acc)`): otherwise it takes a
+  reference of its own and the back edge releases the binding's
+  (`GRC_NO_SUCCESSORCHILDREADLATER`).
 - A reference-counted cell owns a reference of its tail, whatever names the tail
   (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
   (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
@@ -1278,9 +1298,15 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
 - An arena cell built over a counted tail and then stored in an arena aggregate (`(None, "b" ::
   ts)`) is copied whole into the arena, as a counted list stored there is, so the aggregate holds
   nothing of the tail and the reference the cell took is released with the function's other owners
-  (`GRC_NO_ARENACELLOVERCOUNTEDCOPY`). Any other arena cell built by the function keeps the slot it
-  passed through within the result's reach (`GRC_NO_DEMOTEDARENACELLREACH`): the slot was taken to
-  hold no counted part, and the reference was released under a result still reading the list.
+  (`GRC_NO_ARENACELLOVERCOUNTEDCOPY`), and so is a cell whose head is such a cell (`(None, ("b" ::
+  ts) :: [])`, `GRC_NO_ARENACELLOVERCOUNTEDHEADCELL`). Any other arena cell built by the function
+  keeps the slot it passed through within the result's reach (`GRC_NO_DEMOTEDARENACELLREACH`): the
+  slot was taken to hold no counted part, and the reference was released under a result still
+  reading the list.
+- A match arm whose result was written over a part of the matched value and, the cell copied, no
+  longer reaches it (`| x :: rest -> (None, "b" :: rest)`) leaves the matched value to the arm's
+  scope, which releases it; parked for the result, it was released nowhere
+  (`GRC_NO_ARMRESULTREACHESOWNER`).
 - An arena cell a loop builds outside every successor, over a tail it owns (a call's result, or a
   choice made to own a reference on each arm: `(t :: "m" :: (if c then ts else us)) :: built(n -
   1)`), keeps that tail in an owned slot, like the cell of a function that is no loop
@@ -1297,6 +1323,11 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   In a loop the slot's earlier value moves to a predecessor slot, released at the back edge where
   no successor can reach it and kept on a list until the return where one can
   (`GRC_NO_PREDECESSORBEHINDREPLACEDSUCCESSORS`, `GRC_NO_OVERWRITTENPREDECESSORKEPT`).
+- A `let` bound to a concatenation is promoted onto the counted heap once the loop parameter it is
+  handed to is placed there, which is after the round's other calls were lowered. A closure call
+  lowered before that with the text as its argument (`carried(n - 1)(s)(mk(s))`) passes no
+  ownership word, so its callee borrows the text; the call is recorded as borrowing, and lifetime
+  placement gives it no reference to consume (`GRC_NO_PROMOTEDCONCATCALLBORROWS`).
 - A tail-modulo-cons function whose base case is a borrowed list (`else rest`) gives that list a
   reference of its own on both close-out branches, so the joined result is an owned
   reference-counted list rather than one the caller copies out of an arena it assumes, stranding the
@@ -1718,16 +1749,21 @@ handler given to `serve`, `serveParallel` or `serveTls` is ordinary task code:
 those start reactor processes, not threads, so its frame is never resumed on
 another thread, and its body follows the contract.
 
-A text an awaited runtime operation reads (the text of a `send`, the url and
-body of an HTTP request, the host of a `connect` or handshake) is borrowed by
-the operation's task until it completes. When the operation is the operand of
-the `await` itself and the text is a value nothing else owns (a call's result
-written in place), the body releases it behind the `await`
-(`GRC_NO_AWAITEDOPERATIONTEXT=1` leaves it, one cell a send: a keep-alive
-server then grows by its response for every request). Across the suspension the
-text is a saved temp the body releases, so the frame owns it if the task ends
-suspended. A task bound or passed on before it is awaited may run later, and its
-texts are left alone.
+A text a runtime operation reads (the text of a `send`, the url and body of an
+HTTP request, the host of a `connect`) is read by the operation's task until it
+completes. When the text is a value nothing else owns (a call's result written
+in place), the task takes it over (`GRC_NO_TASKOWNEDTEXT=1` leaves it, one cell
+a send): it is stored in one of the two owned text words behind the header of
+the leaf task, and the task's teardown word names one shared function that
+releases and clears those words. The scheduler runs the teardown when the task
+completes and when it is cancelled, after the operation itself is torn down, so
+it makes no difference whether the task is awaited at once, bound first, handed
+to `all` or `race`, run by `Ashes.Task.run`, or cancelled while its send is
+pending. A task that is created and never started keeps its text. With that
+switch set, an operation written as the operand of the `await` itself still has
+its text released behind the `await` (`GRC_NO_AWAITEDOPERATIONTEXT=1` turns
+that off as well; with both a keep-alive server grows by its response for every
+request).
 
 Under the older
 rules a list the body returns is copied into the task's region and released
@@ -3021,6 +3057,18 @@ arms do and the binding is named more than once in its scope, the binders get no
 binding is marked moved, so the resource stays open instead of being closed by one match and read by
 the next (`GRC_NO_REUSEDRESOURCEVALUEARM`). In both, a binder a function of the arm captures keeps
 its owner, because the keeper is what closes it. A binding named once keeps the hand-over to the arm.
+
+Across a call the same borrow needs a fact about the callee (`Lowering.ResourceReadingParameter.cs`,
+`GRC_NO_RESOURCEREADINGPARAMETER`). The ownership summaries are computed before types are known, so
+the fact is put together during lowering: the discovery pass records every match over a name its
+function has no owner for, with the scrutinee's type, and hands the emitting pass the ones whose
+type holds a resource; the emitting pass tests the arms of those when it lowers them, with the
+scopes of that place. A call then asks whether the callee's last parameter is mentioned only as the
+scrutinee of such matches, outside any function literal, in a body that awaits nothing. If so, a
+named argument is passed as a borrow and its binding is not marked moved, and an argument written
+as a call is lowered as if a `let` bound it first, which gives it an owner that closes it behind
+the call. A callee is lowered before its callers (declarations are sequential), so only a
+recursive call asks before the answer exists, and gets "not proven".
 
 ### Scoped arenas
 
