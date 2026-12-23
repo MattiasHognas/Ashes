@@ -18,7 +18,7 @@ public sealed partial class Lowering
     private static bool ArenaCellClosureCopyDemotedEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_ARENACELLCLOSURECOPYDEMOTED") is null;
 
-    private LoweredValue CopyFreshClosureHeadIntoArenaCell(Expr cell, LoweredValue head, LoweredValueRequest request, bool lateDuplicate)
+    private LoweredValue CopyFreshClosureHeadIntoArenaCell(Expr cell, Expr source, LoweredValue head, LoweredValueRequest request, bool lateDuplicate)
     {
         if (lateDuplicate
             || !ArenaCellFreshClosureHeadCopyEnabled
@@ -29,10 +29,14 @@ public sealed partial class Lowering
             || _closureLabelFacts is null
             || IsBackEdgeCopiedCell(cell)
             || (request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
-                && IsRuntimeManageableListElement(head.Type, head.Temp))
-            || IsDeclinedFreshClosureElement(head) is not { } function)
+                && IsRuntimeManageableListElement(head.Type, head.Temp)))
         {
             return head;
+        }
+
+        if (IsDeclinedFreshClosureElement(head) is not { } function)
+        {
+            return SettleInlineClosureHandOver(source, head);
         }
 
         return CreateLoweredValue(EmitFreshClosureArenaCopy(head.Temp, function, demoted: ArenaCellClosureCopyDemotedEnabled), head.Type);

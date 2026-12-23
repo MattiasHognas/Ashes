@@ -98,6 +98,11 @@ public sealed partial class Lowering
             prunedResultType,
             runtimeManagedResultArms,
             cases);
+        if (joinArms is not null && !IsRuntimeManagedResultTemp(resultTemp))
+        {
+            KeepOwnedClosureArmsOfMixedJoin(resultTemp, joinArms, prunedResultType);
+        }
+
         return (DemoteScalarTupleJoin(resultTemp, joinArms, prunedResultType), prunedResultType);
     }
 

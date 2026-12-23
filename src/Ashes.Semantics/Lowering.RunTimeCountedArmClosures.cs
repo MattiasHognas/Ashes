@@ -392,6 +392,7 @@ public sealed partial class Lowering
         HandedOverClosureResults().Temps.Add(result.Temp);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(arms.OwnedSlot, Prune(result.Type));
         NoteHandedOverClosureResultSlot(owned);
+        NoteLoopKeptClosureResult(owned, result.Temp);
         RegisterGeneralRcOwnedPredecessor(arms.PredecessorSlot, Prune(result.Type), owned.Binders, arms.OwnedSlot);
         return result;
     }
