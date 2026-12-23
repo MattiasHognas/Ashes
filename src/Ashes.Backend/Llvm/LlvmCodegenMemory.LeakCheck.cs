@@ -9,22 +9,35 @@ namespace Ashes.Backend.Llvm;
 /// through <c>Ashes.IO.exit</c>, as the line <c>ashes-rc-live N</c> on standard error. A value a
 /// program keeps to its end (a top-level binding) counts as live, so a leak is told by running the
 /// same work twice: every cell one more round leaves behind is leaked. The count is one
-/// process-wide word updated without synchronization, so only single-threaded programs report an
-/// exact figure; a worker's own region, reclaimed whole when the worker ends, is never counted
-/// down.
+/// process-wide word updated atomically, so it is exact with worker threads too. A worker's own
+/// region is reclaimed whole when the worker ends: the cells still live in it are counted down
+/// first, so the line says nothing about what a worker left behind while it ran. Compiling with
+/// ASHES_RC_LEAKCHECK=2 adds the total of those cells over all workers as a second line,
+/// <c>ashes-rc-worker-live N</c>: a worker ends with its result and what the result reaches, and
+/// whatever grows beyond that with the work it did was leaked inside it.
 /// </summary>
 internal static partial class LlvmCodegen
 {
     private const string ReferenceCountedLiveCellsName = "__ashes_rc_live";
 
+    private const string ReferenceCountedWorkerLiveCellsName = "__ashes_rc_worker_live";
+
     private static bool LeakCheckEnabled
-        => string.Equals(Environment.GetEnvironmentVariable("ASHES_RC_LEAKCHECK"), "1", StringComparison.Ordinal);
+        => Environment.GetEnvironmentVariable("ASHES_RC_LEAKCHECK") is "1" or "2";
+
+    private static bool LeakCheckWorkerTotalEnabled
+        => string.Equals(Environment.GetEnvironmentVariable("ASHES_RC_LEAKCHECK"), "2", StringComparison.Ordinal);
 
     private static void AddLeakCheckGlobal(LlvmTargetContext target, LlvmTypeHandle i64)
     {
         if (LeakCheckEnabled)
         {
             AddZeroInitializedI64Global(target, i64, ReferenceCountedLiveCellsName);
+        }
+
+        if (LeakCheckWorkerTotalEnabled)
+        {
+            AddZeroInitializedI64Global(target, i64, ReferenceCountedWorkerLiveCellsName);
         }
     }
 
@@ -143,11 +156,19 @@ internal static partial class LlvmCodegen
             return;
         }
 
+        EmitLeakCheckLine(state, "ashes-rc-live "u8.ToArray(), ReferenceCountedLiveCellsName);
+        if (LeakCheckWorkerTotalEnabled)
+        {
+            EmitLeakCheckLine(state, "ashes-rc-worker-live "u8.ToArray(), ReferenceCountedWorkerLiveCellsName);
+        }
+    }
+
+    private static void EmitLeakCheckLine(LlvmCodegenState state, byte[] label, string counterName)
+    {
         LlvmBuilderHandle builder = state.Target.Builder;
-        byte[] label = "ashes-rc-live "u8.ToArray();
         EmitWriteStandardError(state, EmitStackByteArray(state, label), LlvmApi.ConstInt(state.I64, (ulong)label.Length, 0));
         LlvmValueHandle live = LlvmApi.BuildLoad2(builder, state.I64,
-            LlvmApi.GetNamedGlobal(state.Target.Module, ReferenceCountedLiveCellsName), "leak_check_live");
+            LlvmApi.GetNamedGlobal(state.Target.Module, counterName), "leak_check_live");
         var (indexSlot, workSlot, negativeSlot, buffer, bufferType, absValue, zero) = EmitPrintIntPrologue(state, live);
         EmitLeakCheckSign(state, negativeSlot);
         LlvmBasicBlockHandle zeroBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "leak_check_zero");
@@ -221,6 +242,11 @@ internal static partial class LlvmCodegen
         LlvmValueHandle liveTotal = LlvmApi.BuildLoad2(builder, state.I64, liveSlot, prefix + "_leak_total");
         EmitLeakCheckAdd(state, LlvmApi.BuildSub(builder, LlvmApi.ConstInt(state.I64, 0, 0), liveTotal, prefix + "_leak_minus"),
             LlvmApi.GetNamedGlobal(state.Target.Module, ReferenceCountedLiveCellsName), prefix + "_leak_forget");
+        if (LeakCheckWorkerTotalEnabled)
+        {
+            EmitLeakCheckAdd(state, liveTotal,
+                LlvmApi.GetNamedGlobal(state.Target.Module, ReferenceCountedWorkerLiveCellsName), prefix + "_leak_worker_total");
+        }
     }
 
     // Moves the walk to the chunk before the current one: the footer at the chunk's end names its

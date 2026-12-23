@@ -116,7 +116,7 @@ public sealed partial class Lowering
         && AllowsOrdinaryRcPlacement
         && AllowsAsyncIndependentRcPlacement
         && !ProgramMayRunUnderLiveHandlerPost
-        && !_inCoroutineBody
+        && (!_inCoroutineBody || _asyncBodyContract)
         && !InReuseSpecializationBody;
 
     // The contract is one calling convention for the whole program, and a function that may run
@@ -1494,6 +1494,8 @@ public sealed partial class Lowering
         if (resultTemp != unreleasedResultTemp || inLoop)
         {
             HandOverOwnedClosureListResultCopy(label, resultTemp, resultType);
+            HandOverLoopHolderResult(label, resultTemp, resultType, inLoop);
+            HandOverLoopExitCallClosure(label, resultTemp, resultType, inLoop);
             return resultTemp;
         }
 
@@ -2168,7 +2170,8 @@ public sealed partial class Lowering
 
             if (NoSuccessorCanHoldPartOf(info, owned.Type, parameterParts, successorsNormalized, useParameterParts: true)
                 || NoSuccessorNamesPartOf(info, owned, successorsNormalized)
-                || UnnamedValueReachesNoSuccessor(info, owned, successorsNormalized))
+                || UnnamedValueReachesNoSuccessor(info, owned, successorsNormalized)
+                || UnnamedValueReachesNoArenaSuccessor(info, owned, successorsNormalized))
             {
                 int freshTemp = NewTemp();
                 Emit(new IrInst.LoadLocal(freshTemp, owned.FreshSlot));

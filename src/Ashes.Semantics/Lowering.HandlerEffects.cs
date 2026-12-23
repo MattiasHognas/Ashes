@@ -92,7 +92,7 @@ public sealed partial class Lowering
         {
             _ownershipPlacementBySource[source] = new OwnershipPlacementContext(
                 _maFunctionsMayExecuteUnderLiveHandlerPost.Contains(function),
-                _maFunctionsMayExecuteInsideCoroutine.Contains(function),
+                !AsyncCalleeContractEnabled && _maFunctionsMayExecuteInsideCoroutine.Contains(function),
                 _maFunctionsMayExecuteAsParallelWorker.Contains(function));
         }
     }

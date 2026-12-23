@@ -916,7 +916,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (IsArenaCellPatternOwnerMarker(argumentTemps[i]) && IsBorrowedRetainableParameterType(fieldType))
+            if (IsArenaCellPatternOwnerMarker(argumentTemps[i]) && (IsBorrowedRetainableParameterType(fieldType) || IsClosureFieldOfLoopExitCell(fieldType)))
             {
                 HandArenaCellMarkerToOwnedSlot(argumentTemps[i], fieldType);
                 NoteLoopExitCellFieldSlot(cellType, _generalRcOwnedSlots[^1]);
@@ -939,6 +939,7 @@ public sealed partial class Lowering
 
             int ownedSlot = NewLocal();
             int predecessorSlot = SaveReplacedCellField(replaced, ownedSlot, fieldType);
+            KeepFreshFieldLeftToSuccessor(ownedSlot, predecessorSlot, fieldType, argumentTemps[i]);
             Emit(new IrInst.StoreLocal(ownedSlot, argumentTemps[i]));
             GeneralRcOwnedSlot freshFieldSlot = RegisterGeneralRcOwnedSlot(ownedSlot, fieldType);
             NoteReplacedCellPredecessor(replaced, predecessorSlot, ownedSlot, fieldType);
@@ -1207,6 +1208,11 @@ public sealed partial class Lowering
     // (GRC_NO_ARENACOPYCOMPLETENESS); so is a value the caller asks the holder to keep by reference.
     private int EmitArenaCopyOfReferenceCounted(int sourceTemp, TypeRef type, bool releasesSource, int ownedFlagSlot = -1, bool keepsReference = false)
     {
+        if (TryCopyArenaCellOverCountedTail(sourceTemp, type, keepsSource: !releasesSource && ownedFlagSlot < 0 && !keepsReference) is int copiedCell && copiedCell >= 0)
+        {
+            return copiedCell;
+        }
+
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, sourceTemp));
         int referenceCountedTemp = NewTemp();

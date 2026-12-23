@@ -22,6 +22,12 @@ public sealed partial class Lowering
             && _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == owned.Slot).All(store =>
                 store.Source == _forwardedKeptOwnerCallTemp || DefinitionOf(store.Source) is IrInst.LoadConstInt { Value: 0 });
 
+    // `let through make n = make(n)`: the call is of a function parameter, asked with the contract that
+    // names no one. The forwarder takes that one over too, so its callers ask with it and whatever
+    // function `make` is answers them with an owner of any type (GRC_NO_FORWARDEDERASEDCONTRACT).
+    private static bool ForwardedErasedContractEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDERASEDCONTRACT") is null;
+
     private bool AnswersWithForwardedCallsContract(string label, List<GeneralRcOwnedSlot> lists)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDKEPTOWNERCONTRACT") is not null
@@ -29,7 +35,7 @@ public sealed partial class Lowering
             || lists is not [{ } bag]
             || !_keptOwnerContractsAsked.TryGetValue((_inst, bag.Slot), out (int CallTemp, KeptOwnerContract Contract) asked)
             || asked.CallTemp != _forwardedKeptOwnerCallTemp
-            || asked.Contract == ErasedKeptOwnerContract
+            || (asked.Contract == ErasedKeptOwnerContract && !ForwardedErasedContractEnabled)
             || (_keptOwnerContracts.TryGetValue(label, out KeptOwnerContract? contract) && contract != asked.Contract))
         {
             return false;

@@ -47,6 +47,25 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(skipLabel));
     }
 
+    // A function that copies nothing at its return (a local function without owners of its own,
+    // `if n == 0 then given (x) -> .. else let below = .. in given (x) -> below(x)`) returns the arena
+    // closure of one arm and the counted one another arm made as they are: a caller that asked
+    // copied either, and the counted original was left behind. The return answers for the arm that
+    // made it (GRC_NO_MADEARMOFUNCOPIEDJOIN).
+    private void AnswerForClosureMadeInOneArm(int resultTemp, TypeRef resultType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_MADEARMOFUNCOPIEDJOIN") is null
+            && TupleResultPartsEnabled
+            && WholeResultHandOverEnabled
+            && resultType is TypeRef.TFun
+            && DefinitionOf(resultTemp) is { } definition
+            && !_stageClosureResultCopies.Contains(definition)
+            && !_admittedClosureResultCopies.Contains(definition))
+        {
+            AnswerCallerWithRetainedJoinArm(resultTemp, answersCaller: true);
+        }
+    }
+
     // The join's stores of a reference an arm retained for it and no owned slot holds, when the
     // join has other arms too; the join is read through slots stored once.
     private List<IrInst.StoreLocal>? RetainedJoinArmStores(int temp, int depth)
