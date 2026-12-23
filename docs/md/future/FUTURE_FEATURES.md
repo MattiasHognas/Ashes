@@ -225,6 +225,18 @@ analysis is not repeated.
   decline `List<Int> -> List<Int>` in any program that uses them). The remedy for those is one
   label per instance, as element specialization makes for top-level functions; until then the
   decline is sound and costs the cells above.
+- **A counted closure applied in a loop that hands on a heap value is kept until the loop's
+  function returns.** A closure's result may point at a capture without a reference of its own, so
+  the closure a `let` owns outlives the let when the let's body applies it and yields an unowned
+  heap value (`GRC_NO_APPLIEDCLOSURECAPTUREBORROW`). A loop whose parameters are all scalars
+  releases each iteration's closure at the back edge and stays flat; any other loop
+  (`loop(i - 1)(deep(2)(i) :: acc)`) puts each iteration's closure onto a list released when the
+  function returns, so memory grows by one closure an iteration although nothing is live at exit
+  (about 530 bytes an iteration for a two-level closure over a short text). Outside a loop the
+  closure lives until its function returns. The rule also fires for results that
+  borrow nothing, since no analysis says which results hold a capture. The remedy is a per-label
+  fact "the result holds no capture it does not own" (then the let releases as before), or a
+  result copy that takes its own references to the counted parts, as closure results get.
 - **A queued reduce keeps every operand until the program ends.** The reduce queue publishes
   `f(element)` and `combine(left)(right)` into item slots and nothing releases a slot's value: a
   reduce over N elements of a counted type leaves 2N-1 values in the workers' chunks (N = 13, 26,

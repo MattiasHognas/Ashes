@@ -2069,7 +2069,14 @@ type, or data holding only admitted closures, that reaches an owned value of the
 onto the reference-counted heap wherever the closure was made, the owned values are released behind
 the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`).
 Such a closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for
-(`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). An `if`
+(`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). A
+closure hands a capture to its result without a reference (`given (x) -> (x, text)` builds an arena
+pair pointing at the text its environment owns), so a `let` owning a counted closure does not
+release it at its end when its body applies the closure and yields an unowned value with heap parts:
+outside a loop the let's local becomes an owned slot of the function, released behind the
+function's result or handed over with it, and in a loop the closure goes onto a list beside the
+loop with the same end (`GRC_NO_APPLIEDCLOSURECAPTUREBORROW`). A result that is itself a closure
+takes a reference of its own instead (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`). An `if`
 choosing between closures that take the same owner over moves it on both branches, and the branch
 whose closure does not take it releases it (`GRC_NO_IFBRANCHCLOSUREMOVE`).
 The same holds for such a closure stored into an aggregate the function returns. A reference-counted
