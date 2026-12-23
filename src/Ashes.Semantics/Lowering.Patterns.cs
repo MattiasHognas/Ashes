@@ -974,8 +974,8 @@ public sealed partial class Lowering
             RegisterArmResultBranches(cases[i].Body, _ownershipScopes.Peek(), registeredArmResultBranches);
         }
 
-        var (bodyTemp, bodyType) = WithMatchArmResultClosures(cases[i].Body, () => LowerMatchArmExpressionWithReuseContext(
-            cases[i].Body, reuseContext.TokensBefore, normalizeStaticStringArms, request));
+        var (bodyTemp, bodyType) = NotingMatchArmBody(() => WithMatchArmResultClosures(cases[i].Body, () => LowerMatchArmExpressionWithReuseContext(
+            cases[i].Body, reuseContext.TokensBefore, normalizeStaticStringArms, request)));
         UnregisterArmResultBranches(registeredArmResultBranches);
         LeaveGeneralRcBranch();
         foreach (string name in reuseContext.AddedLinearNames)

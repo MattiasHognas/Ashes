@@ -781,7 +781,7 @@ internal static partial class PerceusLifetimePlacement
                 viewAliases.Add(read.Target);
                 return aliases.Add(read.Target);
             default:
-                return false;
+                return PropagateOperationTaskAlias(instruction, aliases);
         }
     }
 

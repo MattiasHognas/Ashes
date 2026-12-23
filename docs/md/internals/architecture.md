@@ -1290,7 +1290,8 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   itself and releases none, borrows those bindings in lifetime placement as well: the store takes
   no reference, and the binding stays live until the copy has read the field
   (`loop(Some(more))(more)`, where the second argument makes `more` counted after the cell was
-  built; `GRC_NO_BORROWEDLETSUCCESSORCOPY`).
+  built; a constructor written in a field of such a cell is judged on its own;
+  `GRC_NO_BORROWEDLETSUCCESSORCOPY`).
 - A reference-counted cell owns a reference of its tail, whatever names the tail
   (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
   (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
@@ -1692,7 +1693,16 @@ where it saves each value; lowering turns those offsets and the capture words
 into slot descriptors and, when the frame owns references, generates a frame
 dropper that releases each owned word and clears it. Scheduler completion,
 `ashes_cancel_task` and spawned-task reaping each run it, so a cancelled or
-abandoned task releases what it held without any path releasing it twice.
+abandoned task releases what it held without any path releasing it twice. A
+task still pending when the outermost `ashes_scheduler_run` returns (a spawned
+task suspended on a sleep or a socket, one that never completes) is abandoned
+there: before the run drops its lists it walks the parked leaves and, from each
+one not completed, the waiter words upward, and runs the frame dropper of every
+task on the way, stopping at a completed one
+(`GRC_NO_ABANDONEDFRAMETEARDOWN=1`, read at compile time, on all four targets).
+An inner run leaves the lists to the run around it. A program that ends through
+`Ashes.IO.exit` inside a run does not pass this point: the frames of its
+suspended tasks stay, as the next section says of coroutine bodies.
 Completion runs the dropper before the awaiter reads the result, so a captured
 word the result can share (its value flows into the returned value and the
 result's type can hold a part of the capture's type) is not released there: the
@@ -1777,7 +1787,20 @@ releases and clears those words. The scheduler runs the teardown when the task
 completes and when it is cancelled, after the operation itself is torn down, so
 it makes no difference whether the task is awaited at once, bound first, handed
 to `all` or `race`, run by `Ashes.Task.run`, or cancelled while its send is
-pending. A task that is created and never started is torn down by the binding
+pending. A text something else owns (a name, a part of a record or list bound
+by a name) stays its owner's. When it is a reference-counted text the task
+takes a reference of its own, kept in an owned word and released by the same
+teardown (`GRC_NO_OPERATIONTASKRETAINSTEXT=1`), so a task handed out of the
+owner's scope (returned by the function that named the text) still reads live
+bytes. The task also holds the owner as a borrow does:
+lifetime placement treats the task, and whatever the task is handed to (a
+spawned copy, an `all` or `race` over a list holding it, a forked or joined
+handle), as an alias of the owner, so the owner's release lands behind the
+last use of the task, an `await` of it included, never right behind the
+instruction creating it (`GRC_NO_OPERATIONTASKKEEPSTEXT=1`; without it a
+pending send read freed bytes and a cancelled one crashed on a large text). A
+text live across the `await` is a saved local the body releases, so a
+cancelled frame releases it. A task that is created and never started is torn down by the binding
 that holds it: a `let` whose value creates the task, and whose name is used
 only as the operand of an `await` of the same body or not at all, keeps the
 task in an owned slot of its own kind, released like every owned slot (at the
@@ -2185,7 +2208,12 @@ closure a call answers without handing it over when the closure applied is read 
 slot of the function (an element of a list, an Option or a record it built and matched): the
 reference is kept in the slot of the call's handed-over result, moved to the function's result
 when it is that result and released with the slot otherwise
-(`GRC_NO_CLOSURERESULTOFOWNEDCLOSURE`). An `if`
+(`GRC_NO_CLOSURERESULTOFOWNEDCLOSURE`). In a loop that hands such an answer on as its next state,
+the applied closure's slot is released at the back edge when every successor that could hold a
+part of it is such an answer and is counted at run time
+(`GRC_NO_OWNEDCLOSUREBEHINDITSCOUNTEDRESULT`). A closure matched out of a tuple the function
+built counts as read out of an owned slot too, the tuple being a counted cell its match scope
+owns (`GRC_NO_CLOSURERESULTOFOWNEDTUPLEFIELD`). An `if`
 choosing between closures that take the same owner over moves it on both branches, and the branch
 whose closure does not take it releases it (`GRC_NO_IFBRANCHCLOSUREMOVE`).
 The same holds for such a closure stored into an aggregate the function returns. A reference-counted
@@ -3958,7 +3986,11 @@ results is that result's part. Example: a worklist step
 the tuple and the appended list from two iterations back, where they were overwritten unreleased
 before. A successor that conses the head it matched onto an arena accumulator (`call :: nodes`) still
 keeps them, since that head may be a part the earlier tuple borrowed
-(`GRC_NO_OWNEDRESULTSUCCESSORPARTS`, both stages).
+(`GRC_NO_OWNEDRESULTSUCCESSORPARTS`, both stages). A name bound to a join that is the owned call
+result in one arm and a parameter, or a cell built over a parameter's part, in another
+(`let a = match mk(i) with | Ls(js, _) -> (match st with | Ls(_, g) -> Ls(js, g) | o -> o) | o -> o`)
+is both: it stays a parameter part, since the parameter may be the earlier iteration's result
+(`GRC_NO_OWNEDBINDERHOLDINGPARAMETERPART`, stage 0).
 A pattern owner's duplicate is an identity marker until the loop's placement is settled, and only the
 owners of a root parameter placed on the reference-counted heap have their markers promoted to
 retains. A root left in the arena keeps them as identities, yet a reference-counted aggregate that

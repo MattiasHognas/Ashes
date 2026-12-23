@@ -28,6 +28,7 @@ public sealed partial class Lowering
                     Ownership: LoweredTempOwnershipKind.NewlyProduced,
                 } handed)
             {
+                word += RetainOwnedTextForOperationTask(taskTemp, textTemp, word);
                 continue;
             }
 
@@ -44,6 +45,32 @@ public sealed partial class Lowering
         int dropperTemp = NewTemp();
         Emit(new IrInst.LoadFuncAddr(dropperTemp, EnsureOperationTextDropper()));
         Emit(new IrInst.StoreMemOffset(taskTemp, TaskStructLayout.FrameDropper, dropperTemp));
+    }
+
+    private static bool OperationTaskRetainsTextEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_OPERATIONTASKRETAINSTEXT") is null;
+
+    // A reference-counted text something else owns (a name, a part of a value a name holds) is
+    // read by the task after its owner may be gone: the task is returned, or handed on, out of the
+    // owner's scope. The task takes a reference of its own, kept in an owned word like a text
+    // handed over and released by the same teardown. Returns the number of words taken.
+    private int RetainOwnedTextForOperationTask(int taskTemp, int textTemp, int word)
+    {
+        if (!OperationTaskRetainsTextEnabled
+            || !GeneralRcEnabled
+            || _tempOwnershipFacts.GetValueOrDefault(textTemp) is not { Representation: LoweredTempRepresentation.RuntimeRc })
+        {
+            return 0;
+        }
+
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, textTemp));
+        string arenaLabel = NewLabel("operation_text_in_arena");
+        Emit(new IrInst.JumpIfFalse(countedTemp, arenaLabel));
+        Emit(new IrInst.RcDup(NewTemp(), textTemp, RuntimeManaged: true));
+        Emit(new IrInst.StoreMemOffset(taskTemp, TaskStructLayout.OwnedTextWords + (word * 8), textTemp));
+        Emit(new IrInst.Label(arenaLabel));
+        return 1;
     }
 
     // One teardown function for every such task: each owned word still set is released and cleared,
