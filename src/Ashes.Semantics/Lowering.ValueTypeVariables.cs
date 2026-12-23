@@ -42,6 +42,62 @@ public sealed partial class Lowering
         }
     }
 
+    // A function in the value (`[given (u) -> "a"]`, a list of `a -> Str`) is handed an `a` by each
+    // use, so the variables of its type are a function's.
+    private void NoteFunctionVariablesOfValue(TypeRef type)
+    {
+        switch (Prune(type))
+        {
+            case TypeRef.TList list:
+                NoteFunctionVariablesOfValue(list.Element);
+                break;
+            case TypeRef.TTuple tuple:
+                foreach (TypeRef element in tuple.Elements)
+                {
+                    NoteFunctionVariablesOfValue(element);
+                }
+
+                break;
+            case TypeRef.TNamedType named:
+                NoteFunctionVariablesOfFields(named);
+                foreach (TypeRef argument in named.TypeArgs)
+                {
+                    NoteFunctionVariablesOfValue(argument);
+                }
+
+                break;
+            case TypeRef.TVar:
+                break;
+            case TypeRef other:
+                FtvType(other, _quantifiedVariables);
+                break;
+        }
+    }
+
+    // A user type may use its parameter as a function's argument out of sight (`type Act(a) = | Act(a
+    // -> Str)`): the variables of one that may hold a closure are a function's too.
+    private void NoteFunctionVariablesOfFields(TypeRef.TNamedType named)
+    {
+        if (DeclaresFunctionField(named, new HashSet<string>(StringComparer.Ordinal)))
+        {
+            FtvType(named, _quantifiedVariables);
+        }
+    }
+
+    // Whether a function type is written in the type's fields, or in those of a type they name.
+    private bool DeclaresFunctionField(TypeRef type, HashSet<string> visited)
+        => Prune(type) switch
+        {
+            TypeRef.TList list => DeclaresFunctionField(list.Element, visited),
+            TypeRef.TTuple tuple => tuple.Elements.Any(element => DeclaresFunctionField(element, visited)),
+            TypeRef.TNamedType named => named.TypeArgs.Any(argument => DeclaresFunctionField(argument, visited))
+                || (visited.Add(named.Symbol.Name)
+                    && named.Symbol.Constructors.Any(constructor => constructor.ParameterTypes.Any(field => DeclaresFunctionField(field, visited)))),
+            TypeRef.TVar or TypeRef.TTypeParam or TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TRune
+                or TypeRef.TBool or TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt or TypeRef.TNever => false,
+            _ => true,
+        };
+
     private void ResolveValueGeneralizedVariables()
     {
         _valueGeneralizedVariables.Clear();

@@ -24,6 +24,11 @@ public sealed partial class Lowering
                 quantified.Add(variable.Id);
             }
 
+            if (_generalizingValue)
+            {
+                NoteFunctionVariablesOfValue(scheme.Body);
+            }
+
             foreach (TraitConstraint constraint in scheme.Constraints)
             {
                 NoteConstrainedVariables(constraint);
