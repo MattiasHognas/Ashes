@@ -55,6 +55,21 @@ public sealed partial class Lowering
         }
     }
 
+    // A capture stored as a complete copy: the closure names nothing the captured value was built
+    // from. Taken as reading it, a chain of closures over a record of the loop's parameter (`let
+    // context = Context(registry, i) in drive(fresh(i))(given (k) -> .. context ..)`) reached the
+    // parameter, and the exit kept its last value (GRC_NO_COMPLETECAPTURECOPY).
+    private void NoteCompleteCaptureCopy(int copyStart, int captureTemp, TypeRef captureType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_COMPLETECAPTURECOPY") is null
+            && GeneralRcEnabled
+            && !ContainsUnresolvedLayoutType(Prune(captureType), [])
+            && EmitDeepCopyIsComplete(captureType))
+        {
+            NoteCopierCallsResultIndependent(copyStart, captureTemp);
+        }
+    }
+
     // Every closure literal of a part of the body that does not go on: such a part runs once, so a
     // copy made there is made once for the whole loop.
     private static void CollectLoopExitClosures(Expr expression, string selfName, HashSet<Expr.Lambda> closures)
@@ -134,6 +149,34 @@ public sealed partial class Lowering
 
         AddReferencesKeptBesideLoop(tco, independentTemps);
         return ParametersReachedThroughArenaClosures(bodyTemp, resultType, parameters, independentTemps);
+    }
+
+    // A closure a loop makes before it decides to go on (`let read = given (k) -> .. tail in if n == 0
+    // then read else early(tail)(n - 1)`), or data holding one, borrows a counted parameter the exit
+    // then keeps for nobody. When the closure's type is admitted to counted data the result is copied
+    // onto the counted heap instead, as it is behind an owned value of a function without a loop
+    // (OwnAdmittedClosureResult): the copy holds references of its own, the caller owns it, and the
+    // parameter is released. A capture the exit settles itself needs no copy of the result
+    // (GRC_NO_LOOPEXITADMITTEDRESULTCOPY).
+    private int OwnClosureResultOverLoopParameter(TcoContext? tco, int bodyTemp, TypeRef resultType)
+    {
+        if (tco is null
+            || Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITADMITTEDRESULTCOPY") is not null
+            || !LoopExitClosureCaptureEnabled
+            || !AdmittedClosureResultCopyEnabled
+            || _inCoroutineBody
+            || IsRuntimeManagedResultTemp(bodyTemp)
+            || !IsAdmittedClosureResultType(resultType))
+        {
+            return -1;
+        }
+
+        List<int> parameters = [.. tco.RuntimeManagedSlotsInOrder.Where(slot => tco.TryGetRuntimeManagedActiveSlot(slot, out _))];
+        HashSet<int> settledTemps = [.. _loopExitClosureCaptures.Where(capture => ReferenceEquals(capture.Tco, tco)).Select(capture => capture.CaptureTemp)];
+        AddReferencesKeptBesideLoop(tco, settledTemps);
+        return parameters.Count == 0 || ParametersReachedThroughArenaClosures(bodyTemp, resultType, parameters, settledTemps).Count == 0
+            ? -1
+            : EmitAdmittedClosureResultCopy(bodyTemp, resultType);
     }
 
     // A chain of successor closures reads a parameter's earlier values through its cells, whose

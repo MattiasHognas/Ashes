@@ -25,7 +25,18 @@ public sealed partial class Lowering
             && !ContainsUnresolvedLayoutType(Prune(resultType), [])
             && TryResolveKnownFunctionLabel(CallRoot(rootExpr), out string label)
             && _loweringFunctionLabels.Contains(label)
+            && !IsPartialSelfCall(label, argumentCount)
             && CalleeResultUnsettled(label, argumentCount);
+
+    // The parameters each function takes, those of the lambdas its body is made of included.
+    private readonly Dictionary<string, int> _curriedParameterCounts = new(StringComparer.Ordinal);
+
+    // A self-call given fewer arguments than the function takes (the first application of
+    // `lastly(rest)(Some(xs))`) returns the closure of the function's next stage, which the function
+    // does not hand over: it has nothing to answer (GRC_NO_CLOSURESELFCALLFULLASKS).
+    private bool IsPartialSelfCall(string label, int argumentCount)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURESELFCALLFULLASKS") is null
+            && argumentCount < _curriedParameterCounts.GetValueOrDefault(label);
 
     // The read of a closure copied or retained for a scope's result (EmitStageClosureResultCopy,
     // EmitAdmittedLetResultCopy): a reference of the function's own.

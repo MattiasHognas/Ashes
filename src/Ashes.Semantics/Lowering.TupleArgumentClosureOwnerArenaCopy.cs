@@ -42,7 +42,7 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadMemOffset(fieldTemp, argumentTemp, index * 8));
             if (CopiedTupleClosureType(tuple.Elements[index]) is { } closureType)
             {
-                fieldTemp = EmitDemotedClosureArenaCopy(fieldTemp, closureType);
+                fieldTemp = EmitDemotedClosureArenaCopy(fieldTemp, closureType, copyTemp);
                 _arenaCopiedClosureArguments.Add(tuple.Elements[index]);
             }
 
@@ -65,7 +65,25 @@ public sealed partial class Lowering
 
     // The closure's arena copy when it is counted and its label has one; the closure itself, with a
     // reference of its own when it is counted, otherwise.
-    private int EmitDemotedClosureArenaCopy(int closureTemp, TypeRef closureType)
+    // The temp last stored into a field of an aggregate built in this body, or -1.
+    private int TempStoredInField(int aggregateTemp, int offsetBytes)
+    {
+        for (int index = _inst.Count - 1; index >= 0; index--)
+        {
+            if (_inst[index] is IrInst.StoreMemOffset store && store.BasePtr == aggregateTemp && store.OffsetBytes == offsetBytes)
+            {
+                return store.Source;
+            }
+        }
+
+        return -1;
+    }
+
+    // `holderTemp` names the arena tuple the result is stored in: the reference a kept closure takes
+    // is then released at this function's return unless its result reaches the tuple, and handed
+    // on with a result that does (GRC_NO_DEMOTEDCLOSUREKEPTOWNER). Without a holder nothing
+    // releases it.
+    private int EmitDemotedClosureArenaCopy(int closureTemp, TypeRef closureType, int holderTemp = -1)
     {
         int slot = NewLocal();
         string doneLabel = NewLabel("rc_arena_demote_done");
@@ -86,6 +104,13 @@ public sealed partial class Lowering
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(keptLabel));
         Emit(new IrInst.RcDup(NewTemp(), closureTemp, RuntimeManaged: true));
+        if (holderTemp >= 0
+            && UnifiedKeptOwnersEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_DEMOTEDCLOSUREKEPTOWNER") is null)
+        {
+            KeepOwnerBehindArenaValue(closureTemp, closureType, holderTemp);
+        }
+
         Emit(new IrInst.Label(doneLabel));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, slot));
