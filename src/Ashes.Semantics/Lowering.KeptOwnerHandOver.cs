@@ -269,7 +269,7 @@ public sealed partial class Lowering
         }
 
         AssertBagAgreesWithContract(label, contract, places.Count, places.Count > lists.Count);
-        int bagSlot = places.Count > lists.Count ? EmitBagSlotForClosuresFilledInLater(lists.Count, filledInLater!) : -1;
+        int bagSlot = places.Count > lists.Count ? EmitBagSlotForClosuresFilledInLater(lists, filledInLater!, returnsClosure) : -1;
         string skipLabel = NewLabel("kept_owners_not_requested");
         int cellTemp = EmitKeptOwnerRequestCell(contract, skipLabel);
         EmitSkipHandOverBehindCountedMixedResult(resultType, skipLabel);
@@ -278,6 +278,7 @@ public sealed partial class Lowering
         int bagTemp = valueTemps[0];
         if (valueTemps.Length > 1)
         {
+            EmitSkipEmptyKeptOwnerBag([.. valueTemps.Take(lists.Count)], skipLabel);
             bagTemp = NewTemp();
             Emit(new IrInst.Alloc(bagTemp, valueTemps.Length * 8, RuntimeManaged: true));
             for (int i = 0; i < valueTemps.Length; i++)
