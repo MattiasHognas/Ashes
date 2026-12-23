@@ -112,6 +112,15 @@ public sealed partial class Lowering
         return [.. parameterSlots, .. slots];
     }
 
+    // A let that only renames the value (`let b = a in loop(i + 1)(n)(b)(b :: acc)`): the self call
+    // passes the same value under the new name. The readers that follow a name to the self call
+    // stopped at the rename, so the cell bound to `a` was not asked to own the parts it stores
+    // while the back edge still released them with the copy (GRC_NO_SUCCESSORLETALIAS).
+    private static bool IsSuccessorLetAlias(Expr.Let let, string name)
+        => let.Value is Expr.Var aliased
+            && string.Equals(aliased.Name, name, StringComparison.Ordinal)
+            && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETALIAS") is null;
+
     private static bool PassesNameToTailSelfCall(Expr body, string name, string selfName, int paramCount)
     {
         switch (body)
@@ -136,7 +145,8 @@ public sealed partial class Lowering
             case Expr.Let inner:
                 return !string.Equals(inner.Name, selfName, StringComparison.Ordinal)
                     && !string.Equals(inner.Name, name, StringComparison.Ordinal)
-                    && PassesNameToTailSelfCall(inner.Body, name, selfName, paramCount);
+                    && (PassesNameToTailSelfCall(inner.Body, name, selfName, paramCount)
+                        || (IsSuccessorLetAlias(inner, name) && PassesNameToTailSelfCall(inner.Body, inner.Name, selfName, paramCount)));
             case Expr.Call call:
                 List<Expr> arguments = [];
                 return CollectCallArgs(call, arguments) is Expr.Var root
