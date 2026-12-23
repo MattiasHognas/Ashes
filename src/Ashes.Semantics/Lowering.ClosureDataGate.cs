@@ -252,7 +252,8 @@ public sealed partial class Lowering
             && _closureLabelFacts is { } facts
             && ResolveTypeDeep(type) is TypeRef.TFun resolved
             && MayJudgeClosureTypeByFacts(resolved)
-            && IsAdmittedByFacts(resolved, facts);
+            && IsAdmittedByFacts(resolved, facts)
+            && NoteOpenTypeAdmittedByUnification(resolved);
 
     // The counted closures it admits reach a stage result copy that takes an owned slot's reference
     // only by the slot move (MoveParkedClosureSlotsHeldByResult), so switching that off switches this off.
@@ -297,7 +298,7 @@ public sealed partial class Lowering
             return true;
         }
 
-        bool admissible = facts.All(fact => fact.Type is { } labelType && !ClosureTypeMayBe(labelType, resolved)
+        bool admissible = facts.All(fact => fact.Type is { } labelType && !MayMeetJudgedType(labelType, resolved, key)
             || fact.CoveredIf is { } dependencies
                 && dependencies.All(dependency => dependency is TypeRef.TFun function && MayJudgeClosureTypeByFacts(function) && IsAdmittedByFacts(function, facts)));
         _closureDataAdmissionInProgress.Remove(key);
@@ -310,7 +311,7 @@ public sealed partial class Lowering
             }
             else if (Environment.GetEnvironmentVariable("ASHES_CLOSURE_DATA_TRACE") is not null)
             {
-                ClosureLabelFact? blocking = facts.FirstOrDefault(fact => (fact.Type is null || ClosureTypeMayBe(fact.Type, resolved)) && fact.CoveredIf is null);
+                ClosureLabelFact? blocking = facts.FirstOrDefault(fact => (fact.Type is null || ClosureTypesMayMeet(fact.Type, resolved)) && fact.CoveredIf is null);
                 Console.Error.WriteLine($"closure-data declined: {key} by {blocking?.Label ?? "a captured closure type"} {(blocking?.Type is { } blockingType ? Pretty(blockingType) : "?")}");
             }
         }
@@ -387,6 +388,7 @@ public sealed partial class Lowering
         Lowering relowering = createRelowering();
         relowering._closureLabelFacts = facts;
         relowering._soundLetLiterals = soundLetLiterals;
+        relowering._unifiesOpenClosureTypes = _unifiesOpenClosureTypes;
         IrProgram second = relowering.Lower(program);
         if (Environment.GetEnvironmentVariable("ASHES_CLOSURE_DATA_TRACE") is not null)
         {
@@ -398,9 +400,16 @@ public sealed partial class Lowering
         bool agreesWithLets = relowering._diag.StructuredErrors.Count == 0
             && (relowering._closureDataAdmittedTypes.Count > 0 || reliedBesideAdmissions)
             && relowering.AgreesWithLetLiteralCaptures();
-        if (agreesWithLets && relowering.AgreesWithClosureDataAdmissions(second))
+        if (agreesWithLets && relowering.FinishedClosureTypesAgree(facts) && relowering.AgreesWithClosureDataAdmissions(second))
         {
             return (relowering, second);
+        }
+
+        if (relowering._finishedClosureTypesDisagreed)
+        {
+            // Lowered once more without the answers that did not hold; it asks for no such check.
+            _unifiesOpenClosureTypes = false;
+            return Relower(program, facts, soundLetLiterals, createRelowering);
         }
 
         _onlyAdmissionsDisagreed = agreesWithLets && reliedBesideAdmissions;
@@ -526,7 +535,7 @@ public sealed partial class Lowering
 
             foreach (TypeRef type in _closureDataAdmittedTypes)
             {
-                if (fact.Type is null || ClosureTypeMayBe(fact.Type, type))
+                if (fact.Type is null || ClosureTypesMayMeet(fact.Type, type))
                 {
                     if (Environment.GetEnvironmentVariable("ASHES_CLOSURE_DATA_TRACE") is not null)
                     {
