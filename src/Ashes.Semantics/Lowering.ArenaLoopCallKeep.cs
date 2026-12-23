@@ -157,7 +157,8 @@ public sealed partial class Lowering
 
     // A loop's parameter types are recorded by the parameter's position, not by the slot it lives in.
     // Asked by slot, a successor is judged by another parameter's type: a state record handed on
-    // beside a list of integers counts as one that cannot hold a part of the result.
+    // beside a list of integers counts as one that cannot hold a part of the result
+    // (GRC_NO_KEEPRULEPARAMETERTYPE).
     private static int KeepRuleParameterTypeKey(TcoContext tco, int ordinal)
         => Environment.GetEnvironmentVariable("GRC_NO_KEEPRULEPARAMETERTYPE") is null ? ordinal : tco.ParamSlots[ordinal];
 

@@ -7,7 +7,8 @@ namespace Ashes.Semantics;
 /// other)(value)(n - 1)`). Each arm reads a parameter without taking a reference, so the join is
 /// the parameter's value and nothing more, as a parameter handed on by name is. The back edge
 /// releases every counted parameter once its successors are taken, so such a successor takes a
-/// reference first; without it the next iteration read a string already released.
+/// reference first; without it the next iteration read a string already released
+/// (GRC_NO_PARAMETERCHOICESUCCESSOR).
 /// </summary>
 public sealed partial class Lowering
 {

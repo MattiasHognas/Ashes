@@ -947,6 +947,7 @@ public sealed partial class Lowering
             NoteFreshFieldOwnedSlot(freshFieldSlot, arguments[i]);
             NoteFreshFieldHandOverSlot(freshFieldSlot);
             NoteSlotHeldFieldValue(argumentTemps[i]);
+            WithdrawTransferDuplicatedChild(argumentTemps[i]);
             _ownedSlotConstructorArguments.Add(arguments[i]);
         }
     }

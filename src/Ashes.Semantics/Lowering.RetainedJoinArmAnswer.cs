@@ -47,6 +47,41 @@ public sealed partial class Lowering
         }
     }
 
+    // A mixed join keeps the closure its owned arm made or retained in a slot
+    // (KeepOwnedClosureArmsOfMixedJoin, IsRetainedPatternArmReadByJoinOnly). When that join is the
+    // loop's result (`| [] -> match fs with | f :: _ -> f | [] -> d` with `d` a parameter of the
+    // loop) the slot was released at the exit while the caller still called the closure. The slot
+    // gives its value up to the result, and a caller that asks is told the closure is its own
+    // (GRC_NO_LOOPCLOSUREPATTERNARMLEFTTOEXIT).
+    private void GiveMixedJoinSlotsUpToLoopResult(string label, int resultTemp, TypeRef resultType, bool inLoop)
+    {
+        if (!inLoop
+            || Prune(resultType) is not TypeRef.TFun
+            || !TupleResultPartsEnabled
+            || !WholeResultHandOverEnabled
+            || Environment.GetEnvironmentVariable("GRC_NO_LOOPCLOSUREPATTERNARMLEFTTOEXIT") is not null)
+        {
+            return;
+        }
+
+        foreach (int slot in _mixedJoinOwnedClosureSlots.Where(kept => ReferenceEquals(kept.Body, _inst)).Select(kept => kept.Slot).ToList())
+        {
+            string otherLabel = NewLabel("loop_result_other_than_kept_arm");
+            int heldTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(heldTemp, slot));
+            EmitSkipUnlessReferenceCounted(heldTemp, otherLabel);
+            int sameTemp = NewTemp();
+            Emit(new IrInst.CmpIntEq(sameTemp, heldTemp, resultTemp));
+            Emit(new IrInst.JumpIfFalse(sameTemp, otherLabel));
+            EmitClearSlot(slot);
+            EmitJumpUnlessTuplePartsRequested(otherLabel);
+            EmitResultHandOverMask(WholeResultHandedOverBit);
+            Emit(new IrInst.Label(otherLabel));
+            _wholeResultHandOverLabels.Add(label);
+            _tupleResultPartLabels.TryAdd(label, []);
+        }
+    }
+
     private bool IsRetainedForLoopExit(IrInst.StoreLocal store)
         => _answersLoopExitClosure
             && DefinitionOf(store.Source) is IrInst.RcDup { RuntimeManaged: true }

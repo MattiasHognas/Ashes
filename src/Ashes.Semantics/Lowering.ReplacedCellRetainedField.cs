@@ -9,7 +9,8 @@ namespace Ashes.Semantics;
 /// reference the cell took to a counted let, and the values its last cells hold had no owner at the
 /// return. The reference gets the owned slot a fresh field has (Lowering.ReplacedCellFreshField.cs),
 /// a value the back edge leaves to a successor moves onto a list beside the loop, and a function
-/// returning such a cell hands what it kept to a caller that asks.
+/// returning such a cell hands what it kept to a caller that asks
+/// (<c>GRC_NO_REPLACEDCELLRETAINEDFIELD</c>).
 /// </summary>
 public sealed partial class Lowering
 {

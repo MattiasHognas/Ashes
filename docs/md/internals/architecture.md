@@ -1277,6 +1277,12 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   choice made to own a reference on each arm: `(t :: "m" :: (if c then ts else us)) :: built(n -
   1)`), keeps that tail in an owned slot, like the cell of a function that is no loop
   (`GRC_NO_LOOPCELLOWNEDTAILSLOT`): whatever holds the cell copies it with a reference of its own.
+- A loop that hands on a closure a call built over a `let` of the round parks a second reference to
+  the `let` on a list it releases at its return. Where the closure is handed on inside another value
+  (`latest(n - 1)(Some(two(t)(g(Unit))))`, a tuple, a record, a constructor), the loop returns that
+  arena value still borrowing the `let`: the list is tied to the `let`'s slot, kept behind a result
+  that reaches the slot and handed to the caller asking for the owners behind the result
+  (`GRC_NO_PARKEDBORROWREACHEDBYSLOT`).
 - A tail-modulo-cons function whose base case is a borrowed list (`else rest`) gives that list a
   reference of its own on both close-out branches, so the joined result is an owned
   reference-counted list rather than one the caller copies out of an arena it assumes, stranding the
@@ -2039,7 +2045,12 @@ so a reference-counted value never holds an arena pointer; data of a type that i
 stays in the arena as before. A label capturing a value of a type variable (a generic function's
 closure over its argument) has no such normalizer and keeps its type out, which is the static
 decline: no loop accumulator is ever promoted to the reference-counted heap and then met by a
-closure it cannot own. The labels are known only after lowering, so a program whose lowering asked
+closure it cannot own. A local function without annotations (`let f n = given (acc) -> acc + n`
+inside a function) would be such a generic function by generalization alone; when every read of
+it settles on one closed type it is lowered at that type instead, with no dictionary parameter,
+and its closures decline nothing (`GRC_NO_SINGLEINSTANCELOCALFUNCTION`; the first pass over the
+program records the reads, and a function read at two types, at an open type or handed on
+uninstantiated stays generalized). The labels are known only after lowering, so a program whose lowering asked
 about a function type for data is lowered a second time with the admissions its labels allow; the
 second lowering checks its own labels against what it admitted and the first lowering's program is
 kept when they differ (`GRC_NO_CLOSUREDATA` admits nothing; `ASHES_CLOSURE_DATA_TRACE=1` prints the
@@ -2944,6 +2955,30 @@ released (`GRC_NO_FULLDERIVATION` limits the trace to the last 256 instructions,
 A cell built as a call's argument inside a successor (`loop(wrap(Call(current, x)))`) is not one of
 the successor's cells, the call's result is: the retain it takes of a loop parameter read is
 released after the call with the other call-argument retains (`GRC_NO_CTORARGRETAIN`).
+
+### Resource keepers
+
+A resource a match arm binds and a function literal of the arm reads is closed with the function's
+last holder (the language reference §16.6, `GRC_NO_RESOURCEKEEPER`). The arm is lowered as if it
+bound a keeper beside the resource and each such literal held it: a reference-counted cell of two
+words, the resource and an armed flag, of a built-in type no program can name (`TResourceKeeper`).
+Its release runs `__rcdrop_keeper_N`, which closes the resource when the cell is unique and still
+armed. The keeper is an ordinary counted value to every other rule: a counted closure retains it and
+its dropper releases it, a copy of the closure retains it again and never copies it, a region or
+stack closure borrows it from the arm's owner, which is kept or released as a text such a closure
+reads is. The resource itself is a plain word in each environment and is closed by nothing else. An
+explicit close, or a move of the resource, clears the flag, so the close stays immediate and happens
+once. The closure layout is unchanged. A match whose value type holds no resource, or whose binder no
+function literal mentions, is lowered as before. A `let?` whose payload type holds a resource is
+lowered as the match it abbreviates (`GRC_NO_RESOURCELETRESULTMATCH`), so its binder is owned, closed
+and kept exactly as an arm's is; the discovery pass, which knows the payload types, names the sites.
+
+A parallel worker handed such a function borrows it: a thread writes only the headers of cells it
+allocated, so a worker's copy cannot take the parent's count down, and the capability check
+(`ASH018`) keeps a worker from applying the function or opening a resource of its own, so no keeper
+is allocated on a worker. In 170 runs of the two hand-over shapes (the round holding the function
+beside the workers, and the workers' callback as its only holder) every file was closed exactly once,
+by the thread that opened it.
 
 ### Scoped arenas
 

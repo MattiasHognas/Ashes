@@ -120,7 +120,7 @@ public sealed partial class Lowering
     // A value read from the function's environment was built before the let's: it can share a record
     // with the let's cells, never point into them, and whoever keeps it holds the record without the
     // reference those cells took (`rendererDirect cases` reading `cases` beside the list expanded
-    // from it).
+    // from it) (GRC_NO_CAPTUREPREDATESTHELET).
     private static bool PredatesTheLet(Binding binding)
         => binding is Binding.Env
             && Environment.GetEnvironmentVariable("GRC_NO_CAPTUREPREDATESTHELET") is null;

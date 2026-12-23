@@ -1,0 +1,136 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+// `let f n = given (acc) -> acc + n in f(u)` inside a function: the binding generalizes `f`, so the
+// closure its body makes is compiled once for every type `n` could have, with a capture no
+// normalizer can copy, and its label is recorded at the open type `a -> a`. Such a label keeps
+// every function type it could be an instance of out of counted data for the whole program, though
+// `f` is only ever applied at Int. The discovery pass records the type every read of such a
+// binding takes; when all of them settle on one closed type, the emitting pass lowers the function
+// at that type, as if its parameters were annotated, and the binding generalizes nothing
+// (GRC_NO_SINGLEINSTANCELOCALFUNCTION). A binding read at two types, at a type still open (the
+// function handed on uninstantiated), or not read at all is generalized as before.
+public sealed partial class Lowering
+{
+    private static bool SingleInstanceLocalFunctionEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_SINGLEINSTANCELOCALFUNCTION") is null;
+
+    // Discovery pass: the schemes of the local functions that were generalized, and the type each
+    // read instantiated one at.
+    private readonly Dictionary<TypeScheme, string> _generalizedLocalFunctionKeys = new(ReferenceEqualityComparer.Instance);
+
+    private readonly List<(string Key, TypeRef Instance)> _pendingLocalFunctionInstances = [];
+
+    private readonly Dictionary<string, (string Name, int Position)> _localFunctionTraitKeys = new(StringComparer.Ordinal);
+
+    // Above zero while a binding's type is only looked at: such an instance is no read.
+    private int _bindingTypeInspectionDepth;
+
+    // Emitting pass: the one closed type of each such function, by its binding's span.
+    private readonly Dictionary<string, TypeRef> _singleInstanceLocalFunctionTypes = new(StringComparer.Ordinal);
+
+    private string? LocalFunctionKey(Expr.Let let)
+    {
+        if (!SingleInstanceLocalFunctionEnabled
+            || _lambdaDepth == 0
+            || let.Value is not Expr.Lambda
+            || let.TypeAnnotation is not null)
+        {
+            return null;
+        }
+
+        TextSpan span = AstSpans.GetOrDefault(let);
+        return span.Length == 0 || _derivedSpans.Contains(span) ? null : $"{span.Start}:{span.End}";
+    }
+
+    private void NoteGeneralizedLocalFunction(Expr.Let let, TypeScheme scheme)
+    {
+        if (_collectInferredTraitElaboration
+            && scheme.Quantified.Count > 0
+            && LocalFunctionKey(let) is { } key)
+        {
+            _generalizedLocalFunctionKeys[scheme] = key;
+            _localFunctionTraitKeys[key] = TraitBindingKey(let);
+        }
+    }
+
+    private void NoteLocalFunctionInstance(TypeScheme scheme, TypeRef instance)
+    {
+        // A closure's environment takes the function with its scheme, and each read inside the closure
+        // instantiates that scheme itself.
+        if (_bindingTypeInspectionDepth == 0
+            && _captureFillLambda is null
+            && _generalizedLocalFunctionKeys.TryGetValue(scheme, out string? key))
+        {
+            _pendingLocalFunctionInstances.Add((key, instance));
+        }
+    }
+
+    // A key every read of which settled on the same closed type; a key read at differing types, or
+    // lowered more than once with differing reads, is left out. A settled function is no longer
+    // elaborated with the dictionaries its generalized scheme asked for: at one closed type its
+    // operations resolve where they stand.
+    private void CopySingleInstanceLocalFunctions(Lowering discovery)
+    {
+        HashSet<string> rejected = new(StringComparer.Ordinal);
+        Dictionary<string, TypeRef> settled = new(StringComparer.Ordinal);
+        foreach ((string key, TypeRef instance) in discovery._pendingLocalFunctionInstances)
+        {
+            TypeRef resolved = discovery.ResolveTypeDeep(instance);
+            if (resolved is not TypeRef.TFun
+                || discovery.HasFreeTypeVariables(resolved)
+                || discovery.ContainsUnresolvedLayoutType(resolved, [])
+                || settled.TryGetValue(key, out TypeRef? earlier) && !TypesStructurallyEqual(earlier, resolved))
+            {
+                TraceLocalFunction("local function kept general", key, discovery.Pretty(resolved));
+                rejected.Add(key);
+                continue;
+            }
+
+            settled[key] = resolved;
+        }
+
+        foreach ((string key, TypeRef type) in settled)
+        {
+            if (!rejected.Contains(key))
+            {
+                _singleInstanceLocalFunctionTypes[key] = type;
+                (string Name, int Position) traitKey = discovery._localFunctionTraitKeys[key];
+                discovery._inferredTraitBindingElaborations.Remove(traitKey);
+                discovery._inferredTraitBindingTypeHints.Remove(traitKey);
+                discovery._discoveredBindingConstraints.Remove(traitKey);
+                TraceLocalFunction("single-instance local function", key, discovery.Pretty(type));
+            }
+        }
+    }
+
+    private static void TraceLocalFunction(string what, string key, string type)
+    {
+        if (Environment.GetEnvironmentVariable("ASHES_CLOSURE_DATA_TRACE") is not null)
+        {
+            Console.Error.WriteLine($"closure-data {what}: {key} {type}");
+        }
+    }
+
+    private TypeRef? SingleInstanceLocalFunctionType(Expr.Let let)
+        => !_collectInferredTraitElaboration
+            && _singleInstanceLocalFunctionTypes.Count > 0
+            && LocalFunctionKey(let) is { } key
+            && _singleInstanceLocalFunctionTypes.TryGetValue(key, out TypeRef? type)
+                ? type
+                : null;
+
+    // The function lowered with its parameters seeded from the type every read takes it at.
+    private (int Temp, TypeRef Type) LowerSingleInstanceLocalFunction(Expr.Let let, LoweredValueRequest request, TypeRef discovered)
+    {
+        // The discovery pass's capability rows are its own variables; this pass infers them again.
+        TypeRef type = OpenInferredTraitHintFunctionRows(discovered);
+        var savedAnnotationSeed = (_annotationParamTypes, _annotationParamCursor, _annotationTargetLambda);
+        SeedLetAnnotationParameterTypes(type, let.Value, CountSourceLambdaParameters(let.Value), hiddenParameterCount: 0);
+        (int valueTemp, TypeRef valueType) = LowerGeneralizableLetValue(let, request);
+        RestoreLetRecursiveAnnotationSeed(savedAnnotationSeed);
+        Unify(type, valueType);
+        return (valueTemp, valueType);
+    }
+}

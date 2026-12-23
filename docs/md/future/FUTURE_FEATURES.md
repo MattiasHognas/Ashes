@@ -167,27 +167,37 @@ analysis is not repeated.
   opening a file and returning a closure over it, these close at the end of each round of a loop:
   a `let` of the call, a call through other functions, the closure never applied, shared by a list,
   stored in `Some`, a record, a tuple or a list built in a helper, captured by another closure, a
-  curried literal, a second read of the file in the arm after the closure, and two files in one
-  closure. What still stays open, or costs memory:
+  curried literal, a second read of the file in the arm after the closure, two files in one closure,
+  and the literal written inside an option, a list or a record in the binding arm
+  (`GRC_NO_KEEPERBEHINDRESULTCOPY`). What still stays open, or costs memory:
 
   | Shape | Today |
   |---|---|
-  | the literal written inside a constructor or list literal in the binding arm (`\| Ok(fh) -> Some(given (n) -> ...)`) | stays open; one 16-byte keeper cell per open is never released |
   | a resource bound inside an `async` body | stays open (no keeper is bound there) |
-  | a resource bound by anything but a match arm (`let`, `let?`, a parameter) | as before the keeper: closed by its scope or moved into the closure, never counted |
+  | a `Result` holding a resource that is a parameter (`let use r = match r with \| Ok(fh) -> ...`) | stays open: the arm borrows the payload of a value it does not own |
+  | a resource bound by a `let` or a parameter | as before the keeper: closed by its scope or moved into the closure, never counted |
   | a list literal of such closures built in a loop's own body | closed when the loop function returns, not per iteration: the loop holds the counted closures until then, so a long loop runs out of descriptors |
-  | a counted closure holding a keeper, captured by a region closure that has no counted twin (a top-level closure over a `let`-bound `hold(n)`) | stays open; the counted closure's cells stay live at exit |
+  | the closure passed to a loop as the call that makes it (`loop(3)(hold(1))(0)`) | stays open; the closure, its environment and the keeper stay live at exit (3 cells per call) |
 
-  The first row is the closure being placed in a region because the aggregate around it is built
-  there: the arm's keeper owner is then kept rather than released, since nothing says when the region
-  closure dies. Placing the aggregate on the counted heap whenever a keeper is among the captures of a
-  closure in it closes that row. The fourth row is the existing accumulation of owners behind a
-  region value in a loop frame; releasing them at the back edge closes it for every counted value.
-  A resource bound by a `let` needs the same rewrite at the `let`. A parallel worker handed
-  such a closure borrows it from the scope that started the workers and cannot apply it, since its
-  work needs no capability; a worker that copies the closure would retain the keeper from its own
-  thread, and whether that count is safe there follows the rule for every counted cell a worker
-  shares.
+  A `let?` whose payload type holds a resource is lowered as the match it abbreviates
+  (`GRC_NO_RESOURCELETRESULTMATCH`), so its binder is owned and kept like an arm's; before, it had no
+  owner and the resource stayed open with or without a closure. The sites are found by the pass that
+  discovers types before the emitting one; a program that pass does not run over (one with
+  inferred-trait elaboration off) keeps the old lowering. The loop
+  row is the existing accumulation of owners behind a region value in a loop frame; releasing them at
+  the back edge closes it for every counted value. The last row: a closure result is never taken as
+  counted from the callee's static summary (`IsConcretelyRuntimeManageableResultType` answers no for
+  a function type), and the summary is computed before the keeper exists, so the argument is not a
+  fresh counted argument and nobody releases it; a closure over a text made by a call is one, through
+  a path the keeper closure does not take. A `let` of the call asks the callee for the closure owned
+  and is released.
+  A parallel worker handed such a closure borrows it from the scope that started the workers, also
+  when the worker's callback is the function's only holder (`map(callback(hold(v)))(xs)`): the
+  callback is released by the thread that made it. A worker cannot apply the function or open a
+  resource of its own (`ASH018`), so no keeper is ever allocated on a worker.
+  A reference a top-level region closure takes to a counted closure without an arena copy
+  (`let g = hold(1)` then `let pick v = g`) is owned by a slot of the program entry and released at
+  its normal end (`GRC_NO_ENTRYKEPTCLOSURECAPTURE`); inside a function it still has no owner.
   The earlier last-holder proof (`GRC_NO_UNPROVENCLOSUREOWNER`, `GRC_NO_SCOPERESULTCLOSURECLEANUP`)
   still decides the closures that hold a resource without a keeper.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
@@ -202,17 +212,19 @@ analysis is not repeated.
   successor closure captures while it shares a growing loop parameter (`let xs = push(x)(acc)`: the
   arena copy of the let is taken only when it is bounded by the iteration's work,
   `GRC_NO_ARENASUCCESSORLETCOPYBOUND`, so the loop is flat and keeps four cells per iteration).
-- **A local function without annotations declines every type its closure could have.** A `let f n =
-  given (acc) -> ...` inside a function is generalized, so the closure it returns is recorded at its
-  open type (`a -> a`) with a capture of an abstract type, which no normalizer can copy. That label
+- **A generalized function used at several types declines every type its closure could have.** A
+  `let f n = given (acc) -> ...` is generalized, so the closure it returns is recorded at its open
+  type (`a -> a`) with a capture of an abstract type, which no normalizer can copy. That label
   declines every function type it could be an instance of, `Int -> Int` included, for the whole
-  program, although `f` is applied at one type only. Closures of a declined type that capture
-  another closure and are stored in a list are then not released: a map over such a function
-  keeps 6 to 11 cells per element, and `Ashes.Task.Parallel.map` keeps the same. Annotating the
-  parameter (`let f (n: Int) = ...`) admits the type and the leak is gone. The remedy is to record
-  such a label at the instances its binding is applied at when the binding does not escape its
-  scope (one label per instance, as element specialization does for top-level functions), so the
-  capture has a concrete type; until then the decline is sound and costs the cells above.
+  program. Closures of a declined type that capture another closure and are stored in a list are
+  then not released: a map over such a function keeps 6 to 11 cells per element. A local function
+  whose every read settles on one closed type is lowered at that type instead
+  (`GRC_NO_SINGLEINSTANCELOCALFUNCTION`) and declines nothing. What remains is a local function read
+  at two types or handed on uninstantiated, and every generic top-level function that returns a
+  closure, the standard library's included (the stages of `Ashes.Task.Parallel`'s list helpers
+  decline `List<Int> -> List<Int>` in any program that uses them). The remedy for those is one
+  label per instance, as element specialization makes for top-level functions; until then the
+  decline is sound and costs the cells above.
 - **Closures of a program too large to lower more than twice.** Where the lowering made with the
   closure-data gate's admissions is rejected, one with every function type declined is tried
   (`GRC_NO_DECLINEDRETRYWITHOUTLETS`), but not for a program of more than a million lowered
@@ -491,6 +503,13 @@ analysis is not repeated.
   only the last round's is still reachable: nothing is left at exit, but memory grows with the loop
   (127 MB at 400,000 rounds). The copy of the call's closure taking references of its own to what
   its environment holds would let the back edge release each round's `let`.
+- **A call result an arena closure of the round borrows, in a loop that returns the closure inside
+  another value.** `latest(n - 1)(Some(two(t)(g(Unit))))` beside a stored declining thunk keeps the
+  text `g(Unit)` returned in an owned slot the closure borrows, and the slot holding the round
+  before's text is stored again unreleased: one text for each such round is left at exit (49,998 at
+  100,000 rounds; the released compiler read a freed text there). The older text is dead once the
+  closure that borrowed it is replaced, which the back edge does not prove; parking it on the list
+  the loop hands its caller, as a closure link is, would release it with the result.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
   the value (`GRC_NO_ESCAPINGCELLCHILDREN`). The let copies the cell onto the reference-counted heap

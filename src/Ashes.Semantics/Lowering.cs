@@ -4461,6 +4461,7 @@ public sealed partial class Lowering
             binding.Name,
             scheme,
             GetDeclaredHoverParameterNames(binding.Value));
+        NoteGeneralizedLocalFunction(binding, scheme);
         return scheme;
     }
 
@@ -4973,6 +4974,13 @@ public sealed partial class Lowering
     }
 
     private (int Temp, TypeRef Type) LowerLetValue(
+        Expr.Let let,
+        LoweredValueRequest request)
+        => SingleInstanceLocalFunctionType(let) is { } type
+            ? LowerSingleInstanceLocalFunction(let, request, type)
+            : LowerGeneralizableLetValue(let, request);
+
+    private (int Temp, TypeRef Type) LowerGeneralizableLetValue(
         Expr.Let let,
         LoweredValueRequest request)
     {
@@ -7411,7 +7419,7 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
 
-        if (OwnedResultLetResultMatch(letResult, okConstructor, errorConstructor) is { } match)
+        if ((OwnedResultLetResultMatch(letResult, okConstructor, errorConstructor) ?? ResourceLetResultMatch(letResult, okConstructor, errorConstructor)) is { } match)
         {
             return LowerExpr(match, request).AsPair();
         }
@@ -7428,6 +7436,7 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
 
+        NoteLetResultPayloadType(letResult, successType);
         var resultSlot = NewLocal();
         var errorLabel = NewLabel("let_result_error");
         var endLabel = NewLabel("let_result_end");
@@ -17319,7 +17328,7 @@ public sealed partial class Lowering
             RegisterConsumedRuntimeArgument(
                 rootExpr, argumentIndex, originalArgumentTemp, argumentTemp, argumentType,
                 freshRuntimeArgument, transfersFreshRuntimeArgument, calleeResultMayReachThisParameter,
-                retainedForCalleeResult, retainedAdoptionFlagTemp, runtimeManagedArgumentFlagTemp, consumedRuntimeArguments,
+                NotingOwnReference(retainedForCalleeResult, argument, argumentTemp), retainedAdoptionFlagTemp, runtimeManagedArgumentFlagTemp, consumedRuntimeArguments,
                 keptWholeUnderOwnedResult);
         }
         argumentTemp = ReleaseFreshBorrowedArgument((rootExpr, argumentIndex), argument, (originalArgumentTemp, argumentTemp), argumentType, (borrowsOnly && freshRuntimeArgument, calleeResultMayReachThisParameter), consumedRuntimeArguments);
@@ -18043,6 +18052,7 @@ public sealed partial class Lowering
             }
 
             GeneralRcOwnedSlot parkedSlot = RegisterGeneralRcOwnedSlot(ownedSlot, valueType);
+            NoteOwnReferenceParked(argument.Temp);
             NoteParkedClosureArgumentSlot(parkedSlot);
             RegisterGeneralRcOwnedPredecessor(predecessorSlot, valueType, parkedSlot.Binders, ownedSlot);
             NoteParkedClosurePredecessor(predecessorSlot);
@@ -19021,6 +19031,7 @@ public sealed partial class Lowering
                 int backEdgeBlockStart = _inst.Count;
                 _resolvingBackEdgeLoop = info.Tco;
                 ReleaseExitOnlyRetains(info.Tco);
+                ReleaseKeptResultsNoParameterHolds(info.Tco);
                 EmitTcoBackEdgeArenaBlock(info);
                 _resolvingBackEdgeLoop = null;
                 FlushSharedNormalizerTableBehindBackEdge(info, backEdgeBlockStart);
