@@ -12256,7 +12256,8 @@ public sealed partial class Lowering
     // the general contract normalized, one just produced, or a join every arm of which hands over
     // a reference of its own holds its own reference, so every parameter goes.
     private bool TcoExitResultMayBeParameter(Expr.Lambda lam, TcoContext tco, int bodyTemp)
-        => bodyTemp != _generalRcIndependentResultTemp
+        => ClosureCopyMayBeLoopParameter(tco, bodyTemp)
+            || bodyTemp != _generalRcIndependentResultTemp
             && !IsNormalizedJoinTemp(bodyTemp)
             && !IsRetainedArmJoinTemp(bodyTemp)
             && !(ExitResultOwnsItsReference && (IsNewlyProducedRcTemp(bodyTemp) || IsOwnedScopeJoinTemp(bodyTemp)))
