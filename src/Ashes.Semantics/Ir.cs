@@ -2187,6 +2187,13 @@ public static class TaskStructLayout
     public const int FrameDropper = 152;   // coroutine frame teardown function; 0 when nothing is owned (i64)
     /// <summary>Total header size in bytes; captures and live slots follow at this offset.</summary>
     public const int HeaderSize = 160;     // total header size in bytes
+    /// <summary>
+    /// Offset of the words behind the header of a leaf operation task that hold the texts the task
+    /// owns (0 when none): released by the task's teardown.
+    /// </summary>
+    public const int OwnedTextWords = HeaderSize;
+    /// <summary>Number of owned text words a leaf operation task carries.</summary>
+    public const int OwnedTextWordCount = 2;
     // Captures follow at [HeaderSize + i*8]
     // Live variable slots follow captures
 

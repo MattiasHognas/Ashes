@@ -31,6 +31,7 @@ public sealed partial class Lowering
         }
 
         RetainBorrowedJoinArms(borrowedArms);
+        GiveKeptJoinArmsUpToJoinedResult(bodyTemp);
         _resultCopyOwnsClosureCaptures = true;
         _admittedClosureResultCopied = true;
         int resultSlot = NewLocal();
@@ -118,6 +119,31 @@ public sealed partial class Lowering
                 return stored;
             default:
                 return false;
+        }
+    }
+
+    // An arm of the join that owns its closure (a part matched out of a call's result and retained
+    // for the join, `match op(i) with | Some(x) -> x | None -> st`) is kept in an owned slot by the
+    // mixed join, which promises its reader nothing. The return taking the join for the caller's
+    // counts that same reference as the result's: left in the slot too, it was released at the
+    // return under the caller. The slot gives the result up (GRC_NO_JOINEDCLOSURERESULTTAKESKEPTARM).
+    private void GiveKeptJoinArmsUpToJoinedResult(int resultTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_JOINEDCLOSURERESULTTAKESKEPTARM") is not null)
+        {
+            return;
+        }
+
+        foreach (int slot in _mixedJoinOwnedClosureSlots.Where(kept => ReferenceEquals(kept.Body, _inst)).Select(kept => kept.Slot).ToList())
+        {
+            string otherLabel = NewLabel("joined_result_other_than_kept_arm");
+            int heldTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(heldTemp, slot));
+            int sameTemp = NewTemp();
+            Emit(new IrInst.CmpIntEq(sameTemp, heldTemp, resultTemp));
+            Emit(new IrInst.JumpIfFalse(sameTemp, otherLabel));
+            EmitClearSlot(slot);
+            Emit(new IrInst.Label(otherLabel));
         }
     }
 }

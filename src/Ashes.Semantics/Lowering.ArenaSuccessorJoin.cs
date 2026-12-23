@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Ashes.Frontend;
 
 namespace Ashes.Semantics;
@@ -156,8 +157,8 @@ public sealed partial class Lowering
             return;
         }
 
-        int target = index;
-        for (int i = index + 1; i < _inst.Count; i++)
+        int target = LastArmResetBehindReleases(store, index);
+        for (int i = target + 1; i < _inst.Count; i++)
         {
             IrInst instruction = _inst[i];
             if (instruction is IrInst.RestoreArenaState or IrInst.ReclaimArenaChunks)
@@ -178,5 +179,54 @@ public sealed partial class Lowering
         _inst.Insert(target, store);
         ShiftRecordedInstructionIndices(index, -1);
         ShiftRecordedInstructionIndices(target - 1, 1);
+    }
+
+    // The instruction that ends each match arm and if branch (its jump to the join, or the join's
+    // label for a branch falling into it), by the store of the arm's value.
+    private readonly Dictionary<IrInst.StoreLocal, IrInst> _armEndByStore = new(ReferenceEqualityComparer.Instance);
+
+    private void EmitArmEnd(IrInst.StoreLocal armStore, IrInst end)
+    {
+        Emit(end);
+        _armEndByStore[armStore] = _inst[^1];
+    }
+
+    // The store a join normalization writes in place of an arm's store ends where that one did.
+    private void CarryArmEnd(IrInst.StoreLocal replaced, IrInst replacement)
+    {
+        if (replacement is IrInst.StoreLocal store && _armEndByStore.TryGetValue(replaced, out IrInst? end))
+        {
+            _armEndByStore[store] = end;
+        }
+    }
+
+    // An arm that owns what it matched or bound releases those owners between its store and its
+    // arena resets (`| s :: js -> let x = [s] in match x with ..`, the cells of the scrutinee released
+    // there), so the resets do not directly follow the store. The last reset before the arm's end
+    // is the place: the value copied holds a reference of its own, or is borrowed from a loop
+    // parameter, and so outlives the arm's releases (GRC_NO_ARENAJOINCOPYBEHINDARMRELEASES).
+    private int LastArmResetBehindReleases(IrInst.StoreLocal store, int index)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENAJOINCOPYBEHINDARMRELEASES") is not null)
+        {
+            return index;
+        }
+
+        if (!_armEndByStore.TryGetValue(store, out IrInst? end))
+        {
+            Debug.Assert(false, "An arena successor join arm's store has no recorded arm end: a reset of the arm's window behind it would reclaim the copy.");
+            return index;
+        }
+
+        int target = index;
+        for (int i = index + 1; i < _inst.Count && !ReferenceEquals(_inst[i], end); i++)
+        {
+            if (_inst[i] is IrInst.RestoreArenaState or IrInst.ReclaimArenaChunks)
+            {
+                target = i;
+            }
+        }
+
+        return target;
     }
 }

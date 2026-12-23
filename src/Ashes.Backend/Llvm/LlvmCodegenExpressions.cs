@@ -1193,7 +1193,13 @@ internal static partial class LlvmCodegen
         LlvmValueHandle arg1,
         string prefix)
     {
-        LlvmValueHandle taskPtr = EmitAlloc(state, TaskStructLayout.HeaderSize);
+        const int leafSize = TaskStructLayout.HeaderSize + (TaskStructLayout.OwnedTextWordCount * 8);
+        LlvmValueHandle taskPtr = EmitAlloc(state, leafSize);
+        for (int word = 0; word < TaskStructLayout.OwnedTextWordCount; word++)
+        {
+            StoreMemory(state, taskPtr, TaskStructLayout.OwnedTextWords + (word * 8), LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_owned_text_zero");
+        }
+
         StoreMemory(state, taskPtr, TaskStructLayout.FrameDropper,
             LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_frame_dropper_zero");
 
@@ -1220,7 +1226,7 @@ internal static partial class LlvmCodegen
         StoreMemory(state, taskPtr, TaskStructLayout.WaitData1,
             LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_wait_data1");
         StoreMemory(state, taskPtr, TaskStructLayout.FrameSizeBytes,
-            LlvmApi.ConstInt(state.I64, TaskStructLayout.HeaderSize, 0), prefix + "_frame_size");
+            LlvmApi.ConstInt(state.I64, leafSize, 0), prefix + "_frame_size");
         StoreMemory(state, taskPtr, TaskStructLayout.ArenaCursor,
             LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_arena_cursor");
         StoreMemory(state, taskPtr, TaskStructLayout.ArenaEnd,
@@ -3246,6 +3252,9 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, layout.LoopBlock);
     }
 
+    private static bool CompletedWaiterSkipEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDWAITERSKIP") is null;
+
     private static void EmitSchedulerCompletePhase(LlvmCodegenState state, LlvmValueHandle taskSlot, in SchedulerRunLayout layout)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
@@ -3267,6 +3276,13 @@ internal static partial class LlvmCodegen
         // so an awaited spawn currently leaks; fire-and-forget spawns take the no-waiter path and reap.)
         LlvmApi.PositionBuilderAtEnd(builder, layout.DeliverBlock);
         LlvmValueHandle waiterState = LoadMemory(state, waiter, TaskStructLayout.StateIndex, "sched_waiter_state");
+        // A waiter that is itself complete waits for nothing: a race that resolved and finished, or a
+        // cancelled loser whose awaited sub-task is found complete later. Delivering to it would
+        // replace its result with the cancelled task's and enqueue it a second time.
+        LlvmBasicBlockHandle liveWaiterBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_live_waiter");
+        LlvmValueHandle waiterIsDone = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, waiterState, LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateCompleted), 1), "sched_waiter_is_done");
+        LlvmApi.BuildCondBr(builder, waiterIsDone, CompletedWaiterSkipEnabled ? layout.LoopBlock : liveWaiterBlock, liveWaiterBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, liveWaiterBlock);
         LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, waiterState, LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateAllComposite), 1), "sched_waiter_is_all"), layout.AllWaiterBlock, layout.NotAllWaiterBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, layout.AllWaiterBlock);

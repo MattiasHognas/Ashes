@@ -1567,6 +1567,7 @@ public sealed partial class Lowering
         int resetEndSlot = useFixedWatermark ? info.FixedEndSlot : info.ArenaEndSlot;
 
         if (!allCopyable) { CopyTransferRetainedSuccessorsIntoArena(info); CopyTransferDuplicatedChildrenIntoArena(info); return; } // no arena reset for complex heap types
+        ReleaseParkedFreshCallResultsBeforeCopyingReset(info);
 
         // Two-pass copy-out. Carrying TWO+ freshly heap-allocated args across the back-edge cannot
         // be done with a single round of copy-outs to the watermark W: each copy-out compacts its
@@ -3339,7 +3340,7 @@ public sealed partial class Lowering
 
     private void TcoBackEdgeEmitResetAndZeroReservations(PendingTcoReset info, int resetCursorSlot, int resetEndSlot, int tcoPreRestoreEndSlot)
     {
-        AssertNoParkedFreshCallResultAtReset(info);
+        AssertNoParkedFreshCallResultAtCopyingReset(info);
 
         // Reset (pointer reset only, no chunk freeing): cursor → W.
         Emit(new IrInst.RestoreArenaState(resetCursorSlot, resetEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = info.CoroutineLoop });
@@ -8277,7 +8278,7 @@ public sealed partial class Lowering
         var (tTemp, thenType) = LowerIfBranchIntoSlot(iff.Then, iff.Else, request, null, normalizeStaticStringBranches, slot, out IrInst.StoreLocal thenStore);
         LeaveGeneralRcBranch();
 
-        Emit(new IrInst.Jump(endLabel));
+        EmitArmEnd(thenStore, new IrInst.Jump(endLabel));
         Emit(new IrInst.Label(elseLabel));
 
         _reuseTokens.Clear();
@@ -8292,13 +8293,13 @@ public sealed partial class Lowering
 
         // if expression result: put into a temp (phi) by storing chosen into target
         int target = NewTemp();
-        Emit(new IrInst.Label(endLabel));
+        EmitArmEnd(elseStore, new IrInst.Label(endLabel));
         Emit(new IrInst.LoadLocal(target, slot));
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
         var resultType = JoinIfBranchTypes(thenType, elseType);
-        JoinArm[] joinArms = MarkIfJoinResult(target, iff, (tTemp, thenType, thenStore), (eTemp, elseType, elseStore), Prune(resultType));
+        JoinArm[] joinArms = JudgedAsLoopAnswer(savedTailPos, () => MarkIfJoinResult(target, iff, (tTemp, thenType, thenStore), (eTemp, elseType, elseStore), Prune(resultType)));
         target = DemoteScalarTupleJoin(target, joinArms, resultType);
         return (target, Prune(resultType));
     }
@@ -8314,7 +8315,7 @@ public sealed partial class Lowering
         Expr result = ResultThroughLetAliases(branch);
         return result switch
         {
-            Expr.Var variable => Lookup(variable.Name) is Binding.Local local && IsRuntimeManagedTcoParamSlot(local)
+            Expr.Var variable => Lookup(variable.Name) is Binding.Local local && IsRuntimeManagedTcoParamSlot(local) && !IsClosureParameterCountedOnPromise(local, resultType)
                 || IsRuntimeManagedPatternOwnerOfTcoParameter(variable),
             Expr.ListLit { Elements.Count: 0 } => Prune(resultType) is TypeRef.TList,
             _ => false,
@@ -10481,6 +10482,8 @@ public sealed partial class Lowering
                 _inst[index] = marker with { TypeName = "String", RuntimeManaged = true };
             }
         }
+
+        BorrowPromotedConcatOwnersInCalls(ownerSlots);
     }
 
     private static bool[] FindReachableInstructions(IReadOnlyList<IrInst> instructions)
@@ -12189,6 +12192,11 @@ public sealed partial class Lowering
 
             int sourceTemp = NewTemp();
             Emit(new IrInst.LoadLocal(sourceTemp, slot));
+            if (TryBorrowUncountedInvariantTextParameter(tco, slot, sourceTemp))
+            {
+                continue;
+            }
+
             int normalizedTemp = slot == 1
                 ? EmitRuntimeManagedTcoArgumentNormalization(sourceTemp, tco.GetRuntimeManagedType(slot))
                 : EmitRuntimeManagedTcoParamCopy(sourceTemp, tco.GetRuntimeManagedType(slot));
@@ -12323,7 +12331,7 @@ public sealed partial class Lowering
 
         int transferSelectedSlot = -1;
         int zeroTemp = -1;
-        if (TcoExitResultMayBeParameter(lam, tco, bodyTemp))
+        if (TcoExitResultMayBeParameter(lam, tco, bodyTemp) && !ExitNamesOnlyCallerHeldParameters(lam, tco))
         {
             transferSelectedSlot = NewLocal();
             zeroTemp = NewTemp();
@@ -13779,6 +13787,7 @@ public sealed partial class Lowering
         LowerCallTcoMarkMovedArgs(tco, collectedArgs);
         List<OwnershipInfo> drops = CollectTcoBackEdgeOwnedDrops(tco);
         KeepOwnersCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps, drops);
+        KeepTextsOfTuplesCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps);
         return drops;
     }
 
@@ -14085,7 +14094,7 @@ public sealed partial class Lowering
                     LoweredValueRuntimeRepresentation.TcoAdt)
                 .WithRuntimeAdtContext(
                     freshAdt
-                        ? LowerCallTcoAdtChildBindings(constructorArguments!)
+                        ? LowerCallTcoAdtChildBindings(constructorArguments!, index)
                         : null);
             if (expectedType is not null)
             {
@@ -14667,7 +14676,9 @@ public sealed partial class Lowering
             && Prune(type) is TypeRef.TList { Element: var element }
             && !CanArenaReset(Prune(element));
 
-    private Dictionary<string, bool> LowerCallTcoAdtChildBindings(IReadOnlyList<Expr> arguments)
+    // Each counted binding the constructor stores, and whether it is shared: stored more than once
+    // by the constructor, or read again by a later argument of the self call.
+    private Dictionary<string, bool> LowerCallTcoAdtChildBindings(IReadOnlyList<Expr> arguments, int index)
     {
         return arguments
             .OfType<Expr.Var>()
@@ -14676,7 +14687,7 @@ public sealed partial class Lowering
             .GroupBy(variable => variable.Name, StringComparer.Ordinal)
             .ToDictionary(
                 group => group.Key,
-                group => group.Count() > 1,
+                group => group.Count() > 1 || IsReadByLaterSuccessorArgument(group.Key, index),
                 StringComparer.Ordinal);
     }
 
@@ -15811,7 +15822,7 @@ public sealed partial class Lowering
         bool stableReuseResult = IsSpecializationSelfReuseCall(rootExpr);
         TrackStableReuseCallResult(currentTemp, stableReuseResult);
         CopyOutKind callResultCopyKind = GetCallCopyOutKind(callResultType, out _, out IrInst.ListHeadCopyKind callResultHeadCopy);
-        runtimeManagedResult = ResolveUncopyableResultRuntimeManaged(rootExpr, collectedArgs.Count, callResultType, callResultCopyKind, runtimeManagedResult);
+        runtimeManagedResult = !RequestsArenaResultInOlderRuleBody(callResultType) && ResolveUncopyableResultRuntimeManaged(rootExpr, collectedArgs.Count, callResultType, callResultCopyKind, runtimeManagedResult);
         bool generalRcResult = Environment.GetEnvironmentVariable("GRC_NO_CALL") is null && !stableReuseResult && IsGeneralRcValueType(callResultType);
         // Only a function known to normalize its result under the contract hands it over owned.
         bool calleeReturnsOwned = generalRcResult && CalleeReturnsGeneralRcOwned(rootExpr, collectedArgs.Count, Prune(currentType));
@@ -15819,7 +15830,7 @@ public sealed partial class Lowering
         bool normalizesRuntimeManagedResult = !runtimeManagedResult && runtimeManagedResultFlagTemp >= 0 && callResultCopyKind is CopyOutKind.Shallow or CopyOutKind.List;
         bool resultCopyCopiesElements = ResultCopyCopiesElements(
             callResultType, callResultCopyKind, callResultHeadCopy, runtimeManagedResult, stableReuseResult);
-        bool calleeCompiledResultVerifiedRuntimeManaged = CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count);
+        bool calleeCompiledResultVerifiedRuntimeManaged = !RequestsArenaResultInOlderRuleBody(callResultType) && CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count);
         (bool resultCopySeversArgumentReferences, int resultCopyFlagTemp) = ResolveHandedOverReleaseGuard(
             callResultType,
             callResultCopyKind,
@@ -16693,7 +16704,7 @@ public sealed partial class Lowering
             currentTemp = ApplyToSpaceArgument(
                 rootExpr, currentTemp, argTemp, (needsResultOwnership, needsResultOwnership && RequestsArenaShallowUnlessOwned(rootExpr, collectedArgs.Count, resultType)),
                 RequestsArenaResult(funType.Ret)
-                    || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
+                    || (i == collectedArgs.Count - 1 && (RequestsArenaResultInOlderRuleBody(resultType) || RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership))),
                 AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType),
                 ref runtimeManagedResultFlagTemp);
             return;
@@ -16710,7 +16721,7 @@ public sealed partial class Lowering
             rootExpr, collectedArgs[i], NotingKeptOwnerContract(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership,
             RequestsArenaResult(funType.Ret) || RequestsArenaStageOfUnknownCallee(rootExpr, collectedArgs.Count, i, resultType)
-                || (i == collectedArgs.Count - 1 && RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership)),
+                || (i == collectedArgs.Count - 1 && (RequestsArenaResultInOlderRuleBody(resultType) || RequestsArenaResultFromUnknownCallee(rootExpr, collectedArgs.Count, resultType, needsResultOwnership))),
             AppliedArgumentTupleResultParts(rootExpr, collectedArgs, i, resultType),
             needsResultOwnership && IsNormalizableUncoveredRecord(resultType),
             currentTemp, argTemp, argType, consumedRuntimeArguments, ref runtimeManagedResultFlagTemp,
@@ -17287,7 +17298,7 @@ public sealed partial class Lowering
         // Opaque calls consume resources unless borrow analysis proves a read-only parameter.
         int originalArgumentTemp = argumentTemp;
         // A value of the general contract is always passed borrowed (see Lowering.GeneralRc).
-        bool borrowsOnly = CalleeParamBorrowsOnly(rootExpr, argumentIndex) || (Environment.GetEnvironmentVariable("GRC_NO_BORROW") is null && IsGeneralRcValueType(argumentType));
+        bool borrowsOnly = CalleeParamBorrowsOnly(rootExpr, argumentIndex) || CalleeOnlyReadsResourcesInside(rootExpr, argumentIndex) || (Environment.GetEnvironmentVariable("GRC_NO_BORROW") is null && IsGeneralRcValueType(argumentType));
         bool freshRuntimeArgument = IsFreshRuntimeArgument(argument, originalArgumentTemp);
         bool calleeResultMayReachThisParameter = CalleeResultMayReachOrKeepPatternBinding(
             rootExpr, argumentIndex, originalArgumentTemp, argument, argumentType);
@@ -21148,7 +21159,7 @@ public sealed partial class Lowering
         }
 
         tailTemp = PrepareRuntimeRcListTail(tail, tailTemp, request);
-        bool namedTail = CountedCellOwnsNamedTail(tail, request);
+        bool namedTail = CountedCellOwnsNamedTail(tail, request) && !PatternDuplicateOwnsNamedTail(tailTemp);
         if (request.RuntimeListTailBinding is not null
             || !(IsRecursiveProducerTail(tail) || namedTail)
             || (namedTail && TryOwnLoopParameterTail(tail, ref tailTemp, tailType)))
@@ -21597,6 +21608,7 @@ public sealed partial class Lowering
         var expectedType = new TypeRef.TNamedType(taskSymbol, [errorType, successType]);
         Unify(taskType, expectedType);
 
+        int[] operationTexts = TextsOfAwaitedOperation(taskTemp);
         int resultTemp = NewTemp();
         if (_inCoroutineBody)
         {
@@ -21609,6 +21621,8 @@ public sealed partial class Lowering
         {
             Emit(new IrInst.RunTask(resultTemp, taskTemp));
         }
+
+        ReleaseTextsOfAwaitedOperation(operationTexts);
 
         var resultType = new TypeRef.TNamedType(resultSymbol, [Prune(errorType), Prune(successType)]);
         return (resultTemp, resultType);

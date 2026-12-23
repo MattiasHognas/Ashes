@@ -30,15 +30,16 @@ public sealed partial class Lowering
         if (!GeneralRcEnabled
             || (reaching.Count < 2 && !IsSoleConsBesideTailCalls(arms, reaching, pruned))
             || !reaching.Any(arm => IsReferenceCountedJoinArm(arm) || ConsesOntoOwnedSelfResult(arm, pruned))
-            || reaching.All(IsReferenceCountedJoinArm) && !OwnedArmBesideBorrowedParameter(reaching)
+            || reaching.All(IsReferenceCountedJoinArm) && !OwnedArmBesideBorrowedParameter(reaching) && !JoinsOnlyBorrowedParameters(arms)
             || reaching.Any(arm => arm.Store is null)
             || CanArenaReset(pruned)
             || ContainsUnresolvedLayoutType(pruned, [])
             || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsProducerChainJoin(reaching, pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned) || IsNormalizableBytesJoin(pruned)))
         {
-            if (GeneralRcEnabled
-                ? RetainBorrowedArmsOfCountedJoin(reaching, pruned)
-                : RetainParameterArmsOutsideContract(reaching, pruned))
+            if ((GeneralRcEnabled
+                    ? RetainBorrowedArmsOfCountedJoin(reaching, pruned)
+                    : RetainParameterArmsOutsideContract(reaching, pruned))
+                || RetainArmsOfBorrowedParameterJoin(arms))
             {
                 return true;
             }
@@ -1528,6 +1529,7 @@ public sealed partial class Lowering
 
         _inst.RemoveAt(index);
         _inst.InsertRange(index, buffer);
+        CarryArmEnd(store, buffer[^1]);
         ShiftRecordedInstructionIndices(index, buffer.Count - 1);
         if (!_joinNormalizedArmSourcesByBody.TryGetValue(_inst, out HashSet<int>? sources))
         {

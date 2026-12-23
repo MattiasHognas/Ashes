@@ -29,14 +29,11 @@ public sealed partial class Lowering
 
     private int _nextAsyncBodyId;
 
-    // Decided in the function creating the task: the contract holds there, and no parallel worker
-    // can run it, since a frame resumed on another thread than the one counting its cells would
-    // release nothing. Returns the label the body's owned slots and result are finished under.
+    // Decided in the function creating the task: the body follows the contract where that function
+    // does. Returns the label the body's owned slots and result are finished under.
     private string? EnterAsyncBodyContract(TypeRef successType)
     {
-        if (!AsyncBodyContractEnabled
-            || !GeneralRcEnabled
-            || !AllowsParallelWorkerIndependentRcPlacement)
+        if (!AsyncBodyContractEnabled || !GeneralRcEnabled)
         {
             _asyncBodyContract = false;
             return null;
