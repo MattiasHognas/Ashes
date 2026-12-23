@@ -111,6 +111,11 @@ public sealed partial class Lowering
             label = nextLabel;
         }
 
+        if (HandsStringTupleOver(label, resultType))
+        {
+            return [];
+        }
+
         if (ClosureTupleExitParts(label, resultType) is { } closureParts)
         {
             return closureParts;
