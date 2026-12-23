@@ -1,107 +1,56 @@
-using Ashes.Frontend;
-
 namespace Ashes.Semantics;
 
-// An independent copy of a returned closure (Lowering.IndependentResultCopy.cs) takes no capture of
-// unbounded size, since a function called once per element of a list its results all capture would
-// copy that list on every call. A closure over the parts of a call's own result (`match
-// store(maker(i)) with | (box, n) -> given (k) -> lengths(box.items)(k + n)`) captures a list built
-// for it alone, and declining it kept the call's whole result. Such a capture is copied when every
-// cell of it is counted and has one reference: nothing else holds it, so its copy costs no more than
-// building it did. A cell someone else holds too, a tail shared by several results or a value in the
-// arena, declines the copy as before (GRC_NO_UNIQUECAPTURECOPY).
+// A closure copied into the arena is copied with its environment, and a captured list has no bound
+// on its size: a closure over one new cell on a list its caller keeps (`let ys = push("q")(big) in
+// given (k) -> ..`), copied once per iteration, copied the whole list every time, memory quadratic in
+// the loop's length. Such a capture is copied only when the closure alone owns every cell of it
+// (Lowering.SoleOwnerCopy.cs), when the copy costs no more than building it did, or when it is small
+// (Lowering.SmallValueCopy.cs), when it costs a constant. A long one sharing a cell has no copy, and
+// the closure is kept as one whose label has none is (GRC_NO_SOLEOWNERCAPTURECOPY).
+//
+// An independent copy of a returned closure (Lowering.IndependentResultCopy.cs) took no such capture
+// at all, and so kept the whole result of a call whose parts the closure captures (`match
+// store(maker(i)) with | (box, n) -> given (k) -> lengths(box.items)(k + n)`). It takes one under the
+// same test, and only when it is counted: a value in the arena may be anyone's
+// (GRC_NO_UNIQUECAPTURECOPY).
 public sealed partial class Lowering
 {
-    private const int MaxUniqueCaptureDepth = 3;
-
     private static bool UniqueCaptureCopyEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_UNIQUECAPTURECOPY") is null;
 
+    private static bool SoleOwnerCaptureCopyEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_SOLEOWNERCAPTURECOPY") is null;
+
     private bool HasIndependentCaptureCopy(TypeRef capture)
-        => HasReturnedAggregateCopy(capture, 1) || IsUniqueCopiedCapture(capture);
+        => HasReturnedAggregateCopy(capture, 1) || IsUnboundedCapture(capture) && UniqueCaptureCopyEnabled && ArenaCopySharesNothingValue(capture);
 
-    private bool IsUniqueCopiedCapture(TypeRef type)
-        => UniqueCaptureCopyEnabled
-            && !HasReturnedAggregateCopy(type, 1)
-            && ArenaCopySharesNothingValue(type)
-            && HasCheckableCells(type, 0);
+    // A capture whose size its type does not bound.
+    private bool IsUnboundedCapture(TypeRef type)
+        => type is not (TypeRef.TBytes or TypeRef.TBigInt) && !HasReturnedAggregateCopy(type, 1);
 
-    // A finite shape of scalars, strings, lists and aggregates whose every cell the check visits.
-    private bool HasCheckableCells(TypeRef type, int depth)
-        => depth <= MaxUniqueCaptureDepth && Prune(type) switch
-        {
-            TypeRef.TStr or TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune => true,
-            TypeRef.TList list => HasCheckableCells(list.Element, depth + 1),
-            TypeRef.TTuple tuple => tuple.Elements.All(element => HasCheckableCells(element, depth + 1)),
-            TypeRef.TNamedType named => !named.Symbol.IsZeroCost
-                && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
-                && named.Symbol.Constructors.Count == 1
-                && ConstructorFieldTypes(named).All(field => HasCheckableCells(field, depth + 1)),
-            _ => false,
-        };
-
-    // Jumps to the label unless every cell of the value is counted and referenced once.
-    private void EmitJumpUnlessUniquelyHeld(int valueTemp, TypeRef type, string sharedLabel)
+    private void EmitJumpUnlessCaptureSolelyOwned(int captureTemp, TypeRef type, string noCopyLabel)
     {
-        switch (Prune(type))
+        if (!IsUnboundedCapture(type) || !_independentCopierActive && !SoleOwnerCaptureCopyEnabled)
         {
-            case TypeRef.TList list:
-                EmitJumpUnlessListUniquelyHeld(valueTemp, list.Element, sharedLabel);
-                break;
-            case TypeRef.TTuple tuple:
-                EmitJumpUnlessUniqueCell(valueTemp, sharedLabel);
-                for (int index = 0; index < tuple.Elements.Count; index++)
-                {
-                    int elementTemp = NewTemp();
-                    Emit(new IrInst.LoadMemOffset(elementTemp, valueTemp, index * 8));
-                    EmitJumpUnlessUniquelyHeld(elementTemp, tuple.Elements[index], sharedLabel);
-                }
-
-                break;
-            case TypeRef.TNamedType named:
-                EmitJumpUnlessUniqueCell(valueTemp, sharedLabel);
-                ConstructorSymbol constructor = named.Symbol.Constructors[0];
-                for (int index = 0; index < constructor.Arity; index++)
-                {
-                    int fieldTemp = NewTemp();
-                    Emit(new IrInst.GetAdtField(fieldTemp, valueTemp, index, IsTaglessAdt(named)));
-                    EmitJumpUnlessUniquelyHeld(fieldTemp, InstantiateConstructorParameterType(constructor, index, named), sharedLabel);
-                }
-
-                break;
+            return;
         }
-    }
 
-    private void EmitJumpUnlessUniqueCell(int cellTemp, string sharedLabel)
-    {
-        EmitSkipUnlessReferenceCounted(cellTemp, sharedLabel);
-        int uniqueTemp = NewTemp();
-        Emit(new IrInst.RcIsUnique(uniqueTemp, cellTemp));
-        Emit(new IrInst.JumpIfFalse(uniqueTemp, sharedLabel));
-    }
-
-    private void EmitJumpUnlessListUniquelyHeld(int listTemp, TypeRef elementType, string sharedLabel)
-    {
-        int cellSlot = NewLocal();
-        Emit(new IrInst.StoreLocal(cellSlot, listTemp));
-        string loopLabel = NewLabel("unique_capture_list");
-        string endLabel = NewLabel("unique_capture_list_end");
+        string ownedLabel = NewLabel("capture_solely_owned");
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
-        Emit(new IrInst.Label(loopLabel));
-        int cellTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(cellTemp, cellSlot));
         int presentTemp = NewTemp();
-        Emit(new IrInst.CmpIntNe(presentTemp, cellTemp, zeroTemp));
-        Emit(new IrInst.JumpIfFalse(presentTemp, endLabel));
-        EmitJumpUnlessUniqueCell(cellTemp, sharedLabel);
-        int headTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(headTemp, cellTemp, 0));
-        EmitJumpUnlessUniquelyHeld(headTemp, elementType, sharedLabel);
-        int tailTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(tailTemp, cellTemp, 8));
-        Emit(new IrInst.StoreLocal(cellSlot, tailTemp));
-        Emit(new IrInst.Jump(loopLabel));
-        Emit(new IrInst.Label(endLabel));
+        Emit(new IrInst.CmpIntNe(presentTemp, captureTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, ownedLabel));
+        if (_independentCopierActive)
+        {
+            EmitSkipUnlessReferenceCounted(captureTemp, noCopyLabel);
+        }
+
+        string sharedLabel = NewLabel("capture_shared");
+        EmitSkipUnlessSoleOwner(captureTemp, type, sharedLabel);
+        Emit(new IrInst.Jump(ownedLabel));
+        Emit(new IrInst.Label(sharedLabel));
+        EmitSkipUnlessSmall(captureTemp, type, noCopyLabel);
+        Emit(new IrInst.Label(ownedLabel));
     }
 }
