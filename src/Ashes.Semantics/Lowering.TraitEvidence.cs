@@ -1586,6 +1586,7 @@ public sealed partial class Lowering
             else if (i == loweredArguments.Temps.Count - 1)
             {
                 handOverMaskCellTemp = EmitStaticEvidenceResultCall(next, applied, loweredArguments.Temps[i], resultType, takesOwnedResult: window.CursorSlot >= 0);
+                MarkArgumentsOfHeapFreeResultBorrowed([.. requestedStages.Skip(1).Select(stage => stage.Stage), next], resultType);
             }
             else if (requests.HandOver && IntermediateEvidenceStageRequestEnabled)
             {

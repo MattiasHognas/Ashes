@@ -178,6 +178,30 @@ public sealed partial class Lowering
             && _maResultHoldsNothingOf.TryGetValue(function, out HashSet<string>? holdsNothing)
             && holdsNothing.Contains(callee.Params[argumentIndex]);
 
+    // A dictionary call whose result has no place for a heap value (`assertEqual("3,b,")(t)`, a Unit)
+    // holds nothing of its arguments, and no ownership word of the chain hands one over: a stage
+    // only borrows the argument it captures, for as long as the stage is read. The stages released
+    // behind the call leave the argument's owner alive over a branch, for which lifetime placement
+    // gave the call a duplicate that nobody released (GRC_NO_HEAPFREERESULTBORROWS).
+    private void MarkArgumentsOfHeapFreeResultBorrowed(List<int> callTemps, TypeRef resultType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_HEAPFREERESULTBORROWS") is not null
+            || !(CanArenaReset(Prune(resultType)) || IsVariantWithoutFields(resultType) || IsScalarFieldVariant(resultType)))
+        {
+            return;
+        }
+
+        foreach (IrInst.CallClosure call in _inst.OfType<IrInst.CallClosure>().Where(call => callTemps.Contains(call.Target)))
+        {
+            _borrowedArgumentCalls.Add(call);
+        }
+    }
+
+    private bool IsVariantWithoutFields(TypeRef type)
+        => Prune(type) is TypeRef.TNamedType named
+            && named.Symbol.Constructors.Count > 0
+            && named.Symbol.Constructors.All(constructor => constructor.Arity == 0);
+
     private int EmitAppliedClosureCall(
         Expr rootExpr,
         int argumentIndex,
