@@ -293,19 +293,34 @@ public sealed partial class Lowering
             || (definition is IrInst.AllocReusing { ListCell: true, RuntimeManaged: false }
                 && Environment.GetEnvironmentVariable("GRC_NO_REUSEDCONSCELL") is null);
 
-    // The arena cell a value is, directly or through the one store of the local it is read from.
+    // The arena cell a value is, directly or through the one store of the local it is read from. Each
+    // let around the cell that releases an owner puts the value in a local of its own, so the cell
+    // may lie behind several of them (GRC_NO_CELLBEHINDSEVERALLETS).
     private int ArenaCellOf(int temp)
     {
-        switch (DefinitionOf(temp))
+        int reads = Environment.GetEnvironmentVariable("GRC_NO_CELLBEHINDSEVERALLETS") is null ? 64 : 1;
+        int current = temp;
+        for (int read = 0; read <= reads; read++)
         {
-            case var cell when IsConsChainCell(cell):
-                return temp;
-            case IrInst.LoadLocal load:
-                List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == load.Slot)];
-                return stores.Count == 1 && IsConsChainCell(DefinitionOf(stores[0].Source)) ? stores[0].Source : -1;
-            default:
-                return -1;
+            switch (DefinitionOf(current))
+            {
+                case var cell when IsConsChainCell(cell):
+                    return current;
+                case IrInst.LoadLocal load:
+                    List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == load.Slot)];
+                    if (stores.Count != 1)
+                    {
+                        return -1;
+                    }
+
+                    current = stores[0].Source;
+                    break;
+                default:
+                    return -1;
+            }
         }
+
+        return -1;
     }
 
     // The number of curried stages from `selfLabel` up to and including `label`, or -1 when the

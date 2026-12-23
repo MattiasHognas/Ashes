@@ -104,6 +104,10 @@ public sealed partial class Lowering
                     if (IsBorrowedClosureRead(store.Source))
                     {
                         borrowedArms.Add(store);
+                        // A counted closure parameter of the loop is released by the exit, so the
+                        // reference this branch takes has to reach the caller.
+                        retained |= DefinitionOf(store.Source) is IrInst.LoadLocal { Slot: int borrowed }
+                            && _borrowedResultLoop?.IsRuntimeManagedClosureSlot(borrowed) == true;
                     }
                     else if (!JoinsRetainedAndLiteralClosures(store.Source, ref retained, ref literal, borrowedArms, depth + 1))
                     {
