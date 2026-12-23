@@ -239,7 +239,8 @@ public sealed partial class Lowering
             _keptOwnerContracts[label] = contract;
         }
 
-        int bagSlot = places.Count > lists.Count ? EmitBagSlotForClosuresFilledInLater(lists.Count, filledInLater!) : -1;
+        AssertBagAgreesWithContract(label, contract, places.Count, places.Count > lists.Count);
+        int bagSlot =places.Count > lists.Count ? EmitBagSlotForClosuresFilledInLater(lists.Count, filledInLater!) : -1;
         string skipLabel = NewLabel("kept_owners_not_requested");
         int cellTemp = EmitKeptOwnerRequestCell(contract, skipLabel);
         EmitSkipHandOverBehindCountedMixedResult(resultType, skipLabel);
