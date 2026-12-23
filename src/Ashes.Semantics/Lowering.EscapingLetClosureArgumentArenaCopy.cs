@@ -161,7 +161,7 @@ public sealed partial class Lowering
     private int CopyEscapingLetArgument(Expr.Var argument, int argumentTemp, TypeRef argumentType)
     {
         int copyTemp = CopyBorrowedArgumentKeptByDeclinedClosureResult(argument, argumentTemp, argumentType);
-        if (copyTemp != argumentTemp)
+        if (copyTemp != argumentTemp || _referencesBehindCalls.Exists(entry => ReferenceEquals(entry.Argument, argument)))
         {
             _escapingLetCopiedArguments.Add(argument);
         }

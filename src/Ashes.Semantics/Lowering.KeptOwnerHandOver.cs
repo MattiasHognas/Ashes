@@ -99,7 +99,7 @@ public sealed partial class Lowering
     private int NotingKeptOwnerContract(Expr rootExpr, List<Expr> arguments, int index, TypeRef resultType)
     {
         bool isLast = index == arguments.Count - 1;
-        KeptOwnerContract? asked = isLast ? KeptOwnerContractOf(rootExpr, arguments.Count, resultType) ?? UnnamedKeptOwnerContract(resultType) : null;
+        KeptOwnerContract? asked = isLast && !OffersListToGenericFunction(rootExpr, arguments, resultType) ? KeptOwnerContractOf(rootExpr, arguments.Count, resultType) ?? UnnamedKeptOwnerContract(resultType) ?? UnnamedClosureHolderContract(rootExpr, resultType) : null;
         _appliedKeptOwnerContract = (asked ?? ClosureResultKeptOwnerContract(rootExpr, index)) is { } contract
             ? (contract, resultType, isLast)
             : null;
@@ -119,6 +119,7 @@ public sealed partial class Lowering
     /// </summary>
     private (int, TypeRef) ReceiveKeptOwners((int, TypeRef) result)
     {
+        KeepReferencesBehindFinishedCall();
         KeptOwnerRequest? request = _keptOwnerRequest;
         _keptOwnerRequest = null;
         ReceiveUnknownStageOwners(result.Item1);
@@ -166,6 +167,27 @@ public sealed partial class Lowering
         RegisterReceivedKeptOwners(keptSlot, keptType, request);
         _receivedKeptOwnerBagSlots.Add((_inst, keptSlot));
     }
+
+    // The slots a return looks for owners in: a list of kept call results, a bag a callee handed
+    // over, a plain slot the arena result borrows and a field of a loop's replaced cell.
+    private bool MayHoldKeptOwner(GeneralRcOwnedSlot owned)
+        => owned.KeptOf >= 0
+            || owned.HandedOwnersOf >= 0
+            || IsPlainSlotBehindArenaResult(owned)
+            || IsReplacedCellFieldSlot(owned);
+
+    // What such a slot must hold to go to the caller that asks.
+    private bool HoldsHandedOnOwner(GeneralRcOwnedSlot owned, TypeRef resultType)
+        => IsKeptOwnerType(owned.Type)
+            || IsOwnerListBehindArenaValue(owned)
+            || IsLetOwnerBehindUncopiedResult(owned)
+            || IsReceivedKeptOwnerBag(owned)
+            || IsReplacedCellFieldSlot(owned)
+            || IsUncopiedClosureBehindDeclinedResult(owned, resultType)
+            || IsPlainOwnerBehindDeclinedResult(owned, resultType)
+            || IsPlainOwnerBehindDeclinedClosure(owned, resultType)
+            || IsOwnerBehindDeclinedClosure(owned, resultType)
+            || IsLoopClosureParameterOwner(owned);
 
     // What a function returning a value of a closure and counted fields hands over behind it. A slot
     // may hold the returned value itself, so a slot goes only for what it is known to hold: a bag a
@@ -215,10 +237,10 @@ public sealed partial class Lowering
             && (IsClosureResultWithOwners(resultType) || (ClosureLoopKeptOwnerEnabled && !ResultHandsKeptOwnersOver(resultType)));
         if (returnsClosure && !(ClosureLoopKeptOwnerEnabled && inLoop && HoldsClosuresInSight(resultType)))
         {
-            kept = [.. kept.Where(owned => owned.HandedOwnersOf >= 0 || IsOwnerBehindDeclinedClosure(owned, resultType) || IsReplacedCellOwner(owned))];
+            kept = [.. kept.Where(owned => IsHandedOnBehindReturnedClosure(owned, resultType))];
         }
 
-        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => (owned.KeptOf >= 0 || owned.HandedOwnersOf >= 0 || IsPlainSlotBehindArenaResult(owned) || IsReplacedCellFieldSlot(owned)) && (IsKeptOwnerType(owned.Type) || IsOwnerListBehindArenaValue(owned) || IsLetOwnerBehindUncopiedResult(owned) || IsReceivedKeptOwnerBag(owned) || IsReplacedCellFieldSlot(owned) || IsUncopiedClosureBehindDeclinedResult(owned, resultType) || IsOwnerBehindDeclinedClosure(owned, resultType)))];
+        List<GeneralRcOwnedSlot> lists = [.. kept.Where(owned => MayHoldKeptOwner(owned) && HoldsHandedOnOwner(owned, resultType))];
         if (IsMixedHolderResult(resultType) && Prune(resultType) is TypeRef.TNamedType)
         {
             lists = [.. lists.Where(StandsBehindMixedHolder)];
@@ -230,7 +252,7 @@ public sealed partial class Lowering
         }
 
         _keptOwnersHandedOverBody = _inst;
-        EmitKeptOwnerBagHandOver(label, resultType, lists, returnsClosure, ClosuresFilledInBehindDeclinedCopy(resultType, keptAtReturn, lists, inLoop));
+        EmitKeptOwnerBagHandOver(label, resultType, lists, returnsClosure, [.. ClosuresFilledInBehindDeclinedCopy(resultType, keptAtReturn, lists, inLoop), .. ValuesFilledInBehindKeptArenaResult(resultType, keptAtReturn, lists, inLoop)]);
     }
 
     // The body whose return last handed kept owners over.
@@ -242,7 +264,7 @@ public sealed partial class Lowering
     private void EmitKeptOwnerBagHandOver(string label, TypeRef resultType, List<GeneralRcOwnedSlot> lists, bool returnsClosure, List<GeneralRcOwnedSlot>? filledInLater = null)
     {
         List<GeneralRcOwnedSlot> places = filledInLater is { Count: > 0 } ? [.. lists, .. filledInLater] : lists;
-        TypeRef bagType = places.Count == 1 ? HandedOwnerType(places[0]) : new TypeRef.TTuple([.. places.Select(HandedOwnerType)]);
+        TypeRef bagType = places.Count == 1 ? HandedOwnerType(places[0]) : new TypeRef.TTuple([.. lists.Select(HandedOwnerType), .. places.Skip(lists.Count).Select(FilledInLaterPlaceType)]);
         if (!_keptOwnerContracts.TryGetValue(label, out KeptOwnerContract? contract))
         {
             contract = new KeptOwnerContract((2L * (_keptOwnerContracts.Count + 1)) + 1, bagType, returnsClosure);
@@ -250,7 +272,7 @@ public sealed partial class Lowering
         }
 
         AssertBagAgreesWithContract(label, contract, places.Count, places.Count > lists.Count);
-        int bagSlot = places.Count > lists.Count ? EmitBagSlotForClosuresFilledInLater(lists.Count, filledInLater!) : -1;
+        int bagSlot = places.Count > lists.Count ? EmitBagSlotForClosuresFilledInLater(lists, filledInLater!, returnsClosure) : -1;
         string skipLabel = NewLabel("kept_owners_not_requested");
         int cellTemp = EmitKeptOwnerRequestCell(contract, skipLabel);
         EmitSkipHandOverBehindCountedMixedResult(resultType, skipLabel);
@@ -259,6 +281,11 @@ public sealed partial class Lowering
         int bagTemp = valueTemps[0];
         if (valueTemps.Length > 1)
         {
+            if (places.Skip(lists.Count).All(place => Prune(place.Type) is TypeRef.TFun))
+            {
+                EmitSkipEmptyKeptOwnerBag([.. valueTemps.Take(lists.Count)], skipLabel);
+            }
+
             bagTemp = NewTemp();
             Emit(new IrInst.Alloc(bagTemp, valueTemps.Length * 8, RuntimeManaged: true));
             for (int i = 0; i < valueTemps.Length; i++)

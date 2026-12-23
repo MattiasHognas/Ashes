@@ -42,7 +42,7 @@ public sealed partial class Lowering
         if (!SuccessorClosureCellOwnersEnabled
             || !GeneralRcEnabled
             || _inCoroutineBody
-            || !info.ArgTypes.Any(IsDeclinedClosureResultType))
+            || !(info.ArgTypes.Any(IsDeclinedClosureResultType) || HandsOnClosureKeptInArena(info, tco)))
         {
             return kept;
         }
@@ -60,6 +60,27 @@ public sealed partial class Lowering
 
         return kept;
     }
+
+    // A closure parameter some exit builds into its result (`if i == 0 then (a, a) else f(fresh(i))(g)(i
+    // - 1)`) stays in the arena though its type is admitted, and so do the successors it is given:
+    // the cells they captured are kept the same way, and released behind the exit's counted copy
+    // (GRC_NO_EXITKEPTCLOSURECELLOWNERS).
+    private bool HandsOnClosureKeptInArena(PendingTcoReset info, TcoContext tco)
+        => Environment.GetEnvironmentVariable("GRC_NO_EXITKEPTCLOSURECELLOWNERS") is null
+            && Enumerable.Range(0, info.ArgTypes.Length).Any(index => !info.PassThrough[index]
+                && Prune(info.ArgTypes[index]) is TypeRef.TFun
+                && CountedClosurePositionDeclined(tco, index));
+
+    // Beside a type that is declined the tuple stays in the arena, and its caller asks for the owners
+    // behind it as it asks for those behind a bare closure.
+    private bool HandsOverTupleOfDeclinedClosures(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_EXITKEPTCLOSURECELLOWNERS") is null
+            && Prune(resultType) is TypeRef.TTuple tuple
+            && BorrowsOwnersBehindDeclinedClosure(tuple);
+
+    // The loops whose return hands out a value holding references of its own, or none at all: it
+    // reads nothing a list beside the loop keeps.
+    private readonly HashSet<TcoContext> _loopsReturningIndependentResults = new(ReferenceEqualityComparer.Instance);
 
     private KeptCellRetain KeepCellRetainSlot((int Temp, TypeRef Type) retain, int cellTemp)
     {
@@ -97,7 +118,7 @@ public sealed partial class Lowering
     {
         if (!info.SuccessorClosureCellOwners.TryGetValue(owned, out KeptCellRetain[]? kept)
             || info.Tco.ResultType is not { } resultType
-            || !(IsDeclinedClosureResultType(resultType) || Prune(resultType) is TypeRef.TStr || CanArenaReset(Prune(resultType))))
+            || !(IsDeclinedClosureResultType(resultType) || Prune(resultType) is TypeRef.TStr || CanArenaReset(Prune(resultType)) || _loopsReturningIndependentResults.Contains(info.Tco) || HandsOverTupleOfDeclinedClosures(resultType)))
         {
             return;
         }

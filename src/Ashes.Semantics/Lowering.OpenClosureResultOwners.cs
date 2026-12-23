@@ -37,10 +37,11 @@ public sealed partial class Lowering
     private static bool IsTypeVariable(TypeRef type)
         => type is TypeRef.TVar or TypeRef.TTypeParam;
 
-    // The named function's contract says it answers with owners, and the tuple holds a closure.
+    // The named function's contract says it answers with owners, or the callee has no name and may, and
+    // the tuple holds a closure.
     private bool AnswersWithOwnersBesideClosure(KeptOwnerContract contract, TypeRef.TTuple tuple)
         => OwnersBesideOpenElementEnabled
-            && contract is { Identity: not UnnamedKeptOwnerIdentity, ReturnsClosure: false }
+            && (contract is { Identity: not UnnamedKeptOwnerIdentity, ReturnsClosure: false } || (KeptOwnersToUnknownCallerEnabled && contract.Identity == UnnamedKeptOwnerIdentity))
             && HoldsClosuresInSight(tuple);
 
     private bool HasVariableOutsideFunctions(TypeRef type)

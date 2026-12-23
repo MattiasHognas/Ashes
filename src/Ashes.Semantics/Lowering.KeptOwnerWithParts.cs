@@ -19,7 +19,8 @@ public sealed partial class Lowering
             || (KeptOwnerWithPartsEnabled
                 && Prune(resultType) is TypeRef.TTuple tuple
                 && (ReachesNonRegularType(tuple) || (NamedClosureArenaHeadEnabled && BorrowsOwnersBehindDeclinedClosure(tuple)) || AnswersWithOwnersBesideClosure(contract, tuple))
-                && tupleResultParts.All(part => part < tuple.Elements.Count && IsTupleResultPartType(tuple.Elements[part])));
+                && tupleResultParts.All(part => part < tuple.Elements.Count
+                    && (IsTupleResultPartType(tuple.Elements[part]) || (ReachedOwnerOfClosurePartEnabled && IsAdmittedClosureElement(tuple.Elements[part])))));
 
     // At the return of a function handing the parts of a generic tuple over: the owned values its
     // arena result reaches go to a caller that asks for them first, and their slots are cleared.
@@ -32,24 +33,48 @@ public sealed partial class Lowering
         }
     }
 
-    // The parts a callee answering the owners' request handed over beside them: each is a reference
-    // of this function's now, kept behind the result that holds the part.
-    private void ReceivePartsBesideKeptOwners(KeptOwnerRequest request)
+    // The parts of the result of the call being finished, read out of the callee's tuple before the
+    // call's arena window is given back: a result that is copied out leaves the tuple in it.
+    private (KeptOwnerRequest Request, int[] PartTemps)? _partsBesideKeptOwners;
+
+    private void LoadPartsBesideKeptOwners()
     {
-        if (request.Parts.Length == 0 || Prune(request.ResultType) is not TypeRef.TTuple tuple)
+        _partsBesideKeptOwners = null;
+        if (_keptOwnerRequest is not { Parts.Length: > 0 } request || Prune(request.ResultType) is not TypeRef.TTuple)
         {
             return;
         }
 
+        int[] partTemps = new int[request.Parts.Length];
+        for (int index = 0; index < partTemps.Length; index++)
+        {
+            partTemps[index] = NewTemp();
+            Emit(new IrInst.LoadMemOffset(partTemps[index], request.CallTemp, request.Parts[index] * 8));
+        }
+
+        _partsBesideKeptOwners = (request, partTemps);
+    }
+
+    // The parts a callee answering the owners' request handed over beside them: each is a reference
+    // of this function's now, kept behind the result that holds the part.
+    private void ReceivePartsBesideKeptOwners(KeptOwnerRequest request)
+    {
+        if (_partsBesideKeptOwners is not var (loadedFor, partTemps)
+            || !ReferenceEquals(loadedFor, request)
+            || Prune(request.ResultType) is not TypeRef.TTuple tuple)
+        {
+            return;
+        }
+
+        _partsBesideKeptOwners = null;
         int maskTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(maskTemp, request.CellTemp, 0));
-        foreach (int part in request.Parts)
+        for (int index = 0; index < partTemps.Length; index++)
         {
+            int part = request.Parts[index];
             string keptLabel = NewLabel("part_beside_kept_owners_not_handed");
             EmitJumpUnlessMaskBit(maskTemp, 1L << part, keptLabel);
-            int partTemp = NewTemp();
-            Emit(new IrInst.LoadMemOffset(partTemp, request.CallTemp, part * 8));
-            KeepOwnerBehindArenaValue(partTemp, Prune(tuple.Elements[part]), request.CallTemp);
+            KeepOwnerBehindCallResult(partTemps[index], Prune(tuple.Elements[part]), request.CallTemp);
             Emit(new IrInst.Label(keptLabel));
         }
     }

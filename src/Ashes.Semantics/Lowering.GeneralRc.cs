@@ -1436,7 +1436,7 @@ public sealed partial class Lowering
             DemoteOwnedValuesOfReturnedResult(bodyTemp, pruned, loopTco is not null);
         }
 
-        KeepCapturedCellRetainsBehindIndependentResult(loopTco);
+        KeepCapturedCellRetainsBehindIndependentResult(loopTco, resultTemp, pruned);
         AnchorLetSettlesBehindResultCopy(label, (bodyTemp, _generalRcIndependentResultTemp), pruned, loopTco is not null);
         if (contractResult)
         {
@@ -1480,12 +1480,13 @@ public sealed partial class Lowering
     {
         int unreleasedResultTemp = resultTemp;
         SettleParkedClosurePredecessorsAtReturn(resultTemp, resultType);
-        KeepClosuresOfDeclinedExitTuple(resultTemp, resultType, inLoop && !resultIndependent);
         if (resultIndependent && ForwardsClosureHolderRequest(resultType))
         {
             ForwardTupleResultPartsRequestThroughGenericResult(label, resultTemp, resultType, inLoop);
         }
 
+        HandLoopExitRetainsToOwnedSlots(resultTemp, resultType, inLoop && !resultIndependent);
+        NoteOwnedSlotsBehindArenaHolders(resultType, inLoop || resultIndependent);
         if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, resultType, inLoop))
         {
             resultTemp = ReleaseOwnedSlotsBehindResult(label, resultTemp, resultType, resultIndependent, inLoop);
