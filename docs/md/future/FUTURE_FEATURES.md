@@ -223,7 +223,22 @@ analysis is not repeated.
   replaced one): 49 MB at 100,000 iterations, 94 MB at 200,000 and 180 MB at 400,000, about 440 bytes
   an iteration. Needs such a parameter placed counted, with the owned slot's reference moved into it
   at the back edge, and the copy of a constrained call's closure made independent of the region: a
-  copy may still share a capture that lies there (`CopyOutClosure.SourceRegionKept`). Not tried.
+  copy may still share a capture that lies there (`CopyOutClosure.SourceRegionKept`). The first half
+  is in place: each such parameter has a reference of its own, taken at the back edge and released
+  when no successor can borrow the old value (`GRC_NO_OWNEDCLOSURELOOPPARAMETER`). The region reset
+  is not: tried as one more condition on the plain reset (every closure successor counted, with a
+  dropper, and no static-evidence copy kept by the iteration), it brought a loop shifting its
+  closure between two parameters from 135 MB to 8 MB at 400,000 iterations and printed a wrong
+  number with exit code 0 in every poison mode. A counted closure a callee handed over releases the
+  counted cells it captured but may still read arena data its callee left in the caller's region
+  (the pair-building closure a stage closure captured), and nothing at run time tells the two apart.
+  It needs the handed-over closure to say that it holds nothing of the arena, a header bit set by a
+  copy that copied every capture. With the parameter's own reference in place,
+  `GRC_NO_REPLACEDCLOSURESUCCESSOR`, `GRC_NO_INLINECLOSUREHANDOVER` and
+  `GRC_NO_KEPTCLOSURESUCCESSORPOSITIONS` change neither the output nor the live count of the loops
+  measured (shift, gather, stay, wrap, pairs, a closure kept in a list or pair beside the parameter,
+  and a successor chosen by a call), singly or together; they are kept for the parameters the rule
+  does not reach (open types, coroutine bodies, programs with capability handlers).
 - **Relowering for the closure data gate.** A function type is admitted to the counted heap only by
   the label facts of a whole lowering, so a program whose first lowering asks the gate about a
   function type is lowered a second time with those facts. A let whose literal captures a let the
@@ -297,6 +312,13 @@ analysis is not repeated.
   cells would avoid the copy, but admitting the open element type as a counted list element left
   them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
   result at the concrete type.
+- **Closure chains in parallel worker code.** A loop a parallel worker may run keeps a chain of
+  successor closures in the arena (`GRC_NO_WORKERSUCCESSORCHAINARENA`), since nothing there may
+  retain the previous closure. A counted closure a call returned into a link is not released, four
+  cells per link. A successor over a list the loop builds still copies the list every iteration.
+- **Release of a long closure chain.** Outside worker code a chain is counted and its release calls
+  one dropper inside another, so a chain of 400,000 closures, or of 80,000 whose links name the
+  previous closure through another one, overflows an 8 MB stack.
 - **Returned constructors over a list something else reads.** A returned arena constructor beside a
   closure copies the list it alone owns and releases it (`GRC_NO_RETURNEDCONSTRUCTORFIELDCOPY`). The
   list is not released where two constructors hold it, or where the function returns another
