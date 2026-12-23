@@ -2155,7 +2155,8 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (SettledReplacedCellPredecessor(info, predecessor))
+            if (SettledReplacedCellPredecessor(info, predecessor)
+                || UnnamedClosureReachesSuccessor(info, predecessor, successorsNormalized))
             {
                 continue;
             }

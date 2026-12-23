@@ -19473,7 +19473,7 @@ public sealed partial class Lowering
                 Unify(head.Type, elemType);
             }
             head = CopyFreshScalarListHeadIntoLiteralCell(list, head, request);
-            head = tailIsFreshCell ? head : CopyFreshClosureHeadIntoArenaCell(list, head, request, lateDuplicate: false);
+            head = tailIsFreshCell ? head : CopyFreshClosureHeadIntoArenaCell(list, list.Elements[i], head, request, lateDuplicate: false);
             int headTemp = tailIsFreshCell
                 ? CopyArenaHeadOverReferenceCountedTail(head.Temp, elemType, request)
                 : CopyCoroutineArenaCellFreshHead(head, request);
@@ -19864,7 +19864,7 @@ public sealed partial class Lowering
         bool[] demoted = DemoteAndMaterializeTupleElements(tuple, elements, request, runtimeManaged);
 
         RetainRuntimeManagedTupleChildren(tuple, elements, elementRequest, runtimeManaged, demoted, normalized);
-        CopyFreshClosuresIntoArenaTuple(elements, runtimeManaged, elementRequest);
+        CopyFreshClosuresIntoArenaTuple(tuple.Elements, elements, runtimeManaged, elementRequest);
         Emit(new IrInst.Alloc(tupleTemp, tuple.Elements.Count * 8, runtimeManaged));
         for (int i = 0; i < elements.Count; i++)
         {
@@ -20701,7 +20701,7 @@ public sealed partial class Lowering
             return copiedHandOver;
         }
 
-        LoweredValue copiedClosure = CopyFreshClosureHeadIntoArenaCell(cons, head, request, lateDuplicate);
+        LoweredValue copiedClosure = CopyFreshClosureHeadIntoArenaCell(cons, cons.Head, head, request, lateDuplicate);
         if (copiedClosure.Temp != head.Temp)
         {
             return copiedClosure;
