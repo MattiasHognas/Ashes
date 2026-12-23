@@ -2180,7 +2180,8 @@ internal static partial class LlvmCodegen
             state,
             LoadTemp(state, cleanup.SourceTemp),
             cleanup.TypeName,
-            cleanup.Destructor);
+            cleanup.Destructor,
+            cleanup.KeepsResources);
 
     private static bool EmitBytesSubTextInstruction(LlvmCodegenState state, IrInst.BytesSubText instruction)
     {
