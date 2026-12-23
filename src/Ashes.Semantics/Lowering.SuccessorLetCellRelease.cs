@@ -28,7 +28,7 @@ public sealed partial class Lowering
     // By the first argument of a tail self call the `let`'s body ends with.
     private readonly Dictionary<Expr, List<SuccessorLetCell>> _successorLetCellsByTailCall = new(ReferenceEqualityComparer.Instance);
 
-    private readonly Dictionary<Expr.Let, SuccessorLetCell> _successorLetCellsByLet = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<Expr.Let, List<SuccessorLetCell>> _successorLetCellsByLet = new(ReferenceEqualityComparer.Instance);
 
     // The loop whose back edge is being emitted, once its body is lowered.
     private TcoContext? _resolvingBackEdgeLoop;
@@ -62,7 +62,13 @@ public sealed partial class Lowering
         }
 
         cells.Add(cell);
-        _successorLetCellsByLet[let] = cell;
+        if (!_successorLetCellsByLet.TryGetValue(let, out List<SuccessorLetCell>? bound))
+        {
+            bound = [];
+            _successorLetCellsByLet[let] = bound;
+        }
+
+        bound.Add(cell);
         NoteTailSelfCallsOfSuccessorLet(let.Body, cell, loop);
     }
 
@@ -134,9 +140,9 @@ public sealed partial class Lowering
         List<SuccessorLetCell> cells = [];
         while (armBody is Expr.Let let)
         {
-            if (_successorLetCellsByLet.TryGetValue(let, out SuccessorLetCell? cell))
+            if (_successorLetCellsByLet.TryGetValue(let, out List<SuccessorLetCell>? bound))
             {
-                cells.Add(cell);
+                cells.AddRange(bound);
             }
 
             armBody = let.Body;
@@ -202,8 +208,8 @@ public sealed partial class Lowering
     private void ReleaseSuccessorLetCellAtScopeEnd(Expr.Let let, int scopeEndStart, bool ownedResult)
     {
         if (!ownedResult
-            || !_successorLetCellsByLet.TryGetValue(let, out SuccessorLetCell? cell)
-            || !IsSuccessorLetCellType(cell.Type))
+            || !_successorLetCellsByLet.TryGetValue(let, out List<SuccessorLetCell>? bound)
+            || bound.FindAll(cell => IsSuccessorLetCellType(cell.Type)) is not { Count: > 0 } cells)
         {
             return;
         }
@@ -211,7 +217,7 @@ public sealed partial class Lowering
         int restore = _inst.FindIndex(scopeEndStart, instruction => instruction is IrInst.RestoreArenaState);
         if (restore >= 0)
         {
-            EmitSuccessorLetCellExitReleasesAt(restore, [cell]);
+            EmitSuccessorLetCellExitReleasesAt(restore, cells);
         }
     }
 
