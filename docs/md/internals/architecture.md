@@ -2451,6 +2451,9 @@ The function cannot release them behind the result, so it hands them to its call
   an owned closure is left empty at the return and filled on the one branch where the result's
   counted copy is declined (a closure whose capture is an arena list is never copied): there the
   result stays the arena closure that borrows the owned one (`GRC_NO_OWNEDCLOSUREBEHINDDECLINEDCOPY`).
+  For a caller that accepts owners the copy is not tried at all, and the closure is handed over the
+  same way. The copy is judged by its own captures only: a captured closure copied without the
+  captures of that one would outlive them (`GRC_NO_HANDONBEFORECLOSURECOPY`).
 - **What the caller does with it.** It keeps the bag in an owned slot like a call result of its
   own that an arena value borrows: released at its return or at the loop's back edge, unless its
   own result still reaches the call's result, in which case it hands the bag on as it is, under

@@ -129,6 +129,7 @@ public sealed partial class Lowering
         }
 
         string declinedLabel = NewLabel("whole_result_closure_copy_declined");
+        EmitJumpIfCallerAcceptsOwners(declinedLabel);
         EmitClosureResultCopyHandOver(resultTemp, resultSlot, releasable, closureCandidates, declinedLabel, doneLabel);
         Emit(new IrInst.Label(declinedLabel));
         if (places.Count > 0)
@@ -139,6 +140,37 @@ public sealed partial class Lowering
 
         _ = _declinedCopyOwnerLabels.Add(label);
         EmitKeptOwnerBagHandOver(label, resultType, handedOn, returnsClosure: true);
+    }
+
+    // A caller that accepts owners behind the closure needs no copy of it: the closures are handed
+    // on as they are behind a declined copy. The copy is only looked at itself, so one whose captured
+    // closure was copied without that closure's own captures was kept, and outlived them
+    // (`foldLeft(folder)(state)`; GRC_NO_HANDONBEFORECLOSURECOPY). The first word of the cell of a
+    // call already answered, by the kept owners of the return, still holds the accept word.
+    private void EmitJumpIfCallerAcceptsOwners(string handOnLabel)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_HANDONBEFORECLOSURECOPY") is not null)
+        {
+            return;
+        }
+
+        string copyLabel = NewLabel("whole_result_closure_copied");
+        int wordTemp = NewTemp();
+        Emit(new IrInst.LoadArgumentOwnership(wordTemp));
+        int addressBitsTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(addressBitsTemp, TupleResultPartsMaskAddressBits));
+        int cellTemp = NewTemp();
+        Emit(new IrInst.AndInt(cellTemp, wordTemp, addressBitsTemp));
+        EmitSkipUnlessPresent(cellTemp, copyLabel);
+        int firstTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(firstTemp, cellTemp, 0));
+        int acceptTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(acceptTemp, KeptOwnerAcceptWord));
+        int acceptsTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(acceptsTemp, firstTemp, acceptTemp));
+        Emit(new IrInst.JumpIfFalse(acceptsTemp, copyLabel));
+        Emit(new IrInst.Jump(handOnLabel));
+        Emit(new IrInst.Label(copyLabel));
     }
 
     private void EmitFillClosurePlacesInHandedBag(int bagSlot, List<(GeneralRcOwnedSlot Owned, int Place)> places, string keepLabel)
