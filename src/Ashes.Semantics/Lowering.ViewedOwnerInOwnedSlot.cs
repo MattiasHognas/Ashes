@@ -43,6 +43,29 @@ public sealed partial class Lowering
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(ownerType));
         GeneralRcOwnedSlot owned = _generalRcOwnedSlots[^1] with { AliasTemp = resultTemp };
         _generalRcOwnedSlots[^1] = leavesLoop ? owned : owned with { FreshSlot = -1 };
+        if (leavesLoop)
+        {
+            NoteViewedOwnerOfArenaHolder(ownedSlot, resultType);
+        }
+    }
+
+    // `let names = .. in let w = Cell(names) in if i == 7 then w else loop(w)`, `Cell` of a type with a
+    // function field: the result stays in the arena and reads the value through the name `w`, so the
+    // slot is no plain one, and the return left it to nobody. It goes to the caller with the result as
+    // the field of a cell written there does. So does the reference taken for each place the name is
+    // stored in outside a loop (`[w, w]`), and the value itself beside the cell in a constructor a loop
+    // returns (GRC_NO_VIEWEDOWNEROFHOLDER).
+    private static bool ViewedOwnerOfHolderEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNEROFHOLDER") is null;
+
+    private void NoteViewedOwnerOfArenaHolder(int ownedSlot, TypeRef resultType)
+    {
+        if (ViewedOwnerOfHolderEnabled
+            && !HasFreeTypeVariables(resultType)
+            && (RequestsClosureHolderResult(resultType) || ResultHandsKeptOwnersOver(resultType) || IsRecordHoldingClosure(resultType)))
+        {
+            _ = _replacedCellFieldSlots.Add((_inst, ownedSlot));
+        }
     }
 
     private bool LeavesLoopThroughScopeOf(OwnershipInfo owner)

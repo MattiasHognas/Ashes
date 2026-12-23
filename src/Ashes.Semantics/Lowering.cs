@@ -1291,7 +1291,7 @@ public sealed partial class Lowering
             Origin = entryOrigin
         };
 
-        MarkGeneralRcOwnedResultClosures(entry);
+        FinishClosureMarks(entry);
         var loweredProgram = new IrProgram(
             EntryFunction: entry,
             Functions: _funcs,
@@ -1391,6 +1391,10 @@ public sealed partial class Lowering
         // Successors retained for the transfer out of an iteration-local owner: the reference the
         // parameter takes over.
         public bool[] TransferRetainedArgs { get; init; } = [];
+
+        // Successors that are reference-counted results of calls of the iteration, held by no
+        // owned slot (Lowering.FreshCallResultForArenaParameter.cs).
+        public bool[] FreshCallResultArgs { get; init; } = [];
 
         // Successors naming an arena closure value of the iteration (Lowering.LoopHandedStageClosureOwner.cs).
         public bool[] HandsOnArenaClosure { get; init; } = [];
@@ -4470,6 +4474,7 @@ public sealed partial class Lowering
         if (_lambdaDepth == 0 && _depth0LambdaCount == depth0Before + 1 && _lastLoweredLambdaEmptyEnv)
         {
             _topLevelFunctionRefs[let.Name] = (_lastLoweredLambdaLabel, scheme);
+            _topLevelFreshClosureArity[let.Name] = FreshClosureResultArity(let);
             _knownFunctionLabelsBySlot[slot] = _lastLoweredLambdaLabel;
             _functionNameByLabel[_lastLoweredLambdaLabel] = let.Name;
             RegisterOwnershipFunctionLabel(_lastLoweredLambdaLabel, let);
@@ -7052,7 +7057,11 @@ public sealed partial class Lowering
     {
         _scopes.Push(_scopes.Peek().SetItem(
             let.Name,
-            new Binding.Scheme(slot, scheme, AstSpans.GetLetNameOrDefault(let)) { BoundLet = BoundLetLiteralKey(let) }));
+            new Binding.Scheme(slot, scheme, AstSpans.GetLetNameOrDefault(let))
+            {
+                BoundLet = BoundLetLiteralKey(let),
+                FreshClosureArity = FreshClosureResultArity(let),
+            }));
     }
 
     private void SetCurrentScopeBinding(string name, Binding binding)
@@ -10025,6 +10034,9 @@ public sealed partial class Lowering
             {
                 switch (_inst[i])
                 {
+                    case IrInst.RcDup copied when aliases.Contains(copied.SourceTemp) && ArenaSuccessorCopiesDuplicate(tco, site, copied):
+                        _inst[i] = ArenaCopyOfDuplicate(copied, site);
+                        break;
                     case IrInst.RcDup duplicate when aliases.Contains(duplicate.SourceTemp)
                         && (duplicate.RuntimeManaged || !ArenaSuccessorCellBorrowsDuplicate(tco, site, duplicate.Target)):
                         if (!duplicate.RuntimeManaged)
@@ -11260,6 +11272,11 @@ public sealed partial class Lowering
             captured = captured with { BoundLet = binding.BoundLet };
         }
 
+        if (binding.FreshClosureArity >= 0)
+        {
+            captured = captured with { FreshClosureArity = binding.FreshClosureArity };
+        }
+
         // A capture of a function's own name (its `let recursive` local or its self binding) is that
         // function too.
         if (binding is Binding.Self || _letRecursiveSelfLocals.Contains(binding))
@@ -11457,7 +11474,7 @@ public sealed partial class Lowering
                 // Override binding to use local slot
                 scope = scope.SetItem(
                     capName,
-                    new Binding.Local(localSlot, scope[capName].Type, scope[capName].DefinitionSpan) { BoundLet = scope[capName].BoundLet });
+                    new Binding.Local(localSlot, scope[capName].Type, scope[capName].DefinitionSpan) { BoundLet = scope[capName].BoundLet, FreshClosureArity = scope[capName].FreshClosureArity });
             }
         }
 
@@ -14050,7 +14067,7 @@ public sealed partial class Lowering
             }
             (int Temp, TypeRef Type) lowered = LowerSuccessorArgument(tco, index, argument, request, freshClosure);
             lowered.Temp = CopySuccessorIntoArenaSlot(tco, index, argument, CountSuccessorStageClosureResult(argument, lowered.Temp, lowered.Type), lowered.Type);
-            lowered.Temp = DuplicatePerceusPatternOwnerForAggregate(argument, lowered.Temp);
+            lowered.Temp = DuplicatePatternOwnerForSuccessor(tco, index, argument, lowered.Temp);
             int borrowedTemp = lowered.Temp;
             lowered.Temp = DuplicateRuntimeManagedOwnedValueForTransfer(argument, lowered.Temp, lowered.Type);
             RecordTransferRetainedSuccessor(borrowedTemp, lowered.Temp);
@@ -14491,6 +14508,8 @@ public sealed partial class Lowering
         _arenaSuccessorJoin = index < tco.ParamSlots.Count && !tco.IsRuntimeManagedSlot(tco.ParamSlots[index]) ? SuccessorJoinOf(argument) : null;
         bool outerCallArgumentInsideSuccessor = _loweringCallArgumentInsideSuccessor;
         _loweringCallArgumentInsideSuccessor = false;
+        int outerSuccessorScopes = _successorOwnershipScopes;
+        _successorOwnershipScopes = _ownershipScopes.Count;
         try
         {
             NoteExitParameterReplacingArgument(tco, index, argument);
@@ -14505,6 +14524,7 @@ public sealed partial class Lowering
             _tcoArgumentExpression = savedArgumentExpression;
             _arenaSuccessorJoin = outerSuccessorJoin;
             _loweringCallArgumentInsideSuccessor = outerCallArgumentInsideSuccessor;
+            _successorOwnershipScopes = outerSuccessorScopes;
         }
     }
 
@@ -14903,7 +14923,7 @@ public sealed partial class Lowering
         // more parameters to runtime RC, and an earlier emit would freeze an incomplete ownership set across its reset.
         _transferredRootDrops.Clear();
         int pendingId = _nextTcoResetId++;
-        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco) };
+        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes) };
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps);
         PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
@@ -18975,6 +18995,7 @@ public sealed partial class Lowering
                 _generalRcBackEdgeId = p.Id;
                 int backEdgeBlockStart = _inst.Count;
                 _resolvingBackEdgeLoop = info.Tco;
+                ReleaseExitOnlyRetains(info.Tco);
                 EmitTcoBackEdgeArenaBlock(info);
                 _resolvingBackEdgeLoop = null;
                 FlushSharedNormalizerTableBehindBackEdge(info, backEdgeBlockStart);

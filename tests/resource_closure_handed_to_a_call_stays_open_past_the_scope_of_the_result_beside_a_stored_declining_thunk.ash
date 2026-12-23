@@ -1,7 +1,8 @@
-// expect: used! 22 22 22 22000
+// expect: used! 22 22 22 22 22 22 22000
 // file: handed_reader_input.txt = abcdefgh
 // A closure over an open file handed to a call, whose result a `let` binds: the result may be the
-// closure itself (`same(g)`), come out of a pair it was put into, or be a closure around it. The end
+// closure itself (`same(g)`, also on one branch or through two calls), come out of a pair it was put
+// into, or be a closure around it. The end
 // of the result's scope closed the file under the closure handed in, whose next read failed.
 // Beside a stored declining thunk.
 let thunk f x =
@@ -69,11 +70,44 @@ let throughClosure v =
             in f(2)
         in before * 10 + g(2))
 
+let throughBranch v =
+    (let g = hold(v)
+    in
+        let before =
+            let f =
+                if v > 0
+                then same(g)
+                else g
+            in f(2)
+        in before * 10 + g(2))
+
+let eitherBranch v =
+    (let g = hold(v)
+    in
+        let before =
+            let f =
+                if v > 0
+                then g
+                else g
+            in f(2)
+        in before * 10 + g(2))
+
+let throughTwoCalls v =
+    (let g = hold(v)
+    in
+        let before =
+            let f =
+                g
+                |> same
+                |> same
+            in f(2)
+        in before * 10 + g(2))
+
 let recursive rounds n acc =
     if n == 0
     then acc
     else rounds(n - 1)(acc + throughIdentity(n))
 
-[throughIdentity(1), throughPair(1), throughClosure(1), rounds(1000)(0)]
+[throughIdentity(1), throughPair(1), throughClosure(1), throughBranch(1), eitherBranch(1), throughTwoCalls(1), rounds(1000)(0)]
 |> joined(usedThunk(0))
 |> Ashes.IO.print
