@@ -108,7 +108,7 @@ public sealed partial class Lowering
             _appliedKeptOwnerContract = (ErasedKeptOwnerContract, resultType, isLast);
         }
 
-        NoteUnknownStageOwnersOfCall(rootExpr, arguments.Count, isLast, resultType);
+        NoteUnknownStageOwnersOfCall(rootExpr, arguments, isLast, resultType);
         return SummaryParameterIndex(arguments, index);
     }
 

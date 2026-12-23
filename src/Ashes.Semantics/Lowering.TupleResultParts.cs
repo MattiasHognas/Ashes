@@ -95,7 +95,7 @@ public sealed partial class Lowering
             return LocalStageCalleeResultParts(rootExpr, argumentCount, resultType)
                 ?? UnknownCalleeTupleResultParts(candidates, listHeads)
                 ?? UnknownCalleeClosureListRequest(resultType)
-                ?? UnknownCalleeClosureResultRequest(resultType)
+                ?? UnknownCalleeClosureResultRequest(rootExpr, argumentCount, resultType)
                 ?? WrappedOwnFieldOnlyRequest(TupleResultPartsSignalEnabled && TakesWrappedOwnFieldResult(resultType))
                 ?? ProvisionalWrappedOwnFieldRequest(resultType);
         }
@@ -109,6 +109,11 @@ public sealed partial class Lowering
             }
 
             label = nextLabel;
+        }
+
+        if (HandsStringTupleOver(label, resultType))
+        {
+            return [];
         }
 
         if (ClosureTupleExitParts(label, resultType) is { } closureParts)
