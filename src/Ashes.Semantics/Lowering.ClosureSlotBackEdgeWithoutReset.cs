@@ -132,6 +132,17 @@ public sealed partial class Lowering
             return ownsSlot;
         }
 
+        if (SuccessorBringsItsOwnClosureReference(successorTemp))
+        {
+            // A call's result: counted with the reference it was returned with, or in the arena.
+            string arenaLabel = NewLabel("closure_slot_successor_call_result_done");
+            Emit(new IrInst.StoreLocal(ownsSlot, zeroTemp));
+            EmitSkipUnlessReferenceCounted(successorTemp, arenaLabel);
+            Emit(new IrInst.StoreLocal(ownsSlot, oneTemp));
+            Emit(new IrInst.Label(arenaLabel));
+            return ownsSlot;
+        }
+
         string doneLabel = NewLabel("closure_slot_successor_owner_done");
         Emit(new IrInst.StoreLocal(ownsSlot, zeroTemp));
         EmitSkipUnlessReferenceCounted(successorTemp, doneLabel);
