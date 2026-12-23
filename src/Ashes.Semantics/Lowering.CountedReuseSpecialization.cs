@@ -203,7 +203,7 @@ public sealed partial class Lowering
             {
                 int childTemp = NewTemp();
                 Emit(new IrInst.GetAdtField(childTemp, valueTemp, child.Index, tagless));
-                _ = EmitRuntimeReuseTransferredChild(childTemp, tokenTemp);
+                _ = EmitRuntimeReuseTransferredChild(childTemp, tokenTemp, RetainMayMeetEmptyList(child.Type));
             }
             else
             {

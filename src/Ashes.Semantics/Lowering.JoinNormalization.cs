@@ -862,6 +862,7 @@ public sealed partial class Lowering
             NoteReplacedCellPredecessor(replaced, predecessorSlot, ownedSlot, fieldType);
             NoteFreshFieldOwnedSlot(freshFieldSlot, arguments[i]);
             NoteFreshFieldHandOverSlot(freshFieldSlot);
+            NoteSlotHeldFieldValue(argumentTemps[i]);
             _ownedSlotConstructorArguments.Add(arguments[i]);
         }
     }
@@ -1359,6 +1360,7 @@ public sealed partial class Lowering
         if (!IsRuntimeManagedResultTemp(resultTemp))
         {
             KeepOwnedArmsOfMixedJoin(resultTemp, arms, resultType);
+            KeepOwnedClosureArmsOfMixedJoin(resultTemp, arms, resultType);
         }
 
         return arms;

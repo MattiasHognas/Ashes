@@ -5637,7 +5637,7 @@ public sealed partial class Lowering
     // environment takes the owners over, as a closure escaping on its own does.
     private bool ClosureOwnsEscapingCaptures(Expr expression)
         => EscapingClosureOwnsCapturesEnabled
-            && ClosureCapturesRuntimeManagedHeapValue(expression)
+            && (ClosureCapturesRuntimeManagedHeapValue(expression) || IsCountedArmAggregateLiteral(expression))
             && IsRuntimeRcCopyClosureProducer(expression, escapes: true);
 
     private bool ClosureCapturesRuntimeManagedHeapValue(Expr expression)
@@ -5948,17 +5948,19 @@ public sealed partial class Lowering
             && request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             && LookupOwnedValue(capture) is { RuntimeManaged: true, CapturedByClosure: true, ReleaseKind: ResourceReleaseKind.Moved, IsResource: false, IsResourceBearing: false };
 
-    // The reference such a closure takes. An empty list has no cell to count one in
-    // (GRC_NO_MOVEDCAPTUREEMPTYLIST).
+    // The reference such a closure takes.
     private int RetainMovedCapture(int captureTemp, OwnershipInfo owner)
     {
-        bool mayBeEmpty = owner.Type is { } type
-            && MayUseEmptyListRepresentation(type)
-            && Environment.GetEnvironmentVariable("GRC_NO_MOVEDCAPTUREEMPTYLIST") is null;
         int retainedTemp = NewTemp();
-        Emit(new IrInst.RcDup(retainedTemp, captureTemp, RuntimeManaged: true, MayBeEmpty: mayBeEmpty));
+        Emit(new IrInst.RcDup(retainedTemp, captureTemp, RuntimeManaged: true, MayBeEmpty: RetainMayMeetEmptyList(owner.Type)));
         return retainedTemp;
     }
+
+    // An empty list has no cell to count a reference in (GRC_NO_MOVEDCAPTUREEMPTYLIST).
+    private bool RetainMayMeetEmptyList(TypeRef? type)
+        => type is not null
+            && MayUseEmptyListRepresentation(type)
+            && Environment.GetEnvironmentVariable("GRC_NO_MOVEDCAPTUREEMPTYLIST") is null;
 
     // Closures stored into an arena aggregate that escapes the scope of a reference-counted `let`
     // owner they capture. The arena aggregate cannot release a reference-counted closure, so each
@@ -8481,6 +8483,8 @@ public sealed partial class Lowering
     {
         var credits = BeginExclusiveBranch([sibling]);
         ReleaseLetBoundLiteralRetainsUnreadInBranch(branch, [sibling]);
+        NoteCapturelessClosuresBesideCounted(branch, sibling);
+        NoteCapturelessClosuresBesideCounted(sibling, branch);
         var (temp, type) = expectedType is null
             ? LowerIfBranch(branch, request, normalizeStaticString)
             : LowerIfElseBranch(branch, request, expectedType, normalizeStaticString);
@@ -13588,6 +13592,8 @@ public sealed partial class Lowering
         bool savedBackEdgeArguments = _loweringTcoBackEdgeArguments;
         int savedBackEdgeArgumentSlot = _loweringTcoBackEdgeArgumentSlot;
         TcoContext? savedGeneralRcBackEdgeLoop = _generalRcBackEdgeLoop;
+        List<Expr>? savedSelfCallArguments = _loweringSelfCallArguments;
+        _loweringSelfCallArguments = collectedArgs;
         _loweringTcoBackEdgeArguments = true;
         _generalRcBackEdgeLoop = tco;
         try
@@ -13599,6 +13605,7 @@ public sealed partial class Lowering
             _loweringTcoBackEdgeArguments = savedBackEdgeArguments;
             _loweringTcoBackEdgeArgumentSlot = savedBackEdgeArgumentSlot;
             _generalRcBackEdgeLoop = savedGeneralRcBackEdgeLoop;
+            _loweringSelfCallArguments = savedSelfCallArguments;
         }
     }
 
@@ -19494,7 +19501,7 @@ public sealed partial class Lowering
                 Unify(head.Type, elemType);
             }
             head = CopyFreshScalarListHeadIntoLiteralCell(list, head, request);
-            head = tailIsFreshCell ? head : CopyFreshClosureHeadIntoArenaCell(list, head, request, lateDuplicate: false);
+            head = tailIsFreshCell ? head : CopyFreshClosureHeadIntoArenaCell(list, list.Elements[i], head, request, lateDuplicate: false);
             int headTemp = tailIsFreshCell
                 ? CopyArenaHeadOverReferenceCountedTail(head.Temp, elemType, request)
                 : CopyCoroutineArenaCellFreshHead(head, request);
@@ -19885,7 +19892,7 @@ public sealed partial class Lowering
         bool[] demoted = DemoteAndMaterializeTupleElements(tuple, elements, request, runtimeManaged);
 
         RetainRuntimeManagedTupleChildren(tuple, elements, elementRequest, runtimeManaged, demoted, normalized);
-        CopyFreshClosuresIntoArenaTuple(elements, runtimeManaged, elementRequest);
+        CopyFreshClosuresIntoArenaTuple(tuple.Elements, elements, runtimeManaged, elementRequest);
         Emit(new IrInst.Alloc(tupleTemp, tuple.Elements.Count * 8, runtimeManaged));
         for (int i = 0; i < elements.Count; i++)
         {
@@ -20722,7 +20729,7 @@ public sealed partial class Lowering
             return copiedHandOver;
         }
 
-        LoweredValue copiedClosure = CopyFreshClosureHeadIntoArenaCell(cons, head, request, lateDuplicate);
+        LoweredValue copiedClosure = CopyFreshClosureHeadIntoArenaCell(cons, cons.Head, head, request, lateDuplicate);
         if (copiedClosure.Temp != head.Temp)
         {
             return copiedClosure;
@@ -21322,7 +21329,8 @@ public sealed partial class Lowering
             Emit(new IrInst.RcDup(
                 duplicatedTemp,
                 tailTemp,
-                RuntimeManaged: info.RuntimeManaged));
+                RuntimeManaged: info.RuntimeManaged,
+                MayBeEmpty: RetainMayMeetEmptyList(info.Type)));
             info.RuntimeDeepUnique = false;
             return duplicatedTemp;
         }

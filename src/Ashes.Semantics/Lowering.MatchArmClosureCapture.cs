@@ -167,17 +167,40 @@ public sealed partial class Lowering
 
     // A finite shape every part of which the release by type reaches.
     private bool HasReleasedParts(TypeRef type, int depth)
+        => HasReleasedParts(type, depth, new Dictionary<string, int>(StringComparer.Ordinal));
+
+    private bool HasReleasedParts(TypeRef type, int depth, Dictionary<string, int> releasedFrom)
         => depth <= MaxReturnedAggregateDepth && Prune(type) switch
         {
             TypeRef.TFun or TypeRef.TStr or TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune => true,
-            TypeRef.TTuple tuple => tuple.Elements.All(element => HasReleasedParts(element, depth + 1)),
-            TypeRef.TList list => HasReleasedParts(list.Element, depth + 1),
-            TypeRef.TNamedType named => !named.Symbol.IsZeroCost
-                && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
-                && (named.Symbol.Constructors.Count == 1 || ReleasesByLiveConstructor(named))
-                && ConstructorFieldTypes(named).All(field => HasReleasedParts(field, depth + 1)),
+            TypeRef.TTuple tuple => tuple.Elements.All(element => HasReleasedParts(element, depth + 1, releasedFrom)),
+            TypeRef.TList list => HasReleasedParts(list.Element, depth + 1, releasedFrom),
+            TypeRef.TNamedType named => HasReleasedFields(named, depth, releasedFrom),
             _ => false,
         };
+
+    // A named type whose fields were all reached from this depth or a deeper one is reached from here
+    // as well, so it is walked once per depth and not once per path to it. It is noted only after the
+    // walk: a type met again inside itself runs into the depth limit and declines.
+    private bool HasReleasedFields(TypeRef.TNamedType named, int depth, Dictionary<string, int> releasedFrom)
+    {
+        string key = Pretty(named);
+        if (releasedFrom.TryGetValue(key, out int earlier) && earlier >= depth)
+        {
+            return true;
+        }
+
+        if (named.Symbol.IsZeroCost
+            || BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+            || (named.Symbol.Constructors.Count != 1 && !ReleasesByLiveConstructor(named))
+            || !ConstructorFieldTypes(named).All(field => HasReleasedParts(field, depth + 1, releasedFrom)))
+        {
+            return false;
+        }
+
+        releasedFrom[key] = depth;
+        return true;
+    }
 
     private int RetainCountedClosurePart(int captureTemp, TypeRef type)
     {

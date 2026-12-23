@@ -332,6 +332,11 @@ public sealed partial class Lowering
         int transferTemp = tco?.TmcExitTransfer is { } transfer && transfer.ClosedResult == bodyTemp
             ? transfer.Base
             : bodyTemp;
+        if (tco is null && bodyRuntimeManaged)
+        {
+            AnswerCallerWithOwnedClosureJoin(bodyTemp, bodyType);
+        }
+
         InsertProcessExitLoopParameterReleases(tco);
         EmitSharedNormalizerTableRelease(tco);
         _loopExitParametersKept = tco is null ? [] : SettleLoopExitClosureCaptures(tco, transferTemp, bodyType);
