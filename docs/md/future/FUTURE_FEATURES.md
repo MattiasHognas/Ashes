@@ -455,10 +455,10 @@ analysis is not repeated.
   arena constructor takes a reference the back edge releases with the constructor would free each
   round's value as soon as no successor holds it; so would an arena the back edge resets. A list a
   `let` names first (`let more = grow(prev)(i) in loop(..)(more)`) is kept the same way
-  (`GRC_NO_RETAINEDOWNERFORARENAPARAMETER`). Still left to nobody, two cells a round: the named
-  list handed on and stored by a constructor consed onto an arena accumulator in the same round
-  (`let more = grow(prev)(i) in loop(..)(more)(Cell(more) :: acc)`), where the cell's own reference
-  is neither copied (the list is handed on) nor kept.
+  (`GRC_NO_RETAINEDOWNERFORARENAPARAMETER`), and so is the reference a constructor consed onto an
+  arena accumulator takes of such a list in the same round
+  (`let more = grow(prev)(i) in loop(..)(more)(Cell(more) :: acc)`, `GRC_NO_HANDEDONLETOWNERKEPT`):
+  one more list cell a round.
 - **A pair's list a later turn still holds, kept for the whole loop.** A loop generic in one part of
   a pair keeps the pair in the arena. A new list in it that a later turn carries on (the pair
   written again around it, the old pair handed on in place of the new one, or shifted into a second
