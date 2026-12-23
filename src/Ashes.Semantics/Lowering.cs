@@ -1546,6 +1546,7 @@ public sealed partial class Lowering
         info = TcoBackEdgeRefreshRuntimeManagedParams(info);
         EmitOwnedClosureParameterBackEdge(info);
         EmitKeptOwnerSlotBackEdge(info);
+        ReleaseParkedBeyondReach(info);
         int tcoPreRestoreEndSlot = NewLocal();
 
         if (TcoBackEdgeTryEmitRuntimeManagedReset(info, tcoPreRestoreEndSlot)
@@ -4299,7 +4300,7 @@ public sealed partial class Lowering
             bool ownedResult = IsRuntimeManagedResultTemp(result.Temp) || IsNormalizedJoinTemp(result.Temp) || HoldsNoPartOfSuccessorLet(result.Type);
             int scopeEndStart = _inst.Count;
             result = frame.Kind == SequentialBindingKind.Ordinary
-                ? PopLetScope(result.Temp, result.Type, frame.SuppressArenaReclaim)
+                ? PopChainLetScope(frame, result)
                 : PopRecursiveLetScope(result);
             if (frame.Binding is Expr.Let closedLet)
             {
@@ -4427,6 +4428,7 @@ public sealed partial class Lowering
     // the value reads, if any.
     private int StoreSequentialLetValue(Expr.Let let, int valueTemp, TypeRef valueType)
     {
+        KeepUnstartedOperationTask(let, valueTemp);
         LeaveSuccessorLetCells();
         NoteGeneralRcOwnedSlotBinders(valueTemp, [let.Name]);
         NoteHandedOverClosureBinding(valueTemp, let.Name);
@@ -5024,7 +5026,7 @@ public sealed partial class Lowering
         if (IsArenaLoopSuccessorLet(let))
         {
             _arenaSuccessorLetLoop = _tcoCtx;
-            _arenaKeptSuccessorLetLoop = _tcoCtx is { } loop && SelfCallOrdinalPassing(let.Body, let.Name, loop.SelfName) is null
+            _arenaKeptSuccessorLetLoop = _tcoCtx is { } loop && SuccessorLetOrdinalPassing(let.Body, let.Name, loop.SelfName) is null
                 ? loop
                 : null;
         }
@@ -5136,7 +5138,7 @@ public sealed partial class Lowering
     private bool IsArenaLoopSuccessorLet(Expr.Let let)
         => _tcoCtx is { } tco
             && Environment.GetEnvironmentVariable("GRC_NO_LETSUCCESSOR") is null
-            && (SelfCallOrdinalPassing(let.Body, let.Name, tco.SelfName)
+            && (SuccessorLetOrdinalPassing(let.Body, let.Name, tco.SelfName)
                 ?? KeepingLetOrdinalPassing(let.Body, let.Name, tco.SelfName, KeptSuccessorLetHops)) is { } ordinal
             && ordinal < tco.ParamSlots.Count
             && !tco.IsRuntimeManagedSlot(tco.ParamSlots[ordinal]);
@@ -13559,6 +13561,7 @@ public sealed partial class Lowering
         int[] oldRuntimeParamTemps,
         IReadOnlyList<OwnershipInfo> iterationOwnedDrops)
     {
+        NoteBackEdgeJump(tco);
         if (tco.ArenaCursorSlot >= 0)
         {
             var facts = LowerCallTcoGatherResetFacts(tco, collectedArgs, newArgTypes);
@@ -13794,6 +13797,7 @@ public sealed partial class Lowering
         KeepOwnersCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps, drops);
         KeepTextsOfTuplesCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps);
         KeepConsedTextsOfArenaSuccessorCells(tco, successors);
+        KeepMatchedPartsOfArenaSuccessorLetCells(tco, successors);
         return drops;
     }
 

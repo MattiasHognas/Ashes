@@ -465,6 +465,7 @@ internal static partial class PerceusLifetimePlacement
             int loadIndex = block.OwnerLoads[loadOrdinal];
             int sourceTemp = ((IrInst.LoadLocal)instructions[loadIndex]).Target;
             var aliases = new HashSet<int> { sourceTemp };
+            bool handedToCall = false;
             for (int i = loadIndex + 1; i < block.End; i++)
             {
                 if (instructions[i] is IrInst.Borrow borrow && aliases.Contains(borrow.SourceTemp))
@@ -505,10 +506,90 @@ internal static partial class PerceusLifetimePlacement
                     // The owner may be an empty list (a null reference with no header), which the
                     // duplicate skips like the owner's own duplicate does.
                     AddInsertion(insertions, i, new IrInst.RcDup(tempCount++, call.ArgTemp, runtimeManaged, CallDupMayBeEmpty(mayBeEmpty)) { Location = call.Location });
+                    handedToCall = true;
                     break;
                 }
             }
+
+            if (!handedToCall)
+            {
+                AddFieldStoreDupsPastForwardSkips(instructions, block.End, aliases, runtimeManaged, mayBeEmpty, arenaAdtCells, ref tempCount, insertions);
+            }
         }
+    }
+
+    // A field store reads an alias made in the owner load's block, and code that skips forward
+    // over a few instructions may sit between the two (`Fn(f(Unit), f)` in a loop: the keep of the
+    // owned slot's last value, emitted between the read of `f` and the cell's stores, skips its
+    // push when the slot is empty). The store is past the block's end then and got no reference,
+    // while the back edge's copy of the cell released the field as an owned one: the closure was
+    // freed under the list that held it. The scan goes on behind such a skip, as far as the
+    // straight-line code its label starts (GRC_NO_FIELDSTOREDUPPASTSKIP).
+    private static void AddFieldStoreDupsPastForwardSkips(
+        List<IrInst> instructions,
+        int blockEnd,
+        HashSet<int> aliases,
+        bool runtimeManaged,
+        bool mayBeEmpty,
+        HashSet<int> arenaAdtCells,
+        ref int tempCount,
+        Dictionary<int, List<IrInst>> insertions)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_FIELDSTOREDUPPASTSKIP") is not null)
+        {
+            return;
+        }
+
+        int index = blockEnd;
+        while (index > 0
+            && index < instructions.Count
+            && instructions[index - 1] is IrInst.JumpIfFalse skip
+            && ForwardSkipLabelIndex(instructions, index, skip.Target) is int labelIndex and >= 0)
+        {
+            for (index = labelIndex + 1; index < instructions.Count; index++)
+            {
+                IrInst instruction = instructions[index];
+                if (instruction is IrInst.Label or IrInst.Jump or IrInst.SwitchTag or IrInst.Return or IrInst.CallClosure or IrInst.CallKnown)
+                {
+                    return;
+                }
+
+                if (instruction is IrInst.JumpIfFalse)
+                {
+                    index++;
+                    break;
+                }
+
+                if (instruction is IrInst.Borrow borrow && aliases.Contains(borrow.SourceTemp))
+                {
+                    aliases.Add(borrow.Target);
+                }
+                else if (instruction is IrInst.SetAdtField fieldStore && aliases.Contains(fieldStore.Source) && !arenaAdtCells.Contains(fieldStore.Ptr))
+                {
+                    AddInsertion(insertions, index, new IrInst.RcDup(tempCount++, fieldStore.Source, runtimeManaged, mayBeEmpty) { Location = fieldStore.Location });
+                }
+            }
+        }
+    }
+
+    // The label a conditional jump skips forward to, when nothing but straight-line code and more
+    // skips to the same label lie between: a dozen or so instructions at most.
+    private static int ForwardSkipLabelIndex(List<IrInst> instructions, int from, string target)
+    {
+        for (int index = from; index < instructions.Count && index < from + 24; index++)
+        {
+            switch (instructions[index])
+            {
+                case IrInst.Label label:
+                    return string.Equals(label.Name, target, StringComparison.Ordinal) ? index : -1;
+                case IrInst.JumpIfFalse skip when string.Equals(skip.Target, target, StringComparison.Ordinal):
+                    break;
+                case IrInst.JumpIfFalse or IrInst.Jump or IrInst.SwitchTag or IrInst.Return or IrInst.CallClosure or IrInst.CallKnown:
+                    return -1;
+            }
+        }
+
+        return -1;
     }
 
     // A reference-counted closure's environment owns what it stores, as a reference-counted record

@@ -2838,6 +2838,31 @@ public sealed class LinuxBackendCoverageTests
     }
 
     [Test]
+    public async Task Linux_backend_loop_rotating_closures_under_a_wrapping_closure_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // A loop that makes one closure a round, rotates it through three parameters and wraps two of
+        // them in a closure literal, beside a stored closure that keeps the function type out of
+        // counted data. The loop kept an owner for every closure it made until it returned, though
+        // none is reachable four rounds after it was made.
+        int[] roundCounts = [20_000, 40_000, 80_000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgram(BuildLoopRotatingClosuresUnderWrappingClosureProgram(rounds));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe("4\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("loop rotating closures under a wrapping closure", samples, maxRssKb: 16_000);
+    }
+
+    [Test]
     public async Task Linux_backend_empty_list_field_under_cons_pattern_handed_to_curried_call_should_run()
     {
         if (!OperatingSystem.IsLinux())
@@ -14895,6 +14920,50 @@ public sealed class LinuxBackendCoverageTests
                 else rounds(n - 1)(total + lowerCall([1, 2, 3, 4, 5])(State(instructions = [n], counter = n)) + countArguments([1, 2, 3])(State(instructions = [n], counter = n)))
 
             Ashes.IO.print(rounds({{rounds}})(0))
+            """;
+
+    private static string BuildLoopRotatingClosuresUnderWrappingClosureProgram(int rounds)
+        => $$"""
+            let thunk f x =
+                given (_u) -> f(x)
+
+            let storedThunks =
+                [thunk(given (s: Str) -> s + "!")("used"), thunk(given (s: Str) -> s + "?")("kept")]
+
+            let usedThunk =
+                match storedThunks with
+                    | t :: _ -> t
+                    | [] ->
+                        thunk(given (s: Str) -> s + "?")("none")
+
+            let recursive build (i: Int) acc =
+                if i <= 0
+                then acc
+                else build(i - 1)(Ashes.Text.fromInt(i) :: acc)
+
+            let headLen xs =
+                match xs with
+                    | x :: _ -> Ashes.Text.byteLength(x)
+                    | [] -> 0
+
+            let push x xs = x :: xs
+
+            let mk (xs: List(Str)) =
+                (let ys = push("q")(xs)
+                in
+                    given (k: Str) ->
+                        k + Ashes.Text.fromInt(headLen(ys)))
+
+            let recursive turnOut (i: Int) (a: Str -> Str) (b: Str -> Str) (c: Str -> Str) (w: Str -> Str) xs =
+                if i <= 0
+                then w
+                else
+                    let next = mk(xs)
+                    in
+                        turnOut(i - 1)(b)(c)(next)(given (u) -> a(u) + c(u))(xs)
+            let big = build(5)([])
+
+            Ashes.IO.print(turnOut({{rounds}})(mk(big))(mk("z" :: big))(mk("zz" :: big))(mk(big))(big)("t") |> Ashes.Text.byteLength |> Ashes.Text.fromInt)
             """;
 
     private static string BuildWorklistFrontWalkedAndRefilledProgram(int rounds)

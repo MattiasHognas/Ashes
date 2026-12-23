@@ -1090,6 +1090,13 @@ public sealed partial class Lowering
         public bool ResultMayViewValue { get; set; }
 
         /// <summary>
+        /// True when the scope's result may be an arena cell over a counted part of this value (a
+        /// tail or an element matched out of it), whatever the part's type: the scope exit copies
+        /// such a result as it does one viewing the value's bytes.
+        /// </summary>
+        public bool ResultMayHoldPart { get; set; }
+
+        /// <summary>
         /// True when only some paths store the value (a branch of the scope's value): the slot
         /// holds zero on the others and the release skips it.
         /// </summary>
