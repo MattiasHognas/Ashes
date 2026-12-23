@@ -89,6 +89,11 @@ public sealed partial class Lowering
         HandedOverClosureResults().Temps.Add(resultTemp);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
         NoteHandedOverClosureResultSlot(owned);
+        if (Prune(resultType) is TypeRef.TFun)
+        {
+            _ = _mixedJoinOwnedClosureSlots.Add((_inst, ownedSlot));
+        }
+
         NoteKeptClosureHolderResult(owned, resultTemp, resultType);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
     }

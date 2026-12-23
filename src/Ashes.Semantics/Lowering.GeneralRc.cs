@@ -1494,6 +1494,7 @@ public sealed partial class Lowering
         if (resultTemp != unreleasedResultTemp || inLoop)
         {
             HandOverOwnedClosureListResultCopy(label, resultTemp, resultType);
+            HandOverLoopExitCallClosure(label, resultTemp, resultType, inLoop);
             return resultTemp;
         }
 
