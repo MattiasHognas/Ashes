@@ -37,20 +37,14 @@ public sealed partial class Lowering
 
         for (int i = 0; i < elements.Count; i++)
         {
-            elements[i] = IsDeclinedFreshClosureElement(elements[i]) is { } function
+            elements[i] = (IsDeclinedFreshClosureElement(elements[i]) ?? IsRetainedLetClosureHead(sources[i], elements[i])) is { } function
                 ? CreateLoweredValue(EmitFreshClosureArenaCopy(elements[i].Temp, function), elements[i].Type)
                 : SettleInlineClosureHandOver(sources[i], elements[i]);
         }
     }
 
     private TypeRef.TFun? IsDeclinedFreshClosureElement(LoweredValue element)
-        => IsNewlyProducedRcTemp(element.Temp)
-            && ResolveTypeDeep(element.Type) is TypeRef.TFun function
-            && !HasFreeTypeVariables(function)
-            && !ContainsUnresolvedLayoutType(function, [])
-            && !IsClosureTypeAdmitted(function)
-                ? function
-                : null;
+        => IsNewlyProducedRcTemp(element.Temp) ? DeclinedClosedFunctionType(element.Type) : null;
 
     // The arena copy of a counted closure, the counted original released; the closure itself when
     // it is not counted or its label has no copy. A demoted copy is made through a slot the result
