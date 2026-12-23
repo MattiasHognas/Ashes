@@ -2747,6 +2747,9 @@ internal static partial class LlvmCodegen
         return newClosure;
     }
 
+    private static bool EmptyClosureEnvironmentSkipped
+        => Environment.GetEnvironmentVariable("GRC_NO_EMPTYENVIRONMENTSKIP") is null;
+
     private static LlvmValueHandle EmitCopyOutClosureEnvironment(
         LlvmCodegenState state,
         LlvmValueHandle code,
@@ -2763,6 +2766,14 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildStore(builder, dropper, dropperSlot);
         LlvmValueHandle envIsNil = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq,
             envPtr, LlvmApi.ConstInt(state.I64, 0, 0), "copy_closure_env_nil");
+        if (EmptyClosureEnvironmentSkipped)
+        {
+            // An environment every capture was pruned out of is an address with no word behind it:
+            // the release of a closure frees no environment of size zero, so none is allocated.
+            envIsNil = LlvmApi.BuildOr(builder, envIsNil, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq,
+                envSize, LlvmApi.ConstInt(state.I64, 0, 0), "copy_closure_env_size_zero"), "copy_closure_env_empty");
+        }
+
         LlvmBasicBlockHandle copyBlock = LlvmApi.AppendBasicBlockInContext(
             state.Target.Context, state.Function, "copy_closure_env_copy");
         LlvmBasicBlockHandle mergeBlock = LlvmApi.AppendBasicBlockInContext(
