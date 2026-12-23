@@ -5807,9 +5807,7 @@ public sealed partial class Lowering
             // The owner stays live while this closure's body lowers, so the body borrows it as
             // the first closure's did; the capture classification moves it again afterwards.
             movedOwner.ReleaseKind = ResourceReleaseKind.None;
-            int retainedTemp = NewTemp();
-            Emit(new IrInst.RcDup(retainedTemp, captureTemp, RuntimeManaged: true));
-            return retainedTemp;
+            return RetainMovedCapture(captureTemp, movedOwner);
         }
 
         if ((NormalizedArenaCaptureType(capture, request) ?? CountedClosureDictionaryCaptureType(capture, request)) is { } arenaCaptureType)
@@ -5949,6 +5947,18 @@ public sealed partial class Lowering
         => EscapingClosureOwnsCapturesEnabled
             && request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             && LookupOwnedValue(capture) is { RuntimeManaged: true, CapturedByClosure: true, ReleaseKind: ResourceReleaseKind.Moved, IsResource: false, IsResourceBearing: false };
+
+    // The reference such a closure takes. An empty list has no cell to count one in
+    // (GRC_NO_MOVEDCAPTUREEMPTYLIST).
+    private int RetainMovedCapture(int captureTemp, OwnershipInfo owner)
+    {
+        bool mayBeEmpty = owner.Type is { } type
+            && MayUseEmptyListRepresentation(type)
+            && Environment.GetEnvironmentVariable("GRC_NO_MOVEDCAPTUREEMPTYLIST") is null;
+        int retainedTemp = NewTemp();
+        Emit(new IrInst.RcDup(retainedTemp, captureTemp, RuntimeManaged: true, MayBeEmpty: mayBeEmpty));
+        return retainedTemp;
+    }
 
     // Closures stored into an arena aggregate that escapes the scope of a reference-counted `let`
     // owner they capture. The arena aggregate cannot release a reference-counted closure, so each

@@ -473,7 +473,7 @@ public sealed partial class Lowering
 
             if (keepOwned)
             {
-                KeepAliasOwnerRetainOwned(ownerTemp, duplicatedTemp, owner.Type, storedTemp);
+                KeepAliasOwnerRetainOwned(ownerTemp, duplicatedTemp, owner.Type, storedTemp, variable.Name);
             }
         }
     }
@@ -483,7 +483,7 @@ public sealed partial class Lowering
     // again. It is recorded for the call it is an argument of, or goes to an owned slot released
     // once the function's result holds references of its own. The slot remembers the alias it keeps
     // the owner alive for: a result reaching the alias reaches the slot.
-    private void KeepAliasOwnerRetainOwned(int ownerTemp, int retainedTemp, TypeRef? ownerType, int aliasTemp)
+    private void KeepAliasOwnerRetainOwned(int ownerTemp, int retainedTemp, TypeRef? ownerType, int aliasTemp, string aliasName)
     {
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERSLOT") is not null
@@ -510,6 +510,7 @@ public sealed partial class Lowering
         }
 
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(ownerType), owned.Binders, ownedSlot);
+        NoteAliasOwnerPredecessor(predecessorSlot, aliasName);
     }
 
     // Inside a loop the alias owner's slot is stored once per iteration: the reference an earlier
