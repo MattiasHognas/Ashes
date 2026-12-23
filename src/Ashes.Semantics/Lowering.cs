@@ -20723,7 +20723,7 @@ public sealed partial class Lowering
         DeferArenaCopiesOfLoopResultCellPatternParts(cons, cellTemp, savedTailPos, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
         RecordNestedCellOwnerDuplicates(cons, cellTemp, savedTailPos, (lateHeadDuplicate, head.Type), (lateTailDuplicate, tailType));
         NoteListHeadCell(cons, head, tailTemp, cellTemp);
-        return (cellTemp, cellType);
+        return (ClaimCellTailOwner(cellTemp), cellType);
     }
 
     // A tail that is itself a cell (`first :: second :: more`) escapes with the cell it is the tail
@@ -20845,7 +20845,7 @@ public sealed partial class Lowering
 
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
-        RegisterGeneralRcOwnedSlot(ownedSlot, Prune(tailType));
+        NotePendingCellTailOwner(RegisterGeneralRcOwnedSlot(ownedSlot, Prune(tailType)));
         return true;
     }
 

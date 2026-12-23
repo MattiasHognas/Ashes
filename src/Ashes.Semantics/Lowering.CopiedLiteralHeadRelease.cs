@@ -43,14 +43,56 @@ public sealed partial class Lowering
         literals[listTemp] = owners;
     }
 
+    // The function a join arm's store is being rewritten in, while its normalization is lowered into
+    // a list of its own: the owners noted for the arm's value are that function's.
+    private List<IrInst>? _armStoreFunction;
+
     private void ReleaseLiteralHeadsBehindCopy(int sourceTemp)
     {
-        if (!_literalHeadOwnersByBody.TryGetValue(_inst, out Dictionary<int, List<GeneralRcOwnedSlot>>? literals)
+        List<IrInst> body = _armStoreFunction is { } function && Environment.GetEnvironmentVariable("GRC_NO_COPIEDCELLTAILRELEASE") is null
+            ? function
+            : _inst;
+        if (!_literalHeadOwnersByBody.TryGetValue(body, out Dictionary<int, List<GeneralRcOwnedSlot>>? literals)
             || !literals.Remove(sourceTemp, out List<GeneralRcOwnedSlot>? owners))
         {
             return;
         }
 
         EmitGeneralRcOwnedSlotDrops(owners);
+    }
+
+    // An escaping arena cons cell keeps the retain of its counted tail in an owned slot the same
+    // way (`p :: js` as an arm's value, `js` a part of a matched call result). When the cell itself
+    // is what a copying consumer reads, the copy holds the tail's cells by references of its own,
+    // and the retain is released behind it: in a loop the next round's retain would overwrite the
+    // slot (GRC_NO_COPIEDCELLTAILRELEASE).
+    private GeneralRcOwnedSlot? _pendingCellTailOwner;
+
+    private void NotePendingCellTailOwner(GeneralRcOwnedSlot owned)
+    {
+        if (CopiedLiteralHeadReleaseRuleEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_COPIEDCELLTAILRELEASE") is null)
+        {
+            _pendingCellTailOwner = owned;
+        }
+    }
+
+    // The cell just built into cellTemp holds the tail whose retain was noted for it. Answers the cell.
+    private int ClaimCellTailOwner(int cellTemp)
+    {
+        if (_pendingCellTailOwner is not { } owner)
+        {
+            return cellTemp;
+        }
+
+        _pendingCellTailOwner = null;
+        if (!_literalHeadOwnersByBody.TryGetValue(_inst, out Dictionary<int, List<GeneralRcOwnedSlot>>? literals))
+        {
+            literals = [];
+            _literalHeadOwnersByBody[_inst] = literals;
+        }
+
+        literals[cellTemp] = [owner];
+        return cellTemp;
     }
 }
