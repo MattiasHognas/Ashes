@@ -606,7 +606,19 @@ public sealed partial class Lowering
         EmitSkipIfAdoptedByHeader(adoptedFlagTemp, keptLabel);
         EmitSkipUnlessWrappedConstructor(resultTemp, KeptCallResultConstructors(resultType), keptLabel);
         Emit(new IrInst.StoreLocal(ownedSlot, resultTemp));
-        Emit(new IrInst.Label(keptLabel));
+        if (AppliesClosureOfOwnedSlot(resultTemp, resultType))
+        {
+            string handedLabel = NewLabel("closure_result_handed_over");
+            Emit(new IrInst.Jump(handedLabel));
+            Emit(new IrInst.Label(keptLabel));
+            KeepBorrowedClosureResultOfOwnedClosure(resultTemp, ownedSlot);
+            Emit(new IrInst.Label(handedLabel));
+        }
+        else
+        {
+            Emit(new IrInst.Label(keptLabel));
+        }
+
         _keptCallResultSlot = ownedSlot;
         HandedOverClosureResults().Temps.Add(resultTemp);
         NoteHandedOverClosureResultSlotOf(resultTemp, ownedSlot);

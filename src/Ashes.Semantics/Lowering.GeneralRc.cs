@@ -2146,7 +2146,8 @@ public sealed partial class Lowering
         }
 
         EmitGeneralRcPredecessorDrops(info, capturedSlots.Where(owned => owned.Predecessor).ToList(), successorsNormalized);
-        List<GeneralRcOwnedSlot> iterationSlots = capturedSlots.Where(owned => !owned.Predecessor && !KeptForHandedOnArenaClosure(info, owned.Slot)).ToList();
+        EmitAppliedClosureBackEdgeDrops(info, capturedSlots.Where(IsAppliedClosureIterationSlot).ToList(), successorsNormalized);
+        List<GeneralRcOwnedSlot> iterationSlots = capturedSlots.Where(owned => !owned.Predecessor && !IsAppliedClosureIterationSlot(owned) && !KeptForHandedOnArenaClosure(info, owned.Slot)).ToList();
 
         // A parameter placed on the reference-counted heap owns its successor only on the path that
         // normalized it; any other path may store an arena successor that borrows the owned values.

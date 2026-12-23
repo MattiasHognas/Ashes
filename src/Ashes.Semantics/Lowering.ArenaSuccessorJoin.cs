@@ -54,7 +54,8 @@ public sealed partial class Lowering
             case Expr.Let let:
                 return string.Equals(let.Name, name, StringComparison.Ordinal)
                     ? null
-                    : TailSelfCallOrdinalPassing(let.Body, name, selfName);
+                    : TailSelfCallOrdinalPassing(let.Body, name, selfName)
+                        ?? (IsSuccessorLetAlias(let, name) ? TailSelfCallOrdinalPassing(let.Body, let.Name, selfName) : null);
             case Expr.If iff:
                 return TailSelfCallOrdinalPassing(iff.Then, name, selfName)
                     ?? TailSelfCallOrdinalPassing(iff.Else, name, selfName);
