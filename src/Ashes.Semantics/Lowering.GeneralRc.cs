@@ -154,8 +154,9 @@ public sealed partial class Lowering
     // KeptOf, on the list keeping a call's results until the function returns, is the slot each of
     // them was stored in. HandedOwnersOf, on the owners a callee handed over for its arena result,
     // is that result, and BehindHolderTuple tells a tuple holding closure cells from a value of a
-    // non-regular type.
-    private sealed record GeneralRcOwnedSlot(int Slot, TypeRef Type, TcoContext? Loop, int FreshSlot = -1, bool Predecessor = false, GeneralRcBranch[]? Branches = null, HashSet<string>? Binders = null, int Origin = -1, bool HandedOverParts = false, bool PartDuplicate = false, int AliasTemp = -1, int KeptOf = -1, int HandedOwnersOf = -1, bool BehindHolderTuple = false);
+    // non-regular type. UnstartedTask marks the slot keeping an operation task nothing may have
+    // started, whose release is the task's teardown (Lowering.UnstartedOperationTask.cs).
+    private sealed record GeneralRcOwnedSlot(int Slot, TypeRef Type, TcoContext? Loop, int FreshSlot = -1, bool Predecessor = false, GeneralRcBranch[]? Branches = null, HashSet<string>? Binders = null, int Origin = -1, bool HandedOverParts = false, bool PartDuplicate = false, int AliasTemp = -1, int KeptOf = -1, int HandedOwnersOf = -1, bool BehindHolderTuple = false, bool UnstartedTask = false);
 
     // One arm of a match or branch of an if, by the join it belongs to.
     private readonly record struct GeneralRcBranch(string Join, int Arm);
@@ -2137,10 +2138,19 @@ public sealed partial class Lowering
     /// reference-counted heap, or a parameter handed on unchanged. Otherwise they are left to leak,
     /// since an arena successor may name them without a reference.
     /// </summary>
+    // A successor that holds no part of the iteration's owned values without a reference of its
+    // own: of a type an arena reset may run over, the parameter handed on as it is, a part of a
+    // parameter of a loop with a constructor accumulator, or normalized onto the counted heap.
+    private bool SuccessorOwnsItsParts(PendingTcoReset info, int index, bool[] parameterParts, bool successorsNormalized)
+        => CanArenaReset(Prune(info.ArgTypes[index]))
+            || info.PassThrough[index]
+            || (info.Tco.TmcShapePresent && index < parameterParts.Length && parameterParts[index])
+            || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc);
+
     private void EmitGeneralRcBackEdgeDrops(PendingTcoReset info, bool successorsNormalized)
     {
-        if (!_generalRcBackEdgeSlots.TryGetValue(_generalRcBackEdgeId, out List<GeneralRcOwnedSlot>? capturedSlots)
-            || capturedSlots.Count == 0)
+        List<GeneralRcOwnedSlot> capturedSlots = ReleaseUnstartedTasksOfBackEdge();
+        if (capturedSlots.Count == 0)
         {
             return;
         }
@@ -2155,10 +2165,7 @@ public sealed partial class Lowering
         bool[] parameterParts = _generalRcBackEdgeParameterParts.GetValueOrDefault(_generalRcBackEdgeId, []);
 
         bool successorsOwnTheirParts = Enumerable.Range(0, info.ArgTypes.Length).All(index =>
-            CanArenaReset(Prune(info.ArgTypes[index]))
-            || info.PassThrough[index]
-            || (info.Tco.TmcShapePresent && index < parameterParts.Length && parameterParts[index])
-            || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc));
+            SuccessorOwnsItsParts(info, index, parameterParts, successorsNormalized));
         if (successorsOwnTheirParts)
         {
             EmitGeneralRcOwnedSlotDrops(iterationSlots);
@@ -2193,10 +2200,12 @@ public sealed partial class Lowering
                 EmitGeneralRcOwnedSlotDrops([owned]);
                 Emit(new IrInst.Label(staleLabel));
             }
+            else
+            {
+                EmitOwnedClosureDropBehindCountedAnswers(info, owned, parameterParts, successorsNormalized);
+            }
 
-            int zeroTemp = NewTemp();
-            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
-            Emit(new IrInst.StoreLocal(owned.FreshSlot, zeroTemp));
+            EmitStoreZero(owned.FreshSlot);
         }
     }
 
@@ -2273,14 +2282,17 @@ public sealed partial class Lowering
 
         List<string> parameters = info.Tco.ParamNames;
         HashSet<string> parameterParts = CollectDerivedNames(body, parameters, parameters, info.Tco.FlowPolicy);
+        HashSet<string> ownedBinders = new(StringComparer.Ordinal);
         foreach (GeneralRcOwnedSlot owned in loopSlots)
         {
             if (!owned.Predecessor && owned.Binders is { } binders)
             {
-                parameterParts.ExceptWith(binders);
+                ownedBinders.UnionWith(binders);
             }
         }
 
+        parameterParts.ExceptWith(ownedBinders);
+        parameterParts.UnionWith(OwnedBindersHoldingParameterPart(info, body, ownedBinders));
         RemovePartsOfOtherTypes(parameterParts, info, predecessor);
 
         for (int index = 0; index < info.ArgExpressions.Length; index++)
@@ -2642,6 +2654,12 @@ public sealed partial class Lowering
     {
         foreach (GeneralRcOwnedSlot owned in ownedSlots)
         {
+            if (owned.UnstartedTask)
+            {
+                EmitUnstartedTaskSlotDrop(owned);
+                continue;
+            }
+
             if (HoldsInlineValueOnly(owned.Type))
             {
                 continue;

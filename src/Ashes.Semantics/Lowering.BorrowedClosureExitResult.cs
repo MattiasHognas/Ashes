@@ -92,8 +92,7 @@ public sealed partial class Lowering
         }
 
         Dictionary<string, Func<int>> sources = new(StringComparer.Ordinal);
-        List<Expr> exits = [];
-        CollectLoopExitLeaves(function.Body, _borrowedResultLoop?.SelfName ?? string.Empty, exits, 0);
+        List<Expr> exits = BorrowedResultExits(function);
         foreach (Expr exit in exits)
         {
             AddBorrowedClosureResultSource(function, StripGenericIdentityCalls(exit), sources);

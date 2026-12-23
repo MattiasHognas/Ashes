@@ -272,13 +272,6 @@ analysis is not repeated.
   that borrow nothing, since no analysis says which results hold a capture. The remedy is a
   per-label fact "the result holds no capture it does not own" (then the let releases as before),
   or a result copy that takes its own references to the counted parts, as closure results get.
-- **A loop whose state is the closure a matched closure answered keeps every iteration's
-  closure.** `match [deep(2)] with | f :: _ -> go(i + 1)(n)(f(1))` with a state of type
-  `Int -> Int` leaves 13 cells an iteration live at exit (main: none), with or without
-  `GRC_NO_CLOSURERESULTOFOWNEDCLOSURE`: the owned slot of the list element is left unreleased at
-  the back edge because the successor may borrow from it, although the successor now holds a
-  reference of its own. Peak memory grows linearly on main as well (164 MB against 217 MB at
-  400,000 iterations).
 - **A queued reduce keeps every operand until the program ends.** The reduce queue publishes
   `f(element)` and `combine(left)(right)` into item slots and nothing releases a slot's value: a
   reduce over N elements of a counted type leaves 2N-1 values in the workers' chunks (N = 13, 26,
@@ -486,11 +479,19 @@ analysis is not repeated.
   - a body that completes without suspending is not under the contract: it asks its callees for
     arena results (`GRC_NO_OLDERRULEBODYARENARESULT`), one copy of each call result, where a body
     under the contract would take the counted result as it is;
-  - a text a call builds for a runtime operation whose task is created and never started
-    (`let unused = Ashes.Net.Tcp.send(sock)(render(x)) in ..`): one cell a task. A task that runs
-    owns its text and releases it at its teardown (`GRC_NO_TASKOWNEDTEXT`);
-  - a spawned task still suspended when the program ends: its frame is never dropped, so every owned
-    value it holds stays (2 cells a task for two texts).
+  - a text a call builds for a runtime operation whose task is created, never started, and bound to
+    a name used otherwise than as the operand of an `await` of the same body (one of two tasks an
+    `if` chooses between, a task handed to a function that drops it): one cell a task, and the same
+    for a named text such a task took a reference to (`GRC_NO_OPERATIONTASKRETAINSTEXT`). A task that
+    runs owns its text and releases it at its teardown (`GRC_NO_TASKOWNEDTEXT`); one bound and
+    awaited in place or not used at all is torn down by its binding (`GRC_NO_UNSTARTEDTASKSLOT`).
+    The remedy for the rest is a started flag in the task header, set where the scheduler first
+    takes the task, so that a release can tell a pending task from one never started;
+  - an `async` body bound by a `let` and never started: its frame is dropped by nobody, so the
+    owned values it captured stay;
+  - a task still suspended when the program ends through `Ashes.IO.exit` called inside a run: its
+    frame is not dropped, so every owned value it holds stays. A run that returns drops the frames
+    of the tasks it abandons (`GRC_NO_ABANDONEDFRAMETEARDOWN`).
 
   A chain of successor closures in worker code stays in the arena
   (`GRC_NO_WORKERSUCCESSORCHAINARENA`) and leaks four cells per link, the closure a call returned into

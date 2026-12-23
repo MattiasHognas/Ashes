@@ -19,6 +19,20 @@ public sealed partial class Lowering
     private bool IsOwnedWordRetain(int stored)
         => IsDefinedByRealizedRetain(stored) || IsPendingRetainOfExitRelease(stored);
 
+    // A literal's cell whose head is a retain an owned slot already holds (`Jobs([s])` with `s` a part
+    // of a counted value, as a group's dispatch loop lowers it) has that retain released by the slot at
+    // the back edge, so the walk of the cells must not release the same word again
+    // (GRC_NO_ARENALISTSLOTOWNEDHEAD).
+    private bool HeadRetainIsHeldByOwnedSlot(int head)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENALISTSLOTOWNEDHEAD") is null
+            && IsFreshHeadOwnedBySlot(head);
+
+    // The walk is emitted while the function's deferred back edges are spliced in, under a fresh
+    // temp table, so a body that noted such a head keeps its key for the splice to read the note.
+    private bool BodyNotedSlotOwnedHeads(object bodyKey)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENALISTSLOTOWNEDHEAD") is null
+            && _freshHeadsOwnedBySlot.ContainsKey(bodyKey);
+
     // A retain whose value is a loop parameter or data read out of one.
     private bool IsOwnedRetainOfParameterData(int stored, HashSet<int> parameterSlots)
     {
@@ -89,6 +103,11 @@ public sealed partial class Lowering
                 || IsCopiedConsCellWithReleasedRetains(current)
                 || ConstructionWordSource(current, HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex)) is not int tail
                 || ConstructionWordSource(current, HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListHeadIndex)) is not int head)
+            {
+                return false;
+            }
+
+            if (heapHead && HeadRetainIsHeldByOwnedSlot(head))
             {
                 return false;
             }

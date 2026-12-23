@@ -129,9 +129,11 @@ public sealed partial class Lowering
         int[] takenSlots = [.. parameters.Select(_ => NewLocal())];
         for (int index = 0; index < parameters.Count; index++)
         {
-            bool bringsReference = !BackEdgeHasCountedClosureSlot(info, parameters[index].Ordinal)
-                && SuccessorBringsItsOwnClosureReference(info.ArgTemps[parameters[index].Ordinal]);
-            EmitTakeSuccessorClosureReference(info.ArgTemps[parameters[index].Ordinal], sources, takenSlots[index], zeroTemp, bringsReference);
+            // A reference the successor brings belongs to the position's counted closure slot
+            // where it has one.
+            bool onlySlot = !BackEdgeHasCountedClosureSlot(info, parameters[index].Ordinal);
+            bool bringsReference = onlySlot && SuccessorBringsItsOwnClosureReference(info.ArgTemps[parameters[index].Ordinal]);
+            EmitTakeSuccessorClosureReference(info.ArgTemps[parameters[index].Ordinal], sources, takenSlots[index], zeroTemp, bringsReference, onlySlot);
         }
 
         int safeSlot = NewLocal();
@@ -188,7 +190,7 @@ public sealed partial class Lowering
         => info.RuntimeManagedClosureActiveSlots[index] >= 0
             && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc;
 
-    private void EmitTakeSuccessorClosureReference(int successorTemp, List<int> sources, int takenSlot, int zeroTemp, bool bringsReference)
+    private void EmitTakeSuccessorClosureReference(int successorTemp, List<int> sources, int takenSlot, int zeroTemp, bool bringsReference, bool onlySlot)
     {
         Emit(new IrInst.StoreLocal(takenSlot, zeroTemp));
         string doneLabel = NewLabel("owned_closure_parameter_taken");
@@ -210,6 +212,12 @@ public sealed partial class Lowering
         int retainedTemp = successorTemp;
         if (!bringsReference)
         {
+            if (onlySlot)
+            {
+                Emit(new IrInst.StoreLocal(takenSlot, successorTemp));
+                EmitJumpWhenStageCopyMadeForSuccessor(successorTemp, doneLabel);
+            }
+
             retainedTemp = NewTemp();
             Emit(new IrInst.RcDup(retainedTemp, successorTemp, RuntimeManaged: true));
         }
