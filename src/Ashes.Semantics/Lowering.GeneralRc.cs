@@ -309,6 +309,7 @@ public sealed partial class Lowering
         {
             KeepUnreleasedPredecessorOfNonRegularLoop(predecessorSlot, ownedSlot, type);
             KeepUnreleasedPredecessorOfClosureLoop(predecessorSlot, ownedSlot, type);
+            KeepUnreleasedPredecessorOfClosureHolderLoop(predecessorSlot, ownedSlot, type);
         }
 
         if (parksClosure)
