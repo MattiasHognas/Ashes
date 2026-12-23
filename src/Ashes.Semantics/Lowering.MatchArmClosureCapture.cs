@@ -185,7 +185,7 @@ public sealed partial class Lowering
 
         foreach (string name in _ownershipScopes.Peek().Keys.ToList())
         {
-            KeepOwnerBorrowedByEscapingArenaClosure(name, result);
+            KeepMatchArmOwner(name, result);
         }
     }
 }

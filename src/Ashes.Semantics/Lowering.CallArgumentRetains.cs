@@ -607,6 +607,7 @@ public sealed partial class Lowering
         KeepLiteralRetainsBehindUnownedResult(frame, resultOwnsItself);
         if (!resultOwnsItself || frame.Retains.Count == 0)
         {
+            KeepArgumentRetainsBehindClosureRecord(frame, finished);
             return;
         }
 

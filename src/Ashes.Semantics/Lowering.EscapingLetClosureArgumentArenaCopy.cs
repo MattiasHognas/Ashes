@@ -28,7 +28,7 @@ public sealed partial class Lowering
         if (EscapingLetClosureArgumentArenaCopyEnabled
             && GeneralRcEnabled
             && _tcoCtx is null
-            && TerminalReturnsBinding(let.Body, let.Name, 0))
+            && (TerminalReturnsBinding(let.Body, let.Name, 0) || TerminalHoldsBindingInAggregate(let.Body, let.Name, 0)))
         {
             CollectEscapingValueCalls(let.Value, added, 0);
         }
