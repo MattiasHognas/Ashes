@@ -334,6 +334,13 @@ analysis is not repeated.
   second needs a complete copy of an arena value of the type, without copying a list on every call.
   A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
   copy into the arena list covers only the constructors without a closure.
+- **Owners a loop holds until it returns.** A loop calling a function that hands owners over with an
+  arena result (`go(i - 1)(acc + size(some(5)([])))`, `some` keeping tuples of closures of a declined
+  type) puts each call's owners on a list released at the loop's return, though the result is used up
+  in the same iteration: nothing is left at exit, but memory grows with the loop (143 MB at 200,000
+  iterations, 8 MB with the call in a function of its own). A back edge could release the owners of a
+  call none of its successors reaches. A list literal passed as an argument
+  (`keep(n)([two(1)(1)])`) still leaves such an element, 8 cells, to nobody.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
   the value (`GRC_NO_ESCAPINGCELLCHILDREN`). When the type has more than one constructor the cell
