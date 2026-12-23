@@ -42,7 +42,7 @@ public sealed partial class Lowering
                 ParkedArenaCellRetains: null,
                 Type: { } type,
             }
-            && IsKeptOwnerReleasableType(type))
+            && (IsKeptOwnerReleasableType(type) || IsKeeperReleasedBehindResultCopy(type)))
         {
             _keptOwnersAwaitingResultCopy.Add(new KeptOwnerAwaitingResultCopy(owner, type, _inst));
         }

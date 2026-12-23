@@ -307,6 +307,20 @@ public sealed partial class Lowering
         return keeperTemp;
     }
 
+    // A keeper whose region closure was written inside a constructor or a list literal of the arm
+    // (`| Ok(fh) -> Some(given (n) -> ...)`) is kept like a text such a closure reads: released
+    // behind the function's counted result copy, whose closures retained it when they were copied
+    // A closure that is itself the scope's result has rules of its own and is not answered for here
+    // (GRC_NO_KEEPERBEHINDRESULTCOPY).
+    private bool IsKeeperReleasedBehindResultCopy(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_KEEPERBEHINDRESULTCOPY") is null
+            && Prune(type) is TypeRef.TResourceKeeper
+            && _keptOwnerScopeResultType is { } resultType
+            && Prune(resultType) is not TypeRef.TFun;
+
+    // The type of the scope result the owner being kept may be read through.
+    private TypeRef? _keptOwnerScopeResultType;
+
     // A kept resource stays listed among the closure's resource captures, which is what a use after
     // close or after a move is reported from where the closure is applied; its keeper keeps it out
     // of the closure's own resource dropper.

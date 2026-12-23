@@ -132,11 +132,34 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(keptLabel));
-        Emit(new IrInst.RcDup(NewTemp(), closureTemp, RuntimeManaged: true));
+        int keptTemp = NewTemp();
+        Emit(new IrInst.RcDup(keptTemp, closureTemp, RuntimeManaged: true));
+        OwnKeptClosureCaptureAtProgramEntry(keptTemp, type);
         Emit(new IrInst.Label(doneLabel));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         return resultTemp;
+    }
+
+    // The reference a top-level region closure takes to a counted closure that has no arena copy
+    // (`let g = hold(1)` over a file, then `let pick v = g`) had no owner. In the program entry,
+    // outside a loop, it gets an owned slot of the entry, released at the program's normal end,
+    // behind every read of the closure over it (GRC_NO_ENTRYKEPTCLOSURECAPTURE).
+    private void OwnKeptClosureCaptureAtProgramEntry(int keptTemp, TypeRef type)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ENTRYKEPTCLOSURECAPTURE") is not null
+            || _lambdaDepth != 0
+            || _activeFunctionOrigin is not { Kind: IrFunctionOriginKind.ProgramEntry }
+            || (_tcoCtx ?? _generalRcBackEdgeLoop) is not null
+            || _inCoroutineBody
+            || ContainsUnresolvedLayoutType(type, []))
+        {
+            return;
+        }
+
+        int ownedSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(ownedSlot, keptTemp));
+        RegisterGeneralRcOwnedSlot(ownedSlot, Prune(type));
     }
 
     private string ArenaClosureCopyDispatcherLabel(TypeRef type)
