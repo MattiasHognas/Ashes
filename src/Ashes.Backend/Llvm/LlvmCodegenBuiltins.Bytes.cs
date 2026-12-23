@@ -91,7 +91,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, oob, panicBlock, okBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, panicBlock);
-        EmitPanic(state, EmitStackStringObject(state, "Bytes.get: index out of bounds"));
+        EmitPanicWithText(state, "Bytes.get: index out of bounds");
 
         LlvmApi.PositionBuilderAtEnd(builder, okBlock);
         LlvmValueHandle dataPtr = GetStringBytesPointer(state, bytesRef, "bytes_get_data");
@@ -678,7 +678,7 @@ internal static partial class LlvmCodegen
             state.Target.Context, state.Function, "bytes_update_valid");
         LlvmApi.BuildCondBr(builder, invalid, panic, valid);
         LlvmApi.PositionBuilderAtEnd(builder, panic);
-        EmitPanic(state, EmitStackStringObject(state, message));
+        EmitPanicWithText(state, message);
         LlvmApi.PositionBuilderAtEnd(builder, valid);
     }
 
@@ -941,7 +941,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, oob, panicBlock, okBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, panicBlock);
-        EmitPanic(state, EmitStackStringObject(state, $"Bytes.getU{byteCount * 8}Le: offset out of bounds"));
+        EmitPanicWithText(state, $"Bytes.getU{byteCount * 8}Le: offset out of bounds");
 
         LlvmApi.PositionBuilderAtEnd(builder, okBlock);
         LlvmValueHandle dataPtr = GetStringBytesPointer(state, bytesRef, prefix + "_data");
