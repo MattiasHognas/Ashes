@@ -13588,6 +13588,8 @@ public sealed partial class Lowering
         bool savedBackEdgeArguments = _loweringTcoBackEdgeArguments;
         int savedBackEdgeArgumentSlot = _loweringTcoBackEdgeArgumentSlot;
         TcoContext? savedGeneralRcBackEdgeLoop = _generalRcBackEdgeLoop;
+        List<Expr>? savedSelfCallArguments = _loweringSelfCallArguments;
+        _loweringSelfCallArguments = collectedArgs;
         _loweringTcoBackEdgeArguments = true;
         _generalRcBackEdgeLoop = tco;
         try
@@ -13599,6 +13601,7 @@ public sealed partial class Lowering
             _loweringTcoBackEdgeArguments = savedBackEdgeArguments;
             _loweringTcoBackEdgeArgumentSlot = savedBackEdgeArgumentSlot;
             _generalRcBackEdgeLoop = savedGeneralRcBackEdgeLoop;
+            _loweringSelfCallArguments = savedSelfCallArguments;
         }
     }
 
