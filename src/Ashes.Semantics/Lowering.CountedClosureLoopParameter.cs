@@ -16,6 +16,52 @@ public sealed partial class Lowering
     private bool IsCountedClosureCallResultPosition(TcoContext tco, int ordinal)
         => CountedClosureLoopParameterEnabled && IsClosureLoopPositionAccepted(tco, ordinal, [ordinal]);
 
+    // A loop returning a counted closure parameter from a match (`match fs with | [] -> best | ..`)
+    // joins it with the zero of the match no arm took, which no caller ever sees: the exit hands the
+    // parameter's reference over all the same, and the result is counted.
+    private void MarkCountedClosureParameterResult(TcoContext tco, int bodyTemp)
+    {
+        bool parameter = false;
+        if (CountedClosureLoopParameterEnabled
+            && !IsRuntimeManagedResultTemp(bodyTemp)
+            && DefinitionOf(bodyTemp) is IrInst.LoadLocal
+            && JoinsCountedClosureParameters(tco, bodyTemp, ref parameter, 0)
+            && parameter)
+        {
+            MarkRuntimeManagedTemp(bodyTemp);
+        }
+    }
+
+    private bool JoinsCountedClosureParameters(TcoContext tco, int temp, ref bool parameter, int depth)
+    {
+        switch (DefinitionOf(temp))
+        {
+            case IrInst.LoadConstInt { Value: 0 }:
+                return depth > 0;
+            case IrInst.LoadLocal { Slot: int slot } when tco.IsRuntimeManagedClosureSlot(slot):
+                parameter = true;
+                return true;
+            case IrInst.LoadLocal { Slot: int slot } when depth < 16:
+                List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
+                if (stores.Count == 0)
+                {
+                    return false;
+                }
+
+                foreach (IrInst.StoreLocal store in stores)
+                {
+                    if (!JoinsCountedClosureParameters(tco, store.Source, ref parameter, depth + 1))
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            default:
+                return false;
+        }
+    }
+
     private bool IsClosureLoopPositionAccepted(TcoContext tco, int ordinal, HashSet<int> visiting)
     {
         bool sawCountedResult = false;

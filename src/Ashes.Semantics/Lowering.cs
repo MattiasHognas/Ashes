@@ -5795,9 +5795,9 @@ public sealed partial class Lowering
             NoteLoopExitClosureCapture(lambda, capture, captureTemp, request);
         }
 
-        return _viewCopyingClosures.Contains(lambda)
+        return NoteLiteralCapture(lambda, capture, captureTemp, _viewCopyingClosures.Contains(lambda)
             ? CopyViewCapture(lambda, capture, captureTemp, storedTemp, captureType, request)
-            : storedTemp;
+            : storedTemp, captureType);
     }
 
     private int NormalizeArenaCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request)
@@ -7828,6 +7828,7 @@ public sealed partial class Lowering
         // Detect lambda chain for TCO: given (x) -> given (y) -> body
         (List<string> tcoParamNames, Expr innermostBody) = DescribeTcoLambdaChain(lam2);
         var paramCount = tcoParamNames.Count;
+        NoteSelfFunction(lam2, letRecursive.Name, innermostBody, paramCount);
         var hasTailSelfCalls = HasTailSelfCalls(innermostBody, letRecursive.Name, paramCount);
         // A `head :: self(...)` producer has no tail self-call, but its recursive result is consumed by
         // exactly one constructor field, so the same loop can build the spine iteratively and fill that
@@ -9016,6 +9017,7 @@ public sealed partial class Lowering
         }
 
         if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
+            || ParameterReadsAreAllIndependentCopies(argumentSlot, parameterType)
             || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
         {
             _clonedStringParameterLabels.Add(label);
@@ -10174,6 +10176,7 @@ public sealed partial class Lowering
         while (changed);
 
         PromoteLoopBoundStringConcats(tco, managedTemps, managedLocals, reachableInstructions, bodyTemp);
+        MarkCountedClosureParameterResult(tco, bodyTemp);
     }
 
     // The concatenations the walk reached become reference-counted when their value ends at a loop
@@ -10745,6 +10748,7 @@ public sealed partial class Lowering
         LoweredValueRequest request)
     {
         HashSet<string> free = LowerLambdaCoreCollectFreeVariables(lam, selfName);
+        BeginLiteralCaptures(lam, recursiveGroup is null && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure));
 
         // For a mutual-recursion group member, every member shares one identical environment so a
         // sibling's closure can be reconstructed (via Binding.Self) using the current member's env.
@@ -12463,6 +12467,7 @@ public sealed partial class Lowering
         SettlePromotedConcatOwnerReleases();
         TurnOnAcceptedReplacedCellGuards();
         TurnOnClosureTupleExitGuards();
+        TurnOnSelfCallOwnerGuards();
         _promotedConcatOwnerSlotsByBody.Remove(_inst);
         var func = new IrFunction(
             Label: label,

@@ -88,7 +88,8 @@ public sealed partial class Lowering
     }
 
     // The type as a reader of the program sees it (a hover, the interactive prompt): every stand-in
-    // is the open variable again.
+    // is the open variable again. GetTypeAtPosition and LastLoweredType hand types out through it; any
+    // other reader of inferred types outside code generation must do the same, or it shows Int.
     private TypeRef ShownType(TypeRef type)
     {
         if (_shownVariables.Count == 0)
