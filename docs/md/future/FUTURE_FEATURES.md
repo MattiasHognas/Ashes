@@ -221,12 +221,15 @@ analysis is not repeated.
   (`Some(given (y) -> pairUp(y + x))`, `r41-s0-oldred` worktree `work/ad27/a3.ash`, 13 cells) still
   keeps the stages, as does a loop capturing the top-level entry that runs no iteration
   (`work/ad27/v0.ash`, 4: the loop's copy of the entry).
-- **A second stage capturing a list, applied by an unknown caller.** A generic function applying a
-  closure past its first stage (`let use g = g(xs)(0)`) hands the stage on to a caller that names it
-  and takes a scalar or a string (`GRC_NO_UNKNOWNSTAGEOWNER`), and asks for an arena copy otherwise,
-  made only for captures of bounded size (`GRC_NO_UNKNOWNCALLERSTAGECOPY`). A stage capturing a list,
-  map or unknown closure still stays live when it is the second one of a call, when the call's result
-  is another type, when the caller cannot name the function, or in a loop of the function's own.
+- **A fresh argument of a generic function called through another.** A generic function applying a
+  closure past its first stage (`let use g = g(xs)(0)`) hands every such stage to the caller that
+  knows the result's type, through a function that only forwards the call too
+  (`GRC_NO_UNKNOWNSTAGEOWNER`). A list it builds itself for that call (`let inner g n =
+  g([num(n)])(100)`) still stays live when `inner` is applied by a function that cannot name it
+  (`let outer f g n = f(g)(n)`) and the result may hold part of the list: 8 cells a call for a list of
+  four strings. The caller names such an owner by the callee's contract and has none there. Two shapes
+  have not been measured: a call whose result is itself a function, and a call inside a loop whose
+  result is an aggregate the loop does not own a counted copy of; neither asks for the stages.
 - **An arena aggregate holding a closure of a polymorphic label.** A closure a constrained function
   builds (`a -> (a, Str)`, capturing its dictionary at the open type `a -> a -> a`) is counted. The
   gate now judges such an open captured type by the facts, its variables as wildcards
@@ -248,10 +251,12 @@ analysis is not repeated.
   when the loop's result does not hold it, and a caller that takes the accumulator takes no owners.
 - **Closure-holder captures.** A closure capturing a handed-over value of a named type with a
   function field (an `Action` holding a closure) is handed over inside its constructor as a counted
-  copy (`GRC_NO_HOLDERCAPTURERESULT`), except when it also captures a function whose own environment
-  is not empty, or when the captured value or a captured list lies in the arena at run time. Its
-  owners then stay. The first needs such a function capture shared or retained by the copy; the
+  copy (`GRC_NO_HOLDERCAPTURERESULT`), except when it also captures a local function whose own
+  environment is not empty, or when the captured value or a captured list lies in the arena at run
+  time. Its owners then stay. The first needs such a function capture retained by the copy; the
   second needs a complete copy of an arena value of the type, without copying a list on every call.
+  A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
+  copy into the arena list covers only the constructors without a closure.
 - **Owners kept behind escaping arena closures.** A let an arena closure borrows is kept when the
   function's result may hold that closure (`GRC_NO_ARENACLOSUREOWNERKEPT`; turning it off crashes),
   and released behind the function's admitted result copy (`GRC_NO_KEPTOWNERBEHINDRESULTCOPY`),
