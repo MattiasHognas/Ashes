@@ -235,6 +235,7 @@ public sealed partial class Lowering
             return;
         }
 
+        ReleaseOtherSlotsHoldingHandedClosure(resultTemp, others);
         string skipLabel = NewLabel("whole_result_closure_shares_captures");
         string ownsLabel = NewLabel("whole_result_closure_owns_captures");
         int zeroTemp = NewTemp();
@@ -465,6 +466,18 @@ public sealed partial class Lowering
             && results.Temps.Contains(valueTemp))
         {
             results.Names.Add(name);
+        }
+    }
+
+    // An arm naming the whole result (`match make(n) with | g -> ..`) binds it as a let does
+    // (GRC_NO_MATCHEDCLOSUREBINDING).
+    private void NoteMatchedHandedOverClosure(Pattern pattern, int valueTemp, IReadOnlyDictionary<string, TypeRef> bindings)
+    {
+        if (pattern is Pattern.Var whole
+            && bindings.ContainsKey(whole.Name)
+            && Environment.GetEnvironmentVariable("GRC_NO_MATCHEDCLOSUREBINDING") is null)
+        {
+            NoteHandedOverClosureBinding(valueTemp, whole.Name);
         }
     }
 

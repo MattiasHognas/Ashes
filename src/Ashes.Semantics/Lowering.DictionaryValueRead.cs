@@ -97,6 +97,11 @@ public sealed partial class Lowering
         // The value is made afresh by each read, as a dictionary call's result is, and taken the same
         // way: kept in an owned slot released at the function's exit.
         bool requestsHandOver = dictionaries.Count > 0 && ThreadedEvidenceHandOverEnabled && RequestsStaticEvidenceResultHandOver(resultType);
+        if (!requestsHandOver && AsksOwnersBehindReadValue(dictionaries, resultType))
+        {
+            return (ReadValueWithKeptOwners(functionTemp, dictionaries, resultType), resultType);
+        }
+
         int applied = ApplyStaticEvidenceArgumentsInWindow(resultType, functionTemp, dictionaries, requestsHandOver, out int handOverMaskCellTemp, out DictionaryCallWindow window);
         return (FinishDictionaryCallResult(window, applied, resultType, handOverMaskCellTemp), resultType);
     }
