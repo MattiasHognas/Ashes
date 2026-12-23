@@ -1550,6 +1550,7 @@ public sealed partial class Lowering
         _keptOwnerHandOverResultTemp = resultTemp;
         HandOverKeptOwners(label, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         _keptOwnerHandOverResultTemp = -1;
+        HandOverLoopsCountedMixedResult(label, resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         PushKeptOwnersBesideUnknownStages(resultTemp, resultType, [.. _generalRcOwnedSlots.Except(releasable)], inLoop);
         int handedTemp = TryHandOverOwnedResultWhole(label, resultTemp, resultType, releasable, inLoop);
         if (handedTemp >= 0)
