@@ -7142,6 +7142,7 @@ public sealed partial class Lowering
     // exit copies the result before releasing it.
     private void MarkOwnerViewedByResult(Expr.Let let, TypeRef valueType, bool runtimeManaged)
     {
+        MarkOwnerReadThroughClosureCall(let, runtimeManaged);
         if (runtimeManaged
             && TypeCarriesTextBytes(valueType, [])
             && ResultMayViewCallArgument(let.Body, let.Name)
