@@ -81,6 +81,12 @@ let recursive repeat value remaining =
 
 let first = "one-" + show(1)
 
+let thunk f x =
+    given (_u) -> f(x)
+
+let usedThunk =
+    thunk(given (s: Str) -> s + "!")("used")
+
 let kept = pick(first)("two-" + show(2))(6)([])
 
 let held = hold("abcd-" + show(3))(9)("")

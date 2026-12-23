@@ -63,6 +63,12 @@ let recursive viaClosure (f: Str -> Pair2) (g: Str -> Pair2) (n: Int) acc =
     then acc
     else viaClosure(g)(f)(n - 1)(f("abcdef" + Ashes.Text.fromInt(n)) :: acc)
 
+let thunk f x =
+    given (_u) -> f(x)
+
+let usedThunk =
+    thunk(given (s: Str) -> s + "!")("used")
+
 let recursive sizes (xs: List(Pair2)) (n: Int) =
     match xs with
         | [] -> n
