@@ -234,17 +234,19 @@ analysis is not repeated.
   successor closure captures while it shares a growing loop parameter (`let xs = push(x)(acc)`: the
   arena copy of the let is taken only when it is bounded by the iteration's work,
   `GRC_NO_ARENASUCCESSORLETCOPYBOUND`, so the loop is flat and keeps four cells per iteration).
-- **A local function without annotations declines every type its closure could have.** A `let f n =
-  given (acc) -> ...` inside a function is generalized, so the closure it returns is recorded at its
-  open type (`a -> a`) with a capture of an abstract type, which no normalizer can copy. That label
+- **A generalized function used at several types declines every type its closure could have.** A
+  `let f n = given (acc) -> ...` is generalized, so the closure it returns is recorded at its open
+  type (`a -> a`) with a capture of an abstract type, which no normalizer can copy. That label
   declines every function type it could be an instance of, `Int -> Int` included, for the whole
-  program, although `f` is applied at one type only. Closures of a declined type that capture
-  another closure and are stored in a list are then not released: a map over such a function
-  keeps 6 to 11 cells per element, and `Ashes.Task.Parallel.map` keeps the same. Annotating the
-  parameter (`let f (n: Int) = ...`) admits the type and the leak is gone. The remedy is to record
-  such a label at the instances its binding is applied at when the binding does not escape its
-  scope (one label per instance, as element specialization does for top-level functions), so the
-  capture has a concrete type; until then the decline is sound and costs the cells above.
+  program. Closures of a declined type that capture another closure and are stored in a list are
+  then not released: a map over such a function keeps 6 to 11 cells per element. A local function
+  whose every read settles on one closed type is lowered at that type instead
+  (`GRC_NO_SINGLEINSTANCELOCALFUNCTION`) and declines nothing. What remains is a local function read
+  at two types or handed on uninstantiated, and every generic top-level function that returns a
+  closure, the standard library's included (the stages of `Ashes.Task.Parallel`'s list helpers
+  decline `List<Int> -> List<Int>` in any program that uses them). The remedy for those is one
+  label per instance, as element specialization makes for top-level functions; until then the
+  decline is sound and costs the cells above.
 - **Closures of a program too large to lower more than twice.** Where the lowering made with the
   closure-data gate's admissions is rejected, one with every function type declined is tried
   (`GRC_NO_DECLINEDRETRYWITHOUTLETS`), but not for a program of more than a million lowered
@@ -425,15 +427,20 @@ analysis is not repeated.
   A body that suspends follows the contract as well (`GRC_NO_ASYNCBODYCONTRACT`): its owned slots are
   saved locals of the frame, and the dropper releases them when the task ends suspended. A task result
   built in the body over reference-counted parts (`label(t) :: names`) and the cell a task left on the
-  path after an awaited `Error` are released: 606 and 4 cells to none. Every rule that declines in a
-  coroutine body still declines there, so what the body leaves is what those rules would release:
+  path after an awaited `Error` are released: 606 and 4 cells to none. A closure a callee returned,
+  bound in the body, is asked for whole and released (`GRC_NO_ASYNCBODYCLOSURERULES`): 1,016 cells to
+  none. The looping coroutine of an async `let recursive` helper is lowered as an ordinary loop under
+  the contract (`GRC_NO_ASYNCLOOPCONTRACT`): a loop of 400,000 awaits that replaces a text and a list
+  each turn went from 135 MB, growing with the turns, to 8 MB flat with no live cell. Most other rules
+  that decline in a coroutine body still decline there. What is left:
 
-  - a closure a callee returned, bound in the body: the list it captured, and 2 cells, a task
-    (the whole-closure-result request declines in a body);
-  - the looping coroutine of an async `let recursive` helper, which is not under the contract: the
-    parts of the pair it returns, 1 cell per element;
-  - a body that completes without suspending, which is not under the contract either;
-  - 7 to 153 cells in seven of the fourteen bodies above (closures and joins held across awaits);
+  - a closure parameter of such a loop, which stays an arena value: the closures of one of the
+    fourteen bodies above, 43 cells;
+  - a record a loop binds before an await and hands on or drops after it: 24 cells in one body, where
+    the older rules left 7 and the same loop outside a task leaves none;
+  - 7 cells in one more of the fourteen bodies (texts held across awaits);
+  - a body that completes without suspending, and a body made in code a parallel worker may run,
+    neither of which is under the contract;
   - a spawned task still suspended when the program ends: its frame is never dropped, so every owned
     value it holds stays (2 cells a task for two texts).
 
@@ -514,6 +521,13 @@ analysis is not repeated.
   only the last round's is still reachable: nothing is left at exit, but memory grows with the loop
   (127 MB at 400,000 rounds). The copy of the call's closure taking references of its own to what
   its environment holds would let the back edge release each round's `let`.
+- **A call result an arena closure of the round borrows, in a loop that returns the closure inside
+  another value.** `latest(n - 1)(Some(two(t)(g(Unit))))` beside a stored declining thunk keeps the
+  text `g(Unit)` returned in an owned slot the closure borrows, and the slot holding the round
+  before's text is stored again unreleased: one text for each such round is left at exit (49,998 at
+  100,000 rounds; the released compiler read a freed text there). The older text is dead once the
+  closure that borrowed it is replaced, which the back edge does not prove; parking it on the list
+  the loop hands its caller, as a closure link is, would release it with the result.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
   the value (`GRC_NO_ESCAPINGCELLCHILDREN`). The let copies the cell onto the reference-counted heap

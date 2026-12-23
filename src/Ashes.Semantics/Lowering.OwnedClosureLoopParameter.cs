@@ -10,11 +10,18 @@ namespace Ashes.Semantics;
 /// parameter's), or retained when the value is counted. The old value's reference is then released
 /// when no successor can borrow it: every successor that may hold a closure is counted, and a
 /// counted closure owns what it captured. Otherwise the reference goes onto a list the function
-/// keeps until it returns (<c>GRC_NO_OWNEDCLOSURELOOPPARAMETER</c>). Not in a coroutine body, nor
-/// in a program with capability handlers.
+/// keeps until it returns (<c>GRC_NO_OWNEDCLOSURELOOPPARAMETER</c>). Not in a coroutine body. A
+/// program with capabilities is lowered with the contract on only when no handle leaves a post or
+/// every post owns what it captures, so a pending post holds its own reference to a closure the
+/// back edge releases (<c>GRC_NO_CLOSUREPARAMETERBACKEDGEBESIDECAPABILITY</c> leaves the back edge
+/// out of every program with a capability, as before).
 /// </summary>
 public sealed partial class Lowering
 {
+    private bool LeavesClosureParameterBackEdgeOut =>
+        CapabilityGlobalCount != 0
+        && Environment.GetEnvironmentVariable("GRC_NO_CLOSUREPARAMETERBACKEDGEBESIDECAPABILITY") is not null;
+
     private static bool OwnedClosureLoopParameterEnabled =>
         SharedCaptureCopyDeclineEnabled
         && Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURELOOPPARAMETER") is null;
@@ -100,7 +107,7 @@ public sealed partial class Lowering
     private void EmitOwnedClosureParameterBackEdge(PendingTcoReset info)
     {
         _ownedClosureBackEdgeSafeSlot = -1;
-        if (!_ownedClosureLoopParameters.TryGetValue(info.Tco, out List<OwnedClosureParameter>? placed) || CapabilityGlobalCount != 0)
+        if (!_ownedClosureLoopParameters.TryGetValue(info.Tco, out List<OwnedClosureParameter>? placed) || LeavesClosureParameterBackEdgeOut)
         {
             return;
         }

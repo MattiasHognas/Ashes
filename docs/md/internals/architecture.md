@@ -1277,6 +1277,12 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   choice made to own a reference on each arm: `(t :: "m" :: (if c then ts else us)) :: built(n -
   1)`), keeps that tail in an owned slot, like the cell of a function that is no loop
   (`GRC_NO_LOOPCELLOWNEDTAILSLOT`): whatever holds the cell copies it with a reference of its own.
+- A loop that hands on a closure a call built over a `let` of the round parks a second reference to
+  the `let` on a list it releases at its return. Where the closure is handed on inside another value
+  (`latest(n - 1)(Some(two(t)(g(Unit))))`, a tuple, a record, a constructor), the loop returns that
+  arena value still borrowing the `let`: the list is tied to the `let`'s slot, kept behind a result
+  that reaches the slot and handed to the caller asking for the owners behind the result
+  (`GRC_NO_PARKEDBORROWREACHEDBYSLOT`).
 - A tail-modulo-cons function whose base case is a borrowed list (`else rest`) gives that list a
   reference of its own on both close-out branches, so the joined result is an owned
   reference-counted list rather than one the caller copies out of an arena it assumes, stranding the
@@ -1666,11 +1672,28 @@ longer says that the frame owns it: a saved temp or local is frame-owned only
 when the body itself releases it, by a release of that temp, a synthesized
 dropper called on it, or a release loop walking it. A viewing builtin's new
 argument is not bound by a let of its own in a body: as the value of another let
-it left the text and its view each owning the same cell. Three
-bodies stay with the older rules: one that completes without suspending, the
-looping coroutine of an async `let recursive` helper, and a body created in a
-function a parallel worker may run, because a frame resumed on another thread
-than the one that counted its cells would release nothing. Under the older
+it left the text and its view each owning the same cell. A closure a call
+returns is asked for whole in such a body, as in a function, and kept in an
+owned slot (`GRC_NO_ASYNCBODYCLOSURERULES=1` declines the request there again).
+
+The looping coroutine of an async `let recursive` helper follows the contract as
+an ordinary loop does (`GRC_NO_ASYNCLOOPCONTRACT=1`). Its loop context is built
+from the helper's own parameter facts; its parameters are placed, normalized in
+front of the restart label, replaced at the back edge and released at the exit
+by the code an ordinary loop uses, and the back edge's arena reset and reclaim
+carry the coroutine-loop flag, so a task interleaved with others skips them. A
+parameter the body never reads starts empty and inactive. A closure parameter
+is not placed: it stays the arena value it was, because the rules that keep a
+counted closure across a back edge have no part for a loop that suspends (one
+such loop released a closure twice). A reference-counted
+parameter saved across an `await` is a frame word guarded by the word of its
+active slot: the frame dropper releases it only while the loop owns it, since
+the exit that would release it is never reached by a task that ends suspended.
+
+Two bodies stay with the older rules: one that completes without suspending, and
+a body created in a function a parallel worker may run, because a frame resumed
+on another thread than the one that counted its cells would release nothing.
+Under the older
 rules a list the body returns is copied into the task's region and released
 cell by cell behind the copy (`GRC_NO_TASKRESULTLISTCELLS`), an empty list
 having no cell to release (`GRC_NO_EMPTYTASKRESULTLIST`).
@@ -2000,7 +2023,12 @@ so a reference-counted value never holds an arena pointer; data of a type that i
 stays in the arena as before. A label capturing a value of a type variable (a generic function's
 closure over its argument) has no such normalizer and keeps its type out, which is the static
 decline: no loop accumulator is ever promoted to the reference-counted heap and then met by a
-closure it cannot own. The labels are known only after lowering, so a program whose lowering asked
+closure it cannot own. A local function without annotations (`let f n = given (acc) -> acc + n`
+inside a function) would be such a generic function by generalization alone; when every read of
+it settles on one closed type it is lowered at that type instead, with no dictionary parameter,
+and its closures decline nothing (`GRC_NO_SINGLEINSTANCELOCALFUNCTION`; the first pass over the
+program records the reads, and a function read at two types, at an open type or handed on
+uninstantiated stays generalized). The labels are known only after lowering, so a program whose lowering asked
 about a function type for data is lowered a second time with the admissions its labels allow; the
 second lowering checks its own labels against what it admitted and the first lowering's program is
 kept when they differ (`GRC_NO_CLOSUREDATA` admits nothing; `ASHES_CLOSURE_DATA_TRACE=1` prints the

@@ -62,6 +62,19 @@ public sealed partial class Lowering
         _constructorArgumentDepth = outer.Depth;
     }
 
+    // A transfer reference an owned slot took (the field of a cell replacing a loop parameter, read
+    // out of a matched list or pair: `match w with | s :: js -> loop(i + 1)(n)(Name(s))`) is the
+    // slot's to release. Left recorded, the back edge released it behind an arena copy as well, and
+    // the slot's earlier value was released a second time one turn later
+    // (GRC_NO_SLOTHELDTRANSFERCHILD).
+    private void WithdrawTransferDuplicatedChild(int retainedTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_SLOTHELDTRANSFERCHILD") is null)
+        {
+            _transferDuplicatedChildren?.RemoveAll(child => child.Temp == retainedTemp);
+        }
+    }
+
     private IReadOnlyList<(int FieldIndex, int Temp, TypeRef Type)> TransferDuplicatedChildrenOf(int successorTemp)
         => _transferDuplicatedChildrenByBody.TryGetValue(_inst, out var bySuccessor)
             && bySuccessor.TryGetValue(successorTemp, out var children)

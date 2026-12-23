@@ -94,7 +94,8 @@ public sealed partial class Lowering
     // A function outside the general contract (one a parallel worker may run, say) makes the same copy
     // and has no owned slot for it. Its region is kept there too: a scope, a function exit and a back
     // edge reset by the type of their value, never because a closure in it is counted, and a closure
-    // never crosses a fork (a thunk yielding one runs on the forking thread).
+    // never crosses a fork (a thunk yielding one runs on the forking thread)
+    // (GRC_NO_EVIDENCECOPYREGIONKEPTOUTSIDECONTRACT).
     private static bool EvidenceCopyRegionKeptOutsideContractEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCECOPYREGIONKEPTOUTSIDECONTRACT") is null;
 

@@ -3291,7 +3291,8 @@ public sealed partial class Lowering
     }
 
     // A chain of two or more cells pushed onto the consumed tail (`walk(fresh :: more :: rest)`) counts
-    // like a single one while the back edge's copy covers every cell of it (CollectCopiedChainCells).
+    // like a single one while the back edge's copy covers every cell of it (CollectCopiedChainCells,
+    // GRC_NO_COPIEDCHAINCELLS).
     private static bool ConsedTailChainsCount
         => CopiedChainCellsEnabled;
 
