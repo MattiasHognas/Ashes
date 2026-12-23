@@ -13792,6 +13792,7 @@ public sealed partial class Lowering
         KeepOwnersCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps, drops);
         KeepTextsOfTuplesCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps);
         KeepConsedTextsOfArenaSuccessorCells(tco, successors);
+        KeepMatchedPartsOfArenaSuccessorLetCells(tco, successors);
         return drops;
     }
 
