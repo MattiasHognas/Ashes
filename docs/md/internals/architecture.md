@@ -1725,16 +1725,21 @@ handler given to `serve`, `serveParallel` or `serveTls` is ordinary task code:
 those start reactor processes, not threads, so its frame is never resumed on
 another thread, and its body follows the contract.
 
-A text an awaited runtime operation reads (the text of a `send`, the url and
-body of an HTTP request, the host of a `connect` or handshake) is borrowed by
-the operation's task until it completes. When the operation is the operand of
-the `await` itself and the text is a value nothing else owns (a call's result
-written in place), the body releases it behind the `await`
-(`GRC_NO_AWAITEDOPERATIONTEXT=1` leaves it, one cell a send: a keep-alive
-server then grows by its response for every request). Across the suspension the
-text is a saved temp the body releases, so the frame owns it if the task ends
-suspended. A task bound or passed on before it is awaited may run later, and its
-texts are left alone.
+A text a runtime operation reads (the text of a `send`, the url and body of an
+HTTP request, the host of a `connect`) is read by the operation's task until it
+completes. When the text is a value nothing else owns (a call's result written
+in place), the task takes it over (`GRC_NO_TASKOWNEDTEXT=1` leaves it, one cell
+a send): it is stored in one of the two owned text words behind the header of
+the leaf task, and the task's teardown word names one shared function that
+releases and clears those words. The scheduler runs the teardown when the task
+completes and when it is cancelled, after the operation itself is torn down, so
+it makes no difference whether the task is awaited at once, bound first, handed
+to `all` or `race`, run by `Ashes.Task.run`, or cancelled while its send is
+pending. A task that is created and never started keeps its text. With that
+switch set, an operation written as the operand of the `await` itself still has
+its text released behind the `await` (`GRC_NO_AWAITEDOPERATIONTEXT=1` turns
+that off as well; with both a keep-alive server grows by its response for every
+request).
 
 Under the older
 rules a list the body returns is copied into the task's region and released
