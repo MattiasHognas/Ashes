@@ -21,6 +21,7 @@ public sealed partial class Lowering
             || resultType is not TypeRef.TFun
             || !(IsFreshRuntimeManagedClosure(resultTemp, 0) || IsFreshClosureBesideNullArm(resultTemp, out besideNullArm)))
         {
+            AnswerForClosureMadeInOneArm(resultTemp, resultType);
             return resultTemp;
         }
 
