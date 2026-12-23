@@ -109,6 +109,11 @@ analysis is not repeated.
   iteration. Each retirement needs its own proof that a caller asks on every path, a discarded result
   and a match on the result's shape included, because a function whose caller does not ask keeps the
   owners for the rest of the program.
+- **A closure in a cell that replaces a loop's last one.** `loop(i - 1)(Box(run = make(i)))`, where the
+  type of `run` is one the closure data gate declines, stores an arena copy of the closure and releases
+  the counted one at once. The arena keeps every round's copy until the loop returns: 86 MB after
+  400,000 rounds of a closure over a list of two texts at most. A cell that replaces the last one could keep the counted closure in a slot instead, the earlier round's released at the back edge,
+  as the fields of such a cell that are no closures are.
 - **An arena cell shifted through several loop parameters.** A cell of a type with a function field the
   closure data gate declines (`loop(i + 1)(last)(w)`, `w` built over a counted list) stays in the arena,
   and the list it reads is parked beside the loop until the function returns, because a back edge
