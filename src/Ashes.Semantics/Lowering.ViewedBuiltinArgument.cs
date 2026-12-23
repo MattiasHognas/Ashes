@@ -111,7 +111,9 @@ public sealed partial class Lowering
     // an anonymous let of that expression's scope, or null when there is none.
     private Expr? BindViewedBuiltinArgument(Expr expression)
     {
-        if (!ViewedBuiltinArgumentRuleEnabled || !GeneralRcEnabled)
+        // Declined in a task body: the let it adds as the value of another let leaves the text and
+        // its view each with an owner of the same cell there, released twice.
+        if (!ViewedBuiltinArgumentRuleEnabled || !GeneralRcEnabled || _inCoroutineBody)
         {
             return null;
         }

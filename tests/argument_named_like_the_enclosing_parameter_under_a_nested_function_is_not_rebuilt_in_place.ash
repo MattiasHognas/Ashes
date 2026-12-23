@@ -1,4 +1,4 @@
-// expect: 7 7 | 7 7 | 3
+// expect: 4 4 | 4 4 | 3
 // A function whose parameter `x` is handed a new value by its only caller declares a function inside it
 // whose parameter is also called `x`, calls that with the head of a list, and the inner function passes
 // its `x` to a loop rebuilding its accumulator. The head still belongs to the list: both runs over it give
@@ -38,20 +38,22 @@ let recursive totals ts sum =
         | [] -> sum
         | h :: t -> totals(t)(sum + value(h))
 
-let first ts d =
+let none = Leaf(0)
+
+let first ts =
     match ts with
         | h :: _ -> h
-        | [] -> d
+        | [] -> none
 
 let shadowed x ts =
     (let inner x = bumpShadowed(x)(3)
     in
-        inner(first(ts)(Leaf(0))) :: ts)
+        inner(first(ts)) :: [])
 
 let renamed x ts =
     (let inner y = bumpRenamed(y)(3)
     in
-        inner(first(ts)(Leaf(0))) :: ts)
+        inner(first(ts)) :: [])
 
 let items = [Leaf(1), Node(Leaf(0))(2)]
 

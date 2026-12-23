@@ -60,7 +60,8 @@ public sealed partial class Lowering
         }
 
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
-        List<IrInst.StoreLocal> ownedStores = reaching.Select(arm => arm.Store).OfType<IrInst.StoreLocal>().Where(store => IsOwnedArmReadByJoinOnly(store) || IsBuiltTupleArmReadByJoinOnly(store, resultType)).ToList();
+        List<IrInst.StoreLocal> retainedPatternStores = [.. reaching.Where(IsRetainedPatternArmReadByJoinOnly).Select(arm => arm.Store!)];
+        List<IrInst.StoreLocal> ownedStores = reaching.Select(arm => arm.Store).OfType<IrInst.StoreLocal>().Where(store => IsOwnedArmReadByJoinOnly(store) || IsBuiltTupleArmReadByJoinOnly(store, resultType) || retainedPatternStores.Contains(store)).ToList();
         if (ownedStores.Count == 0 || ownedStores.Count == reaching.Count)
         {
             return;
@@ -89,9 +90,27 @@ public sealed partial class Lowering
         HandedOverClosureResults().Temps.Add(resultTemp);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
         NoteHandedOverClosureResultSlot(owned);
+        if (Prune(resultType) is TypeRef.TFun)
+        {
+            _ = _mixedJoinOwnedClosureSlots.Add((_inst, ownedSlot));
+        }
+
         NoteKeptClosureHolderResult(owned, resultTemp, resultType);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
     }
+
+    // An arm answering a part of the value it matched (`match held with | Wrap(h, k) -> h | Bare(k)
+    // -> Cell(..)`) retains the part for the join, since the matched value is released behind the
+    // match. Beside an arm that stays in the arena the join is no owned value, so that reference was
+    // nobody's: a return copying the result retained the part once more and the first reference
+    // leaked with everything the part holds (GRC_NO_RETAINEDPATTERNARMOFMIXEDJOIN).
+    private bool IsRetainedPatternArmReadByJoinOnly(JoinArm arm)
+        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDPATTERNARMOFMIXEDJOIN") is null
+            && arm.Store is { } store
+            && IsRetainedPatternOwnerArm(arm)
+            && DefinitionOf(store.Source) is IrInst.RcDup
+            && UseCountOfTemp(store.Source) == 1
+            && _inst.Exists(instruction => ReferenceEquals(instruction, store));
 
     // A tuple an arm builds on the counted heap around a counted closure of its own
     // (`let f = counter(n) in (f, "s")`) is the function's as well, beside an arm whose tuple holds

@@ -386,19 +386,22 @@ analysis is not repeated.
   and outside them (`GRC_NO_ASYNCCALLEECONTRACT`). Five calls building 1,000 integers each left 9,995
   cells and now leave none; a loop of 400,000 awaits calling a list function each turn went from
   495 MB to 8 MB. Fourteen bodies holding closures, texts, records and joins across awaits went from
-  4,114 to 5,729 cells to none for four and 7 to 153 for ten. What the body itself still leaves, the
-  coroutine rules being the older ones:
+  4,114 to 5,729 cells to none for four and 7 to 153 for ten.
 
-  - a closure a callee returned, bound in the body: the list it captured, and 2 cells, a task;
-  - a task result built in the body as an arena cell or tuple over reference-counted parts
-    (`label(t) :: names`, the pair an async loop returns): the parts, 2 cells per element of a list of
-    texts and 1 per element of a list of integers; a list result that is itself reference-counted is
-    released (`GRC_NO_TASKRESULTLISTCELLS`);
-  - one cell a task on the path taken after an awaited `Error`.
+  A body that suspends follows the contract as well (`GRC_NO_ASYNCBODYCONTRACT`): its owned slots are
+  saved locals of the frame, and the dropper releases them when the task ends suspended. A task result
+  built in the body over reference-counted parts (`label(t) :: names`) and the cell a task left on the
+  path after an awaited `Error` are released: 606 and 4 cells to none. Every rule that declines in a
+  coroutine body still declines there, so what the body leaves is what those rules would release:
 
-  These need the contract in the body itself: owned slots that the frame saves across an await and
-  that the dropper releases on cancellation, in place of the rules that copy fresh values into arena
-  cells there.
+  - a closure a callee returned, bound in the body: the list it captured, and 2 cells, a task
+    (the whole-closure-result request declines in a body);
+  - the looping coroutine of an async `let recursive` helper, which is not under the contract: the
+    parts of the pair it returns, 1 cell per element;
+  - a body that completes without suspending, which is not under the contract either;
+  - 7 to 153 cells in seven of the fourteen bodies above (closures and joins held across awaits);
+  - a spawned task still suspended when the program ends: its frame is never dropped, so every owned
+    value it holds stays (2 cells a task for two texts).
 
   A chain of successor closures in worker code stays in the arena
   (`GRC_NO_WORKERSUCCESSORCHAINARENA`) and leaks four cells per link, the closure a call returned into
@@ -602,6 +605,20 @@ analysis is not repeated.
   first two. It checks the loads generated for a program's own reads, not those inside runtime
   helpers: a copy of a stale cell copies the poison and is caught when the copy is read, and bytes
   behind a string view are not checked.
+- **A scope's list behind a cell that replaces a loop's state.** `let r = (let names = .. in let z =
+  Jobs(names) in z) in latest(i + 1)(n)(r)`, with the cell's type kept in the arena (a declined
+  function field): each turn's list is moved onto a list beside the loop and released when the
+  function returns, or handed on with its result (`GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR`). Memory grows
+  by one list a turn until then, as it did when they leaked, where a one-turn owner would hold one:
+  the turn that replaces the state makes the list before it dead. That needs the back edge to know
+  which parameter holds the scope's result, as the replaced-cell predecessor does for a cell written
+  in the successor (`GRC_NO_REPLACEDCELLFRESHFIELD`).
+- **A fresh field a loop's arena accumulator keeps a part of.** `match Jobs(churn(k)([])) with |
+  Jobs(js) -> loop(i + 1)(n)(Jobs(js) :: acc)`: each turn's list stays counted and is kept on a list
+  beside the loop, one extra cell a turn, until the function returns
+  (`GRC_NO_FRESHFIELDLEFTTOSUCCESSOR`). An arena copy of the list where it alone owns its cells, as a
+  cell consed directly takes (`GRC_NO_ACCUMULATEDCELLFRESHFIELD`), would free the counted cells each
+  turn and need no list; it needs the matched part rebuilt over the copy.
 - **Coroutine frame size.** `HasBackwardJump` in the state-machine transform ignores `SwitchTag`
   targets and answers true for ordinary match code, so loop-aware liveness (save every local at every
   suspend) applies more often than it needs to. Frame size only.
