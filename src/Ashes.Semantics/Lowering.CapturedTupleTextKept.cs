@@ -8,8 +8,8 @@ public sealed partial class Lowering
     // hands on (`| (_s, h :: t) -> let v = (h, t) in loop(i + 1)(n)(last)((given (x) -> size(v) + x)
     // :: acc)`): the closure carries the tuple out of the iteration, and the reference the tuple
     // took to the text, real once the text's own owner is placed, was released by nobody. The
-    // tail call that hands the closure on puts that reference on a list kept beside the successor
-    // until the function returns or hands it on with its result (GRC_NO_CAPTUREDTUPLETEXTKEPT).
+    // reference is put on a list kept beside the successor until the function returns or hands it
+    // on with its result (GRC_NO_CAPTUREDTUPLETEXTKEPT).
     private void KeepTextsOfTuplesCapturedByArenaSuccessorClosures(List<Expr> arguments, int[] argumentTemps)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDTUPLETEXTKEPT") is not null || !GeneralRcEnabled)
@@ -44,8 +44,10 @@ public sealed partial class Lowering
             return;
         }
 
-        List<(int Temp, TypeRef Type)> kept = [];
-        for (int i = 0; i < _inst.Count; i++)
+        // The keep stands right behind the retain, where the pair is bound, so that a path leaving
+        // the loop without the tail call (`let v = (h, t) in if c then acc else loop(..)`) has it
+        // as well.
+        for (int i = _inst.Count - 1; i >= 0; i--)
         {
             if (_inst[i] is not IrInst.StoreMemOffset store
                 || store.BasePtr != bound.Source
@@ -61,13 +63,13 @@ public sealed partial class Lowering
             {
                 _inst[index] = marker with { RuntimeManaged = true };
                 PatternOwnerAggregateDuplicates.Remove(marker.Target);
-                kept.Add((marker.Target, Prune(tuple.Elements[store.OffsetBytes / 8])));
+                int emitted = _inst.Count;
+                KeepOwnerBehindArenaValue(marker.Target, Prune(tuple.Elements[store.OffsetBytes / 8]), successorTemp);
+                List<IrInst> keep = _inst.GetRange(emitted, _inst.Count - emitted);
+                _inst.RemoveRange(emitted, keep.Count);
+                _inst.InsertRange(index + 1, keep);
+                i = _inst.Count;
             }
-        }
-
-        foreach ((int temp, TypeRef type) in kept)
-        {
-            KeepOwnerBehindArenaValue(temp, type, successorTemp);
         }
     }
 }

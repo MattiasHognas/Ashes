@@ -41,7 +41,8 @@ public sealed partial class Lowering
             && !_joinIsLoopAnswer
             && arms.Count >= 2
             && arms.All(arm => !IsOwnershipNeutralArm(arm)
-                && arm.Store is not null
+                && arm.Store is { } store
+                && (IsSlotRead(store.Source) || !ValueIsBorrowedParameterEnabled)
                 && BorrowsLoopParameter(arm));
 
     // The same join where its type gives no copy to normalize an arm with, or is not yet known: a
