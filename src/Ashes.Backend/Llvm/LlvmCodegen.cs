@@ -811,6 +811,7 @@ internal static partial class LlvmCodegen
         // Process-wide on every flavor: the region is one reservation all threads allocate from.
         AddReferenceCountedRegionGlobals(target, i64);
         AddLeakCheckGlobal(target, i64);
+        AddUncopiedCaptureCheckGlobal(target, i64);
         AddAllocationSiteGlobal(target, i64);
         return EmitProgramModulePerThreadArenaGlobals(target, program, flavor, i64, arm64UsesTlsArena);
     }
@@ -1295,6 +1296,7 @@ internal static partial class LlvmCodegen
         IReadOnlyDictionary<string, LlvmValueHandle> liftedFunctions, DebugInfoContext? dbg)
     {
         target.EnvironmentOwnedWhenCopiedLabels = program.EnvironmentOwnedWhenCopiedLabels;
+        target.UncopiedClosurePointerCaptures = program.UncopiedClosurePointerCaptures;
         EmitFunctionBody(
             target, entryFunction, program.EntryFunction,
             stringLiterals, liftedFunctions, flavor,
@@ -1324,6 +1326,7 @@ internal static partial class LlvmCodegen
         IReadOnlyDictionary<string, string> stringLiterals, IReadOnlyDictionary<string, LlvmValueHandle> liftedFunctions, DebugInfoContext? dbg)
     {
         target.EnvironmentOwnedWhenCopiedLabels = program.EnvironmentOwnedWhenCopiedLabels;
+        target.UncopiedClosurePointerCaptures = program.UncopiedClosurePointerCaptures;
         foreach (IrFunction function in program.Functions)
         {
             if (target.Partition is not null && !target.Partition.EmitsBody(function.Label))
@@ -2679,7 +2682,7 @@ internal static partial class LlvmCodegen
             IrInst.CopyFixedIntoOrFresh copyFixed => StoreTemp(state, copyFixed.DestTemp, EmitCopyFixedIntoOrFresh(state, copyFixed.OldBlobTemp, copyFixed.SrcTemp, copyFixed.SizeBytes)),
             IrInst.CopyOutList copyOutList => StoreTemp(state, copyOutList.DestTemp, EmitCopyOutList(state, copyOutList.SrcTemp, copyOutList.HeadCopy, copyOutList.RuntimeManaged)),
             IrInst.CopyOutClosure copyOutClosure => StoreTemp(state, copyOutClosure.DestTemp,
-                EmitCopyOutClosure(state, copyOutClosure.SrcTemp, copyOutClosure.RuntimeManaged)),
+                EmitCopyOutClosureOfRegion(state, copyOutClosure)),
             IrInst.CopyOutTcoListCell tcoCell => StoreTemp(state, tcoCell.DestTemp, EmitCopyOutTcoListCell(state, tcoCell.SrcTemp, tcoCell.HeadCopy)),
             _ => (bool?)null,
         };
