@@ -17,6 +17,7 @@ public sealed partial class Lowering
     private bool ResultHandsKeptOwnersOver(TypeRef resultType)
         => ReachesNonRegularType(resultType)
             || BorrowsOwnersAsHolderList(resultType)
+            || BorrowsOwnersBehindDeclinedClosure(resultType)
             || (HolderTupleKeptOwnersEnabled
                 && (Prune(resultType) is TypeRef.TList list ? Prune(list.Element) : Prune(resultType)) is TypeRef.TTuple tuple
                 && !ContainsUnresolvedLayoutType(tuple, [])
