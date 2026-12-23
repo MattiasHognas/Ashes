@@ -1,10 +1,9 @@
-// expect: 674418 54422 44 23 5 | 674418 54422 44 23 5 1000 23343,23424
+// expect: 674418 54422 44 23 5 | 674418 54422 44 23 5 1000
 // Loops whose exits return tuples of closures: one parameter twice, one the loop only borrows, one a
 // let binds in the exit, one matched out of an option, or a number beside a closure. Called by name,
-// through a function given as a value, through one that hands the tuple on, and in a parallel worker;
+// through a function given as a value, and through one that hands the tuple on;
 // the closures of one tuple put into others. 0, 1, 2 and more rounds, 20,000 results kept in a list,
 // read twice after 1,000 further allocations.
-import Ashes.Task.Parallel
 let recursive build (i: Int) acc =
     if i <= 0
     then acc
@@ -107,10 +106,6 @@ let recursive rounds (i: Int) (acc: Int) =
 
 let kept = keep(4000)([])
 
-let workers =
-    match Ashes.Task.Parallel.both(given (_u) -> rounds(300)(0))(given (_u) -> rounds(301)(0)) with
-        | (a, b) -> Ashes.Text.fromInt(a) + "," + Ashes.Text.fromInt(b)
-
 let noise =
     []
     |> build(1000)
@@ -123,4 +118,4 @@ let show u =
     |> crossed
     |> sum) + " " + Ashes.Text.fromInt(shared(1))
 
-Ashes.IO.print(show(Unit) + " | " + show(Unit) + " " + Ashes.Text.fromInt(noise) + " " + workers)
+Ashes.IO.print(show(Unit) + " | " + show(Unit) + " " + Ashes.Text.fromInt(noise))

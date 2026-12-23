@@ -224,7 +224,7 @@ public sealed partial class Lowering
         var conflicting = new HashSet<string>(StringComparer.Ordinal);
         foreach ((string key, List<TypeRef> types) in _pendingSpecializationTypes)
         {
-            List<TypeRef> resolved = types.Select(PruneConstraintType).ToList();
+            List<TypeRef> resolved = types.Select(PruneConstraintType).Select(FixValueVariables).ToList();
             if (proven.TryGetValue(key, out List<TypeRef>? earlier)
                 && !earlier.Zip(resolved).All(pair => TypesStructurallyEqual(pair.First, pair.Second)))
             {
