@@ -116,7 +116,7 @@ public sealed partial class Lowering
         && AllowsOrdinaryRcPlacement
         && AllowsAsyncIndependentRcPlacement
         && !ProgramMayRunUnderLiveHandlerPost
-        && !_inCoroutineBody
+        && (!_inCoroutineBody || _asyncBodyContract)
         && !InReuseSpecializationBody;
 
     // The contract is one calling convention for the whole program, and a function that may run

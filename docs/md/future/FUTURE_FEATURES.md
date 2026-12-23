@@ -377,19 +377,22 @@ analysis is not repeated.
   and outside them (`GRC_NO_ASYNCCALLEECONTRACT`). Five calls building 1,000 integers each left 9,995
   cells and now leave none; a loop of 400,000 awaits calling a list function each turn went from
   495 MB to 8 MB. Fourteen bodies holding closures, texts, records and joins across awaits went from
-  4,114 to 5,729 cells to none for four and 7 to 153 for ten. What the body itself still leaves, the
-  coroutine rules being the older ones:
+  4,114 to 5,729 cells to none for four and 7 to 153 for ten.
 
-  - a closure a callee returned, bound in the body: the list it captured, and 2 cells, a task;
-  - a task result built in the body as an arena cell or tuple over reference-counted parts
-    (`label(t) :: names`, the pair an async loop returns): the parts, 2 cells per element of a list of
-    texts and 1 per element of a list of integers; a list result that is itself reference-counted is
-    released (`GRC_NO_TASKRESULTLISTCELLS`);
-  - one cell a task on the path taken after an awaited `Error`.
+  A body that suspends follows the contract as well (`GRC_NO_ASYNCBODYCONTRACT`): its owned slots are
+  saved locals of the frame, and the dropper releases them when the task ends suspended. A task result
+  built in the body over reference-counted parts (`label(t) :: names`) and the cell a task left on the
+  path after an awaited `Error` are released: 606 and 4 cells to none. Every rule that declines in a
+  coroutine body still declines there, so what the body leaves is what those rules would release:
 
-  These need the contract in the body itself: owned slots that the frame saves across an await and
-  that the dropper releases on cancellation, in place of the rules that copy fresh values into arena
-  cells there.
+  - a closure a callee returned, bound in the body: the list it captured, and 2 cells, a task
+    (the whole-closure-result request declines in a body);
+  - the looping coroutine of an async `let recursive` helper, which is not under the contract: the
+    parts of the pair it returns, 1 cell per element;
+  - a body that completes without suspending, which is not under the contract either;
+  - 7 to 153 cells in seven of the fourteen bodies above (closures and joins held across awaits);
+  - a spawned task still suspended when the program ends: its frame is never dropped, so every owned
+    value it holds stays (2 cells a task for two texts).
 
   A chain of successor closures in worker code stays in the arena
   (`GRC_NO_WORKERSUCCESSORCHAINARENA`) and leaks four cells per link, the closure a call returned into
