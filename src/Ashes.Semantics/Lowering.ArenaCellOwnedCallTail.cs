@@ -62,7 +62,8 @@ public sealed partial class Lowering
         if (!ArenaCellOwnedCallTailEnabled
             || !GeneralRcEnabled
             || !(IsNotedFunctionTemp(_deepCopiedOwnedListResults, tailTemp) || IsNewlyProducedRcTemp(tailTemp) || IsOwnedChoiceTail(cons, tailTemp))
-            || ContainsUnresolvedLayoutType(Prune(tailType), []))
+            || ContainsUnresolvedLayoutType(Prune(tailType), [])
+            || AnOwnedSlotAnswersFor(tailTemp))
         {
             return;
         }
@@ -81,6 +82,16 @@ public sealed partial class Lowering
         {
             _generalRcOwnedSlots[^1] = _generalRcOwnedSlots[^1] with { AliasTemp = tailTemp, FreshSlot = -1 };
         }
+    }
+
+    // One slot answers for the list. The copy that moves a chain's tail instead of retaining it (a
+    // cell in front of the function's own recursive result) takes the reference out of that slot
+    // (ConsChainTailOwnedSlot), so there must not be a second.
+    private bool AnOwnedSlotAnswersFor(int temp)
+    {
+        HashSet<int> slots = [.. _generalRcOwnedSlots.Select(owned => owned.Slot)];
+        return (DefinitionOf(temp) is IrInst.LoadLocal load && slots.Contains(load.Slot))
+            || _inst.Exists(instruction => instruction is IrInst.StoreLocal store && store.Source == temp && slots.Contains(store.Slot));
     }
 
     private static bool ArenaCellOwnedTailSlotEnabled
