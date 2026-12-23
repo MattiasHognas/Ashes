@@ -211,17 +211,19 @@ analysis is not repeated.
   successor closure captures while it shares a growing loop parameter (`let xs = push(x)(acc)`: the
   arena copy of the let is taken only when it is bounded by the iteration's work,
   `GRC_NO_ARENASUCCESSORLETCOPYBOUND`, so the loop is flat and keeps four cells per iteration).
-- **A local function without annotations declines every type its closure could have.** A `let f n =
-  given (acc) -> ...` inside a function is generalized, so the closure it returns is recorded at its
-  open type (`a -> a`) with a capture of an abstract type, which no normalizer can copy. That label
+- **A generalized function used at several types declines every type its closure could have.** A
+  `let f n = given (acc) -> ...` is generalized, so the closure it returns is recorded at its open
+  type (`a -> a`) with a capture of an abstract type, which no normalizer can copy. That label
   declines every function type it could be an instance of, `Int -> Int` included, for the whole
-  program, although `f` is applied at one type only. Closures of a declined type that capture
-  another closure and are stored in a list are then not released: a map over such a function
-  keeps 6 to 11 cells per element, and `Ashes.Task.Parallel.map` keeps the same. Annotating the
-  parameter (`let f (n: Int) = ...`) admits the type and the leak is gone. The remedy is to record
-  such a label at the instances its binding is applied at when the binding does not escape its
-  scope (one label per instance, as element specialization does for top-level functions), so the
-  capture has a concrete type; until then the decline is sound and costs the cells above.
+  program. Closures of a declined type that capture another closure and are stored in a list are
+  then not released: a map over such a function keeps 6 to 11 cells per element. A local function
+  whose every read settles on one closed type is lowered at that type instead
+  (`GRC_NO_SINGLEINSTANCELOCALFUNCTION`) and declines nothing. What remains is a local function read
+  at two types or handed on uninstantiated, and every generic top-level function that returns a
+  closure, the standard library's included (the stages of `Ashes.Task.Parallel`'s list helpers
+  decline `List<Int> -> List<Int>` in any program that uses them). The remedy for those is one
+  label per instance, as element specialization makes for top-level functions; until then the
+  decline is sound and costs the cells above.
 - **Closures of a program too large to lower more than twice.** Where the lowering made with the
   closure-data gate's admissions is rejected, one with every function type declined is tried
   (`GRC_NO_DECLINEDRETRYWITHOUTLETS`), but not for a program of more than a million lowered

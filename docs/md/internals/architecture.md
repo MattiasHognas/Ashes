@@ -2000,7 +2000,12 @@ so a reference-counted value never holds an arena pointer; data of a type that i
 stays in the arena as before. A label capturing a value of a type variable (a generic function's
 closure over its argument) has no such normalizer and keeps its type out, which is the static
 decline: no loop accumulator is ever promoted to the reference-counted heap and then met by a
-closure it cannot own. The labels are known only after lowering, so a program whose lowering asked
+closure it cannot own. A local function without annotations (`let f n = given (acc) -> acc + n`
+inside a function) would be such a generic function by generalization alone; when every read of
+it settles on one closed type it is lowered at that type instead, with no dictionary parameter,
+and its closures decline nothing (`GRC_NO_SINGLEINSTANCELOCALFUNCTION`; the first pass over the
+program records the reads, and a function read at two types, at an open type or handed on
+uninstantiated stays generalized). The labels are known only after lowering, so a program whose lowering asked
 about a function type for data is lowered a second time with the admissions its labels allow; the
 second lowering checks its own labels against what it admitted and the first lowering's program is
 kept when they differ (`GRC_NO_CLOSUREDATA` admits nothing; `ASHES_CLOSURE_DATA_TRACE=1` prints the
