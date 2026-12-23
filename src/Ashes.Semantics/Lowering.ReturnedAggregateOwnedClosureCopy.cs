@@ -61,6 +61,7 @@ public sealed partial class Lowering
             Emit(new IrInst.Label(declinedLabel));
             KeepLetOwnersBehindUncopiedResult(owners, result);
             ReleaseValuesBehindEvidenceClosure(resultTemp, result, resultSlot, (values, owners), doneLabel);
+            ReleaseValuesBehindHandedOverClosure(resultTemp, result, values, owners);
         }
 
         if (copiesClosures)

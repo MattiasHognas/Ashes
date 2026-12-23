@@ -107,8 +107,17 @@ internal static partial class LlvmCodegen
             state.Target.Context, state.Function, "rc_closure_drop_value");
         LlvmApi.BuildCondBr(builder, isLast, releaseOwnedBlock, dropClosureBlock);
 
+        // A dropper that reaches other closures takes the closure over and frees it itself.
         LlvmApi.PositionBuilderAtEnd(builder, releaseOwnedBlock);
-        EmitClosureDropperCall(state, closurePtr, "rc_closure");
+        LlvmValueHandle takenOver = EmitClosureDropperCall(state, closurePtr, closurePtr, "rc_closure");
+        LlvmBasicBlockHandle releaseCellsBlock = LlvmApi.AppendBasicBlockInContext(
+            state.Target.Context, state.Function, "rc_closure_release_cells");
+        LlvmBasicBlockHandle endBlock = LlvmApi.AppendBasicBlockInContext(
+            state.Target.Context, state.Function, "rc_closure_end");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, takenOver,
+            LlvmApi.ConstInt(state.I64, 0, 0), "rc_closure_not_taken_over"), releaseCellsBlock, endBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, releaseCellsBlock);
         LlvmValueHandle packedEnvironmentSize = LoadMemory(state, closurePtr, 16, "rc_closure_env_size");
         LlvmValueHandle envSize = LlvmApi.BuildAnd(builder, packedEnvironmentSize,
             LlvmApi.ConstInt(state.I64, ClosureEnvironmentSizeMask, 0), "rc_closure_env_size_masked");
@@ -124,15 +133,24 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(state.Target.Builder, dropClosureBlock);
 
         LlvmApi.PositionBuilderAtEnd(state.Target.Builder, dropClosureBlock);
-        return EmitRuntimeRcDrop(state, closurePtr);
+        _ = EmitRuntimeRcDrop(state, closurePtr);
+        LlvmApi.BuildBr(state.Target.Builder, endBlock);
+
+        LlvmApi.PositionBuilderAtEnd(state.Target.Builder, endBlock);
+        return false;
     }
 
     /// <summary>
-    /// Invokes the dropper stored at closure+24 as <c>dropper(0, env, 0)</c> when it is non-zero.
+    /// Invokes the dropper stored at closure+24 as <c>dropper(released, env, 0)</c> when it is
+    /// non-zero. <paramref name="released"/> is the closure when its last reference was given up, and
+    /// 0 to run the dropper's own work. Answers what the dropper answers: non-zero when it took the
+    /// released closure over (<see cref="EmitHandOverToClosureRelease"/>); 0 without a dropper.
     /// </summary>
-    private static void EmitClosureDropperCall(LlvmCodegenState state, LlvmValueHandle closure, string prefix)
+    private static LlvmValueHandle EmitClosureDropperCall(LlvmCodegenState state, LlvmValueHandle closure, LlvmValueHandle released, string prefix)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle answerSlot = EmitEntryScratchSlot(state, state.I64, prefix + "_dropper_answer_slot");
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), answerSlot);
         LlvmValueHandle dropperCode = LoadMemory(state, closure, 24, prefix + "_dropper");
         LlvmValueHandle isNull = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq,
             dropperCode, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_dropper_is_null");
@@ -147,15 +165,17 @@ internal static partial class LlvmCodegen
         LlvmTypeHandle dropperType = LlvmApi.FunctionType(state.I64, [state.I64, state.I64, state.I64]);
         LlvmValueHandle dropperPtr = LlvmApi.BuildIntToPtr(builder, dropperCode,
             LlvmApi.PointerTypeInContext(state.Target.Context, 0), prefix + "_dropper_ptr");
-        LlvmApi.BuildCall2(builder, dropperType, dropperPtr,
+        LlvmValueHandle answer = LlvmApi.BuildCall2(builder, dropperType, dropperPtr,
             [
-                LlvmApi.ConstInt(state.I64, 0, 0),
+                released,
                 env,
                 LlvmApi.ConstInt(state.I64, 0, 0)
             ], prefix + "_dropper_invoke");
+        LlvmApi.BuildStore(builder, answer, answerSlot);
         LlvmApi.BuildBr(builder, endBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, endBlock);
+        return LlvmApi.BuildLoad2(builder, state.I64, answerSlot, prefix + "_dropper_answer");
     }
 
     private static LlvmValueHandle EmitMakeClosureStack(

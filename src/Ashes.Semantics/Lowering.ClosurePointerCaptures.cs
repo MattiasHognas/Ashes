@@ -1,3 +1,5 @@
+using Ashes.Frontend;
+
 namespace Ashes.Semantics;
 
 // Which captures of a closure the compiler gave no environment normalizer are pointers to values that
@@ -24,6 +26,7 @@ public sealed partial class Lowering
             if (Lookup(capture) is { } binding
                 && !IsTopLevelFunctionCapture(capture)
                 && !IsTopLevelValueCapture(capture, binding)
+                && !_topLevelPartialStages.Contains(capture)
                 && !capture.StartsWith("__trait_", StringComparison.Ordinal)
                 && !_traitDictionaryParameterMetadata.ContainsKey(capture)
                 && !_borrowedTraitDictionaryBindings.Contains(capture)
@@ -41,6 +44,22 @@ public sealed partial class Lowering
         => binding.DefinitionSpan is { } definition
             && definition != default
             && _topLevelScopeStack.Any(scope => scope.TryGetValue(capture, out Binding? top) && top.DefinitionSpan == definition);
+
+    // The declarations a top-level function split at a strict prefix gets beside it (DescribeStrictStage)
+    // live as long as the program like any other, but have no place in the source to be known by. The
+    // names are unique in a program, and a function split inside an expression or another function is not
+    // noted: its closures go with that region.
+    private readonly HashSet<string> _topLevelPartialStages = new(StringComparer.Ordinal);
+
+    private void NoteTopLevelPartialStage(TopLevelItem item)
+    {
+        if (ChecksUncopiedClosureCaptures
+            && item is TopLevelItem.LetDecl declaration
+            && declaration.Name.StartsWith("$partial_", StringComparison.Ordinal))
+        {
+            _topLevelPartialStages.Add(declaration.Name);
+        }
+    }
 
     // By closure label, the environment offsets to check; a type still unresolved says nothing.
     private Dictionary<string, IReadOnlyList<int>> UncopiedClosurePointerCaptures()

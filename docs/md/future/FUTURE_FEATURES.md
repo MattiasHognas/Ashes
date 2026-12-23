@@ -189,6 +189,12 @@ analysis is not repeated.
   successor closure captures while it shares a growing loop parameter (`let xs = push(x)(acc)`: the
   arena copy of the let is taken only when it is bounded by the iteration's work,
   `GRC_NO_ARENASUCCESSORLETCOPYBOUND`, so the loop is flat and keeps four cells per iteration).
+- **A returned closure over a large arena value.** A function that built what a returned closure reads
+  copies the closure into the arena and releases its own values. A captured arena list, or a record
+  holding one, has no count to show who else reads it, so it is copied only when it reaches at most 64
+  cells (`GRC_NO_SMALLARENACAPTURECOPY`); over a larger one the function keeps what it built (a record
+  with a list of 100 texts leaves 400 cells per call). Needs the loop that made the arena copy to say
+  that the closure's captures are its own, so that no second copy is needed.
 - **A loop exit tuple of closures the caller cannot take over.** A loop returning a tuple of its
   counted closure parameters hands each closure's reference to the caller that copies the tuple
   (`GRC_NO_CLOSURETUPLEEXITPARTS`), but only when every exit tuple stores each closure parameter once
@@ -291,6 +297,10 @@ analysis is not repeated.
   cells would avoid the copy, but admitting the open element type as a counted list element left
   them owned by nobody (400,001 live at 100,000 elements) and needs the caller side of the loop's
   result at the concrete type.
+- **Returned constructors over a list something else reads.** A returned arena constructor beside a
+  closure copies the list it alone owns and releases it (`GRC_NO_RETURNEDCONSTRUCTORFIELDCOPY`). The
+  list is not released where two constructors hold it, or where the function returns another
+  constructor whose closure captured the first one or a name matched out of it.
 - **Accumulated values sharing a kept list.** A loop putting a counted value onto its arena
   accumulator, inside a cell of a type with a function field, copies the value into the arena and
   releases it, but only when the value alone owns its cells (`GRC_NO_SOLEOWNERCOPY`): copying one
@@ -298,6 +308,11 @@ analysis is not repeated.
   iteration. Such a value is not released, two cells per iteration. Needs its owner kept on a list
   beside the loop and handed to the caller with the accumulator; keeping it there today settles only
   when the loop's result does not hold it, and a caller that takes the accumulator takes no owners.
+- **Fresh parts of an arena tuple kept over several turns.** A loop handing on a tuple with a part
+  whose type it never learns keeps the tuple in the arena; a fresh list of cells with a function
+  field in it is owned for one turn (`GRC_NO_REPLACEDTUPLEELEMENT`). Handed on for more turns (the
+  same tuple on another branch, a tuple rebuilt from its parts, the previous tuple beside the new
+  one) or inside a nested tuple, it is not released. Needs the same list of owners beside the loop.
 - **A possibly redundant copy before a let.** The arena copy of a handed-over result made before a
   let that reads it (`GRC_NO_CONSEDHANDOVERSUCCESSORLET`) shows no leak when switched off: the copy
   at the self call that builds the let again (`GRC_NO_REBUILTSUCCESSORNAME`) and the list keeping a
@@ -319,6 +334,13 @@ analysis is not repeated.
   second needs a complete copy of an arena value of the type, without copying a list on every call.
   A loop consing such a result onto a list leaves the cell of the closure's constructor behind: the
   copy into the arena list covers only the constructors without a closure.
+- **Owners a loop holds until it returns.** A loop calling a function that hands owners over with an
+  arena result (`go(i - 1)(acc + size(some(5)([])))`, `some` keeping tuples of closures of a declined
+  type) puts each call's owners on a list released at the loop's return, though the result is used up
+  in the same iteration: nothing is left at exit, but memory grows with the loop (143 MB at 200,000
+  iterations, 8 MB with the call in a function of its own). A back edge could release the owners of a
+  call none of its successors reaches. A list literal passed as an argument
+  (`keep(n)([two(1)(1)])`) still leaves such an element, 8 cells, to nobody.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
   the value (`GRC_NO_ESCAPINGCELLCHILDREN`). When the type has more than one constructor the cell
@@ -332,10 +354,34 @@ analysis is not repeated.
   which is declined inside a loop, in coroutines and in async or parallel workers. A result chosen
   on one branch (`if n % 2 == 0 then viaField(n) else Name(..)`, `r41-s0-shapes` worktree
   `work/s12/t1.ash`) still keeps the owner: 3 cells at the top level, 628,567 in a loop of 100,000.
-- **A closure derived from a matched call's parts.** A function matching a call's tuple result and
-  returning a closure over its parts keeps the parts when one of them is a list whose element type
-  is never fixed (`drive(n)(Map.empty)([])` consing `[]`: 201 cells in one program), or when the
-  closure's type is declined, though a counted copy of the closure would own its captures.
+- **Release of long constructor chains.** The dropper of a recursive type (`__rcdrop_general_N`)
+  calls itself for a field of its own type, one stack frame per level: `Link(Str, Chain)` and a tree
+  that is deep on its left, both of 1,000,000 levels, overflow the default 8 MB stack at their
+  release. Lists are released in a loop, and closures through a queue
+  (`GRC_NO_CLOSURERELEASEQUEUE`). A cell of a named type has no spare word naming its dropper, so the
+  queue needs one list per type, linked through the count word of the dead cells.
+- **Copy of long closure chains.** Copying a chain of arena closures onto the counted heap runs one
+  environment normalizer per link, each from within the one before
+  (`__ashes_closure_env_normalize`), so a long chain copied at once overflows the stack: on a worker
+  thread's smaller stack at 20,000 links. A loop that keeps its closure parameter in the arena copies
+  the chain at every step (`GRC_NO_ARENASUCCESSORCLOSURECOPY`), which also makes it quadratic: 20,000
+  links take 20 seconds, and 6 milliseconds with the copy switched off.
+- **`List.map` to lists of records.** `mapGo` is lowered to a loop when the mapped function returns a
+  record, and stays recursive when it returns a list of records, about 1 KB of stack per element:
+  `map(given (i) -> jobs(i % 4))` over 200,000 elements overflows the default stack.
+- **Known functions captured by closures.** A closure calling a top-level function captures that
+  function's closure value, also when the function has an empty environment and is therefore one
+  constant (`look k m` captures the library's `getInt`, and every closure calling `look` captures
+  `look`). The capture costs an environment word and a copy of the function's closure per counted
+  copy, and it declines the type of the capturing closure for counted data: by type, because a
+  generic library closure that cannot be copied may have the captured function's type, and by the
+  function itself, because `look(k)` reads `getInt` out of `look`'s environment, so a released copy
+  of `look` would leave a dangling pointer. The values behind such a closure are then handed to the
+  caller as kept owners (`GRC_NO_UNIFIEDKEPTOWNERS`) instead of being released at the return. Not
+  capturing a known function with an empty environment, and rebuilding its closure where it is used,
+  would leave `look` without captures, and so on up the callers: smaller environments, fewer copies,
+  more types admitted. It changes the code of every program, so it needs its own round of
+  verification.
 - **A sequential `both` of closure lists.** A `Parallel.both` whose thunk returns a list of closures
   that a call copies onto the counted heap is lowered as the tuple literal of its two applications,
   which owns both results (`GRC_NO_SEQUENTIALBOTHCLOSURELIST`); with the list on the left, the right
@@ -396,6 +442,11 @@ analysis is not repeated.
   and a closure literal in the other, handed to the next iteration, is copied as a stage closure
   before the back edge, so the let-cell rule never sees the literal and the cell's retain is lost:
   5 cells per iteration (`r41-s0-labelgate` worktree, `work/t2/mix.ash`).
+- **Cost of the lists kept by a loop returning declined closures.** A loop whose result holds only
+  its latest closure (`latest(n - 1)([stage(["a"])])`) keeps every earlier iteration's owner on a
+  list until its caller releases them: 90 / 172 MB at 100,000 / 200,000 iterations against 41 / 70 MB
+  with `GRC_NO_UNIFIEDKEPTOWNERS=1`, both linear. Releasing an iteration's owner at the back edge
+  once no closure in the successor borrows it would bring the constant back.
 - **LLVM version check of the self-hosted compiler.** The expected version is read from the marker
   file staged beside the executable, which proves the library matches what was staged. A constant
   compiled into the compiler would be stricter and needs a build step the self-hosted packages lack.
