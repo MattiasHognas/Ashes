@@ -223,15 +223,15 @@ public sealed partial class Lowering
         }
 
         int from = _inst.Count;
-        foreach (SuccessorLetCell cell in cells)
+        foreach ((SuccessorLetCell cell, TypeRef type) in cells.SelectMany(cell => TuplePartsApart(cell.Type).Select(type => (cell, type))))
         {
             int flagTemp = NewTemp();
             Emit(new IrInst.LoadConstInt(flagTemp, 1));
             int cellTemp = NewTemp();
             Emit(new IrInst.LoadLocal(cellTemp, cell.Slot));
-            PendingSuccessorLetCellRelease pending = new(loop, flagTemp, cellTemp, cell.Type, [], []);
+            PendingSuccessorLetCellRelease pending = new(loop, flagTemp, cellTemp, type, [], []);
             _emittingSuccessorLetCellRelease = pending;
-            EmitSuccessorLetCellRelease(cellTemp, Prune(cell.Type), loop, [], flagTemp);
+            EmitSuccessorLetCellRelease(cellTemp, Prune(type), loop, [], flagTemp);
             _emittingSuccessorLetCellRelease = null;
             _pendingSuccessorLetCellReleases.Add(pending);
         }
@@ -369,9 +369,12 @@ public sealed partial class Lowering
 
             int cellTemp = NewTemp();
             Emit(new IrInst.LoadLocal(cellTemp, cell.Slot));
-            if (SuccessorLetCellsOwnTheirChildren(cellTemp, cell.Type, info.Tco))
+            foreach (TypeRef type in TuplePartsApart(cell.Type))
             {
-                EmitSuccessorLetCellRelease(cellTemp, Prune(cell.Type), info.Tco, consumed, flagTemp: null);
+                if (SuccessorLetCellsOwnTheirChildren(cellTemp, type, info.Tco))
+                {
+                    EmitSuccessorLetCellRelease(cellTemp, Prune(type), info.Tco, consumed, flagTemp: null);
+                }
             }
         }
     }

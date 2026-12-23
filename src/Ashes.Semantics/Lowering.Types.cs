@@ -398,6 +398,9 @@ public sealed partial class Lowering
         // unable to discharge a trait constraint that used to resolve.
         public TypeRef? ResultType { get; set; }
 
+        // The type of the last full self call lowered in the body, which is the function's result type.
+        public TypeRef? SelfCallResultType { get; set; }
+
         // Pre-slot facts stashed at construction time (before ParamSlots is known) and consumed once
         // by BuildParamStaticFacts below. Loop invariance, whole-list rebuild, direct closure rebuild,
         // growing-cons, and consumed-tail shape are ordinal-keyed because they come from the

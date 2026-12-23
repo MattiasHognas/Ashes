@@ -172,8 +172,13 @@ public sealed partial class Lowering
 
     private void RecordOrPinSpecializationTypes(Expr rootExpression, List<TypeRef> parameterTypes)
     {
-        if (!parameterTypes.Exists(ValueTypeRemainsAbstract)
-            || CallResultTypeKey(rootExpression, parameterTypes.Count) is not { } key)
+        if (!parameterTypes.Exists(ValueTypeRemainsAbstract))
+        {
+            RecordSettledSpecializationTypes(rootExpression, parameterTypes);
+            return;
+        }
+
+        if (CallResultTypeKey(rootExpression, parameterTypes.Count) is not { } key)
         {
             return;
         }
@@ -229,6 +234,7 @@ public sealed partial class Lowering
             proven[key] = resolved;
         }
 
+        AddSettledSpecializationTypes(proven);
         foreach (string key in conflicting)
         {
             proven.Remove(key);

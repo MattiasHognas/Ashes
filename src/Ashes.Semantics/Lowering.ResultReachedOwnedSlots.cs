@@ -23,6 +23,7 @@ public sealed partial class Lowering
         HashSet<int> reached = LocalSlotsReachingTemps([resultTemp], IndependentOwnedSlots(ownedSlots), independentTemps, visitedTemps);
         AddAliasOwnerRetainsOfReachedAliases(reached, visitedTemps, ownedSlots);
         AddPredecessorsOfReachedSlots(reached, ownedSlots);
+        AddOwnedClosureParameterSlotsOfReachedParameters(reached);
         AddKeptListsOfReachedSlots(reached, ownedSlots);
         return [.. ownedSlots.Where(owned => !reached.Contains(owned.Slot) || !ResultTypeMayHoldPartOf(resultType, owned.Type))];
     }
