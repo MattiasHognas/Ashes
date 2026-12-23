@@ -2478,7 +2478,8 @@ public sealed partial class Lowering
         if (Environment.GetEnvironmentVariable("GRC_NO_ITERATIONSLOTNAMES") is not null
             || owned.Binders is not { Count: > 0 }
             || SuccessorsNamingNoPartOf(info, owned, successorsNormalized) is not { } unnamed
-            || unnamed.Length != info.ArgTypes.Length)
+            || unnamed.Length != info.ArgTypes.Length
+            || SuccessorHoldsSlotValue(info, owned, successorsNormalized))
         {
             return false;
         }
