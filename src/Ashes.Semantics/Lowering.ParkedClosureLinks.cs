@@ -55,6 +55,7 @@ public sealed partial class Lowering
         bool holdsClosure = TypeMayHoldClosure(pruned);
         if (holdsClosure && pruned is not TypeRef.TFun && !(pruned is TypeRef.TList && OwnsItsClosuresWhenCounted(pruned)))
         {
+            KeepParkedClosureLinksBehindResult(resultTemp, pruned);
             return;
         }
 
@@ -85,6 +86,40 @@ public sealed partial class Lowering
             }
 
             Emit(new IrInst.Label(keptLabel));
+        }
+    }
+
+    // A result holding closures of a declined type in an arena value (`keep(i - 1)(store(named(f)) ::
+    // acc)`, `store` pairing the closure it is given) borrows any of the links, and its caller asks for
+    // the owners behind it (BorrowsOwnersBehindDeclinedClosure). The list of links, the last one
+    // parked included, is one of them: it is handed over with the others the function kept, and
+    // released when the caller is done with the result (GRC_NO_PARKEDLINKSHANDOVER).
+    private void KeepParkedClosureLinksBehindResult(int resultTemp, TypeRef resultType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_PARKEDLINKSHANDOVER") is not null
+            || !KeptOwnerHandOverEnabled
+            || !BorrowsOwnersBehindDeclinedClosure(resultType))
+        {
+            return;
+        }
+
+        foreach (GeneralRcOwnedSlot predecessor in _generalRcOwnedSlots.Where(_parkedClosureLinkSlots.ContainsKey).ToList())
+        {
+            int listSlot = _parkedClosureLinkSlots[predecessor];
+            if (_generalRcOwnedSlots.Exists(owned => owned.Slot == listSlot))
+            {
+                continue;
+            }
+
+            int lastTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(lastTemp, predecessor.Slot));
+            EmitOwnerListPush(lastTemp, listSlot);
+            _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(
+                listSlot,
+                new TypeRef.TList(Prune(predecessor.Type)),
+                Loop: null,
+                Branches: [],
+                HandedOwnersOf: resultTemp));
         }
     }
 
