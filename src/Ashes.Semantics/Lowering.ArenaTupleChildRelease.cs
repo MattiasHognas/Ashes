@@ -165,7 +165,8 @@ public sealed partial class Lowering
 
     // Every value reaching the temp through borrows, local slots and joins, when each is an arena
     // cell this function built; false when any other value (a parameter, a call result) reaches it.
-    private bool TryCollectSuccessorCells(int valueTemp, HashSet<int> parameterSlots, out List<int> cells)
+    // With `parameterReads` given, a read of a parameter is noted there by its slot and passed by.
+    private bool TryCollectSuccessorCells(int valueTemp, HashSet<int> parameterSlots, out List<int> cells, HashSet<int>? parameterReads = null)
     {
         cells = [];
         var visited = new HashSet<int>();
@@ -202,6 +203,9 @@ public sealed partial class Lowering
                         }
                     }
 
+                    break;
+                case IrInst.LoadLocal load when parameterReads is not null:
+                    parameterReads.Add(load.Slot);
                     break;
                 case null when FindLastInstruction(instruction => instruction is IrInst.LoadConstInt { Value: 0 } zero && zero.Target == temp) >= 0:
                     break;

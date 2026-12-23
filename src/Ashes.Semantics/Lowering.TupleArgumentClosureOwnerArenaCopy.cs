@@ -97,6 +97,19 @@ public sealed partial class Lowering
         Emit(new IrInst.IsReferenceCounted(countedTemp, closureTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
         string keptLabel = NewLabel("rc_arena_demote_kept");
+        bool keepsOwner = holderTemp >= 0
+            && UnifiedKeptOwnersEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_DEMOTEDCLOSUREKEPTOWNER") is null;
+        if (keepsOwner && RoundsBoundedFlagSlot(closureType) is >= 0 and int boundedSlot)
+        {
+            int boundedTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(boundedTemp, boundedSlot));
+            string copyLabel = NewLabel("rc_arena_demote_copy");
+            Emit(new IrInst.JumpIfFalse(boundedTemp, copyLabel));
+            Emit(new IrInst.Jump(keptLabel));
+            Emit(new IrInst.Label(copyLabel));
+        }
+
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         int copyTemp = NewTemp();
@@ -109,9 +122,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(keptLabel));
         Emit(new IrInst.RcDup(NewTemp(), closureTemp, RuntimeManaged: true));
-        if (holderTemp >= 0
-            && UnifiedKeptOwnersEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_DEMOTEDCLOSUREKEPTOWNER") is null)
+        if (keepsOwner)
         {
             KeepOwnerBehindArenaValue(closureTemp, closureType, holderTemp);
         }

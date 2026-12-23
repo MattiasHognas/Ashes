@@ -20,14 +20,52 @@ public sealed partial class Lowering
         if (!ClosureResultOfOwnedClosureEnabled
             || !GeneralRcEnabled
             || Prune(resultType) is not TypeRef.TFun
-            || _generalRcOwnedSlots.Count == 0
             || DefinitionOf(resultTemp) is not IrInst.CallClosure call)
         {
             return false;
         }
 
-        HashSet<int> reached = LocalSlotsReachingTemp(call.ClosureTemp);
-        return _generalRcOwnedSlots.Exists(owned => !owned.Predecessor && reached.Contains(owned.Slot));
+        HashSet<int> reached = OwnedSlotsHoldingClosure(call.ClosureTemp);
+        return _generalRcOwnedSlots.Exists(owned => !owned.Predecessor && reached.Contains(owned.Slot))
+            || (OwnedTupleFieldClosureEnabled
+                && _ownershipScopes.Any(scope => scope.Values.Any(owner => IsPlainRuntimeManagedData(owner) && reached.Contains(owner.Slot))));
+    }
+
+    private static bool OwnedTupleFieldClosureEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURERESULTOFOWNEDTUPLEFIELD") is null;
+
+    // The slots the applied closure is read out of, and the slots that hold a counted cell it is
+    // a field of: a tuple the function built and matched (`match (deep(n), i) with | (f, _) ->
+    // f(1)`) is a counted cell its scope owns, and its field is read from the cell's temp, not
+    // from the slot (GRC_NO_CLOSURERESULTOFOWNEDTUPLEFIELD).
+    private HashSet<int> OwnedSlotsHoldingClosure(int closureTemp)
+    {
+        HashSet<int> reached = LocalSlotsReachingTemp(closureTemp);
+        if (!OwnedTupleFieldClosureEnabled)
+        {
+            return reached;
+        }
+
+        int temp = closureTemp;
+        for (int depth = 0; depth < 8; depth++)
+        {
+            switch (DefinitionOf(temp))
+            {
+                case IrInst.Borrow borrow:
+                    temp = borrow.SourceTemp;
+                    continue;
+                case IrInst.LoadLocal read when _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == read.Slot).ToList() is [IrInst.StoreLocal only]:
+                    temp = only.Source;
+                    continue;
+                case IrInst.LoadMemOffset field when DefinitionOf(field.BasePtr) is IrInst.Alloc { RuntimeManaged: true }:
+                    reached.UnionWith(_inst.OfType<IrInst.StoreLocal>().Where(store => store.Source == field.BasePtr).Select(store => store.Slot));
+                    return reached;
+                default:
+                    return reached;
+            }
+        }
+
+        return reached;
     }
 
     // On the path where the callee did not hand its closure result over: a counted one is retained
@@ -39,5 +77,6 @@ public sealed partial class Lowering
         Emit(new IrInst.RcDup(NewTemp(), resultTemp, RuntimeManaged: true));
         Emit(new IrInst.StoreLocal(ownedSlot, resultTemp));
         Emit(new IrInst.Label(arenaLabel));
+        NoteClosureAnswerOwnedWhenCounted(resultTemp);
     }
 }
