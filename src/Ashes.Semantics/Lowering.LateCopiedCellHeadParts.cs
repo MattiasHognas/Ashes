@@ -34,7 +34,7 @@ public sealed partial class Lowering
         _lateCopiedCellHeadPartRetainsInProgress = null;
         try
         {
-            LoweredValue head = LowerRuntimeManagedListElement(cons.Head, request, expectedElementType);
+            LoweredValue head = NotingCopiedHeads(cons, () => LowerRuntimeManagedListElement(cons.Head, request, expectedElementType));
             if (collects)
             {
                 _lateCopiedCellHeadPartRetains[cons] = _lateCopiedCellHeadPartRetainsInProgress ?? [];

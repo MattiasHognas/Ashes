@@ -3,47 +3,103 @@ namespace Ashes.Semantics;
 // A loop parameter that stays in the arena (a list a constructor of a type holding a declined
 // closure stores: `loop(i + 1)(churn(2)([]))(Cell(prev))`) releases nothing, and the arena cell
 // storing it takes no reference. A call result handed to it at the self call is reference counted
-// and new, so nobody released it: one value leaked for each round. On a back edge that keeps the
-// iteration's arena the parameter takes an arena copy of such a result, and the result is released
-// behind the copy; the copy is of what the round itself produced
+// and new, so nobody released it: one value leaked for each round. At the self call a second
+// reference to such a result goes onto the list the function releases when the loop returns, or
+// hands to its caller with a result that reaches it, and the back edge releases the round's own
+// reference. The value stays where the call put it, so a call that builds onto the parameter
+// (`grow(prev)(i)`) is handed a counted list and copies nothing: one list cell for each round
 // (GRC_NO_FRESHCALLRESULTFORARENAPARAMETER).
 public sealed partial class Lowering
 {
-    private void CopyFreshCallResultsIntoArena(PendingTcoReset info)
+    // Parks the call results among a self call's successors; true for each one parked.
+    private bool[] ParkFreshCallResultSuccessors(TcoContext tco, int[] successorTemps, TypeRef[] types)
     {
+        bool[] parked = new bool[successorTemps.Length];
         if (!GeneralRcEnabled || Environment.GetEnvironmentVariable("GRC_NO_FRESHCALLRESULTFORARENAPARAMETER") is not null)
         {
-            return;
+            return parked;
         }
 
-        for (int i = 0; i < info.FreshCallResultArgs.Length && i < info.ParamSlots.Length && i < info.ArgTypes.Length; i++)
+        for (int i = 0; i < successorTemps.Length && i < types.Length && i < tco.ParamSlots.Count; i++)
         {
-            TypeRef type = Prune(info.ArgTypes[i]);
-            if ((i < info.TransferRetainedArgs.Length && info.TransferRetainedArgs[i])
-                || !info.FreshCallResultArgs[i]
-                || info.ParamPlacements[i]?.Representation == TcoPlacementRepresentation.RuntimeRc
+            TypeRef type = Prune(types[i]);
+            if (!IsFreshCallResultOfIteration(successorTemps[i])
+                || tco.ParamPlacements[tco.ParamSlots[i]].Current?.Representation == TcoPlacementRepresentation.RuntimeRc
                 || CanArenaReset(type)
                 || type is TypeRef.TFun
                 || ContainsUnresolvedLayoutType(type, [])
-                || !IsGeneralRcAdmissible(type)
-                || !EmitDeepCopyIsComplete(type))
+                || !IsGeneralRcAdmissible(type))
             {
                 continue;
             }
 
-            int slot = info.ParamSlots[i];
+            string doneLabel = NewLabel("fresh_call_result_not_counted");
+            EmitSkipUnlessReferenceCounted(successorTemps[i], doneLabel);
+            Emit(new IrInst.RcDup(NewTemp(), successorTemps[i], RuntimeManaged: true));
+            KeepOwnerBehindArenaValue(successorTemps[i], type, successorTemps[i]);
+            Emit(new IrInst.Label(doneLabel));
+            parked[i] = true;
+        }
+
+        return parked;
+    }
+
+    // The round's own reference to a parked call result, released on a back edge whose parameter
+    // stayed in the arena. A parameter that turned out reference counted releases it as its own.
+    private void ReleaseParkedFreshCallResults(PendingTcoReset info)
+    {
+        for (int i = 0; i < info.FreshCallResultArgs.Length && i < info.ParamSlots.Length && i < info.ArgTypes.Length; i++)
+        {
+            if (!info.FreshCallResultArgs[i]
+                || info.ParamPlacements[i]?.Representation == TcoPlacementRepresentation.RuntimeRc)
+            {
+                continue;
+            }
+
             int successorTemp = NewTemp();
-            Emit(new IrInst.LoadLocal(successorTemp, slot));
-            Emit(new IrInst.StoreLocal(slot, EmitArenaCopyOfReferenceCounted(successorTemp, type, releasesSource: true)));
+            Emit(new IrInst.LoadLocal(successorTemp, info.ParamSlots[i]));
+            string doneLabel = NewLabel("fresh_call_result_released");
+            EmitSkipUnlessReferenceCounted(successorTemp, doneLabel);
+            EmitRuntimeManagedChildDrop(successorTemp, Prune(info.ArgTypes[i]));
+            Emit(new IrInst.Label(doneLabel));
         }
     }
 
-    private bool[] FreshCallResultSuccessors(int[] successorTemps)
-        => [.. successorTemps.Select(IsFreshCallResultOfIteration)];
-
-    // A reference-counted value a call of this iteration returned, which no owned slot holds.
+    // A reference-counted value a call of this iteration returned, which no owned slot holds: the
+    // call's own result, or the slot a call's result was settled into (owned as it came, or copied
+    // out of the callee's arena).
     private bool IsFreshCallResultOfIteration(int temp)
         => IsNewlyProducedRcTemp(temp)
-            && DefinitionOf(temp) is IrInst.CallKnown or IrInst.CallClosure
-            && !StoredIntoOwnedSlot(temp);
+            && !StoredIntoOwnedSlot(temp)
+            && (DefinitionOf(temp) is IrInst.CallKnown or IrInst.CallClosure || IsSettledCallResult(temp));
+
+    private bool IsSettledCallResult(int temp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_SETTLEDCALLRESULTFORARENAPARAMETER") is not null
+            || DefinitionOf(temp) is not IrInst.LoadLocal load
+            || _generalRcOwnedSlots.Any(owned => owned.Slot == load.Slot))
+        {
+            return false;
+        }
+
+        bool any = false;
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is not IrInst.StoreLocal store || store.Slot != load.Slot)
+            {
+                continue;
+            }
+
+            IrInst? source = DefinitionOf(store.Source);
+            bool copyOfCall = source is IrInst.CopyOutList { SrcTemp: var copied } && DefinitionOf(copied) is IrInst.CallKnown or IrInst.CallClosure;
+            if (source is not (IrInst.CallKnown or IrInst.CallClosure) && !copyOfCall)
+            {
+                return false;
+            }
+
+            any = true;
+        }
+
+        return any;
+    }
 }

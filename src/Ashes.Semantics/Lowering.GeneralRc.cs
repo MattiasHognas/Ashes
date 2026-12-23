@@ -1495,6 +1495,7 @@ public sealed partial class Lowering
         {
             HandOverOwnedClosureListResultCopy(label, resultTemp, resultType);
             HandOverLoopHolderResult(label, resultTemp, resultType, inLoop);
+            HandOverLoopExitCallClosure(label, resultTemp, resultType, inLoop);
             return resultTemp;
         }
 
@@ -2169,7 +2170,8 @@ public sealed partial class Lowering
 
             if (NoSuccessorCanHoldPartOf(info, owned.Type, parameterParts, successorsNormalized, useParameterParts: true)
                 || NoSuccessorNamesPartOf(info, owned, successorsNormalized)
-                || UnnamedValueReachesNoSuccessor(info, owned, successorsNormalized))
+                || UnnamedValueReachesNoSuccessor(info, owned, successorsNormalized)
+                || UnnamedValueReachesNoArenaSuccessor(info, owned, successorsNormalized))
             {
                 int freshTemp = NewTemp();
                 Emit(new IrInst.LoadLocal(freshTemp, owned.FreshSlot));
