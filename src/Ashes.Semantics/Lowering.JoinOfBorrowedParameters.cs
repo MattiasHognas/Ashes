@@ -12,14 +12,33 @@ namespace Ashes.Semantics;
 /// Such a join is an owned value, as a join of the parameter beside an owned value is: each arm
 /// takes a reference of its own before its store (<c>GRC_NO_JOINOFBORROWEDPARAMETERS</c>), and
 /// the loop releases its parameters as it does for any other value. Not a join some arm of which
-/// never reaches it (a loop's exit beside its tail calls), where the exit hands the parameter out.
+/// never reaches it (a loop's exit beside its tail calls), where the exit hands the parameter out,
+/// and not a join that is the loop's answer (<c>if n == 9 then best else best</c> in an exit): the
+/// exit hands the caller the parameter's own reference, and a reference per arm would be one more.
 /// </para>
 /// </summary>
 public sealed partial class Lowering
 {
+    // Set while the join being judged stands in the loop's tail position: its value is the answer.
+    private bool _joinIsLoopAnswer;
+
+    private T JudgedAsLoopAnswer<T>(bool inTailPosition, Func<T> judge)
+    {
+        _joinIsLoopAnswer = inTailPosition;
+        try
+        {
+            return judge();
+        }
+        finally
+        {
+            _joinIsLoopAnswer = false;
+        }
+    }
+
     private bool JoinsOnlyBorrowedParameters(IReadOnlyList<JoinArm> arms)
         => Environment.GetEnvironmentVariable("GRC_NO_JOINOFBORROWEDPARAMETERS") is null
             && GeneralRcEnabled
+            && !_joinIsLoopAnswer
             && arms.Count >= 2
             && arms.All(arm => !IsOwnershipNeutralArm(arm)
                 && arm.Store is not null

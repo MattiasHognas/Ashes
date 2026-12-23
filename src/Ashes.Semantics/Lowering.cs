@@ -8298,7 +8298,7 @@ public sealed partial class Lowering
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
         var resultType = JoinIfBranchTypes(thenType, elseType);
-        JoinArm[] joinArms = MarkIfJoinResult(target, iff, (tTemp, thenType, thenStore), (eTemp, elseType, elseStore), Prune(resultType));
+        JoinArm[] joinArms = JudgedAsLoopAnswer(savedTailPos, () => MarkIfJoinResult(target, iff, (tTemp, thenType, thenStore), (eTemp, elseType, elseStore), Prune(resultType)));
         target = DemoteScalarTupleJoin(target, joinArms, resultType);
         return (target, Prune(resultType));
     }
