@@ -50,6 +50,7 @@ public sealed partial class Lowering
         HandStageToUnknownCallerWhole(resultTemp);
         if (!CapturesOnlyFlatValues(label))
         {
+            PushOwnedResultToUnknownCaller(resultTemp, resultType);
             return resultTemp;
         }
 

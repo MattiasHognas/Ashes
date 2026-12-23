@@ -1463,7 +1463,9 @@ public sealed partial class Lowering
         int returnedTemp = HandOverListBuilderHeads(label, ReleaseOwnedSlotsHandingOverResult(label, resultTemp, resultType, resultIndependent, inLoop), resultType);
         NoteStageOwnedLiteralCopy(label, bodyTemp, resultTemp, returnedTemp, inLoop);
         AnswerCallerWithLetStageCopy(returnedTemp, resultType, inLoop);
-        return ReturnStageToUnknownCaller(returnedTemp, resultType, inLoop);
+        int answeredTemp = ReturnStageToUnknownCaller(returnedTemp, resultType, inLoop);
+        PushOwnedCopyToUnknownCaller(returnedTemp, answeredTemp, resultType);
+        return answeredTemp;
     }
 
     private int ReleaseOwnedSlotsHandingOverResult(string label, int resultTemp, TypeRef resultType, bool resultIndependent, bool inLoop)
