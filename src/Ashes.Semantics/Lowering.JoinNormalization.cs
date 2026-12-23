@@ -1049,7 +1049,7 @@ public sealed partial class Lowering
             return temp;
         }
 
-        _inst[index] = new IrInst.Borrow(marker.Target, marker.SourceTemp) { Location = marker.Location };
+        TurnOwnerDuplicateIntoBorrow(index, marker);
         return marker.SourceTemp;
     }
 
@@ -1151,6 +1151,19 @@ public sealed partial class Lowering
             && !(Environment.GetEnvironmentVariable("GRC_NO_DEMOTEBOUNDEDUNKNOWNCOPY") is null
                 && HasBoundedCopy(type, []));
 
+    // A pattern-owner duplicate turned into a borrow is none from then on. Still listed as one the
+    // aggregate holds, it was released behind the aggregate's counted copy, a release without a
+    // retain: the pair `y` of `((s + "!", 1), y) :: zip(xr)(yr)` was freed while the list it came
+    // from held it (GRC_NO_NEUTRALIZEDOWNERDUP).
+    private void TurnOwnerDuplicateIntoBorrow(int index, IrInst.RcDup marker)
+    {
+        _inst[index] = new IrInst.Borrow(marker.Target, marker.SourceTemp) { Location = marker.Location };
+        if (Environment.GetEnvironmentVariable("GRC_NO_NEUTRALIZEDOWNERDUP") is null)
+        {
+            PatternOwnerAggregateDuplicates.Remove(marker.Target);
+        }
+    }
+
     // The duplicate a pattern-owner read took for the aggregate is not needed once the aggregate
     // holds a copy; left as a marker, it could still be upgraded to a retain nothing releases.
     // Returns the value the element was read as.
@@ -1162,7 +1175,7 @@ public sealed partial class Lowering
             return elementTemp;
         }
 
-        _inst[index] = new IrInst.Borrow(marker.Target, marker.SourceTemp) { Location = marker.Location };
+        TurnOwnerDuplicateIntoBorrow(index, marker);
         return marker.SourceTemp;
     }
 
