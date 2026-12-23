@@ -25,8 +25,8 @@ public sealed partial class Lowering
     /// </summary>
     private bool NormalizeMixedJoinArms(IReadOnlyList<JoinArm> arms, TypeRef resultType)
     {
+        TypeRef pruned = ResolveJoinPhantomLayout(Prune(resultType));
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
-        TypeRef pruned = ResolveJoinPhantomLayout(KnownJoinType(Prune(resultType), reaching));
         if (!GeneralRcEnabled
             || (reaching.Count < 2 && !IsSoleConsBesideTailCalls(arms, reaching, pruned))
             || !reaching.Any(arm => IsReferenceCountedJoinArm(arm) || ConsesOntoOwnedSelfResult(arm, pruned))
@@ -151,7 +151,12 @@ public sealed partial class Lowering
             return false;
         }
 
-        return IsConsChainOntoSelfCall(ResultBesideBackEdges(body, label), label);
+        while (body is Ashes.Frontend.Expr.Let let)
+        {
+            body = let.Body;
+        }
+
+        return IsConsChainOntoSelfCall(body, label);
     }
 
     // Copies such an arm's arena cells onto the heap and links the recursive result as their tail,

@@ -189,12 +189,14 @@ analysis is not repeated.
   successor closure captures while it shares a growing loop parameter (`let xs = push(x)(acc)`: the
   arena copy of the let is taken only when it is bounded by the iteration's work,
   `GRC_NO_ARENASUCCESSORLETCOPYBOUND`, so the loop is flat and keeps four cells per iteration).
-- **A returned closure over a large arena value.** A function that built what a returned closure reads
-  copies the closure into the arena and releases its own values. A captured arena list, or a record
-  holding one, has no count to show who else reads it, so it is copied only when it reaches at most 64
-  cells (`GRC_NO_SMALLARENACAPTURECOPY`); over a larger one the function keeps what it built (a record
-  with a list of 100 texts leaves 400 cells per call). Needs the loop that made the arena copy to say
-  that the closure's captures are its own, so that no second copy is needed.
+- **A returned closure over a large arena value.** While a closure's type is declined for
+  reference-counted data (a thunk of any type is kept in a list), a function that built what a
+  returned closure reads copies the closure into the arena and releases its own values. A captured
+  arena list, or a record holding one, has no count to show who else reads it, so it is copied only
+  when it reaches at most 64 cells (`GRC_NO_SMALLARENACAPTURECOPY`); over a larger one the function
+  keeps what it built (a record with a list of 100 texts leaves 400 cells per call). Needs the loop
+  that made the arena copy to say that the closure's captures are its own, so that no second copy is
+  needed.
 - **A loop exit tuple of closures the caller cannot take over.** A loop returning a tuple of its
   counted closure parameters hands each closure's reference to the caller that copies the tuple
   (`GRC_NO_CLOSURETUPLEEXITPARTS`), but only when every exit tuple stores each closure parameter once
