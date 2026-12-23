@@ -53,7 +53,8 @@ public sealed partial class Lowering
     // in its place, and one left standing would join two mask addresses into one no cell has.
     private TupleResultPartsRequest? RequestLeftByStaticOwner(int resultTemp, TupleResultPartsRequest? request, TypeRef resultType, bool runtimeManagedResult)
     {
-        if (request is null || !StaticOwnedResultUnkeptEnabled || !runtimeManagedResult || !RequestsClosureHolderResult(resultType))
+        if (request is null || !StaticOwnedResultUnkeptEnabled || !runtimeManagedResult
+            || !(RequestsClosureHolderResult(resultType) || ReferenceEquals(request.Parts, FreshClosureTupleParts)))
         {
             return request;
         }
