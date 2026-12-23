@@ -18,6 +18,13 @@ public sealed partial class Lowering
             && summary.ResultReachFacts.ReachEnumerated
             && !summary.ResultReaches(parameter);
 
+    // Whether the result of such a loop owns what it holds is known once its first cell has a type.
+    // Asked before that, the reservation failed, the parameter was taken for reuse in place, and the
+    // admission at the back edge came too late: `count(found) :: loop(n - 1)(Some(found))` left the
+    // reference of every successor behind (GRC_NO_TMCVARIANTRESERVATION).
+    private static bool TmcVariantReservationEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_TMCVARIANTRESERVATION") is null;
+
     // The cells of a tail-modulo-cons loop whose result is a list of a type the contract admits
     // whole (no type variable, every closure in it admitted to counted data) own every part of the
     // parameter they hold: a counted cell holds its own reference to each child, and an arena

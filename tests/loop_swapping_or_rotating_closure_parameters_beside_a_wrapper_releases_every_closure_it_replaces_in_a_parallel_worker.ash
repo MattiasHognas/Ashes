@@ -5,7 +5,11 @@
 // into releases what it held, or keeps it until the loop returns where the wrapper may still call
 // it, and says afterwards whether it owns its closure. Lists of 5 and 500 elements; 0, 1, 2,
 // 1,000 and 50,000 rounds.
-// The rows run in the two workers of a Parallel.both.
+// The rows run in the two workers of a Parallel.both. A thunk handed to `both` and everything it
+// calls is code a worker runs, outside the general ownership contract: the loops here release
+// nothing of what the title names (408,088 cells stay at the exit) and must only give the right
+// output without counting a value both threads hold. Before such thunks were taken for worker
+// code this program ended with no live cell, which was not a worker result.
 import Ashes.Task.Parallel
 let thunk f x =
     given (_u) -> f(x)

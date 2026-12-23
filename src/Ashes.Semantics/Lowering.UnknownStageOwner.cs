@@ -97,7 +97,8 @@ public sealed partial class Lowering
             return false;
         }
 
-        while (!_freshClosureHandOverLabels.Contains(label)
+        while (!(KeptOwnersToUnknownCallerEnabled && _keptOwnerContracts.ContainsKey(label))
+            && !_freshClosureHandOverLabels.Contains(label)
             && !_tupleResultPartLabels.ContainsKey(label)
             && !_wholeResultHandOverLabels.Contains(label))
         {
@@ -185,12 +186,13 @@ public sealed partial class Lowering
         TypeRef result = Prune(resultType);
         return result is not TypeRef.TFun
             && !ContainsUnresolvedLayoutType(result, [])
-            && !HasFreeTypeVariables(result)
+            && (!HasFreeTypeVariables(result) || PushesKeptOwnersBehindClosure(result))
             && ((_tcoCtx ?? _generalRcBackEdgeLoop) is null
                 || CanArenaReset(result)
                 || result is TypeRef.TStr
                 || IsGeneralRcValueType(result)
-                || (UnknownStageArgumentOwnerEnabled && IsListALoopCopiesOut(result)));
+                || (UnknownStageArgumentOwnerEnabled && IsListALoopCopiesOut(result))
+                || LoopTakesOwnersBehindClosure(result));
     }
 
     // A list of scalars or strings, which a call copies onto the reference-counted heap unless the
@@ -454,14 +456,15 @@ public sealed partial class Lowering
         if (!UnknownStageArgumentOwnerEnabled
             || inLoop
             || _inCoroutineBody
-            || Prune(resultType) is not TypeRef.TVar)
+            || (Prune(resultType) is not TypeRef.TVar && !PushesKeptOwnersBehindClosure(resultType)))
         {
             return;
         }
 
-        List<GeneralRcOwnedSlot> pushed = [.. kept.Where(owned => IsPlainSlotBehindArenaResult(owned)
+        List<GeneralRcOwnedSlot> pushed = [.. kept.Where(owned => IsOwnerPushedBehindClosure(owned, resultType)
+            || (IsPlainSlotBehindArenaResult(owned)
             && !owned.Predecessor
-            && !ContainsUnresolvedLayoutType(owned.Type, []))];
+            && !ContainsUnresolvedLayoutType(owned.Type, [])))];
         if (pushed.Count == 0)
         {
             return;
