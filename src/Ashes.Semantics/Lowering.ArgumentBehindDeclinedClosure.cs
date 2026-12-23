@@ -27,15 +27,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        KeepOwnerBehindArenaValue(temp, valueType, _finishingCallResultTemp);
-        if (LoopHandsOnOnlySelfOwningValues())
-        {
-            GeneralRcOwnedSlot kept = _generalRcOwnedSlots[^1];
-            _generalRcOwnedSlots.RemoveAt(_generalRcOwnedSlots.Count - 1);
-            _ = RegisterGeneralRcOwnedSlot(kept.Slot, kept.Type);
-            _generalRcOwnedSlots[^1] = _generalRcOwnedSlots[^1] with { HandedOwnersOf = kept.HandedOwnersOf };
-        }
-
+        KeepOwnerBehindCallResult(temp, valueType, _finishingCallResultTemp);
         return true;
     }
 

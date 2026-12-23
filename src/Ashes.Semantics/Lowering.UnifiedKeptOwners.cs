@@ -66,7 +66,7 @@ public sealed partial class Lowering
         => UnifiedKeptOwnersEnabled
             && Prune(resultType) is not TypeRef.TFun
             && HasKnownPartsBesideClosures(resultType)
-            && (HoldsDeclinedClosure(resultType) || HoldsMixedHolder(resultType, 0));
+            && (HoldsDeclinedClosure(resultType) || HoldsMixedHolder(resultType, 0) || HoldsClosureBesideOpenElement(resultType));
 
     // A user type with a declined closure beside counted fields, as the type itself or inside a
     // list or a pair of it (`[J(name = "d", run = mk(xs))]`, GRC_NO_MIXEDHOLDERINAGGREGATE).
