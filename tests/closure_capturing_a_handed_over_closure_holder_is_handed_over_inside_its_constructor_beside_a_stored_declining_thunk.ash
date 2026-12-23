@@ -3,12 +3,19 @@
 // its caller, it hands over a counted copy of the cell whose closure holds references of its own to
 // every capture, and releases the inner Action and the list the closure read: a chosen maker, two
 // captured Actions, a type whose other constructor holds only text, results read again after
-// further allocations, and a loop. Beside a used declining thunk.
+// further allocations, and a loop.
+// Beside a stored declining thunk.
 let thunk f x =
     given (_u) -> f(x)
 
+let storedThunks =
+    [thunk(given (s: Str) -> s + "!")("used"), thunk(given (s: Str) -> s + "?")("kept")]
+
 let usedThunk =
-    thunk(given (s: Str) -> s + "!")("used")
+    match storedThunks with
+        | t :: _ -> t
+        | [] ->
+            thunk(given (s: Str) -> s + "?")("none")
 
 type Action =
     | Action(Int -> Int)
