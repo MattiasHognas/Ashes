@@ -52,6 +52,13 @@ public sealed partial class Lowering
 
     private void KeepOwnedArms(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType)
     {
+        // The branches of an element in front of a loop's own call own their values, and the cell takes
+        // over whichever one ran.
+        if (arms.Any(arm => arm.Body is { } body && YieldsSettledLoopHead(body)))
+        {
+            return;
+        }
+
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
         List<IrInst.StoreLocal> ownedStores = reaching.Select(arm => arm.Store).OfType<IrInst.StoreLocal>().Where(store => IsOwnedArmReadByJoinOnly(store) || IsBuiltTupleArmReadByJoinOnly(store, resultType)).ToList();
         if (ownedStores.Count == 0 || ownedStores.Count == reaching.Count)

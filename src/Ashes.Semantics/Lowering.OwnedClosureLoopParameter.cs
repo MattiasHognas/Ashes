@@ -71,6 +71,18 @@ public sealed partial class Lowering
     private bool IsOwnedClosureParameterType(TypeRef.TFun function)
         => !HasFreeTypeVariables(function) && !ContainsUnresolvedLayoutType(function, []);
 
+    // A let's counted closure named as the successor of such a parameter (`let next = mk(3) in
+    // go(i - 1)(next)`) is not moved into the parameter: the parameter stays an arena-kept word that
+    // releases nothing, and the slot beside it takes a reference of its own at the back edge. The let
+    // releases its reference there as any let does; moved, it was left to nobody
+    // (GRC_NO_OWNEDCLOSUREPARAMETERLETSUCCESSOR).
+    private bool OwnedClosureParameterTakesItsOwnReference(TcoContext tco, int ordinal, OwnershipInfo owner)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSUREPARAMETERLETSUCCESSOR") is null
+            && owner.RuntimeManaged
+            && IsFunctionOwnership(owner)
+            && _ownedClosureLoopParameters.TryGetValue(tco, out List<OwnedClosureParameter>? placed)
+            && placed.Exists(parameter => parameter.Ordinal == ordinal);
+
     // A result read out of a parameter reaches the reference kept for it.
     private void AddOwnedClosureParameterSlotsOfReachedParameters(HashSet<int> reached)
     {
