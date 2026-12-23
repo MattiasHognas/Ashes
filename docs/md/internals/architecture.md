@@ -2952,6 +2952,13 @@ boundary through independent deep copies, and each worker owns its arena, RC
 region, and free list. The parent waits for true worker exit before reclaiming
 the worker stack, TCB, regions, and copied result source.
 
+A closure never crosses a fork. A `both` whose thunks yield a function value, bare or inside a
+constructor or a tuple, is lowered sequentially: both thunks run on the forking thread and in its
+arena, and no thread is created (counted as `clone` calls: none for an `Ashes.Task.Parallel.map`
+whose function returns a closure, one per forked half when it returns an `Int`). Closures a worker
+builds, keeps and applies stay inside the worker and end with its arena and RC region. A closure
+copied onto the counted heap may therefore keep pointing into the arena it was made in.
+
 Per-thread allocator state is reached through `%gs` on linux-x64, the TEB
 `ArbitraryUserPointer` on Windows, and ELF local-exec TLS via `TPIDR_EL0` on
 linux-arm64. The worker cap comes from `--parallel-workers` or the detected core
