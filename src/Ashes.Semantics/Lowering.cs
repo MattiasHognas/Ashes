@@ -17876,9 +17876,6 @@ public sealed partial class Lowering
         int normalizedOwnedResultTemp = -1,
         bool resultDiscarded = false)
     {
-        consumedRuntimeArguments = SettleArgumentsHeldByResultSlots(consumedRuntimeArguments, single => LowerCallDropConsumedRuntimeArguments(
-            resultType, single, calleeCompiledResultVerifiedRuntimeManaged, resultNormalized, resultDeepCopied, calleeResultPoisoned, elementCopyingFlagTemp,
-            resultCopiedWithElements, resultCopySeversArgumentReferences, resultCopyFlagTemp, normalizedOwnedResultTemp, resultDiscarded));
         if (Prune(resultType) is TypeRef.TFun)
         {
             ParkArgumentsHandedToCurryStage(consumedRuntimeArguments);
