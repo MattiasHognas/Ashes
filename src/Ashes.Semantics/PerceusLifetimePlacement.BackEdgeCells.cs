@@ -75,7 +75,9 @@ internal static partial class PerceusLifetimePlacement
                 return null;
             }
 
-            (SuccessorHoldsCell(instructions, blocks, loop, reaching) ? plan.Forgets : plan.Releases).Add(jump);
+            bool copyTakesOver = SuccessorHoldsCell(instructions, blocks, loop, reaching)
+                && !BackEdgeCopiesOnlyReadCells(instructions, blocks, loop, reaching, cellStores);
+            (copyTakesOver ? plan.Forgets : plan.Releases).Add(jump);
         }
 
         return plan;
@@ -136,9 +138,9 @@ internal static partial class PerceusLifetimePlacement
         var reaching = new HashSet<int>(ownerAliases);
         reaching.UnionWith(cellStores.Select(index => ((IrInst.SetAdtField)instructions[index]).Ptr));
         var slots = new HashSet<int>();
-        var allocated = new HashSet<int>(instructions
-            .Where(instruction => instruction is IrInst.Alloc or IrInst.AllocStack or IrInst.AllocAdt or IrInst.AllocAdtStack)
-            .SelectMany(StateMachineTransform.GetDefinedTemps));
+        bool copiesAreNew = Environment.GetEnvironmentVariable("GRC_NO_BACKEDGECOPYONLYREADSCELL") is null;
+        HashSet<int> allocated = CollectNewCells(instructions, copiesAreNew);
+        var unfollowed = new HashSet<int>();
         bool changed = true;
         while (changed)
         {
@@ -167,6 +169,12 @@ internal static partial class PerceusLifetimePlacement
                     case IrInst.SetAdtField { Ptr: var cell, Source: var stored } when !reaching.Contains(stored) || allocated.Contains(cell):
                         changed |= reaching.Contains(stored) && reaching.Add(cell);
                         break;
+                    // A store through a pointer read back out of a local (the last cell of the list a
+                    // copy is building, linked to the next) is followed once the pointer is known
+                    // to be among the values.
+                    case IrInst.StoreMemOffset { BasePtr: var linked } when copiesAreNew:
+                        unfollowed.Add(linked);
+                        break;
                     default:
                         int[] defined = [.. StateMachineTransform.GetDefinedTemps(instruction)];
                         if (defined.Length == 0)
@@ -184,8 +192,16 @@ internal static partial class PerceusLifetimePlacement
             }
         }
 
-        return reaching;
+        return unfollowed.IsSubsetOf(reaching) ? reaching : null;
     }
+
+    // The cells the function builds. A copy's cell is as new as an allocation: the copy fills it
+    // field by field, and the stores are followed like those into a cell built here.
+    private static HashSet<int> CollectNewCells(List<IrInst> instructions, bool copiesAreNew)
+        => [.. instructions
+            .Where(instruction => instruction is IrInst.Alloc or IrInst.AllocStack or IrInst.AllocAdt or IrInst.AllocAdtStack
+                || (copiesAreNew && instruction is IrInst.CopyOutArena { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization }))
+            .SelectMany(StateMachineTransform.GetDefinedTemps)];
 
     // An instruction whose result is a number, a truth value or a string of its own, or which only
     // reads, releases or returns its operand.
@@ -309,4 +325,97 @@ internal static partial class PerceusLifetimePlacement
                 && instructions.OfType<IrInst.LoadLocal>().Where(load => load.Slot == store.Slot).All(load => OnlyReleased(instructions, load.Target, usesByTemp, followSlots: false)),
             _ => false,
         });
+
+    // Whether the copies this loop makes of a successor holding a cell only read the field the cell's
+    // reference is in: the lowering saw the child as borrowed from its binding (`loop(i + 1)(Cell(more))(more)`,
+    // the text handed on by its name as well), so its copy took a reference of its own and released
+    // none. Such a copy takes nothing over, and the edge releases the reference as one the cell does
+    // not reach. Every read of that field off a value that may be the cell is looked at, in the copy's
+    // branch for the cell's constructor where the branch is known; a read used any other way than to
+    // test, retain or copy the child leaves the edge as it was (GRC_NO_BACKEDGECOPYONLYREADSCELL).
+    private static bool BackEdgeCopiesOnlyReadCells(List<IrInst> instructions, List<Block> blocks, CellLoop loop, HashSet<int> reaching, List<int> cellStores)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_BACKEDGECOPYONLYREADSCELL") is not null)
+        {
+            return false;
+        }
+
+        var tagByLabel = new Dictionary<string, long>(StringComparer.Ordinal);
+        var usesByTemp = new Dictionary<int, List<IrInst>>();
+        foreach (IrInst instruction in instructions)
+        {
+            if (instruction is IrInst.SwitchTag branches)
+            {
+                foreach ((long tag, string label) in branches.Cases)
+                {
+                    tagByLabel[label] = tag;
+                }
+            }
+
+            foreach (int temp in StateMachineTransform.GetUsedTemps(instruction))
+            {
+                if (!usesByTemp.TryGetValue(temp, out List<IrInst>? uses))
+                {
+                    uses = [];
+                    usesByTemp[temp] = uses;
+                }
+
+                uses.Add(instruction);
+            }
+        }
+
+        return cellStores.TrueForAll(storeIndex => instructions.Find(instruction => instruction is IrInst.AllocAdt allocation
+                && allocation.Target == ((IrInst.SetAdtField)instructions[storeIndex]).Ptr) is IrInst.AllocAdt cell
+            && FieldOfCellIsOnlyRead(instructions, blocks, loop, reaching, (IrInst.SetAdtField)instructions[storeIndex], cell.Tag, tagByLabel, usesByTemp));
+    }
+
+    private static bool FieldOfCellIsOnlyRead(
+        List<IrInst> instructions,
+        List<Block> blocks,
+        CellLoop loop,
+        HashSet<int> reaching,
+        IrInst.SetAdtField store,
+        long cellTag,
+        Dictionary<string, long> tagByLabel,
+        Dictionary<int, List<IrInst>> usesByTemp)
+    {
+        bool read = false;
+        long? branchTag = null;
+        for (int index = 0; index < instructions.Count; index++)
+        {
+            if (instructions[index] is IrInst.Label { Name: var name })
+            {
+                branchTag = tagByLabel.TryGetValue(name, out long tag)
+                    ? tag
+                    : name.StartsWith("rc_normalize_adt_end", StringComparison.Ordinal) ? null : branchTag;
+                continue;
+            }
+
+            if (instructions[index] is not IrInst.GetAdtField field
+                || field.FieldIndex != store.FieldIndex
+                || !reaching.Contains(field.Ptr)
+                || (branchTag is long known && known != cellTag)
+                || !loop.Blocks.Contains(FindBlock(blocks, index)))
+            {
+                continue;
+            }
+
+            read = true;
+            if (!usesByTemp.GetValueOrDefault(field.Target, []).TrueForAll(use => OnlyReadsCopiedChild(use, field.Target)))
+            {
+                return false;
+            }
+        }
+
+        return read;
+    }
+
+    private static bool OnlyReadsCopiedChild(IrInst use, int child)
+        => use switch
+        {
+            IrInst.IsReferenceCounted or IrInst.RcDup or IrInst.CopyOutArena or IrInst.CopyOutList or IrInst.CopyOutClosure
+                or IrInst.GetAdtTag or IrInst.GetAdtField or IrInst.LoadMemOffset or IrInst.CmpIntNe or IrInst.CmpIntEq => true,
+            IrInst.SetAdtField stored => stored.Source == child,
+            _ => false,
+        };
 }
