@@ -133,6 +133,33 @@ analysis is not repeated.
   non-regular types, so no step short of all of them changes a program.
 - **`exit` below the top level.** A function calling `Ashes.IO.exit` releases what it owns; its callers'
   frames do not unwind. Full unwinding to the entry point is the planned form.
+- **A resource captured by an escaping closure stays open until exit.** A closure over a file or socket
+  closes it when the scope binding the closure ends, but only when the scope's result cannot hold the
+  closure and no named value does (`GRC_NO_SCOPERESULTCLOSURECLEANUP`). Otherwise it stays open until a
+  later scope binds the closure under those conditions, and until the program exits when none does; a
+  loop doing so runs out of descriptors. Closing it at the end of the
+  scope, as before, closed it under the value still using it, whose reads then failed or reached the
+  file opened next. Never closed, with `hold(n)` opening a file and returning a closure over it:
+
+  | Shape | Closed |
+  |---|---|
+  | `let f = hold(n) in f(4)`, `f` applied any number of times | at the end of the scope |
+  | `hold(n)(4)`, applied where it is made | never |
+  | built inside a tuple, `Some`, a list or a constructor | never |
+  | captured by another closure | never |
+  | handed to the next iteration of a loop | never |
+  | read by a match out of a value that has a name | never |
+
+  Such a closure is always placed in the arena, whose cells are reclaimed without being released, so
+  there is no point at which to close the resource. Two designs give one. (A) The closure is
+  reference-counted and its dropper closes the resource with the last reference: the aggregates holding
+  it are counted too, and no arena copy of it may be made, since the copy would share the descriptor.
+  (B) The closure is registered with the arena it is built in, and resetting that arena closes what was
+  registered since its mark: every arena shape is covered, but a copy into an outer arena has to move
+  the registration, and a resource can stay open longer than its last use. (A) makes cleanup depend on
+  reference counts, which the language reference excludes for resources, so it changes that promise.
+  One early close is left: a `let` bound to a call that returns a closure it was given
+  (`let f = same(g) in f(2)`) closes the resource of `g`.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
   closure of its function type has a complete copy. One helper whose capture has an unknown layout
   (`thunk f x = given (_u) -> f(x)`) therefore declines every type it is used at, program-wide, and

@@ -1003,6 +1003,18 @@ public sealed partial class Lowering
         public bool CapturedByClosure { get; set; }
 
         /// <summary>
+        /// The expression a closure binding is in scope of (a `let` body, a match arm), whose value
+        /// may hold the closure.
+        /// </summary>
+        public Expr? ScopeBody { get; set; }
+
+        /// <summary>
+        /// True for a closure a match arm read out of a value that has a name of its own, which goes
+        /// on holding it after the arm.
+        /// </summary>
+        public bool HeldByNamedValue { get; set; }
+
+        /// <summary>
         /// True once an arena closure may read this reference-counted value: a closure literal captured
         /// it without taking it over, or a call returned a closure-bearing value it was an argument of.
         /// </summary>

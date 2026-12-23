@@ -831,7 +831,7 @@ public sealed partial class Lowering
         }
 
         // Track owned bindings created by pattern matching
-        TrackOwnedBindingsInPattern(patternBindings);
+        TrackOwnedBindingsInPattern(patternBindings, match.Value, match.Cases[i].Body);
 
         // If the case has a guard, evaluate it and jump to cleanup label if false
         if (match.Cases[i].Guard is { } guard)
@@ -1751,7 +1751,7 @@ public sealed partial class Lowering
             EmitConstructorFieldBindings(ctor, ctorPattern, valueTemp, noMatchLabel, patternBindings);
         }
 
-        TrackOwnedBindingsInPattern(patternBindings);
+        TrackOwnedBindingsInPattern(patternBindings, matchValue, cases[i].Body);
         TrackRuntimeManagedMatchScrutinee(matchValue, valueTemp, valueType, patternBindings, cases[i].Pattern);
     }
 
