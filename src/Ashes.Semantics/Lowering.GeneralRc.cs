@@ -1485,6 +1485,7 @@ public sealed partial class Lowering
             ForwardTupleResultPartsRequestThroughGenericResult(label, resultTemp, resultType, inLoop);
         }
 
+        GiveMixedJoinSlotsUpToLoopResult(label, resultTemp, resultType, inLoop);
         HandLoopExitRetainsToOwnedSlots(resultTemp, resultType, inLoop && !resultIndependent);
         if (resultIndependent || !TryReleaseOwnedSlotsHandingOverTupleParts(label, resultTemp, resultType, inLoop))
         {
