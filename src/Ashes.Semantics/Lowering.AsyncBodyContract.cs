@@ -9,6 +9,14 @@ public sealed partial class Lowering
     private static bool AsyncBodyContractEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_ASYNCBODYCONTRACT") is null;
 
+    private static bool AsyncBodyClosureRulesEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ASYNCBODYCLOSURERULES") is null;
+
+    // The rules that keep a closure a call returned as the caller's own counted value decline in a
+    // task body that is not under the contract: nothing there releases the slot keeping it.
+    private bool DeclinesClosureRulesInTaskBody
+        => _inCoroutineBody && !(_asyncBodyContract && AsyncBodyClosureRulesEnabled);
+
     // True while lowering a task body that follows the contract.
     private bool _asyncBodyContract;
 
