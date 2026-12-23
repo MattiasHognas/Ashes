@@ -108,6 +108,12 @@ public sealed partial class Lowering
     // (GRC_NO_DECLINEDSUCCESSORSLOT).
     private bool SuccessorClosureStaysInArena(TcoContext tco, int ordinal, TypeRef parameterType)
     {
+        if (WorkerSuccessorCopyReachesPreviousClosure(tco, ordinal, Prune(parameterType)))
+        {
+            _ = _declinedSuccessorLoops.Add(tco);
+            return true;
+        }
+
         if (Environment.GetEnvironmentVariable("GRC_NO_DECLINEDSUCCESSORSLOT") is not null
             || !GeneralRcEnabled)
         {
