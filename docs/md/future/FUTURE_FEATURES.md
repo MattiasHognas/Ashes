@@ -313,8 +313,7 @@ analysis is not repeated.
   A chain of successor closures in worker code stays in the arena
   (`GRC_NO_WORKERSUCCESSORCHAINARENA`) and leaks four cells per link, the closure a call returned into
   it. Two rules that bring worker loops other than chains to zero are written but not applied, waiting
-  for one design for all of these contexts: `work/worker_leak_rules.patch` and
-  `work/worker_leak_rules_WorkerClosureOwners.cs.txt` in the worktree `r42-s0-consedpairs`.
+  for one design for all of these contexts: the local branch `wip/worker-leak-rules` (713be12a9).
 - **Successors over a list the loop builds.** `go(i - 1)(i :: xs)(given (x) -> .. total(xs)(0))`
   copies `xs` on every iteration, in and outside worker code, so its time is quadratic.
 - **Returned constructors over a list something else reads.** A returned arena constructor beside a
