@@ -57,15 +57,7 @@ public sealed partial class Lowering
     private bool NamesFork(Expr expression) => IsForkReference(expression) || AnyChild(expression, NamesFork);
 
     private static bool AnyChild(Expr expression, Func<Expr, bool> holds)
-    {
-        bool found = false;
-        _ = MapChildExpressions(expression, child =>
-        {
-            found = found || holds(child);
-            return child;
-        });
-        return found;
-    }
+        => ChildrenOrGroupMembers(expression).Exists(child => holds(child));
 
     /// <summary>
     /// A forked task may be complete already (`fromResult(Error(text))`): its result lies in a cell that
