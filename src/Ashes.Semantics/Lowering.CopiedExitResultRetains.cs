@@ -15,6 +15,15 @@ public sealed partial class Lowering
         if (loopTco is not null && Environment.GetEnvironmentVariable("GRC_NO_COPIEDEXITRESULTRETAINS") is null)
         {
             WithdrawLoopParameterRetainsOfCopiedCells(bodyTemp, LoopParametersOf(loopTco), resultCopy: true, bodyLabel: loopTco.BodyLabel);
+            SettleReferencesOfCopiedExitCells(bodyTemp, loopTco);
         }
+    }
+
+    // The references the cells of a copied result hold: withdrawn where a parameter keeps the part,
+    // released behind the copy where the cell took over a value of its own.
+    private void SettleReferencesOfCopiedExitCells(int bodyTemp, TcoContext? loopTco)
+    {
+        WithdrawRetainsOfCellsReachedThroughLet(bodyTemp, loopTco);
+        KeepOwnedJoinsBehindExitCells(bodyTemp, loopTco);
     }
 }

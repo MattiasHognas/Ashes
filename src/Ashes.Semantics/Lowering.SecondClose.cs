@@ -75,6 +75,10 @@ public sealed partial class Lowering
                     ? ResourceReleaseKind.None
                     : info.ReleaseKind;
         }
+        else if (CertainSecondCloseEnabled && ReleasedBehindChoice(variable.Name) is { } closedOwner)
+        {
+            releaseKind = closedOwner.ReleaseKind;
+        }
         else if (!CertainSecondCloseEnabled
             || UnownedResourcePlace(variable.Name) is not { } place
             || !_releasedUnownedResources.TryGetValue(place, out releaseKind))
@@ -98,13 +102,87 @@ public sealed partial class Lowering
         }
     }
 
-    // Passing a named resource to a known function that closes it on every path is a close.
+    // An owner that certainly let go of its resource, which the name may stand for as well
+    // (`let k = if c then f else g`, `File.close(f)`, then `File.close(k)`)
+    // (GRC_NO_CLOSEBEHINDCHOICE).
+    private OwnershipInfo? ReleasedBehindChoice(string name)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSEBEHINDCHOICE") is not null
+            ? null
+            : OwnersBehindChoice(name).FirstOrDefault(owner => owner.IsDropped && ReferenceEquals(owner.CertainlyReleasedIn, TempNoteScopeKey));
+
+    private static bool SecondStoreEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CERTAINSECONDSTORE") is null;
+
+    // A resource, or a value holding one, stored a second time (`let t = (f, 1) in let u = (f, 2)`,
+    // `[f, f]`), or stored behind its close: both aggregates would close it. A store behind a call that
+    // is not proven to keep or close the resource stays accepted (GRC_NO_CERTAINSECONDSTORE).
+    private void CheckSecondStore(Expr.Var stored)
+    {
+        if (SecondStoreEnabled && CertainReleaseOf(stored.Name) is { } releaseKind)
+        {
+            ReportReleasedResource(GetSpan(stored), stored.Name, releaseKind);
+        }
+    }
+
+    // How the resource the name stands for, or may stand for, was certainly released in this function.
+    private ResourceReleaseKind? CertainReleaseOf(string name)
+        => LookupOwnedValue(name) is { } info ? CertainReleaseOf(info)
+            : ReleasedBehindChoice(name) is { } owner ? owner.ReleaseKind
+            : UnownedResourcePlace(name) is { } place && _releasedUnownedResources.TryGetValue(place, out ResourceReleaseKind releaseKind) ? releaseKind
+            : null;
+
+    private ResourceReleaseKind? CertainReleaseOf(OwnershipInfo owner)
+        => owner.IsDropped && ReferenceEquals(owner.CertainlyReleasedIn, TempNoteScopeKey) ? owner.ReleaseKind : null;
+
+    // The function literals that leave a scope with its result while the scope owns a value holding a
+    // resource.
+    private readonly HashSet<Expr.Lambda> _keptLiterals = new(ReferenceEqualityComparer.Instance);
+
+    private void NoteKeptLiterals(Expr result)
+    {
+        switch (result)
+        {
+            case Expr.Lambda literal:
+                _keptLiterals.Add(literal);
+                break;
+            case Expr.TupleLit tuple:
+                tuple.Elements.ToList().ForEach(NoteKeptLiterals);
+                break;
+            case Expr.ListLit list:
+                list.Elements.ToList().ForEach(NoteKeptLiterals);
+                break;
+            case Expr.Cons cons:
+                NoteKeptLiterals(cons.Head);
+                NoteKeptLiterals(cons.Tail);
+                break;
+        }
+    }
+
+    // Such a literal reading a resource that was stored or closed in front of it
+    // (`let t = (f, 1) in given (n) -> line(f)`) would hold it beside its new owner.
+    private void CheckCapturesOfKeptLiteral(Expr.Lambda literal)
+    {
+        if (!SecondStoreEnabled || !_keptLiterals.Contains(literal))
+        {
+            return;
+        }
+
+        foreach (string name in FreeVars(literal, []).Order(StringComparer.Ordinal))
+        {
+            if (Lookup(name) is { } captured && HoldsResource(captured.Type) && CertainReleaseOf(name) is { } releaseKind)
+            {
+                ReportReleasedResource(GetSpan(literal), name, releaseKind);
+            }
+        }
+    }
+
+    // Passing a resource to a known function that closes it on every path is a close.
     private void SettleArgumentOfClosingParameter(Expr rootExpr, List<Expr> arguments, int argumentIndex)
     {
-        if (PassesResourceToClosingParameter(rootExpr, arguments, argumentIndex))
+        if (arguments[argumentIndex] is Expr.Var passed && PassesResourceToClosingParameter(rootExpr, arguments, argumentIndex))
         {
-            CheckSecondClose(arguments[argumentIndex], acceptsUnprovenMove: true);
-            NoteCertainRelease(((Expr.Var)arguments[argumentIndex]).Name, ResourceReleaseKind.Moved);
+            CheckSecondClose(passed, acceptsUnprovenMove: true);
+            NoteCertainRelease(passed.Name, ResourceReleaseKind.Moved);
         }
     }
 
@@ -113,7 +191,6 @@ public sealed partial class Lowering
         if (!CertainSecondCloseEnabled
             || _collectInferredTraitElaboration
             || rootExpr is not Expr.Var
-            || arguments[argumentIndex] is not Expr.Var
             || GetOwnershipSummaryForCallRoot(rootExpr) is not { } summary
             || arguments.Count < summary.Parameters.Count
             || argumentIndex >= summary.Parameters.Count)

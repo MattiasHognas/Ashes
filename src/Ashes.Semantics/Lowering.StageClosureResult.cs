@@ -142,6 +142,7 @@ public sealed partial class Lowering
         int admittedCopyTemp = literalCopyTemp >= 0 ? literalCopyTemp : OwnAdmittedClosureResult(bodyTemp, resultType);
         if (admittedCopyTemp >= 0 && literalCopyTemp < 0 && resultType is not TypeRef.TFun)
         {
+            NoteCopiedClosureEnvironments(bodyTemp, resultType, loopTco);
             WithdrawExitRetainsOfCopiedResult(bodyTemp, loopTco);
         }
 

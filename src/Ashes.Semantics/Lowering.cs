@@ -6130,7 +6130,7 @@ public sealed partial class Lowering
                 CollectArenaElementClosures(child, closures);
             }
         }
-        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element))
+        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element) || CapturesViewOfCountedOwners(element))
         {
             CollectTerminalLambdas(element, closures);
         }
@@ -9494,6 +9494,7 @@ public sealed partial class Lowering
         TypeRef resultType,
         string? selfName)
     {
+        NoteCapturedResults(lam.Body, resultType);
         (string, int, TypeRef)? outerNormalizedParameter = _normalizedAlwaysReturnedParameter;
         PassthroughParameter? outerPassthroughParameter = _passthroughParameter;
         _normalizedAlwaysReturnedParameter = NormalizesAlwaysReturnedParameter(lam, label, paramTy)
@@ -13588,7 +13589,7 @@ public sealed partial class Lowering
         List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)> releaseSnapshot =
             SnapshotOwnershipReleaseKinds();
         (int[] newArgTemps, TypeRef[] newArgTypes) =
-            LowerCallTcoEvalBackEdgeArgs(tco, rootExpression, StoringChosenResources(collectedArgs, collectedArgs));
+            LowerCallTcoEvalBackEdgeArgs(tco, rootExpression, StoringChosenResources(collectedArgs, collectedArgs, certainly: false));
         LowerCallTcoPromoteResolvedRuntimeParams(tco, newArgTypes);
         LowerCallTcoTransferPatternBindings(tco, collectedArgs, newArgTemps);
         int[] oldRuntimeParamTemps = LowerCallTcoLoadOldRuntimeParams(tco);
@@ -16707,7 +16708,7 @@ public sealed partial class Lowering
     {
         SettleArgumentOfClosingParameter(rootExpr, collectedArgs, i);
         NoteResourceListOfReadingCallee(rootExpr, collectedArgs[i], i);
-        HandOverChoiceToConsumingCallee(rootExpr, collectedArgs[i], i);
+        HandOverChoiceToConsumingCallee(rootExpr, collectedArgs, i);
         LoweredValueRequest argumentRequest =
             LoweredValueRequest.None.WithCallerReportedExpectedType(funType.Arg);
         if (CalleeResultMayReachArgument(rootExpr, SummaryParameterIndex(collectedArgs, i)))

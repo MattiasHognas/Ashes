@@ -65,7 +65,9 @@ public sealed partial class Lowering
                 PatternOwnerAggregateDuplicates.Remove(marker.Target);
                 int emitted = _inst.Count;
                 KeepOwnerBehindArenaValue(marker.Target, Prune(tuple.Elements[store.OffsetBytes / 8]), successorTemp);
-                MoveEmittedBehind(emitted, index);
+                List<IrInst> keep = _inst.GetRange(emitted, _inst.Count - emitted);
+                _inst.RemoveRange(emitted, keep.Count);
+                InsertBehindRecorded(index, keep);
                 i = _inst.Count;
             }
         }

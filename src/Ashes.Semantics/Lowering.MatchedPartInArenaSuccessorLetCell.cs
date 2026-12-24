@@ -275,7 +275,9 @@ public sealed partial class Lowering
         EmitRuntimeManagedTcoSourceChildDrop(earlierTemp, Prune(type));
         EmitStoreZero(owned.Slot);
         Emit(new IrInst.Label(doneLabel));
-        MoveEmittedBehind(emitted, definitionIndex);
+        List<IrInst> release = _inst.GetRange(emitted, _inst.Count - emitted);
+        _inst.RemoveRange(emitted, release.Count);
+        InsertBehindRecorded(definitionIndex, release);
     }
 
     // The reference and its keep stand right behind the word's own instruction, in the arm that
@@ -294,6 +296,8 @@ public sealed partial class Lowering
 
         KeepOwnerBehindArenaValue(retainedTemp, type, retainedTemp);
         Emit(new IrInst.Label(doneLabel));
-        MoveEmittedBehind(emitted, definitionIndex);
+        List<IrInst> keep = _inst.GetRange(emitted, _inst.Count - emitted);
+        _inst.RemoveRange(emitted, keep.Count);
+        InsertBehindRecorded(definitionIndex, keep);
     }
 }
