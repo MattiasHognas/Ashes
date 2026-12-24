@@ -3052,7 +3052,7 @@ public sealed partial class Lowering
             state.BytesProvenanceSafeListRebuild[i] =
                 (state.BytesProvenanceSafeListRebuild[i] ?? true) && bytesProvenanceSafeListRebuild;
             bool accumulatorEdge = IsAccumulatorEdge(local, structural, passesParameterItself, state)
-                || (!passesParameterItself && IsJoinedAccumulatorEdge(structural, paramNames[i], i, parameterScope));
+                || (!passesParameterItself && IsJoinedAccumulatorEdge(structural, paramNames[i], i, parameterScope, state.CallResultParts));
             state.AccumulatorEdges[i] = (state.AccumulatorEdges[i] ?? true) && accumulatorEdge;
             state.AnyRebuildEdge[i] |= local != TcoSelfCallArgumentShape.UnchangedPassthrough;
             bool choiceEdge = local == TcoSelfCallArgumentShape.Mixed

@@ -35,7 +35,7 @@ public sealed partial class Lowering
     private void RecordOrPinCallResultType(Expr rootExpr, int argumentCount, TypeRef callResultType)
     {
         if (!ContainsUnsettledVariable(callResultType)
-            || CallResultTypeKey(rootExpr, argumentCount) is not { } key)
+            || CallResultTypeKey(WrittenCallRoot(rootExpr), argumentCount) is not { } key)
         {
             return;
         }
@@ -45,6 +45,7 @@ public sealed partial class Lowering
             _pendingCallResultTypes.Add((key, callResultType));
         }
         else if (_provenCallResultTypes.TryGetValue(key, out TypeRef? proven)
+            && TakesProvenType(argumentCount, proven)
             && TranslateProvenType(proven) is { } translated)
         {
             Unify(callResultType, translated);

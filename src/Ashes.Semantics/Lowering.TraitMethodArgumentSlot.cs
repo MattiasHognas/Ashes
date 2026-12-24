@@ -28,7 +28,7 @@ public sealed partial class Lowering
         {
             TypeRef type = Prune(function.Arg);
             if (IsFreshRuntimeArgument(arguments[i], argumentTemps[i])
-                && type is TypeRef.TStr or TypeRef.TList or TypeRef.TTuple or TypeRef.TNamedType
+                && type is TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt or TypeRef.TList or TypeRef.TTuple or TypeRef.TNamedType
                 && !CanArenaReset(type)
                 && !ContainsUnresolvedLayoutType(type, [])
                 && !IsResourceBearing(type))

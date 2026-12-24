@@ -942,6 +942,7 @@ public sealed partial class Lowering
     private int FinishLoopFunctionResult(string label, int bodyTemp, TypeRef bodyType, bool closesProducerChain, TcoContext? loopTco)
     {
         int resultTemp = FinishGeneralRcFunctionResult(label, bodyTemp, bodyType, closesProducerChain, loopTco);
+        DeferArenaCopiesOfCellsReachedThroughLet(bodyTemp, resultTemp, bodyType, loopTco);
         FinalizeArenaParameterCopies(loopTco);
         return resultTemp;
     }

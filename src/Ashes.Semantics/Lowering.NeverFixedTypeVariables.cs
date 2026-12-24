@@ -18,18 +18,14 @@ public sealed partial class Lowering
     {
         if (_collectInferredTraitElaboration)
         {
-            HashSet<int> quantified = _generalizingValue ? _valueQuantifiedVariables : _quantifiedVariables;
-            foreach (TypeVar variable in scheme.Quantified)
-            {
-                quantified.Add(variable.Id);
-            }
-
             if (_generalizingValue)
             {
+                _valueQuantifiedVariables.UnionWith(scheme.Quantified.Select(variable => variable.Id));
                 NoteFunctionVariablesOfValue(scheme.Body);
             }
             else
             {
+                NoteFunctionQuantifiedVariables(scheme);
                 NoteUnreadParameterVariables(scheme);
             }
 

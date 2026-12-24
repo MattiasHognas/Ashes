@@ -4001,7 +4001,7 @@ public sealed partial class Lowering
                 break;
             case Binding.EnvScheme envSch:
                 Emit(new IrInst.LoadEnv(temp, envSch.Index));
-                result = (temp, Instantiate(envSch.S));
+                result = (temp, InstantiateValueRead(v, envSch.S));
                 break;
             case Binding.Self self:
                 int envTemp = NewTemp();
@@ -4031,7 +4031,7 @@ public sealed partial class Lowering
                 break;
 
             case Binding.Scheme sch:
-                result = (temp, Instantiate(sch.S));
+                result = (temp, InstantiateValueRead(v, sch.S));
                 LoadLocalWithBytesProvenance(temp, sch.Slot, result.Type, v, recordPlainBorrow: false);
                 break;
 
@@ -4336,7 +4336,7 @@ public sealed partial class Lowering
                 // reads from the same moved-at-exit binding still borrow it.
                 MarkRuntimeManagedTemp(result.Temp, type: result.Type, ownership: LoweredTempOwnershipKind.NewlyProduced);
             }
-            bool ownedResult = IsRuntimeManagedResultTemp(result.Temp) || IsNormalizedJoinTemp(result.Temp) || HoldsNoPartOfSuccessorLet(result.Type);
+            bool ownedResult = LetResultHoldsNoCellOfIt(frame.Binding as Expr.Let, result);
             int scopeEndStart = _inst.Count;
             result = frame.Kind == SequentialBindingKind.Ordinary
                 ? PopChainLetScope(frame, result)
@@ -12444,7 +12444,7 @@ public sealed partial class Lowering
             transferSelectedSlot = NewLocal();
             zeroTemp = NewTemp();
             Emit(new IrInst.LoadConstInt(zeroTemp, 0));
-            Emit(new IrInst.StoreLocal(transferSelectedSlot, zeroTemp));
+            EmitTransferSelectedStart(transferSelectedSlot, zeroTemp);
         }
 
         foreach (int slot in tco.RuntimeManagedSlotsInOrder)
@@ -13898,6 +13898,7 @@ public sealed partial class Lowering
         PlaceOwnedClosureLoopParameters(tco, successors.Types);
         LowerCallTcoMarkMovedArgs(tco, collectedArgs);
         List<OwnershipInfo> drops = CollectTcoBackEdgeOwnedDrops(tco);
+        KeepClosuresBroughtBySuccessorArms(tco, successors.Temps, drops);
         KeepOwnersCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps, drops);
         KeepTextsOfTuplesCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps);
         KeepConsedTextsOfArenaSuccessorCells(tco, successors);
@@ -14659,7 +14660,7 @@ public sealed partial class Lowering
         HashSet<Expr> savedCallLiterals = _tcoArgumentCallLiterals;
         _tcoArgumentDestination = index < tco.ParamSlots.Count ? (tco, tco.ParamSlots[index]) : null;
         _tcoArgumentCallLiterals = TcoArgumentCallLiterals(argument);
-        (HashSet<Expr>, Dictionary<Expr, SuccessorPlace>) outerPlaces = EnterSuccessorPlaces(argument);
+        (Dictionary<Expr, SuccessorPlace>, Dictionary<Expr, SuccessorPlace>) outerPlaces = EnterSuccessorPlaces(argument);
         Expr? savedArgumentExpression = _tcoArgumentExpression;
         _tcoArgumentExpression = argument;
         Expr? outerSuccessorJoin = _arenaSuccessorJoin;
@@ -15036,6 +15037,7 @@ public sealed partial class Lowering
         (bool[] PassThrough, bool[] SingleFreshCons, bool[] FreshListRebuild, bool[] StableAccArg) facts)
     {
         RecordAbstractAccumulatorBackEdge(newArgTypes, facts.PassThrough);
+        NoteUnresolvedLoopStates(newArgTypes, facts.PassThrough);
         var resetInfo = new PendingTcoReset(
             tco,
             newArgTemps,
@@ -15723,7 +15725,7 @@ public sealed partial class Lowering
                 runtimeManagedResultFlagTemp,
                 _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call))));
             FinishCallStageClosures(rootExpr, stageClosures, (collectedArgs.Count, rootType), ReceiveKeptOwners(result.Value));
-            return result.Value;
+            return CopyClosureResultIntoTaskBodyArena(result.Value, CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count), consumedRuntimeArguments);
         }
         finally
         {
@@ -19767,8 +19769,7 @@ public sealed partial class Lowering
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
         TypeRef elemType = ExpectedListLiteralElementType(request);
-        var (tailTemp, tailType) = LowerEmptyList();
-        Unify(tailType, new TypeRef.TList(elemType));
+        var (tailTemp, tailType) = LowerListLiteralEnd(list, elemType);
         LoweredValueRequest elementRequest = savedTailPos && _tcoCtx is not null
             ? request with { TransfersRuntimeManagedChildren = true }
             : request;
@@ -19780,7 +19781,7 @@ public sealed partial class Lowering
         for (int i = list.Elements.Count - 1; i >= 0; i--)
         {
             LoweredValue head = LowerLoopResultLiteralElement(list, i, savedTailPos, request, () => LowerElementReadingEvidence(list.Elements[i], () => LowerRuntimeManagedListElement(list.Elements[i], elementRequest, elemType), list, i, arenaCell: true));
-            if (IsBackEdgeCopiedCell(list) || IsSuccessorArenaLiteral(list, request, countedParameter: true))
+            if (IsBackEdgeCopiedCell(list) || IsSuccessorArenaLiteral(list, head.Type, request, countedParameter: true))
             {
                 KeepCopiedCellFreshHeadOwned(list.Elements[i], head);
             }
