@@ -384,10 +384,22 @@ internal static partial class LlvmCodegen
         string prefix)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle verifyFlags = LoadMemory(state, connectionHandle, MbedTlsConnectionVerifyFlagsOffset, prefix + "_verify_flags");
         // mbedtls_ssl_get_verify_result returns (uint32_t)-1 when no verification result is
         // available (e.g. the handshake aborted on an internal error before/without completing
-        // verification); every bit is set then, so it must not be read as a real flag word.
+        // verification); every bit is set then, so it must not be read as a real flag word. A
+        // handshake whose connection could not be created (a server given a certificate it cannot
+        // parse) has no connection to read, and no result either.
+        LlvmValueHandle verifyFlagsSlot = EmitEntryScratchSlot(state, state.I64, prefix + "_verify_flags_slot");
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0xFFFFFFFFUL, 0), verifyFlagsSlot);
+        LlvmBasicBlockHandle connectedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_has_connection");
+        LlvmBasicBlockHandle flagsBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_flags_known");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, connectionHandle,
+            LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_no_connection"), flagsBlock, connectedBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, connectedBlock);
+        LlvmApi.BuildStore(builder, LoadMemory(state, connectionHandle, MbedTlsConnectionVerifyFlagsOffset, prefix + "_connection_verify_flags"), verifyFlagsSlot);
+        LlvmApi.BuildBr(builder, flagsBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, flagsBlock);
+        LlvmValueHandle verifyFlags = LlvmApi.BuildLoad2(builder, state.I64, verifyFlagsSlot, prefix + "_verify_flags");
         LlvmValueHandle flagsAvailable = LlvmApi.BuildICmp(
             builder,
             LlvmIntPredicate.Ne,
