@@ -102,9 +102,21 @@ public sealed partial class Lowering
                 case IrInst.Borrow borrow:
                     cell = borrow.SourceTemp;
                     break;
+                // The call's result read back from the slot its deferred copy-out may refill: the call
+                // was lowered before its result's type was known (`match run(0)([]) with | f :: _ -> f`,
+                // `run` a parameter) (GRC_NO_MATCHEDPARTOFOPENCALL).
+                case IrInst.LoadLocal { Slot: int slot } when read
+                    && Environment.GetEnvironmentVariable("GRC_NO_MATCHEDPARTOFOPENCALL") is null
+                    && _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot).Take(2).ToList() is [{ Source: int stored }]:
+                    if (IsStoredInOwnedDataSlot(temp))
+                    {
+                        return DefinitionOf(stored) is IrInst.CallClosure or IrInst.CallKnown;
+                    }
+
+                    cell = stored;
+                    break;
                 case IrInst.CallClosure or IrInst.CallKnown:
-                    return read && _generalRcOwnedSlots.Exists(owned => Prune(owned.Type) is not TypeRef.TFun
-                        && _inst.Exists(instruction => instruction is IrInst.StoreLocal store && store.Slot == owned.Slot && store.Source == temp));
+                    return read && IsStoredInOwnedDataSlot(temp);
                 default:
                     return false;
             }
@@ -114,4 +126,15 @@ public sealed partial class Lowering
 
         return false;
     }
+
+    // The results of calls lowered with an open type that nobody was found to own at the return: a pair
+    // `run(0)(st)` answered may be the program's, so a closure read out of it is borrowed as one read
+    // out of an owned slot is. Where the pair was made for the call, that costs the closure a leak
+    // beside the pair's own; left out, the caller released a closure somebody else holds.
+    private readonly HashSet<(List<IrInst> Body, int Temp)> _unownedOpenCallResults = [];
+
+    private bool IsStoredInOwnedDataSlot(int temp)
+        => (_unownedOpenCallResults.Contains((_inst, temp)) && Environment.GetEnvironmentVariable("GRC_NO_MATCHEDPARTOFOPENCALL") is null)
+            || _generalRcOwnedSlots.Exists(owned => Prune(owned.Type) is not TypeRef.TFun
+            && _inst.Exists(instruction => instruction is IrInst.StoreLocal store && store.Slot == owned.Slot && store.Source == temp));
 }

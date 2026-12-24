@@ -58,9 +58,21 @@ public sealed partial class Lowering
     // it: the request for an arena value says where the tuple is built, not who releases what its
     // cells read. It asks for both.
     private bool AsksOwnersBesideArenaResult(TypeRef resultType)
-        => Prune(resultType) is TypeRef.TTuple tuple
-            && tuple.Elements.Any(IsListOfOpenElement)
-            && tuple.Elements.All(element => IsListOfOpenElement(element) || !ContainsUnresolvedLayoutType(Prune(element), []));
+        => (Prune(resultType) is TypeRef.TTuple tuple
+                && tuple.Elements.Any(IsListOfOpenElement)
+                && tuple.Elements.All(element => IsListOfOpenElement(element) || !ContainsUnresolvedLayoutType(Prune(element), [])))
+            || IsOpenConstructorOverClosure(resultType);
+
+    // The same for a constructor over a closure whose type leaves a parameter open: a loop that
+    // answers `Ok(b)` only, so nothing says what its error is. The loop hands the owners behind its
+    // exit's cell to a caller that asks, and this one asked for the arena value alone
+    // (GRC_NO_OWNERSBESIDEOPENCONSTRUCTOR).
+    private bool IsOpenConstructorOverClosure(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNERSBESIDEOPENCONSTRUCTOR") is null
+            && Prune(resultType) is TypeRef.TNamedType named
+            && named.TypeArgs.Any(argument => IsTypeVariable(Prune(argument)))
+            && named.TypeArgs.All(argument => IsTypeVariable(Prune(argument)) || !ContainsUnresolvedLayoutType(Prune(argument), []))
+            && IsRecordHoldingClosure(named);
 
     private bool HasVariableOutsideFunctions(TypeRef type)
         => Prune(type) switch

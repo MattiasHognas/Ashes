@@ -237,13 +237,13 @@ analysis is not repeated.
   function (`let pick c = same(f)`); a captured parameter of a function whose caller moved the resource
   into it; the argument of `applyOpen(raw)` in a program where some literal answers a captured resource; one
   a function literal captures and stores in a tuple; and one that a `match` guard releases before it fails,
-  on the paths that did not run the release. A file and the pipes of a process are never closed twice: the
-  handle knows whether its file is still open (architecture.md, "File handles"). A socket, a TLS session and
-  a resource of a type with a declared destructor are closed twice in the rare case: a value holding one
-  that is perhaps stored twice (`let k = if c then r else s in let t = (k, 1) in let u = (r, 1)`, `r` a
+  on the paths that did not run the release. A file, the pipes of a process, a socket and a TLS session
+  are never closed twice: the handle knows whether its file or socket is still open (architecture.md, "File
+  handles"). A resource of a type with a declared destructor is closed twice in the rare case: a value holding
+  one that is perhaps stored twice (`let k = if c then r else s in let t = (k, 1) in let u = (r, 1)`, `r` a
   `Result`); a parameter closed behind a branch that closed a choice it was one of; and one stored or closed
-  behind a call that is not proven to close it but did (accepted by the language reference §16.3.1). For sockets the
-  remedy is the count that files have. A declared resource is a pointer of the library's own, which leaves
+  behind a call that is not proven to close it but did (accepted by the language reference §16.3.1). A
+  declared resource is a pointer of the library's own, which leaves
   no room for one, and a table of live handles could not tell an address the library hands out again. The
   value stored twice needs a copy with the resource left out, made where the flag tells that it was given
   away. The unproven call is

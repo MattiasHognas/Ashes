@@ -90,7 +90,7 @@ public sealed partial class Lowering
                 CollectSuccessorPlaces(let.Body, armPlace);
                 return;
             case Expr.Cons cons:
-                if (place == SuccessorPlace.Part)
+                if (place is SuccessorPlace.Part or SuccessorPlace.ArgumentField)
                 {
                     _successorPartLiterals[cons] = place;
                 }
@@ -147,19 +147,38 @@ public sealed partial class Lowering
     // is no part (GRC_NO_SUCCESSORPARTLITERALCLOSUREHEAD).
     private bool CopyReleasesHeadOfSuccessorPart(Expr.ListLit list, TypeRef elementType)
         => _successorPartLiterals.TryGetValue(list, out SuccessorPlace place)
-            && !(place == SuccessorPlace.Part
+            && !((place == SuccessorPlace.Part || CopiedByHelperForItsType())
                 && Prune(elementType) is TypeRef.TFun
                 && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORPARTLITERALCLOSUREHEAD") is null);
+
+    // The copy of a value of a type inside itself (`Maybe(Maybe(List(Int -> Int)))`, a constructor with
+    // a field of its own type) is a helper's, which walks the value by its type and knows nothing of
+    // the literal it came from: it passes the closures of `loop(Some(Some([made(i)])))` by, though the
+    // literal is a field of the argument's own constructor (GRC_NO_HELPERCOPIEDSUCCESSORCLOSUREHEAD).
+    private bool CopiedByHelperForItsType()
+        => Environment.GetEnvironmentVariable("GRC_NO_HELPERCOPIEDSUCCESSORCLOSUREHEAD") is null
+            && _tcoArgumentDestination is { } destination
+            && destination.Loop.IsRuntimeManagedSlot(destination.Slot)
+            && !destination.Loop.IsRuntimeManagedClosureSlot(destination.Slot)
+            && Prune(destination.Loop.GetRuntimeManagedType(destination.Slot)) is TypeRef.TNamedType named
+            && NeedsRuntimeManagedAdtNormalizer(named);
 
     // The same list written with cells (`if c then st else Box(made(i) :: [])`): the copy passes the
     // closure by as well, and nothing kept it (GRC_NO_SUCCESSORPARTCONSCLOSUREHEAD).
     private bool KeepsClosureHeadOfSuccessorPartCell(Expr.Cons cons, TypeRef headType)
         => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORPARTCONSCLOSUREHEAD") is null
             && Prune(headType) is TypeRef.TFun
-            && _successorPartLiterals.ContainsKey(cons)
+            && _successorPartLiterals.TryGetValue(cons, out SuccessorPlace place)
+            && (place == SuccessorPlace.Part || CopiedByHelperForItsType())
             && _tcoArgumentDestination is { } destination
             && ReferenceEquals(destination.Loop, _tcoCtx)
             && destination.Loop.IsRuntimeManagedSlot(destination.Slot);
+
+    // A parameter left in the arena takes the successor as it is: no copy at the back edge reads the
+    // literal in a field of its constructor (`loop(i - 1)(Bx(made(i))([f(Unit)]))`), so nothing
+    // released the text that head is (GRC_NO_UNCOPIEDSUCCESSORFIELDLITERAL).
+    private static bool UncopiedSuccessorFieldLiteralRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_UNCOPIEDSUCCESSORFIELDLITERAL") is null;
 
     // A literal placed on the reference-counted heap owns its heads itself, and one that is a call's
     // argument keeps them in owned slots of its own.
@@ -170,7 +189,7 @@ public sealed partial class Lowering
             && ReferenceEquals(destination.Loop, _tcoCtx)
             && destination.Loop.IsRuntimeManagedSlot(destination.Slot) == countedParameter
             && !_tcoArgumentCallLiterals.Contains(list)
-            && !CopyReleasesHeadOfSuccessorPart(list, elementType)
+            && ((!countedParameter && UncopiedSuccessorFieldLiteralRuleEnabled) || !CopyReleasesHeadOfSuccessorPart(list, elementType))
             && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.List);
 
     // For a parameter left in the arena the literal may be the parameter's value for any number of
@@ -182,6 +201,7 @@ public sealed partial class Lowering
         if (KeepsClosureHeadBesideLoop(list, head, request))
         {
             KeepOwnerBehindArenaValue(head.Temp, type, head.Temp);
+            _ = _closureListsBehindHolder.Add((_inst, _generalRcOwnedSlots[^1].Slot));
             NoteFreshHeadOwnedBySlot(head.Temp);
             return head;
         }

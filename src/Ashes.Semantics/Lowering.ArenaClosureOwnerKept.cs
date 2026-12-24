@@ -178,9 +178,7 @@ public sealed partial class Lowering
             && !owned.IsResourceBearing
             && Lookup(name) is not Binding.Self
             && TryResolveKnownFunctionLabel(name, out string label)
-            && _closureLayoutsByLabel.TryGetValue(label, out var layout)
-            && layout.Captures.Count == 0
-            && layout.Records == 0;
+            && IsStaticClosureLabel(label);
 }
 
 public sealed partial class Lowering

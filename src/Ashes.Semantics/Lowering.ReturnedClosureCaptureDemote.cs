@@ -97,7 +97,7 @@ public sealed partial class Lowering
     private bool CaptureHoldsNoHeapValue((Binding? Binding, string? FunctionLabel) capture)
         => capture.Binding is { } binding
             && (capture.FunctionLabel is { } label
-                ? _closureLayoutsByLabel.TryGetValue(label, out (IReadOnlyList<string> Captures, int Records) layout) && layout.Captures.Count == 0 && layout.Records == 0
+                ? IsStaticClosureLabel(label)
                 : CanArenaReset(binding.Type));
 
     // Where the capture field holds the slot's counted closure and the dispatcher copies it: the field

@@ -1,3 +1,5 @@
+using Ashes.Frontend;
+
 namespace Ashes.Semantics;
 
 /// <summary>
@@ -23,6 +25,35 @@ public sealed partial class Lowering
             && !IsGeneralRcValueType(list)
             && GetCallCopyOutKind(list, out _, out _) == CopyOutKind.None
             && !ContainsUnresolvedLayoutType(list, []);
+
+    // Such a function defined inside another one and called from a third (`let run n = totals(onto(n)
+    // (ts))(0)` beside a local `onto`) reaches its caller as a capture without a name: the caller asks
+    // for owners of any type (GRC_NO_UNNAMEDARENALISTOWNERS).
+    private KeptOwnerContract? UnnamedArenaListContract(Expr rootExpr, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_UNNAMEDARENALISTOWNERS") is null
+            && ErasedKeptOwnerEnabled
+            && KeptOwnerHandOverEnabled
+            && GeneralRcEnabled
+            && !_inCoroutineBody
+            && ReturnsArenaListBehindOwners(resultType)
+            && !TryResolveKnownFunctionLabel(rootExpr, out _)
+                ? ErasedKeptOwnerContract
+                : null;
+
+    // A loop whose rounds put such calls' results into the list it answers (`built(i - 1)(onto(i)
+    // (ts))`) has received a bag a round, all on one list: that goes to the loop's own caller. The
+    // loop's other slots hold one round's value and stay where they are.
+    private bool HandsBagsOnBehindLoopsArenaList(TypeRef resultType, List<GeneralRcOwnedSlot> kept, bool inLoop)
+        => inLoop
+            && Environment.GetEnvironmentVariable("GRC_NO_UNNAMEDARENALISTOWNERS") is null
+            && ReturnsArenaListBehindOwners(resultType)
+            && !HoldsClosuresInSight(resultType)
+            && kept.Exists(IsReceivedKeptOwnerBag);
+
+    private List<GeneralRcOwnedSlot> BagsAloneBehindLoopsArenaList(TypeRef resultType, List<GeneralRcOwnedSlot> kept, bool inLoop)
+        => HandsBagsOnBehindLoopsArenaList(resultType, kept, inLoop) && !ResultHandsKeptOwnersOver(resultType)
+            ? [.. kept.Where(IsReceivedKeptOwnerBag)]
+            : kept;
 
     private bool IsPlainOwnerBehindArenaList(GeneralRcOwnedSlot owned, TypeRef resultType)
         => IsPlainSlotBehindArenaResult(owned)

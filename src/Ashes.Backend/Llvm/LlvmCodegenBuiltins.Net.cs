@@ -122,11 +122,37 @@ internal static partial class LlvmCodegen
         return (read, write);
     }
 
+    // The connection of a session whose socket is closed reads and writes nothing: Mbed TLS takes a
+    // negative answer for an error, and the system's own for a closed number is a positive one here.
+    private static void EmitReturnOnClosedSocket(LlvmCodegenState state, LlvmValueHandle socket)
+    {
+        if (!SocketNumberCountEnabled)
+        {
+            return;
+        }
+
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmBasicBlockHandle closedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tls_mbed_socket_closed");
+        LlvmBasicBlockHandle openBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tls_mbed_socket_open");
+        LlvmApi.BuildCondBr(
+            builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, socket, LlvmApi.ConstInt(state.I64, 0, 0), "tls_mbed_socket_is_closed"),
+            closedBlock,
+            openBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, closedBlock);
+        LlvmApi.BuildRet(builder, LlvmApi.ConstInt(state.I32, unchecked((ulong)MbedTlsNetInvalidContext), 1));
+        LlvmApi.PositionBuilderAtEnd(builder, openBlock);
+    }
+
+    // MBEDTLS_ERR_NET_INVALID_CONTEXT.
+    private const long MbedTlsNetInvalidContext = -0x0045;
+
     private static LlvmValueHandle EmitMbedTlsSocketReadCallbackBody(LlvmCodegenState state, LlvmValueHandle fn)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle connection = LlvmApi.BuildPtrToInt(builder, LlvmApi.GetParam(fn, 0), state.I64, "tls_mbed_read_connection");
-        LlvmValueHandle socket = LoadMemory(state, connection, MbedTlsConnectionSocketOffset, "tls_mbed_read_socket");
+        LlvmValueHandle socket = EmitOpenSocketNumber(state, LoadMemory(state, connection, MbedTlsConnectionSocketOffset, "tls_mbed_read_socket"));
+        EmitReturnOnClosedSocket(state, socket);
         LlvmValueHandle bufferPtr = LlvmApi.BuildPtrToInt(builder, LlvmApi.GetParam(fn, 1), state.I64, "tls_mbed_read_buffer_ptr");
         LlvmValueHandle requestedBytes = LlvmApi.GetParam(fn, 2);
         LlvmValueHandle readCount = IsLinuxFlavor(state.Flavor)
@@ -160,7 +186,8 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle connection = LlvmApi.BuildPtrToInt(builder, LlvmApi.GetParam(fn, 0), state.I64, "tls_mbed_write_connection");
-        LlvmValueHandle socket = LoadMemory(state, connection, MbedTlsConnectionSocketOffset, "tls_mbed_write_socket");
+        LlvmValueHandle socket = EmitOpenSocketNumber(state, LoadMemory(state, connection, MbedTlsConnectionSocketOffset, "tls_mbed_write_socket"));
+        EmitReturnOnClosedSocket(state, socket);
         LlvmValueHandle bufferPtr = LlvmApi.BuildPtrToInt(builder, LlvmApi.GetParam(fn, 1), state.I64, "tls_mbed_write_buffer_ptr");
         LlvmValueHandle requestedBytes = LlvmApi.GetParam(fn, 2);
         LlvmValueHandle writeCount = IsLinuxFlavor(state.Flavor)
@@ -724,21 +751,52 @@ internal static partial class LlvmCodegen
             : EmitWindowsTcpConnect(state, hostRef, port);
     }
 
-    private static LlvmValueHandle EmitTcpSend(LlvmCodegenState state, LlvmValueHandle socket, LlvmValueHandle textRef)
+    private static LlvmValueHandle EmitTcpSend(LlvmCodegenState state, LlvmValueHandle handle, LlvmValueHandle textRef)
     {
+        LlvmValueHandle socket = EmitOpenSocketNumber(state, handle);
         return IsLinuxFlavor(state.Flavor)
             ? EmitLinuxTcpSend(state, socket, textRef)
             : EmitWindowsTcpSend(state, socket, textRef);
     }
 
-    private static LlvmValueHandle EmitTcpReceive(LlvmCodegenState state, LlvmValueHandle socket, LlvmValueHandle maxBytes)
+    private static LlvmValueHandle EmitTcpReceive(LlvmCodegenState state, LlvmValueHandle handle, LlvmValueHandle maxBytes)
     {
+        LlvmValueHandle socket = EmitOpenSocketNumber(state, handle);
         return IsLinuxFlavor(state.Flavor)
             ? EmitLinuxTcpReceive(state, socket, maxBytes)
             : EmitWindowsTcpReceive(state, socket, maxBytes);
     }
 
-    private static LlvmValueHandle EmitTcpClose(LlvmCodegenState state, LlvmValueHandle socket)
+    // Closes the socket a handle stands for, if it is still open; a closed one answers an `Error`.
+    private static LlvmValueHandle EmitTcpClose(LlvmCodegenState state, LlvmValueHandle handle)
+    {
+        if (!SocketNumberCountEnabled)
+        {
+            return EmitTcpNumberClose(state, handle);
+        }
+
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle socket = EmitClaimFileNumber(state, handle, EmitOpenFileNumber(state, handle));
+        LlvmValueHandle resultSlot = EmitEntryScratchSlot(state, state.I64, "tcp_close_result_slot");
+        LlvmBasicBlockHandle openBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tcp_close_open");
+        LlvmBasicBlockHandle closedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tcp_close_closed");
+        LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tcp_close_done");
+        LlvmValueHandle isOpen = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sge, socket, LlvmApi.ConstInt(state.I64, 0, 0), "tcp_close_is_open");
+        LlvmApi.BuildCondBr(builder, isOpen, openBlock, closedBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, openBlock);
+        LlvmApi.BuildStore(builder, EmitTcpNumberClose(state, socket), resultSlot);
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, closedBlock);
+        LlvmApi.BuildStore(builder, EmitResultError(state, EmitHeapStringLiteral(state, TcpCloseFailedMessage)), resultSlot);
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
+        return LlvmApi.BuildLoad2(builder, state.I64, resultSlot, "tcp_close_result_value");
+    }
+
+    private static LlvmValueHandle EmitTcpNumberClose(LlvmCodegenState state, LlvmValueHandle socket)
     {
         return IsLinuxFlavor(state.Flavor)
             ? EmitLinuxTcpClose(state, socket)
@@ -788,7 +846,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, continueBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, connectSuccessBlock);
-        LlvmApi.BuildStore(builder, EmitResultOk(state, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "tcp_connect_success_socket")), resultSlot);
+        LlvmApi.BuildStore(builder, EmitResultOk(state, EmitSocketHandleOfNumber(state, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "tcp_connect_success_socket"))), resultSlot);
         LlvmApi.BuildBr(builder, continueBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, continueBlock);
@@ -889,7 +947,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, continueBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, connectSuccessBlock);
-        LlvmApi.BuildStore(builder, EmitResultOk(state, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "tcp_connect_win_success_socket")), resultSlot);
+        LlvmApi.BuildStore(builder, EmitResultOk(state, EmitSocketHandleOfNumber(state, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "tcp_connect_win_success_socket"))), resultSlot);
         LlvmApi.BuildBr(builder, continueBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, continueBlock);

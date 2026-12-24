@@ -321,8 +321,10 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, LlvmApi.BuildAnd(builder, noChild, hasSocket, "cancel_owns_wait"), closeBlock, afterCloseBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, closeBlock);
-        EmitRelinquishFrameSocket(state, taskPtr, waitHandle);
-        _ = EmitTcpClose(state, waitHandle);
+        // The frames hold the socket's handle, the task waits with its number.
+        LlvmValueHandle waitedSocket = EmitSocketHandleOfNumber(state, waitHandle);
+        EmitRelinquishFrameSocket(state, taskPtr, waitedSocket);
+        _ = EmitTcpClose(state, waitedSocket);
         StoreMemory(state, taskPtr, TaskStructLayout.WaitHandle, LlvmApi.ConstInt(state.I64, 0, 0), "cancel_clear_wait_handle");
         StoreMemory(state, taskPtr, TaskStructLayout.WaitKind, LlvmApi.ConstInt(state.I64, TaskStructLayout.WaitNone, 0), "cancel_clear_wait_kind");
         LlvmApi.BuildBr(builder, afterCloseBlock);
@@ -564,7 +566,7 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, successBlock);
         LlvmApi.BuildStore(builder,
-            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_tcp_connect_socket_ok")), "step_tcp_connect_complete"),
+            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, EmitSocketHandleOfNumber(state, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_tcp_connect_socket_ok"))), "step_tcp_connect_complete"),
             statusSlot);
         LlvmApi.BuildBr(builder, doneBlock);
     }
@@ -588,7 +590,7 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitStepTcpSendTask(LlvmCodegenState state, LlvmValueHandle taskPtr)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle socket = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_send_socket");
+        LlvmValueHandle socket = EmitOpenSocketNumber(state, LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_send_socket"));
         LlvmValueHandle textRef = LoadMemory(state, taskPtr, TaskStructLayout.IoArg1, "step_tcp_send_text");
         LlvmValueHandle sentSoFar = LoadMemory(state, taskPtr, TaskStructLayout.WaitData0, "step_tcp_send_sent_so_far");
         LlvmValueHandle totalLen = LoadStringLength(state, textRef, "step_tcp_send_total_len");
@@ -688,7 +690,7 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitStepTcpReceiveTask(LlvmCodegenState state, LlvmValueHandle taskPtr)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle socket = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_receive_socket");
+        LlvmValueHandle socket = EmitOpenSocketNumber(state, LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_receive_socket"));
         LlvmValueHandle maxBytes = LoadMemory(state, taskPtr, TaskStructLayout.IoArg1, "step_tcp_receive_max");
         LlvmValueHandle statusSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_receive_status_slot");
         LlvmApi.BuildStore(builder, EmitLeafTaskPendingStatus(state), statusSlot);
@@ -863,7 +865,7 @@ internal static partial class LlvmCodegen
                 reuseSharedBlock, bindNormallyBlock);
             LlvmApi.PositionBuilderAtEnd(builder, reuseSharedBlock);
             LlvmApi.BuildStore(builder,
-                EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, sharedListener), "step_tcp_listen_reuse_complete"),
+                EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, EmitSocketHandleOfNumber(state, sharedListener)), "step_tcp_listen_reuse_complete"),
                 statusSlot);
             LlvmApi.BuildBr(builder, finishBlock);
             LlvmApi.PositionBuilderAtEnd(builder, bindNormallyBlock);
@@ -1009,7 +1011,7 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, successBlock);
         EmitSetSocketNonBlocking(state, socketFd, "step_tcp_listen_nonblocking");
         LlvmApi.BuildStore(builder,
-            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_tcp_listen_socket_ok_value")), "step_tcp_listen_complete"),
+            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, EmitSocketHandleOfNumber(state, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_tcp_listen_socket_ok_value"))), "step_tcp_listen_complete"),
             statusSlot);
         LlvmApi.BuildBr(builder, finishBlock);
 
@@ -1441,7 +1443,7 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         bool linux = IsLinuxFlavor(state.Flavor);
-        LlvmValueHandle listener = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_accept_listener");
+        LlvmValueHandle listener = EmitOpenSocketNumber(state, LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_accept_listener"));
         LlvmValueHandle statusSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_accept_status_slot");
         LlvmApi.BuildStore(builder, EmitLeafTaskPendingStatus(state), statusSlot);
 
@@ -1634,7 +1636,7 @@ internal static partial class LlvmCodegen
             EmitSetSocketNonBlocking(state, clientFd, "step_tcp_accept_client_nonblocking");
         }
         LlvmApi.BuildStore(builder,
-            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, clientFd), "step_tcp_accept_complete"),
+            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, EmitSocketHandleOfNumber(state, clientFd)), "step_tcp_accept_complete"),
             statusSlot);
         LlvmApi.BuildBr(builder, finishBlock);
         return clientFd;
@@ -2117,7 +2119,9 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmApi.PositionBuilderAtEnd(builder, failBlock);
-        EmitCleanupTlsSession(state, globals, LoadMemory(state, taskPtr, TaskStructLayout.WaitData0, "step_tls_handshake_fail_session"), "step_tls_handshake_fail_cleanup");
+        LlvmValueHandle failedSession = LoadMemory(state, taskPtr, TaskStructLayout.WaitData0, "step_tls_handshake_fail_session");
+        LlvmValueHandle failedConnection = EmitTlsSessionConnection(state, failedSession, "step_tls_handshake_fail");
+        EmitCleanupTlsSession(state, globals, failedSession, "step_tls_handshake_fail_cleanup");
         LlvmValueHandle errorCode = LlvmApi.BuildLoad2(builder, state.I32, errorCodeSlot, "step_tls_handshake_error_code");
         LlvmValueHandle errorStage = LlvmApi.BuildLoad2(builder, state.I32, errorStageSlot, "step_tls_handshake_error_stage");
         LlvmValueHandle hasDetailedError = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, errorCode, LlvmApi.ConstInt(state.I32, 0, 0), "step_tls_handshake_has_detailed_error");
@@ -2141,7 +2145,7 @@ internal static partial class LlvmCodegen
             EmitMbedTlsHandshakeErrorString(
                 state,
                 errorCode,
-                EmitLoadTlsSessionSsl(state, LoadMemory(state, taskPtr, TaskStructLayout.WaitData0, "step_tls_handshake_error_session"), "step_tls_handshake_error_connection"),
+                failedConnection,
                 "step_tls_handshake_error"));
         LlvmApi.BuildStore(builder, EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, detailedMessage), "step_tls_handshake_fail_with_error_complete"), statusSlot);
         LlvmApi.BuildBr(builder, finishBlock);
@@ -2975,7 +2979,7 @@ internal static partial class LlvmCodegen
         EmitWindowsUpdateConnectContext(state, connectedSocket, "step_tcp_connect_win_update_context");
         EmitSetSocketNonBlocking(state, connectedSocket, "step_tcp_connect_win_nonblocking");
         LlvmApi.BuildStore(builder,
-            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, connectedSocket), "step_tcp_connect_win_complete"),
+            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, EmitSocketHandleOfNumber(state, connectedSocket)), "step_tcp_connect_win_complete"),
             statusSlot);
         LlvmApi.BuildBr(builder, doneBlock);
 
@@ -2995,7 +2999,7 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitStepTcpSendTaskWindowsIocp(LlvmCodegenState state, LlvmValueHandle taskPtr)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle socket = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_send_win_socket");
+        LlvmValueHandle socket = EmitOpenSocketNumber(state, LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_send_win_socket"));
         LlvmValueHandle textRef = LoadMemory(state, taskPtr, TaskStructLayout.IoArg1, "step_tcp_send_win_text");
         LlvmValueHandle totalLen = LoadStringLength(state, textRef, "step_tcp_send_win_total_len");
         LlvmValueHandle statusSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_send_win_status_slot");
@@ -3194,7 +3198,7 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitStepTcpReceiveTaskWindowsIocp(LlvmCodegenState state, LlvmValueHandle taskPtr)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle socket = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_receive_win_socket");
+        LlvmValueHandle socket = EmitOpenSocketNumber(state, LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_receive_win_socket"));
         LlvmValueHandle maxBytes = LoadMemory(state, taskPtr, TaskStructLayout.IoArg1, "step_tcp_receive_win_max");
         LlvmValueHandle statusSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_receive_win_status_slot");
         LlvmValueHandle readCountSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_receive_win_read_count_slot");
