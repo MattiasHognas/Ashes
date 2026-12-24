@@ -71,7 +71,7 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, openBlock);
         LlvmValueHandle fd = EmitLinuxSyscall(state, SyscallOpen,
             LlvmApi.BuildPtrToInt(builder, pathCstr, state.I64, "fs_mmap_path_ptr"),
-            LlvmApi.ConstInt(state.I64, 0, 0),
+            LinuxOpenFlagsArgument(state, LinuxOpenFlags.ReadOnly),
             LlvmApi.ConstInt(state.I64, 0, 0),
             "fs_mmap_open_call");
         LlvmApi.BuildStore(builder, fd, fdSlot);
@@ -213,7 +213,7 @@ internal static partial class LlvmCodegen
             state,
             SyscallOpen,
             LlvmApi.BuildPtrToInt(builder, pathCstr, state.I64, "fs_read_path_ptr"),
-            LlvmApi.ConstInt(state.I64, 0, 0),
+            LinuxOpenFlagsArgument(state, LinuxOpenFlags.ReadOnly),
             LlvmApi.ConstInt(state.I64, 0, 0),
             "fs_read_open_call");
         LlvmApi.BuildStore(builder, fd, fdSlot);
@@ -465,7 +465,7 @@ internal static partial class LlvmCodegen
             state,
             SyscallOpen,
             LlvmApi.BuildPtrToInt(builder, pathCstr, state.I64, "fs_write_path_ptr"),
-            LlvmApi.ConstInt(state.I64, 0x241, 0),
+            LinuxOpenFlagsArgument(state, LinuxOpenFlags.WriteNewContent),
             LlvmApi.ConstInt(state.I64, 420, 0),
             "fs_write_open_call");
         LlvmApi.BuildStore(builder, fd, fdSlot);
@@ -593,7 +593,7 @@ internal static partial class LlvmCodegen
             state,
             SyscallOpen,
             LlvmApi.BuildPtrToInt(builder, pathCstr, state.I64, "fs_write_bytes_path_ptr"),
-            LlvmApi.ConstInt(state.I64, 0x241, 0),
+            LinuxOpenFlagsArgument(state, LinuxOpenFlags.WriteNewContent),
             LlvmApi.ConstInt(state.I64, 420, 0),
             "fs_write_bytes_open_call");
         LlvmApi.BuildStore(builder, fd, fdSlot);
@@ -685,7 +685,7 @@ internal static partial class LlvmCodegen
             state,
             SyscallOpen,
             LlvmApi.BuildPtrToInt(builder, pathCstr, state.I64, "fs_exists_path_ptr"),
-            LlvmApi.ConstInt(state.I64, 0, 0),
+            LinuxOpenFlagsArgument(state, LinuxOpenFlags.ReadOnly),
             LlvmApi.ConstInt(state.I64, 0, 0),
             "fs_exists_open_call");
         LlvmValueHandle openFailed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, fd, LlvmApi.ConstInt(state.I64, 0, 0), "fs_exists_open_failed");
@@ -1110,7 +1110,7 @@ internal static partial class LlvmCodegen
                 state,
                 SyscallOpen,
                 LlvmApi.BuildPtrToInt(builder, pathCstr, state.I64, name + "_path_ptr"),
-                LlvmApi.ConstInt(state.I64, 0, 0),
+                LinuxOpenFlagsArgument(state, LinuxOpenFlags.ReadOnly),
                 LlvmApi.ConstInt(state.I64, 0, 0),
                 name + "_open");
         }

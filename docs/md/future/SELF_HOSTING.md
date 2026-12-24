@@ -900,6 +900,12 @@ unable to outlive the iteration, so the back edge releases the cell's retains.
   backend, not a rule. For every function holding a mask word moved to the frame it prints the
   cells and whether a tail call follows one; it found none in the frontend package, the formatter
   or the tests it was run on.
+- The flags a directory is opened with (`LlvmCodegen.LinuxOpenFlags.cs`, no switch):
+  `O_DIRECTORY` and `O_NOFOLLOW` are 0x10000 and 0x20000 on x86-64, 0x4000 and 0x8000 on AArch64.
+  Stage 0 used the x86-64 values on both, so `File.replace`, `Directory.createAll` and
+  `Directory.entries` failed on linux-arm64. `IrCodegen.Filesystem.ash` holds the x86-64 values as
+  the literals 2293760 and 720896 (three places), right while stage 1 has no linux-arm64 target;
+  they belong into its per-architecture system call module when it gets one.
 - `GRC_NO_WINDOWSRCREGION` (`LlvmCodegenMemory.ReferenceCountedRegion.cs`): cost, to check. A
   Windows program reserves the reference-counted region as a Linux one does (`MEM_RESERVE`, commit
   with `MEM_COMMIT`, decommit with `MEM_DECOMMIT`, never `MEM_RELEASE` inside the region). Without
