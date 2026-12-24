@@ -166,14 +166,28 @@ public sealed partial class Lowering
 
         foreach (IrInst.StoreLocal store in stores)
         {
+            if (allowManyStores && stores.Count > 1 && StoresNoValueOfUnmatched(store))
+            {
+                continue;
+            }
+
             if (!CollectTempClosureLabels(store.Source, labels, depth))
             {
                 return false;
             }
         }
 
-        return true;
+        return labels.Count > 0;
     }
+
+    private static bool MatchedClosureRouteEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_MATCHEDCLOSUREROUTE") is null;
+
+    // Behind its last arm a match stores 0 into the slot its arms join in. The checker lets no value
+    // through to there, so the store stands for no closure.
+    private bool StoresNoValueOfUnmatched(IrInst.StoreLocal store)
+        => MatchedClosureRouteEnabled
+            && _inst.Exists(instruction => instruction is IrInst.LoadConstInt { Value: 0 } none && none.Target == store.Source);
 
     private bool CollectTempClosureLabels(int temp, List<string> labels, int depth)
     {
