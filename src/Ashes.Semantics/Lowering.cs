@@ -19196,6 +19196,8 @@ public sealed partial class Lowering
 
             CarryTakenOverAnchors(raw, renames);
         }
+
+        SwitchKeepGuardsOn();
     }
 
     // A deferred copy-out is resolved after its consumers were lowered for a value of unknown type,
