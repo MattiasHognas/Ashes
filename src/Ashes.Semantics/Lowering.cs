@@ -20124,7 +20124,7 @@ public sealed partial class Lowering
         SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (loopResult, copiedSuccessor));
         DeferArenaCopiesOfLetBoundLiteralTupleParts(tuple, duplicates, runtimeManaged, copiedSuccessor);
         KeepMatchedPartsOfBranchTupleOwned(tuple, duplicates, runtimeManaged);
-        HandMatchedLetTupleMarkersToOwnedSlots(tuple, elements, runtimeManaged);
+        HandMatchedLetTupleMarkersToOwnedSlots(tuple, elements, elementTemps, runtimeManaged);
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
         return (

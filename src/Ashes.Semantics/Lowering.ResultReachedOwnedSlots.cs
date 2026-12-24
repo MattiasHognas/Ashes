@@ -759,6 +759,7 @@ public sealed partial class Lowering
                 && (element is Ashes.Frontend.Expr.RecordLit || IsConstructorExpression(element)))
             {
                 ReleaseOwnedFieldsOfCopiedArenaRecordElement(elementTemps[i], Prune(elements[i].Type));
+                NoteCellCopiedIntoCountedTuple(elementTemps[i]);
             }
         }
     }
