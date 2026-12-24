@@ -291,6 +291,12 @@ public sealed partial class Lowering
     // (GRC_NO_STAGECLOSURECOPYANSWER).
     private void AnswerCallerWithClosureCopy()
     {
+        if (_taskClosureResultOwnedSlot >= 0)
+        {
+            NoteTaskClosureResultOwned();
+            return;
+        }
+
         if (Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURECOPYANSWER") is not null
             || !TupleResultPartsEnabled
             || !WholeResultHandOverEnabled
