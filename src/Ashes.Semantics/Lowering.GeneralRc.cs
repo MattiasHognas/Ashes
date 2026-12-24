@@ -2145,6 +2145,7 @@ public sealed partial class Lowering
         => CanArenaReset(Prune(info.ArgTypes[index]))
             || info.PassThrough[index]
             || (info.Tco.TmcShapePresent && index < parameterParts.Length && parameterParts[index])
+            || (index < info.OwnedCopyOfCallResultArgs.Length && info.OwnedCopyOfCallResultArgs[index])
             || (successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc);
 
     private void EmitGeneralRcBackEdgeDrops(PendingTcoReset info, bool successorsNormalized)

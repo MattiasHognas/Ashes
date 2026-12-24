@@ -29,23 +29,56 @@ public sealed partial class Lowering
             return null;
         }
 
-        if (_loopCellLet is { } let && ReferenceEquals(let.Value, tuple))
+        if (_loopCellLet is { Value: Expr.TupleLit written } let && PathToElement(written, tuple, element) is { } path)
         {
-            return new ReplacedCellEntry(tco, let.Name, -1, tuple, element);
+            return new ReplacedCellEntry(tco, let.Name, -1, written, path);
         }
 
-        return _loweringTcoBackEdgeArguments
-            && _tcoArgumentDestination is { } destination
-            && ReferenceEquals(destination.Loop, tco)
-            && tco.ParamSlots.IndexOf(destination.Slot) is >= 0 and int position
-            ? new ReplacedCellEntry(tco, null, position, tuple, element)
-            : null;
+        if (!_loweringTcoBackEdgeArguments
+            || _tcoArgumentDestination is not { } destination
+            || !ReferenceEquals(destination.Loop, tco)
+            || tco.ParamSlots.IndexOf(destination.Slot) is not (>= 0 and int position))
+        {
+            return null;
+        }
+
+        return _tcoArgumentExpression is { } argument
+            && StripOrSelf(argument) is Expr.TupleLit successor
+            && PathToElement(successor, tuple, element) is { } inSuccessor
+            ? new ReplacedCellEntry(tco, null, position, successor, inSuccessor)
+            : new ReplacedCellEntry(tco, null, position, tuple, [element]);
+    }
+
+    // The places leading from a written tuple to an element of it, or of a tuple written inside it
+    // (`let w = ((r, cells(3)([])), inner)`: 0, 1). Taken for a tuple of its own, the inner one was no
+    // successor and its part had no owned slot (GRC_NO_REPLACEDNESTEDTUPLEELEMENT).
+    private static IReadOnlyList<int>? PathToElement(Expr.TupleLit root, Expr.TupleLit tuple, int element)
+    {
+        if (ReferenceEquals(root, tuple))
+        {
+            return [element];
+        }
+
+        if (Environment.GetEnvironmentVariable("GRC_NO_REPLACEDNESTEDTUPLEELEMENT") is not null)
+        {
+            return null;
+        }
+
+        for (int i = 0; i < root.Elements.Count; i++)
+        {
+            if (root.Elements[i] is Expr.TupleLit inner && PathToElement(inner, tuple, element) is { } rest)
+            {
+                return [i, .. rest];
+            }
+        }
+
+        return null;
     }
 
     // Whether no successor of this back edge can hold the element the earlier turn's tuple held.
     private bool IsReplacedElementOutOfReach(PendingTcoReset info, ReplacedCellEntry entry)
     {
-        if (entry.Tuple is null || info.Tco.Body is not { } body)
+        if (entry is not { Tuple: not null, Path: { } path } || info.Tco.Body is not { } body)
         {
             return false;
         }
@@ -64,7 +97,7 @@ public sealed partial class Lowering
                 tuples.Add(name);
             }
 
-            names = NamesHoldingElement(body, tuples, entry.Element, parameters, info.Tco.FlowPolicy);
+            names = NamesHoldingElement(body, tuples, path, parameters, info.Tco.FlowPolicy);
             HashSet<int> reached = CollectSelfCallPositionsMentioning(info.Tco.SelfName, parameters, body, names, info.Tco.FlowPolicy);
             reached.ExceptWith(scalar);
             changed = !reached.IsSubsetOf(holders);
@@ -79,7 +112,7 @@ public sealed partial class Lowering
         HashSet<string> earlier = NamesHoldingElement(
             body,
             holders.Where(position => position < parameters.Count).Select(position => parameters[position]),
-            entry.Element,
+            path,
             parameters,
             info.Tco.FlowPolicy);
         return Enumerable.Range(0, info.ArgExpressions.Length).All(index =>
@@ -90,12 +123,12 @@ public sealed partial class Lowering
     // The names that may hold the element of one of the tuples, or a part of it: as the derived
     // names of the loop's flow are found, but a tuple pattern matched on such a tuple itself binds
     // it only through the pattern at its own place.
-    private static HashSet<string> NamesHoldingElement(Expr body, IEnumerable<string> tuples, int element, List<string> parameters, FlowCallPolicy policy)
+    private static HashSet<string> NamesHoldingElement(Expr body, IEnumerable<string> tuples, IReadOnlyList<int> path, List<string> parameters, FlowCallPolicy policy)
     {
         HashSet<string> whole = new(tuples, StringComparer.Ordinal);
         HashSet<string> names = new(whole, StringComparer.Ordinal);
         List<HashSet<string>> derived = [names];
-        List<Expr> nodes = [.. EnumerateFlowNodes(body).OfType<Expr>().Select(node => MatchingElementOnly(node, whole, element))];
+        List<Expr> nodes = [.. EnumerateFlowNodes(body).OfType<Expr>().Select(node => MatchingElementOnly(node, whole, path))];
         bool changed = true;
         while (changed)
         {
@@ -109,15 +142,29 @@ public sealed partial class Lowering
         return names;
     }
 
-    private static Expr MatchingElementOnly(Expr node, HashSet<string> tuples, int element)
+    private static Expr MatchingElementOnly(Expr node, HashSet<string> tuples, IReadOnlyList<int> path)
         => node is Expr.Match { Value: Expr.Var scrutinee } match && tuples.Contains(scrutinee.Name)
             ? match with
             {
-                Cases = [.. match.Cases.Select(matchCase => matchCase.Pattern is Pattern.Tuple pattern && element < pattern.Elements.Count
-                    ? matchCase with { Pattern = pattern.Elements[element] }
-                    : matchCase)],
+                Cases = [.. match.Cases.Select(matchCase => matchCase with { Pattern = PatternAtPath(matchCase.Pattern, path) })],
             }
             : node;
+
+    // A pattern that is no tuple before the path ends binds the element inside a larger value.
+    private static Pattern PatternAtPath(Pattern pattern, IReadOnlyList<int> path)
+    {
+        foreach (int place in path)
+        {
+            if (pattern is not Pattern.Tuple tuple || place >= tuple.Elements.Count)
+            {
+                break;
+            }
+
+            pattern = tuple.Elements[place];
+        }
+
+        return pattern;
+    }
 
     // Every self call hands the element on inside the whole tuple, by a name of it, and none of
     // those names is bound a second time.

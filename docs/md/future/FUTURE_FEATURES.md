@@ -393,14 +393,6 @@ analysis is not repeated.
   both: the exit's independent clones and then the caller's owning copy); a caller loop falls from
   123 MB to 20 MB. Letting the owning copy take over the exit's clones instead of copying them
   again would remove the constant.
-- **A successor `let` that is seldom handed on.** A loop whose parameter stays in the arena
-  (`let st = st0`) and whose next state is a `let`-bound cell over a matched head, passed by a self
-  call in a branch, copies the head into the arena on every round (`GRC_NO_SUCCESSORLETUNDERBRANCH`,
-  `GRC_NO_KEPTLETSUCCESSORUNDERBRANCH`). When most rounds hand the old state on instead
-  (`if i % 1000 == 0 then loop(a) else loop(st)`), the copies of the rounds that drop the cell stay
-  until the loop returns: 426 MB at 400,000 rounds of 1.3 KB texts where the borrowing (and
-  unsound) code stayed at 17 MB. Placing such a parameter on the counted heap, which the alias
-  declines today, or taking the copy only on the path that hands the binding on, would remove it.
 - **Evidence-read closures in a constrained aggregate.** A constrained tuple or list literal value
   hands the closures its evidence application built to the reading caller
   (`GRC_NO_EVIDENCEAGGREGATETHUNK`): the stage copies its closure out at every read the caller asks,
@@ -518,7 +510,7 @@ analysis is not repeated.
   whose type it never learns keeps the tuple in the arena; a fresh list of cells with a function
   field in it is owned for one turn (`GRC_NO_REPLACEDTUPLEELEMENT`). Handed on for more turns (the
   same tuple on another branch, a tuple rebuilt from its parts, the previous tuple beside the new
-  one) or inside a nested tuple, it is not released. Needs the same list of owners beside the loop.
+  one), it is kept until the loop returns. Needs the same list of owners beside the loop.
 - **A possibly redundant copy before a let.** The arena copy of a handed-over result made before a
   let that reads it (`GRC_NO_CONSEDHANDOVERSUCCESSORLET`) shows no leak when switched off: the copy
   at the self call that builds the let again (`GRC_NO_REBUILTSUCCESSORNAME`) and the list keeping a
