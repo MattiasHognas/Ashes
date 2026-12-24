@@ -2204,7 +2204,9 @@ public sealed partial class Lowering
             }
             else
             {
-                return EmitRuntimeManagedTcoListDeepCopy(sourceTemp, list.Element);
+                int copiedTemp = EmitRuntimeManagedTcoListDeepCopy(sourceTemp, list.Element);
+                ReleaseNamedListSuccessorCells(sourceTemp, list, sourceExpression);
+                return copiedTemp;
             }
         }
         else if (argType is TypeRef.TFun)
