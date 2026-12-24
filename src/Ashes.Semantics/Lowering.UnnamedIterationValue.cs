@@ -34,6 +34,11 @@ public sealed partial class Lowering
             }
         }
 
+        if (!SuccessorsAreStillDefined(borrowing))
+        {
+            return false;
+        }
+
         // The slot may hold a second reference to a value the successor holds under another temp (a
         // let's list put into a cell, the cell's own reference withdrawn), or a value made from one the
         // successor holds a part of: the two are apart only where nothing either was built from is
