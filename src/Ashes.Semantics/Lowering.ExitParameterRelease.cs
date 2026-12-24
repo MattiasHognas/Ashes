@@ -345,6 +345,7 @@ public sealed partial class Lowering
         EmitClosureTupleExitPartsMask(lam, tco, bodyTemp, bodyType);
         EmitExitParameterOwnFieldReleases(tco, bodyTemp, bodyType, bodyRuntimeManaged);
         EmitKeptOwnerSlotExitReleases(tco);
+        ReleaseLetCellsOfLoopBody(lam, tco, bodyType, bodyRuntimeManaged);
     }
 
     // At the return, ahead of the result's normalization: a set flag releases the arena cell's own
