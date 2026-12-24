@@ -172,6 +172,7 @@ public sealed partial class Lowering
         int ptrTemp = NewTemp();
         bool tagless = IsTaglessConstructor(ctor);
         Emit(new IrInst.AllocAdt(ptrTemp, tag, ctor.Arity, Tagless: tagless));
+        _ = _recordUpdateCells.Add(_inst[^1]);
         for (int i = 0; i < fieldTemps.Length; i++)
         {
             Emit(new IrInst.SetAdtField(ptrTemp, i, fieldTemps[i], tagless));
