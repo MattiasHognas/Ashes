@@ -26,8 +26,16 @@ public sealed partial class Lowering
     // gate's facts declines every type and hands nothing over (GRC_NO_OWNERBEHINDDECLINEDCLOSURE).
     private bool IsOwnerBehindDeclinedClosure(GeneralRcOwnedSlot owned, TypeRef resultType)
         => ReturnsDeclinedClosure(resultType)
-            && IsPlainOwnedValueSlot(owned)
+            && (IsPlainOwnedValueSlot(owned) || IsLoopValueBehindDeclinedClosure(owned))
             && IsPlainSlotBehindArenaResult(owned);
+
+    // The same value made in the body of a loop (`if i == n then (if c then st else cl(st(Unit))) else
+    // loop(i + 1)(n)(st)`: the text the exit's own closure captures). Its slot belongs to the loop's
+    // rounds and holds what the round that returns left in it (GRC_NO_LOOPVALUEBEHINDDECLINEDCLOSURE).
+    private bool IsLoopValueBehindDeclinedClosure(GeneralRcOwnedSlot owned)
+        => Environment.GetEnvironmentVariable("GRC_NO_LOOPVALUEBEHINDDECLINEDCLOSURE") is null
+            && owned is { Loop: not null, HandedOwnersOf: < 0, KeptOf: < 0, HandedOverParts: false }
+            && IsKeptOwnerReleasableType(owned.Type);
 
     private bool ReturnsDeclinedClosure(TypeRef resultType)
         => Environment.GetEnvironmentVariable("GRC_NO_OWNERBEHINDDECLINEDCLOSURE") is null
