@@ -33,10 +33,17 @@ public sealed partial class Lowering
         results[owned.Slot] = resultTemp;
     }
 
+    private LoweredValue SettleInlineClosureHandOver(Expr source, LoweredValue element)
+    {
+        LoweredValue stored = SettleKeptClosureResult(source, element);
+        NoteClosureBorrowedByJoinArm(source, element, stored);
+        return stored;
+    }
+
     // The value an arena cell stores for a closure that may be one an owned slot of the loop keeps.
     // Which arm of a join ran is known only at run time, so a slot is settled only when it holds the
     // value stored.
-    private LoweredValue SettleInlineClosureHandOver(Expr source, LoweredValue element)
+    private LoweredValue SettleKeptClosureResult(Expr source, LoweredValue element)
     {
         if (!InlineClosureHandOverEnabled
             || !ArenaClosureTwinEnabled
