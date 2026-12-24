@@ -2434,7 +2434,8 @@ whose result takes a shallow copy-out (a string, or a cell of scalar fields) beh
 releases a consumed argument with its parts on the bit's arena branch, as a head-copying list
 copy-out does: the copy shares nothing with the argument, so a perform's list passed straight to a
 callee that returns one of its heads (`first(perform Fetch.get(Unit))`) no longer keeps that head
-(`GRC_NO_SHALLOWCOPYPARTS`). The owned branch keeps the spine-only release.
+(`GRC_NO_SHALLOWCOPYPARTS`), and so does a call whose result is a list of scalars
+(`GRC_NO_SCALARLISTCOPYPARTS`). The owned branch keeps the spine-only release.
 
 A reference handed over to a closure the caller cannot name, where the result's type has no place
 for the argument itself but may hold its parts (a fresh `List(Str)` passed to a `List((Str, Int))`
