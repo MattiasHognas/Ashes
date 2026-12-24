@@ -91,6 +91,19 @@ public sealed partial class Lowering
                 && (GeneralRcEnabled ? StaticEvidenceClosureSlotEnabled : EvidenceCopyRegionKeptOutsideContractEnabled),
         };
 
+    // The counted copy of a closure result a caller asked for whole. Where the closure's type is kept
+    // out of counted data, the function, its callers and a loop holding the copy keep the region the
+    // result was made in, as they do for an arena closure of that type: `let f = mk(n) in given (u) ->
+    // f(u) + "!"`, where `mk`'s closure captured a local function with a trait requirement, is copied
+    // with a copy of `f` that still names that function's own closure.
+    private IrInst.CopyOutClosure ClosureResultCopy(int copyTemp, int resultTemp, TypeRef resultType)
+        => new(copyTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization)
+        {
+            SourceRegionKept = ChecksUncopiedClosureCaptures
+                && Prune(resultType) is TypeRef.TFun function
+                && !IsClosureTypeAdmitted(function),
+        };
+
     // A function outside the general contract (one a parallel worker may run, say) makes the same copy
     // and has no owned slot for it. Its region is kept there too: a scope, a function exit and a back
     // edge reset by the type of their value, never because a closure in it is counted, and a closure
