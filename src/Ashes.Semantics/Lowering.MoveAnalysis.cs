@@ -193,7 +193,8 @@ public sealed partial class Lowering
         ResultReachCause Causes,
         IReadOnlySet<string>? Whole = null,
         IReadOnlySet<string>? Spine = null,
-        IReadOnlySet<string>? Deep = null)
+        IReadOnlySet<string>? Deep = null,
+        HeldParts? Held = null)
     {
         // The roots a summary may hold below their elements: a part of a head, or a part the analysis
         // could not name. Null before a summary is stripped, which reads as every root.
@@ -4943,12 +4944,12 @@ public sealed partial class Lowering
     // the one thing poison cannot express — the depth the exposure happened at, which is what proves
     // a parameter handed over in pieces never comes back whole.
     private static ResultReachState ReachExposed(ResultReachState inputs, ResultReachCause cause)
-        => new(TagExposedPaths(inputs.Counts), inputs.Causes | cause, inputs.Whole);
+        => new(TagExposedPaths(inputs.Counts), inputs.Causes | cause, inputs.Whole, Held: HeldPartReachEnabled ? HeldBy(inputs).Exposed() : null);
 
     // Re-tags a reach substituted for an exposed root of a callee's summary: what that callee exposed,
     // this caller exposes too.
     private static ResultReachState TagExposed(ResultReachState reach)
-        => new(TagExposedPaths(reach.Counts), reach.Causes, reach.Whole);
+        => new(TagExposedPaths(reach.Counts), reach.Causes, reach.Whole, Held: reach.Held?.Exposed());
 
     // Prefixes every path with the exposure tag, a character no identifier or synthetic token segment
     // contains. An already tagged path stays as it is: exposing what an earlier exposure produced is
@@ -5020,7 +5021,7 @@ public sealed partial class Lowering
             causes |= ResultReachCause.InternalSharing;
         }
 
-        return new ResultReachState(counts, causes);
+        return new ResultReachState(counts, causes, Held: MergeHeld(a, b));
     }
 
     // True when the token set contains a proper path-ancestor/descendant pair: some key k and another key
@@ -5057,7 +5058,7 @@ public sealed partial class Lowering
             counts[k + "/" + field] = v;
         }
 
-        return new ResultReachState(counts, r.Causes);
+        return new ResultReachState(counts, r.Causes, Held: r.Held?.Field(FieldSegment(field)));
     }
 
     // Branch join (if/match arms — at most one executes): multiplicities take the max, so distinct arms
@@ -5075,7 +5076,7 @@ public sealed partial class Lowering
         IReadOnlySet<string>? whole = a.Whole is null && b.Whole is null
             ? null
             : new HashSet<string>(a.WholeRoots.Concat(b.WholeRoots), StringComparer.Ordinal);
-        return new ResultReachState(counts, a.Causes | b.Causes, whole, MergeSpine(a, b), MergeDeep(a, b));
+        return new ResultReachState(counts, a.Causes | b.Causes, whole, MergeSpine(a, b), MergeDeep(a, b), MergeHeld(a, b));
     }
 
     // Fixpoint join: identical to the branch max (grow reach sets / poison until stable).
@@ -5110,14 +5111,14 @@ public sealed partial class Lowering
             counts[k] = nv;
         }
 
-        return new ResultReachState(counts, causes);
+        return new ResultReachState(counts, causes, Held: a.Held);
     }
 
     private static bool ReachEquals(
         ResultReachState a,
         ResultReachState b)
     {
-        if (a.Causes != b.Causes || a.Counts.Count != b.Counts.Count || !a.WholeRoots.SetEquals(b.WholeRoots) || !SameSpine(a, b) || !SameDeep(a, b))
+        if (a.Causes != b.Causes || a.Counts.Count != b.Counts.Count || !a.WholeRoots.SetEquals(b.WholeRoots) || !SameSpine(a, b) || !SameDeep(a, b) || !SameHeld(a, b))
         {
             return false;
         }
@@ -5171,7 +5172,8 @@ public sealed partial class Lowering
         var whole = new HashSet<string>(StringComparer.Ordinal);
         var spine = new HashSet<string>(StringComparer.Ordinal);
         var deep = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var k in r.Counts.Keys)
+        // The paths a value taken out of a cell of this body really has are read beside the summed ones.
+        foreach (string k in r.Held is { } held ? r.Counts.Keys.Concat(held.AllPaths()) : r.Counts.Keys)
         {
             int slash = k.IndexOf('/');
             string root = slash < 0 ? k : k.Substring(0, slash);
@@ -5201,7 +5203,7 @@ public sealed partial class Lowering
         // The spine and below-element accounts take part in the fixpoint's convergence test, so they
         // are kept only while a rule reads them: with both off the analysis is the one without them.
         bool tracked = SpineReachRuleEnabled || TakenOverRecordRuleEnabled;
-        return new ResultReachState(counts, r.Causes, whole, tracked ? spine : null, tracked ? deep : null);
+        return new ResultReachState(counts, r.Causes, whole, tracked ? spine : null, tracked ? deep : null, r.Held?.Summarized());
     }
 
     // Whether a path below a root may name a list spine: a run of tails ("1") ending there, or any
@@ -5284,7 +5286,7 @@ public sealed partial class Lowering
             counts[k + "/e"] = v;
         }
 
-        return new ResultReachState(counts, r.Causes);
+        return new ResultReachState(counts, r.Causes, Held: r.Held?.AnyField("e"));
     }
 
     private static bool SpineReachRuleEnabled =>
@@ -5302,7 +5304,7 @@ public sealed partial class Lowering
             counts[k + "/*"] = v;
         }
 
-        return new ResultReachState(counts, r.Causes);
+        return new ResultReachState(counts, r.Causes, Held: r.Held?.AnyField("*"));
     }
 
     /// <summary>
@@ -5391,11 +5393,14 @@ public sealed partial class Lowering
 
             // Aggregate/list literals: every element is simultaneously live, so reach sums.
             case Expr.Cons cons:
-                return WithRecordConstruction(ReachSum(ResultReach(cons.Head, env, scope), ResultReach(cons.Tail, env, scope)));
+                return ResultReachCell([cons.Head, cons.Tail], env, scope);
+            case Expr.ListLit { Elements.Count: 0 }:
+                return ReachBottom();
             case Expr.ListLit lst:
-                return lst.Elements.Count == 0 ? SumReach(lst.Elements, env, scope) : WithRecordConstruction(SumReach(lst.Elements, env, scope));
+                List<ResultReachState> elements = [.. lst.Elements.Select(element => ResultReach(element, env, scope))];
+                return HoldingElements(WithRecordConstruction(SumReach(elements)), elements);
             case Expr.TupleLit t:
-                return WithRecordConstruction(SumReach(t.Elements, env, scope));
+                return ResultReachCell(t.Elements, env, scope);
             case Expr.RecordLit rec:
                 return WithRecordConstruction(ResultReachRecordLit(rec, env, scope));
             case Expr.RecordUpdate update:
@@ -5485,7 +5490,7 @@ public sealed partial class Lowering
             counts[k + "/" + field] = v;
         }
 
-        return new ResultReachState(counts, r.Causes);
+        return new ResultReachState(counts, r.Causes, Held: r.Held?.Field(field));
     }
 
     // A record update builds a fresh cell whose updated fields hold their new values whole (each value's
@@ -5497,13 +5502,17 @@ public sealed partial class Lowering
         Dictionary<string, ResultReachState> env,
         IReadOnlyDictionary<string, FuncKey> scope)
     {
-        var acc = ExtendPathsComponent(ResultReach(update.Target, env, scope));
-        foreach ((_, Expr value) in update.Updates)
+        ResultReachState target = ResultReach(update.Target, env, scope);
+        var acc = ExtendPathsComponent(target);
+        List<(string Segment, ResultReachState Part)> parts = [];
+        foreach ((string field, Expr value) in update.Updates)
         {
-            acc = ReachSum(acc, ResultReach(value, env, scope));
+            ResultReachState part = ResultReach(value, env, scope);
+            acc = ReachSum(acc, part);
+            parts.AddRange(NamedFieldParts(field, part));
         }
 
-        return acc;
+        return HoldingUpdatedCell(acc, target, parts);
     }
 
     private ResultReachState ResultReachRecordLit(
@@ -5514,6 +5523,7 @@ public sealed partial class Lowering
         ConstructorSymbol? constructor = _constructorSymbols.GetValueOrDefault(rec.TypeName);
         IReadOnlyList<string> fieldNames = constructor?.DeclaringSyntax.FieldNames ?? [];
         var acc = ReachBottom();
+        List<(string Segment, ResultReachState Part)> parts = [];
         foreach (var (fieldName, fieldValue) in rec.Fields)
         {
             int fieldIndex = -1;
@@ -5531,11 +5541,13 @@ public sealed partial class Lowering
                 && CanArenaReset(constructor.ParameterTypes[fieldIndex]);
             if (!copyField)
             {
-                acc = ReachSum(acc, ResultReach(fieldValue, env, scope));
+                ResultReachState part = ResultReach(fieldValue, env, scope);
+                acc = ReachSum(acc, part);
+                parts.AddRange(FieldParts(constructor, fieldIndex, part));
             }
         }
 
-        return acc;
+        return HoldingCell(acc, parts);
     }
 
     private ResultReachState SumReach(
@@ -5551,6 +5563,9 @@ public sealed partial class Lowering
 
         return acc;
     }
+
+    private static ResultReachState SumReach(List<ResultReachState> elements)
+        => elements.Aggregate(ReachBottom(), ReachSum);
 
     private static Dictionary<string, ResultReachState> ExtendEnv(
         Dictionary<string, ResultReachState> env,
@@ -5820,6 +5835,7 @@ public sealed partial class Lowering
         var selfResult = new ResultReachState(
             new Dictionary<string, int>(StringComparer.Ordinal),
             selfSummary.Causes);
+        Dictionary<string, ResultReachState> arguments = new(StringComparer.Ordinal);
         foreach (var (root, mult) in selfSummary.Counts)
         {
             string paramName = UntagRoot(root);
@@ -5837,6 +5853,7 @@ public sealed partial class Lowering
                 return ReachPoisoned(ResultReachCause.ConservativeUnknown);
             }
 
+            arguments[paramName] = paramReach;
             if (!selfSummary.WholeRoots.Contains(root))
             {
                 paramReach = SpineReachRuleEnabled && !selfSummary.HoldsSpineOf(root) && !selfSummary.HoldsPartsBelowElementsOf(root)
@@ -5852,7 +5869,7 @@ public sealed partial class Lowering
             selfResult = ReachSum(selfResult, ReachScale(paramReach, mult));
         }
 
-        return selfResult;
+        return HoldingSummarizedParts(selfResult, selfSummary, arguments);
     }
 
     private ResultReachState CallReachConstructor(
@@ -5876,6 +5893,7 @@ public sealed partial class Lowering
         }
 
         var acc = ReachBottom();
+        List<(string Segment, ResultReachState Part)> parts = [];
         for (int i = 0; i < args.Count; i++)
         {
             bool copyField = ctor.ParameterTypes.Count == ctor.Arity
@@ -5885,10 +5903,12 @@ public sealed partial class Lowering
                 continue; // inline scalar — cannot alias a heap cell the fold overwrites
             }
 
-            acc = ReachSum(acc, ResultReach(args[i], env, scope));
+            ResultReachState part = ResultReach(args[i], env, scope);
+            acc = ReachSum(acc, part);
+            parts.AddRange(FieldParts(ctor, i, part));
         }
 
-        return acc;
+        return HoldingCell(acc, parts);
     }
 
     // A lambda literal in callee position — what every `x |> (given (y) -> ...)` stage desugars to —
@@ -5943,6 +5963,7 @@ public sealed partial class Lowering
         var acc = new ResultReachState(
             new Dictionary<string, int>(StringComparer.Ordinal),
             ov.Causes);
+        Dictionary<string, ResultReachState> arguments = new(StringComparer.Ordinal);
         foreach (var (marker, mult) in ov.Counts)
         {
             int ai = ArgMarkerIndex(UntagRoot(marker));
@@ -5952,12 +5973,13 @@ public sealed partial class Lowering
             }
 
             ResultReachState argumentReach = ResultReach(args[ai], env, scope);
+            arguments[UntagRoot(marker)] = argumentReach;
             acc = ReachSum(
                 acc,
                 ReachScale(IsExposedRoot(marker) ? TagExposed(argumentReach) : argumentReach, mult));
         }
 
-        return acc;
+        return HoldingSummarizedParts(acc, ov, arguments);
     }
 
     private ResultReachState CallReachRegistered(
@@ -5984,8 +6006,9 @@ public sealed partial class Lowering
             return RecordSelfCompose(selfPaths, info.Params, args, env, scope);
         }
 
-        var result = new ResultReachState(new Dictionary<string, int>(StringComparer.Ordinal), summary.Causes);
+        ResultReachState result = ReachBottom() with { Causes = summary.Causes };
         HashSet<int>? covered = _maExpressionFreshness is not null ? new HashSet<int>() : null;
+        Dictionary<string, ResultReachState> arguments = new(StringComparer.Ordinal);
         foreach (var (root, mult) in summary.Counts)
         {
             int idx = info.Params.IndexOf(UntagRoot(root));
@@ -6001,15 +6024,8 @@ public sealed partial class Lowering
             }
 
             ResultReachState argumentReach = ResultReach(args[idx], env, scope);
-            if ((summary.Causes & ResultReachCause.InternalSharing) != ResultReachCause.None
-                && (!_maSharedRoots.TryGetValue(key, out HashSet<string>? calleeShared) || calleeShared.Contains(UntagRoot(root))))
-            {
-                foreach (string token in argumentReach.Counts.Keys)
-                {
-                    NoteSharedToken(token);
-                }
-            }
-
+            NoteArgumentSharedByCallee(key, summary, UntagRoot(root), argumentReach);
+            arguments[info.Params[idx]] = argumentReach;
             if (!summary.WholeRoots.Contains(root))
             {
                 argumentReach = SpineReachRuleEnabled && !summary.HoldsSpineOf(root) && !summary.HoldsPartsBelowElementsOf(root)
@@ -6025,7 +6041,22 @@ public sealed partial class Lowering
         }
 
         RecordUncoveredCallArgumentsFreshness(args, env, scope, covered);
-        return result;
+        return HoldingSummarizedParts(result, summary, arguments);
+    }
+
+    // An argument whose parameter the callee's result holds twice is shared inside this call's result.
+    private void NoteArgumentSharedByCallee(FuncKey callee, ResultReachState summary, string parameter, ResultReachState argumentReach)
+    {
+        if ((summary.Causes & ResultReachCause.InternalSharing) == ResultReachCause.None
+            || (_maSharedRoots.TryGetValue(callee, out HashSet<string>? calleeShared) && !calleeShared.Contains(parameter)))
+        {
+            return;
+        }
+
+        foreach (string token in argumentReach.Counts.Keys)
+        {
+            NoteSharedToken(token);
+        }
     }
 
     // Visits every argument at position NOT already covered by the loop above purely so

@@ -1136,6 +1136,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, failed, errBlock, okBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, okBlock);
+        EmitForgetLinesOfClosedFile(state, handle);
         LlvmApi.BuildStore(builder, EmitResultOk(state, handle), resultSlot);
         LlvmApi.BuildBr(builder, contBlock);
 
@@ -1145,6 +1146,22 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, contBlock);
         return LlvmApi.BuildLoad2(builder, state.I64, resultSlot, "fopen_result_value");
+    }
+
+    // A file just opened may have the number of one that was closed with lines of it still in readLine's
+    // buffer: the buffer is empty for it.
+    private static void EmitForgetLinesOfClosedFile(LlvmCodegenState state, LlvmValueHandle handle)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmValueHandle lengthSlot = ReadLineScratchGlobal(state, "__ashes_file_rlen", state.I64);
+        LlvmValueHandle positionSlot = ReadLineScratchGlobal(state, "__ashes_file_rpos", state.I64);
+        LlvmValueHandle bufferedHandle = LlvmApi.BuildLoad2(builder, state.I64, ReadLineScratchGlobal(state, "__ashes_file_rfd", state.I64), "fopen_buffered_fd");
+        LlvmValueHandle reused = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, bufferedHandle, handle, "fopen_reused_fd");
+        LlvmValueHandle length = LlvmApi.BuildLoad2(builder, state.I64, lengthSlot, "fopen_buffered_len");
+        LlvmValueHandle position = LlvmApi.BuildLoad2(builder, state.I64, positionSlot, "fopen_buffered_pos");
+        LlvmApi.BuildStore(builder, LlvmApi.BuildSelect(builder, reused, zero, length, "fopen_len"), lengthSlot);
+        LlvmApi.BuildStore(builder, LlvmApi.BuildSelect(builder, reused, zero, position, "fopen_pos"), positionSlot);
     }
 
     private static LlvmValueHandle EmitFileReadChunk(LlvmCodegenState state, LlvmValueHandle handleVal, LlvmValueHandle countVal)
@@ -1291,7 +1308,8 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, loopBlock);
         LlvmValueHandle curPos = LlvmApi.BuildLoad2(builder, state.I64, fposSlot, "fline_rpos");
         LlvmValueHandle curLen = LlvmApi.BuildLoad2(builder, state.I64, flenSlot, "fline_rlen");
-        LlvmValueHandle exhausted = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Uge, curPos, curLen, "fline_buf_exhausted");
+        // Signed: a failed read left its error, a negative number, as the length.
+        LlvmValueHandle exhausted = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sge, curPos, curLen, "fline_buf_exhausted");
         LlvmApi.BuildCondBr(builder, exhausted, refillBlock, haveByteBlock);
 
         // refill: one block read into the shared buffer from the handle's fd. n <= 0 means EOF/error.
@@ -1405,8 +1423,15 @@ internal static partial class LlvmCodegen
 
     private static LlvmValueHandle EmitFileClose(LlvmCodegenState state, LlvmValueHandle handleVal)
     {
+        // An invalid handle stands for a file that was closed or given away already.
+        LlvmValueHandle isOpen = LlvmApi.BuildICmp(state.Target.Builder, LlvmIntPredicate.Sge, handleVal, LlvmApi.ConstInt(state.I64, 0, 0), "fclose_is_open");
         EmitFileHandleClose(state, handleVal);
-        return EmitResultOk(state, EmitUnitValue(state));
+        return LlvmApi.BuildSelect(
+            state.Target.Builder,
+            isOpen,
+            EmitResultOk(state, EmitUnitValue(state)),
+            EmitResultError(state, EmitHeapStringLiteral(state, FileClosedAlreadyMessage)),
+            "fclose_result");
     }
 
     // Fire-and-forget close of the underlying fd/HANDLE. Used by both Ashes.IO.File.close and the

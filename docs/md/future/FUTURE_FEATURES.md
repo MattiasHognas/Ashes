@@ -232,6 +232,17 @@ analysis is not repeated.
   twice.
   The earlier last-holder proof (`GRC_NO_UNPROVENCLOSUREOWNER`, `GRC_NO_SCOPERESULTCLOSURECLEANUP`)
   still decides the closures that hold a resource without a keeper.
+  These resources stay open until the program ends, without a warning, a leaked cell or a second close,
+  because the compiler cannot follow who holds them: one a function answers after handing it to another
+  function (`let pick c = same(f)`); a captured parameter of a function whose caller moved the resource
+  into it; the argument of `applyOpen(raw)` in a program where some literal answers a captured resource; one
+  a function literal captures and stores in a tuple; and one that a `match` guard releases before it fails,
+  on the paths that did not run the release. Closed twice in the rare case are: a value holding a resource
+  that is perhaps stored twice (`let k = if c then r else s in let t = (k, 1) in let u = (r, 1)`, `r` a
+  `Result`), as there is no invalid handle to put into the value; a resource of a type with a declared
+  destructor in the same place; and one stored or closed behind a call that is not proven to close it
+  but did (accepted by the language reference §16.3.1). The remedy for the first two is a copy of the value
+  with the resource left out, made where the flag tells that it was given away.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
   closure of its function type has a complete copy. One helper whose capture has an unknown layout
   (`thunk f x = given (_u) -> f(x)`) therefore declines every type it is used at, program-wide, and

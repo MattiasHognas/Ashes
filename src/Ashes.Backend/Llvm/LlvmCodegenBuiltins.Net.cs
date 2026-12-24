@@ -283,15 +283,15 @@ internal static partial class LlvmCodegen
                 : EmitStepTlsTodoTask(state, LlvmApi.GetParam(fn, 0), "Ashes server TLS handshake runtime is not implemented yet", "step_tls_server_handshake_todo"));
         EmitNetworkingRuntimeFunction(ctx, "ashes_step_tls_send_task", LlvmApi.FunctionType(ctx.I64, [ctx.I64]),
             (state, fn) => usesTlsRuntime && (IsLinuxFlavor(state.Flavor) || IsWindowsFlavor(state.Flavor))
-                ? EmitStepTlsSendTask(state, LlvmApi.GetParam(fn, 0), linuxTlsGlobals)
+                ? EmitStepTlsSendTask(state, EmitFailOnClosedTlsSession(state, LlvmApi.GetParam(fn, 0), TlsSendFailedMessage), linuxTlsGlobals)
                 : EmitStepTlsTodoTask(state, LlvmApi.GetParam(fn, 0), "Ashes TLS send runtime is not implemented yet", "step_tls_send_todo"));
         EmitNetworkingRuntimeFunction(ctx, "ashes_step_tls_receive_task", LlvmApi.FunctionType(ctx.I64, [ctx.I64]),
             (state, fn) => usesTlsRuntime && (IsLinuxFlavor(state.Flavor) || IsWindowsFlavor(state.Flavor))
-                ? EmitStepTlsReceiveTask(state, LlvmApi.GetParam(fn, 0), linuxTlsGlobals)
+                ? EmitStepTlsReceiveTask(state, EmitFailOnClosedTlsSession(state, LlvmApi.GetParam(fn, 0), TlsReceiveFailedMessage), linuxTlsGlobals)
                 : EmitStepTlsTodoTask(state, LlvmApi.GetParam(fn, 0), "Ashes TLS receive runtime is not implemented yet", "step_tls_receive_todo"));
         EmitNetworkingRuntimeFunction(ctx, "ashes_step_tls_close_task", LlvmApi.FunctionType(ctx.I64, [ctx.I64]),
             (state, fn) => usesTlsRuntime && (IsLinuxFlavor(state.Flavor) || IsWindowsFlavor(state.Flavor))
-                ? EmitStepTlsCloseTask(state, LlvmApi.GetParam(fn, 0), linuxTlsGlobals)
+                ? EmitStepTlsCloseTask(state, EmitFailOnClosedTlsSession(state, LlvmApi.GetParam(fn, 0), TlsCloseFailedMessage), linuxTlsGlobals)
                 : EmitStepTlsTodoTask(state, LlvmApi.GetParam(fn, 0), "Ashes TLS close runtime is not implemented yet", "step_tls_close_todo"));
     }
 

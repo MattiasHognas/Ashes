@@ -1659,8 +1659,9 @@ public sealed partial class Lowering
         int[] normalizedTemps = TcoBackEdgeNormalizeAndReleaseRuntimeManagedArgs(info);
         EmitSuccessorLetCellBackEdgeReleases(info);
 
-        int resetCursorSlot = info.FixedCursorSlot >= 0 ? info.FixedCursorSlot : info.ArenaCursorSlot;
-        int resetEndSlot = info.FixedEndSlot >= 0 ? info.FixedEndSlot : info.ArenaEndSlot;
+        bool keepsEarlierRounds = Enumerable.Range(0, info.ArgTypes.Length).Any(index => LeavesArenaClosureInSlot(info, index));
+        int resetCursorSlot = info.FixedCursorSlot >= 0 && !keepsEarlierRounds ? info.FixedCursorSlot : info.ArenaCursorSlot;
+        int resetEndSlot = info.FixedEndSlot >= 0 && !keepsEarlierRounds ? info.FixedEndSlot : info.ArenaEndSlot;
 
         // The reset and its reclaim are skipped while a one-shot post is pending; the successors
         // are reference-counted, so their stores in between run either way.
@@ -1755,8 +1756,9 @@ public sealed partial class Lowering
         // reset invalidates the borrowed shells.
         EmitDeferredTransferredRootDrops(info);
         EmitLateCopiedHeadTupleDuplicateDrops(info);
-        EmitDeferredTcoBackEdgeOwnedDrops(info, successorsNormalized: true, cleaned);
-        EmitGeneralRcBackEdgeDrops(info, successorsNormalized: true);
+        PendingTcoReset released = WithArenaClosuresInLeftSlots(info);
+        EmitDeferredTcoBackEdgeOwnedDrops(released, successorsNormalized: true, cleaned);
+        EmitGeneralRcBackEdgeDrops(released, successorsNormalized: true);
 
         return normalizedTemps;
     }
@@ -19778,7 +19780,7 @@ public sealed partial class Lowering
             int headTemp = tailIsFreshCell
                 ? CopyArenaHeadOverReferenceCountedTail(head.Temp, elemType, request)
                 : CopyCoroutineArenaCellFreshHead(head, request);
-            int storedTemp = DuplicateLoopResultLiteralPatternPart(list, list.Elements[i], headTemp, savedTailPos, request);
+            int storedTemp = DuplicateLoopResultLiteralPatternPart(list, StoringListedElement(list, list.Elements[i]), headTemp, savedTailPos, request);
             (tailTemp, tailType) = LowerConsCell(
                 storedTemp,
                 tailTemp,
@@ -20654,6 +20656,7 @@ public sealed partial class Lowering
         try
         {
             _closureListConsTails.Push((cons.Tail, listType));
+            _ = StoringListedElement(cons, cons.Head);
             (int, TypeRef) cell = LowerConsTail(cons, head, listType, transfersChildren, savedTailPos, request);
             return exitCell && escapesThroughCall ? KeepArgumentExitCellOwned(cell) : cell;
         }
@@ -20789,7 +20792,7 @@ public sealed partial class Lowering
         {
             tailTemp = KeepArenaCellPartsOwned(cons, head, CopyFreshConstructorListTailIntoArenaCell(cons, tailTemp, tailType), tailType, transfersChildren, CopiesFreshConstructorHeadIntoLoopCell(cons, head, request, lateHeadDuplicate >= 0) || CopiesFreshHeadIntoSuccessorJoinCell(cons, head, request, lateHeadDuplicate >= 0));
         }
-        MarkResourceStored(cons.Head);
+        StoreConsHeadBehindTail(cons);
         MarkResourceArgMoved(cons.Tail);
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
