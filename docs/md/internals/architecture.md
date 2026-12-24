@@ -1771,7 +1771,11 @@ whole). A round receives earlier rounds' values through the loop's parameters
 only, so the bound is the longest path of flows between parameters, a flow being
 a successor that names another parameter or a name bound from it; a flow that
 returns to a parameter, a coroutine body, or a body with a handler or an
-operation gives no bound and the list is kept. With a bound, a counted closure an
+operation gives no bound and the list is kept. A parameter a back edge hands on
+by its own name holds what it held: that is no flow, and such an edge is not
+counted, so the bound is in back edges that hand no holding parameter on and the
+lists are cut at those (`GRC_NO_HANDEDONPARAMETERSTAYS=1` takes it for a flow
+again). With a bound, a counted closure an
 arena closure of the round captures is kept by a reference on such a list
 instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`).
 

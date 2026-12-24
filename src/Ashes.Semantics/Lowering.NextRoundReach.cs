@@ -25,6 +25,16 @@ namespace Ashes.Semantics;
 /// needs, so the list is as long as the rounds the answer counts and no longer. Not in a
 /// coroutine body, and not in a body that installs a handler or performs an operation.
 /// </para>
+/// <para>
+/// A parameter a back edge hands on by its own name (<c>loop(i + 1)(st)</c>) holds in the next
+/// round what it held in this one. That is no flow of the parameter to itself: a value is as far
+/// along its path after such an edge as before it, so the path still ends. It is no step along
+/// the path either, so the answer counts the back edges handing no holding parameter on, and the
+/// lists are cut at those edges only (<c>GRC_NO_HANDEDONPARAMETERSTAYS</c> counts every round and
+/// takes the handing on for a flow). With each parameter ranked by the longest path of flows
+/// leaving it, the highest rank among a value's holders never rises at a back edge, and falls at
+/// each edge that hands no holder on.
+/// </para>
 /// </summary>
 public sealed partial class Lowering
 {
@@ -40,7 +50,14 @@ public sealed partial class Lowering
 
     private readonly Dictionary<TcoContext, int> _backEdgeJumps = new(ReferenceEqualityComparer.Instance);
 
-    private readonly Dictionary<(TcoContext Loop, string Type), int?> _roundsThatMayReach = [];
+    private readonly Dictionary<(TcoContext Loop, string Type), ReachAnswer> _roundsThatMayReach = [];
+
+    // `Rounds` as `RoundsThatMayReach` answers; `Holds` the parameters, by ordinal, that can hold
+    // the value.
+    private sealed record ReachAnswer(int? Rounds, bool[] Holds);
+
+    private static bool HandedOnParameterStaysEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_HANDEDONPARAMETERSTAYS") is null;
 
     private void NoteBackEdgeJump(TcoContext tco)
         => _backEdgeJumps[tco] = _backEdgeJumps.GetValueOrDefault(tco) + 1;
@@ -64,23 +81,39 @@ public sealed partial class Lowering
 
     /// <summary>
     /// For a value of <paramref name="valueType"/> that exists in some round of the loop, or an
-    /// arena value pointing to one: the number of later rounds that may reach it. 0 when the next
+    /// arena value pointing to one: the number of later back edges not handing a holder on
+    /// (<see cref="BackEdgeHandsOnAHolder"/>) after which no round can reach it. 0 when the next
     /// round cannot; null when no bound is proven. Asked while the back edges are emitted, when
     /// every back edge of the loop and every type is known.
     /// </summary>
     private int? RoundsThatMayReach(TcoContext tco, TypeRef valueType)
-    {
-        (TcoContext, string) key = (tco, Pretty(ResolveTypeDeep(valueType)));
-        if (!_roundsThatMayReach.TryGetValue(key, out int? rounds))
-        {
-            rounds = ComputeRoundsThatMayReach(tco, valueType);
-            _roundsThatMayReach[key] = rounds;
-        }
+        => ReachOf(tco, valueType).Rounds;
 
-        return rounds;
+    // Whether the back edge hands a parameter that can hold a value of the type on by its own
+    // name. The parameter then holds in the next round what it held in this one, so the edge
+    // brings no value closer to its last round and is not counted. The edge is the loop's own, in
+    // the record it has when its block is emitted.
+    private bool BackEdgeHandsOnAHolder(PendingTcoReset edge, TypeRef valueType)
+    {
+        bool[] holds = ReachOf(edge.Tco, valueType).Holds;
+        return HandedOnParameterStaysEnabled
+            && Enumerable.Range(0, Math.Min(holds.Length, edge.ArgExpressions.Length))
+                .Any(ordinal => holds[ordinal] && HandsOn(edge, ordinal));
     }
 
-    private int? ComputeRoundsThatMayReach(TcoContext tco, TypeRef valueType)
+    private ReachAnswer ReachOf(TcoContext tco, TypeRef valueType)
+    {
+        (TcoContext, string) key = (tco, Pretty(ResolveTypeDeep(valueType)));
+        if (!_roundsThatMayReach.TryGetValue(key, out ReachAnswer? answer))
+        {
+            answer = ComputeRoundsThatMayReach(tco, valueType);
+            _roundsThatMayReach[key] = answer;
+        }
+
+        return answer;
+    }
+
+    private ReachAnswer ComputeRoundsThatMayReach(TcoContext tco, TypeRef valueType)
     {
         List<PendingTcoReset> edges = [.. _pendingTcoResets.Values.Where(edge => ReferenceEquals(edge.Tco, tco))];
         int parameters = tco.ParamNames.Count;
@@ -92,7 +125,7 @@ public sealed partial class Lowering
             || edges.Exists(edge => edge.ArgExpressions.Length != parameters || edge.ArgTypes.Length != parameters)
             || InstallsHandlerOrPerforms(body))
         {
-            return null;
+            return new ReachAnswer(null, []);
         }
 
         bool[] holds = [.. Enumerable.Range(0, parameters)
@@ -108,7 +141,9 @@ public sealed partial class Lowering
 
             HashSet<string> carried = NamesCarrying(tco.ParamNames[from], nodes);
             flows[from].AddRange(Enumerable.Range(0, parameters)
-                .Where(to => holds[to] && edges.Exists(edge => MentionsAnyName(edge.ArgExpressions[to], carried))));
+                .Where(to => holds[to] && edges.Exists(edge =>
+                    !(to == from && HandedOnParameterStaysEnabled && HandsOn(edge, to))
+                    && MentionsAnyName(edge.ArgExpressions[to], carried))));
         }
 
         int longest = 0;
@@ -121,8 +156,13 @@ public sealed partial class Lowering
             }
         }
 
-        return longest > LongestReachCounted ? null : longest;
+        return new ReachAnswer(longest > LongestReachCounted ? null : longest, holds);
     }
+
+    // Whether the back edge's successor for the parameter is the parameter's own name.
+    private static bool HandsOn(PendingTcoReset edge, int ordinal)
+        => edge.ArgExpressions[ordinal] is Expr.Var handed
+            && string.Equals(handed.Name, edge.Tco.ParamNames[ordinal], StringComparison.Ordinal);
 
     // Whether a value of the parameter's type can point to a value of `valueType`: it can when a
     // part of it is of a type not known or a function, which holds what it captured whatever its
@@ -258,6 +298,11 @@ public sealed partial class Lowering
             if (rounds == 0)
             {
                 EmitGeneralRcOwnedSlotDrops([new GeneralRcOwnedSlot(slot, listType, Loop: null, Branches: [])]);
+                continue;
+            }
+
+            if (BackEdgeHandsOnAHolder(info, element))
+            {
                 continue;
             }
 
