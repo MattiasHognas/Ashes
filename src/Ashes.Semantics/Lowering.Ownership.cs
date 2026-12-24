@@ -339,9 +339,11 @@ public sealed partial class Lowering
                 => qualified.Module,
             _ => VariableBehindLetChain(argument),
         };
-        if (ownerName is null
-            || LookupOwnedValue(ownerName) is not { RuntimeManaged: true, PerceusPatternOwner: false } owner
-            || owner.IsDropped && !IsHeldByCountedClosure(owner))
+        bool readsPart = !CanArenaReset(Prune(argumentType)) && LiveOwnerOfPart(argument) is not null;
+        if (!readsPart
+            && (ownerName is null
+                || LookupOwnedValue(ownerName) is not { RuntimeManaged: true, PerceusPatternOwner: false } owner
+                || owner.IsDropped && !IsHeldByCountedClosure(owner)))
         {
             RetainBorrowedRuntimeOwnersOfAlias(argument, argumentTemp, keepOwned: true);
             return argumentTemp;
@@ -5696,6 +5698,7 @@ public sealed partial class Lowering
                     TrackOwnedValue(name, local.Slot, ownedTypeName, isResource, local.DefinitionSpan, prunedType);
                     NoteReusedResourceValue(name, armBody);
                     HandBorrowedOwnersToPartOfAlias(name, matchValue);
+                    NotePartOfOwnerField(name, matchValue);
                     NoteClosureArmBody(name, matchValue, armBody);
                     NoteArmClosureOwnerProof(name, matchValue);
                 }

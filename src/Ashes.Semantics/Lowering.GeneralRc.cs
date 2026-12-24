@@ -1513,6 +1513,7 @@ public sealed partial class Lowering
         AnswerCallerWithLetStageCopy(returnedTemp, resultType, inLoop);
         int answeredTemp = ReturnStageToUnknownCaller(returnedTemp, resultType, inLoop);
         PushOwnedCopyToUnknownCaller(returnedTemp, answeredTemp, resultType);
+        ReleaseStagesOwnedHere(answeredTemp, resultType, resultIndependent, inLoop);
         return answeredTemp;
     }
 

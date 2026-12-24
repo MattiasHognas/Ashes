@@ -302,8 +302,12 @@ public sealed partial class Lowering
             => _lambdaDepth > 0
                 && value is Expr.Lambda
                 && _freeNamesOf(value)
-                    .All(name => string.Equals(name, self, StringComparison.Ordinal) || (!_localNames.ContainsKey(name) && !_pendingNames.ContainsKey(name)))
-                && !AllNodesOf(value).Exists(NamesTypeVariable);
+                    .All(name => string.Equals(name, self, StringComparison.Ordinal) || !IsBoundAround(name))
+                && !AllNodesOf(value).Exists(node => NamesTypeVariable(node) || (node is Expr.QualifiedVar field && IsBoundAround(field.Module)));
+
+        // A field read (`r.tags`) names its record as it would a module, which is no free name.
+        private bool IsBoundAround(string name)
+            => _localNames.ContainsKey(name) || _pendingNames.ContainsKey(name);
 
         private static bool NamesNoTypeVariable(TypeExpr? annotation, IReadOnlyList<TraitConstraintSyntax> requirements)
             => requirements.Count == 0 && (annotation is null || !HoldsTypeVariable(annotation));

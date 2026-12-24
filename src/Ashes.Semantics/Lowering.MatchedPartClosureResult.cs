@@ -25,7 +25,7 @@ public sealed partial class Lowering
         }
 
         List<IrInst.StoreLocal> parts = [];
-        CollectMatchedPartStores(resultTemp, parts, 0);
+        CollectMatchedPartStores(resultTemp, parts, LetOwnerPartResultEnabled ? PartReadsOfFunction() : null, 0);
         if (parts.Count == 0)
         {
             return;
@@ -56,8 +56,9 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(otherLabel));
     }
 
-    // The stores, on the way to the result, of a field read out of the value of an owned slot.
-    private void CollectMatchedPartStores(int temp, List<IrInst.StoreLocal> parts, int depth)
+    // The stores, on the way to the result, of a field read out of the value of an owned slot, or out of
+    // a cell built here around that value (`match Some(rec(i)) with | Some(r) -> r.go`).
+    private void CollectMatchedPartStores(int temp, List<IrInst.StoreLocal> parts, PartReads? reads, int depth)
     {
         IrInst? definition = DefinitionOf(temp);
         while (definition is IrInst.Borrow borrow)
@@ -72,9 +73,11 @@ public sealed partial class Lowering
 
         foreach (IrInst.StoreLocal store in _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot).ToList())
         {
-            if (!IsFieldOfOwnedSlotValue(store.Source))
+            if (!IsFieldOfOwnedSlotValue(store.Source)
+                && !(reads is not null && DefinitionOf(store.Source) is IrInst.GetAdtField or IrInst.LoadMemOffset
+                    && _generalRcOwnedSlots.Exists(owned => Prune(owned.Type) is not TypeRef.TFun && reads.ReadsPartOf(store.Source, owned.Slot))))
             {
-                CollectMatchedPartStores(store.Source, parts, depth + 1);
+                CollectMatchedPartStores(store.Source, parts, reads, depth + 1);
             }
             else if (!parts.Exists(part => ReferenceEquals(part, store)))
             {
