@@ -295,6 +295,7 @@ internal static partial class LlvmCodegen
         {
             DeclareNetworkingRuntimeFunction(target, "ashes_detached_register_epoll", LlvmApi.FunctionType(i64, [i64]));
             DeclareNetworkingRuntimeFunction(target, "ashes_epoll_register", LlvmApi.FunctionType(i64, [i64, i64, i64]));
+            DeclareNetworkingRuntimeFunction(target, "ashes_epoll_wait", LlvmApi.FunctionType(i64, [i64, i64]));
             DeclareNetworkingRuntimeFunction(target, "ashes_epoll_forget", LlvmApi.FunctionType(i64, [i64]));
         }
         DeclareNetworkingRuntimeFunction(target, "ashes_step_http_get_task", LlvmApi.FunctionType(i64, [i64]));
@@ -393,6 +394,8 @@ internal static partial class LlvmCodegen
                 (state, fn) => EmitDetachedRegisterEpollBody(state, LlvmApi.GetParam(fn, 0)));
             EmitNetworkingRuntimeFunction(ctx, "ashes_epoll_register", LlvmApi.FunctionType(i64, [i64, i64, i64]),
                 (state, fn) => EmitEpollRegisterBody(state, LlvmApi.GetParam(fn, 0), LlvmApi.GetParam(fn, 1), LlvmApi.GetParam(fn, 2)));
+            EmitNetworkingRuntimeFunction(ctx, "ashes_epoll_wait", LlvmApi.FunctionType(i64, [i64, i64]),
+                (state, fn) => EmitEpollWaitBody(state, LlvmApi.GetParam(fn, 0), LlvmApi.GetParam(fn, 1)));
             EmitNetworkingRuntimeFunction(ctx, "ashes_epoll_forget", LlvmApi.FunctionType(i64, [i64]),
                 (state, fn) => EmitEpollForgetBody(state, LlvmApi.GetParam(fn, 0)));
         }

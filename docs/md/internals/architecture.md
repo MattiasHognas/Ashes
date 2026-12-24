@@ -486,7 +486,11 @@ queue drains and the main task is incomplete, an **aggregate wait** blocks until
 the earliest timer deadline or, when socket/TLS/HTTP leaves are parked, on socket
 readiness — an `epoll_wait` on a persistent epoll set on Linux, or one `WSAPoll`
 over a pollfd array rebuilt from the parked list on Windows — then re-queues the
-parked leaves.
+parked leaves. A registration in the epoll set outlives the wait it was made for, and
+readiness is a level, so an event of a socket no parked leaf asked for in this wait
+takes the socket out of the set (`ashes_epoll_wait`): left in, a peer that hung up
+while its handler slept ended every wait at once, which kept a core busy and, each
+wait taking less than a millisecond, never let the handler's timer run out.
 `Ashes.Task.all` / `race` are **parking composite tasks**: children carry the
 composite as their `Waiter`, each completion decrements the composite's counter
 (`all`) or delivers the first result (`race`), and the composite completes to its

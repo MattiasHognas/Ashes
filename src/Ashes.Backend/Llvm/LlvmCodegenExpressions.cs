@@ -3707,8 +3707,6 @@ internal static partial class LlvmCodegen
         LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
         LlvmValueHandle maxVal = LlvmApi.ConstInt(state.I64, unchecked((ulong)long.MaxValue), 0);
         LlvmValueHandle hasSocket = LlvmApi.BuildLoad2(builder, state.I64, ctx.HasSocketSlot, "saw_has_socket");
-        LlvmTypeHandle eventType = LlvmApi.ArrayType2(state.I8, 16);
-        LlvmValueHandle eventOut = GetArrayElementPointer(state, eventType, EmitEntryScratchSlot(state, eventType, "saw_event_out_storage"), zero, "saw_event_out");
         LlvmBasicBlockHandle socketWaitBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "saw_socket_wait");
         LlvmBasicBlockHandle timerWaitBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "saw_timer_wait");
         LlvmBasicBlockHandle afterWaitBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "saw_after_wait");
@@ -3724,15 +3722,7 @@ internal static partial class LlvmCodegen
             LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, shutdownRequested, zero, "saw_shutdown_set"),
             zero, timeout, "saw_epoll_timeout_eff");
         LlvmValueHandle startMs = EmitMonotonicNowMs(state, "saw_wait_start");
-        LlvmValueHandle eventArg = LlvmApi.BuildPtrToInt(builder, eventOut, state.I64, "saw_event_arg");
-        if (IsLinuxArm64Flavor(state.Flavor))
-        {
-            EmitLinuxSyscall6(state, SyscallEpollWait, ctx.EpollFd, eventArg, LlvmApi.ConstInt(state.I64, 1, 0), timeout, zero, zero, "saw_epoll_wait");
-        }
-        else
-        {
-            EmitLinuxSyscall4(state, SyscallEpollWait, ctx.EpollFd, eventArg, LlvmApi.ConstInt(state.I64, 1, 0), timeout, "saw_epoll_wait");
-        }
+        _ = EmitNetworkingRuntimeCall(state, "ashes_epoll_wait", [ctx.EpollFd, timeout], "saw_epoll_wait");
         LlvmApi.BuildStore(builder, LlvmApi.BuildSub(builder, EmitMonotonicNowMs(state, "saw_wait_end"), startMs, "saw_epoll_elapsed"), ctx.ElapsedSlot);
         LlvmApi.BuildBr(builder, afterWaitBlock);
         LlvmApi.PositionBuilderAtEnd(builder, timerWaitBlock);
@@ -4497,10 +4487,6 @@ internal static partial class LlvmCodegen
     private static void EmitLeafWaitLinux(LlvmCodegenState state, in LeafWaitContext ctx, LlvmValueHandle waitTimeout, string prefix)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmTypeHandle epollEventType = LlvmApi.ArrayType2(state.I8, 16);
-        LlvmValueHandle epollEventOutStorage = EmitEntryScratchSlot(state, epollEventType, prefix + "_epoll_event_out_storage");
-        LlvmValueHandle epollEventOutPtr = GetArrayElementPointer(state, epollEventType, epollEventOutStorage, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_epoll_event_out_ptr");
-
         // Persistent per-reactor epoll fd: create it once, then reuse across every wait so a park no
         // longer pays an epoll_create1/close pair, and registrations persist between waits.
         LlvmValueHandle epollGlobal = EpollFdGlobal(state);
@@ -4526,26 +4512,7 @@ internal static partial class LlvmCodegen
         {
             _ = EmitNetworkingRuntimeCall(state, "ashes_detached_register_epoll", [epollFd], prefix + "_detached_register");
         }
-        if (IsLinuxArm64Flavor(state.Flavor))
-        {
-            EmitLinuxSyscall6(state, SyscallEpollWait,
-                epollFd,
-                LlvmApi.BuildPtrToInt(builder, epollEventOutPtr, state.I64, prefix + "_epoll_wait_events"),
-                LlvmApi.ConstInt(state.I64, 1, 0),
-                waitTimeout,
-                LlvmApi.ConstInt(state.I64, 0, 0),
-                LlvmApi.ConstInt(state.I64, 0, 0),
-                prefix + "_epoll_wait");
-        }
-        else
-        {
-            EmitLinuxSyscall4(state, SyscallEpollWait,
-                epollFd,
-                LlvmApi.BuildPtrToInt(builder, epollEventOutPtr, state.I64, prefix + "_epoll_wait_events"),
-                LlvmApi.ConstInt(state.I64, 1, 0),
-                waitTimeout,
-                prefix + "_epoll_wait");
-        }
+        _ = EmitNetworkingRuntimeCall(state, "ashes_epoll_wait", [epollFd, waitTimeout], prefix + "_epoll_wait");
         // The persistent fd is never closed here; sockets leave the set kernel-side on close.
     }
 
