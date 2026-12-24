@@ -9530,7 +9530,8 @@ public sealed partial class Lowering
     // its reference-counted form.
     private int LowerLambdaCoreNormalizeRequestedArenaResult(int bodyTemp, TypeRef bodyType, bool bodyRuntimeManaged)
     {
-        TypeRef resultType = Prune(bodyType);
+        TypeRef? withEmptyLists = RequestedTupleWithEmptyOpenLists(bodyType);
+        TypeRef resultType = withEmptyLists ?? Prune(bodyType);
         if (!bodyRuntimeManaged
             || _inCoroutineBody
             || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
@@ -9556,6 +9557,11 @@ public sealed partial class Lowering
         string ownedLabel = NewLabel("rc_result_owned");
         string doneLabel = NewLabel("rc_result_done");
         Emit(new IrInst.JumpIfFalse(requestedTemp, ownedLabel));
+        if (withEmptyLists is not null)
+        {
+            EmitSkipUnlessOpenListsEmpty(bodyTemp, bodyType, ownedLabel);
+        }
+
         int arenaCopyTemp = EmitDeepCopyBehindRelease(bodyTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
         EmitRuntimeManagedResultDrop(bodyTemp, resultType);
         Emit(new IrInst.StoreLocal(resultSlot, arenaCopyTemp));
