@@ -5,34 +5,59 @@ namespace Ashes.Semantics;
 // join(a))` consumes each handle once whichever branch runs. The branches are lowered one after
 // another over the same owners, and the second one saw what the first had done and was refused
 // (ASH006, ASH008). What each branch did is undone before the next and put back at the join, where a
-// resource any branch released counts as released (GRC_NO_RESOURCEBRANCHES).
+// resource any branch released counts as released (GRC_NO_RESOURCEBRANCHES). The closed names
+// without an owner go the same way.
 public sealed partial class Lowering
 {
-    private sealed class ResourceBranches(List<OwnershipInfo> live)
+    private sealed class ResourceBranches(Lowering lowering, List<OwnershipInfo> live)
     {
-        private readonly Dictionary<OwnershipInfo, ResourceReleaseKind> _released = new(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<OwnershipInfo, (ResourceReleaseKind Kind, object? CertainIn)> _released = new(ReferenceEqualityComparer.Instance);
+
+        private readonly Dictionary<(object Function, int Place), ResourceReleaseKind> _releasedUnowned = [];
+
+        private Dictionary<(object Function, int Place), ResourceReleaseKind> _unownedBefore = new(lowering._releasedUnownedResources);
 
         // At the start of an arm's body, behind its pattern and guard. A guard may fail after it ran
         // and the next arm run then, so what it released stays released for the arms behind it.
-        public void BeginArmBody() => live.RemoveAll(info => info.ReleaseKind != ResourceReleaseKind.None);
+        public void BeginArmBody()
+        {
+            live.RemoveAll(info => info.ReleaseKind != ResourceReleaseKind.None);
+            _unownedBefore = new(lowering._releasedUnownedResources);
+        }
 
         // At the end of a branch: its releases are noted and undone for the next one.
         public void EndBranch()
         {
             foreach (OwnershipInfo info in live.Where(info => info.ReleaseKind != ResourceReleaseKind.None))
             {
-                _released.TryAdd(info, info.ReleaseKind);
+                (ResourceReleaseKind Kind, object? CertainIn) release = (info.ReleaseKind, info.CertainlyReleasedIn);
+                if (!_released.TryAdd(info, release) && _released[info].CertainIn is null)
+                {
+                    _released[info] = release;
+                }
+
                 info.ReleaseKind = ResourceReleaseKind.None;
+                info.CertainlyReleasedIn = null;
             }
+
+            foreach (((object, int) place, ResourceReleaseKind releaseKind) in lowering._releasedUnownedResources)
+            {
+                _releasedUnowned.TryAdd(place, releaseKind);
+            }
+
+            lowering._releasedUnownedResources = new(_unownedBefore);
         }
 
         public void Join()
         {
             EndBranch();
-            foreach ((OwnershipInfo info, ResourceReleaseKind releaseKind) in _released)
+            foreach ((OwnershipInfo info, (ResourceReleaseKind Kind, object? CertainIn) release) in _released)
             {
-                info.ReleaseKind = releaseKind;
+                info.ReleaseKind = release.Kind;
+                info.CertainlyReleasedIn = release.CertainIn;
             }
+
+            lowering._releasedUnownedResources = _releasedUnowned;
         }
 
         public T EndBranchBefore<T>(Func<T> next)
@@ -62,6 +87,6 @@ public sealed partial class Lowering
             }
         }
 
-        return new ResourceBranches(live);
+        return new ResourceBranches(this, live);
     }
 }

@@ -222,7 +222,7 @@ public sealed partial class Lowering
                 Unify(paramType, updateType);
                 HandFreshRecordUpdateChildToOwnedSlot(updateExpr, updateTemp, paramType, resultType);
                 fieldTemps[i] = updateTemp;
-                MarkResourceArgMoved(updateExpr);
+                MarkResourceStored(updateExpr);
             }
             else
             {
@@ -2130,7 +2130,7 @@ public sealed partial class Lowering
             TypeRef parameterType = InstantiateConstructorParameterType(constructor, i, resultType);
             Unify(parameterType, argumentType);
             argumentTypes.Add(Prune(argumentType));
-            MarkResourceArgMoved(arguments[i]);
+            MarkResourceStored(arguments[i]);
         }
         _constructorArgumentDepth--;
 

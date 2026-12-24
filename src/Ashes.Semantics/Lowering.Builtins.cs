@@ -362,6 +362,7 @@ public sealed partial class Lowering
     private (int, TypeRef) LowerFileClose(Expr handleArg)
     {
         using var diagnosticSpan = PushDiagnosticSpan(handleArg);
+        CheckSecondClose(handleArg, acceptsUnprovenMove: true);
         var (handleTemp, handleType) = LowerExpr(handleArg);
         Unify(Prune(handleType), _resolvedTypes["FileHandle"]);
 
@@ -2238,26 +2239,7 @@ public sealed partial class Lowering
     {
         using var socketSpan = PushDiagnosticSpan(socketArg);
 
-        // Check for double-drop before lowering the argument
-        if (socketArg is Expr.Var v)
-        {
-            var info = LookupOwnedValue(v.Name);
-            if (info is not null && info.IsDropped)
-            {
-                if (info.ReleaseKind == ResourceReleaseKind.Moved)
-                {
-                    ReportDiagnostic(GetSpan(socketArg),
-                        $"Resource '{v.Name}' has been moved and can no longer be closed here. Ownership was transferred when it was passed to a function or stored in a data structure.",
-                        DiagnosticCodes.UseAfterMove);
-                }
-                else
-                {
-                    ReportDiagnostic(GetSpan(socketArg),
-                        $"Resource '{v.Name}' has already been closed. Closing a resource twice is not allowed.",
-                        DiagnosticCodes.DoubleDrop);
-                }
-            }
-        }
+        CheckSecondClose(socketArg, acceptsUnprovenMove: false);
 
         var (socketTemp, socketType) = LowerExpr(socketArg);
         var prunedSocketType = Prune(socketType);
@@ -2286,25 +2268,7 @@ public sealed partial class Lowering
     {
         using var socketSpan = PushDiagnosticSpan(socketArg);
 
-        if (socketArg is Expr.Var v)
-        {
-            var info = LookupOwnedValue(v.Name);
-            if (info is not null && info.IsDropped)
-            {
-                if (info.ReleaseKind == ResourceReleaseKind.Moved)
-                {
-                    ReportDiagnostic(GetSpan(socketArg),
-                        $"Resource '{v.Name}' has been moved and can no longer be closed here. Ownership was transferred when it was passed to a function or stored in a data structure.",
-                        DiagnosticCodes.UseAfterMove);
-                }
-                else
-                {
-                    ReportDiagnostic(GetSpan(socketArg),
-                        $"Resource '{v.Name}' has already been closed. Closing a resource twice is not allowed.",
-                        DiagnosticCodes.DoubleDrop);
-                }
-            }
-        }
+        CheckSecondClose(socketArg, acceptsUnprovenMove: false);
 
         var (socketTemp, socketType) = LowerExpr(socketArg);
         var prunedSocketType = Prune(socketType);
