@@ -2471,7 +2471,7 @@ public sealed partial class Lowering
             || CanArenaReset(pruned)
             || ContainsUnresolvedLayoutType(pruned, [])
             || !((TypeCarriesTextBytes(pruned, []) && CanNormalizeRuntimeManagedResultIntoArena(pruned))
-                || (_completedTaskOwners is not null && IsCompletedTaskClosure(pruned))))
+                || (_completedTaskOwners is not null && (IsCompletedTaskClosure(pruned) || IsCompletedTaskClosureHolder(pruned)))))
         {
             return;
         }
@@ -2532,6 +2532,11 @@ public sealed partial class Lowering
         if (CompletedTaskResultCopyEnabled && GeneralRcEnabled && IsCompletedTaskClosure(resultType))
         {
             return CopyCompletedTaskClosureIntoArena(valueTemp, resultType, owners);
+        }
+
+        if (CompletedTaskResultCopyEnabled && GeneralRcEnabled && IsCompletedTaskClosureHolder(resultType))
+        {
+            return CopyCompletedTaskHolderIntoArena(valueTemp, resultType, owners);
         }
 
         if (GeneralRcEnabled && CanArenaReset(resultType))

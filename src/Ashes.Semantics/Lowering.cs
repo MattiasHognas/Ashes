@@ -4498,6 +4498,12 @@ public sealed partial class Lowering
         bool needsLateTraitTypeHint,
         int firstDemand)
     {
+        if (NamesAppliedLambda(binding))
+        {
+            RecordGenericAdoptionBindingType(GetRegisteredFunctionKey(binding), valueType);
+            return AppliedLambdaScheme(valueType, inferredRequirements);
+        }
+
         bool hasInferredElaboration = _inferredTraitBindingElaborations.ContainsKey(
             TraitBindingKey(binding));
         IReadOnlyList<TraitConstraint> schemeRequirements = SelectBindingConstraints(
@@ -7236,7 +7242,7 @@ public sealed partial class Lowering
                 {
                     arenaOwner.BorrowedRuntimeOwners = CollectBorrowedRuntimeOwnersOfLetValue(let, valueTemp);
                     NoteScalarBuiltLetOwner(let, arenaOwner);
-                    HandArenaCellRetainsToLetOwner(valueTemp, arenaOwner);
+                    HandArenaCellRetainsToLetOwner(let, prunedValueType, valueTemp, arenaOwner);
                 }
             }
         }
@@ -15736,7 +15742,7 @@ public sealed partial class Lowering
                 runtimeManagedResultFlagTemp,
                 _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call))));
             FinishCallStageClosures(rootExpr, stageClosures, (collectedArgs.Count, rootType), ReceiveKeptOwners(result.Value));
-            return CopyClosureResultIntoTaskBodyArena(result.Value, CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count), consumedRuntimeArguments);
+            return CopyResultAheadOfTaskBodyKeptOwners(result.Value, CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count), consumedRuntimeArguments);
         }
         finally
         {

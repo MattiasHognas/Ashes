@@ -559,7 +559,7 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
         Emit(new IrInst.IsReferenceCounted(countedTemp, bodyTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
-        RetainBorrowedClosureStageResult(bodyTemp);
+        RetainBorrowedClosureStageResult(bodyTemp, answersCaller);
         MoveParkedClosureSlotsHeldByResult(bodyTemp, answersCaller);
         AnswerCallerWithRetainedJoinArm(bodyTemp, answersCaller);
         Emit(new IrInst.Jump(doneLabel));

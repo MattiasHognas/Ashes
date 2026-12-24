@@ -1,3 +1,5 @@
+using Ashes.Frontend;
+
 namespace Ashes.Semantics;
 
 /// <summary>
@@ -17,6 +19,17 @@ public sealed partial class Lowering
     // The retain itself, for one read at a let's binding.
     private int CellRetainOf(int temp)
         => _retainsReadAtLetBinding.GetValueOrDefault((TempNoteScopeKey, temp), temp);
+
+    // A `let` whose name is itself a successor (`let ty = if .. then TFun([prev, other])(prev) else
+    // TVar(k) in loop(k - 1)(ty)(prev)`), of a type whose copy borrows the cell's children: the copy
+    // withdraws the cell's retains or releases them behind it, and a local of their own would hide
+    // them from it (GRC_NO_CHOSENLETCELLHANDEDON).
+    private bool IsChosenCellHandedToBorrowingCopy(Expr.Let let, TypeRef type)
+        => _tcoCtx is { } loop
+            && Environment.GetEnvironmentVariable("GRC_NO_CHOSENLETCELLHANDEDON") is null
+            && Prune(type) is TypeRef.TNamedType named
+            && !SuccessorOwnsItsChildren(named, null)
+            && PassesNameToTailSelfCall(let.Body, let.Name, loop.SelfName, loop.ParamCount);
 
     private List<(int Temp, TypeRef Type)>? TakeRetainsOfChosenLetCells(int valueTemp)
     {

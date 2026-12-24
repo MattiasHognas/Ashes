@@ -71,14 +71,14 @@ public sealed partial class Lowering
     }
 
     // The let owner of an arena cell takes the cell's unbalanced retains.
-    private void HandArenaCellRetainsToLetOwner(int valueTemp, OwnershipInfo owner)
+    private void HandArenaCellRetainsToLetOwner(Expr.Let let, TypeRef type, int valueTemp, OwnershipInfo owner)
     {
         HandStoredLetArenaCellsToLetOwner(valueTemp, owner);
         if (_arenaCellRetains.Remove((TempNoteScopeKey, valueTemp), out List<(int Temp, TypeRef Type)>? retains))
         {
             owner.ArenaCellRetains = retains;
         }
-        else if (TakeRetainsOfChosenLetCells(valueTemp) is { } chosen)
+        else if (!IsChosenCellHandedToBorrowingCopy(let, type) && TakeRetainsOfChosenLetCells(valueTemp) is { } chosen)
         {
             owner.ArenaCellRetains = chosen;
         }
