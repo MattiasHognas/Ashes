@@ -45,7 +45,7 @@ public sealed partial class Lowering
             _pendingCallResultTypes.Add((key, callResultType));
         }
         else if (_provenCallResultTypes.TryGetValue(key, out TypeRef? proven)
-            && TakesProvenType(argumentCount, proven)
+            && TakesProvenType(key, argumentCount, proven)
             && TranslateProvenType(proven) is { } translated)
         {
             Unify(callResultType, translated);
@@ -75,9 +75,16 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (proven.TryGetValue(key, out TypeRef? earlier) && !TypesStructurallyEqual(earlier, resolved))
+            if (proven.TryGetValue(key, out TypeRef? earlier))
             {
-                conflicting.Add(key);
+                if (!TypesStructurallyEqual(earlier, resolved))
+                {
+                    conflicting.Add(key);
+                }
+                else
+                {
+                    resolved = PreferValueStandIns(earlier, resolved);
+                }
             }
 
             proven[key] = resolved;

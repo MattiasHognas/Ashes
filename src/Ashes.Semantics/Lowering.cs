@@ -1019,9 +1019,12 @@ public sealed partial class Lowering
     {
         int errorsBefore = _diag.StructuredErrors.Count;
         IrProgram lowered = LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, CreateRelowering), CreateRelowering);
-        return SettledLocalFunctionsFailed(errorsBefore)
-            ? LowerAgainWithoutSettledLocalFunctions(program, errorsBefore, CreateRelowering)
-            : lowered;
+        if (SettledLocalFunctionsFailed(errorsBefore))
+        {
+            return LowerAgainWithoutSettledLocalFunctions(program, errorsBefore, CreateRelowering);
+        }
+
+        return StandInsFailed(errorsBefore) ? LowerAgainWithoutStandIns(program, errorsBefore, CreateRelowering) : lowered;
     }
 
     private Lowering CreateRelowering()
@@ -1041,6 +1044,7 @@ public sealed partial class Lowering
         CopySourceContextTo(relowering);
         relowering._ownedPostsLowering = _ownedPostsLowering;
         relowering._settlesNoLocalFunctions = _settlesNoLocalFunctions;
+        relowering._takesNoStandIns = _takesNoStandIns;
         return relowering;
     }
 

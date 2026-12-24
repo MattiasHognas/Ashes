@@ -61,10 +61,78 @@ public sealed partial class Lowering
     // Whether the site takes the type the discovery pass proved. A body lowered in place of a call,
     // or for one caller's types, is not the function the variable was generalized by: its caller may
     // want the result at another type. A value's own site takes a stand-in alone.
-    private bool TakesProvenType(int argumentCount, TypeRef proven)
-        => !FunctionResultVariablePinEnabled
-            || (!((_inliningInProgress.Count > 0 || _inSpecialization) && HoldsStandIn(proven, _valueStandIns.Contains))
-                && (argumentCount != ValueReadSiteCount || HoldsStandIn(proven, _shownVariables.ContainsKey)));
+    private bool TakesProvenType(string key, int argumentCount, TypeRef proven)
+    {
+        if (!FunctionResultVariablePinEnabled)
+        {
+            return true;
+        }
+
+        if (argumentCount == ValueReadSiteCount && !HoldsStandIn(proven, _shownVariables.ContainsKey))
+        {
+            return false;
+        }
+
+        if (!HoldsStandIn(proven, _shownVariables.ContainsKey))
+        {
+            return true;
+        }
+
+        if (_takesNoStandIns
+            || ((_inliningInProgress.Count > 0 || _inSpecialization) && HoldsStandIn(proven, _valueStandIns.Contains)))
+        {
+            return false;
+        }
+
+        _ = _sitesTakingStandIns.Add(key);
+        return true;
+    }
+
+    // A site is lowered once for the function and again for each copy of it: the discovery pass met
+    // `None :: initial(n - 1)` with the variable `initial` generalizes and, in a copy, with one
+    // nothing generalizes. Of two Ints the stand-in the binding generalizes again is the one to keep:
+    // with the other the function's own type was closed, and its callers could not use it at theirs.
+    private TypeRef PreferValueStandIns(TypeRef first, TypeRef second)
+        => (first, second) switch
+        {
+            (TypeRef.TInt, TypeRef.TInt) => _valueStandIns.Contains(first) ? first : second,
+            (TypeRef.TList left, TypeRef.TList right) => new TypeRef.TList(PreferValueStandIns(left.Element, right.Element)),
+            (TypeRef.TTuple left, TypeRef.TTuple right) => new TypeRef.TTuple([.. left.Elements.Zip(right.Elements, PreferValueStandIns)]),
+            (TypeRef.TNamedType left, TypeRef.TNamedType right) => new TypeRef.TNamedType(right.Symbol, [.. left.TypeArgs.Zip(right.TypeArgs, PreferValueStandIns)]),
+            _ => second,
+        };
+
+    // The sites that took a stand-in for a variable, and whether this lowering takes none.
+    private readonly HashSet<string> _sitesTakingStandIns = new(StringComparer.Ordinal);
+
+    private bool _takesNoStandIns;
+
+    // A stand-in no caller's type agrees with must not refuse the program: a lowering that took some
+    // and reports an error the discovery pass did not is given up, and the program is lowered again
+    // with every such variable left open. An error that goes away with them is a fault of the rule,
+    // named by the assertion.
+    private bool StandInsFailed(int errorsBefore)
+        => _sitesTakingStandIns.Count > 0 && _diag.StructuredErrors.Count > errorsBefore;
+
+    private IrProgram LowerAgainWithoutStandIns(Program program, int errorsBefore, Func<Lowering> createRelowering)
+    {
+        TraceLocalFunction("stand-ins given up", string.Join(", ", _sitesTakingStandIns), _diag.StructuredErrors[errorsBefore].Message);
+        _diag.TruncateTo(errorsBefore);
+        Lowering open = createRelowering();
+        open._takesNoStandIns = true;
+        IrProgram lowered = open.Lower(program);
+        System.Diagnostics.Debug.Assert(
+            open._diag.StructuredErrors.Count > 0,
+            $"A type variable was taken to be Int where a use has another type: {string.Join(", ", _sitesTakingStandIns)}");
+        foreach (DiagnosticEntry error in open._diag.StructuredErrors)
+        {
+            _diag.Error(error.Span, error.Message, error.Code);
+        }
+
+        return lowered;
+    }
+
+    // Notes a function's quantified variables
 
     private static bool HoldsStandIn(TypeRef type, Func<TypeRef, bool> isStandIn)
         => type switch
