@@ -135,10 +135,10 @@ public sealed partial class Lowering
         for (int index = 0; index < info.ArgTemps.Length; index++)
         {
             if (!CanArenaReset(Prune(info.ArgTypes[index]))
-                && !info.PassThrough[index]
                 && !(successorsNormalized && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc)
                 && !SuccessorIsTheKeptClosure(info, index, predecessor.Origin)
-                && LocalSlotsReachingTemp(info.ArgTemps[index]).Contains(predecessor.Origin))
+                && (!info.PassThrough[index] && LocalSlotsReachingTemp(info.ArgTemps[index]).Contains(predecessor.Origin)
+                    || SuccessorHoldsClosureOfAnotherBackEdge(info, index, predecessor.Origin)))
             {
                 return true;
             }
