@@ -1602,6 +1602,7 @@ public sealed partial class Lowering
             else
             {
                 Emit(new IrInst.CallClosure(next, applied, loweredArguments.Temps[i]));
+                MarkEarlierArgumentOfHeapFreeResultBorrowed(next, resultType);
             }
 
             applied = next;
