@@ -81,7 +81,9 @@ public sealed partial class Lowering
             }
 
             calleeType = parameter.Ret;
-            if (Prune(parameter.Arg) is TypeRef.TFun && !IsLocalFunctionOfArenaStages(argument))
+            if (Prune(parameter.Arg) is TypeRef.TFun
+                ? !IsLocalFunctionOfArenaStages(argument)
+                : OwnersThroughListResultEnabled && HoldsClosurePart(parameter.Arg, 0))
             {
                 return false;
             }
@@ -113,6 +115,28 @@ public sealed partial class Lowering
         return false;
     }
 
+    // A generic function that takes its unknown closures out of a list and puts their results into one
+    // (`let recursive walk fs = match fs with | f :: rest -> f(1) :: walk(rest) | [] -> []`): a caller
+    // that knows the types offers its list of owners for closures held in an argument as for a
+    // closure passed bare, and the function hands it on with the call of itself, or of another such
+    // function, whose result is a list of what it cannot name (GRC_NO_OWNERSTHROUGHLISTRESULT).
+    private static bool OwnersThroughListResultEnabled
+        => UnknownStageArgumentOwnerEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_OWNERSTHROUGHLISTRESULT") is null;
+
+    // The call of a function by its name whose result is a value around one of its caller's to know.
+    // A function calling itself hands the list on whether or not it met its unknown closure yet.
+    private bool PassesOwnersThroughOpenResult(Expr rootExpr, int argumentCount, TypeRef resultType)
+    {
+        TypeRef result = Prune(resultType);
+        return OwnersThroughListResultEnabled
+            && _appliedKeptOwnerContract is null
+            && result is TypeRef.TList or TypeRef.TTuple or TypeRef.TNamedType
+            && HasFreeTypeVariables(result)
+            && TryResolveKnownFunctionLabel(rootExpr, out string label)
+            && (CalleeMayApplyUnknownStages(rootExpr, argumentCount) || _loweringFunctionLabels.Contains(label));
+    }
+
     private void NoteUnknownStageOwnersOfCall(Expr rootExpr, List<Expr> arguments, bool isLast, TypeRef resultType)
     {
         int argumentCount = arguments.Count;
@@ -130,6 +154,14 @@ public sealed partial class Lowering
         {
             NoteUnknownStageFunction(current);
             _passesUnknownStageOwnersOn = UnknownStageArgumentOwnerEnabled && (argumentCount > 1 || HandsOwnersToSingleApplication(rootExpr)) && _appliedKeptOwnerContract is null;
+            return;
+        }
+
+        if (PassesOwnersThroughOpenResult(rootExpr, argumentCount, resultType)
+            && _loweringFunctionLabels.TryPeek(out string? lowered))
+        {
+            NoteUnknownStageFunction(lowered);
+            _passesUnknownStageOwnersOn = true;
             return;
         }
 
