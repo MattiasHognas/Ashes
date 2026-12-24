@@ -4,7 +4,8 @@ using Ashes.Semantics;
 namespace Ashes.Backend.Llvm;
 
 // Making a task that `spawn` detaches independent of the memory it was made in. The frame itself is
-// copied into the private region by EmitSpawnTask. With that region in use, the frame dropper of a
+// copied into the private region by EmitSpawnTask; a forked child stays in the region of the body that
+// forked it, which gives nothing back before the child ends. With that region in use, the frame dropper of a
 // coroutine takes over what the frame captured, and a task that runs others (a scope, `all`, `race`)
 // or an operation with a text gets copies of those in the region.
 internal static partial class LlvmCodegen
@@ -86,6 +87,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle task = LlvmApi.GetParam(state.Function, 0);
         LlvmBasicBlockHandle Block(string name) => LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "detach_" + name);
         LlvmBasicBlockHandle coroutineBlock = Block("coroutine");
+        LlvmBasicBlockHandle captureBlock = Block("captures");
         LlvmBasicBlockHandle otherBlock = Block("other");
         LlvmBasicBlockHandle scopeBlock = Block("scope");
         LlvmBasicBlockHandle listBlock = Block("list");
@@ -96,7 +98,14 @@ internal static partial class LlvmCodegen
             coroutineBlock,
             otherBlock);
 
+        // One that has started read its captures already.
         LlvmApi.PositionBuilderAtEnd(builder, coroutineBlock);
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, LoadMemory(state, task, TaskStructLayout.StateIndex, "detach_coroutine_state"), LlvmApi.ConstInt(state.I64, 0, 0), "detach_is_unstarted"),
+            captureBlock,
+            doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, captureBlock);
         EmitTaskFrameDropperCall(state, task, LlvmApi.ConstInt(state.I64, Lowering.DetachFrameRequest, 0), "detach");
         LlvmApi.BuildBr(builder, doneBlock);
 

@@ -3099,7 +3099,9 @@ A second join or any later use of that handle is `ASH008`, the ordinary use-afte
 diagnostic. Because the compiler supplies the active group, user code cannot pass the wrong scope.
 A `let recursive` loop inside an `async` body that awaits is a part of that body and no activation: a
 child it forks belongs to the `async` that calls the loop and may outlive the loop. A function inside an
-`async` body is not a part of it: it can neither `fork` nor call a loop that does.
+`async` body is not a part of it: it can neither `fork` nor call a loop that does. What a child was
+given stays valid until its group ends. A task runs once: forking the same one twice gives two handles
+of one child, and each answers its result.
 
 `Task.scope(task)` optionally introduces a shorter nested boundary inside an enclosing async task.
 It is useful when a parent should finish or cancel one group of children and then continue. It

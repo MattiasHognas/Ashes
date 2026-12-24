@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Ashes.Frontend;
 
 namespace Ashes.Semantics;
@@ -9,6 +8,10 @@ namespace Ashes.Semantics;
 // group, a child it forks is registered with the activation that waits for the loop, lives until that
 // activation ends, and the child's error becomes the activation's result. The loop's own result is the
 // bare value of its body, in which an error has no place.
+//
+// The child outlives the round and the loop that forked it, and any scope of the body that ends before
+// the group. What it captured is made its own as for a task `spawn` detaches (Lowering.DetachedTask.cs);
+// the backend asks the child's frame for it where it registers the child.
 public sealed partial class Lowering
 {
     private static bool LoopForkScopeEnabled
@@ -30,85 +33,64 @@ public sealed partial class Lowering
     {
         switch (expression)
         {
-            case Expr.Var name when Lookup(name.Name) is { } binding:
-                return binding is Binding.Intrinsic { Kind: IntrinsicKind.AsyncFork } || binding.CoroutineHelper.ForksTasks;
-            case Expr.QualifiedVar member:
-                return string.Equals(member.Name, "fork", StringComparison.Ordinal)
-                    && string.Equals(ResolveModuleAlias(member.Module), "Ashes.Task", StringComparison.Ordinal);
+            case Expr.Var name when Lookup(name.Name) is { CoroutineHelper.ForksTasks: true }:
+                return true;
             case Expr.Lambda:
                 return false;
             case Expr.LetRecursive { Value: Expr.Lambda loop } definition:
                 return ForksIntoActivation(GetInnermostBody(loop)) || ForksIntoActivation(definition.Body);
         }
 
-        if (IsAsyncIntrinsicCall(expression))
-        {
-            return false;
-        }
-
-        bool forks = false;
-        _ = MapChildExpressions(expression, child =>
-        {
-            forks = forks || ForksIntoActivation(child);
-            return child;
-        });
-        return forks;
+        return !IsAsyncIntrinsicCall(expression)
+            && (IsForkReference(expression) || AnyChild(expression, ForksIntoActivation));
     }
 
-    // The slots of the names the body of the innermost async loop took over from the activation around it,
-    // its parameters left out; null outside the body of an async loop.
-    private HashSet<int>? _asyncLoopCaptureSlots;
-
-    // Notes the captured names of a loop whose body is lowered next; answers what the caller puts back.
-    private HashSet<int>? EnterAsyncLoopCaptures(IEnumerable<string> captureNames, List<int> parameterSlots)
+    private bool IsForkReference(Expr expression) => expression switch
     {
-        HashSet<int>? enclosing = _asyncLoopCaptureSlots;
-        _asyncLoopCaptureSlots = [.. captureNames
-            .Select(name => Lookup(name) is Binding.Local local ? local.Slot : -1)
-            .Except(parameterSlots)];
-        return enclosing;
+        Expr.Var name => Lookup(name.Name) is Binding.Intrinsic { Kind: IntrinsicKind.AsyncFork },
+        Expr.QualifiedVar member => string.Equals(member.Name, "fork", StringComparison.Ordinal)
+            && string.Equals(ResolveModuleAlias(member.Module), "Ashes.Task", StringComparison.Ordinal),
+        _ => false,
+    };
+
+    /// <summary>Whether an expression names `fork` anywhere, asked once for the whole program.</summary>
+    private bool NamesFork(Expr expression) => IsForkReference(expression) || AnyChild(expression, NamesFork);
+
+    private static bool AnyChild(Expr expression, Func<Expr, bool> holds)
+    {
+        bool found = false;
+        _ = MapChildExpressions(expression, child =>
+        {
+            found = found || holds(child);
+            return child;
+        });
+        return found;
     }
 
     /// <summary>
-    /// Lowers the task a `fork` starts. The child lives until the activation ends. What an async loop
-    /// holds of its own is released before that: a parameter with the round or with the loop, a name
-    /// bound in the round with its scope. A reference-counted value of such a name is copied into the
-    /// memory the child lies in, and the task is made from the copy. A value that lies in that memory
-    /// already stays where it is, since a loop that forked gives none of it back.
+    /// A forked task may be complete already (`fromResult(Error(text))`): its result lies in a cell that
+    /// names values of the forking code, and is read when the group ends. It gets a copy.
     /// </summary>
-    private (int, TypeRef) LowerForkedTask(Expr task)
+    private void EmitOwnResultOfCompletedChild(int taskTemp, TypeRef errorType, TypeRef successType)
     {
-        if (_asyncLoopCaptureSlots is not { } captureSlots || !LoopForkScopeEnabled)
+        if (!DetachedCapturesEnabled || !TryGetStandardResultParts(out TypeSymbol resultSymbol, out _, out _))
         {
-            return LowerExpr(task).AsPair();
+            return;
         }
 
-        ImmutableSortedDictionary<string, Binding> scope = _scopes.Peek();
-        ImmutableSortedDictionary<string, Binding> childScope = scope;
-        foreach (string name in FreeVars(task, new HashSet<string>(StringComparer.Ordinal)).Order(StringComparer.Ordinal))
-        {
-            if (Lookup(name) is not Binding.Local { CoroutineHelperArity: 0 } local || captureSlots.Contains(local.Slot))
-            {
-                continue;
-            }
-
-            TypeRef type = Prune(local.Type);
-            if (type is TypeRef.TVar || CanArenaReset(type) || !EmitDeepCopyIsComplete(type))
-            {
-                continue;
-            }
-
-            int valueTemp = NewTemp();
-            Emit(new IrInst.LoadLocal(valueTemp, local.Slot));
-            int slot = NewLocal();
-            Emit(new IrInst.StoreLocal(slot, EmitArenaCopyOfReferenceCounted(valueTemp, type, releasesSource: false)));
-            childScope = childScope.SetItem(name, new Binding.Local(slot, local.Type));
-        }
-
-        _scopes.Push(childScope);
-        (int, TypeRef) lowered = LowerExpr(task).AsPair();
-        _scopes.Pop();
-        return lowered;
+        int stateTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(stateTemp, taskTemp, TaskStructLayout.StateIndex));
+        int completedTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(completedTemp, TaskStructLayout.StateCompleted));
+        int isCompleteTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(isCompleteTemp, stateTemp, completedTemp));
+        string otherLabel = NewLabel("forked_task_runs");
+        Emit(new IrInst.JumpIfFalse(isCompleteTemp, otherLabel));
+        int resultTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(resultTemp, taskTemp, TaskStructLayout.ResultSlot));
+        int copyTemp = EmitDeepCopy(resultTemp, new TypeRef.TNamedType(resultSymbol, [Prune(errorType), Prune(successType)]));
+        Emit(new IrInst.StoreMemOffset(taskTemp, TaskStructLayout.ResultSlot, copyTemp));
+        Emit(new IrInst.Label(otherLabel));
     }
 
     /// <summary>

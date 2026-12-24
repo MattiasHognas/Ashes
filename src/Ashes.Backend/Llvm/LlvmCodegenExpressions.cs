@@ -4631,6 +4631,17 @@ internal static partial class LlvmCodegen
         StoreMemory(state, node, 8, zero, "fork_unjoined");
         StoreMemory(state, node, 16, zero, "fork_next");
         EmitAppendForkNode(state, scope, node);
+
+        // A task runs once: a second fork of the same one only registers it again, so that each handle
+        // answers its result.
+        LlvmBasicBlockHandle startBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "fork_start");
+        LlvmBasicBlockHandle registeredBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "fork_registered");
+        LlvmValueHandle forkedBefore = LlvmApi.BuildAnd(builder, LoadMemory(state, childTask, TaskStructLayout.LoopResetOk, "fork_flags_before"),
+            LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagForked, 0), "fork_flag_before");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, forkedBefore, zero, "fork_is_first"), startBlock, registeredBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, startBlock);
+        EmitDetachTaskContents(state, childTask);
         StoreMemory(state, childTask, TaskStructLayout.Waiter, zero, "fork_no_waiter");
         StoreMemory(state, childTask, TaskStructLayout.ArenaOwner,
             LoadMemory(state, composite, TaskStructLayout.ArenaOwner, "fork_owner"), "fork_child_owner");
@@ -4641,6 +4652,9 @@ internal static partial class LlvmCodegen
                 LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagForked, 0), "fork_child_flags_forked"),
             "fork_child_mark_forked");
         _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [childTask], "fork_enqueue");
+        LlvmApi.BuildBr(builder, registeredBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, registeredBlock);
         return EmitCreateCompletedTask(state, EmitResultOk(state, node));
     }
 

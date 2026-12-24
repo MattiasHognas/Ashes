@@ -1285,9 +1285,9 @@ public sealed partial class Lowering
 
         // Async syntax may occur after a pure helper in source order. Establish the program-wide
         // boundary before lowering that helper so it cannot be admitted to synchronous-only RC.
-        _spawnsTasks = ContainsAsyncSpawn(expr);
+        _detachesTasks = ContainsAsyncSpawn(expr) || NamesFork(expr);
         _usesAsync |= ExprContainsAwait(expr)
-            || _spawnsTasks
+            || _detachesTasks
             || FreeVars(expr, []).Contains("async");
         AnalyzeDirectCalleeOnlyUses(expr);
         // Entry function lowering (no env/arg params)

@@ -10,8 +10,9 @@ namespace Ashes.Semantics;
 // the frame, which the ordinary teardown releases when the task ends, is cancelled or is left over at
 // the end of the run. A value the task's result can hold a part of is copied into the detached task's
 // region instead, since the result is read behind the teardown when another task runs this one. A
-// captured task is copied into the region with what it captured. Only programs that spawn have these
-// words.
+// captured task is copied into the region with what it captured. A forked child outlives scopes of the
+// body that forked it in the same way and is asked the same; it stays where it lies, and its region is
+// the one of that body. Only programs that spawn or fork have these words.
 public sealed partial class Lowering
 {
     /// <summary>The second argument of a frame dropper that asks for the captures to be detached.</summary>
@@ -20,8 +21,8 @@ public sealed partial class Lowering
     private static bool DetachedCapturesEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_DETACHEDCAPTURES") is null;
 
-    // Whether the program names `spawn`; known before the first function is lowered.
-    private bool _spawnsTasks;
+    // Whether the program names `spawn` or `fork`; known before the first function is lowered.
+    private bool _detachesTasks;
 
     private enum DetachedCaptureKind
     {
@@ -64,7 +65,7 @@ public sealed partial class Lowering
         ref int frameSizeBytes)
     {
         List<DetachedCapture> captures = [];
-        if (!_spawnsTasks || captureTypes is null || !DetachedCapturesEnabled)
+        if (!_detachesTasks || captureTypes is null || !DetachedCapturesEnabled)
         {
             return captures;
         }

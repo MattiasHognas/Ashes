@@ -150,14 +150,13 @@ analysis is not repeated.
   of its result into the awaiter's arena; the copy-out contract is the missing piece, the same one an
   awaited spawn already lacks. An await inside a nested plain lambda lowers to a blocking run and has
   not been probed for the same hazard.
-- **What a forked task reads of the code that started it.** A child forked in an async loop
-  outlives the round, so a counted parameter or round binding the forked expression names is copied into
-  the arena per fork (`GRC_NO_LOOPFORKSCOPE`): one pass over the value each time, where a reference would
-  do. Left out: a task bound to a name before it is forked, a value of a type the deep copy does not
-  copy whole (a closure, a big integer), and a name the loop captured from a scope that ends before the
-  activation. The remedy is the one `spawn` has: the coroutine's frame takes references to its captures
-  (`GRC_NO_DETACHEDCAPTURES`), released with the group; the results and errors handed out of the group
-  have to be made independent first.
+- **A loop that forks keeps its memory until the body ends.** A child, its place in the group and what the
+  round allocated lie in one arena, and the loop gives none of it back once it forked, also when each
+  child is joined in its round: about 0.9 KB a fork, 90 MB after 100,000. A private arena per child, freed
+  when it was joined, would keep it flat; it needs the copy-out of the entry above.
+- **One task spawned twice.** `spawn` copies the frame, and a reference the frame was given when the task
+  was made is released by each copy. The frame made first would have to keep it, and its scope to
+  release it.
 - **Values a detached task cannot take along.** A TLS session holds its own address, so one the spawning
   code opened stays in that code's memory; the handler of `serveTls` opens its own. A value whose type is
   still open where the task is made is not copied either. A program that captures one of them keeps the

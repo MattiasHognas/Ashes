@@ -552,9 +552,11 @@ scope composite when its body forks, defines a loop that forks, or calls one
 (`Lowering.TaskForks.cs`), and `fork` finds that composite by walking the waiters
 up from the running task, marking every task on the way as interleaved
 (`GRC_NO_LOOPFORKSCOPE=1` gives the loop its own group back). The child outlives
-the round and the loop, which release their parameters and names, so a
-reference-counted value the forked expression names is copied into the arena the
-child lies in. A fork also makes the scope watermarks saved before it stale, like
+the round and the loop, which release their parameters and names, so `fork` asks the
+child's frame to take its captures as its own, as `spawn` does; the frame stays where
+it is, and a child forked before is only registered again. The result of a task that was
+complete before the fork is copied into the arena at the fork, where its type is known.
+A fork also makes the scope watermarks saved before it stale, like
 an await: child and join node are allocated above them.
 
 The restart back-edge also carries a **per-iteration region reset** (the same

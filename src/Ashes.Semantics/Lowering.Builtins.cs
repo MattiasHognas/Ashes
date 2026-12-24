@@ -2731,8 +2731,6 @@ public sealed partial class Lowering
         HashSet<Expr>? savedResultJoins = _completedTaskResultJoins;
         Dictionary<int, int>? savedResultJoinFlags = _resultJoinOwnedFlagSlots;
         _resultJoinOwnedFlagSlots = null;
-        HashSet<int>? savedCaptureSlots = _asyncLoopCaptureSlots;
-        _asyncLoopCaptureSlots = null;
         bool savedBodyContract = _asyncBodyContract;
         string? contractLabel = EnterAsyncBodyContract(successType);
         _completedTaskResultJoins = contractLabel is null && CompletedTaskResultCopyEnabled && CoroutineResultJoinDemoteEnabled && GeneralRcEnabled
@@ -2775,7 +2773,6 @@ public sealed partial class Lowering
                 : FinishAsyncBodyResult(contractLabel, valueTemp, valueType));
 
         _resultJoinOwnedFlagSlots = savedResultJoinFlags;
-        _asyncLoopCaptureSlots = savedCaptureSlots;
         _asyncBodyContract = savedBodyContract;
         _inCoroutineBody = savedInCoroutine;
         return okTemp;
@@ -2946,7 +2943,6 @@ public sealed partial class Lowering
 
         var orderedParamSlots = LowerHelperCoroutineTaskBindLoopCaptures(
             coroutineCaptureTemps, info, globalBindings, captureNames, captureTypes);
-        HashSet<int>? savedCaptureSlots = EnterAsyncLoopCaptures(captureNames.Select(capture => capture.Name), orderedParamSlots);
         string restartLabel = $"__async_loop_{_nextAsyncLoopId++}";
         var savedTco = _tcoCtx;
         var loopTco = LowerHelperCoroutineTaskCreateLoopTco(info, orderedParamSlots, restartLabel);
@@ -2991,7 +2987,6 @@ public sealed partial class Lowering
         int resultTemp = contractLabel is null
             ? valueTemp
             : FinishAsyncLoopResult(contractLabel, loopTco, info, valueTemp, valueType);
-        _asyncLoopCaptureSlots = savedCaptureSlots;
         _asyncBodyContract = savedBodyContract;
         _inCoroutineBody = savedInCoroutine;
         return resultTemp; // raw body value — no Ok-wrap (transparent to the awaiting call site)
@@ -4457,7 +4452,7 @@ public sealed partial class Lowering
     {
         using var diagnosticSpan = PushDiagnosticSpan(taskArg);
         _usesAsync = true;
-        var (taskTemp, taskType) = LowerForkedTask(taskArg);
+        var (taskTemp, taskType) = LowerExpr(taskArg);
         if (!_typeSymbols.TryGetValue("Task", out var taskSymbol)
             || !_typeSymbols.TryGetValue("JoinHandle", out var handleSymbol))
         {
@@ -4474,6 +4469,7 @@ public sealed partial class Lowering
         var e = NewTypeVar();
         var a = NewTypeVar();
         Unify(taskType, new TypeRef.TNamedType(taskSymbol, [e, a]));
+        EmitOwnResultOfCompletedChild(taskTemp, e, a);
         int ownerTaskTemp = NewTemp();
         Emit(new IrInst.LoadLocal(ownerTaskTemp, 0));
         int resultTaskTemp = NewTemp();
