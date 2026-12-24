@@ -1819,7 +1819,7 @@ public sealed partial class Lowering
             // reference-counted parent) holds that reference.
             if ((_patternOwnerNormalizedTemps.Contains(argumentTemps[index])
                     && Environment.GetEnvironmentVariable("GRC_NO_OWNEDCHILDRETAIN") is null)
-                || TryResolveTcoParameterRead(arguments[index], argumentTypes[index], out _) is not { } local)
+                || (RenamedClosureLoopParameter(arguments[index], argumentTypes[index]) ?? TryResolveTcoParameterRead(arguments[index], argumentTypes[index], out _)) is not { } local)
             {
                 continue;
             }
@@ -1827,7 +1827,7 @@ public sealed partial class Lowering
             if (!IsRuntimeManagedTcoParamSlot(local))
             {
                 int pendingSourceTemp = argumentTemps[index];
-                argumentTemps[index] = EmitPendingRuntimeManagedConstructorFieldRetain(pendingSourceTemp, local.Slot, out int pendingRetainTemp);
+                argumentTemps[index] = EmitPendingRuntimeManagedConstructorFieldRetain(pendingSourceTemp, local.Slot, out int pendingRetainTemp, LoopParameterClosureOfArenaCell(argumentTypes[index], runtimeManagedCandidate));
                 if (!runtimeManagedCandidate)
                 {
                     DeferArenaCopyOfPendingLoopResultParameter(arguments[index], argumentTypes[index], pendingSourceTemp, pendingRetainTemp);
@@ -1919,7 +1919,7 @@ public sealed partial class Lowering
         return retainedTemp;
     }
 
-    private int EmitPendingRuntimeManagedConstructorFieldRetain(int sourceTemp, int parameterSlot, out int retainedTemp)
+    private int EmitPendingRuntimeManagedConstructorFieldRetain(int sourceTemp, int parameterSlot, out int retainedTemp, TypeRef.TFun? keptClosure)
     {
         int runtimeManagedFlagTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(runtimeManagedFlagTemp, 1));
@@ -1931,6 +1931,11 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(runtimeManagedFlagTemp, doneLabel));
         retainedTemp = EmitRuntimeManagedConstructorFieldRetain(sourceTemp, mayBeEmpty: true);
         Emit(new IrInst.StoreLocal(resultSlot, retainedTemp));
+        if (keptClosure is not null)
+        {
+            KeepLoopParameterClosureForTheRound(retainedTemp, keptClosure);
+        }
+
         Emit(new IrInst.Label(doneLabel));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));

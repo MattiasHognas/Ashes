@@ -218,7 +218,9 @@ public sealed partial class Lowering
             if (onlySlot)
             {
                 Emit(new IrInst.StoreLocal(takenSlot, successorTemp));
-                EmitJumpWhenStageCopyMadeForSuccessor(successorTemp, doneLabel);
+                // The counted copy of a stage closure is known by the temp it was read into, which a
+                // successor copied over a replaced parameter or a round's value stands in front of.
+                EmitJumpWhenStageCopyMadeForSuccessor(SuccessorBeforeItsCopyOverReplacedParameter(successorTemp), doneLabel);
             }
 
             retainedTemp = NewTemp();
