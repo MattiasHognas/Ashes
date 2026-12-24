@@ -2670,7 +2670,7 @@ public sealed partial class Lowering
             }
             else if (HandsFreshDictionaryCallArgumentOver(argument, argumentTemp, ownerTemp))
             {
-                handedOver.Add(new HandedOverDictionaryArgument(argumentTemp, function.Arg, Marker: false));
+                handedOver.Add(new HandedOverDictionaryArgument(argumentTemp, function.Arg, Marker: false, Fresh: true));
             }
             argumentTemps.Add(keptTemp);
             Unify(function.Arg, argumentType);
@@ -2684,9 +2684,10 @@ public sealed partial class Lowering
     /// A reference a constrained call's argument took for the callee's result: a pattern owner's
     /// marker (<see cref="DuplicatePerceusPatternOwnerForAggregate"/>), a real retain only once the
     /// owner is placed, or a retain of an owned value
-    /// (<see cref="RetainOwnedDictionaryCallArgumentKeptByResult"/>).
+    /// (<see cref="RetainOwnedDictionaryCallArgumentKeptByResult"/>). A fresh one is the argument
+    /// itself, a call's owned result.
     /// </summary>
-    private readonly record struct HandedOverDictionaryArgument(int Temp, TypeRef Type, bool Marker, bool ResultCannotReach = false);
+    private readonly record struct HandedOverDictionaryArgument(int Temp, TypeRef Type, bool Marker, bool ResultCannotReach = false, bool Fresh = false);
 
     // A fresh reference-counted argument (a call's owned result) passed to a constrained callee
     // whose result does not keep it whole: the callee borrows it, and nothing else releases the
@@ -2727,7 +2728,8 @@ public sealed partial class Lowering
         foreach (HandedOverDictionaryArgument argument in handedOver)
         {
             TypeRef valueType = Prune(argument.Type);
-            if (!KeepsDictionaryCallArgumentInOwnedSlot(valueType, resultType))
+            if (!KeepsDictionaryCallArgumentInOwnedSlot(valueType, resultType)
+                && !(argument.Fresh && KeepsFreshClosureBehindClosureFreeResult(valueType, resultType)))
             {
                 continue;
             }

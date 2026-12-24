@@ -1337,7 +1337,9 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   no successor can reach it and kept on a list until the return where one can
   (`GRC_NO_PREDECESSORBEHINDREPLACEDSUCCESSORS`, `GRC_NO_OVERWRITTENPREDECESSORKEPT`). So does the
   slot of a reference handed over for a call's arena result to keep
-  (`GRC_NO_HANDEDOVERARGUMENTPREDECESSOR`).
+  (`GRC_NO_HANDEDOVERARGUMENTPREDECESSOR`), and in a loop with a tuple or list state over arena
+  closures that of an owned call result a back edge left unreleased
+  (`GRC_NO_UNRELEASEDPREDECESSORKEPT`).
 - A `let` bound to a concatenation is promoted onto the counted heap once the loop parameter it is
   handed to is placed there, which is after the round's other calls were lowered. A closure call
   lowered before that with the text as its argument (`carried(n - 1)(s)(mk(s))`) passes no

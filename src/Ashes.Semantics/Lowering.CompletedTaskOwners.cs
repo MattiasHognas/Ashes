@@ -91,7 +91,46 @@ public sealed partial class Lowering
         => IsNewlyProducedRcTemp(temp);
 
     private bool IsOwnedClosureArmOfCompletedTask(int temp, TypeRef resultType)
-        => _completedTaskOwners is not null && IsCompletedTaskClosure(resultType) && IsOwnedValueOfCompletedTask(temp);
+        => _completedTaskOwners is not null && (IsCompletedTaskClosure(resultType) || IsCompletedTaskClosureHolder(resultType)) && IsOwnedValueOfCompletedTask(temp);
+
+    private bool IsCompletedTaskClosureHolder(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKHOLDERCOPY") is null
+            && resultType is not TypeRef.TFun
+            && TakesClosureHolderCopyInTaskBody(resultType);
+
+    // A list, tuple or constructor holding closures that is the body's value: a name read out of
+    // the enclosing scope (`let ys = mks(i) in async(ys)`), whose owner is released under the task,
+    // or a value the arm taken retained for the task, which nothing released. The task stores a copy
+    // sharing nothing with it, and the body's own reference and the matched values are released
+    // behind the copy. A value with a part no copy covers is stored as it is, with its owners
+    // (GRC_NO_COMPLETEDTASKHOLDERCOPY).
+    private int CopyCompletedTaskHolderIntoArena(int valueTemp, TypeRef resultType, CompletedTaskOwners? owners)
+    {
+        int? flagSlot = TaskResultOwnedFlagSlot(valueTemp);
+        bool owned = IsOwnedValueOfCompletedTask(valueTemp);
+        int resultSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(resultSlot, valueTemp));
+        string keptLabel = NewLabel("task_holder_kept");
+        Emit(new IrInst.StoreLocal(resultSlot, EmitIndependentTaskBodyCopy(valueTemp, resultType, keptLabel)));
+        ReleaseMatchedOwnersOfCompletedTask(owners);
+        if (flagSlot is int slot)
+        {
+            int flagTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(flagTemp, slot));
+            Emit(new IrInst.JumpIfFalse(flagTemp, keptLabel));
+        }
+
+        if (flagSlot is not null || owned)
+        {
+            EmitSkipUnlessReferenceCounted(valueTemp, keptLabel);
+            EmitRuntimeManagedChildDrop(valueTemp, resultType);
+        }
+
+        Emit(new IrInst.Label(keptLabel));
+        int storedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(storedTemp, resultSlot));
+        return storedTemp;
+    }
 
     private bool IsCompletedTaskClosure(TypeRef resultType)
         => resultType is TypeRef.TFun

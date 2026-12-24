@@ -2270,6 +2270,7 @@ public sealed partial class Lowering
             else
             {
                 TryEmitRefreshedPredecessorDrop(info, predecessor);
+                KeepPredecessorLeftByBackEdge(info, predecessor);
             }
         }
     }

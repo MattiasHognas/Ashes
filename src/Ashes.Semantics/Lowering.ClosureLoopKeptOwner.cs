@@ -14,8 +14,11 @@ public sealed partial class Lowering
         Environment.GetEnvironmentVariable("GRC_NO_CLOSURELOOPKEPTOWNER") is null;
 
     // The keeps of earlier iterations' results emitted in a loop whose result type is not known yet,
-    // each behind a constant switched on at the loop's return.
-    private readonly List<(List<IrInst> Body, int GuardTemp, int OwnedSlot, int KeptSlot)> _closureLoopKeepGuards = [];
+    // each behind a constant switched on at the loop's return, or by a back edge
+    // (Lowering.UnreleasedPredecessorKept.cs).
+    private readonly List<ClosureLoopKeepGuard> _closureLoopKeepGuards = [];
+
+    private sealed record ClosureLoopKeepGuard(List<IrInst> Body, TcoContext Loop, int GuardTemp, int OwnedSlot);
 
     // A list or tuple with a closure in sight; a closure result itself has a rule of its own.
     private bool HoldsClosuresInSight(TypeRef type)
@@ -54,7 +57,7 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(heldTemp, predecessorSlot));
         KeepOwnerBehindArenaValue(heldTemp, pruned, heldTemp);
         _generalRcOwnedSlots[^1] = _generalRcOwnedSlots[^1] with { KeptOf = ownedSlot, HandedOwnersOf = -1 };
-        _closureLoopKeepGuards.Add((_inst, guardTemp, ownedSlot, _generalRcOwnedSlots[^1].Slot));
+        _closureLoopKeepGuards.Add(new ClosureLoopKeepGuard(_inst, tco, guardTemp, ownedSlot));
         Emit(new IrInst.Label(skipLabel));
     }
 
@@ -73,7 +76,7 @@ public sealed partial class Lowering
             return kept.Exists(owned => owned.HandedOwnersOf >= 0);
         }
 
-        foreach ((List<IrInst> body, int guardTemp, int ownedSlot, _) in _closureLoopKeepGuards.Where(guard => ReferenceEquals(guard.Body, _inst)))
+        foreach ((List<IrInst> body, _, int guardTemp, int ownedSlot) in _closureLoopKeepGuards.Where(guard => ReferenceEquals(guard.Body, _inst)))
         {
             int index = kept.Exists(owned => owned.Slot == ownedSlot)
                 ? body.FindIndex(instruction => instruction is IrInst.LoadConstInt { Value: 0 } constant && constant.Target == guardTemp)
