@@ -1216,9 +1216,18 @@ public sealed partial class Lowering
             callIndex--;
         }
 
-        if (callIndex < 0 || _inst[callIndex] is not IrInst.CallClosure call || call.Target != resultTemp || !_arenaResultRequestingCalls.Contains(call))
+        if (callIndex >= 0)
         {
-            return;
+            _ = CancelArenaResultRequestOfCall(callIndex, resultTemp);
+        }
+    }
+
+    // The request of the call at this index, cleared; false where that call is not known to make one.
+    private bool CancelArenaResultRequestOfCall(int callIndex, int resultTemp)
+    {
+        if (_inst[callIndex] is not IrInst.CallClosure call || call.Target != resultTemp || !_arenaResultRequestingCalls.Contains(call))
+        {
+            return false;
         }
 
         int requestTemp = call.RuntimeManagedArgumentFlagTemp;
@@ -1235,9 +1244,11 @@ public sealed partial class Lowering
                 case IrInst.LoadConstInt request when request.Target == requestTemp:
                     _inst[i] = request with { Value = 0 };
                     _arenaResultRequestingCalls.Remove(call);
-                    return;
+                    return true;
             }
         }
+
+        return false;
     }
 
     /// <summary>

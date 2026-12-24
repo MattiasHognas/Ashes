@@ -166,18 +166,25 @@ public sealed partial class Lowering
         => CountedResultOfOpenCallEnabled && UnknownCalleeClosureListRequest(resultType) is not null;
 
     // Any other type a call takes over as it is asks for nothing: a call that knows it reads from
-    // the closure whether its body answers a counted value, which is the caller's then. A call
-    // lowered while its result was still a variable (`let row run = let a = run(0)(3)(Hollow) in
-    // show(a)`) read nothing, and the counted value was left to nobody. Its keep now goes by the
-    // closure's word instead of the mask, read in place of a store into the retired mask cell: ahead
-    // of the call, while the closure is certain to be there (GRC_NO_COUNTEDRESULTOFOPENCALL).
+    // the closure whether its body answers a counted value, which is the caller's then
+    // (UnknownCalleeDeepCopiedAdtResultOwnedAtRunTime). A call lowered while its result was still a
+    // variable (`let row run = let a = run(0)(3)(Hollow) in show(a)`) read nothing, and the counted
+    // value was left to nobody. Its keep now goes by the closure's word instead of the mask, read in
+    // place of a store into the retired mask cell: ahead of the call, while the closure is certain to
+    // be there (GRC_NO_COUNTEDRESULTOFOPENCALL). Only for the types that call reads the word for:
+    // one of the contract's is handed over by another bit, and the rest are kept by the mask.
+    //
+    // The call made with an open type asked for an arena result beside its caller's list of owners,
+    // and a function with no arena copy to answer with pushes its counted value onto that list
+    // (Lowering.OwnedResultToUnknownCaller.cs): kept here as well, the value was released twice. The
+    // request is cleared, as the call that knows the type makes none, and nothing is pushed.
     private bool KeepsCountedResultOfOpenCall(ProvisionalWrappedKeep keep, TypeRef resultType, TypeRef functionResultType)
     {
         if (!CountedResultOfOpenCallEnabled
             || resultType is not TypeRef.TNamedType
             || ContainsUnresolvedLayoutType(resultType, [])
             || ContainsUnresolvedLayoutType(Prune(functionResultType), [])
-            || !(CanNormalizeIntoOwnedRuntimeValue(resultType) || IsDeepCopiedOnlyCallResultAdt(resultType)))
+            || !IsDeepCopiedOnlyCallResultAdt(resultType))
         {
             return false;
         }
@@ -192,7 +199,10 @@ public sealed partial class Lowering
         int bit = _inst.FindIndex(call, instruction => instruction is IrInst.LoadConstInt constant && constant.Target == keep.BitTemp);
         int test = _inst.FindIndex(call, instruction => instruction is IrInst.AndInt and && and.Target == keep.WholeTemp);
         int closureTemp = ((IrInst.CallClosure)_inst[call]).ClosureTemp;
-        if (bit < 0 || test < 0 || _inst.FindIndex(0, store, instruction => DefinesTemp(instruction, closureTemp)) < 0)
+        if (bit < 0
+            || test < 0
+            || _inst.FindIndex(0, store, instruction => DefinesTemp(instruction, closureTemp)) < 0
+            || !CancelArenaResultRequestOfCall(call, keep.ResultTemp))
         {
             return false;
         }
