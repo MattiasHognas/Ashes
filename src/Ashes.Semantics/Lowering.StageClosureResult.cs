@@ -252,16 +252,17 @@ public sealed partial class Lowering
     // a function's admitted closure result is copied (OwnAdmittedClosureResult). Kept instead, the
     // owner was never released (GRC_NO_ADMITTEDCLOSURELETRESULTCOPY). A tuple result holding
     // closures (`in (firstOf(gs)(4), firstOf(gs)(5))`) is copied the same way, each closure by its
-    // normalizer.
+    // normalizer. The owner is looked up before any walk of the type: every let of a chain asks, few
+    // have such an owner, and a type of nested tuples doubles with each level.
     private bool IsAdmittedClosureLetResult(string name, (int Temp, TypeRef Type) result)
         => GeneralRcEnabled
             && StageClosureResultOwnsRuleEnabled
             && Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCLOSURELETRESULTCOPY") is null
             && AdmittedClosureResultCopyEnabled
             && Prune(result.Type) is TypeRef.TFun or TypeRef.TTuple
-            && !ContainsUnresolvedLayoutType(result.Type, [])
-            && LookupOwnedValue(name) is { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, ReleaseKind: ResourceReleaseKind.None, BorrowedByArenaClosure: true }
             && !IsRuntimeManagedResultTemp(result.Temp)
+            && LookupOwnedValue(name) is { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, ReleaseKind: ResourceReleaseKind.None, BorrowedByArenaClosure: true }
+            && !ContainsUnresolvedLayoutType(result.Type, [])
             && (Prune(result.Type) is TypeRef.TFun function
                 ? IsClosureDataAdmissible(function)
                 : !ResultCopyHoldsNoClosure(result.Type, []) && IsGeneralRcAdmissible(result.Type));

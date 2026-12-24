@@ -11,12 +11,27 @@
 // reactor (Error).
 import Ashes.Net.Tcp
 import Ashes.Task
+// The task that ends as the Result an `async` body computed. That Result is the value the body's task
+// succeeds with, so an error in it would come out as `Ok(Error(e))`. A body fails through a child it
+// does not join: when its scope ends, the error of the failed child becomes the result of the task.
+let endingAs task =
+    async(match await task with
+        | Ok(Ok(value)) -> value
+        | Ok(Error(e)) ->
+            let _child =
+                await Ashes.Task.fork(Ashes.Task.fromResult(Error(e)))
+            in Unit
+        | Error(e2) ->
+            let _child =
+                await Ashes.Task.fork(Ashes.Task.fromResult(Error(e2)))
+            in Unit)
+
 let serveOne port handler =
-    async(let recursive loop listener =
+    (let recursive loop listener =
         match await Ashes.Net.Tcp.Server.accept(listener) with
             | Error(e) ->
                 if e == "__ashes_server_shutdown"
-                then Ok(0)
+                then Ok(Unit)
                 else Error(e)
             | Ok(client) ->
                 let _ =
@@ -28,11 +43,15 @@ let serveOne port handler =
         match await Ashes.Net.Tcp.Server.listen(port) with
             | Error(e2) -> Error(e2)
             | Ok(listener) -> loop(listener))
+    |> async
+    |> endingAs
 
 let serveParallel port workers handler =
-    async(match await Ashes.Net.Tcp.Server.forkWorkers(port)(workers) with
+    (match await Ashes.Net.Tcp.Server.forkWorkers(port)(workers) with
         | Error(e) -> Error(e)
         | Ok(_idx) -> await serveOne(port)(handler))
+    |> async
+    |> endingAs
 
 let serve port handler = serveParallel(port)(0)(handler)
 

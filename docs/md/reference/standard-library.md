@@ -223,7 +223,8 @@ if it is still running, and reaps the child or releases its process handle.
   element reaches the program as one argument, blanks and quotes included. Windows passes a program one
   text, which it splits itself: `spawn` writes it so that a program that splits it by the rules of
   `CommandLineToArgvW` gets the list.
-- `writeStdin(proc)(text)` returning `Unit` — write bytes to the process's stdin pipe
+- `writeStdin(proc)(text)` returning `Unit` — write bytes to the process's stdin pipe; the
+  bytes are dropped when the process has exited or closed its input
 - `readStdoutLine(proc)` returning `Maybe(Str)` — read one line from stdout (`None` on EOF)
 - `readStderrLine(proc)` returning `Maybe(Str)` — read one line from stderr (`None` on EOF)
 - `waitForExit(proc)` returning `Int` — block until the process exits, return its exit code

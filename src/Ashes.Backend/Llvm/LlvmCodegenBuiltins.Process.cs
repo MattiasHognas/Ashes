@@ -528,6 +528,47 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, spawnDoneBlock);
     }
 
+    /// <summary>
+    /// Writes bytes to a pipe: the number of bytes taken, or the negated error number. When the reader
+    /// is gone the write raises SIGPIPE, which ends the program, and a pipe has no flag against it as a
+    /// socket's send has. The signal goes to the writing thread, so it is blocked for this thread
+    /// around the write, and the one a broken pipe left pending is taken before the mask is put back.
+    /// </summary>
+    private static LlvmValueHandle EmitLinuxPipeWrite(LlvmCodegenState state, LlvmValueHandle pipe, LlvmValueHandle bytesAddress, LlvmValueHandle length, string name)
+    {
+        const ulong signalSetSize = 8;
+        const ulong brokenPipeSignalMask = 1UL << (13 - 1);
+        const ulong blockSignals = 0;
+        const ulong setMask = 2;
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle Number(ulong value) => LlvmApi.ConstInt(state.I64, value, 0);
+        LlvmValueHandle Address(LlvmValueHandle slot, string suffix) => LlvmApi.BuildPtrToInt(builder, slot, state.I64, name + suffix);
+
+        LlvmValueHandle maskSlot = EmitEntryScratchSlot(state, state.I64, name + "_mask_slot");
+        LlvmValueHandle savedMaskSlot = EmitEntryScratchSlot(state, state.I64, name + "_saved_mask_slot");
+        LlvmApi.BuildStore(builder, Number(brokenPipeSignalMask), maskSlot);
+        LlvmValueHandle mask = Address(maskSlot, "_mask");
+        LlvmValueHandle savedMask = Address(savedMaskSlot, "_saved_mask");
+        EmitLinuxSyscall4(state, SyscallRtSigprocmask, Number(blockSignals), mask, savedMask, Number(signalSetSize), name + "_block");
+        LlvmValueHandle written = EmitLinuxSyscall(state, SyscallWrite, pipe, bytesAddress, length, name);
+        LlvmValueHandle broken = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, written, LlvmApi.ConstInt(state.I64, unchecked((ulong)-LinuxErrnoBrokenPipe), 1), name + "_is_broken");
+        LlvmBasicBlockHandle takeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, name + "_take_signal");
+        LlvmBasicBlockHandle restoreBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, name + "_restore_mask");
+        LlvmApi.BuildCondBr(builder, broken, takeBlock, restoreBlock);
+
+        // A wait of no length: a program started with the signal ignored has none pending.
+        LlvmApi.PositionBuilderAtEnd(builder, takeBlock);
+        LlvmTypeHandle timeType = LlvmApi.ArrayType2(state.I64, 2);
+        LlvmValueHandle timeSlot = EmitEntryScratchSlot(state, timeType, name + "_no_time_slot");
+        LlvmApi.BuildStore(builder, LlvmApi.ConstNull(timeType), timeSlot);
+        EmitLinuxSyscall4(state, SyscallRtSigtimedwait, mask, Number(0), Address(timeSlot, "_no_time"), Number(signalSetSize), name + "_take");
+        LlvmApi.BuildBr(builder, restoreBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, restoreBlock);
+        EmitLinuxSyscall4(state, SyscallRtSigprocmask, Number(setMask), savedMask, Number(0), Number(signalSetSize), name + "_restore");
+        return written;
+    }
+
     // Ashes.IO.Process.writeStdin(proc)(text): Unit
     private static LlvmValueHandle EmitProcessWriteStdin(LlvmCodegenState state, LlvmValueHandle processRef, LlvmValueHandle textRef)
     {
@@ -563,7 +604,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle nWritten;
         if (IsLinuxFlavor(state.Flavor))
         {
-            nWritten = EmitLinuxSyscall(state, SyscallWrite, stdinFd,
+            nWritten = EmitLinuxPipeWrite(state, stdinFd,
                 LlvmApi.BuildPtrToInt(builder, cursorPtr, state.I64, "proc_write_ptr_int"), remaining, "proc_write_call");
         }
         else

@@ -56,6 +56,8 @@ internal static partial class LlvmCodegen
     private const long SyscallArchPrctl = 158;
     private const long SyscallPrctl = 157;
     private const long SyscallRtSigaction = 13;
+    private const long SyscallRtSigprocmask = 14;
+    private const long SyscallRtSigtimedwait = 128;
     private const long SyscallIoctl = 16;
     private const long SyscallPpoll = 271;
     private const long SyscallSchedGetaffinity = 204;
@@ -137,6 +139,8 @@ internal static partial class LlvmCodegen
     private const long Arm64SyscallSchedGetaffinity = 123;
     private const long Arm64SyscallPrctl = 167;
     private const long Arm64SyscallRtSigaction = 134;
+    private const long Arm64SyscallRtSigprocmask = 135;
+    private const long Arm64SyscallRtSigtimedwait = 137;
     private const long Arm64SyscallIoctl = 29;
     private const long Arm64SyscallPpoll = 73;
     private const uint WindowsFionBio = 0x8004667E;
@@ -3222,6 +3226,8 @@ internal static partial class LlvmCodegen
             SyscallSchedGetaffinity => Arm64SyscallSchedGetaffinity,
             SyscallPrctl => Arm64SyscallPrctl,
             SyscallRtSigaction => Arm64SyscallRtSigaction,
+            SyscallRtSigprocmask => Arm64SyscallRtSigprocmask,
+            SyscallRtSigtimedwait => Arm64SyscallRtSigtimedwait,
             SyscallIoctl => Arm64SyscallIoctl,
             SyscallPpoll => Arm64SyscallPpoll,
             _ => throw new ArgumentOutOfRangeException(nameof(x86Nr), $"No AArch64 mapping for x86-64 syscall {x86Nr}.")

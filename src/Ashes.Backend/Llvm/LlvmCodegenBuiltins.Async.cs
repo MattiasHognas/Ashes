@@ -29,57 +29,171 @@ internal static partial class LlvmCodegen
             return global;
         });
 
-    // One byte per fd: 0 = not in the epoll set, else the registered event mask. Lets ashes_epoll_register
-    // skip the epoll_ctl syscall when a socket is already registered with the wanted mask.
+    // One byte per fd, 0 when the socket is not in the epoll set. Bits 0 and 2 are the registered
+    // EPOLLIN and EPOLLOUT; the bit above each says that a task waits for it in the wait whose number,
+    // modulo 16, is in the high half. The registrations outlive a wait, so ashes_epoll_register skips
+    // the epoll_ctl of a socket that is registered already.
     private static LlvmValueHandle EpollMasksGlobal(LlvmCodegenState state) =>
         ReadLineScratchGlobal(state, "__ashes_epoll_masks", LlvmApi.ArrayType2(state.I8, EpollMaskTableSize));
 
+    private const ulong EpollDirections = EpollIn | EpollOut;
+    private const ulong EpollIn = 0x001;
+    private const ulong EpollOut = 0x004;
+    private const ulong EpollErrorOrHangUp = 0x018;
+    private const ulong EpollOneShot = 0x4000_0000;
+    private const ulong EpollWaitNumberBits = 0xF0;
+    private const ulong EpollControlAdd = 1;
+    private const ulong EpollControlDelete = 2;
+    private const ulong EpollControlModify = 3;
+    private const long LinuxErrExists = -17;
+
+    // The number of the coming wait, in the place it has in a mask byte.
+    private static LlvmValueHandle EmitEpollWaitNumberBits(LlvmCodegenState state, string name)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle number = LlvmApi.BuildLoad2(builder, state.I64, EpollWaitNumberGlobal(state), name);
+        return LlvmApi.BuildAnd(builder, LlvmApi.BuildShl(builder, number, LlvmApi.ConstInt(state.I64, 4, 0), name + "_shifted"),
+            LlvmApi.ConstInt(state.I64, EpollWaitNumberBits, 0), name + "_bits");
+    }
+
+    private static LlvmValueHandle EpollWaitNumberGlobal(LlvmCodegenState state) =>
+        ReadLineScratchGlobal(state, "__ashes_epoll_wait_number", state.I64);
+
+    // The directions, one bit up, that were asked for since the last wait.
+    private static LlvmValueHandle EmitEpollWantedBits(LlvmCodegenState state, LlvmValueHandle maskWord, LlvmValueHandle waitNumberBits, string name)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle current = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq,
+            LlvmApi.BuildAnd(builder, maskWord, LlvmApi.ConstInt(state.I64, EpollWaitNumberBits, 0), name + "_number"), waitNumberBits, name + "_is_current");
+        return LlvmApi.BuildSelect(builder, current,
+            LlvmApi.BuildAnd(builder, maskWord, LlvmApi.ConstInt(state.I64, EpollDirections << 1, 0), name + "_asked"),
+            LlvmApi.ConstInt(state.I64, 0, 0), name);
+    }
+
     /// <summary>
-    /// ashes_epoll_register(epollFd, handle, mask): ensures fd `handle` is in the persistent epoll set
-    /// with event mask `mask` (EPOLLIN=1 / EPOLLOUT=4). The per-fd mask table means EPOLL_CTL_ADD only
-    /// for a newly-parked socket, EPOLL_CTL_MOD only when the mask changed, nothing when already correct
-    /// — a wait over N parked sockets costs O(newly-parked) syscalls, not O(N).
+    /// ashes_epoll_wait(epollFd, timeout): waits for one event and answers what epoll_wait does. A
+    /// registration stays when no task waits for its socket any more, and readiness is a level, so
+    /// such a socket (a peer that hung up while the handler sleeps, a connection whose send never
+    /// blocks again) would end every later wait at once and keep a core busy. An event nobody asked
+    /// for since the last wait takes the socket out of the set; the next task that waits for it
+    /// enters it again.
+    /// </summary>
+    private static LlvmValueHandle EmitEpollWaitBody(LlvmCodegenState state, LlvmValueHandle epollFd, LlvmValueHandle timeout)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmValueHandle one = LlvmApi.ConstInt(state.I64, 1, 0);
+        LlvmTypeHandle eventType = LlvmApi.ArrayType2(state.I8, 16);
+        LlvmValueHandle eventStorage = EmitEntryScratchSlot(state, eventType, "epw_event");
+        LlvmValueHandle eventPtr = GetArrayElementPointer(state, eventType, eventStorage, zero, "epw_event_ptr");
+        LlvmValueHandle eventArg = LlvmApi.BuildPtrToInt(builder, eventPtr, state.I64, "epw_event_arg");
+        LlvmValueHandle count = IsLinuxArm64Flavor(state.Flavor)
+            ? EmitLinuxSyscall6(state, SyscallEpollWait, epollFd, eventArg, one, timeout, zero, zero, "epw_call")
+            : EmitLinuxSyscall4(state, SyscallEpollWait, epollFd, eventArg, one, timeout, "epw_call");
+        LlvmValueHandle numberBits = EmitEpollWaitNumberBits(state, "epw_wait_number");
+        LlvmValueHandle numberGlobal = EpollWaitNumberGlobal(state);
+        LlvmApi.BuildStore(builder, LlvmApi.BuildAdd(builder,
+            LlvmApi.BuildLoad2(builder, state.I64, numberGlobal, "epw_number"), one, "epw_next_number"), numberGlobal);
+
+        LlvmBasicBlockHandle eventBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epw_event_arrived");
+        LlvmBasicBlockHandle knownBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epw_in_range");
+        LlvmBasicBlockHandle removeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epw_remove");
+        LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epw_done");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sgt, count, zero, "epw_has_event"), eventBlock, doneBlock);
+
+        // The registration writes the handle at offset 8, inside the event's data word on both targets.
+        LlvmApi.PositionBuilderAtEnd(builder, eventBlock);
+        LlvmValueHandle EventWord(ulong offset, string name) => LlvmApi.BuildZExt(builder, LlvmApi.BuildLoad2(builder, state.I32,
+            LlvmApi.BuildBitCast(builder, LlvmApi.BuildGEP2(builder, state.I8, eventPtr, [LlvmApi.ConstInt(state.I64, offset, 0)], name + "_byte"), state.I32Ptr, name + "_ptr"),
+            name + "_i32"), state.I64, name);
+        LlvmValueHandle events = EventWord(0, "epw_events");
+        LlvmValueHandle handle = EventWord(8, "epw_handle");
+        LlvmApi.BuildCondBr(builder, EmitHasEpollMask(state, handle, "epw_has_mask"), knownBlock, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, knownBlock);
+        LlvmValueHandle slot = EmitEpollMaskSlot(state, handle, "epw_slot");
+        LlvmValueHandle maskWord = LlvmApi.BuildZExt(builder, LlvmApi.BuildLoad2(builder, state.I8, slot, "epw_mask"), state.I64, "epw_mask_word");
+        LlvmValueHandle wanted = LlvmApi.BuildLShr(builder, EmitEpollWantedBits(state, maskWord, numberBits, "epw_wanted"), one, "epw_wanted_directions");
+        LlvmValueHandle answered = LlvmApi.BuildAnd(builder, events,
+            LlvmApi.BuildOr(builder, wanted, LlvmApi.ConstInt(state.I64, EpollErrorOrHangUp, 0), "epw_answering"), "epw_answered");
+        LlvmValueHandle asked = LlvmApi.BuildAnd(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, wanted, zero, "epw_is_wanted"),
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, answered, zero, "epw_is_answered"), "epw_was_asked_for");
+        LlvmApi.BuildCondBr(builder, asked, doneBlock, removeBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, removeBlock);
+        _ = EmitLinuxSyscall4(state, SyscallEpollCtl, epollFd, LlvmApi.ConstInt(state.I64, EpollControlDelete, 0), handle, eventArg, "epw_remove_call");
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I8, 0, 0), slot);
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
+        return count;
+    }
+
+    private static LlvmValueHandle EmitHasEpollMask(LlvmCodegenState state, LlvmValueHandle handle, string name)
+        => LlvmApi.BuildICmp(state.Target.Builder, LlvmIntPredicate.Ult, handle, LlvmApi.ConstInt(state.I64, EpollMaskTableSize, 0), name);
+
+    private static LlvmValueHandle EmitEpollMaskSlot(LlvmCodegenState state, LlvmValueHandle handle, string name)
+    {
+        LlvmValueHandle masksBase = GetArrayElementPointer(state, LlvmApi.ArrayType2(state.I8, EpollMaskTableSize), EpollMasksGlobal(state), LlvmApi.ConstInt(state.I64, 0, 0), name + "_base");
+        return LlvmApi.BuildGEP2(state.Target.Builder, state.I8, masksBase, [handle], name);
+    }
+
+    /// <summary>
+    /// ashes_epoll_register(epollFd, handle, mask): a task waits for `mask` (EPOLLIN=1 / EPOLLOUT=4) of
+    /// fd `handle` in the coming wait. The per-fd mask table means EPOLL_CTL_ADD only for a
+    /// newly-parked socket, EPOLL_CTL_MOD only when a direction is added to those registered (a receive
+    /// and a send may wait on one connection), nothing when already correct — a wait over N parked
+    /// sockets costs O(newly-parked) syscalls, not O(N). A handle beyond the table is entered for one
+    /// event at every wait.
     /// </summary>
     private static LlvmValueHandle EmitEpollRegisterBody(LlvmCodegenState state, LlvmValueHandle epollFd, LlvmValueHandle handle, LlvmValueHandle mask)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle masksBase = GetArrayElementPointer(state, LlvmApi.ArrayType2(state.I8, EpollMaskTableSize), EpollMasksGlobal(state), LlvmApi.ConstInt(state.I64, 0, 0), "epr_masks_base");
-
         LlvmTypeHandle eventType = LlvmApi.ArrayType2(state.I8, 16);
         LlvmValueHandle eventStorage = EmitEntryScratchSlot(state, eventType, "epr_event");
         LlvmValueHandle eventPtr = GetArrayElementPointer(state, eventType, eventStorage, LlvmApi.ConstInt(state.I64, 0, 0), "epr_event_ptr");
-        LlvmApi.BuildStore(builder, LlvmApi.BuildTrunc(builder, mask, state.I32, "epr_mask32"), LlvmApi.BuildBitCast(builder, eventPtr, state.I32Ptr, "epr_event_mask_ptr"));
+        void StoreEvents(LlvmValueHandle events) => LlvmApi.BuildStore(builder,
+            LlvmApi.BuildTrunc(builder, events, state.I32, "epr_mask32"), LlvmApi.BuildBitCast(builder, eventPtr, state.I32Ptr, "epr_event_mask_ptr"));
         LlvmApi.BuildStore(builder, handle, LlvmApi.BuildBitCast(builder, LlvmApi.BuildGEP2(builder, state.I8, eventPtr, [LlvmApi.ConstInt(state.I64, 8, 0)], "epr_event_data_byte"), state.I64Ptr, "epr_event_data_ptr"));
         LlvmValueHandle eventArg = LlvmApi.BuildPtrToInt(builder, eventPtr, state.I64, "epr_event_arg");
-        LlvmValueHandle maskByte = LlvmApi.BuildTrunc(builder, mask, state.I8, "epr_mask_byte");
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmValueHandle add = LlvmApi.ConstInt(state.I64, EpollControlAdd, 0);
+        LlvmValueHandle modify = LlvmApi.ConstInt(state.I64, EpollControlModify, 0);
 
         LlvmBasicBlockHandle inRangeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epr_in_range");
         LlvmBasicBlockHandle oorBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epr_oor");
+        LlvmBasicBlockHandle oorKnownBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epr_oor_known");
         LlvmBasicBlockHandle ctlBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epr_ctl");
         LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epr_done");
-        LlvmValueHandle inRange = LlvmApi.BuildAnd(builder,
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sge, handle, LlvmApi.ConstInt(state.I64, 0, 0), "epr_ge0"),
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, handle, LlvmApi.ConstInt(state.I64, EpollMaskTableSize, 0), "epr_lt_max"),
-            "epr_in_range_cond");
-        LlvmApi.BuildCondBr(builder, inRange, inRangeBlock, oorBlock);
+        LlvmApi.BuildCondBr(builder, EmitHasEpollMask(state, handle, "epr_has_mask"), inRangeBlock, oorBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, oorBlock);
-        _ = EmitLinuxSyscall4(state, SyscallEpollCtl, epollFd, LlvmApi.ConstInt(state.I64, 1, 0), handle, eventArg, "epr_oor_add");
+        StoreEvents(LlvmApi.BuildOr(builder, mask, LlvmApi.ConstInt(state.I64, EpollOneShot, 0), "epr_oor_events"));
+        LlvmValueHandle added = EmitLinuxSyscall4(state, SyscallEpollCtl, epollFd, add, handle, eventArg, "epr_oor_add");
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, added, LlvmApi.ConstInt(state.I64, unchecked((ulong)LinuxErrExists), 1), "epr_oor_exists"),
+            oorKnownBlock, doneBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, oorKnownBlock);
+        _ = EmitLinuxSyscall4(state, SyscallEpollCtl, epollFd, modify, handle, eventArg, "epr_oor_modify");
         LlvmApi.BuildBr(builder, doneBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, inRangeBlock);
-        LlvmValueHandle slot = LlvmApi.BuildGEP2(builder, state.I8, masksBase, [handle], "epr_slot");
-        LlvmValueHandle cur = LlvmApi.BuildLoad2(builder, state.I8, slot, "epr_cur");
-        LlvmApi.BuildCondBr(builder,
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, cur, maskByte, "epr_same"),
-            doneBlock, ctlBlock);
+        LlvmValueHandle slot = EmitEpollMaskSlot(state, handle, "epr_slot");
+        LlvmValueHandle maskWord = LlvmApi.BuildZExt(builder, LlvmApi.BuildLoad2(builder, state.I8, slot, "epr_cur"), state.I64, "epr_cur_word");
+        LlvmValueHandle numberBits = EmitEpollWaitNumberBits(state, "epr_wait_number");
+        LlvmValueHandle registered = LlvmApi.BuildAnd(builder, maskWord, LlvmApi.ConstInt(state.I64, EpollDirections, 0), "epr_registered");
+        LlvmValueHandle directions = LlvmApi.BuildOr(builder, registered, mask, "epr_directions");
+        LlvmValueHandle wanted = LlvmApi.BuildOr(builder, EmitEpollWantedBits(state, maskWord, numberBits, "epr_wanted"),
+            LlvmApi.BuildShl(builder, mask, LlvmApi.ConstInt(state.I64, 1, 0), "epr_wants"), "epr_wanted_now");
+        LlvmValueHandle entry = LlvmApi.BuildOr(builder, LlvmApi.BuildOr(builder, directions, wanted, "epr_directions_wanted"), numberBits, "epr_entry");
+        LlvmApi.BuildStore(builder, LlvmApi.BuildTrunc(builder, entry, state.I8, "epr_entry_byte"), slot);
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, directions, registered, "epr_same"), doneBlock, ctlBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, ctlBlock);
-        LlvmValueHandle op = LlvmApi.BuildSelect(builder,
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, cur, LlvmApi.ConstInt(state.I8, 0, 0), "epr_new"),
-            LlvmApi.ConstInt(state.I64, 1, 0), LlvmApi.ConstInt(state.I64, 3, 0), "epr_op");
+        StoreEvents(directions);
+        LlvmValueHandle op = LlvmApi.BuildSelect(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, registered, zero, "epr_new"), add, modify, "epr_op");
         _ = EmitLinuxSyscall4(state, SyscallEpollCtl, epollFd, op, handle, eventArg, "epr_ctl_call");
-        LlvmApi.BuildStore(builder, maskByte, slot);
         LlvmApi.BuildBr(builder, doneBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
@@ -93,16 +207,11 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitEpollForgetBody(LlvmCodegenState state, LlvmValueHandle handle)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle masksBase = GetArrayElementPointer(state, LlvmApi.ArrayType2(state.I8, EpollMaskTableSize), EpollMasksGlobal(state), LlvmApi.ConstInt(state.I64, 0, 0), "epf_masks_base");
         LlvmBasicBlockHandle clearBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epf_clear");
         LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epf_done");
-        LlvmValueHandle inRange = LlvmApi.BuildAnd(builder,
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sge, handle, LlvmApi.ConstInt(state.I64, 0, 0), "epf_ge0"),
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, handle, LlvmApi.ConstInt(state.I64, EpollMaskTableSize, 0), "epf_lt_max"),
-            "epf_in_range");
-        LlvmApi.BuildCondBr(builder, inRange, clearBlock, doneBlock);
+        LlvmApi.BuildCondBr(builder, EmitHasEpollMask(state, handle, "epf_has_mask"), clearBlock, doneBlock);
         LlvmApi.PositionBuilderAtEnd(builder, clearBlock);
-        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I8, 0, 0), LlvmApi.BuildGEP2(builder, state.I8, masksBase, [handle], "epf_slot"));
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I8, 0, 0), EmitEpollMaskSlot(state, handle, "epf_slot"));
         LlvmApi.BuildBr(builder, doneBlock);
         LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
         return LlvmApi.ConstInt(state.I64, 0, 0);
@@ -334,7 +443,7 @@ internal static partial class LlvmCodegen
         {
             EmitCancelStructuredScopeChildren(state, taskPtr, stateIdx);
         }
-        LlvmApi.BuildCondBr(builder, noChild, afterAwaitedBlock, cancelAwaitedBlock);
+        EmitUnlinkParkedLeaf(state, taskPtr, noChild, cancelAwaitedBlock, afterAwaitedBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, cancelAwaitedBlock);
         _ = EmitNetworkingRuntimeCall(state, "ashes_cancel_task", [awaited], "cancel_recurse");
@@ -353,6 +462,63 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
         return LlvmApi.ConstInt(state.I64, 0, 0);
+    }
+
+    /// <summary>
+    /// Takes a cancelled task that awaits no other out of the list of parked leaves, if it is there,
+    /// and goes on at <paramref name="doneBlock"/>; one that awaits a task goes on at
+    /// <paramref name="parentBlock"/>. The leaf's frame lies in the
+    /// arena of the code that made it, which may give that memory back as soon as the race is decided;
+    /// the end of the outermost run walks the list, and read the word that names the frame's teardown
+    /// out of reclaimed memory.
+    /// </summary>
+    private static void EmitUnlinkParkedLeaf(
+        LlvmCodegenState state, LlvmValueHandle taskPtr, LlvmValueHandle isLeaf, LlvmBasicBlockHandle parentBlock, LlvmBasicBlockHandle doneBlock)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmValueHandle headGlobal = ParkedLeavesHeadGlobal(state);
+        LlvmValueHandle previousSlot = EmitEntryScratchSlot(state, state.I64, "unlink_previous");
+        LlvmValueHandle leafSlot = EmitEntryScratchSlot(state, state.I64, "unlink_leaf");
+        LlvmBasicBlockHandle Block(string name) => LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "unlink_" + name);
+        LlvmBasicBlockHandle checkBlock = Block("check");
+        LlvmBasicBlockHandle bodyBlock = Block("body");
+        LlvmBasicBlockHandle advanceBlock = Block("advance");
+        LlvmBasicBlockHandle foundBlock = Block("found");
+        LlvmBasicBlockHandle firstBlock = Block("first");
+        LlvmBasicBlockHandle laterBlock = Block("later");
+        LlvmBasicBlockHandle startBlock = Block("start");
+        LlvmApi.BuildCondBr(builder, isLeaf, startBlock, parentBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, startBlock);
+        LlvmApi.BuildStore(builder, zero, previousSlot);
+        LlvmApi.BuildStore(builder, LlvmApi.BuildLoad2(builder, state.I64, headGlobal, "unlink_head"), leafSlot);
+        LlvmApi.BuildBr(builder, checkBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, checkBlock);
+        LlvmValueHandle leaf = LlvmApi.BuildLoad2(builder, state.I64, leafSlot, "unlink_leaf_value");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, leaf, zero, "unlink_is_absent"), doneBlock, bodyBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, bodyBlock);
+        LlvmValueHandle next = LoadMemory(state, leaf, TaskStructLayout.ReadyNext, "unlink_next");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, leaf, taskPtr, "unlink_is_task"), foundBlock, advanceBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, advanceBlock);
+        LlvmApi.BuildStore(builder, leaf, previousSlot);
+        LlvmApi.BuildStore(builder, next, leafSlot);
+        LlvmApi.BuildBr(builder, checkBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, foundBlock);
+        LlvmValueHandle previous = LlvmApi.BuildLoad2(builder, state.I64, previousSlot, "unlink_previous_value");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, previous, zero, "unlink_is_first"), firstBlock, laterBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, firstBlock);
+        LlvmApi.BuildStore(builder, next, headGlobal);
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, laterBlock);
+        StoreMemory(state, previous, TaskStructLayout.ReadyNext, next, "unlink_store_next");
+        LlvmApi.BuildBr(builder, doneBlock);
     }
 
     private static LlvmValueHandle EmitHasSocketWait(LlvmCodegenState state, LlvmValueHandle task)
@@ -1642,23 +1808,31 @@ internal static partial class LlvmCodegen
         return clientFd;
     }
 
+    // The errors accept answers for a connection that failed while it waited to be accepted, not for
+    // the listener. Linux: EPROTO, ENONET, ENOPROTOOPT, EOPNOTSUPP, ENETDOWN, ENETUNREACH,
+    // ECONNABORTED, EHOSTDOWN, EHOSTUNREACH, negated. Windows: WSAECONNABORTED, WSAECONNRESET.
+    private static readonly long[] LinuxAcceptErrorsOfTheConnection = [-71, -64, -92, -95, -100, -101, -103, -112, -113];
+    private static readonly long[] WindowsAcceptErrorsOfTheConnection = [WindowsWsaErrorConnectionAborted, WindowsWsaErrorConnectionReset];
+
     // Pending/fail check for accept: park on WaitSocketRead of the listener when the accept would
-    // block, otherwise complete with an error.
+    // block, or when the connection was gone before it was accepted (the next one waiting makes the
+    // listener ready at once), so a client that gives up does not end a server's accept loop.
+    // Otherwise complete with an error.
     private static void EmitStepTcpAcceptPending(LlvmCodegenState state, bool linux, LlvmValueHandle listener, LlvmValueHandle taskPtr, LlvmValueHandle statusSlot, LlvmValueHandle clientFd, LlvmBasicBlockHandle pendingCheckBlock, LlvmBasicBlockHandle pendingBlock, LlvmBasicBlockHandle failBlock, LlvmBasicBlockHandle finishBlock)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmApi.PositionBuilderAtEnd(builder, pendingCheckBlock);
-        LlvmValueHandle wouldBlock;
-        if (linux)
+        LlvmValueHandle error = linux
+            ? clientFd
+            : LlvmApi.BuildSExt(builder, EmitWindowsWsaGetLastError(state, "step_tcp_accept_error"), state.I64, "step_tcp_accept_error_i64");
+        LlvmValueHandle Is(long number, string name) => LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, error, LlvmApi.ConstInt(state.I64, unchecked((ulong)number), 1), name);
+        LlvmValueHandle waitsAgain = Is(linux ? LinuxErrWouldBlock : WindowsWsaErrorWouldBlock, "step_tcp_accept_would_block");
+        foreach (long number in linux ? LinuxAcceptErrorsOfTheConnection : WindowsAcceptErrorsOfTheConnection)
         {
-            wouldBlock = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, clientFd, LlvmApi.ConstInt(state.I64, unchecked((ulong)LinuxErrWouldBlock), 1), "step_tcp_accept_would_block");
+            waitsAgain = LlvmApi.BuildOr(builder, waitsAgain, Is(number, "step_tcp_accept_connection_gone"), "step_tcp_accept_waits_again");
         }
-        else
-        {
-            LlvmValueHandle wsaError = LlvmApi.BuildSExt(builder, EmitWindowsWsaGetLastError(state, "step_tcp_accept_error"), state.I64, "step_tcp_accept_error_i64");
-            wouldBlock = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, wsaError, LlvmApi.ConstInt(state.I64, WindowsWsaErrorWouldBlock, 0), "step_tcp_accept_would_block");
-        }
-        LlvmApi.BuildCondBr(builder, wouldBlock, pendingBlock, failBlock);
+
+        LlvmApi.BuildCondBr(builder, waitsAgain, pendingBlock, failBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, pendingBlock);
         LlvmApi.BuildStore(builder,
