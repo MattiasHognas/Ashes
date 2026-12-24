@@ -280,6 +280,7 @@ public sealed partial class Lowering
         _curriedParameterCounts[label] = DescribeTcoLambdaChain(lambda).Item1.Count;
         NoteSelfFunctionLabel(label, lambda);
         _appliedLambdaLabels[lambda] = label;
+        _literalsByLabel[label] = lambda;
         NoteAppliedInPlaceLambda(label, lambda);
     }
 }

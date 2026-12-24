@@ -38,6 +38,9 @@ public sealed partial class Lowering
 
                 owners.Add(owner);
                 break;
+            case Expr.Lambda or Expr.TupleLit or Expr.ListLit or Expr.Cons:
+                NoteKeptLiterals(expression);
+                break;
             case Expr.Let let:
                 NoteResourceScopeResults(owner, let.Body);
                 break;
@@ -65,6 +68,7 @@ public sealed partial class Lowering
     private (int, TypeRef) MovingReturnedResource(Expr read, string name, (int, TypeRef) lowered)
     {
         NoteReadOfBorrowedChoice(read, name);
+        NoteCapturedResourceRead(name);
         if (_chosenResourceReads.Contains(read))
         {
             MoveChosenResource(read);
