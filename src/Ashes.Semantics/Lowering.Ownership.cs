@@ -1170,7 +1170,7 @@ public sealed partial class Lowering
             {
                 if (directValues[i].PerceusPatternOwner)
                 {
-                    return directValues[i];
+                    return IsOwnerOfAnotherBinding(name, directValues[i]) ? null : directValues[i];
                 }
             }
         }
@@ -1179,6 +1179,7 @@ public sealed partial class Lowering
         if (_ownedValuesByName.TryGetValue(resolved, out List<OwnershipInfo>? resolvedValues)
             && resolvedValues.Count > 0
             && !(OwnerOfShadowingFrame(name, resolvedValues[^1]) && !IsPartOfCapturedValue(name, resolved))
+            && !IsOwnerOfAnotherBinding(name, resolvedValues[^1])
             && !IsArenaCopiedCaptureView(resolvedValues[^1]))
         {
             return resolvedValues[^1];

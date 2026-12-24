@@ -21,6 +21,9 @@ public sealed partial class Lowering
         // What functions called by the value reached from outside, or null.
         public ResourceOrigin? Reached { get; init; }
 
+        // Whether the binding stands for a resource of these owners and never for another one.
+        public bool AnswersOnlyOwners { get; init; }
+
         // Closes what a branch opened itself, or null.
         public OwnershipInfo? Own { get; set; }
     }
@@ -48,7 +51,11 @@ public sealed partial class Lowering
             EmitOwnedFlag(owner, 1);
         }
 
-        BorrowedResourceChoice choice = new(owners, NewLocal()) { Reached = reached };
+        BorrowedResourceChoice choice = new(owners, NewLocal())
+        {
+            Reached = reached,
+            AnswersOnlyOwners = AnswersOnlyOwners(value, owners),
+        };
         EmitFlag(choice.OwnFlagSlot, 1);
         _borrowedResourceChoices[value] = choice;
         foreach (Expr read in reads)
@@ -56,6 +63,18 @@ public sealed partial class Lowering
             _borrowedChoiceReads[read] = choice;
         }
     }
+
+    // Whether every result of the value is a resource of one of the owners.
+    private bool AnswersOnlyOwners(Expr value, List<OwnershipInfo> owners)
+        => value switch
+        {
+            Expr.Var read => LookupOwnedValue(read.Name) is { } owner && owners.Contains(owner),
+            Expr.If conditional => AnswersOnlyOwners(conditional.Then, owners) && AnswersOnlyOwners(conditional.Else, owners),
+            Expr.Match match => match.Cases.All(matchCase => AnswersOnlyOwners(matchCase.Body, owners)),
+            Expr.Call call => OuterResourcesAnsweredBy(call) is { Made: false, Unnamed: false } reached
+                && reached.OuterNames.All(name => LookupOwnedValue(name) is { } owner && owners.Contains(owner)),
+            _ => false,
+        };
 
     private bool MayTakeResourceFrom(OwnershipInfo owner)
         => owner is { IsResource: true, IsDropped: false, KeeperName: null, CapturedByClosure: false } && owner.FrameDepth == _lambdaDepth;
