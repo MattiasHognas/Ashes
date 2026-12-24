@@ -5908,9 +5908,9 @@ public sealed partial class Lowering
     {
         ForgetParameterArenaCopy(lambda, capture);
         ParkArenaCellRetainsForClosureCapture(LookupOwnedValue(capture));
-        if (LookupOwnedValue(capture) is { Type: { } outerType } outerOwner && RetainsOuterFrameCapture(outerOwner, request))
+        if (TryStoreOuterFrameCapture(capture, captureTemp, request, out int outerTemp))
         {
-            return RetainOuterFrameCapture(captureTemp, outerType);
+            return outerTemp;
         }
 
         if (TakesOverMovedCapture(capture, request) && LookupOwnedValue(capture) is { } movedOwner)
@@ -9549,7 +9549,8 @@ public sealed partial class Lowering
     // its reference-counted form.
     private int LowerLambdaCoreNormalizeRequestedArenaResult(int bodyTemp, TypeRef bodyType, bool bodyRuntimeManaged)
     {
-        TypeRef resultType = Prune(bodyType);
+        TypeRef? withEmptyLists = RequestedTupleWithEmptyOpenLists(bodyType);
+        TypeRef resultType = withEmptyLists ?? Prune(bodyType);
         if (!bodyRuntimeManaged
             || _inCoroutineBody
             || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
@@ -9575,6 +9576,11 @@ public sealed partial class Lowering
         string ownedLabel = NewLabel("rc_result_owned");
         string doneLabel = NewLabel("rc_result_done");
         Emit(new IrInst.JumpIfFalse(requestedTemp, ownedLabel));
+        if (withEmptyLists is not null)
+        {
+            EmitSkipUnlessOpenListsEmpty(bodyTemp, bodyType, ownedLabel);
+        }
+
         int arenaCopyTemp = EmitDeepCopyBehindRelease(bodyTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
         EmitRuntimeManagedResultDrop(bodyTemp, resultType);
         Emit(new IrInst.StoreLocal(resultSlot, arenaCopyTemp));
@@ -12786,8 +12792,7 @@ public sealed partial class Lowering
             }
             else if (runtimeManagedClosure && owned is { RuntimeManaged: true, Type: not null })
             {
-                TakeOverOrRetainOwnedCapture(owned, ci * 8, request);
-                runtimeManagedCaptures.Add((ci * 8, owned.Type));
+                ClassifyCountedOwnerCapture(captures[ci], owned, ci * 8, request, runtimeManagedCaptures);
             }
             else if (SuccessorClosureParameterCaptureType(captures[ci], request) is { } parameterClosureType)
             {
@@ -15906,7 +15911,7 @@ public sealed partial class Lowering
         bool generalRcResult = Environment.GetEnvironmentVariable("GRC_NO_CALL") is null && !stableReuseResult && IsGeneralRcValueType(callResultType);
         // Only a function known to normalize its result under the contract hands it over owned.
         bool calleeReturnsOwned = generalRcResult && CalleeReturnsGeneralRcOwned(rootExpr, collectedArgs.Count, Prune(currentType));
-        runtimeManagedResult = runtimeManagedResult && !generalRcResult;
+        runtimeManagedResult = WithdrawArenaRequestOfCountedResult(currentTemp, runtimeManagedResult && !generalRcResult);
         bool normalizesRuntimeManagedResult = !runtimeManagedResult && runtimeManagedResultFlagTemp >= 0 && callResultCopyKind is CopyOutKind.Shallow or CopyOutKind.List;
         bool resultCopyCopiesElements = ResultCopyCopiesElements(
             callResultType, callResultCopyKind, callResultHeadCopy, runtimeManagedResult, stableReuseResult);
@@ -21390,6 +21395,7 @@ public sealed partial class Lowering
         int referenceCountedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, resultTemp));
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, copyLabel));
+        EmitSkipUnlessClosureHandsOver(resultTemp, copyLabel);
         Emit(new IrInst.StoreLocal(resultSlot, resultTemp));
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));
