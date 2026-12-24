@@ -34,9 +34,10 @@ public sealed partial class Lowering
             || (entry.LetName is null
                 && !(_loweringSelfCallArguments is { } successors
                     && entry.Position < successors.Count
-                    && IsConstructionOf(successors[entry.Position], arguments)))
+                    && IsConstructionAtEndOf(successors[entry.Position], arguments)))
             || argument is not Expr.Var variable
             || !TakesReferenceForCell(temp)
+            || IsAccumulatedFieldOwner(temp)
             || LookupOwnedValue(variable.Name) is not { RuntimeManaged: true, IsDropped: false, PerceusPatternOwner: false } owner
             || owner.FrameDepth != _lambdaDepth
             || entry.Loop.ParamSlots.Contains(owner.Slot))
@@ -57,6 +58,21 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // The successor itself, or what a branch, a match arm or a let of it ends with
+    // (`viewOnly(i + 1)(n)(more)(if i % 2 == 1 then Cell(more) else Cell([]))`): taken for a cell of
+    // another place, the one behind a branch kept its reference with no owner
+    // (GRC_NO_REPLACEDCELLBEHINDBRANCH).
+    private static bool IsConstructionAtEndOf(Expr successor, IReadOnlyList<Expr> arguments)
+        => IsConstructionOf(successor, arguments)
+            || (Environment.GetEnvironmentVariable("GRC_NO_REPLACEDCELLBEHINDBRANCH") is null
+                && successor switch
+                {
+                    Expr.If conditional => IsConstructionAtEndOf(conditional.Then, arguments) || IsConstructionAtEndOf(conditional.Else, arguments),
+                    Expr.Match match => match.Cases.Any(matchCase => IsConstructionAtEndOf(matchCase.Body, arguments)),
+                    Expr.Let let => IsConstructionAtEndOf(let.Body, arguments),
+                    _ => false,
+                });
 
     // The slot keeps the owner alive as long as the cell may be reached, so the let's name borrows it
     // no longer and no second reference is taken where the name is stored.
