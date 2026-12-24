@@ -1578,6 +1578,7 @@ public sealed partial class Lowering
 
         List<GeneralRcOwnedSlot> releasable = OwnedSlotsOutOfResultReach(resultTemp, resultType, _generalRcOwnedSlots);
         WithdrawKeptWrappedOwnFieldRequests(releasable, resultType);
+        SwitchOffKeptTaskLoopFieldLists(releasable);
         if (_forwardedResultCallTemp < 0 || inLoop)
         {
             NoteKeptFreshFieldSlots(label, releasable);

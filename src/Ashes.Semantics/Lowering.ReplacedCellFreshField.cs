@@ -37,13 +37,62 @@ public sealed partial class Lowering
         return outer;
     }
 
+    // The loop of an async `let recursive` helper releases no such slot at its back edge: the reference
+    // its cell took to a counted let (`let t = tx(i) in let r = Hold(t)(f) in go(i - 1)(r)`) is kept
+    // on the list beside the loop, where a fresh field of the cell is kept
+    // (Lowering.FreshFieldLeftToSuccessor.cs), and has no slot for an earlier value
+    // (GRC_NO_TASKLOOPREPLACEDCELLFIELD).
+    private bool KeepsReplacedCellFieldsOfTaskLoop
+        => !TaskBodyKeepsNoOwnerList
+            && Environment.GetEnvironmentVariable("GRC_NO_TASKLOOPREPLACEDCELLFIELD") is null;
+
+    // The constants the pushes onto such lists wait behind, each with its list's slot.
+    private readonly List<(IrInst Constant, int ListSlot)> _taskLoopFieldLists = [];
+
+    // Pushes the reference the slot still holds from an earlier turn. The type of the loop's result is
+    // not known yet, so the push waits behind a constant the return may switch off.
+    private void KeepReplacedCellFieldOfTaskLoop(int ownedSlot, TypeRef fieldType, int valueTemp, TypeRef? cellType)
+    {
+        int guardTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(guardTemp, 1));
+        IrInst constant = _inst[^1];
+        string skipLabel = NewLabel("task_loop_field_list_off");
+        Emit(new IrInst.JumpIfFalse(guardTemp, skipLabel));
+        int registered = _generalRcOwnedSlots.Count;
+        KeepFreshFieldLeftToSuccessor(ownedSlot, -1, fieldType, valueTemp, cellType);
+        Emit(new IrInst.Label(skipLabel));
+        if (_generalRcOwnedSlots.Count > registered)
+        {
+            _taskLoopFieldLists.Add((constant, _generalRcOwnedSlots[registered].Slot));
+        }
+    }
+
+    // At the loop's return: a list its result may reach (`if i == 0 then st else ..`) is released by
+    // nobody, so nothing is pushed onto it.
+    private void SwitchOffKeptTaskLoopFieldLists(List<GeneralRcOwnedSlot> releasable)
+    {
+        if (!_inCoroutineBody)
+        {
+            return;
+        }
+
+        foreach ((IrInst constant, int listSlot) in _taskLoopFieldLists)
+        {
+            int index = releasable.Exists(owned => owned.Slot == listSlot) ? -1 : _inst.FindIndex(instruction => ReferenceEquals(instruction, constant));
+            if (index >= 0)
+            {
+                _inst[index] = ((IrInst.LoadConstInt)constant) with { Value = 0 };
+            }
+        }
+    }
+
     private ReplacedCellEntry? ReplacedCellEntryOf(TypeRef cellType, IReadOnlyList<Expr> arguments)
     {
         if (!ReplacedCellFreshFieldEnabled
             || !GeneralRcEnabled
-            || _inCoroutineBody
+            || (_inCoroutineBody && !KeepsReplacedCellFieldsOfTaskLoop)
             || _tcoCtx is not { TmcShapePresent: false, Body: not null } tco
-            || !RequestsClosureHolderResult(cellType))
+            || !(_inCoroutineBody ? IsClosureHolderType(cellType, throughFields: true) : RequestsClosureHolderResult(cellType)))
         {
             return null;
         }
@@ -64,7 +113,7 @@ public sealed partial class Lowering
     // Before the owned slot of the cell's field is stored; -1 for any other cell. Given the field's
     // type, an earlier value the back edge left to a successor is kept.
     private int SaveReplacedCellField(ReplacedCellEntry? entry, int ownedSlot, TypeRef? keptType = null)
-        => entry is null ? -1 : SaveGeneralRcOwnedPredecessor(ownedSlot, replacedFieldType: keptType);
+        => entry is null || _inCoroutineBody ? -1 : SaveGeneralRcOwnedPredecessor(ownedSlot, replacedFieldType: keptType);
 
     // The origin ties the predecessor to its owned slot at the return: a result that reaches this
     // iteration's value reaches the earlier one the same way. At a back edge the rules for call

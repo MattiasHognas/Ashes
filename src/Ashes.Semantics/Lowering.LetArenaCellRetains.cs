@@ -123,7 +123,7 @@ public sealed partial class Lowering
             return;
         }
 
-        EmitOwnedValueDrop(info);
+        EmitIterationOwnedDropUnlessCleared(info);
     }
 
     // Releases the retains an arena cell's let owner took that are still real retains in this body.

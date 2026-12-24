@@ -152,6 +152,7 @@ public sealed partial class Lowering
             _inst[index] = ((IrInst.LoadConstInt)_inst[index]) with { Value = TupleResultPartsRequestBit };
             HandedOverClosureResults().Temps.Add(keep.ResultTemp);
             NoteWrappedOwnFieldSlotRequest(RegisterGeneralRcOwnedSlot(keep.Slot, resultType), keep.ResultTemp, keep.Request with { Parts = WrappedOwnFieldOnlyParts });
+            KeepPartsOfOpenCallTuple(keep, resultType);
         }
 
         return functionResultType;
@@ -172,6 +173,69 @@ public sealed partial class Lowering
     // (GRC_NO_TUPLEOFOPENCALL).
     private bool TakesClosureTupleOfOpenCall(TypeRef resultType)
         => Environment.GetEnvironmentVariable("GRC_NO_TUPLEOFOPENCALL") is null && TakesFreshClosureTuple(resultType);
+
+    // The callee may be unable to build the tuple counted (`threefold n i st = (i, made(n), text(n + 1))`,
+    // `i` of a type it does not know): asked for the whole, it answers with an arena tuple and the bits
+    // of the parts it gave a reference each. Such a part is this function's as the whole tuple would
+    // be, and waits in a slot of its own beside the tuple's. The request is the tuple's: where the
+    // function's result may reach the call's, the return withdraws it, no bit is set and the slots stay
+    // empty (GRC_NO_TUPLEPARTSOFOPENCALL).
+    private void KeepPartsOfOpenCallTuple(ProvisionalWrappedKeep keep, TypeRef resultType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_TUPLEPARTSOFOPENCALL") is not null
+            || resultType is not TypeRef.TTuple tuple
+            || !TakesClosureTupleOfOpenCall(resultType)
+            || DefinitionOf(keep.WholeTemp) is not IrInst.AndInt { Left: int maskTemp })
+        {
+            return;
+        }
+
+        int store = _inst.FindIndex(instruction => instruction is IrInst.StoreLocal kept && kept.Slot == keep.Slot && kept.Source == keep.ResultTemp);
+        if (store < 0 || store + 1 >= _inst.Count || _inst[store + 1] is not IrInst.Label)
+        {
+            return;
+        }
+
+        List<(int Slot, TypeRef Type)> parts = [];
+        List<IrInst> function = _inst;
+        List<IrInst> buffer = [];
+        _inst = buffer;
+        try
+        {
+            for (int index = 0; index < tuple.Elements.Count; index++)
+            {
+                TypeRef part = Prune(tuple.Elements[index]);
+                if (CanArenaReset(part))
+                {
+                    continue;
+                }
+
+                int slot = NewLocal();
+                int zeroTemp = NewTemp();
+                Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+                Emit(new IrInst.StoreLocal(slot, zeroTemp));
+                string absentLabel = NewLabel("open_call_tuple_part_not_handed_over");
+                EmitJumpUnlessMaskBit(maskTemp, 1L << index, absentLabel);
+                int partTemp = NewTemp();
+                Emit(new IrInst.LoadMemOffset(partTemp, keep.ResultTemp, index * 8));
+                EmitSkipUnlessReferenceCounted(partTemp, absentLabel);
+                Emit(new IrInst.StoreLocal(slot, partTemp));
+                Emit(new IrInst.Label(absentLabel));
+                parts.Add((slot, part));
+            }
+        }
+        finally
+        {
+            _inst = function;
+        }
+
+        _inst.InsertRange(store + 2, buffer);
+        ShiftRecordedInstructionIndices(store + 1, buffer.Count);
+        foreach ((int slot, TypeRef type) in parts)
+        {
+            RegisterGeneralRcOwnedSlot(slot, type);
+        }
+    }
 
     // Any other type a call takes over as it is asks for nothing: a call that knows it reads from
     // the closure whether its body answers a counted value, which is the caller's then

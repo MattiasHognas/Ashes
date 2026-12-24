@@ -139,11 +139,20 @@ public sealed partial class Lowering
             && (CalleeMayApplyUnknownStages(rootExpr, argumentCount) || _loweringFunctionLabels.Contains(label));
     }
 
-    private void NoteUnknownStageOwnersOfCall(Expr rootExpr, List<Expr> arguments, bool isLast, TypeRef resultType)
+    private void NoteUnknownStageOwnersOfCall(Expr rootExpr, List<Expr> arguments, int index, TypeRef resultType)
     {
         int argumentCount = arguments.Count;
+        bool isLast = index == argumentCount - 1;
         _asksUnknownStageOwners = null;
         _passesUnknownStageOwnersOn = false;
+        _stageOwnersAskedBy = null;
+        if (!isLast && AsksOwnersOfOpenStageResult(rootExpr, arguments, index, resultType))
+        {
+            _asksUnknownStageOwners = resultType;
+            _stageOwnersAskedBy = arguments;
+            return;
+        }
+
         if (!isLast || !UnknownStageOwnerEnabled || !GeneralRcEnabled || _inCoroutineBody)
         {
             return;
@@ -604,6 +613,11 @@ public sealed partial class Lowering
             return;
         }
 
+        ReleaseUnknownStageOwners(cellTemp);
+    }
+
+    private void ReleaseUnknownStageOwners(int cellTemp)
+    {
         string doneLabel = NewLabel("unknown_stage_owners_none");
         int ownersTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(ownersTemp, cellTemp, 8));

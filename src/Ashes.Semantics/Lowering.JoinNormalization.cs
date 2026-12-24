@@ -955,7 +955,15 @@ public sealed partial class Lowering
 
             int ownedSlot = NewLocal();
             int predecessorSlot = SaveReplacedCellField(replaced, ownedSlot, fieldType);
-            KeepFreshFieldLeftToSuccessor(ownedSlot, predecessorSlot, fieldType, argumentTemps[i], cellType);
+            if (_inCoroutineBody && replaced is not null && arguments[i] is Ashes.Frontend.Expr.Var)
+            {
+                KeepReplacedCellFieldOfTaskLoop(ownedSlot, fieldType, argumentTemps[i], cellType);
+            }
+            else
+            {
+                KeepFreshFieldLeftToSuccessor(ownedSlot, predecessorSlot, fieldType, argumentTemps[i], cellType);
+            }
+
             Emit(new IrInst.StoreLocal(ownedSlot, argumentTemps[i]));
             GeneralRcOwnedSlot freshFieldSlot = RegisterGeneralRcOwnedSlot(ownedSlot, fieldType);
             NoteReplacedCellPredecessor(replaced, predecessorSlot, ownedSlot, fieldType);

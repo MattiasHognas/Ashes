@@ -277,7 +277,7 @@ public sealed partial class Lowering
         LoweredTempOwnershipFact? resolved = null;
         foreach (IrInst instruction in bodyInstructions)
         {
-            if (instruction is not IrInst.StoreLocal store || store.Slot != localSlot)
+            if (instruction is not IrInst.StoreLocal store || store.Slot != localSlot || _releasedOwnerClears.Contains(store.Source))
             {
                 continue;
             }
