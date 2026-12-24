@@ -27,6 +27,26 @@ public sealed partial class Lowering
         }
     }
 
+    // A recursive function that reads nothing around it is known by a scheme with variables of its own
+    // (`let recursive called n a b = .. (s, g, None) ..`): each stands for the one it replaces, and is
+    // left open where that one was. Without it only a function that captures another was copied
+    // (GRC_NO_CLOSEDOPENRESULTCOPIES).
+    private void NoteFreshenedVariablesLeftOpen(TypeScheme scheme, TypeScheme freshened)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSEDOPENRESULTCOPIES") is not null)
+        {
+            return;
+        }
+
+        for (int index = 0; index < scheme.Quantified.Count; index++)
+        {
+            if (_variablesLeftOpen.Contains(scheme.Quantified[index].Id))
+            {
+                _ = _variablesLeftOpen.Add(freshened.Quantified[index].Id);
+            }
+        }
+    }
+
     // Whether a call's parameter types leave open what the result holds: a variable that was left
     // open in the function's body stands below the result's root and in no parameter.
     private bool LeavesResultTypeOpen(TypeRef functionType, int arity)
