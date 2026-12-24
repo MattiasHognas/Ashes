@@ -2186,6 +2186,11 @@ public sealed partial class Lowering
                 _loopResultPartDuplicates?.Add((duplicatedTemp, argumentType));
             }
 
+            if (duplicatedTemp != argumentTemp && !runtimeManagedCandidate)
+            {
+                RecordArenaSuccessorFieldDuplicate(argument, duplicatedTemp);
+            }
+
             argumentTemp = duplicatedTemp;
         }
 

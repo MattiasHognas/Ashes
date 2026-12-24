@@ -188,7 +188,7 @@ public sealed partial class Lowering
         int CellTemp,
         TypeRef Type,
         List<(int Temp, TypeRef.TTuple Type)> Tuples,
-        List<(int Temp, TypeRef.TList Type)> Lists)
+        List<(int Temp, TypeRef.TList Type, ArenaConsWords Words)> Lists)
     {
         // The further cells the released value may be (Lowering.ArenaTupleConstructorElement.cs).
         public int[] OtherCells { get; init; } = [];
@@ -292,7 +292,7 @@ public sealed partial class Lowering
             _pendingSuccessorLetCellReleases.RemoveAt(index);
             if (WithParameterFieldRetains(pending.Tco, () =>
                 pending.Tuples.TrueForAll(tuple => ArenaTupleStoresOwnedElements(tuple.Temp, tuple.Type))
-                && pending.Lists.TrueForAll(list => ArenaConsStoresOwnedWords(list.Temp, list.Type, [.. pending.Tco.ParamSlots]))
+                && pending.Lists.TrueForAll(list => ArenaConsWordsOf(list.Temp, list.Type, [.. pending.Tco.ParamSlots]) == list.Words)
                 && pending.OtherCells.Prepend(pending.CellTemp).All(cell => SuccessorLetCellsOwnTheirChildren(cell, pending.Type, pending.Tco))))
             {
                 continue;
@@ -312,8 +312,8 @@ public sealed partial class Lowering
         => _emittingSuccessorLetCellRelease is not null
             && FindLastInstruction(instruction => instruction is IrInst.RcDup { RuntimeManaged: false } marker && marker.Target == storedTemp) >= 0;
 
-    private void NoteExitReleaseList(int consTemp, TypeRef.TList list)
-        => _emittingSuccessorLetCellRelease?.Lists.Add((consTemp, list));
+    private void NoteExitReleaseList(int consTemp, TypeRef.TList list, ArenaConsWords words)
+        => _emittingSuccessorLetCellRelease?.Lists.Add((consTemp, list, words));
 
     private void NoteExitReleaseTuple(int tupleTemp, TypeRef.TTuple tuple)
         => _emittingSuccessorLetCellRelease?.Tuples.Add((tupleTemp, tuple));
