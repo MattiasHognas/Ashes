@@ -66,6 +66,7 @@ public sealed partial class Lowering
     private bool IsCallOnlyClosureOfBody(string label, int closureTemp)
     {
         int creations = 0;
+        bool answersStage = false;
         foreach (IrInst instruction in _inst)
         {
             if (!StateMachineTransform.GetDefinedTemps(instruction).Contains(closureTemp))
@@ -73,16 +74,94 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (instruction is not (IrInst.MakeClosure { RuntimeManaged: false, ReturnsRuntimeManaged: true }
-                or IrInst.MakeClosureStack { ReturnsRuntimeManaged: true }))
+            if (instruction is not (IrInst.MakeClosure { RuntimeManaged: false } or IrInst.MakeClosureStack))
             {
                 return false;
             }
 
+            answersStage = instruction is IrInst.MakeClosure { ReturnsRuntimeManaged: false } or IrInst.MakeClosureStack { ReturnsRuntimeManaged: false };
             creations++;
         }
 
-        return creations == 1 && ClosureAliasUsesAreCalls(label, CallOnlyClosureAliases(closureTemp, out HashSet<int> slots), slots);
+        if (creations != 1 || (answersStage && !CallOnlyStageRuleEnabled))
+        {
+            return false;
+        }
+
+        HashSet<int> aliases = CallOnlyClosureAliases(closureTemp, out HashSet<int> slots);
+        return ClosureAliasUsesAreCalls(label, aliases, slots)
+            && (!answersStage || StagesAreCallOnly(label, aliases, 0));
+    }
+
+    private static bool CallOnlyStageRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CALLONLYCELLCLOSURESTAGES") is null;
+
+    // A function of the round with more than one parameter (`let recursive inner j a = .. q .. in
+    // loop(i + 1)(n)(inner(0)(st))`) answers a stage at every call but the last, and the stage's
+    // environment holds the cell as its own does. Where every stage is only called as well, and the
+    // last one's results are handed over as values of their own, the round is as done with the cell
+    // (GRC_NO_CALLONLYCELLCLOSURESTAGES).
+    //
+    // The stage itself is one more closure over the cell, created in the body of the stage before it.
+    private bool NoteStageOfCallOnlyClosure(string stageLabel, int stageTemp, List<IrInst> stageBody, List<(string Label, int ClosureTemp, List<IrInst> Body)> closures)
+    {
+        if (!CallOnlyCellClosureRuleEnabled || !CallOnlyStageRuleEnabled || ReferenceEquals(stageBody, _inst))
+        {
+            return false;
+        }
+
+        foreach ((string label, int closureTemp, List<IrInst> body) in closures)
+        {
+            if (ReferenceEquals(body, _inst) && IsLaterStageOf(label, stageLabel) && IsCallOnlyClosureOfBody(label, closureTemp))
+            {
+                _settledCellClosures.Add((stageBody, stageTemp));
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool IsLaterStageOf(string label, string stageLabel)
+    {
+        string current = label;
+        for (int depth = 0; depth < 32 && _functionReturnedClosureLabels.TryGetValue(current, out string? next); depth++)
+        {
+            if (string.Equals(next, stageLabel, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            current = next;
+        }
+
+        return false;
+    }
+
+    private bool StagesAreCallOnly(string label, HashSet<int> aliases, int depth)
+    {
+        if (depth >= 32 || !_functionReturnedClosureLabels.TryGetValue(label, out string? stage))
+        {
+            return false;
+        }
+
+        bool last = _bodyRuntimeManagedByLabel.GetValueOrDefault(stage);
+        for (int index = 0; index < _inst.Count; index++)
+        {
+            if (_inst[index] is not IrInst.CallClosure call || !aliases.Contains(call.ClosureTemp) || !OnCurrentEdgePath(index))
+            {
+                continue;
+            }
+
+            HashSet<int> stageAliases = CallOnlyClosureAliases(call.Target, out HashSet<int> slots);
+            if (!ClosureAliasUsesAreCalls(stage, stageAliases, slots)
+                || (!last && !StagesAreCallOnly(stage, stageAliases, depth + 1)))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // The temps holding the closure: its own, the loads of the let slots it is stored into, and their
