@@ -2606,8 +2606,9 @@ cannot be inspected. Anything the compiler cannot prove is a pure read is conser
 
 Storing a resource, or a value holding one, a second time in the same function is an `ASH008`
 (`let t = (file, 1) in let u = (file, 2)`, `[file, file]`), as each aggregate would close it. So is
-returning a function that reads a resource stored in front of it. A store behind a call that is not
-proven to keep or close the resource stays accepted.
+returning a function that reads a resource stored in front of it. Only a certain second store is refused:
+one behind a call that is not proven to keep or close the resource, or behind an `if` or `match` that
+stored it on some branches only, stays accepted.
 
 Using or closing a resource *after* its ownership has moved is a compile-time error (`ASH008`),
 distinct from use-after-close (`ASH006`): the resource was not closed here, its ownership was
@@ -2629,8 +2630,11 @@ closed by its own binding. When `first` or `second` is named again behind the bi
 function, or belongs to somebody else, nothing is taken over: `chosen` is another name for one of them,
 all may be read, and each is closed by its own binding. Closing `chosen`, or handing it on, then counts
 for `first` and `second` as it does for the file behind `let chosen = first`; the one that was not
-chosen is still closed by its own binding. Closing `chosen`, or storing it, behind a close or a store of
-one of them is refused as a second one, as it may be the same resource.
+chosen is still closed by its own binding. Closing or storing `chosen` behind a close or a store of one of
+them is accepted, as it may be the other one; `Ashes.IO.File.close(chosen)` closes nothing and answers
+`Error` when it is the one that was closed or stored, and an aggregate storing it then, or a function
+closing it, gets a closed file. It is refused when every resource `chosen` may be was
+closed or stored.
 
 The same holds for a call of a function that answers a resource from outside itself (`let pick n = first`,
 then `let chosen = pick(1)`): `chosen` is another name for `first`, which its own binding closes. When the
