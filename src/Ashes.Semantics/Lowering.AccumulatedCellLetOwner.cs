@@ -113,6 +113,30 @@ public sealed partial class Lowering
         }
     }
 
+    // The let's value read anew out of its slot. The let is released behind its last read, and where
+    // the cell also holds a closure over the value (`let a = (let s = f(i) in Run(s)(given (u) -> s))
+    // in ..`) that was the read the closure captured it by, ahead of the test here: with the cell's
+    // reference given back as well the value was freed, and the copy was made of a freed value
+    // (GRC_NO_LETOWNERREADFORCOPY). The slot is the one the cell's reference was taken from: that of a
+    // name matched out of the let's value holds the part.
+    private int ReadOfLetOwner(int retainedTemp)
+    {
+        IrInst? source = DefinitionOf(retainedTemp) is IrInst.RcDup retain ? DefinitionOf(retain.SourceTemp) : null;
+        while (source is IrInst.Borrow borrow)
+        {
+            source = DefinitionOf(borrow.SourceTemp);
+        }
+
+        if (source is not IrInst.LoadLocal read || Environment.GetEnvironmentVariable("GRC_NO_LETOWNERREADFORCOPY") is not null)
+        {
+            return retainedTemp;
+        }
+
+        int ownedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(ownedTemp, read.Slot));
+        return ownedTemp;
+    }
+
     // The cell's own reference is given back before the test, which counts the let's alone, and taken
     // again when the value is shared.
     private int EmitArenaCopyOfLetOwner(Expr argument, int retainedTemp, TypeRef type)
@@ -129,17 +153,19 @@ public sealed partial class Lowering
         string keptLabel = NewLabel("accumulated_cell_let_owner_kept");
         string sharedLabel = NewLabel("accumulated_cell_let_owner_shared");
         EmitSkipUnlessReferenceCounted(retainedTemp, keptLabel);
+        int ownedTemp = retainedTemp;
         if (takesReference)
         {
             Emit(new IrInst.RcDrop(retainedTemp, GetOwnedTypeName(type) ?? "Value", RuntimeManaged: true));
+            ownedTemp = ReadOfLetOwner(retainedTemp);
         }
 
-        Emit(new IrInst.JumpIfFalse(EmitSoleOwnerTest(retainedTemp, type), sharedLabel));
-        Emit(new IrInst.StoreLocal(storedSlot, EmitDeepCopyBehindRelease(retainedTemp, type)));
+        Emit(new IrInst.JumpIfFalse(EmitSoleOwnerTest(ownedTemp, type), sharedLabel));
+        Emit(new IrInst.StoreLocal(storedSlot, EmitDeepCopyBehindRelease(ownedTemp, type)));
         Emit(new IrInst.Jump(keptLabel));
         Emit(new IrInst.Label(sharedLabel));
         int retainedAgainTemp = NewTemp();
-        Emit(new IrInst.RcDup(retainedAgainTemp, retainedTemp, RuntimeManaged: true));
+        Emit(new IrInst.RcDup(retainedAgainTemp, ownedTemp, RuntimeManaged: true));
         Emit(new IrInst.StoreLocal(storedSlot, retainedAgainTemp));
         KeepSharedLetOwnerBehindCell(retainedAgainTemp, type);
         Emit(new IrInst.Label(keptLabel));
