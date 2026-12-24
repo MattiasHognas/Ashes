@@ -968,6 +968,7 @@ public sealed partial class Lowering
     // copy.
     private int FinishLoopFunctionResult(string label, int bodyTemp, TypeRef bodyType, bool closesProducerChain, TcoContext? loopTco)
     {
+        ForgetCountedResultOfMixedClosureLoop(loopTco, bodyTemp, bodyType);
         int resultTemp = FinishGeneralRcFunctionResult(label, bodyTemp, bodyType, closesProducerChain, loopTco);
         DeferArenaCopiesOfCellsReachedThroughLet(bodyTemp, resultTemp, bodyType, loopTco);
         FinalizeArenaParameterCopies(loopTco);
