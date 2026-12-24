@@ -13474,7 +13474,8 @@ public sealed partial class Lowering
                     capGenInlinable.Params,
                     capGenInlinable.Body,
                     collectedArgs,
-                    request);
+                    request,
+                    rootExpr);
             }
         }
 
@@ -13584,7 +13585,8 @@ public sealed partial class Lowering
                 inlinable.Params,
                 inlinable.Body,
                 collectedArgs,
-                request);
+                request,
+                rootExpr);
         }
 
         return null;
@@ -14657,6 +14659,7 @@ public sealed partial class Lowering
         HashSet<Expr> savedCallLiterals = _tcoArgumentCallLiterals;
         _tcoArgumentDestination = index < tco.ParamSlots.Count ? (tco, tco.ParamSlots[index]) : null;
         _tcoArgumentCallLiterals = TcoArgumentCallLiterals(argument);
+        (HashSet<Expr>, Dictionary<Expr, SuccessorPlace>) outerPlaces = EnterSuccessorPlaces(argument);
         Expr? savedArgumentExpression = _tcoArgumentExpression;
         _tcoArgumentExpression = argument;
         Expr? outerSuccessorJoin = _arenaSuccessorJoin;
@@ -14676,6 +14679,7 @@ public sealed partial class Lowering
         {
             _tcoArgumentDestination = savedDestination;
             _tcoArgumentCallLiterals = savedCallLiterals;
+            LeaveSuccessorPlaces(outerPlaces);
             _tcoArgumentExpression = savedArgumentExpression;
             _arenaSuccessorJoin = outerSuccessorJoin;
             _loweringCallArgumentInsideSuccessor = outerCallArgumentInsideSuccessor;
