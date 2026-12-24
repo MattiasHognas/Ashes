@@ -1285,8 +1285,9 @@ public sealed partial class Lowering
 
         // Async syntax may occur after a pure helper in source order. Establish the program-wide
         // boundary before lowering that helper so it cannot be admitted to synchronous-only RC.
+        _spawnsTasks = ContainsAsyncSpawn(expr);
         _usesAsync |= ExprContainsAwait(expr)
-            || ContainsAsyncSpawn(expr)
+            || _spawnsTasks
             || FreeVars(expr, []).Contains("async");
         AnalyzeDirectCalleeOnlyUses(expr);
         // Entry function lowering (no env/arg params)
@@ -1312,7 +1313,7 @@ public sealed partial class Lowering
             Origin = entryOrigin
         };
 
-        FinishClosureMarks(entry);
+        FinishFunctions(entry);
         var loweredProgram = new IrProgram(
             EntryFunction: entry,
             Functions: _funcs,
@@ -13577,7 +13578,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        return true;
+        return QualifiedHelpersResolveHere(body, visited);
     }
 
     // In-place reuse: inside a reuse arm (a dead-cell token is live), a saturated call to a
