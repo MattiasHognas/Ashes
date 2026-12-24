@@ -129,6 +129,7 @@ public sealed partial class Lowering
     private bool HasReturnedAggregateCopy(TypeRef type, int depth)
         => depth <= MaxReturnedAggregateDepth && Prune(type) switch
         {
+            { } part when _copiesCountedCells && IsPlainPartWithArenaCopy(part) => true,
             TypeRef.TFun or TypeRef.TStr or TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune => true,
             TypeRef.TTuple tuple => tuple.Elements.All(element => HasReturnedAggregateCopy(element, depth + 1)),
             TypeRef.TList list => HoldsClosurePart(list, depth) && HasReturnedAggregateCopy(list.Element, depth + 1),
@@ -159,6 +160,11 @@ public sealed partial class Lowering
     private int EmitReturnedAggregateCopy(int valueTemp, TypeRef type, int listLimit, string keptLabel)
     {
         TypeRef pruned = Prune(type);
+        if (_copiesCountedCells && IsPlainPartWithArenaCopy(pruned))
+        {
+            return EmitSharesNothingArenaCopy(valueTemp, pruned);
+        }
+
         switch (pruned)
         {
             case TypeRef.TStr:
@@ -168,6 +174,8 @@ public sealed partial class Lowering
             case TypeRef.TTuple tuple:
                 EmitJumpIfReferenceCounted(valueTemp, keptLabel);
                 return EmitReturnedTupleCopy(valueTemp, tuple, listLimit, keptLabel);
+            case TypeRef.TList list when _copiesCountedCells:
+                return EmitCountedListArenaCopy(valueTemp, Prune(list.Element), keptLabel);
             case TypeRef.TList list:
                 return EmitReturnedListCopy(valueTemp, Prune(list.Element), listLimit, keptLabel);
             case TypeRef.TNamedType named:
@@ -179,6 +187,11 @@ public sealed partial class Lowering
 
     private void EmitJumpIfReferenceCounted(int valueTemp, string label)
     {
+        if (_copiesCountedCells)
+        {
+            return;
+        }
+
         string arenaLabel = NewLabel("returned_aggregate_in_arena");
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, valueTemp));

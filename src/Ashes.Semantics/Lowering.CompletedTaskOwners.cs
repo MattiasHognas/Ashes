@@ -27,12 +27,17 @@ public sealed partial class Lowering
 
     private void KeepMatchedOwnerOfCompletedTask(Expr matchValue, int valueTemp, TypeRef valueType)
     {
-        TypeRef type = Prune(valueType);
+        if (matchValue is not Expr.Var && IsOwnedValueOfCompletedTask(valueTemp))
+        {
+            KeepOwnerOfCompletedTask(valueTemp, Prune(valueType));
+        }
+    }
+
+    private void KeepOwnerOfCompletedTask(int valueTemp, TypeRef type)
+    {
         if (_completedTaskOwners is not { } owners
             || !ReferenceEquals(owners.Body, _inst)
             || AllowsAsyncIndependentRcPlacement
-            || matchValue is Expr.Var
-            || !IsOwnedValueOfCompletedTask(valueTemp)
             || CanArenaReset(type)
             || ContainsUnresolvedLayoutType(type, [])
             || HasFreeTypeVariables(type)
