@@ -179,6 +179,8 @@ internal static partial class LlvmCodegen
     private const string TcpInvalidUtf8Message = "Ashes.Net.Tcp.receive() encountered invalid UTF-8";
     private const string TcpInvalidMaxBytesMessage = "Ashes.Net.Tcp.receive() maxBytes must be positive";
     private const string TcpResolveFailedMessage = "Ashes.Net.Tcp.connect() could not resolve host";
+    private const string TcpConnectInvalidPortMessage = "Ashes.Net.Tcp.connect() port must be from 1 to 65535";
+    private const string TcpListenInvalidPortMessage = "Ashes.Net.Tcp.Server.listen() port must be from 0 to 65535";
     private const string TcpListenFailedMessage = "Ashes.Net.Tcp.Server.listen() failed";
     private const string TcpAcceptFailedMessage = "Ashes.Net.Tcp.Server.accept() failed";
     private const string HttpHttpsNotSupportedMessage = "https not supported";
@@ -2346,7 +2348,7 @@ internal static partial class LlvmCodegen
                 state.UseRunQueueScheduler
                     ? EmitNetworkingRuntimeCall(state, "ashes_scheduler_run", [LoadTemp(state, runTask.TaskTemp)], "run_sched")
                     : EmitRunTask(state, LoadTemp(state, runTask.TaskTemp))),
-            IrInst.SpawnTask or IrInst.CreateTaskScope or IrInst.CreateScopedTask or IrInst.ForkScopedTask or IrInst.JoinScopedTask
+            IrInst.SpawnTask or IrInst.DetachTask or IrInst.CreateTaskScope or IrInst.CreateScopedTask or IrInst.ForkScopedTask or IrInst.JoinScopedTask
                 => EmitStructuredTaskInstruction(state, instruction),
             // Structured parallelism (Ashes.Task.Parallel.both).
             IrInst.ParallelFork parallelFork => StoreTemp(state, parallelFork.DescTarget,
@@ -2377,6 +2379,8 @@ internal static partial class LlvmCodegen
     {
         IrInst.SpawnTask spawnTask => StoreTemp(state, spawnTask.Target,
             EmitSpawnTask(state, LoadTemp(state, spawnTask.TaskTemp))),
+        IrInst.DetachTask detachTask => StoreTemp(state, detachTask.Target,
+            EmitDetachTask(state, LoadTemp(state, detachTask.TaskTemp))),
         IrInst.CreateTaskScope scope => StoreTemp(state, scope.Target, EmitCreateTaskScope(state, scope.IsExplicit)),
         IrInst.CreateScopedTask scoped => StoreTemp(state, scoped.Target,
             EmitCreateScopedTask(state, LoadTemp(state, scoped.ParentTaskTemp), LoadTemp(state, scoped.ScopeTemp))),

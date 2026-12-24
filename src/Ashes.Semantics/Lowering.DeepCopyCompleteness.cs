@@ -15,6 +15,10 @@ public sealed partial class Lowering
     // element, a list only by one of EmitListDeepCopy's copying branches, and a named type by its
     // synthesized copier, which copies a field of a type already being copied through that type's
     // registered copier and any other field by its own deep copy.
+    // Set while the question is asked for a value whose resources move along with the copy: a socket
+    // and a file are one word each, which names no memory.
+    private bool _deepCopyMovesDescriptors;
+
     private bool EmitDeepCopyIsComplete(TypeRef type)
         => DeepCopyCompleteAt(type, new HashSet<string>(StringComparer.Ordinal));
 
@@ -36,6 +40,7 @@ public sealed partial class Lowering
             TypeRef.TStr or TypeRef.TBytes => true,
             TypeRef.TTuple tuple => tuple.Elements.All(element => DeepCopyCompleteAt(element, path)),
             TypeRef.TList list => ListDeepCopyCopiesEveryCell(DeepCopyRepresentation(list.Element)),
+            TypeRef.TNamedType { Symbol.Name: "Socket" or "FileHandle" } => _deepCopyMovesDescriptors,
             TypeRef.TNamedType named when !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name) => AdtDeepCopyCompleteAt(named, path),
             _ => false,
         };

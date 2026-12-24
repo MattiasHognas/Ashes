@@ -120,8 +120,9 @@ ASCII means the same file whatever the system's code page is.
   shared read-only across worker threads. The mapping is program-lifetime, so slices/views into it stay
   valid. On Windows this falls back to the capped `readAllBytes` read. Preferred over `readAllBytes` for
   random-access / chunked processing (e.g. `challenges/1brc/brc.ash`).
-- `writeText(path, text)` returning `Result(Str, Unit)`
-- `writeBytes(path, bytes)` returning `Result(Str, Unit)`
+- `writeText(path, text)` returning `Result(Str, Unit)` — a path that names a pipe whose reader has left
+  answers an `Error`; it does not end the program with a signal
+- `writeBytes(path, bytes)` returning `Result(Str, Unit)` — the same for a pipe
 - `exists(path)` returning `Result(Str, Bool)`
 - `open(path)` returning `Result(Str, FileHandle)` — open a file for reading; the handle is a
   resource type, automatically closed when it goes out of scope.
@@ -315,7 +316,8 @@ in match Ashes.Task.run(Ashes.Net.Http.Server.serve(8080)(route)) with
 
 ### `Ashes.Net.Tcp`
 
-- `connect(host)(port)` returning `Task(Str, Socket)`
+- `connect(host)(port)` returning `Task(Str, Socket)` — a port outside 1 to 65535 is an `Error`, for
+  `Ashes.Net.Tls.connect` and the client of `Ashes.Net.Http` as well
 - `send(socket)(text)` returning `Task(Str, Int)` — a connection the peer has reset answers an
   `Error`; it does not end the program with a signal
 - `receive(socket)(maxBytes)` returning `Task(Str, Str)`
@@ -326,7 +328,8 @@ in match Ashes.Task.run(Ashes.Net.Http.Server.serve(8080)(route)) with
 TCP server support. `listen`/`accept` are the primitives; `serve` is the combinator built on them.
 
 - `listen(port)` returning `Task(Str, Socket)` — bind `INADDR_ANY:port`, `listen`, and return the
-  listening socket (non-blocking).
+  listening socket (non-blocking). Port 0 takes any free port; a port outside 0 to 65535 is an `Error`,
+  which every `serve` built on `listen` ends with.
 - `accept(listener)` returning `Task(Str, Socket)` — accept one connection, returning the client
   socket. Suspends (parks on the listener) until a connection is ready, so it is used inside `async`.
 - `serve(port)(handler)` returning `Task(Str, Unit)` — the server lifecycle. Binds the port, then

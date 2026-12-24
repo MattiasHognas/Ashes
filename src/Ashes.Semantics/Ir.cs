@@ -1742,7 +1742,8 @@ public abstract record IrInst
     /// backend stores it in the task header so completion, cancellation, and reaping can tear the
     /// frame down without knowing the coroutine's layout. The first argument is the task pointer.
     /// A zero second argument releases the frame. A nonzero second argument points to a Socket
-    /// word whose matching direct cleanup obligations must be cleared before the socket closes.
+    /// word whose matching direct cleanup obligations must be cleared before the socket closes. The
+    /// value 1 asks the frame of a task about to be detached to take what it captured as its own.
     /// </param>
     public sealed record CreateTask(
         int Target,
@@ -1757,6 +1758,12 @@ public abstract record IrInst
         /// scheduler can veto the reset when interleaved tasks share the arena.
         /// </summary>
         public bool LoopResetEligible { get; init; }
+
+        /// <summary>
+        /// True for such a loop whose body spawns: it stays eligible only while every task of the program
+        /// can be detached from the memory it was made in.
+        /// </summary>
+        public bool LoopSpawns { get; init; }
     }
 
     /// <summary>
@@ -1786,6 +1793,12 @@ public abstract record IrInst
     /// task completes. The result value is dropped. Target receives Unit.
     /// </summary>
     public sealed record SpawnTask(int Target, int TaskTemp) : IrInst;
+
+    /// <summary>
+    /// Copies a task that has not started, with the tasks it runs and the values it captured, into the
+    /// arena in use: the private one of a detached task that captured it. Target receives the copy.
+    /// </summary>
+    public sealed record DetachTask(int Target, int TaskTemp) : IrInst;
 
     /// <summary>Allocates an empty runtime-owned structured task scope.</summary>
     public sealed record CreateTaskScope(int Target, bool IsExplicit) : IrInst;

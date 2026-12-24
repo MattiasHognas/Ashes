@@ -551,7 +551,9 @@ internal static partial class LlvmCodegen
         LlvmValueHandle savedMask = Address(savedMaskSlot, "_saved_mask");
         EmitLinuxSyscall4(state, SyscallRtSigprocmask, Number(blockSignals), mask, savedMask, Number(signalSetSize), name + "_block");
         LlvmValueHandle written = EmitLinuxSyscall(state, SyscallWrite, pipe, bytesAddress, length, name);
-        LlvmValueHandle broken = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, written, LlvmApi.ConstInt(state.I64, unchecked((ulong)-LinuxErrnoBrokenPipe), 1), name + "_is_broken");
+        // A reader that leaves while the write waits for room raises the signal as well, and the write
+        // answers the bytes taken until then.
+        LlvmValueHandle broken = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, written, length, name + "_may_be_broken");
         LlvmBasicBlockHandle takeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, name + "_take_signal");
         LlvmBasicBlockHandle restoreBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, name + "_restore_mask");
         LlvmApi.BuildCondBr(builder, broken, takeBlock, restoreBlock);

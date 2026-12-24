@@ -481,9 +481,9 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, loopBodyBlock);
         LlvmValueHandle cursorAddress = LlvmApi.BuildLoad2(builder, state.I64, cursorSlot, "fs_write_cursor_value");
-        LlvmValueHandle bytesWritten = EmitLinuxSyscall(
+        // The path may name a pipe whose reader leaves in between.
+        LlvmValueHandle bytesWritten = EmitLinuxPipeWrite(
             state,
-            SyscallWrite,
             LlvmApi.BuildLoad2(builder, state.I64, fdSlot, "fs_write_fd_value"),
             cursorAddress,
             remaining,
@@ -609,9 +609,8 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, loopBodyBlock);
         LlvmValueHandle cursorAddress = LlvmApi.BuildLoad2(builder, state.I64, cursorSlot, "fs_write_bytes_cursor_value");
-        LlvmValueHandle bytesWritten = EmitLinuxSyscall(
+        LlvmValueHandle bytesWritten = EmitLinuxPipeWrite(
             state,
-            SyscallWrite,
             LlvmApi.BuildLoad2(builder, state.I64, fdSlot, "fs_write_bytes_fd_value"),
             cursorAddress,
             remaining,
