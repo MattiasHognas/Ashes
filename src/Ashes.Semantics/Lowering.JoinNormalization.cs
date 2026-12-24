@@ -1466,7 +1466,7 @@ public sealed partial class Lowering
 
         if (ReachingArmsAllReferenceCounted(arms))
         {
-            RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: true, allBranchesNewlyProduced: ReachingArmsAllNewlyProduced(arms));
+            RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: true, allBranchesNewlyProduced: ReachingArmsAllNewlyProduced(arms) || NullaryBesideNewlyProducedArms(arms));
             return arms;
         }
 
@@ -1493,7 +1493,7 @@ public sealed partial class Lowering
             RecordOwnedUniformJoin(resultTemp, arms);
         }
 
-        MarkUniformRuntimeManagedResult(resultTemp, iff.Then, then.Temp, iff.Else, otherwise.Temp, resultType);
+        MarkUniformRuntimeManagedResult(resultTemp, iff.Then, then.Temp, iff.Else, otherwise.Temp, resultType, NullaryBesideNewlyProducedArms(arms));
         if (!IsRuntimeManagedResultTemp(resultTemp))
         {
             KeepOwnedArmsOfMixedJoin(resultTemp, arms, resultType);

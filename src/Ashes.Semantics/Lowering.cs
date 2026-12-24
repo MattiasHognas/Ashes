@@ -8641,7 +8641,8 @@ public sealed partial class Lowering
         int leftTemp,
         Expr rightBranch,
         int rightTemp,
-        TypeRef resultType)
+        TypeRef resultType,
+        bool newlyProducedBesideNullary)
     {
         bool runtimeManaged =
             (IsRuntimeManagedResultTemp(leftTemp) || BranchJoinsRuntimeManagedResult(leftBranch, resultType))
@@ -8651,7 +8652,7 @@ public sealed partial class Lowering
             resultTemp,
             resultType,
             runtimeManaged,
-            IsNewlyProducedRcTemp(leftTemp) && IsNewlyProducedRcTemp(rightTemp));
+            newlyProducedBesideNullary || (IsNewlyProducedRcTemp(leftTemp) && IsNewlyProducedRcTemp(rightTemp)));
     }
 
     private (int, TypeRef) LowerLambda(
