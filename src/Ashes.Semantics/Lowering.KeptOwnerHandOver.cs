@@ -45,10 +45,11 @@ public sealed partial class Lowering
 
     // The contract of the function reached once a named function is applied to its first arguments.
     private KeptOwnerContract? KeptOwnerContractAfter(Expr rootExpr, int argumentCount)
+        => GeneralRcEnabled && !_inCoroutineBody ? KeptOwnerContractOfNamedFunction(rootExpr, argumentCount) : null;
+
+    private KeptOwnerContract? KeptOwnerContractOfNamedFunction(Expr rootExpr, int argumentCount)
     {
         if (!KeptOwnerHandOverEnabled
-            || !GeneralRcEnabled
-            || _inCoroutineBody
             || _keptOwnerContracts.Count == 0
             || !TryResolveKnownFunctionLabel(rootExpr, out string label))
         {
@@ -100,6 +101,7 @@ public sealed partial class Lowering
     {
         bool isLast = index == arguments.Count - 1;
         KeptOwnerContract? asked = isLast && !OffersListToGenericFunction(rootExpr, arguments, resultType) ? KeptOwnerContractOf(rootExpr, arguments.Count, resultType) ?? UnnamedKeptOwnerContract(resultType) ?? UnnamedClosureHolderContract(rootExpr, resultType) : null;
+        asked ??= isLast ? TaskBodyKeptOwnerContract(rootExpr, arguments.Count, resultType) : null;
         _appliedKeptOwnerContract = (asked ?? ClosureResultKeptOwnerContract(rootExpr, index)) is { } contract
             ? (contract, resultType, isLast)
             : null;
@@ -129,6 +131,12 @@ public sealed partial class Lowering
         }
 
         MoveRestoredHandOverMaskCellToStack(request.CellTemp);
+        if (_inCoroutineBody)
+        {
+            ReceiveTaskBodyKeptOwners(request);
+            return result;
+        }
+
         EmitKeptOwnerReceipt(request);
         ReceivePartsBesideKeptOwners(request);
         return result;
