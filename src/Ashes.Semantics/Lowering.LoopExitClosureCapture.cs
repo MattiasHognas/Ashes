@@ -174,9 +174,19 @@ public sealed partial class Lowering
         List<int> parameters = [.. tco.RuntimeManagedSlotsInOrder.Where(slot => tco.TryGetRuntimeManagedActiveSlot(slot, out _))];
         HashSet<int> settledTemps = [.. _loopExitClosureCaptures.Where(capture => ReferenceEquals(capture.Tco, tco) && IsSettledAtLoopExit(capture)).Select(capture => capture.CaptureTemp)];
         AddReferencesKeptBesideLoop(tco, settledTemps);
-        return parameters.Count == 0 || ParametersReachedThroughArenaClosures(bodyTemp, resultType, parameters, settledTemps).Count == 0
-            ? -1
-            : EmitAdmittedClosureResultCopy(bodyTemp, resultType);
+        if (parameters.Count == 0
+            || (!HolderResultStoresCountedParameters(bodyTemp, resultType, tco)
+                && ParametersReachedThroughArenaClosures(bodyTemp, resultType, parameters, settledTemps).Count == 0))
+        {
+            return -1;
+        }
+
+        if (Prune(resultType) is not TypeRef.TFun)
+        {
+            SettleReferencesOfCopiedExitCells(bodyTemp, tco);
+        }
+
+        return EmitAdmittedClosureResultCopy(bodyTemp, resultType);
     }
 
     // A chain of successor closures reads a parameter's earlier values through its cells, whose

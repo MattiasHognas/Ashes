@@ -358,6 +358,7 @@ public sealed partial class Lowering
         Emit(new IrInst.GetAdtField(fieldTemp, baseTemp, fieldIdx, IsTaglessConstructor(ctor)));
         var fieldType = InstantiateConstructorParameterType(ctor, fieldIdx, namedRecordType);
         RecordHoverType(GetSpan(qv), $"{qv.Module}.{qv.Name}", fieldType);
+        _recordFieldReadTypes[(_inst, fieldTemp)] = fieldType;
         return (fieldTemp, fieldType);
     }
 

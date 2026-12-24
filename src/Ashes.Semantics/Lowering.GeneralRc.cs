@@ -1434,6 +1434,7 @@ public sealed partial class Lowering
             : EmitGeneralRcArenaResultCopy(bodyTemp, pruned);
         if (arenaCopyTemp >= 0)
         {
+            SettleReferencesOfCopiedExitCells(bodyTemp, loopTco);
             resultTemp = arenaCopyTemp;
             _generalRcIndependentResultTemp = resultTemp;
         }
@@ -1473,7 +1474,7 @@ public sealed partial class Lowering
             && (CanNormalizeIntoOwnedRuntimeValue(resultType) || HasFixedArenaCopyOut(resultType))
             && ((_generalRcOwnedSlots.Count > 0 && !KeepsUnreachedResultInPlace(bodyTemp, resultType))
                 || (CanNormalizeIntoOwnedRuntimeValue(resultType)
-                    && !HasFixedArenaCopyOut(resultType)
+                    && (!HasFixedArenaCopyOut(resultType) || CopiesFixedResultOverLoopParameters(resultType))
                     && CopiesExitCellsOverLoopParameters(bodyTemp, loopTco)));
 
     // The functions returning a scalar, for lifetime placement (IrFunction.ReturnsScalar).
@@ -2010,6 +2011,7 @@ public sealed partial class Lowering
         if (loopTco is not null && (contractResult || Environment.GetEnvironmentVariable("GRC_NO_OWNEDSLOTCOPYRETAINS") is null))
         {
             WithdrawLoopParameterRetainsOfCopiedCells(bodyTemp, LoopParametersOf(loopTco), resultCopy: true);
+            SettleReferencesOfCopiedExitCells(bodyTemp, loopTco);
         }
 
         bool keeps = contractResult && Environment.GetEnvironmentVariable("GRC_NO_KEEP") is null && (closesProducerChain || IsNewlyProducedRcTemp(bodyTemp) || IsNormalizedJoinTemp(bodyTemp) || KeepsRetainedArmJoinResult(bodyTemp));

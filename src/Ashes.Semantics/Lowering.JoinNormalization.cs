@@ -1398,6 +1398,8 @@ public sealed partial class Lowering
                 int normalizedTemp = EmitRuntimeManagedTcoDeepCopy(elements[i].Temp, Prune(elements[i].Type));
                 _sharedNormalizerEnv = savedSharedEnv;
                 ReleaseNormalizedPatternOwnerDuplicate(elements[i].Temp, elements[i].Type);
+                NoteNormalizedElementCells(elements[i].Temp);
+                ReleaseOwnedJoinsBehindElementCopy(elements[i].Temp);
                 MarkRuntimeManagedTemp(normalizedTemp);
                 elements[i] = CreateLoweredValue(normalizedTemp, elements[i].Type);
                 normalized[i] = NormalizedElementOwnsItsReference;

@@ -28,13 +28,12 @@ public sealed partial class Lowering
         HashSet<int> parameterSlots = [.. tco.ParamSlots];
         ResultCellReach reach = new(_inst, parameterSlots);
         HashSet<int> cells = reach.CellsHeldBy([bodyTemp]);
-        bool borrows = cells.Any(cell => reach.PartsOf(cell).Any(part => (IsDefinedBy<IrInst.Borrow>(part) || (ownDuplicates && PatternOwnerAggregateDuplicates.Contains(part))) && reach.ReadsPartOf(part, counted)));
+        bool borrows = ExitCellsReachedThroughLetEnabled
+            ? cells.Any(cell => StoresPartOfCountedParameter(reach, cell, counted))
+            : cells.Any(cell => reach.PartsOf(cell).Any(part => (IsDefinedBy<IrInst.Borrow>(part) || (ownDuplicates && PatternOwnerAggregateDuplicates.Contains(part))) && reach.ReadsPartOf(part, counted)));
         if (borrows)
         {
-            HashSet<int> copiedByBackEdge = [.. ResultCopyCarrierSlots(parameterSlots)];
-            copiedByBackEdge.ExceptWith(parameterSlots);
-            HashSet<int> handedOn = reach.CellsHeldBy(copiedByBackEdge.SelectMany(reach.StoredInto));
-            foreach (int cell in cells.Except(handedOn))
+            foreach (int cell in CellsOnlyTheResultHolds(reach, bodyTemp, parameterSlots).ToList())
             {
                 NameCellCopiedWithoutRelease(cell);
             }
@@ -106,7 +105,12 @@ public sealed partial class Lowering
         public List<int> StoredInto(int slot)
             => _slotSources.TryGetValue(slot, out List<int>? sources) ? sources : [];
 
-        // The arena cells the values are, or hold at any depth.
+        // The environments of the arena closures among the cells.
+        public IEnumerable<int> EnvironmentsOf(IEnumerable<int> cells)
+            => cells.Select(cell => _definitions.GetValueOrDefault(cell)).OfType<IrInst.MakeClosure>().Select(closure => closure.EnvPtrTemp);
+
+        // The arena cells the values are, or hold at any depth, a closure among them without what it
+        // captures.
         public HashSet<int> CellsHeldBy(IEnumerable<int> values)
         {
             HashSet<int> cells = [];
@@ -169,6 +173,93 @@ public sealed partial class Lowering
             return false;
         }
 
+        // Whether the value is one of the counted parameters, or a part of one that is a heap value
+        // itself: a number read out of the parameter holds nothing. A field read whose own type is
+        // not known (`inlineType` answers null) counts once it was borrowed or retained.
+        public bool ReadsHeapPartOf(int value, HashSet<int> counted, Func<int, bool?> inlineType)
+        {
+            HashSet<(int Temp, bool Heap)> visited = [];
+            Stack<(int Temp, bool Heap)> pending = new([(value, false)]);
+            while (pending.TryPop(out (int Temp, bool Heap) current))
+            {
+                if (!visited.Add(current))
+                {
+                    continue;
+                }
+
+                bool? inline = current.Heap ? false : inlineType(current.Temp);
+                if (inline == true)
+                {
+                    continue;
+                }
+
+                bool heap = inline == false;
+                switch (_definitions.GetValueOrDefault(current.Temp))
+                {
+                    case IrInst.Borrow borrow:
+                        pending.Push((borrow.SourceTemp, true));
+                        break;
+                    case IrInst.RcDup duplicate:
+                        pending.Push((duplicate.SourceTemp, true));
+                        break;
+                    case IrInst.LoadMemOffset read when heap:
+                        pending.Push((read.BasePtr, true));
+                        break;
+                    case IrInst.GetAdtField read when heap:
+                        pending.Push((read.Ptr, true));
+                        break;
+                    case IrInst.LoadLocal load when counted.Contains(load.Slot):
+                        return true;
+                    case IrInst.LoadLocal load:
+                        SourcesOf(load.Slot).ForEach(source => pending.Push((source, heap)));
+                        break;
+                }
+            }
+
+            return false;
+        }
+
+        // Whether the value is one of the held parameters or a part of one on every way it may have
+        // been stored, the empty list aside.
+        public bool IsKeptBy(int value, HashSet<int> held)
+        {
+            HashSet<int> visited = [];
+            Stack<int> pending = new([value]);
+            while (pending.TryPop(out int current))
+            {
+                if (!visited.Add(current))
+                {
+                    continue;
+                }
+
+                switch (_definitions.GetValueOrDefault(current))
+                {
+                    case IrInst.Borrow borrow:
+                        pending.Push(borrow.SourceTemp);
+                        break;
+                    case IrInst.RcDup duplicate:
+                        pending.Push(duplicate.SourceTemp);
+                        break;
+                    case IrInst.LoadMemOffset read:
+                        pending.Push(read.BasePtr);
+                        break;
+                    case IrInst.GetAdtField read:
+                        pending.Push(read.Ptr);
+                        break;
+                    case IrInst.LoadLocal load when held.Contains(load.Slot):
+                    case IrInst.LoadConstInt { Value: 0 }:
+                        break;
+                    case IrInst.LoadLocal load when SourcesOf(load.Slot) is { Count: > 0 } sources:
+                        sources.ForEach(pending.Push);
+                        break;
+                    default:
+                        return false;
+                }
+            }
+
+            return true;
+        }
+
         private static TList Listed<TList>(Dictionary<int, TList> table, int key)
             where TList : new()
         {
@@ -219,7 +310,7 @@ public sealed partial class Lowering
         {
             switch (_definitions.GetValueOrDefault(value))
             {
-                case IrInst.AllocAdt { RuntimeManaged: false } or IrInst.Alloc { RuntimeManaged: false } or IrInst.AllocAdtStack:
+                case IrInst.AllocAdt { RuntimeManaged: false } or IrInst.Alloc { RuntimeManaged: false } or IrInst.AllocAdtStack or IrInst.MakeClosure { RuntimeManaged: false }:
                     return _cellsOfValue[value].Add(value);
                 case IrInst.Borrow borrow:
                     return GrowFrom(value, borrow.SourceTemp);
