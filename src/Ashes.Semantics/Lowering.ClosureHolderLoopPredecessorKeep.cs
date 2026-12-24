@@ -26,7 +26,7 @@ public sealed partial class Lowering
             || !GeneralRcEnabled
             || _inCoroutineBody
             || _tcoCtx is null
-            || !RequestsClosureHolderResult(pruned))
+            || !(RequestsClosureHolderResult(pruned) || IsKeptClosureTuple(pruned)))
         {
             return;
         }
