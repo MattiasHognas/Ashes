@@ -24,6 +24,13 @@ public sealed partial class Lowering
         // Whether the binding stands for a resource of these owners and never for another one.
         public bool AnswersOnlyOwners { get; init; }
 
+        // For owners that may have let go of their resource before the binding, the local with the handle
+        // each still held then.
+        public Dictionary<OwnershipInfo, int> HandlesWhenBound { get; } = new(ReferenceEqualityComparer.Instance);
+
+        // The parameters it may stand for, with the locals holding their handles.
+        public Dictionary<(object Function, int Place), int> Parameters { get; } = [];
+
         // Closes what a branch opened itself, or null.
         public OwnershipInfo? Own { get; set; }
     }
@@ -56,6 +63,8 @@ public sealed partial class Lowering
             Reached = reached,
             AnswersOnlyOwners = AnswersOnlyOwners(value, owners),
         };
+        NoteHandlesWhenBound(choice);
+        NoteParametersWhenBound(choice, reads);
         EmitFlag(choice.OwnFlagSlot, 1);
         _borrowedResourceChoices[value] = choice;
         foreach (Expr read in reads)
@@ -82,7 +91,7 @@ public sealed partial class Lowering
     private void NoteReadOfBorrowedChoice(Expr read, string name)
     {
         if (_borrowedChoiceReads.TryGetValue(read, out BorrowedResourceChoice? choice)
-            && (LookupOwnedValue(name) is { } owner ? choice.Owners.Contains(owner) : IsBorrowedResourceName(name)))
+            && (LookupOwnedValue(name) is { } owner ? choice.Owners.Contains(owner) : IsBorrowedResourceName(name) || BindingsThatMayHoldParameter(name).Count > 0))
         {
             EmitFlag(choice.OwnFlagSlot, 0);
         }
@@ -100,7 +109,8 @@ public sealed partial class Lowering
     private readonly HashSet<OwnershipInfo> _resourcesAnsweredByChoice = new(ReferenceEqualityComparer.Instance);
 
     private bool MayStillBeRead(OwnershipInfo owner)
-        => owner is { ReleasedOnSomePaths: true, CertainlyReleasedIn: null } && _resourcesAnsweredByChoice.Contains(owner);
+        => (owner is { ReleasedOnSomePaths: true, CertainlyReleasedIn: null } && _resourcesAnsweredByChoice.Contains(owner))
+            || MayBeUsedBehindClosedChoice(owner);
 
     // True for a `let` of a value that stays with its owners; the binding gets none.
     private bool BorrowsChosenResource(Expr.Let let, int slot, TypeRef type)
@@ -125,6 +135,7 @@ public sealed partial class Lowering
                 choice.Own = LookupOwnedValue($"{let.Name}$own")!;
                 choice.Own.OwnedFlagSlot = choice.OwnFlagSlot;
                 choice.Own.PutBackRelease(ResourceReleaseKind.Moved, onSomePaths: true);
+                NoteOwnerOfParametersOf(choice, choice.Own);
             }
 
             return true;
@@ -184,21 +195,23 @@ public sealed partial class Lowering
 
     // What a binding that borrows may stand for, with what a branch of it opened itself.
     private IEnumerable<OwnershipInfo> OwnersBehindChoice(string name)
-        => BorrowedChoiceBoundTo(name) is not { } choice ? []
+        => BorrowedChoiceBoundTo(name) is not { } choice ? BindingsThatMayHoldParameter(name)
             : choice.Own is { } own ? choice.Owners.Append(own)
             : choice.Owners;
 
     // A binding that owns nothing was closed or handed on.
     private void ReleaseOwnersBehindChoice(string name)
     {
-        if (BorrowedChoiceBoundTo(name) is not { } choice)
+        BorrowedResourceChoice? choice = BorrowedChoiceBoundTo(name);
+        IReadOnlyList<OwnershipInfo> owners = choice?.Owners ?? BindingsThatMayHoldParameter(name);
+        if (choice is null && owners.Count == 0)
         {
             return;
         }
 
-        NoteLaterRelease(choice.Own);
-        int bindingSlot = UnownedResourcePlace(name)!.Value.Place;
-        foreach (OwnershipInfo owner in choice.Owners)
+        NoteLaterRelease(choice?.Own);
+        int bindingSlot = HandleSlotOfUnownedName(UnownedResourcePlace(name)!.Value);
+        foreach (OwnershipInfo owner in owners)
         {
             if (bindingSlot >= 0 && (MayTakeResourceFrom(owner) || owner is { IsResource: true, ReleasedOnSomePaths: true }))
             {

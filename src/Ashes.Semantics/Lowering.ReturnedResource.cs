@@ -67,6 +67,7 @@ public sealed partial class Lowering
     // The name of the read value, or of the record whose field is read.
     private (int, TypeRef) MovingReturnedResource(Expr read, string name, (int, TypeRef) lowered)
     {
+        lowered.Item1 = HandleUnlessReleased(read, lowered.Item1, lowered.Item2);
         NoteReadOfBorrowedChoice(read, name);
         NoteCapturedResourceRead(name);
         if (_chosenResourceReads.Contains(read))
@@ -78,11 +79,6 @@ public sealed partial class Lowering
             && owners.Contains(owner))
         {
             MarkResourceArgMoved(read);
-        }
-
-        if (_readsHandedToNewOwner.Remove(read, out GivenAway? givenAway))
-        {
-            return (HandleUnlessReleased(read, givenAway, lowered.Item1, lowered.Item2), lowered.Item2);
         }
 
         return lowered;

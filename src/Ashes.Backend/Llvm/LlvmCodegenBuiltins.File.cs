@@ -1423,8 +1423,15 @@ internal static partial class LlvmCodegen
 
     private static LlvmValueHandle EmitFileClose(LlvmCodegenState state, LlvmValueHandle handleVal)
     {
+        // An invalid handle stands for a file that was closed or given away already.
+        LlvmValueHandle isOpen = LlvmApi.BuildICmp(state.Target.Builder, LlvmIntPredicate.Sge, handleVal, LlvmApi.ConstInt(state.I64, 0, 0), "fclose_is_open");
         EmitFileHandleClose(state, handleVal);
-        return EmitResultOk(state, EmitUnitValue(state));
+        return LlvmApi.BuildSelect(
+            state.Target.Builder,
+            isOpen,
+            EmitResultOk(state, EmitUnitValue(state)),
+            EmitResultError(state, EmitHeapStringLiteral(state, FileClosedAlreadyMessage)),
+            "fclose_result");
     }
 
     // Fire-and-forget close of the underlying fd/HANDLE. Used by both Ashes.IO.File.close and the

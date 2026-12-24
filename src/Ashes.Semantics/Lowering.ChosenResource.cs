@@ -46,11 +46,6 @@ public sealed partial class Lowering
     // The taker certainly closes it when it is an aggregate or a close, and may not when it is a call.
     private void HandOverChosenResource(Expr value, bool certainly = true)
     {
-        if (certainly && value is Expr.Var)
-        {
-            _readsHandedToNewOwner.TryAdd(value, null);
-        }
-
         if (ResourcesChosenBy(value) is not { } choice)
         {
             return;
@@ -79,6 +74,7 @@ public sealed partial class Lowering
             {
                 owner.CertainlyReleasedIn = TempNoteScopeKey;
                 owner.ReleasedPerhaps = false;
+                owner.ReleasedThroughChoice = false;
             }
         }
     }
@@ -90,6 +86,7 @@ public sealed partial class Lowering
         {
             if (LookupOwnedValue(read.Name) is { IsResource: true, IsDropped: true } released
                 && owners.Contains(released)
+                && !MayBeUsedBehindClosedChoice(released)
                 && ReferenceEquals(released.CertainlyReleasedIn, TempNoteScopeKey))
             {
                 ReportResourceUseAfterRelease(GetSpan(read), read.Name, released);
@@ -131,7 +128,9 @@ public sealed partial class Lowering
     // The body of a `let` that took one of several resources, with a keeper beside the binding when a
     // function of the body reads it, as a match arm binds one.
     private Expr BodyKeepingChosenResource(Expr.Let let)
-        => ResourceKeeperEnabled
+    {
+        NoteChosenParameters(let);
+        return ResourceKeeperEnabled
             && GeneralRcEnabled
             && !_inCoroutineBody
             && LookupOwnedValue(let.Name) is { IsResource: true, IsDropped: false, KeeperName: null }
@@ -142,6 +141,7 @@ public sealed partial class Lowering
                     new Expr.Call(new Expr.Var(ResourceKeeperIntrinsic), new Expr.Var(let.Name)),
                     HoldKeeperInLambdas(let.Body, let.Name))
                 : let.Body;
+    }
 
     private bool ResourcesChosenIn(Expr value)
     {
@@ -199,7 +199,7 @@ public sealed partial class Lowering
             else
             {
                 owners.AddRange(OwnersBehindChoice(name));
-                takesThem &= binding is Binding.Local or Binding.Scheme && !IsBorrowedResourceName(name);
+                takesThem &= binding is Binding.Local or Binding.Scheme && !IsBorrowedResourceName(name) && BindingsThatMayHoldParameter(name).Count == 0;
             }
         }
 
