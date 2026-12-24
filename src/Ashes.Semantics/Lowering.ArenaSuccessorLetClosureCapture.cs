@@ -16,17 +16,49 @@ public sealed partial class Lowering
     private bool TryCopyArenaSuccessorLetClosureCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request, out int copyTemp)
     {
         copyTemp = captureTemp;
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORLETCLOSURECAPTURE") is not null
-            || !ArenaSuccessorClosureParameterCopyEnabled
-            || !ArenaClosureTwinEnabled
-            || !GeneralRcEnabled
-            || _inCoroutineBody
-            || _collectInferredTraitElaboration
-            || request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
-            || _tcoCtx is null
-            || FillsCapturesOfUnenteredLoop
-            || _tcoArgumentDestination is null
-            || LookupOwnedValue(capture) is not
+        if (LetOwnerCapturedByArenaSuccessor(capture, request) is not { } owner
+            || Prune(owner.Type!) is not TypeRef.TFun function)
+        {
+            return false;
+        }
+
+        KeepLetCaptureBesideLoop(lambda, capture, captureTemp, owner, function);
+        return true;
+    }
+
+    // The same for a tuple, a list, a record or a constructor holding a closure (`let p = pair(f)(mk(1))
+    // in go(i - 1)(given (x) -> both(p)(x))`), which has no arena copy that is whole: the back edge kept
+    // the let's reference for the wrapper, and copied the wrapper with a reference of its own, so the
+    // value was left behind every round (GRC_NO_ARENASUCCESSORLETHOLDERCAPTURE).
+    private bool TryKeepArenaSuccessorLetHolderCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request, out int keptTemp)
+    {
+        keptTemp = captureTemp;
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORLETHOLDERCAPTURE") is not null
+            || !_arenaSuccessorClosureLambdas.Contains(lambda)
+            || LetOwnerCapturedByArenaSuccessor(capture, request) is not { PerceusPatternOwner: false } owner
+            || Prune(owner.Type!) is TypeRef.TFun
+            || !TypeMayHoldClosure(Prune(owner.Type!))
+            || !IsKeptOwnerReleasableType(owner.Type!))
+        {
+            return false;
+        }
+
+        KeepLetCaptureBesideLoop(lambda, capture, captureTemp, owner, Prune(owner.Type!));
+        return true;
+    }
+
+    private OwnershipInfo? LetOwnerCapturedByArenaSuccessor(string capture, LoweredValueRequest request)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORLETCLOSURECAPTURE") is null
+            && ArenaSuccessorClosureParameterCopyEnabled
+            && ArenaClosureTwinEnabled
+            && GeneralRcEnabled
+            && !_inCoroutineBody
+            && !_collectInferredTraitElaboration
+            && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
+            && _tcoCtx is not null
+            && !FillsCapturesOfUnenteredLoop
+            && _tcoArgumentDestination is not null
+            && LookupOwnedValue(capture) is
             {
                 RuntimeManaged: true,
                 IsResource: false,
@@ -34,18 +66,17 @@ public sealed partial class Lowering
                 IsDropped: false,
                 Type: { } ownedType,
             } owner
-            || owner.FrameDepth != _lambdaDepth
-            || Prune(ownedType) is not TypeRef.TFun function
-            || ContainsUnresolvedLayoutType(function, [])
-            || HasFreeTypeVariables(function))
-        {
-            return false;
-        }
+            && owner.FrameDepth == _lambdaDepth
+            && !ContainsUnresolvedLayoutType(Prune(ownedType), [])
+            && !HasFreeTypeVariables(Prune(ownedType))
+                ? owner
+                : null;
 
+    private void KeepLetCaptureBesideLoop(Expr.Lambda lambda, string capture, int captureTemp, OwnershipInfo owner, TypeRef type)
+    {
         _arenaSuccessorCopiedOwners.Add(owner);
-        EmitClosureReferenceKeptBesideLoop(captureTemp, function);
+        EmitReferenceKeptBesideLoop(captureTemp, type);
         NoteSuccessorClosureCaptureNotBare(lambda, capture);
-        return true;
     }
 
     // A local recursive function's loop context is set before the function's own closure is built, so
@@ -66,14 +97,14 @@ public sealed partial class Lowering
 
     // No arena copy is taken: the let's closure may be built over the loop's closure parameters
     // (`let next = both(f)(g)`), and copying such a chain on every iteration copies all of it again.
-    private void EmitClosureReferenceKeptBesideLoop(int closureTemp, TypeRef.TFun function)
+    private void EmitReferenceKeptBesideLoop(int captureTemp, TypeRef type)
     {
         string doneLabel = NewLabel("let_closure_capture_not_counted");
         int countedTemp = NewTemp();
-        Emit(new IrInst.IsReferenceCounted(countedTemp, closureTemp));
+        Emit(new IrInst.IsReferenceCounted(countedTemp, captureTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
-        Emit(new IrInst.RcDup(NewTemp(), closureTemp, RuntimeManaged: true));
-        KeepOwnerBehindArenaValue(closureTemp, function, closureTemp);
+        Emit(new IrInst.RcDup(NewTemp(), captureTemp, RuntimeManaged: true));
+        KeepOwnerBehindArenaValue(captureTemp, type, captureTemp);
         Emit(new IrInst.Label(doneLabel));
     }
 
