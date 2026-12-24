@@ -100,7 +100,12 @@ public sealed partial class Lowering
 
     private readonly ConditionalWeakTable<List<IrInst>, PartReads> _partReads = [];
 
-    private PartReads PartReadsOfFunction() => _partReads.GetOrCreateValue(_inst).UpTo(_inst, _identityCallsOfClosures);
+    // The cells a record update built: its unchanged fields are the record's own, stored as they were
+    // read. Any other cell over a value the scope releases has its owner kept by the rules for a
+    // literal, and a copy made of it here would leave that owner to nobody.
+    private readonly HashSet<IrInst> _recordUpdateCells = new(ReferenceEqualityComparer.Instance);
+
+    private PartReads PartReadsOfFunction() => _partReads.GetOrCreateValue(_inst).UpTo(_inst, _identityCallsOfClosures, _recordUpdateCells);
 
     // The reads and stores a part of a value travels by: borrows, locals, generic identities and the
     // cells built in the function. A retain, a copy or another call ends the way.
@@ -108,7 +113,7 @@ public sealed partial class Lowering
     {
         private readonly Dictionary<int, IrInst> _reads = [];
         private readonly Dictionary<int, List<int>> _slotStores = [];
-        private readonly HashSet<int> _arenaCells = [];
+        private readonly HashSet<int> _updatedCells = [];
         private readonly Dictionary<int, List<int>> _cellParts = [];
 
         // By the cell and the word written: the byte offset, or the field's index below zero.
@@ -119,13 +124,13 @@ public sealed partial class Lowering
 
         // Takes in the instructions emitted since the last call, so the scopes of a long function are
         // each read once; from the start again when the last one read was moved by an insertion.
-        public PartReads UpTo(List<IrInst> instructions, HashSet<IrInst> identityCalls)
+        public PartReads UpTo(List<IrInst> instructions, HashSet<IrInst> identityCalls, HashSet<IrInst> updateCells)
         {
             if (_indexed > instructions.Count || (_indexed > 0 && !ReferenceEquals(instructions[_indexed - 1], _lastIndexed)))
             {
                 _reads.Clear();
                 _slotStores.Clear();
-                _arenaCells.Clear();
+                _updatedCells.Clear();
                 _cellParts.Clear();
                 _cellStores.Clear();
                 _indexed = 0;
@@ -134,13 +139,13 @@ public sealed partial class Lowering
             for (; _indexed < instructions.Count; _indexed++)
             {
                 _lastIndexed = instructions[_indexed];
-                Index(_lastIndexed, identityCalls);
+                Index(_lastIndexed, identityCalls, updateCells);
             }
 
             return this;
         }
 
-        private void Index(IrInst instruction, HashSet<IrInst> identityCalls)
+        private void Index(IrInst instruction, HashSet<IrInst> identityCalls, HashSet<IrInst> updateCells)
         {
             switch (instruction)
             {
@@ -155,11 +160,8 @@ public sealed partial class Lowering
                     Add(_cellStores, (field.Ptr, -1 - field.FieldIndex), field.Source);
                     Add(_cellParts, field.Ptr, field.Source);
                     break;
-                case IrInst.Alloc { RuntimeManaged: false } cell:
-                    _ = _arenaCells.Add(cell.Target);
-                    break;
-                case IrInst.AllocAdt { RuntimeManaged: false } cell:
-                    _ = _arenaCells.Add(cell.Target);
+                case IrInst.AllocAdt { RuntimeManaged: false } cell when updateCells.Contains(cell):
+                    _ = _updatedCells.Add(cell.Target);
                     break;
                 case IrInst.CallClosure call when identityCalls.Contains(call):
                     _reads[call.Target] = call;
@@ -186,20 +188,20 @@ public sealed partial class Lowering
         public bool ReadsPartOf(int resultTemp, int ownerSlot)
         {
             HashSet<int> ownerTemps = [.. _slotStores.GetValueOrDefault(ownerSlot) ?? []];
-            HashSet<(int Temp, bool Part)> visited = [];
-            Stack<(int Temp, bool Part)> pending = new([(resultTemp, false)]);
+            HashSet<PartRead> visited = [];
+            Stack<PartRead> pending = new([new PartRead(resultTemp, null, false)]);
             while (pending.Count > 0)
             {
-                (int temp, bool part) = pending.Pop();
-                if (!visited.Add((temp, part)))
+                PartRead current = pending.Pop();
+                if (!visited.Add(current))
                 {
                     continue;
                 }
 
-                IrInst? read = _reads.GetValueOrDefault(temp);
-                if (ownerTemps.Contains(temp) || read is IrInst.LoadLocal { Slot: int slot } && slot == ownerSlot)
+                IrInst? read = _reads.GetValueOrDefault(current.Temp);
+                if (ownerTemps.Contains(current.Temp) || read is IrInst.LoadLocal { Slot: int slot } && slot == ownerSlot)
                 {
-                    if (part)
+                    if (current.Part || current.Word is not null)
                     {
                         return true;
                     }
@@ -207,10 +209,7 @@ public sealed partial class Lowering
                     continue;
                 }
 
-                IEnumerable<(int Temp, bool Part)> sources = _arenaCells.Contains(temp)
-                    ? Stored(_cellParts.GetValueOrDefault(temp), part)
-                    : SourcesOf(read, part);
-                foreach ((int Temp, bool Part) source in sources)
+                foreach (PartRead source in SourcesOf(current, read))
                 {
                     pending.Push(source);
                 }
@@ -219,19 +218,33 @@ public sealed partial class Lowering
             return false;
         }
 
-        private IEnumerable<(int Temp, bool Part)> SourcesOf(IrInst? read, bool part)
-            => read switch
+        // The word of the value in `Temp` still to be read, or the value itself; `Part` when a word was
+        // read out of what this one answers. A word read out of a cell built here is the value stored
+        // there (`match Some(r) with | Some(x) -> x.go` reads a word of `r`, not of a part of it).
+        private readonly record struct PartRead(int Temp, int? Word, bool Part);
+
+        private IEnumerable<PartRead> SourcesOf(PartRead current, IrInst? read)
+        {
+            if (current.Word is int word && _cellStores.TryGetValue((current.Temp, word), out List<int>? stored))
             {
-                IrInst.CallClosure or IrInst.CallKnown => [(IdentityCallArgument(read), part)],
-                IrInst.Borrow borrow => [(borrow.SourceTemp, part)],
-                IrInst.LoadLocal local => Stored(_slotStores.GetValueOrDefault(local.Slot), part),
-                IrInst.LoadMemOffset word => Stored(_cellStores.GetValueOrDefault((word.BasePtr, word.OffsetBytes)), part).Append((word.BasePtr, true)),
-                IrInst.GetAdtField field => Stored(_cellStores.GetValueOrDefault((field.Ptr, -1 - field.FieldIndex)), part).Append((field.Ptr, true)),
+                return stored.Select(source => new PartRead(source, null, current.Part));
+            }
+
+            if (current.Word is null && _updatedCells.Contains(current.Temp))
+            {
+                return (_cellParts.GetValueOrDefault(current.Temp) ?? []).Select(source => current with { Temp = source });
+            }
+
+            return read switch
+            {
+                IrInst.CallClosure or IrInst.CallKnown => [current with { Temp = IdentityCallArgument(read) }],
+                IrInst.Borrow borrow => [current with { Temp = borrow.SourceTemp }],
+                IrInst.LoadLocal local => (_slotStores.GetValueOrDefault(local.Slot) ?? []).Select(source => current with { Temp = source }),
+                IrInst.LoadMemOffset field => [new PartRead(field.BasePtr, field.OffsetBytes, current.Part || current.Word is not null)],
+                IrInst.GetAdtField field => [new PartRead(field.Ptr, -1 - field.FieldIndex, current.Part || current.Word is not null)],
                 _ => [],
             };
-
-        private static IEnumerable<(int Temp, bool Part)> Stored(List<int>? sources, bool part)
-            => (sources ?? []).Select(source => (source, part));
+        }
 
         private static void Add<TKey>(Dictionary<TKey, List<int>> stores, TKey key, int source)
             where TKey : notnull
