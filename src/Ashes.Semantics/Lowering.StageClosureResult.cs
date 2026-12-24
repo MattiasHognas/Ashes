@@ -110,7 +110,7 @@ public sealed partial class Lowering
     // own: a tuple the owned parts move into, or a curry stage's closure. -1 for any other result.
     private int OwnedCopyOfReachingResult(int bodyTemp, TypeRef resultType, TcoContext? loopTco)
     {
-        if (MovesOwnedPartsIntoTupleResult(bodyTemp, resultType) || MovesClosureParametersIntoExitTuple(bodyTemp, resultType))
+        if (MovesOwnedPartsIntoTupleResult(bodyTemp, resultType) || MovesClosureParametersIntoExitTuple(bodyTemp, resultType) || MovesExitTupleOverMatchedParts(bodyTemp, resultType, loopTco))
         {
             OwnTupleExits? exits = TuplesOfExitsBesideCountedOnes(bodyTemp);
             int copyTemp = exits is { OnlyTheResultHoldsCounted: true }
