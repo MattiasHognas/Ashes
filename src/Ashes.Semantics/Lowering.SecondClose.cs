@@ -75,6 +75,10 @@ public sealed partial class Lowering
                     ? ResourceReleaseKind.None
                     : info.ReleaseKind;
         }
+        else if (CertainSecondCloseEnabled && ReleasedBehindChoice(variable.Name) is { } closedOwner)
+        {
+            releaseKind = closedOwner.ReleaseKind;
+        }
         else if (!CertainSecondCloseEnabled
             || UnownedResourcePlace(variable.Name) is not { } place
             || !_releasedUnownedResources.TryGetValue(place, out releaseKind))
