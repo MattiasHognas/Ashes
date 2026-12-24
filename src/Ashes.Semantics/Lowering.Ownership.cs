@@ -5660,7 +5660,7 @@ public sealed partial class Lowering
         if (expr is Expr.Var v)
         {
             var info = LookupOwnedValue(v.Name);
-            if (info is not null && info.IsResource && info.IsDropped)
+            if (info is not null && info.IsResource && info.IsDropped && !MayStillBeRead(info))
             {
                 ReportResourceUseAfterRelease(GetSpan(expr), v.Name, info);
             }

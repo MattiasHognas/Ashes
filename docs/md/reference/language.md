@@ -2620,8 +2620,11 @@ resource is still closed when its binding goes out of scope.
 
 A binding whose value is chosen by a branch (`let chosen = if c then first else second`, or a `match`
 answering one of them) takes over the resource it was given: `chosen` closes that one, and the other is
-closed by its own binding. `first` and `second` count as moved from there on. When a function captured
-one of them, or somebody else owns one, nothing is taken over and each stays with its owner.
+closed by its own binding. When `first` or `second` is named again behind the binding, was captured by a
+function, or belongs to somebody else, nothing is taken over: `chosen` is another name for one of them,
+all may be read, and each is closed by its own binding. Closing `chosen`, or handing it on, then counts
+for `first` and `second` as it does for the file behind `let chosen = first`; the one that was not
+chosen is still closed by its own binding.
 
 **Resources inside values.** A value that holds a resource (the `Result` an `open` returns, a tuple,
 a list, a constructor) is owned like a resource: by the binding of the value, or, for a value written

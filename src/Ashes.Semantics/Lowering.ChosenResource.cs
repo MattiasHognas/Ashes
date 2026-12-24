@@ -10,10 +10,9 @@ namespace Ashes.Semantics;
 // which of them is still to be closed. A choice stored into an aggregate, closed, or passed to a
 // function that consumes it moves the same way, and a choice matched where it is made is bound first.
 //
-// A resource a function captured, or one this function only borrows, is not the choice's to take:
-// then nothing moves, the binding owns nothing, and a branch that opened one itself leaves it open.
-// Closing or handing on such a binding releases every resource it may stand for, as nobody knows
-// which one it was (GRC_NO_CHOSENRESOURCE).
+// Where one of them is named again behind the binding, was captured by a function, or is only borrowed
+// here, a binding takes nothing (Lowering.BorrowedResourceChoice.cs). A choice stored or handed on
+// leaves such resources open, as nobody knows how long the taker holds them (GRC_NO_CHOSENRESOURCE).
 public sealed partial class Lowering
 {
     private static bool ChosenResourceEnabled
@@ -22,19 +21,28 @@ public sealed partial class Lowering
     // The reads a choice takes its resource from, each moving the owner where it is lowered.
     private readonly HashSet<Expr> _chosenResourceReads = new(ReferenceEqualityComparer.Instance);
 
-    // The values of bindings that own nothing, with the owners they may stand for.
-    private readonly Dictionary<Expr, List<OwnershipInfo>> _borrowedResourceChoices = new(ReferenceEqualityComparer.Instance);
-
-    // The same owners by the place of the binding.
-    private readonly Dictionary<(object Function, int Place), List<OwnershipInfo>> _borrowedResourceBindings = [];
-
-    // The places of pattern binders whose resource somebody else owns.
-    private readonly HashSet<(object Function, int Place)> _borrowedResourceBinderPlaces = [];
-
     private int _resourceChoiceLetCount;
 
-    // Called in front of the lowering of a value that something takes over.
-    private void TakeChosenResources(Expr value)
+    // Called in front of the lowering of a binding's value.
+    private void BindChosenResources(Expr.Let let)
+    {
+        if (ResourcesChosenBy(let.Value) is not { } choice)
+        {
+            return;
+        }
+
+        if (choice.TakesThem && !IsNamedAgainBehindChoice(let, choice.Reads, choice.Owners))
+        {
+            _chosenResourceReads.UnionWith(choice.Reads);
+            return;
+        }
+
+        ReportReadsOfReleasedResources(choice.Reads, choice.Owners);
+        BorrowChosenResources(let.Value, choice.Reads, choice.Owners);
+    }
+
+    // Called in front of the lowering of a value that something takes over for good.
+    private void HandOverChosenResource(Expr value)
     {
         if (ResourcesChosenBy(value) is not { } choice)
         {
@@ -44,32 +52,27 @@ public sealed partial class Lowering
         if (choice.TakesThem)
         {
             _chosenResourceReads.UnionWith(choice.Reads);
+            return;
         }
-        else
-        {
-            // A name that certainly gave its resource away is not a choice any more.
-            foreach (Expr.Var read in choice.Reads.OfType<Expr.Var>())
-            {
-                if (LookupOwnedValue(read.Name) is { IsResource: true, IsDropped: true } released
-                    && choice.Owners.Contains(released)
-                    && ReferenceEquals(released.CertainlyReleasedIn, TempNoteScopeKey))
-                {
-                    ReportResourceUseAfterRelease(GetSpan(read), read.Name, released);
-                }
-            }
 
-            _borrowedResourceChoices[value] = choice.Owners;
+        ReportReadsOfReleasedResources(choice.Reads, choice.Owners);
+        foreach (OwnershipInfo owner in choice.Owners.Where(owner => !owner.IsDropped))
+        {
+            owner.ReleaseKind = ResourceReleaseKind.Moved;
         }
     }
 
-    // The same for a value that leaves the binding's scope for good: what the choice may not take stays
-    // open, as nobody knows how long the taker holds it.
-    private void HandOverChosenResource(Expr value)
+    // A name that certainly gave its resource away is not a choice any more.
+    private void ReportReadsOfReleasedResources(List<Expr> reads, List<OwnershipInfo> owners)
     {
-        TakeChosenResources(value);
-        if (_borrowedResourceChoices.TryGetValue(value, out List<OwnershipInfo>? owners))
+        foreach (Expr.Var read in reads.OfType<Expr.Var>())
         {
-            LeaveOpen(owners);
+            if (LookupOwnedValue(read.Name) is { IsResource: true, IsDropped: true } released
+                && owners.Contains(released)
+                && ReferenceEquals(released.CertainlyReleasedIn, TempNoteScopeKey))
+            {
+                ReportResourceUseAfterRelease(GetSpan(read), read.Name, released);
+            }
         }
     }
 
@@ -167,15 +170,16 @@ public sealed partial class Lowering
             }
 
             found = true;
-            OwnershipInfo? owner = LookupOwnedValue(name);
-            if (owner is not null)
+            if (LookupOwnedValue(name) is { } owner)
             {
                 owners.Add(owner);
+                takesThem &= owner is { KeeperName: null, CapturedByClosure: false, IsDropped: false } && owner.FrameDepth == _lambdaDepth;
             }
-
-            takesThem &= owner is null
-                ? binding is Binding.Local or Binding.Scheme && !IsBorrowedResourceName(name)
-                : owner is { KeeperName: null, CapturedByClosure: false, IsDropped: false } && owner.FrameDepth == _lambdaDepth;
+            else
+            {
+                owners.AddRange(OwnersBehindChoice(name));
+                takesThem &= binding is Binding.Local or Binding.Scheme && !IsBorrowedResourceName(name);
+            }
         }
 
         foreach (OwnershipInfo record in reads.OfType<Expr.QualifiedVar>().Select(OwnerOfResourceField).OfType<OwnershipInfo>())
@@ -187,10 +191,6 @@ public sealed partial class Lowering
 
         return found ? (reads, owners, takesThem) : null;
     }
-
-    private bool IsBorrowedResourceName(string name)
-        => UnownedResourcePlace(name) is { } place
-            && (_borrowedResourceBinderPlaces.Contains(place) || _borrowedResourceBindings.ContainsKey(place));
 
     // The names whose value may be the result of the expression.
     private static void CollectResultReads(Expr expression, List<Expr> reads)
@@ -218,52 +218,5 @@ public sealed partial class Lowering
 
                 break;
         }
-    }
-
-    // True for a `let` of a value that stays with its owners; the binding gets none.
-    private bool BorrowsChosenResource(Expr.Let let, int slot)
-    {
-        if (!_borrowedResourceChoices.TryGetValue(let.Value, out List<OwnershipInfo>? owners))
-        {
-            // Another name for a resource somebody else owns.
-            if (!ChosenResourceEnabled
-                || let.Value is not Expr.Var renamed
-                || UnownedResourcePlace(renamed.Name) is not { } place
-                || !(_borrowedResourceBindings.TryGetValue(place, out owners) || _borrowedResourceBinderPlaces.Contains(place)))
-            {
-                return false;
-            }
-        }
-
-        _borrowedResourceBindings[(TempNoteScopeKey, slot)] = owners ?? [];
-        return true;
-    }
-
-    // A binding that owns nothing was closed or handed on: none of the resources it may stand for is
-    // closed again.
-    private void ReleaseOwnersBehindChoice(string name)
-    {
-        if (UnownedResourcePlace(name) is { } place && _borrowedResourceBindings.TryGetValue(place, out List<OwnershipInfo>? owners))
-        {
-            LeaveOpen(owners);
-        }
-    }
-
-    private static void LeaveOpen(List<OwnershipInfo> owners)
-    {
-        foreach (OwnershipInfo owner in owners.Where(owner => !owner.IsDropped))
-        {
-            owner.ReleaseKind = ResourceReleaseKind.Moved;
-        }
-    }
-
-    private bool NotesBorrowedResourceBinder(string name, bool borrowed)
-    {
-        if (UnownedResourcePlace(name) is { } place)
-        {
-            _ = borrowed ? _borrowedResourceBinderPlaces.Add(place) : _borrowedResourceBinderPlaces.Remove(place);
-        }
-
-        return borrowed;
     }
 }

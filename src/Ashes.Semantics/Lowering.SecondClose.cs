@@ -41,6 +41,10 @@ public sealed partial class Lowering
         else if (UnownedResourcePlace(name) is { } place)
         {
             _releasedUnownedResources.TryAdd(place, releaseKind);
+            foreach (OwnershipInfo owner in OwnersBehindChoice(name))
+            {
+                owner.CertainlyReleasedIn = TempNoteScopeKey;
+            }
         }
     }
 

@@ -5028,7 +5028,7 @@ public sealed partial class Lowering
         Expr.Let let,
         LoweredValueRequest request)
     {
-        TakeChosenResources(let.Value);
+        BindChosenResources(let);
         return SingleInstanceLocalFunctionType(let) is { } type
             ? LowerSingleInstanceLocalFunction(let, request, type)
             : LowerGeneralizableLetValue(let, request);
@@ -7183,7 +7183,7 @@ public sealed partial class Lowering
             {
                 TrackLetOwnershipAlias(let.Name, aliasSource.Name, aliasedOwner);
             }
-            else if (!BorrowsChosenResource(let, slot) && !TakesResourceFieldLeavingItOpen(let.Value) && !NoteClosureParameterRename(let, slot, prunedValueType))
+            else if (!BorrowsChosenResource(let, slot, prunedValueType) && !TakesResourceFieldLeavingItOpen(let.Value) && !NoteClosureParameterRename(let, slot, prunedValueType))
             {
                 var isResource = GetResourceTypeName(prunedValueType) is not null;
                 bool runtimeManaged = IsRuntimeManagedResultTemp(valueTemp) && !IsBorrowedOwnershipTemp(valueTemp);

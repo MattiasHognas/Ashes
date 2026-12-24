@@ -64,6 +64,7 @@ public sealed partial class Lowering
     // The name of the read value, or of the record whose field is read.
     private (int, TypeRef) MovingReturnedResource(Expr read, string name, (int, TypeRef) lowered)
     {
+        NoteReadOfBorrowedChoice(read, name);
         if (_chosenResourceReads.Contains(read))
         {
             MoveChosenResource(read);

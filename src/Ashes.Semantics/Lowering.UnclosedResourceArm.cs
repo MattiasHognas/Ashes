@@ -40,9 +40,15 @@ public sealed partial class Lowering
         NoteResultsOfResourceScope(name, scope);
         if (LookupOwnedValue(name) is not { IsResourceBearing: true } owner)
         {
+            if (LookupOwnedValue(name) is { IsResource: true } resource)
+            {
+                _resourceOwnerScopes[resource] = scope;
+            }
+
             return;
         }
 
+        _resourceOwnerScopes[owner] = scope;
         NoteReusedResourceRecord(owner, name, scope);
         if (CountNameOccurrences(scope, name) > 1)
         {
@@ -61,6 +67,11 @@ public sealed partial class Lowering
         OwnershipInfo? owner = LookupOwnedValue(scrutinee.Name);
         if (owner is null)
         {
+            if (ArmsCloseNothingOfBorrowedChoice(match, scrutinee.Name, valueType))
+            {
+                return true;
+            }
+
             if (Lookup(scrutinee.Name) is Binding.Local)
             {
                 NoteReadingMatchOfUnownedValue(match, valueType);
