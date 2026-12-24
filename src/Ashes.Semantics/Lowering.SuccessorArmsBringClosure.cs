@@ -1,0 +1,80 @@
+namespace Ashes.Semantics;
+
+/// <summary>
+/// A successor of a loop's closure parameter joined from arms of which some make a closure of their
+/// own (<c>loop(i + 1)(if c then (let s = g(Unit) in given (u) -> s) else st)</c>). The back edge of a
+/// parameter kept in the arena takes over the reference a successor brings, but asked that of the
+/// value read back from the join only, and retained it: the reference the arm made the closure with was
+/// released by no one, one closure with its captures for each round taking the arm. Each such arm keeps
+/// its closure in a slot, empty where another arm ran, and the back edge moves the reference out of that
+/// slot as out of any other owned slot of the round (<c>GRC_NO_SUCCESSORARMSBRINGCLOSURE</c>).
+/// </summary>
+public sealed partial class Lowering
+{
+    // The slot keeping what the arms brought, by the loop and the joined successor's temp.
+    private readonly Dictionary<TcoContext, Dictionary<int, int>> _closuresBroughtBySuccessorArms = new(ReferenceEqualityComparer.Instance);
+
+    private void KeepClosuresBroughtBySuccessorArms(TcoContext tco, int[] successorTemps)
+    {
+        if (_inCoroutineBody
+            || Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORARMSBRINGCLOSURE") is not null
+            || !_ownedClosureLoopParameters.TryGetValue(tco, out List<OwnedClosureParameter>? parameters))
+        {
+            return;
+        }
+
+        foreach (OwnedClosureParameter parameter in parameters)
+        {
+            if (parameter.Ordinal >= successorTemps.Length
+                || DefinitionOf(successorTemps[parameter.Ordinal]) is not IrInst.LoadLocal)
+            {
+                continue;
+            }
+
+            List<IrInst.StoreLocal> arms = [];
+            CollectArmsBringingClosure(successorTemps[parameter.Ordinal], [.. tco.ParamSlots], arms, 0);
+            if (arms.Count > 0 && KeepArmValues(arms, tco.BodyLabel) is >= 0 and int broughtSlot)
+            {
+                if (!_closuresBroughtBySuccessorArms.TryGetValue(tco, out Dictionary<int, int>? slots))
+                {
+                    slots = [];
+                    _closuresBroughtBySuccessorArms[tco] = slots;
+                }
+
+                slots[successorTemps[parameter.Ordinal]] = broughtSlot;
+            }
+        }
+    }
+
+    // The stores of a join read once, or of a join inside it, whose value was made with a reference
+    // that nothing but the store hands on.
+    private void CollectArmsBringingClosure(int joinedTemp, HashSet<int> parameterSlots, List<IrInst.StoreLocal> arms, int depth)
+    {
+        if (depth >= 16
+            || DefinitionOf(joinedTemp) is not IrInst.LoadLocal load
+            || parameterSlots.Contains(load.Slot)
+            || StoredIntoOwnedSlot(joinedTemp)
+            || !IsReadOnce(load.Slot))
+        {
+            return;
+        }
+
+        foreach (IrInst.StoreLocal store in _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == load.Slot).ToList())
+        {
+            switch (DefinitionOf(store.Source))
+            {
+                case IrInst.MakeClosure { RuntimeManaged: true } when IsStoredOnlyInOneSlot(store.Source):
+                    arms.Add(store);
+                    break;
+                case IrInst.LoadLocal:
+                    CollectArmsBringingClosure(store.Source, parameterSlots, arms, depth + 1);
+                    break;
+            }
+        }
+    }
+
+    private int ClosureBroughtBySuccessorArms(TcoContext tco, int successorTemp)
+        => _closuresBroughtBySuccessorArms.TryGetValue(tco, out Dictionary<int, int>? slots)
+            ? slots.GetValueOrDefault(successorTemp, -1)
+            : -1;
+}

@@ -13896,6 +13896,7 @@ public sealed partial class Lowering
     {
         _ownersKeptForSuccessorClosures.Clear();
         PlaceOwnedClosureLoopParameters(tco, successors.Types);
+        KeepClosuresBroughtBySuccessorArms(tco, successors.Temps);
         LowerCallTcoMarkMovedArgs(tco, collectedArgs);
         List<OwnershipInfo> drops = CollectTcoBackEdgeOwnedDrops(tco);
         KeepOwnersCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps, drops);
