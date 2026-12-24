@@ -1756,6 +1756,11 @@ public sealed partial class Lowering
             case TypeRef.TList list:
                 EmitRuntimeManagedListDrop(valueTemp, list.Element);
                 break;
+            case TypeRef.TNamedType { Symbol.Constructors.Count: 0 } when Environment.GetEnvironmentVariable("GRC_NO_OPAQUECHILDDROP") is null:
+                // An opaque handle (a file, a socket) is no counted cell. Whoever owns the resource
+                // closes it; releasing the cell around it (`Error(shut(file))` beside `Ok(file)`)
+                // leaves it alone.
+                break;
             case TypeRef.TNamedType adt:
                 EmitRuntimeManagedAdtDrop(valueTemp, adt);
                 break;
