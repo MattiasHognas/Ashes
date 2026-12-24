@@ -424,13 +424,63 @@ Ashes.IO.print(match await Ashes.Net.Tcp.connect("127.0.0.1")(8080) with
     private static async Task RunWithDefaultSignalsAsync(string source, Action<ProcessStartInfo>? configure, Func<TcpClient, Task> handleClientAsync, string expectedStdout)
     {
         using TcpListener listener = LoopbackPortLease.StartListener();
+        string port = ((IPEndPoint)listener.LocalEndpoint).Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Task<Exception?>? serverTask = null;
+        (int exitCode, string stdout, string stderr) = await CompileAndRunWithDefaultSignalsAsync(
+            source.Replace("8080", port, StringComparison.Ordinal),
+            run =>
+            {
+                configure?.Invoke(run);
+                serverTask = RunServerAsync(listener, expectedClientCount: 1, handleClientAsync);
+            }).ConfigureAwait(false);
+        Exception? serverException = await serverTask!.ConfigureAwait(false);
+        serverException.ShouldBeNull(serverException?.ToString());
+        exitCode.ShouldBe(0, stderr);
+        stdout.ShouldBe(expectedStdout, stderr);
+    }
+
+    /// <summary>
+    /// A child that has exited reads its input no longer: the first write to its pipe raised SIGPIPE.
+    /// The text is dropped, as on Windows, and the signal does not reach the program later either.
+    /// </summary>
+    [Test]
+    public async Task Process_writes_to_a_child_that_exited_should_let_the_program_go_on()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        const string source = """
+let recursive feed child count =
+    if count == 0
+    then Ashes.IO.print("went on")
+    else
+        let _ = Ashes.IO.Process.writeStdin(child)("a line nobody reads\n")
+        in feed(child)(count - 1)
+
+match Ashes.IO.Process.spawn("/bin/sh")(["-c", "exit 7"]) with
+    | Error(err) -> Ashes.IO.print(err)
+    | Ok(child) ->
+        let code = Ashes.IO.Process.waitForExit(child)
+        in
+            let _ = Ashes.IO.print(code)
+            in feed(child)(3)
+""";
+
+        (int exitCode, string stdout, string stderr) = await CompileAndRunWithDefaultSignalsAsync(source, static _ => { }).ConfigureAwait(false);
+        exitCode.ShouldBe(0, stderr);
+        stdout.ShouldBe("7\nwent on\n", stderr);
+    }
+
+    private static async Task<(int ExitCode, string Stdout, string Stderr)> CompileAndRunWithDefaultSignalsAsync(string source, Action<ProcessStartInfo> beforeRun)
+    {
         string sourcePath = Path.Combine(Path.GetTempPath(), "ashes-tests", Guid.NewGuid().ToString("N") + ".ash");
         string programPath = Path.ChangeExtension(sourcePath, null);
         Directory.CreateDirectory(Path.GetDirectoryName(sourcePath)!);
         try
         {
-            string port = ((IPEndPoint)listener.LocalEndpoint).Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            await File.WriteAllTextAsync(sourcePath, source.Replace("8080", port, StringComparison.Ordinal)).ConfigureAwait(false);
+            await File.WriteAllTextAsync(sourcePath, source).ConfigureAwait(false);
             ProcessStartInfo compile = await CliTestHost.CreateStartInfoAsync("compile", sourcePath, "-o", programPath).ConfigureAwait(false);
             (int compileExitCode, _, string compileStderr) = await RunCliAsync(compile, SocketTestConstants.CompileTimeout).ConfigureAwait(false);
             compileExitCode.ShouldBe(0, compileStderr);
@@ -438,13 +488,8 @@ Ashes.IO.print(match await Ashes.Net.Tcp.connect("127.0.0.1")(8080) with
             ProcessStartInfo run = new("/usr/bin/env") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
             run.ArgumentList.Add("--default-signal=PIPE");
             run.ArgumentList.Add(programPath);
-            configure?.Invoke(run);
-            Task<Exception?> serverTask = RunServerAsync(listener, expectedClientCount: 1, handleClientAsync);
-            (int exitCode, string stdout, string stderr) = await RunCliAsync(run).ConfigureAwait(false);
-            Exception? serverException = await serverTask.ConfigureAwait(false);
-            serverException.ShouldBeNull(serverException?.ToString());
-            exitCode.ShouldBe(0, stderr);
-            stdout.ShouldBe(expectedStdout, stderr);
+            beforeRun(run);
+            return await RunCliAsync(run).ConfigureAwait(false);
         }
         finally
         {
