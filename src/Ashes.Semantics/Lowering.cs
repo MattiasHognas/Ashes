@@ -18884,8 +18884,9 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(runtimeManagedResultFlagTemp, copyLabel));
         Emit(new IrInst.Jump(ownedLabel));
         Emit(new IrInst.Label(copyLabel));
-        EmitJumpIfNormalizedResultHandedOver(ownedLabel, comparedSlot);
-        TupleResultPartsRequest? handedParts = TakePendingClosureTupleExitParts(currentTemp);
+        TupleResultPartsRequest? askedForWhole = EmitJumpIfNormalizedResultHandedOver(ownedLabel, comparedSlot);
+        TupleResultPartsRequest? handedParts = TakePendingClosureTupleExitParts(currentTemp)
+            ?? (_closurePartsCopyRequest is null ? HandedOverPartsBehindNormalization(askedForWhole, callResultType) : null);
         (int MaskTemp, int[] PartTemps) handedPartTemps = LoadHandedOverTupleParts(currentTemp, handedParts);
         int copiedTemp = CopyReleasingHandedOverClosureParts(currentTemp, callResultType, () => EmitRuntimeManagedTcoParamCopyByCopy(currentTemp, Prune(callResultType)));
         Emit(new IrInst.StoreLocal(resultSlot, copiedTemp));
