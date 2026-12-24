@@ -67,6 +67,7 @@ public sealed partial class Lowering
 
         generalized.UnionWith(SettleResultVariables(generalized));
         _functionGeneralizedVariables = generalized;
+        SettleDispatchSlotVariables(generalized);
         return generalized;
     }
 

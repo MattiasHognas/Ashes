@@ -218,6 +218,11 @@ public sealed partial class Lowering
             _provenCallResultTypes[key] = type;
         }
 
+        foreach ((string key, List<TypeRef> types) in discovery.ResolveProvenDispatchSlotTypes())
+        {
+            _provenDispatchSlotTypes[key] = types;
+        }
+
         CopyNeverFixedStandIns(discovery);
 
         foreach ((string key, List<TypeRef> types) in discovery.ResolveProvenSpecializationTypes())

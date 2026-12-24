@@ -1269,6 +1269,7 @@ public sealed partial class Lowering
             new Binding.Local(dispatchSlot, dispatchRecursiveType));
         _scopes.Push(dispatchScope);
 
+        RecordOrPinDispatchSlotTypes(group, layout.SlotTypes);
         int paramCount = layout.SlotCount + 1; // the dispatch tag plus the parameter slots
         var savedTcoCtx = _tcoCtx;
         _tcoCtx = HasTailSelfCalls(GetInnermostBody(dispatchLambda), dispatchName, paramCount)
