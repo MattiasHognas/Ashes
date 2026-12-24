@@ -61,9 +61,13 @@ public sealed partial class Lowering
     // or captured by a closure, is callee-only only while that function's or closure's label is, and
     // the call results grow as the labels returning into them are followed.
     private static HashSet<string> CollectCalleeOnlyClosureLabels(IrProgram program, bool followsValueHolders = false)
-        => Ashes.Frontend.CompilePhaseTiming.Measure("lower.callee-only-labels", () => FindCalleeOnlyClosureLabels(program, followsValueHolders));
+        => CollectCalleeOnlyClosureLabels([program.EntryFunction, .. program.Functions], followsValueHolders);
 
-    private static HashSet<string> FindCalleeOnlyClosureLabels(IrProgram program, bool followsValueHolders)
+    // The program's entry comes first.
+    private static HashSet<string> CollectCalleeOnlyClosureLabels(List<IrFunction> functions, bool followsValueHolders = false)
+        => Ashes.Frontend.CompilePhaseTiming.Measure("lower.callee-only-labels", () => FindCalleeOnlyClosureLabels(functions, followsValueHolders));
+
+    private static HashSet<string> FindCalleeOnlyClosureLabels(List<IrFunction> functions, bool followsValueHolders)
     {
         HashSet<string> none = new(StringComparer.Ordinal);
         if (!CalleeOnlyClosureLabelsEnabled)
@@ -71,7 +75,7 @@ public sealed partial class Lowering
             return none;
         }
 
-        CalleeOnlyIndex index = IndexCalleeOnlyUses([program.EntryFunction, .. program.Functions], followsValueHolders);
+        CalleeOnlyIndex index = IndexCalleeOnlyUses(functions, followsValueHolders);
         HashSet<string> candidates = new(index.Made.Keys.Where(label => !index.Addressed.Contains(label)), StringComparer.Ordinal);
         Dictionary<string, CalleeOnlyTrace> traces = new(StringComparer.Ordinal);
         for (int round = 0; round < MaxCalleeOnlyClosureRounds; round++)
