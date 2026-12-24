@@ -614,7 +614,8 @@ public sealed partial class Lowering
     // structural walk, so a borrowed child would be freed twice.
     private int DuplicateRuntimeManagedTcoParameterForAggregate(Expr element, int elementTemp, TypeRef elementType)
     {
-        if (TryResolveTcoParameterRead(element, elementType, out bool isFieldRead, throughLetChain: true) is not { } local
+        bool isFieldRead = false;
+        if ((RenamedClosureLoopParameter(element, elementType) ?? TryResolveTcoParameterRead(element, elementType, out isFieldRead, throughLetChain: true)) is not { } local
             || !isFieldRead && _loweringTcoBackEdgeArguments && local.Slot == _loweringTcoBackEdgeArgumentSlot
             || IsParameterReadNormalizationCopy(elementTemp))
         {

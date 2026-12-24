@@ -25,6 +25,7 @@ public sealed partial class Lowering
     // Keeps the reference an arena holder's element just took of a let's closure and of nothing else.
     private void KeepNamedClosureBehindArenaHolder(Expr source, LoweredValue element)
     {
+        KeepLoopParameterClosureBehindArenaHolder(element);
         if (!NamedClosureArenaHeadEnabled
             || source is not Expr.Var variable
             || LookupOwnedValue(variable.Name) is not { RuntimeManaged: true, PerceusPatternOwner: false, IsResource: false, IsResourceBearing: false } owner
