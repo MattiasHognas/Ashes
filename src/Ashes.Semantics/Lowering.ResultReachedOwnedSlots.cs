@@ -125,7 +125,7 @@ public sealed partial class Lowering
             && resultType is TypeRef.TTuple tuple
             && !IsRuntimeManagedResultTemp(bodyTemp)
             && !ContainsUnresolvedLayoutType(tuple, [])
-            && CanRuntimeManageOwnedTupleType(tuple)
+            && CanCopyTupleResultWithItsParts(tuple)
             && OwnedSlotsOutOfResultReach(bodyTemp, resultType, _generalRcOwnedSlots).Count < _generalRcOwnedSlots.Count;
 
     private static bool ArenaTupleChildMoveEnabled =>
