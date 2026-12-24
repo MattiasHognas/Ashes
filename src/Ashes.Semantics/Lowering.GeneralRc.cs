@@ -1990,8 +1990,34 @@ public sealed partial class Lowering
         phantoms.ExceptWith(held);
         return phantoms.Count == 0
             ? callResultType
-            : ContractLayoutOrSelf(SubstituteInstantiatedPhantoms(cursor, callResultType, phantoms), callResultType);
+            : ContractOrCopiedTupleLayout(SubstituteInstantiatedPhantoms(cursor, callResultType, phantoms), callResultType);
     }
+
+    // A tuple outside the contract's types (`part x = match x with (k, s, _) -> (k, s, [])`, an
+    // `(Int, Str, List(a))`) is taken as a call resolving the variable takes it. With the variable
+    // open the caller had no copy of the result, so it gave up the outer cell of a consumed argument
+    // alone and left the argument's other parts behind (GRC_NO_PHANTOMTUPLECALL).
+    private TypeRef ContractOrCopiedTupleLayout(TypeRef substituted, TypeRef callResultType)
+    {
+        TypeRef layout = ContractLayoutOrSelf(substituted, callResultType);
+        if (!ReferenceEquals(layout, callResultType)
+            || Environment.GetEnvironmentVariable("GRC_NO_PHANTOMTUPLECALL") is not null
+            || Prune(substituted) is not TypeRef.TTuple tuple
+            || ContainsUnresolvedLayoutType(tuple, []))
+        {
+            return layout;
+        }
+
+        TypeRef copied = new TypeRef.TTuple([.. tuple.Elements.Select(EmptyListOfNoValueLayout)]);
+        return CanNormalizeRuntimeManagedResultIntoArena(copied) ? copied : layout;
+    }
+
+    // A list of a type no value has is empty: any element layout describes it, and a list of
+    // integers has every copy.
+    private TypeRef EmptyListOfNoValueLayout(TypeRef type)
+        => Prune(type) is TypeRef.TList list && Prune(list.Element) is TypeRef.TNever
+            ? new TypeRef.TList(new TypeRef.TInt())
+            : type;
 
     // The instantiated type is walked beside the scheme's: where the scheme has a phantom and the
     // instantiation still a variable, the variable reads as `Never`; a variable the call resolved
