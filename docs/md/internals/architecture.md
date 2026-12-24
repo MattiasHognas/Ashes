@@ -1291,7 +1291,8 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   no reference, and the binding stays live until the copy has read the field
   (`loop(Some(more))(more)`, where the second argument makes `more` counted after the cell was
   built; a constructor written in a field of such a cell is judged on its own;
-  `GRC_NO_BORROWEDLETSUCCESSORCOPY`).
+  `GRC_NO_BORROWEDLETSUCCESSORCOPY`). A constructor written as an element of a counted tuple,
+  which the tuple copies the same way, borrows them too (`GRC_NO_COUNTEDTUPLECELLBORROW`).
 - A reference-counted cell owns a reference of its tail, whatever names the tail
   (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
   (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
