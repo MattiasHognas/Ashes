@@ -54,6 +54,7 @@ public sealed partial class Lowering
     private void DecideClosureResultLinks(TypeRef resultType)
     {
         HashSet<int> guards = [];
+        HashSet<int> unused = [];
         foreach (GeneralRcOwnedSlot predecessor in _generalRcOwnedSlots)
         {
             if (!_closureResultLinkGuards.Remove(predecessor, out int guardTemp))
@@ -67,15 +68,43 @@ public sealed partial class Lowering
             }
             else
             {
+                unused.Add(guardTemp);
                 _ = _parkedClosureLinkSlots.Remove(predecessor);
             }
         }
 
-        for (int index = 0; guards.Count > 0 && index < _inst.Count; index++)
+        for (int index = 0; guards.Count + unused.Count > 0 && index < _inst.Count; index++)
         {
-            if (_inst[index] is IrInst.LoadConstInt { Value: 0 } constant && guards.Contains(constant.Target))
+            if (_inst[index] is not IrInst.LoadConstInt { Value: 0 } constant)
+            {
+                continue;
+            }
+
+            if (guards.Remove(constant.Target))
             {
                 _inst[index] = constant with { Value = 1 };
+            }
+            else if (unused.Remove(constant.Target))
+            {
+                index = ClearUnusedClosureResultLink(index + 1);
+            }
+        }
+    }
+
+    // A move that is not made must not stand in the body either: its stores of the closure's slot
+    // are read as one more holder, and the reference a cell handed to the closure's function took was
+    // left to it. Constants take the instructions' places, so that no position in the body changes.
+    // Answers the position of the last one replaced.
+    private int ClearUnusedClosureResultLink(int start)
+    {
+        string skipLabel = ((IrInst.JumpIfFalse)_inst[start]).Target;
+        for (int index = start; ; index++)
+        {
+            bool last = _inst[index] is IrInst.Label label && string.Equals(label.Name, skipLabel, StringComparison.Ordinal);
+            _inst[index] = new IrInst.LoadConstInt(NewTemp(), 0);
+            if (last)
+            {
+                return index;
             }
         }
     }
