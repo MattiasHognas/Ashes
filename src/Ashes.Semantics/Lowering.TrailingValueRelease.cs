@@ -32,7 +32,10 @@ public sealed partial class Lowering
         }
 
         int slot = NewLocal();
+        Expr? enclosing = _currentSourceExpr;
+        _currentSourceExpr = TrailingExpression(expression);
         Emit(new IrInst.StoreLocal(slot, result.Temp));
+        _currentSourceExpr = enclosing;
         int exitTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(exitTemp, 0));
         _arenaWatermarks.Push((-1, -1));
@@ -41,5 +44,25 @@ public sealed partial class Lowering
         PopOwnershipScope(new TypeRef.TInt(), exitTemp, suppressArenaReclaim: true);
         ReleaseEntryGeneralRcOwnedSlots(new TypeRef.TInt());
         return (exitTemp, result.Type);
+    }
+
+    // The expression behind the program's bindings, on whose line its value is stored: the program
+    // itself is one chain of them, standing where the first binding does.
+    private static Expr TrailingExpression(Expr program)
+    {
+        Expr trailing = program;
+        while (trailing is Expr.Let or Expr.LetResult or Expr.LetRecursive or RecursiveGroupExpr)
+        {
+            trailing = trailing switch
+            {
+                Expr.Let let => let.Body,
+                Expr.LetResult let => let.Body,
+                Expr.LetRecursive let => let.Body,
+                RecursiveGroupExpr group => group.Body,
+                _ => trailing,
+            };
+        }
+
+        return trailing;
     }
 }
