@@ -7964,6 +7964,7 @@ public sealed partial class Lowering
         (List<string> tcoParamNames, Expr innermostBody) = DescribeTcoLambdaChain(lam2);
         var paramCount = tcoParamNames.Count;
         NoteSelfFunction(lam2, letRecursive.Name, innermostBody, paramCount);
+        _recursiveBinders[lam2] = letRecursive;
         var hasTailSelfCalls = HasTailSelfCalls(innermostBody, letRecursive.Name, paramCount);
         // A `head :: self(...)` producer has no tail self-call, but its recursive result is consumed by
         // exactly one constructor field, so the same loop can build the spine iteratively and fill that
@@ -13548,6 +13549,7 @@ public sealed partial class Lowering
             // a loop.
             if (_inlinableFunctions.TryGetValue(reference, out var nested)
                 && InlinesHelperCallHere(new Expr.Var(reference))
+                && InlinesEveryUseOf(reference, body)
                 && (!visited.Add(reference)
                     || InlinedBodyReferencesResolveHere(reference, nested.Params, nested.Body, visited)))
             {

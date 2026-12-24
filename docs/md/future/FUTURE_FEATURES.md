@@ -242,10 +242,27 @@ analysis is not repeated.
   a resource of a type with a declared destructor are closed twice in the rare case: a value holding one
   that is perhaps stored twice (`let k = if c then r else s in let t = (k, 1) in let u = (r, 1)`, `r` a
   `Result`); a parameter closed behind a branch that closed a choice it was one of; and one stored or closed
-  behind a call that is not proven to close it but did (accepted by the language reference §16.3.1). For sockets the remedy is the count that files have. A
-  declared resource is a pointer of the library's own, which leaves no room for one: it needs a table of the
-  live handles, or a copy of the value with the resource left out, made where the flag tells that it was
-  given away.
+  behind a call that is not proven to close it but did (accepted by the language reference §16.3.1). For sockets the
+  remedy is the count that files have. A declared resource is a pointer of the library's own, which leaves
+  no room for one, and a table of live handles could not tell an address the library hands out again. The
+  value stored twice needs a copy with the resource left out, made where the flag tells that it was given
+  away. The unproven call is
+
+  ```ash
+  let maybe h close = if close then shut(h) else "open"
+
+  let _ = maybe(f)(c)
+  in shut(f)
+  ```
+
+  with `shut` calling the declared destructor: it is accepted, and when `c` holds the destructor runs twice
+  (with `free`, the program aborts). The remedy: the ownership summary already sees that `maybe` closes `h`
+  on some paths and not on all. The caller hands such a function a cell beside the argument, one while it
+  still owns the resource; the function clears it where it calls the destructor or gives the resource away,
+  and passes it on to a function of the same kind. Behind the call the cell is the owner's flag
+  (`OwnedFlagSlot`), and the uses behind it answer the given-away word as behind a branch
+  (`GRC_NO_RELEASEDHANDLE`). It needs a hidden argument for such functions in the calling convention, so a
+  function value and any callee the compiler cannot name stay as they are.
 - **Closure admission by function type.** A closure may live on the counted heap only when every
   closure of its function type has a complete copy. One helper whose capture has an unknown layout
   (`thunk f x = given (_u) -> f(x)`) therefore declines every type it is used at, program-wide, and
