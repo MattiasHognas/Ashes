@@ -3208,7 +3208,9 @@ are lowered. A binding named once keeps the hand-over to the arm.
 A function literal that captures a keeper has to be a counted closure, which is decided from the
 types of its captures before its body is lowered. A parameter captured beside the resource whose
 type only that body settles takes the type the discovery pass found for it when the arm binds the
-keeper (`Lowering.ResourceHolderCaptureTypes.cs`, `GRC_NO_RESOURCEHOLDERCAPTURETYPES`). A member of a
+keeper (`Lowering.ResourceHolderCaptureTypes.cs`, `GRC_NO_RESOURCEHOLDERCAPTURETYPES`). A parameter
+whose type is a variable the function's own type names nowhere else can be read by no one, and is not
+captured at all (`Lowering.UnreadCapturedValue.cs`, `GRC_NO_UNREADCAPTUREDVALUE`). A member of a
 recursive group that calls such a function before it is lowered asks for the closure the way a call
 of an unknown callee does (`Lowering.CallBeforeHolderFunction.cs`, `GRC_NO_CALLBEFOREHOLDERFUNCTION`).
 Such a literal has an owner in its caller only when its function type is admitted to counted data. The

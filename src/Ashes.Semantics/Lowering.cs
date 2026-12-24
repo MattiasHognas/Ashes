@@ -12941,7 +12941,7 @@ public sealed partial class Lowering
             return fusedResult;
         }
 
-        if ((TryLowerResourceKeeper(rootExpr, collectedArgs) ?? LowerCallTryDirectForms(call, rootExpr, collectedArgs, request)) is { } directResult)
+        if ((TryLowerResourceKeeper(rootExpr, collectedArgs) ?? TryLowerUnreadValue(rootExpr) ?? LowerCallTryDirectForms(call, rootExpr, collectedArgs, request)) is { } directResult)
         {
             return directResult;
         }

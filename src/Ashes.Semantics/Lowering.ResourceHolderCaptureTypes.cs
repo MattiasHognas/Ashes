@@ -108,5 +108,13 @@ public sealed partial class Lowering
         {
             _provenHolderCaptureTypes.Remove(key);
         }
+
+        foreach ((string key, TypeRef type) in _provenHolderCaptureTypes)
+        {
+            if (type is TypeRef.TVar variable && discovery._unreadParameterVariables.Contains(variable.Id))
+            {
+                _unreadHolderCaptures.Add(key);
+            }
+        }
     }
 }

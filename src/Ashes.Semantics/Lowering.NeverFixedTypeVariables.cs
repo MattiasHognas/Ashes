@@ -28,6 +28,10 @@ public sealed partial class Lowering
             {
                 NoteFunctionVariablesOfValue(scheme.Body);
             }
+            else
+            {
+                NoteUnreadParameterVariables(scheme);
+            }
 
             foreach (TraitConstraint constraint in scheme.Constraints)
             {
