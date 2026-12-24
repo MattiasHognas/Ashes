@@ -13577,7 +13577,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        return true;
+        return QualifiedHelpersResolveHere(body, visited);
     }
 
     // In-place reuse: inside a reuse arm (a dead-cell token is live), a saturated call to a

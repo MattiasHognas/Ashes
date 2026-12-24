@@ -89,11 +89,55 @@ public sealed partial class Lowering
         return read;
     }
 
-    private static bool ReadsInNestedFunction(Expr expression, string name, bool nested)
+    // A helper of a module read by its qualified name (`Ashes.Text.length(s)`) is no free name of the
+    // body, and is in no scope there all the same: it was found missing only when the nested function
+    // that calls it was lowered (`let size s = Ashes.Text.length(s) + k in size("ab")`, inlined into a
+    // loop's argument), and the program was refused. Such a read counts as one by the helper's own name
+    // (GRC_NO_INLINEDQUALIFIEDHELPERUSE).
+    private bool QualifiedHelpersResolveHere(Expr body, HashSet<string> visited)
     {
-        if (expression is Expr.Var variable)
+        if (Environment.GetEnvironmentVariable("GRC_NO_INLINEDQUALIFIEDHELPERUSE") is not null)
         {
-            return nested && string.Equals(variable.Name, name, StringComparison.Ordinal);
+            return true;
+        }
+
+        foreach (Expr.QualifiedVar reference in AllNodesOf(body).OfType<Expr.QualifiedVar>())
+        {
+            if (Lookup(reference.Module) is not null
+                || QualifiedValueBindingName(reference) is not { } helper
+                || Lookup(helper) is not null
+                || _topLevelFunctionRefs.ContainsKey(helper)
+                || !_inlinableFunctions.TryGetValue(helper, out var nested))
+            {
+                continue;
+            }
+
+            if (!InlinesHelperCallHere(reference)
+                || !InlinesEveryUseOf(helper, body)
+                || LeavesNestedUseOf(helper, body)
+                || (visited.Add(helper) && !InlinedBodyReferencesResolveHere(helper, nested.Params, nested.Body, visited)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool NamesHelper(Expr expression, string name)
+        => expression switch
+        {
+            Expr.Var variable => string.Equals(variable.Name, name, StringComparison.Ordinal),
+            Expr.QualifiedVar qualified => Environment.GetEnvironmentVariable("GRC_NO_INLINEDQUALIFIEDHELPERUSE") is null
+                && string.Equals(QualifiedValueBindingName(qualified), name, StringComparison.Ordinal),
+            _ => false,
+        };
+
+    private bool ReadsInNestedFunction(Expr expression, string name, bool nested)
+    {
+        if (expression is Expr.Var or Expr.QualifiedVar)
+        {
+            return nested && NamesHelper(expression, name);
         }
 
         bool inside = nested || expression is Expr.Lambda or Expr.Handle;
@@ -107,18 +151,16 @@ public sealed partial class Lowering
     }
 
     // A name bound again inside the expression counts as a use, which only keeps the body in place.
-    private static bool IsOnlyCalled(Expr expression, string name, int parameterCount)
+    private bool IsOnlyCalled(Expr expression, string name, int parameterCount)
     {
         switch (expression)
         {
-            case Expr.Var variable:
-                return !string.Equals(variable.Name, name, StringComparison.Ordinal);
+            case Expr.Var or Expr.QualifiedVar:
+                return !NamesHelper(expression, name);
             case Expr.Call call:
                 var arguments = new List<Expr>();
                 Expr root = CollectCallArgs(call, arguments);
-                bool rootIsCalled = root is Expr.Var callee
-                    && string.Equals(callee.Name, name, StringComparison.Ordinal)
-                    && arguments.Count == parameterCount;
+                bool rootIsCalled = NamesHelper(root, name) && arguments.Count == parameterCount;
                 return (rootIsCalled || IsOnlyCalled(root, name, parameterCount))
                     && arguments.TrueForAll(argument => IsOnlyCalled(argument, name, parameterCount));
         }
