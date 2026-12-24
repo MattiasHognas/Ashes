@@ -98,30 +98,6 @@ public sealed partial class Lowering
         }
     }
 
-    // The result a closure itself (`let w = ((given (u) -> st(u) + "."), i) in match w with | (a, _)
-    // -> a`): whatever arena closure it is, its copy is made by the normalizer of the closure's label,
-    // which takes a reference of its own to every capture (GRC_NO_EXITCLOSUREBEHINDCOPY).
-    private void NoteCopiedClosureResult(int bodyTemp, TcoContext? tco)
-    {
-        if (tco is null
-            || Environment.GetEnvironmentVariable("GRC_NO_EXITCAPTUREBEHINDCOPY") is not null
-            || Environment.GetEnvironmentVariable("GRC_NO_EXITCLOSUREBEHINDCOPY") is not null)
-        {
-            return;
-        }
-
-        ResultCellReach reach = new(_inst, [.. tco.ParamSlots]);
-        foreach (int cell in reach.CellsHeldBy([bodyTemp]))
-        {
-            if (DefinitionOf(cell) is IrInst.MakeClosure { RuntimeManaged: false } closure
-                && HasSoundClosureNormalizer(closure.FuncLabel)
-                && IsEnvironmentOwnedWhenCopiedLabel(closure.FuncLabel))
-            {
-                _ = _copiedClosureEnvironments.Add((_inst, closure.EnvPtrTemp));
-            }
-        }
-    }
-
     // The same for a closure that is the result itself, read back out of a pair or a constructor the
     // exit built (`let w = ((given (u) -> st(u) + "."), i) in match w with | (a, _) -> a`): its copy
     // holds a reference of its own to the captured parameter, and one more for the arena closure had

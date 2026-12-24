@@ -140,14 +140,12 @@ public sealed partial class Lowering
         int stageCopyTemp = OwnStageClosureResult(bodyTemp, resultType);
         if (stageCopyTemp >= 0)
         {
-            NoteCopiedClosureResult(bodyTemp, loopTco);
             return stageCopyTemp;
         }
 
         int joinedCopyTemp = OwnJoinedClosureResult(bodyTemp, resultType);
         if (joinedCopyTemp >= 0)
         {
-            NoteCopiedClosureResult(bodyTemp, loopTco);
             return joinedCopyTemp;
         }
 
@@ -157,10 +155,6 @@ public sealed partial class Lowering
         {
             NoteCopiedClosureEnvironments(bodyTemp, resultType, loopTco);
             WithdrawExitRetainsOfCopiedResult(bodyTemp, loopTco);
-        }
-        else if (admittedCopyTemp >= 0 && resultType is TypeRef.TFun)
-        {
-            NoteCopiedClosureResult(bodyTemp, loopTco);
         }
 
         return admittedCopyTemp >= 0 ? admittedCopyTemp : OwnClosureResultOverLoopParameter(loopTco, bodyTemp, resultType);
