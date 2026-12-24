@@ -53,7 +53,7 @@ public sealed partial class Lowering
             {
                 // An arena tuple or list the cell points at is released through its elements, when
                 // every one of them is known to be a reference the construction took.
-                return !ArenaTupleChildOwnsElements(successorTemp, constructor, fieldIndex, childType)
+                return !ArenaTupleChildOwnsElements(successorTemp, constructor, fieldIndex, childType, out _)
                     && !ArenaListChildOwnsWords(successorTemp, constructor, fieldIndex, childType);
             }
         }
