@@ -4498,6 +4498,12 @@ public sealed partial class Lowering
         bool needsLateTraitTypeHint,
         int firstDemand)
     {
+        if (NamesAppliedLambda(binding))
+        {
+            RecordGenericAdoptionBindingType(GetRegisteredFunctionKey(binding), valueType);
+            return AppliedLambdaScheme(valueType, inferredRequirements);
+        }
+
         bool hasInferredElaboration = _inferredTraitBindingElaborations.ContainsKey(
             TraitBindingKey(binding));
         IReadOnlyList<TraitConstraint> schemeRequirements = SelectBindingConstraints(
