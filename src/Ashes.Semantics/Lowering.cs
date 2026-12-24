@@ -21356,6 +21356,7 @@ public sealed partial class Lowering
         int referenceCountedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, resultTemp));
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, copyLabel));
+        EmitSkipUnlessClosureHandsOver(resultTemp, copyLabel);
         Emit(new IrInst.StoreLocal(resultSlot, resultTemp));
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));
