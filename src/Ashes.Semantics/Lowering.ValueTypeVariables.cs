@@ -161,9 +161,28 @@ public sealed partial class Lowering
             case TypeRef.TNamedType named:
                 return new TypeRef.TNamedType(named.Symbol, [.. named.TypeArgs.Select(argument => ReopenValueStandIns(argument, opened))]);
             case TypeRef.TFun function when FunctionResultVariablePinEnabled:
+                KeepParameterStandIns(function.Arg);
                 return function with { Ret = ReopenValueStandIns(function.Ret, opened) };
             default:
                 return pruned;
+        }
+    }
+
+    // A stand-in of a parameter's type is no variable of the result alone. A dispatch loop lowered at
+    // the one type its uses take (`ping i n st = if i == n then st else .. pong ..`, a `P(Str) ->
+    // P(Str)`) had the variable opened again in the result and not in the parameter: the texts of a
+    // state handed through were then read as parts no value has. No binding opens it from here on: a
+    // caller's own result (`walk n = ping(0)(n)(mk(900))`) holds the parameter's texts too
+    // (GRC_NO_PARAMETERSTANDINSTAYS).
+    private void KeepParameterStandIns(TypeRef parameter)
+    {
+        if (_valueStandIns.Count > 0 && Environment.GetEnvironmentVariable("GRC_NO_PARAMETERSTANDINSTAYS") is null)
+        {
+            _ = HoldsStandIn(PruneConstraintType(parameter), standIn =>
+            {
+                _ = _valueStandIns.Remove(standIn);
+                return false;
+            });
         }
     }
 }
