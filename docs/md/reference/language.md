@@ -2626,6 +2626,11 @@ all may be read, and each is closed by its own binding. Closing `chosen`, or han
 for `first` and `second` as it does for the file behind `let chosen = first`; the one that was not
 chosen is still closed by its own binding.
 
+The same holds for a call of a function that answers a resource from outside itself (`let pick n = first`,
+then `let chosen = pick(1)`): `chosen` is another name for `first`, which its own binding closes. When the
+function may also answer a resource it opened, `chosen` closes that one. Where the compiler cannot tell the
+two apart, the resource stays open.
+
 **Resources inside values.** A value that holds a resource (the `Result` an `open` returns, a tuple,
 a list, a constructor) is owned like a resource: by the binding of the value, or, for a value written
 as a call's argument without a name, by the caller for the length of the call. The owner closes the

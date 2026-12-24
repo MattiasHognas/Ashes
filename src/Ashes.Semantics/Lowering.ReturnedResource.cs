@@ -65,6 +65,7 @@ public sealed partial class Lowering
     private (int, TypeRef) MovingReturnedResource(Expr read, string name, (int, TypeRef) lowered)
     {
         NoteReadOfBorrowedChoice(read, name);
+        NoteCapturedResourceRead(name);
         if (_chosenResourceReads.Contains(read))
         {
             MoveChosenResource(read);

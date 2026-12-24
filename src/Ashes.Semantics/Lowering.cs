@@ -9493,6 +9493,7 @@ public sealed partial class Lowering
         TypeRef resultType,
         string? selfName)
     {
+        NoteCapturedResults(lam.Body, resultType);
         (string, int, TypeRef)? outerNormalizedParameter = _normalizedAlwaysReturnedParameter;
         PassthroughParameter? outerPassthroughParameter = _passthroughParameter;
         _normalizedAlwaysReturnedParameter = NormalizesAlwaysReturnedParameter(lam, label, paramTy)
