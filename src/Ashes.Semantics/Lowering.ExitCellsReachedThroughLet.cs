@@ -52,10 +52,27 @@ public sealed partial class Lowering
         HashSet<int> parameterSlots = [.. tco.ParamSlots];
         HashSet<int> heldSlots = ParametersHeldToTheEnd(LoopParametersOf(tco), tco.BodyLabel);
         ResultCellReach reach = new(_inst, parameterSlots);
-        foreach (int part in CellsOnlyTheResultHolds(reach, bodyTemp, parameterSlots).SelectMany(reach.PartsOf).ToList())
+        foreach (int cell in CellsOnlyTheResultHolds(reach, bodyTemp, parameterSlots).ToList())
         {
-            _ = WithdrawLoopParameterRetain(part, heldSlots);
-            WithdrawRetainBehindJoins(reach, part, heldSlots);
+            foreach (int part in reach.PartsOf(cell).ToList())
+            {
+                _ = WithdrawLoopParameterRetain(part, heldSlots);
+                WithdrawRetainBehindJoins(reach, part, heldSlots);
+            }
+
+            NameCellOverKeptParts(reach, cell, heldSlots);
+        }
+    }
+
+    // A constructor cell borrowing nothing but parts the parameters keep alive needs no reference to
+    // a binder's owner: lifetime placement would take one for it that the copy does not release. A
+    // binder of another value is released ahead of the copy, and its cell keeps the retain.
+    private void NameCellOverKeptParts(ResultCellReach reach, int cell, HashSet<int> heldSlots)
+    {
+        List<int> borrowed = [.. reach.PartsOf(cell).Where(IsDefinedBy<IrInst.Borrow>)];
+        if (borrowed.Count > 0 && borrowed.TrueForAll(part => reach.IsKeptBy(part, heldSlots)))
+        {
+            NameCellCopiedWithoutRelease(cell);
         }
     }
 
