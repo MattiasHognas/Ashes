@@ -1549,6 +1549,14 @@ public sealed partial class Lowering
     /// </summary>
     private void EmitRuntimeManagedListDrop(int listTemp, TypeRef elementType)
     {
+        if (!TryEmitWideDropCall(listTemp, new TypeRef.TList(elementType)))
+        {
+            EmitWrittenOutListDrop(listTemp, elementType);
+        }
+    }
+
+    private void EmitWrittenOutListDrop(int listTemp, TypeRef elementType)
+    {
         int currentSlot = NewLocal();
         Emit(new IrInst.StoreLocal(currentSlot, listTemp));
         string loopLabel = NewLabel("rcdrop_list");
@@ -1791,6 +1799,14 @@ public sealed partial class Lowering
         GetOrdinaryHeapLayoutCapability(named).ContainsOwnedChild;
 
     private void EmitRuntimeManagedTupleDrop(int valueTemp, TypeRef.TTuple tuple)
+    {
+        if (!TryEmitWideDropCall(valueTemp, tuple))
+        {
+            EmitWrittenOutTupleDrop(valueTemp, tuple);
+        }
+    }
+
+    private void EmitWrittenOutTupleDrop(int valueTemp, TypeRef.TTuple tuple)
     {
         List<OrdinaryHeapLayoutChild> children =
             GetOwnedOrdinaryHeapChildren(tuple);
