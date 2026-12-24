@@ -2727,6 +2727,7 @@ public sealed partial class Lowering
                 continue;
             }
 
+            NoteCellRetainsReleasedAtScopeEnd(info);
             EmitOwnedValueDrop(info);
             info.ReleaseKind = ResourceReleaseKind.AutoDropped;
         }
