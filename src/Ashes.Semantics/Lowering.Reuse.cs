@@ -1453,7 +1453,7 @@ public sealed partial class Lowering
         {
             if (Lookup(reference) is not null
                 || _topLevelFunctionRefs.ContainsKey(reference)
-                || _inlinableFunctions.ContainsKey(reference)
+                || InlinesEveryUseOf(reference, GetInnermostBody(lambda))
                 || _constructorSymbols.ContainsKey(reference)
                 || IsTopLevelSelfBinding(reference))
             {

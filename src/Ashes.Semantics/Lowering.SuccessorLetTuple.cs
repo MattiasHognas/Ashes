@@ -45,7 +45,7 @@ public sealed partial class Lowering
 
     private bool SuccessorTuplesOwnTheirElements(int tupleTemp, TypeRef.TTuple tuple, HashSet<int> parameterSlots)
     {
-        if (!TryCollectSuccessorCells(tupleTemp, parameterSlots, out List<int> cells))
+        if (!TryCollectSuccessorCells(tupleTemp, parameterSlots, out List<int> cells, countedTuples: true))
         {
             return false;
         }
@@ -76,6 +76,8 @@ public sealed partial class Lowering
             {
                 ReleaseNamedTupleSuccessorElements(sourceTemp, (TypeRef.TTuple)Prune(part));
             }
+
+            ReleaseCellsInAnsweredTuple(sourceTemp, tuple);
         }
 
         return copiedTemp;

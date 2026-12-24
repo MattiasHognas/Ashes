@@ -1711,7 +1711,20 @@ public abstract record IrInst
     /// <param name="ArgTemps">Temps holding the argument values, in order.</param>
     /// <param name="ParameterTypes">FFI types of the parameters, matching <paramref name="ArgTemps"/>.</param>
     /// <param name="ReturnType">FFI type of the return value.</param>
-    public sealed record CallExternal(int Target, string SymbolName, string? LibraryName, IReadOnlyList<int> ArgTemps, IReadOnlyList<FfiType> ParameterTypes, FfiType ReturnType) : IrInst;
+    public sealed record CallExternal(int Target, string SymbolName, string? LibraryName, IReadOnlyList<int> ArgTemps, IReadOnlyList<FfiType> ParameterTypes, FfiType ReturnType) : IrInst
+    {
+        /// <summary>
+        /// The word that stands for a resource of a declared type that was given away already. No
+        /// address has it, unlike null, which a library may answer and take back.
+        /// </summary>
+        public const long GivenAwayResource = long.MinValue;
+
+        /// <summary>
+        /// True for the declared destructor of a resource type: the call is left out for a
+        /// <see cref="GivenAwayResource"/>, as an automatic cleanup is.
+        /// </summary>
+        public bool DestroysResource { get; init; }
+    }
 
     /// <summary>
     /// Creates a Task value by allocating a task/state struct and storing

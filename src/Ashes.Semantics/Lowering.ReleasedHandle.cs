@@ -26,12 +26,16 @@ public sealed partial class Lowering
     private readonly Dictionary<Expr, GivenAway> _readsHandedToNewOwner = new(ReferenceEqualityComparer.Instance);
 
     // The handle that stands for no resource, or null for a type whose operations may not be given one:
-    // a number no file and no socket has, and no address for the resources read through their handle.
-    private static long? InvalidHandleOf(string? resourceType)
+    // a number no file and no socket has, no address for the resources read through their handle, and an
+    // address nothing has for a type with a declared destructor, whose calls are left out for it
+    // (GRC_NO_RELEASEDDECLAREDRESOURCE).
+    private long? InvalidHandleOf(string? resourceType)
         => resourceType switch
         {
             "FileHandle" or "Socket" => -1,
             "Process" or "TlsSocket" => 0,
+            { } declared when _externalResourceDestructors.ContainsKey(declared)
+                && Environment.GetEnvironmentVariable("GRC_NO_RELEASEDDECLAREDRESOURCE") is null => IrInst.CallExternal.GivenAwayResource,
             _ => null,
         };
 
@@ -111,6 +115,14 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(handedTemp, handedSlot));
         return handedTemp;
     }
+
+    // A function literal that captures such a name (`close(f)`, then `given (u) -> close(k)`) knows
+    // nothing of the release when it runs: its environment takes the invalid handle
+    // (GRC_NO_RELEASEDHANDLECAPTURE).
+    private int HandleUnlessGivenAwayBeforeCapture(Expr.Var read, int handleTemp, TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_RELEASEDHANDLECAPTURE") is null
+            ? HandleUnlessReleased(read, handleTemp, type)
+            : handleTemp;
 
     private int HandleSlotBehindChoice(string name, OwnershipInfo owner)
         => BorrowedChoiceBoundTo(name) is { } choice && choice.HandlesWhenBound.TryGetValue(owner, out int slot) ? slot : owner.Slot;
