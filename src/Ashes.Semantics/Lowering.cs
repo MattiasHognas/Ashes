@@ -15032,6 +15032,7 @@ public sealed partial class Lowering
         (bool[] PassThrough, bool[] SingleFreshCons, bool[] FreshListRebuild, bool[] StableAccArg) facts)
     {
         RecordAbstractAccumulatorBackEdge(newArgTypes, facts.PassThrough);
+        NoteUnresolvedLoopStates(newArgTypes, facts.PassThrough);
         var resetInfo = new PendingTcoReset(
             tco,
             newArgTemps,
