@@ -16696,7 +16696,7 @@ public sealed partial class Lowering
             // The reference an arena alias passed to the call takes of each owner it borrows is
             // kept for the call, or in an owned slot released once nothing the function keeps
             // reaches the alias; the arena alias itself never releases it (GRC_NO_CALLALIASOWNERSLOT).
-            RetainBorrowedRuntimeOwnersOfAlias(collectedArgs[i], argTemp, keepOwned: Environment.GetEnvironmentVariable("GRC_NO_CALLALIASOWNERSLOT") is null);
+            RetainBorrowedRuntimeOwnersOfAlias(collectedArgs[i], argTemp, keepOwned: Environment.GetEnvironmentVariable("GRC_NO_CALLALIASOWNERSLOT") is null, callResultType: CallResultType(funType, collectedArgs.Count - i));
         }
 
         var calleeName = TryGetCalleeDisplayName(rootExpr);

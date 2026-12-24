@@ -281,6 +281,7 @@ public sealed partial class Lowering
             Emit(new IrInst.JumpIfFalse(elementCountedTemp, skipLabel));
             EmitRuntimeManagedTcoSourceChildDrop(elementTemp, Prune(tuple.Elements[index]));
             Emit(new IrInst.Label(skipLabel));
+            EmitArenaConstructorElementRelease(childTemp, index, elementTemp, tuple.Elements[index]);
         }
     }
 }

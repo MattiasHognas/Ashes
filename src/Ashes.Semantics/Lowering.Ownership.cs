@@ -447,7 +447,7 @@ public sealed partial class Lowering
     // nothing is retained for it: an owner reference taken there has no release anywhere. The
     // owner's graph is shared with the copy either way, so its release no longer assumes it
     // is unique.
-    private void RetainBorrowedRuntimeOwnersOfAlias(Expr argument, int storedTemp, bool keepOwned = false)
+    private void RetainBorrowedRuntimeOwnersOfAlias(Expr argument, int storedTemp, bool keepOwned = false, TypeRef? callResultType = null)
     {
         if (AliasOrItsFieldRead(argument, storedTemp) is not { } variable
             || LookupOwnedValue(variable.Name) is not
@@ -486,7 +486,7 @@ public sealed partial class Lowering
 
             if (keepOwned)
             {
-                KeepAliasOwnerRetainOwned(ownerTemp, duplicatedTemp, owner.Type, storedTemp, variable.Name);
+                KeepAliasOwnerRetainOwned(ownerTemp, duplicatedTemp, owner.Type, storedTemp, variable.Name, callResultType);
             }
         }
     }
@@ -496,7 +496,7 @@ public sealed partial class Lowering
     // again. It is recorded for the call it is an argument of, or goes to an owned slot released
     // once the function's result holds references of its own. The slot remembers the alias it keeps
     // the owner alive for: a result reaching the alias reaches the slot.
-    private void KeepAliasOwnerRetainOwned(int ownerTemp, int retainedTemp, TypeRef? ownerType, int aliasTemp, string aliasName)
+    private void KeepAliasOwnerRetainOwned(int ownerTemp, int retainedTemp, TypeRef? ownerType, int aliasTemp, string aliasName, TypeRef? callResultType)
     {
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERSLOT") is not null
@@ -513,7 +513,7 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
-        bool keepsEveryRound = KeepsAliasOwnerOfEveryRound(aliasName, ownerType);
+        bool keepsEveryRound = KeepsAliasOwnerOfEveryRound(aliasName, ownerType, callResultType);
         int predecessorSlot = AliasOwnerPredecessorEnabled ? SaveGeneralRcOwnedPredecessor(ownedSlot, ownerType, replacedFieldType: keepsEveryRound ? ownerType : null) : -1;
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(ownerType));
@@ -521,6 +521,7 @@ public sealed partial class Lowering
         {
             owned = owned with { AliasTemp = aliasTemp };
             _generalRcOwnedSlots[^1] = owned;
+            _ = _aliasOwnerSlots.Add((_inst, ownedSlot));
         }
 
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(ownerType), owned.Binders, ownedSlot);
