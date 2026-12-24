@@ -3013,7 +3013,9 @@ both arms; a value an earlier iteration left there is released at that arm's own
 loop's exit. A join takes its ownership from the arms that reach it: when every one of them hands
 over a value it just produced (a loop exit building its result while the other arms jump back), the
 join's value is fresh and the function's return takes it over rather than retaining it again, and a
-`let` passing a join's value on keeps that fact.
+`let` passing a join's value on keeps that fact. An arena value a loop answers whose cells borrow a
+part of a counted parameter is copied before the exit releases that parameter
+(`GRC_NO_EXITCELLSOVERMATCHEDPARTS`).
 A value the iteration itself stored is released at a back edge whose successors may hold a part of
 it by type when none of them names anything bound from it. A loop matching `Some((definition,
 through))` that conses a value built from `definition` onto one accumulator and, behind `if
@@ -3174,8 +3176,20 @@ its function has no owner for, a parameter, gives the resources it takes out no 
 belongs to the caller (`GRC_NO_UNOWNEDRESOURCEVALUEARM`). And when the walk cannot tell what the
 arms do and the binding is named more than once in its scope, the binders get no owner and the
 binding is marked moved, so the resource stays open instead of being closed by one match and read by
-the next (`GRC_NO_REUSEDRESOURCEVALUEARM`). In both, a binder a function of the arm captures keeps
-its owner, because the keeper is what closes it. A binding named once keeps the hand-over to the arm.
+the next (`GRC_NO_REUSEDRESOURCEVALUEARM`). A binder a function of the arm captures keeps its owner,
+because the keeper is what closes it; over a parameter only when the call census proves that every
+call of the function hands over, as its last argument, a value just opened or a `let` of one named
+nowhere else, since two calls with one value would bind two keepers of one resource
+(`Lowering.HandedOverResourceValue.cs`, `GRC_NO_HANDEDOVERRESOURCEVALUE`). For such a match the
+discovery pass also hands over the scrutinee's type, which is given to the parameter before the arms
+are lowered. A binding named once keeps the hand-over to the arm.
+
+A function literal that captures a keeper has to be a counted closure, which is decided from the
+types of its captures before its body is lowered. A parameter captured beside the resource whose
+type only that body settles takes the type the discovery pass found for it when the arm binds the
+keeper (`Lowering.ResourceHolderCaptureTypes.cs`, `GRC_NO_RESOURCEHOLDERCAPTURETYPES`). A member of a
+recursive group that calls such a function before it is lowered asks for the closure the way a call
+of an unknown callee does (`Lowering.CallBeforeHolderFunction.cs`, `GRC_NO_CALLBEFOREHOLDERFUNCTION`).
 
 Across a call the same borrow needs a fact about the callee (`Lowering.ResourceReadingParameter.cs`,
 `GRC_NO_RESOURCEREADINGPARAMETER`). The ownership summaries are computed before types are known, so

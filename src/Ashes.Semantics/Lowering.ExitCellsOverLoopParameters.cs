@@ -24,6 +24,11 @@ public sealed partial class Lowering
             return false;
         }
 
+        if (ResultBorrowsMatchedParts(bodyTemp, tco, counted))
+        {
+            return true;
+        }
+
         HashSet<int> visited = [];
         Stack<int> pending = new(ArenaCellsCarrying(bodyTemp, ResultCopyCarrierSlots([.. tco.ParamSlots])));
         while (pending.TryPop(out int cell))

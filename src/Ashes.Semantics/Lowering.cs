@@ -7935,6 +7935,7 @@ public sealed partial class Lowering
         {
             _tcoCtx = CreateRecursiveTcoContext(letRecursive, tcoParamNames, paramCount);
             _tcoCtx.Body = innermostBody;
+            (_tcoCtx.EnclosingLoop, _tcoCtx.EnclosingDepth) = (savedTcoCtx, _lambdaDepth);
             RecomputeTcoParameterFlow(_tcoCtx, routed: false);
             _tcoCtx.TmcShapePresent = hasTmcConsSelfCalls;
         }

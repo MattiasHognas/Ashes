@@ -551,6 +551,7 @@ public sealed partial class Lowering
         var (sharedCaptures, sharedEnvPtrTemp) = LowerRecursiveGroupSharedEnv(bindings, groupNames);
         RecursiveGroupSetup setup = CreateRecursiveGroupSetup(
             group, recordTypes, signatures, sharedCaptures, sharedEnvPtrTemp);
+        AwaitHolderMembers(bindings, recordTypes, setup.Labels, evidence.UsesDictionary);
 
         IReadOnlyList<TraitConstraint>[] inferredRequirements = LowerRecursiveGroupMembers(
             bindings,
@@ -882,6 +883,7 @@ public sealed partial class Lowering
         needsLateTraitTypeHints = new bool[bindings.Count];
         for (int i = 0; i < bindings.Count; i++)
         {
+            _awaitedHolderMembers.Remove(labels[i]);
             if (usesTraitDictionary[i])
             {
                 BindTraitDictionaryParameterConstraints(
