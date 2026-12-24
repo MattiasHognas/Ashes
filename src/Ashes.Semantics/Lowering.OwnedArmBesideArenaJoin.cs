@@ -53,11 +53,30 @@ public sealed partial class Lowering
 
     // Where the arena copy of an owned arm's value goes: behind the arm's store and behind every
     // arena restore between the store and the arm's exit, which would reclaim a copy made before it.
-    // The releases of the arm's pattern owners may sit between the store and such a restore. A
-    // restore reached only through other instructions (a restore guarded by a live handler post, a
-    // conditional release) has no position that is behind it on every path, so the answer is -1 and
-    // the join is left as it was.
+    // The releases of the arm's pattern owners may sit between the store and such a restore, and one
+    // that walks a list (the matched list's cells and heads) is a loop: the walk of the instructions
+    // stops at its first label, in front of the restore. The arm's recorded end is behind both, on
+    // every path, a restore guarded by a live handler post included (GRC_NO_OWNEDARMCOPYATARMEND).
     private int ArenaJoinDemotionIndex(IrInst.StoreLocal store)
+    {
+        int walked = ArenaJoinDemotionIndexByWalk(store);
+        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDARMCOPYATARMEND") is not null
+            || !_armEndByStore.TryGetValue(store, out IrInst? end))
+        {
+            return walked;
+        }
+
+        int armEnd = _inst.FindLastIndex(instruction => ReferenceEquals(instruction, end));
+        int from = walked >= 0 ? walked : 0;
+        return armEnd >= from
+            && (walked < 0 || _inst.FindIndex(from, armEnd - from, instruction => instruction is IrInst.RestoreArenaState or IrInst.ReclaimArenaChunks) >= 0)
+                ? armEnd
+                : walked;
+    }
+
+    // A restore reached only through other instructions (a restore guarded by a live handler post, a
+    // conditional release) has no position this walk knows to be behind it on every path: -1.
+    private int ArenaJoinDemotionIndexByWalk(IrInst.StoreLocal store)
     {
         int index = _inst.FindLastIndex(instruction => ReferenceEquals(instruction, store));
         if (index < 0)
