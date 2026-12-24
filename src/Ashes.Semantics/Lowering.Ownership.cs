@@ -5515,7 +5515,11 @@ public sealed partial class Lowering
         {
             if (info is { IsDropped: false, ResultMayViewValue: true })
             {
-                ParkViewedOwner(info, resultTemp, resultType);
+                if (!KeepsViewedOwnerBehindDeclinedClosure(info, resultType))
+                {
+                    ParkViewedOwner(info, resultTemp, resultType);
+                }
+
                 info.ReleaseKind = ResourceReleaseKind.Moved;
             }
         }

@@ -85,6 +85,9 @@ public sealed partial class Lowering
         _ = _keptOwnersAwaitingResultCopy.RemoveAll(entry => ReferenceEquals(entry.Body, _inst));
         if (!admittedCopy)
         {
+            List<KeptOwnerAwaitingResultCopy> behindClosure = mine.FindAll(entry => IsViewedOwnerBehindCountedClosure(entry, copyTemp >= 0 ? copyTemp : bodyTemp, resultType));
+            _ = mine.RemoveAll(behindClosure.Contains);
+            EmitKeptOwnerDrops(behindClosure);
             _ownersBehindIndependentCopy = mine.Count > 0 ? (_inst, mine) : null;
             return;
         }
