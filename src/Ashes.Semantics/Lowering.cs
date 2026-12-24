@@ -14988,7 +14988,7 @@ public sealed partial class Lowering
         _transferredRootDrops.Clear();
         int pendingId = _nextTcoResetId++;
         _pendingTcoResets[pendingId] = resetInfo = resetInfo with { SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes), OwnedCopyOfCallResultArgs = newArgTemps.Select(IsOwnedCopyOfCallResult).ToArray() };
-        RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps);
+        RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps, newArgTypes);
         PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
         Emit(new IrInst.TcoResetPending(
