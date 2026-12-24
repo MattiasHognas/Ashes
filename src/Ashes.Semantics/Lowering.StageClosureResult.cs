@@ -559,10 +559,21 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
         Emit(new IrInst.IsReferenceCounted(countedTemp, bodyTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
+        bool armFirst = EveryRecordedArmOwnsItsReference(bodyTemp);
+        if (armFirst)
+        {
+            AnswerCallerWithRetainedJoinArm(bodyTemp, answersCaller, doneLabel);
+        }
+
+        // Behind the arms that took a reference of their own: a part one of them retained needs no second.
         RetainMatchedPartResult(bodyTemp, answersCaller, doneLabel);
         RetainBorrowedClosureStageResult(bodyTemp, answersCaller);
         MoveParkedClosureSlotsHeldByResult(bodyTemp, answersCaller);
-        AnswerCallerWithRetainedJoinArm(bodyTemp, answersCaller);
+        if (!armFirst)
+        {
+            AnswerCallerWithRetainedJoinArm(bodyTemp, answersCaller);
+        }
+
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));
         int copyTemp = NewTemp();

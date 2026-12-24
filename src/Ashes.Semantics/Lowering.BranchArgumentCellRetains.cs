@@ -38,12 +38,45 @@ public sealed partial class Lowering
         return true;
     }
 
+    // Behind a list of closures (`inner(0)(m)(match mk(i) with | f :: _ -> [f] | [] -> [])`, `inner`
+    // answering the list it was given) the result may be the argument's own cell, and nothing in its
+    // type says that it holds references of its own: the branch's reference is kept until neither the
+    // function's result nor the loop's next round reads the cell (GRC_NO_BRANCHRETAINBEHINDCLOSURELIST).
+    private void KeepBranchArgumentCellRetainsBehindResult(CallArgumentRetainFrame frame, (int Temp, TypeRef Type) result)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_BRANCHRETAINBEHINDCLOSURELIST") is not null
+            || Prune(result.Type) is not TypeRef.TList list
+            || Prune(list.Element) is not TypeRef.TFun
+            || ContainsUnresolvedLayoutType(list, []))
+        {
+            return;
+        }
+
+        foreach ((int temp, TypeRef type, int pendingSlot) in frame.BranchRetains)
+        {
+            int definition = FindLastInstruction(instruction => instruction is IrInst.RcDup { RuntimeManaged: true } retain && retain.Target == temp);
+            if (pendingSlot >= 0 || definition < 0 || TempUseCount(temp, definition) != 1)
+            {
+                continue;
+            }
+
+            int slot = KeepRetainInSlot(temp);
+            int heldTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(heldTemp, slot));
+            KeepOwnerBehindArenaValue(heldTemp, type, result.Temp);
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            Emit(new IrInst.StoreLocal(slot, zeroTemp));
+        }
+    }
+
     // Once the call's result holds references of its own. A retain some other owner took over in the
     // meantime (it has a second reader) or that was released where it was taken is left alone.
-    private void ReleaseBranchArgumentCellRetains(CallArgumentRetainFrame frame, bool resultOwnsItself)
+    private void ReleaseBranchArgumentCellRetains(CallArgumentRetainFrame frame, bool resultOwnsItself, (int Temp, TypeRef Type) result)
     {
         if (!resultOwnsItself)
         {
+            KeepBranchArgumentCellRetainsBehindResult(frame, result);
             return;
         }
 
