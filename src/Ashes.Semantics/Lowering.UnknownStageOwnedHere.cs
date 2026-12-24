@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool UnknownStageOwnedHereEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNSTAGEOWNEDHERE") is null;
+        => RuleSwitches.UNKNOWNSTAGEOWNEDHERE;
 
     // `Push` is the store handing the stage to the caller's list, taken when the caller asked instead.
     private readonly record struct StageOwnedHere(int RequestTemp, int Slot, int StageTemp = -1, IrInst? Push = null);

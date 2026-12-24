@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool UnansweredClosureResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNANSWEREDCLOSURERESULT") is null;
+        => RuleSwitches.UNANSWEREDCLOSURERESULT;
 
     private void RetainUnansweredClosureResult(int resultTemp, bool answersCaller, string doneLabel)
     {

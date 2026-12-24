@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ReferenceBehindClosureCallEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_REFERENCEBEHINDCLOSURECALL") is null;
+        => RuleSwitches.REFERENCEBEHINDCLOSURECALL;
 
     private sealed record ReferenceBehindCall(List<IrInst> Body, Expr Argument, int ArgumentTemp, IrInst Taken, int Slot, TypeRef Type)
     {

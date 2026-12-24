@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CurryStageCallResultOwnerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CURRYSTAGECALLRESULTOWNER") is null;
+        => RuleSwitches.CURRYSTAGECALLRESULTOWNER;
 
     // Temps and slots are numbered per function: an owner is only ever matched in the function it
     // was noted in, the instruction list it loaded its argument into.
@@ -166,10 +166,10 @@ public sealed partial class Lowering
     // else ..`): its slot is zero on the other paths, and the release skips it there
     // (GRC_NO_ENTRYSTAGEARGUMENTMAYBEABSENT).
     private static bool EntryStageArgumentMayBeAbsentEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ENTRYSTAGEARGUMENTMAYBEABSENT") is null;
+        => RuleSwitches.ENTRYSTAGEARGUMENTMAYBEABSENT;
 
     private bool ProgramEntryOwnsCurryStageArgument
-        => Environment.GetEnvironmentVariable("GRC_NO_ENTRYCURRYSTAGEARGUMENTOWNER") is null
+        => RuleSwitches.ENTRYCURRYSTAGEARGUMENTOWNER
             && _lambdaDepth == 0
             && _tcoCtx is null
             && _inliningInProgress.Count == 0

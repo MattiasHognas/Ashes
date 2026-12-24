@@ -1,4 +1,5 @@
 using Ashes.Backend.Llvm.Interop;
+using Ashes.Semantics;
 
 namespace Ashes.Backend.Llvm;
 
@@ -25,7 +26,7 @@ internal static partial class LlvmCodegen
 {
     private static bool HasReferenceCountedRegion(LlvmCodegenState state)
         => IsLinuxFlavor(state.Flavor)
-            || (IsWindowsFlavor(state.Flavor) && Environment.GetEnvironmentVariable("GRC_NO_WINDOWSRCREGION") is null);
+            || (IsWindowsFlavor(state.Flavor) && RuleSwitches.WINDOWSRCREGION);
 
 
     private const string ReferenceCountedHeapGrowHelperName = "__ashes_rc_heap_grow";

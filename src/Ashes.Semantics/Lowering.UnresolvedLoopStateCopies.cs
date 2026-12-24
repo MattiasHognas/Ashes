@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool UnresolvedLoopStateCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNRESOLVEDLOOPSTATECOPIES") is null;
+        => RuleSwitches.UNRESOLVEDLOOPSTATECOPIES;
 
     private void NoteUnresolvedLoopStates(TypeRef[] argumentTypes, bool[] passThrough)
     {

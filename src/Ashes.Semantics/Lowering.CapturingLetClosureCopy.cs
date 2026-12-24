@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CapturingLetClosureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPTURINGLETCLOSURECOPY") is null;
+        => RuleSwitches.CAPTURINGLETCLOSURECOPY;
 
     private readonly HashSet<Expr.Lambda> _capturingLetClosures = new(ReferenceEqualityComparer.Instance);
 

@@ -2750,7 +2750,7 @@ internal static partial class LlvmCodegen
     }
 
     private static bool EmptyClosureEnvironmentSkipped
-        => Environment.GetEnvironmentVariable("GRC_NO_EMPTYENVIRONMENTSKIP") is null;
+        => RuleSwitches.EMPTYENVIRONMENTSKIP;
 
     private static LlvmValueHandle EmitCopyOutClosureEnvironment(
         LlvmCodegenState state,

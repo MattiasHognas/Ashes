@@ -16,7 +16,7 @@ public sealed partial class Lowering
     private bool _normalizedStringParameterTakenOver;
 
     private static bool UnmovedStringParameterReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNMOVEDSTRINGPARAMRELEASE") is null;
+        => RuleSwitches.UNMOVEDSTRINGPARAMRELEASE;
 
     private void NoteNormalizedStringParameterTakenOver()
         => _normalizedStringParameterTakenOver = true;

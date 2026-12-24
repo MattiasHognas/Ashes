@@ -21,10 +21,10 @@ public sealed partial class Lowering
     private const long WholeResultHandedOverBit = 1L << 62;
 
     private static bool WholeResultHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WHOLERESULTHANDOVER") is null;
+        RuleSwitches.WHOLERESULTHANDOVER;
 
     private static bool WrappedResultHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WRAPPEDRESULTHANDOVER") is null;
+        RuleSwitches.WRAPPEDRESULTHANDOVER;
 
     // The functions, by label, that may hand their whole result over when asked.
     private readonly HashSet<string> _wholeResultHandOverLabels = new(StringComparer.Ordinal);
@@ -37,7 +37,7 @@ public sealed partial class Lowering
     // cell takes a reference of its own to it, a retain of a counted string or a counted copy of an
     // arena one, so the copy owns every field its release reads (GRC_NO_WRAPPEDSTRINGFIELDS).
     private static bool WrappedStringFieldsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WRAPPEDSTRINGFIELDS") is null;
+        RuleSwitches.WRAPPEDSTRINGFIELDS;
 
     /// <summary>
     /// The return of a result outside the contract's types that may be an owned slot's value or a
@@ -123,7 +123,7 @@ public sealed partial class Lowering
     }
 
     private static bool ClosureResultCopyEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSURERESULTCOPY") is null;
+        RuleSwitches.CLOSURERESULTCOPY;
 
     // The owned closures a function result that is none of them may still point into: the closures
     // a function applied to its static evidence keeps, say, while returning another closure.
@@ -165,7 +165,7 @@ public sealed partial class Lowering
     }
 
     private static bool SharedCaptureCopyDeclineEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_SHAREDCAPTURECOPYDECLINE") is null;
+        RuleSwitches.SHAREDCAPTURECOPYDECLINE;
 
     private const long ClosureEnvironmentSizeMask = (1L << 58) - 1;
 
@@ -223,7 +223,7 @@ public sealed partial class Lowering
     }
 
     private static bool OtherClosureCandidateReleaseEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OTHERCLOSURECANDIDATERELEASE") is null;
+        RuleSwitches.OTHERCLOSURECANDIDATERELEASE;
 
     // A closure result handed over as one owned slot's value (`if b then f else g`, both closures
     // kept in owned slots) left every other owned closure unreleased. A counted closure that owns
@@ -441,7 +441,7 @@ public sealed partial class Lowering
     }
 
     private static bool OwnedClosureCaptureNormalizerEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURECAPTURENORMALIZER") is null;
+        RuleSwitches.OWNEDCLOSURECAPTURENORMALIZER;
 
     // The closure results of the function being lowered that a callee may have handed over whole
     // into an owned slot, and the let names bound to them.
@@ -478,7 +478,7 @@ public sealed partial class Lowering
     {
         if (pattern is Pattern.Var whole
             && bindings.ContainsKey(whole.Name)
-            && Environment.GetEnvironmentVariable("GRC_NO_MATCHEDCLOSUREBINDING") is null)
+            && RuleSwitches.MATCHEDCLOSUREBINDING)
         {
             NoteHandedOverClosureBinding(valueTemp, whole.Name);
         }
@@ -494,7 +494,7 @@ public sealed partial class Lowering
             && results.Names.Contains(name);
 
     private static bool IntermediateStageClosureRequestEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_INTERMEDIATESTAGECLOSUREREQUEST") is null;
+        RuleSwitches.INTERMEDIATESTAGECLOSUREREQUEST;
 
     // The parts the application of argument `index` asks its callee for: the last application asks
     // for the call's result; an earlier one asks only for the closure stage a known callee may hand
@@ -519,7 +519,7 @@ public sealed partial class Lowering
     }
 
     private static bool ThreadedEvidenceStageRequestEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_THREADEDEVIDENCESTAGEREQUEST") is null;
+        RuleSwitches.THREADEDEVIDENCESTAGEREQUEST;
 
     // A call applying its enclosing function's threaded evidence (`worker(__trait_evidence_0)(u)(x)`)
     // whose callee this lowering cannot follow to its stages: a recursive sibling lowered later, or
@@ -550,7 +550,7 @@ public sealed partial class Lowering
     }
 
     private static bool WholeClosureResultRequestEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WHOLECLOSURERESULTREQUEST") is null;
+        RuleSwitches.WHOLECLOSURERESULTREQUEST;
 
     // A closure result of a known callee that may hand it over whole is asked for: such a callee
     // keeps a reference-counted closure in an owned slot (a constrained call's result, say) and,
@@ -634,7 +634,7 @@ public sealed partial class Lowering
     }
 
     private static bool HeaderAdoptedResultUnkeptEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_HEADERADOPTEDRESULTUNKEPT") is null;
+        RuleSwitches.HEADERADOPTEDRESULTUNKEPT;
 
     // A result the call already took owned by the closure header's returns bit is released as that
     // owned result: a slot keeping the handed-over reference too would release it a second time.

@@ -11,7 +11,7 @@ public sealed partial class Lowering
 {
     private void ReleaseRetainsOfCopiedArenaCell(int cellValueTemp, int copiedTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_COPIEDARENACELLRETAINS") is not null
+        if (!RuleSwitches.COPIEDARENACELLRETAINS
             || copiedTemp == cellValueTemp)
         {
             return;
@@ -73,7 +73,7 @@ public sealed partial class Lowering
     // parameter is the loop's to withdraw.
     private List<CopiedCellRetain> KeepRetainsOfJoinedArenaCells(int joinedTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_JOINEDARENACELLRETAINS") is not null)
+        if (!RuleSwitches.JOINEDARENACELLRETAINS)
         {
             return [];
         }

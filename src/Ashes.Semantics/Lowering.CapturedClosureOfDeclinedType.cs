@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CapturedClosureOfDeclinedTypeEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDCLOSUREOFDECLINEDTYPE") is null;
+        RuleSwitches.CAPTUREDCLOSUREOFDECLINEDTYPE;
 
     private void NoteCapturedClosureOfDeclinedTypePlan(string closureLabel, IReadOnlyList<string> captures, List<Binding> bindings, bool capturesSelfOrEvidence)
     {

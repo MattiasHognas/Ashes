@@ -15,7 +15,7 @@ public sealed partial class Lowering
     private bool TryCopyCountedTupleOfClosures(Expr argument, int argumentTemp, TypeRef argumentType, TypeRef finalResultType, out int copyTemp)
     {
         copyTemp = argumentTemp;
-        if (Environment.GetEnvironmentVariable("GRC_NO_COUNTEDTUPLEARGUMENTARENACOPY") is not null
+        if (!RuleSwitches.COUNTEDTUPLEARGUMENTARENACOPY
             || !ArenaClosureOwnerKeptEnabled
             || !ArenaClosureTwinEnabled
             || !GeneralRcEnabled

@@ -25,7 +25,7 @@ public sealed partial class Lowering
     private int _viewedBuiltinArgumentCount;
 
     private static bool ViewedBuiltinArgumentRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_VIEWEDBUILTINARGUMENT") is null;
+        RuleSwitches.VIEWEDBUILTINARGUMENT;
 
     // The builtins whose result views an argument's bytes: how many arguments a saturated call has
     // and which of them is viewed. The capture groups view the subject, behind the compiled pattern.
@@ -67,10 +67,10 @@ public sealed partial class Lowering
     // binds no such argument and keeps a viewed value for the program's life.
     private bool KeepsViewedBackingsOfTaskBody
         => _inCoroutineBody
-            && !(_asyncBodyContract && Environment.GetEnvironmentVariable("GRC_NO_TASKBODYVIEWCOPY") is null);
+            && !(_asyncBodyContract && RuleSwitches.TASKBODYVIEWCOPY);
 
     private static bool ViewingCallResultRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_VIEWINGCALLRESULT") is null;
+        RuleSwitches.VIEWINGCALLRESULT;
 
     // Whether `expression` is a saturated call to a viewing builtin on the binding `ownerName`: its
     // result is a view of that binding's bytes.

@@ -13,7 +13,7 @@ public sealed partial class Lowering
     // one too, and the caller owns it (GRC_NO_SELFCALLCOUNTEDCLOSURERESULT).
     private bool SelfCallReturnsCountedClosure(Expr rootExpr, int argumentCount, TypeRef callResultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SELFCALLCOUNTEDCLOSURERESULT") is not null
+        if (!RuleSwitches.SELFCALLCOUNTEDCLOSURERESULT
             || !GeneralRcEnabled
             || _inCoroutineBody
             || !AllowsAsyncIndependentRcPlacement
@@ -70,7 +70,7 @@ public sealed partial class Lowering
     // reaches it, and otherwise kept on the list the loop releases at its return
     // (GRC_NO_HANDEDOVERARGUMENTPREDECESSOR).
     private int HandedOverArgumentPredecessorSlot(int ownedSlot, TypeRef valueType)
-        => Environment.GetEnvironmentVariable(valueType is TypeRef.TFun ? "GRC_NO_HANDEDOVERCLOSUREPREDECESSOR" : "GRC_NO_HANDEDOVERARGUMENTPREDECESSOR") is null
+        => (valueType is TypeRef.TFun ? RuleSwitches.HANDEDOVERCLOSUREPREDECESSOR : RuleSwitches.HANDEDOVERARGUMENTPREDECESSOR)
             ? ParkedClosurePredecessorSlot(ownedSlot, valueType)
             : -1;
 

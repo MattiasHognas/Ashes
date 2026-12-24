@@ -13,7 +13,7 @@ public sealed partial class Lowering
 {
     private bool UnnamedValueReachesNoArenaSuccessor(PendingTcoReset info, GeneralRcOwnedSlot owned, bool successorsNormalized)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_UNNAMEDVALUEBESIDEARENASUCCESSORS") is not null
+        if (!RuleSwitches.UNNAMEDVALUEBESIDEARENASUCCESSORS
             || successorsNormalized
             || owned.FreshSlot < 0
             || owned.Binders is { Count: > 0 }
@@ -59,7 +59,7 @@ public sealed partial class Lowering
     // GRC_NO_REPLACEDSUCCESSORHOLDSVALUE).
     private bool SuccessorsAreStillDefined(List<int> successors)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_REPLACEDSUCCESSORHOLDSVALUE") is not null)
+        if (!RuleSwitches.REPLACEDSUCCESSORHOLDSVALUE)
         {
             return true;
         }

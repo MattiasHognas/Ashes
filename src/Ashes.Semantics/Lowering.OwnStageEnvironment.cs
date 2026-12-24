@@ -18,7 +18,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwnStageOwnedArgumentEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNSTAGEOWNEDARGUMENT") is null;
+        => RuleSwitches.OWNSTAGEOWNEDARGUMENT;
 
     // Behind the call: the arguments the environment borrowed from this function.
     private void ReleaseOwnStageArguments(List<(int Temp, TypeRef Type)> owned, int resultTemp, TypeRef resultType)
@@ -72,7 +72,7 @@ public sealed partial class Lowering
         List<Expr> arguments,
         LoweredValueRequest request)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNSTAGEENVIRONMENT") is not null
+        if (!RuleSwitches.OWNSTAGEENVIRONMENT
             || !GeneralRcEnabled
             || _inCoroutineBody
             || rootExpression is not Expr.Var function

@@ -82,7 +82,7 @@ public sealed partial class Lowering
 
     private bool IsElementEvidenceRead(Expr root)
         => ReferenceEquals(root, _elementEvidenceRead)
-            && Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTEVIDENCEVALUE") is null;
+            && RuleSwitches.ARENAELEMENTEVIDENCEVALUE;
 
     // The function an element reads: itself, or the root of its explicit evidence application
     // (`double(__trait_evidence_0)` in a body threading its dictionary).
@@ -105,7 +105,7 @@ public sealed partial class Lowering
     // the tuple unapplied, its dictionary stage later called with the first real argument
     // (GRC_NO_TUPLEELEMENTEVIDENCETYPE).
     private LoweredValueRequest EvidenceReadTupleElementRequest(Expr element, LoweredValueRequest elementRequest, LoweredValueRequest tupleRequest, int elementCount, int index)
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLEELEMENTEVIDENCETYPE") is null
+        => RuleSwitches.TUPLEELEMENTEVIDENCETYPE
             && (EvidenceValueReadRoot(element) is not null || IsLambdaElementUnderEvidence(element))
             && tupleRequest.ExpectedType is { } expected
             && Prune(expected) is TypeRef.TTuple expectedTuple
@@ -120,7 +120,7 @@ public sealed partial class Lowering
     private bool IsLambdaElementUnderEvidence(Expr element)
         => element is Expr.Lambda
             && _activeTraitDictionaryParameters.Count > 0
-            && Environment.GetEnvironmentVariable("GRC_NO_TUPLELAMBDAEVIDENCETYPE") is null;
+            && RuleSwitches.TUPLELAMBDAEVIDENCETYPE;
 
     // Lowers an aggregate's element (a tuple's, a list literal's, a constructor's field); the
     // aggregate and the element's index name it when the aggregate is a constrained value's literal.
@@ -189,7 +189,7 @@ public sealed partial class Lowering
     }
 
     private static bool CountedArenaStringResultCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDARENASTRINGRESULTCOPY") is null;
+        => RuleSwitches.COUNTEDARENASTRINGRESULTCOPY;
 
     // The requested stages' releases behind a chain's result; returns the result, copied into the
     // arena first when it is a string a stage may hold.
@@ -246,7 +246,7 @@ public sealed partial class Lowering
             && StaticEvidenceResultHandOverEnabled
             && WholeResultHandOverEnabled
             && TupleResultPartsEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGESCALARRESULT") is null
+            && RuleSwitches.EVIDENCESTAGESCALARRESULT
             && (Prune(resultType) is TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune
                 || (NullaryResultStageEnabled
                     && Prune(resultType) is TypeRef.TNamedType named
@@ -255,7 +255,7 @@ public sealed partial class Lowering
                 || (FlatResultStageEnabled && IsFlatScalarNamedType(Prune(resultType))));
 
     private static bool FlatResultStageEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGEFLATRESULT") is null;
+        => RuleSwitches.EVIDENCESTAGEFLATRESULT;
 
     // A named type whose every constructor field is a scalar (`Maybe(Int)`).
     private bool IsFlatScalarNamedType(TypeRef type)
@@ -268,12 +268,12 @@ public sealed partial class Lowering
 
     // A result of a type whose constructors are all nullary (Unit) is a tag alone, holding nothing.
     private static bool NullaryResultStageEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGENULLARYRESULT") is null;
+        => RuleSwitches.EVIDENCESTAGENULLARYRESULT;
 
     // A call threading its enclosing function's evidence has no intermediate-stage release of its
     // own, so its one dictionary's stage is asked for as well.
     private static bool ThreadedSingleDictionaryStageEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_THREADEDSINGLEDICTIONARYSTAGE") is null;
+        => RuleSwitches.THREADEDSINGLEDICTIONARYSTAGE;
 
     // A string result asked for as an arena copy holds nothing of the stages either.
     private bool RequestsStaticEvidenceStageHandOverForString(TypeRef resultType)
@@ -282,20 +282,20 @@ public sealed partial class Lowering
             && StaticEvidenceResultHandOverEnabled
             && WholeResultHandOverEnabled
             && TupleResultPartsEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGESTRINGRESULT") is null
+            && RuleSwitches.EVIDENCESTAGESTRINGRESULT
             && Prune(resultType) is TypeRef.TStr;
 
     // The arena request on a chain's string result whatever releases its stages: returned on the
     // reference-counted heap, the string is owned by a caller that takes it as an arena value.
     private static bool ArenaStringResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEARENASTRINGRESULT") is null;
+        => RuleSwitches.EVIDENCEARENASTRINGRESULT;
 
     // Whether the intermediate-stage release answers for a one-dictionary chain's stages: the
     // dictionary-applied stage and every real-argument stage before the last. When it does not,
     // the stages may be asked for instead, so the two never release one stage.
     private bool IntermediateStageReleaseAnswers(Expr rootExpression, int realArgumentCount)
         => GeneralRcEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURERELEASE") is null
+            && RuleSwitches.STAGECLOSURERELEASE
             && CalleeBuildsRuntimeManagedStages(rootExpression, realArgumentCount, dictionaryEntry: true);
 
     // Whether a chain with a scalar result asks for its stages: one applying several dictionaries,
@@ -310,16 +310,16 @@ public sealed partial class Lowering
     // callee keeps them in owned slots it hands over when asked, rather than building them on the
     // reference-counted heap), so the stages are asked for instead.
     private bool UnreleasedSingleDictionaryStages(Expr rootExpression, int dictionaryCount, int realArgumentCount, bool releasesIntermediateStages)
-        => Environment.GetEnvironmentVariable("GRC_NO_SINGLEDICTIONARYSCALARSTAGE") is null
+        => RuleSwitches.SINGLEDICTIONARYSCALARSTAGE
             && dictionaryCount == 1
             && releasesIntermediateStages
             && !IntermediateStageReleaseAnswers(rootExpression, realArgumentCount);
 
     private static bool IntermediateEvidenceStageRequestEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEINTERMEDIATESTAGE") is null;
+        => RuleSwitches.EVIDENCEINTERMEDIATESTAGE;
 
     private static bool StaticEvidenceResultHandOverEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCERESULTHANDOVER") is null;
+        => RuleSwitches.EVIDENCERESULTHANDOVER;
 
     // A closure call asking its callee for the whole result: the request word addresses a cleared
     // arena cell the callee writes its hand-over mask into. Returns the cell's temp.
@@ -337,7 +337,7 @@ public sealed partial class Lowering
     // the call keeps that value instead of copying it and leaving the original to leak
     // (GRC_NO_DICTIONARYCALLINDEPENDENTRESULT).
     private bool AsksDictionaryCallResultIndependence(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCALLINDEPENDENTRESULT") is null
+        => RuleSwitches.DICTIONARYCALLINDEPENDENTRESULT
             && IndependentResultSignalEnabled
             && IndependentCountedResultEnabled
             && TupleResultPartsEnabled
@@ -348,7 +348,7 @@ public sealed partial class Lowering
     // A closure call producing a static-evidence chain's result: one asking for the whole result
     // when the result is a function. Returns the mask cell's temp, -1 when nothing was asked.
     private static bool DictionaryChainArenaResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCHAINARENARESULT") is null;
+        => RuleSwitches.DICTIONARYCHAINARENARESULT;
 
     // A dictionary chain keeps a result outside the contract's types as an arena value: it reads no
     // returns bit and never releases it. A callee that built it on the reference-counted heap (a
@@ -359,7 +359,7 @@ public sealed partial class Lowering
     // value whatever it turns out to be, so it is asked for too, as an ordinary call's is: `dbl` at
     // Str returned a counted string nothing released (GRC_NO_DICTIONARYCHAINABSTRACTRESULT).
     private bool DictionaryChainRequestsAbstractArenaResult(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCHAINABSTRACTRESULT") is null
+        => RuleSwitches.DICTIONARYCHAINABSTRACTRESULT
             && DictionaryChainArenaResultEnabled
             && GeneralRcEnabled
             && !_inCoroutineBody
@@ -436,7 +436,7 @@ public sealed partial class Lowering
     }
 
     private static bool EvidenceClosureCaptureNormalizerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCECLOSURECAPTURENORMALIZER") is null;
+        => RuleSwitches.EVIDENCECLOSURECAPTURENORMALIZER;
 
     // The counted copy an owned slot keeps is the function's own reference, as a closure a callee
     // handed over whole is: a let bound to it and captured by a closure that leaves the function
@@ -491,7 +491,7 @@ public sealed partial class Lowering
     }
 
     private static bool StaticEvidenceClosureSlotEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCECLOSURESLOT") is null;
+        => RuleSwitches.EVIDENCECLOSURESLOT;
 
     private static Expr PrependStaticEvidenceParameters(
         Expr body,

@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool NormalizedResultHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDRESULTHANDOVER") is null;
+        RuleSwitches.NORMALIZEDRESULTHANDOVER;
 
     // The hand-over request of the call result being normalized, until the normalization takes it.
     private TupleResultPartsRequest? _normalizedResultHandOverRequest;
@@ -42,7 +42,7 @@ public sealed partial class Lowering
     }
 
     private static bool StaticOwnedResultUnkeptEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_STATICOWNEDRESULTUNKEPT") is null;
+        RuleSwitches.STATICOWNEDRESULTUNKEPT;
 
     // The same for a closure result (`chain(n)(mk(1))`, `mk` returning a counted copy it reports as
     // handed over): the call's consumer releases the closure it owns, and a slot holding it released
@@ -50,7 +50,7 @@ public sealed partial class Lowering
     // header announces (EmitSkipIfAdoptedByHeader). The request stands, since its cell also asks for
     // the owners behind the closure; only the slot is left out (GRC_NO_STATICOWNEDCLOSUREUNKEPT).
     private static bool StaticOwnedClosureUnkeptEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_STATICOWNEDCLOSUREUNKEPT") is null;
+        RuleSwitches.STATICOWNEDCLOSUREUNKEPT;
 
     // A callee known by name to return a closure of its own is asked by its contract when it hands
     // owners on. Asked without one it has none to answer with, so that request is taken back: a
@@ -61,10 +61,10 @@ public sealed partial class Lowering
     // one (GRC_NO_UNANSWEREDCLOSUREREQUEST).
     private void WithdrawUnansweredOwnersRequest(int resultTemp, TupleResultPartsRequest request)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_UNANSWEREDOWNERSREQUEST") is not null
+        if (!RuleSwitches.UNANSWEREDOWNERSREQUEST
             || (_keptOwnerRequest is { } owners
                 ? !ReferenceEquals(owners.Contract, ErasedKeptOwnerContract)
-                : Environment.GetEnvironmentVariable("GRC_NO_UNANSWEREDCLOSUREREQUEST") is not null))
+                : !RuleSwitches.UNANSWEREDCLOSUREREQUEST))
         {
             return;
         }
@@ -85,7 +85,7 @@ public sealed partial class Lowering
     // path, and the function returning it released the cell out of the slot and handed it to its own
     // caller as well (GRC_NO_STATICOWNEDCELLUNKEPT).
     private static bool StaticOwnedCellUnkeptEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_STATICOWNEDCELLUNKEPT") is null;
+        RuleSwitches.STATICOWNEDCELLUNKEPT;
 
     // The request a slot is still to be filled by when the caller knows the callee returns its
     // result owned: none, for the one reference the callee hands over is the one the caller owns
@@ -120,7 +120,7 @@ public sealed partial class Lowering
     }
 
     private static bool HandedOverArgumentResultReleaseEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_HANDEDOVERARGUMENTRESULTRELEASE") is null;
+        RuleSwitches.HANDEDOVERARGUMENTRESULTRELEASE;
 
     // An argument that is the normalized result itself keeps the reference it was passed with, so
     // it is not released behind the call. That holds only for a result the header announces and the
@@ -191,7 +191,7 @@ public sealed partial class Lowering
     private TupleResultPartsRequest? HandedOverPartsBehindNormalization(TupleResultPartsRequest? request, TypeRef resultType)
     {
         if (request is null
-            || Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDRESULTPARTS") is not null
+            || !RuleSwitches.NORMALIZEDRESULTPARTS
             || Prune(resultType) is not TypeRef.TTuple tuple)
         {
             return null;

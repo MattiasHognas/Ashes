@@ -149,8 +149,8 @@ public sealed partial class Lowering
         => _successorPartLiterals.TryGetValue(list, out SuccessorPlace place)
             && !((place == SuccessorPlace.Part || CopiedByHelperForItsType())
                 && Prune(elementType) is TypeRef.TFun
-                && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORPARTLITERALCLOSUREHEAD") is null)
-            && !(Environment.GetEnvironmentVariable("GRC_NO_HELPERCOPIEDSUCCESSORHEAD") is null
+                && RuleSwitches.SUCCESSORPARTLITERALCLOSUREHEAD)
+            && !(RuleSwitches.HELPERCOPIEDSUCCESSORHEAD
                 && CopiedByHelperForItsType());
 
     // Such a helper passes every other counted head by as well: it takes references of its own and
@@ -162,7 +162,7 @@ public sealed partial class Lowering
     // the literal it came from: it passes the closures of `loop(Some(Some([made(i)])))` by, though the
     // literal is a field of the argument's own constructor (GRC_NO_HELPERCOPIEDSUCCESSORCLOSUREHEAD).
     private bool CopiedByHelperForItsType()
-        => Environment.GetEnvironmentVariable("GRC_NO_HELPERCOPIEDSUCCESSORCLOSUREHEAD") is null
+        => RuleSwitches.HELPERCOPIEDSUCCESSORCLOSUREHEAD
             && _tcoArgumentDestination is { } destination
             && destination.Loop.IsRuntimeManagedSlot(destination.Slot)
             && !destination.Loop.IsRuntimeManagedClosureSlot(destination.Slot)
@@ -172,7 +172,7 @@ public sealed partial class Lowering
     // The same list written with cells (`if c then st else Box(made(i) :: [])`): the copy passes the
     // closure by as well, and nothing kept it (GRC_NO_SUCCESSORPARTCONSCLOSUREHEAD).
     private bool KeepsClosureHeadOfSuccessorPartCell(Expr.Cons cons, TypeRef headType)
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORPARTCONSCLOSUREHEAD") is null
+        => RuleSwitches.SUCCESSORPARTCONSCLOSUREHEAD
             && Prune(headType) is TypeRef.TFun
             && _successorPartLiterals.TryGetValue(cons, out SuccessorPlace place)
             && (place == SuccessorPlace.Part || CopiedByHelperForItsType())
@@ -184,13 +184,13 @@ public sealed partial class Lowering
     // literal in a field of its constructor (`loop(i - 1)(Bx(made(i))([f(Unit)]))`), so nothing
     // released the text that head is (GRC_NO_UNCOPIEDSUCCESSORFIELDLITERAL).
     private static bool UncopiedSuccessorFieldLiteralRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNCOPIEDSUCCESSORFIELDLITERAL") is null;
+        => RuleSwitches.UNCOPIEDSUCCESSORFIELDLITERAL;
 
     // A literal placed on the reference-counted heap owns its heads itself, and one that is a call's
     // argument keeps them in owned slots of its own.
     private bool IsSuccessorArenaLiteral(Expr.ListLit list, TypeRef elementType, LoweredValueRequest request, bool countedParameter)
         => GeneralRcEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLITERALFRESHHEAD") is null
+            && RuleSwitches.SUCCESSORLITERALFRESHHEAD
             && _tcoArgumentDestination is { } destination
             && ReferenceEquals(destination.Loop, _tcoCtx)
             && destination.Loop.IsRuntimeManagedSlot(destination.Slot) == countedParameter
@@ -240,7 +240,7 @@ public sealed partial class Lowering
     // the loop returns or handed on with a result that reaches it; the value is not copied, since the
     // let may name one that earlier rounds hold as well (GRC_NO_SUCCESSORLITERALLETHEAD).
     private bool KeepsLetHeadBesideLoop(Expr.ListLit list, Expr element, LoweredValue head, LoweredValueRequest request)
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLITERALLETHEAD") is null
+        => RuleSwitches.SUCCESSORLITERALLETHEAD
             && Prune(head.Type) is not TypeRef.TFun
             && IsSuccessorArenaLiteral(list, head.Type, request, countedParameter: false)
             && !_inCoroutineBody
@@ -254,7 +254,7 @@ public sealed partial class Lowering
     // -> xs)`), released when the loop returns or handed on with a result that reaches it. The cells
     // holding it stay in the arena as long (GRC_NO_SUCCESSORLITERALCLOSUREBESIDELOOP).
     private bool KeepsClosureHeadBesideLoop(Expr.ListLit list, LoweredValue head, LoweredValueRequest request)
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLITERALCLOSUREBESIDELOOP") is null
+        => RuleSwitches.SUCCESSORLITERALCLOSUREBESIDELOOP
             && Prune(head.Type) is TypeRef.TFun function
             && IsSuccessorArenaLiteral(list, function, request, countedParameter: false)
             && !_inCoroutineBody

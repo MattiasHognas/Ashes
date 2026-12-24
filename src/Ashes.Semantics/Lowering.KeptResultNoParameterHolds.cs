@@ -30,7 +30,7 @@ public sealed partial class Lowering
 
     private void ReleaseKeptResultsNoParameterHolds(PendingTcoReset info)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_KEPTRESULTNOPARAMETERHOLDS") is not null
+        if (!RuleSwitches.KEPTRESULTNOPARAMETERHOLDS
             || !_keptResultLists.TryGetValue(info.Tco, out List<GeneralRcOwnedSlot>? lists))
         {
             return;

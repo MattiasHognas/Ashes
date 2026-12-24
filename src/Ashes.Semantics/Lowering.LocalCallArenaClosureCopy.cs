@@ -11,7 +11,7 @@ public sealed partial class Lowering
 {
     private bool IsCopyableArenaClosureOfLocalCall(int resultTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LOCALCALLARENACLOSURECOPY") is not null
+        if (!RuleSwitches.LOCALCALLARENACLOSURECOPY
             || DefinitionOf(ReturnedSingleStoreTemp(resultTemp)) is not IrInst.CallClosure call
             || KnownClosureLabelOf(call.ClosureTemp) is not { } callee)
         {

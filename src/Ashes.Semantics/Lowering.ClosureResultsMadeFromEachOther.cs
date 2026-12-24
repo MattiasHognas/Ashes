@@ -16,7 +16,7 @@ public sealed partial class Lowering
     // slot is followed as well.
     private Dictionary<int, HashSet<int>>? ClosureResultsMadeFromEachOther(HashSet<int> ownedSlots)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSURERESULTSMADEFROMEACHOTHER") is not null)
+        if (!RuleSwitches.CLOSURERESULTSMADEFROMEACHOTHER)
         {
             return null;
         }

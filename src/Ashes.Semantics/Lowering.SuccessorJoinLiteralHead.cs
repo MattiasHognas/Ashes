@@ -14,7 +14,7 @@ public sealed partial class Lowering
     private bool TryCopyFreshHeadIntoSuccessorJoinLiteralCell(LoweredValue head, int cellTemp, int storedTemp)
     {
         TypeRef type = Prune(head.Type);
-        if (Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORJOINLITERALHEADCOPY") is not null
+        if (!RuleSwitches.SUCCESSORJOINLITERALHEADCOPY
             || _tcoCtx is null
             || _arenaSuccessorJoin is null
             || _inCoroutineBody
@@ -39,7 +39,7 @@ public sealed partial class Lowering
     {
         TypeRef type = Prune(head.Type);
         return GeneralRcEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORJOINCELLHEADCOPY") is null
+            && RuleSwitches.SUCCESSORJOINCELLHEADCOPY
             && _tcoCtx is not null
             && _arenaSuccessorJoin is not null
             && !_inCoroutineBody
@@ -72,8 +72,8 @@ public sealed partial class Lowering
     private bool CopiesNamedHeadIntoSuccessorJoinCell(LoweredValue head)
     {
         TypeRef type = Prune(head.Type);
-        return Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORJOINCELLNAMEDHEADCOPY") is null
-            && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORJOINCELLHEADCOPY") is null
+        return RuleSwitches.SUCCESSORJOINCELLNAMEDHEADCOPY
+            && RuleSwitches.SUCCESSORJOINCELLHEADCOPY
             && _tcoCtx is not null
             && _arenaSuccessorJoin is not null
             && !_inCoroutineBody

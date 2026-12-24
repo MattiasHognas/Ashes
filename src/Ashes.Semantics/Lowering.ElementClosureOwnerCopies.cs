@@ -15,7 +15,7 @@ public sealed partial class Lowering
 {
     private bool CapturesOwnersWithArenaCopies(Expr element)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ELEMENTCLOSUREOWNERCOPIES") is not null || !GeneralRcEnabled)
+        if (!RuleSwitches.ELEMENTCLOSUREOWNERCOPIES || !GeneralRcEnabled)
         {
             return false;
         }

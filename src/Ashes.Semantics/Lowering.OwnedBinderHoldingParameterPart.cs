@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwnedBinderHoldingParameterPartEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDBINDERHOLDINGPARAMETERPART") is null;
+        => RuleSwitches.OWNEDBINDERHOLDINGPARAMETERPART;
 
     // The binders of the loop's owned call results that may hold a part of a parameter bare all the
     // same: the names reached from the parameters of a heap type through values that hold a part

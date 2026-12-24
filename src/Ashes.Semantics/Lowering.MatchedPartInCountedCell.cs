@@ -11,7 +11,7 @@ public sealed partial class Lowering
     // takes a reference of its own to the part instead, and the owner is released at the back edge
     // with every other value of the iteration (GRC_NO_MATCHEDPARTINCOUNTEDCELL).
     private bool IsMatchedPartOfOwner(Expr.Var variable, OwnershipInfo owner)
-        => Environment.GetEnvironmentVariable("GRC_NO_MATCHEDPARTINCOUNTEDCELL") is null
+        => RuleSwitches.MATCHEDPARTINCOUNTEDCELL
             && Lookup(variable.Name) is Binding.Local local
             && Prune(local.Type) is not TypeRef.TFun
             && _matchedPartSlots.Contains((owner, local.Slot));

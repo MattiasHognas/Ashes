@@ -15,7 +15,7 @@ public sealed partial class Lowering
         new(ReferenceEqualityComparer.Instance);
 
     private static bool NormalizedHeadTupleDuplicateReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDHEADTUPLEDUP") is null;
+        => RuleSwitches.NORMALIZEDHEADTUPLEDUP;
 
     private void RecordArenaTupleOwnerDuplicates(int tupleTemp, List<(int Temp, TypeRef Type)> duplicates, bool runtimeManaged)
     {

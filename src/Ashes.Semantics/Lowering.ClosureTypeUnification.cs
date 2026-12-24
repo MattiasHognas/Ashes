@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ClosureTypeUnificationEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURETYPEUNIFICATION") is null;
+        => RuleSwitches.CLOSURETYPEUNIFICATION;
 
     // Cleared for a lowering that repeats one whose finished types were judged differently.
     private bool _unifiesOpenClosureTypes = true;

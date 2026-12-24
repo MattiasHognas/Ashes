@@ -20,11 +20,11 @@ public sealed partial class Lowering
 {
     private bool LeavesClosureParameterBackEdgeOut =>
         CapabilityGlobalCount != 0
-        && Environment.GetEnvironmentVariable("GRC_NO_CLOSUREPARAMETERBACKEDGEBESIDECAPABILITY") is not null;
+        && !RuleSwitches.CLOSUREPARAMETERBACKEDGEBESIDECAPABILITY;
 
     private static bool OwnedClosureLoopParameterEnabled =>
         SharedCaptureCopyDeclineEnabled
-        && Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURELOOPPARAMETER") is null;
+        && RuleSwitches.OWNEDCLOSURELOOPPARAMETER;
 
     private readonly record struct OwnedClosureParameter(int Ordinal, int ParamSlot, int OwnedSlot, int ParkSlot);
 
@@ -70,7 +70,7 @@ public sealed partial class Lowering
     // the body is lowered is owned by that placement: its one producer allocates counted and its
     // predecessor is released at the back edge (GRC_NO_OWNEDCLOSUREPARAMETERYIELDSTOPLACEMENT).
     private bool IsClosurePositionBeingPlacedCounted(TcoContext tco, int ordinal)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSUREPARAMETERYIELDSTOPLACEMENT") is null
+        => RuleSwitches.OWNEDCLOSUREPARAMETERYIELDSTOPLACEMENT
             && tco.ParamFacts.TryGetValue(tco.ParamSlots[ordinal], out TcoParamStaticFacts? facts)
             && facts.FreshClosureRebuild
             && ClosurePositionPromotedAfterBody(tco, ordinal);
@@ -84,7 +84,7 @@ public sealed partial class Lowering
     // releases its reference there as any let does; moved, it was left to nobody
     // (GRC_NO_OWNEDCLOSUREPARAMETERLETSUCCESSOR).
     private bool OwnedClosureParameterTakesItsOwnReference(TcoContext tco, int ordinal, OwnershipInfo owner)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSUREPARAMETERLETSUCCESSOR") is null
+        => RuleSwitches.OWNEDCLOSUREPARAMETERLETSUCCESSOR
             && owner.RuntimeManaged
             && IsFunctionOwnership(owner)
             && _ownedClosureLoopParameters.TryGetValue(tco, out List<OwnedClosureParameter>? placed)
@@ -183,7 +183,7 @@ public sealed partial class Lowering
     // reference, so its owned slot takes it as it is; a second retain was released by no one, one
     // closure a round (GRC_NO_SUCCESSORBRINGSCLOSUREREFERENCE).
     private bool SuccessorBringsItsOwnClosureReference(int successorTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORBRINGSCLOSUREREFERENCE") is null
+        => RuleSwitches.SUCCESSORBRINGSCLOSUREREFERENCE
             && DefinitionOf(successorTemp) switch
             {
                 IrInst.RcDup { RuntimeManaged: true } => true,
@@ -196,7 +196,7 @@ public sealed partial class Lowering
     // (u) -> x(Unit) + a)`) has the reference it was made with, and no slot holds it
     // (GRC_NO_SUCCESSORMADECLOSUREREFERENCE).
     private static bool SuccessorMadeClosureReferenceEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORMADECLOSUREREFERENCE") is null;
+        => RuleSwitches.SUCCESSORMADECLOSUREREFERENCE;
 
     private static bool BackEdgeHasCountedClosureSlot(PendingTcoReset info, int index)
         => info.RuntimeManagedClosureActiveSlots[index] >= 0

@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaTupleChildElementReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLECHILDELEMENTS") is null;
+        => RuleSwitches.ARENATUPLECHILDELEMENTS;
 
     // A named successor (`let next = match .. | Full((s, k)) -> Full((s, k + 1))`) is copied without
     // a literal to release through, and its tuple field is an arena tuple with no reference count:
@@ -108,7 +108,7 @@ public sealed partial class Lowering
     // once, into this field alone (GRC_NO_ARENATUPLELETELEMENT).
     private int? LetBoundTupleOrSelf(int storedTemp, HashSet<int> parameterSlots)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLELETELEMENT") is not null)
+        if (!RuleSwitches.ARENATUPLELETELEMENT)
         {
             return storedTemp;
         }
@@ -173,13 +173,13 @@ public sealed partial class Lowering
     // it by; it must not keep the other elements' references from being released
     // (GRC_NO_ARENATUPLESETTLEDTEXT).
     private bool IsArenaSettledText(int stored)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLESETTLEDTEXT") is null
+        => RuleSwitches.ARENATUPLESETTLEDTEXT
             && IsNotedFunctionTemp(_arenaTexts, stored);
 
     // A string literal stored as an element: static, not reference counted, so the release of
     // each element (guarded by its representation) passes it by (GRC_NO_ARENATUPLELITERALELEMENT).
     private bool IsStaticLiteralWord(int stored)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLELITERALELEMENT") is null
+        => RuleSwitches.ARENATUPLELITERALELEMENT
             && FindLastInstruction(instruction => instruction is IrInst.LoadConstStr literal && literal.Target == stored) >= 0;
 
     // An arm that builds its pair on the counted heap, for a closure in it over the state, beside one
@@ -189,7 +189,7 @@ public sealed partial class Lowering
     // references of the other (GRC_NO_COUNTEDTUPLEBESIDEARENATUPLE).
     private bool IsCountedTupleArm(int temp)
         => DefinitionOf(temp) is IrInst.Alloc { RuntimeManaged: true }
-            && Environment.GetEnvironmentVariable("GRC_NO_COUNTEDTUPLEBESIDEARENATUPLE") is null;
+            && RuleSwitches.COUNTEDTUPLEBESIDEARENATUPLE;
 
     // Every value reaching the temp through borrows, local slots and joins, when each is an arena
     // cell this function built; false when any other value (a parameter, a call result) reaches it.

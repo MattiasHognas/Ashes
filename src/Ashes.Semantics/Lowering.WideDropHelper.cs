@@ -14,7 +14,7 @@ public sealed partial class Lowering
     private const int WidestInlineDrop = 40;
 
     private static bool WideDropHelperEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WIDEDROPHELPER") is null;
+        RuleSwitches.WIDEDROPHELPER;
 
     // Whether the release of the value was emitted as a call. The helper's own body writes out the
     // type it is made for, and calls helpers for the parts that are wide themselves.

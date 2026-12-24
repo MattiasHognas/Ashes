@@ -18,7 +18,7 @@ public sealed partial class Lowering
     internal const long DetachFrameRequest = 1;
 
     private static bool DetachedCapturesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DETACHEDCAPTURES") is null;
+        => RuleSwitches.DETACHEDCAPTURES;
 
     // Whether the program names `spawn`; known before the first function is lowered.
     private bool _spawnsTasks;

@@ -17,7 +17,7 @@ public sealed partial class Lowering
 
     private bool IsOwnerBoundBeforeTheBranch(OwnershipInfo owner)
     {
-        if (_branchScopeCounts.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_CONDITIONALCAPTURERETAINS") is not null)
+        if (_branchScopeCounts.Count == 0 || !RuleSwitches.CONDITIONALCAPTURERETAINS)
         {
             return false;
         }

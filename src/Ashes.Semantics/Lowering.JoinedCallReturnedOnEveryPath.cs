@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool JoinedCallReturnedOnEveryPathEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_JOINEDCALLRETURNEDONEVERYPATH") is null;
+        RuleSwitches.JOINEDCALLRETURNEDONEVERYPATH;
 
     // A position on a path out of the call, with the temps and locals holding the call's result there.
     private sealed record ReturnedValuePath(int Index, SortedSet<int> Temps, SortedSet<int> Slots)

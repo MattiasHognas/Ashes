@@ -20,7 +20,7 @@ public sealed partial class Lowering
 {
     // The local that is set when the successor is a copy made for it, or -1.
     private int StageCopyMadeFlagOfSuccessor(int successorTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_STAGECOPYSUCCESSORBRINGSREFERENCE") is null
+        => RuleSwitches.STAGECOPYSUCCESSORBRINGSREFERENCE
             && DefinitionOf(successorTemp) is IrInst.LoadLocal read
             && _stageClosureResultCopies.Contains(read)
                 ? LetStageCopyMadeFlagOf(successorTemp, 0)

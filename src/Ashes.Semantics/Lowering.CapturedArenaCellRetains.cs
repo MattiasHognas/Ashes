@@ -14,7 +14,7 @@ public sealed partial class Lowering
 {
     private static bool CapturedArenaCellRetainRuleEnabled =>
         LetArenaCellRetainRuleEnabled
-        && Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDARENACELLRETAIN") is null;
+        && RuleSwitches.CAPTUREDARENACELLRETAIN;
 
     // A closure's environment fill captured the binding: its retains wait for the closure's creation.
     private static void ParkArenaCellRetainsForClosureCapture(OwnershipInfo? owned)

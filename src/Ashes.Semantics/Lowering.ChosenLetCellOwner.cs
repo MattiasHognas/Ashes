@@ -26,14 +26,14 @@ public sealed partial class Lowering
     // them from it (GRC_NO_CHOSENLETCELLHANDEDON).
     private bool IsChosenCellHandedToBorrowingCopy(Expr.Let let, TypeRef type)
         => _tcoCtx is { } loop
-            && Environment.GetEnvironmentVariable("GRC_NO_CHOSENLETCELLHANDEDON") is null
+            && RuleSwitches.CHOSENLETCELLHANDEDON
             && Prune(type) is TypeRef.TNamedType named
             && !SuccessorOwnsItsChildren(named, null)
             && PassesNameToTailSelfCall(let.Body, let.Name, loop.SelfName, loop.ParamCount);
 
     private List<(int Temp, TypeRef Type)>? TakeRetainsOfChosenLetCells(int valueTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CHOSENLETCELLOWNER") is not null
+        if (!RuleSwitches.CHOSENLETCELLOWNER
             || _inCoroutineBody
             || _arenaCellRetains.Count == 0)
         {

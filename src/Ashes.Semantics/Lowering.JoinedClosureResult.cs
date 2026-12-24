@@ -17,7 +17,7 @@ public sealed partial class Lowering
         bool literal = false;
         List<IrInst.StoreLocal> borrowedArms = [];
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_JOINEDCLOSURERESULTCOPY") is not null
+            || !RuleSwitches.JOINEDCLOSURERESULTCOPY
             || _inCoroutineBody
             || resultType is not TypeRef.TFun
             || IsRuntimeManagedResultTemp(bodyTemp)
@@ -129,7 +129,7 @@ public sealed partial class Lowering
     // return under the caller. The slot gives the result up (GRC_NO_JOINEDCLOSURERESULTTAKESKEPTARM).
     private void GiveKeptJoinArmsUpToJoinedResult(int resultTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_JOINEDCLOSURERESULTTAKESKEPTARM") is not null)
+        if (!RuleSwitches.JOINEDCLOSURERESULTTAKESKEPTARM)
         {
             return;
         }

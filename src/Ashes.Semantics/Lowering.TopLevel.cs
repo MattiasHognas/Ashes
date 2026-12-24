@@ -728,7 +728,7 @@ public sealed partial class Lowering
     }
 
     private static bool EarlyDictionaryMemberSignatureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EARLYDICTIONARYMEMBERSIGNATURE") is null;
+        => RuleSwitches.EARLYDICTIONARYMEMBERSIGNATURE;
 
     // A dictionary-taking member's own type: its source signature behind one fresh parameter per
     // hidden dictionary. Unified before the members are lowered, as a member without dictionaries
@@ -1222,7 +1222,7 @@ public sealed partial class Lowering
     private TcoContext CreateDispatchTcoContext(RecursiveGroupExpr group, Expr.Lambda dispatchLambda, string dispatchName, int paramCount)
     {
         List<string> parameterNames = CollectLambdaParams(dispatchLambda);
-        if (Environment.GetEnvironmentVariable("GRC_NO_DISPATCHFACTS") is not null
+        if (!RuleSwitches.DISPATCHFACTS
             || RegisterSynthesizedLoopFunction(dispatchLambda, dispatchName, _maFunctionOrigins[GetRecursiveGroupMemberKey(group, 0)], GetRecursiveGroupMemberKey(group, 0)) is not { } key)
         {
             return new TcoContext(dispatchName, paramCount, parameterNames) { InTailPosition = false };

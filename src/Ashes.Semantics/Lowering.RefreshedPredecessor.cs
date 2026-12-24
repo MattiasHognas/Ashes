@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RefreshedPredecessorRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_REFRESHEDPREDECESSOR") is null;
+        RuleSwitches.REFRESHEDPREDECESSOR;
 
     // The `let` whose value a loop body's call result becomes (an arm of the match that is the let's
     // value), noted while the call is lowered and taken by the owned slot keeping its result.
@@ -115,7 +115,7 @@ public sealed partial class Lowering
         // wait on the kept successor's flag for it (GRC_NO_PROJECTIONBEFOREKEPTFLAG). A flag set
         // for good by an arena value on an earlier iteration otherwise kept every later
         // predecessor, and the predecessor slot was overwritten from the third call on.
-        bool projectionFirst = Environment.GetEnvironmentVariable("GRC_NO_PROJECTIONBEFOREKEPTFLAG") is null;
+        bool projectionFirst = RuleSwitches.PROJECTIONBEFOREKEPTFLAG;
         List<int> keptFlagSlots = [];
         for (int index = 0; index < info.ArgTypes.Length; index++)
         {

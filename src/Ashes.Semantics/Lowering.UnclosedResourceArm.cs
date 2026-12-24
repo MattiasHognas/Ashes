@@ -18,10 +18,10 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool UnownedResourceValueArmEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNOWNEDRESOURCEVALUEARM") is null;
+        => RuleSwitches.UNOWNEDRESOURCEVALUEARM;
 
     private static bool ReusedResourceValueArmEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_REUSEDRESOURCEVALUEARM") is null;
+        => RuleSwitches.REUSEDRESOURCEVALUEARM;
 
     // The scrutinee expressions of the matches whose arms close nothing implicitly, by reference.
     private readonly HashSet<Expr> _unclosedResourceScrutinees = new(ReferenceEqualityComparer.Instance);

@@ -60,7 +60,7 @@ public sealed partial class Lowering
     // counted copy or a reference of its own, released by the closure's dropper
     // (GRC_NO_COPIEDFUNCTIONCAPTUREOWNS).
     private bool IsCopiedFunctionCapture(string capture, LoweredValueRequest request)
-        => Environment.GetEnvironmentVariable("GRC_NO_COPIEDFUNCTIONCAPTUREOWNS") is null
+        => RuleSwitches.COPIEDFUNCTIONCAPTUREOWNS
             && (CountedClosureDictionaryCaptureType(capture, request) ?? CountedClosureSelfCaptureType(capture, request)) is not null;
 
     private bool IsTopLevelFunctionCapture(string capture)
@@ -74,7 +74,7 @@ public sealed partial class Lowering
     // holds a file was taken for one that borrows: nobody answered for it, the caller copied it, and
     // the made one was left behind (GRC_NO_ENTRYOWNEDFUNCTIONCAPTURE).
     private bool IsEntryOwnedFunctionCapture(string capture)
-        => Environment.GetEnvironmentVariable("GRC_NO_ENTRYOWNEDFUNCTIONCAPTURE") is null
+        => RuleSwitches.ENTRYOWNEDFUNCTIONCAPTURE
             && LookupOwnedValue(capture) is { RuntimeManaged: false } owner
             && IsFunctionOwnership(owner)
             && Lookup(capture)?.DefinitionSpan is { } definition

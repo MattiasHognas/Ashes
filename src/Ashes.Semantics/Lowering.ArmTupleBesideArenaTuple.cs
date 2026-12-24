@@ -68,7 +68,7 @@ public sealed partial class Lowering
             _armTuplesBesideArenaTuples.Remove(tuple.Elements);
         }
 
-        return Environment.GetEnvironmentVariable("GRC_NO_ARMTUPLEBESIDEARENATUPLE") is null
+        return RuleSwitches.ARMTUPLEBESIDEARENATUPLE
             && GeneralRcEnabled
             && ArenaClosureTwinEnabled;
     }
@@ -86,12 +86,12 @@ public sealed partial class Lowering
     // unless the callee hands it over, and then an owned slot holds it as it would without the join
     // (GRC_NO_ARMTUPLEBESIDECALL).
     private static bool ArmTupleBesideCallEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARMTUPLEBESIDECALL") is null;
+        => RuleSwitches.ARMTUPLEBESIDECALL;
 
     // An arm that ends in an `if` or a `match` ends in what their arms end in
     // (GRC_NO_ARMTUPLEBEHINDNESTEDARMS).
     private static bool ArmTupleBehindNestedArmsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARMTUPLEBEHINDNESTEDARMS") is null;
+        => RuleSwitches.ARMTUPLEBEHINDNESTEDARMS;
 
     private static void CollectArmTerminals(Expr expression, bool nested, List<string> bound, List<ArmTerminal> into)
     {

@@ -16,10 +16,10 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OpenClosureResultOwnersEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OPENCLOSURERESULTOWNERS") is null;
+        => RuleSwitches.OPENCLOSURERESULTOWNERS;
 
     private static bool OwnersBesideOpenElementEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNERSBESIDEOPENELEMENT") is null;
+        => RuleSwitches.OWNERSBESIDEOPENELEMENT;
 
     // Whether every part of the result that could hold an owner is of a known type.
     private bool HasKnownPartsBesideClosures(TypeRef resultType)
@@ -35,7 +35,7 @@ public sealed partial class Lowering
     // in the way of the hand-over no more than one does: with it the function answered nothing, and
     // the list its cell reads was left to nobody (GRC_NO_OPENLISTELEMENTPART).
     private bool IsListOfOpenElement(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_OPENLISTELEMENTPART") is null
+        => RuleSwitches.OPENLISTELEMENTPART
             && Prune(type) is TypeRef.TList list
             && IsTypeVariable(Prune(list.Element));
 
@@ -68,7 +68,7 @@ public sealed partial class Lowering
     // exit's cell to a caller that asks, and this one asked for the arena value alone
     // (GRC_NO_OWNERSBESIDEOPENCONSTRUCTOR).
     private bool IsOpenConstructorOverClosure(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNERSBESIDEOPENCONSTRUCTOR") is null
+        => RuleSwitches.OWNERSBESIDEOPENCONSTRUCTOR
             && Prune(resultType) is TypeRef.TNamedType named
             && named.TypeArgs.Any(argument => IsTypeVariable(Prune(argument)))
             && named.TypeArgs.All(argument => IsTypeVariable(Prune(argument)) || !ContainsUnresolvedLayoutType(Prune(argument), []))

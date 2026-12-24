@@ -14,7 +14,7 @@ public sealed partial class Lowering
     // (GRC_NO_LOOPHANDEDSTAGECLOSUREOWNER).
     private static bool LoopHandedStageClosureOwnerEnabled
         => ArenaClosureOwnerKeptEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_LOOPHANDEDSTAGECLOSUREOWNER") is null;
+            && RuleSwitches.LOOPHANDEDSTAGECLOSUREOWNER;
 
     // Per argument: a value that can hold an arena closure, not a counted value already, naming a
     // value of the iteration (not a parameter) that can hold one.

@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LetBoundLiteralTupleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDLITERALTUPLE") is null;
+        => RuleSwitches.LETBOUNDLITERALTUPLE;
 
     // A literal a lambda of the let's body captures is admitted too: the string copies live in the
     // window the literal's own arena tuples live in, and a closure leaving that window is copied
@@ -23,7 +23,7 @@ public sealed partial class Lowering
     // (`GRC_NO_CAPTUREDLETBOUNDLITERAL`). Declined before the forwarder's result-ownership bits
     // (GRC_NO_FORWARDERRESULTBITS), when the closure's leaked result hid the copies' cost.
     private static bool CapturedLetBoundLiteralEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDLETBOUNDLITERAL") is null;
+        => RuleSwitches.CAPTUREDLETBOUNDLITERAL;
 
     // The list literal a sequential let binds, while its value is lowered.
     private Expr.ListLit? _letBoundLiteral;

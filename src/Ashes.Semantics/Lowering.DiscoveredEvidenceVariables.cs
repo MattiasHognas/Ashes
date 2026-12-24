@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool DiscoveredEvidenceVariablesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DISCOVEREDEVIDENCEVARIABLES") is null;
+        => RuleSwitches.DISCOVEREDEVIDENCEVARIABLES;
 
     // Discovery pass: the constraints of each inferred binding's scheme, by the binding, in the order
     // its elaborated `requires` clause lists them.
@@ -126,7 +126,7 @@ public sealed partial class Lowering
     // dictionary twice and typed the reference's argument as a dictionary
     // (GRC_NO_RETHREADEDEVIDENCEREFERENCE).
     private Expr WithoutThreadedEvidence(Expr current, TraitDictionaryFunctionInfo enclosing)
-        => Environment.GetEnvironmentVariable("GRC_NO_RETHREADEDEVIDENCEREFERENCE") is null
+        => RuleSwitches.RETHREADEDEVIDENCEREFERENCE
             && current is Expr.Call
             && EvidenceValueReadRoot(current) is { } root
             && ResolveSpecializableCalleeName(root) is { } name
@@ -145,7 +145,7 @@ public sealed partial class Lowering
     // binding's dictionary under that name. A nested binding's names carry its position
     // (GRC_NO_NESTEDEVIDENCENAMES).
     private static string NestedEvidencePath(TextSpan span)
-        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDEVIDENCENAMES") is null
+        => RuleSwitches.NESTEDEVIDENCENAMES
             ? $"{RootEvidencePath}{span.Start}"
             : RootEvidencePath;
 
@@ -157,7 +157,7 @@ public sealed partial class Lowering
     // The parameter a threaded reference's requirement belongs to, when it is another than the one
     // the trait's name alone chose: the enclosing function's, for a reference at that function's type.
     private Expr.Var? ExactlySuppliedThreadedEvidence(Expr threadedEvidence, TraitConstraint constraint)
-        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDEVIDENCENAMES") is null
+        => RuleSwitches.NESTEDEVIDENCENAMES
             && FindActiveTraitDictionaryParameter(constraint, exactOnly: true) is { } supplied
             && threadedEvidence is Expr.Var threaded
             && !string.Equals(supplied.ParameterName, threaded.Name, StringComparison.Ordinal)

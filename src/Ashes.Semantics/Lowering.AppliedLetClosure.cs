@@ -12,7 +12,7 @@ public sealed partial class Lowering
     // stack, and the `let` releases its value at its end (GRC_NO_APPLIEDLETCLOSURE). A `let` whose
     // name an argument reads of the scope around it is given a name of its own.
     private static bool AppliedLetClosureRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_APPLIEDLETCLOSURE") is null;
+        => RuleSwitches.APPLIEDLETCLOSURE;
 
     private (int, TypeRef)? TryLowerAppliedLetClosure(
         Expr.Call call,

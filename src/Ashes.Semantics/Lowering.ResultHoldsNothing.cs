@@ -18,7 +18,7 @@ public sealed partial class Lowering
     private readonly ResultIndependentCallSet _resultIndependentArgumentCalls = new();
 
     private static bool ResultHoldsNothingCallRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RESULTHOLDSNOTHINGCALL") is null;
+        => RuleSwitches.RESULTHOLDSNOTHINGCALL;
 
     private void ComputeResultHoldsNothingOf()
     {
@@ -220,7 +220,7 @@ public sealed partial class Lowering
     // gave the call a duplicate that nobody released (GRC_NO_HEAPFREERESULTBORROWS).
     private void MarkArgumentsOfHeapFreeResultBorrowed(List<int> callTemps, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_HEAPFREERESULTBORROWS") is not null
+        if (!RuleSwitches.HEAPFREERESULTBORROWS
             || !(CanArenaReset(Prune(resultType)) || IsVariantWithoutFields(resultType) || IsScalarFieldVariant(resultType)))
         {
             return;
@@ -238,7 +238,7 @@ public sealed partial class Lowering
     // (GRC_NO_HEAPFREERESULTBORROWSEARLIERARGUMENT).
     private void MarkEarlierArgumentOfHeapFreeResultBorrowed(int stageTemp, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_HEAPFREERESULTBORROWSEARLIERARGUMENT") is null)
+        if (RuleSwitches.HEAPFREERESULTBORROWSEARLIERARGUMENT)
         {
             MarkArgumentsOfHeapFreeResultBorrowed([stageTemp], resultType);
         }

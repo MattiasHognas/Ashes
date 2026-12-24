@@ -13,7 +13,7 @@ public sealed partial class Lowering
 {
     private void ReleaseLetBoundStageIntermediates(Expr rootExpr, List<int> stageTemps, int emittedBefore)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDSTAGEINTERMEDIATERELEASE") is not null
+        if (!RuleSwitches.LETBOUNDSTAGEINTERMEDIATERELEASE
             || stageTemps.Count == 0
             || _inst.Count != emittedBefore)
         {

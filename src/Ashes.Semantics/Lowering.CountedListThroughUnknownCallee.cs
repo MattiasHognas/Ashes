@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CountedListThroughUnknownEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_COUNTEDLISTTHROUGHUNKNOWN") is null;
+        RuleSwitches.COUNTEDLISTTHROUGHUNKNOWN;
 
     private int[]? CountedListThroughUnknownStageRequest(string label, TypeRef resultType)
         => UnknownStageOwnerEnabled
@@ -27,7 +27,7 @@ public sealed partial class Lowering
     // returning a counted list pushes nothing onto for a caller that knows the type
     // (GRC_NO_CLOSURELISTTHROUGHUNKNOWN).
     private int[]? ClosureListThroughUnknownStageRequest(string label, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTTHROUGHUNKNOWN") is null
+        => RuleSwitches.CLOSURELISTTHROUGHUNKNOWN
             && UnknownStageOwnerEnabled
             && _unknownStageFunctionLabels.Contains(label)
                 ? UnknownCalleeClosureListRequest(resultType)

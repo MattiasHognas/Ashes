@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopResultOwnerMarkerSettleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTOWNERMARKERSETTLE") is null;
+        => RuleSwitches.LOOPRESULTOWNERMARKERSETTLE;
 
     // The owned slots storing a duplicate that is still a marker, by the function they are in.
     private readonly List<(object Function, int MarkerTemp, int OwnedSlot)> _loopResultOwnerMarkerSlots = [];

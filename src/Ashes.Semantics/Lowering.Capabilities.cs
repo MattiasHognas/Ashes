@@ -449,7 +449,7 @@ public sealed partial class Lowering
         int counterTemp = NewTemp();
         Emit(new IrInst.LoadCapabilityHandler(counterTemp, LivePostsIndex));
         int guardedTemp = counterTemp;
-        if (Environment.GetEnvironmentVariable("GRC_NO_PENDINGPOSTGUARD") is null)
+        if (RuleSwitches.PENDINGPOSTGUARD)
         {
             int pendingTemp = NewTemp();
             Emit(new IrInst.LoadCapabilityHandler(pendingTemp, PostRegisterIndex));
@@ -493,7 +493,7 @@ public sealed partial class Lowering
     }
 
     private static bool CallResultPostGuardEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CALLRESULTPOSTGUARD") is null;
+        => RuleSwitches.CALLRESULTPOSTGUARD;
 
     /// <summary>Emits `counter := counter + delta` on the live-posts global.</summary>
     private void EmitLivePostsAdjust(long delta)
@@ -1066,7 +1066,7 @@ public sealed partial class Lowering
     }
 
     private static bool StaticProviderArenaResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PROVIDERARENARESULT") is null;
+        => RuleSwitches.PROVIDERARENARESULT;
 
     private (int Temp, TypeRef Type, TypeRef? Expected) LowerProviderOperationImplementation(
         ProviderInfo provider,
@@ -1396,7 +1396,7 @@ public sealed partial class Lowering
         LoweredValueRequest request)
     {
         if (_tcoCtx is not { InTailPosition: true } tco
-            || Environment.GetEnvironmentVariable("GRC_NO_HANDLEOUTSIDETAIL") is not null)
+            || !RuleSwitches.HANDLEOUTSIDETAIL)
         {
             return LowerHandleInPlace(handle, request);
         }
@@ -1817,13 +1817,13 @@ public sealed partial class Lowering
     }
 
     private static bool PostFreeHandleSkipsFoldEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_POSTFREEHANDLEFOLD") is null;
+        RuleSwitches.POSTFREEHANDLEFOLD;
 
     // The ownership word of a post call whose fold slot holds an arena value: bit 1 asks the post
     // for its result in the arena, so a post that produces a reference-counted value copies it out
     // and releases the original instead of handing the fold a reference it never releases.
     private int PostArenaResultRequestWord()
-        => Environment.GetEnvironmentVariable("GRC_NO_POSTARENARESULT") is null
+        => RuleSwitches.POSTARENARESULT
             ? EmitArenaResultRequestWord(-1)
             : -1;
 
@@ -1960,7 +1960,7 @@ public sealed partial class Lowering
     // word), so a closure that produces a reference-counted result copies it out and releases the
     // original instead of handing the caller a reference nothing releases.
     private static bool ContinuationArenaResultEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CONTINUATIONARENARESULT") is null;
+        RuleSwitches.CONTINUATIONARENARESULT;
 
     /// <summary>
     /// Builds the closure for an operation arm: parameters become lambda parameters (complex

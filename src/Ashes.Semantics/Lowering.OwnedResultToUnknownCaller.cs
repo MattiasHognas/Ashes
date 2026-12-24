@@ -14,7 +14,7 @@ public sealed partial class Lowering
 {
     private static bool OwnedResultToUnknownCallerEnabled
         => UnknownStageArgumentOwnerEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_OWNEDRESULTTOUNKNOWNCALLER") is null;
+            && RuleSwitches.OWNEDRESULTTOUNKNOWNCALLER;
 
     private bool HandsOwnersToSingleApplication(Expr rootExpr)
         => OwnedResultToUnknownCallerEnabled && !TryResolveKnownFunctionLabel(rootExpr, out _);
@@ -45,7 +45,7 @@ public sealed partial class Lowering
     // own as a copy would be. So is a join every arm of which was given a reference of its own
     // (GRC_NO_BUILTRESULTTOUNKNOWNCALLER).
     private bool IsCountedResultBuiltHere(int resultTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_BUILTRESULTTOUNKNOWNCALLER") is null
+        => RuleSwitches.BUILTRESULTTOUNKNOWNCALLER
             && (IsFreshRuntimeManagedCell(resultTemp, 0) || IsNormalizedJoinTemp(resultTemp));
 
     // At the return of a counted result the function owns, beside its answer to a caller asking for

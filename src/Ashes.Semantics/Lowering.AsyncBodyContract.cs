@@ -9,15 +9,15 @@ public sealed partial class Lowering
     // its own references, and that result is copied into the task's region. A slot alive across
     // an await is a saved local of the frame, which releases it when the task ends suspended.
     private static bool AsyncBodyContractEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ASYNCBODYCONTRACT") is null;
+        => RuleSwitches.ASYNCBODYCONTRACT;
 
     // The looping coroutine of an async `let recursive` helper follows the contract as its task's
     // body does: its back edge and exit are those of an ordinary loop.
     private static bool AsyncLoopContractEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ASYNCLOOPCONTRACT") is null;
+        => RuleSwitches.ASYNCLOOPCONTRACT;
 
     private static bool AsyncBodyClosureRulesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ASYNCBODYCLOSURERULES") is null;
+        => RuleSwitches.ASYNCBODYCLOSURERULES;
 
     // The rules that keep a closure a call returned as the caller's own counted value decline in a
     // task body that is not under the contract: nothing there releases the slot keeping it.
@@ -80,7 +80,7 @@ public sealed partial class Lowering
         tco.Body = info.Body;
         // The scopes the body opens are the turn's own: the back edge releases a value one of them
         // still owns and its result may view, since the release at its end is not reached.
-        if (Environment.GetEnvironmentVariable("GRC_NO_ASYNCLOOPTURNOWNERS") is null)
+        if (RuleSwitches.ASYNCLOOPTURNOWNERS)
         {
             tco.OwnershipDepthAtEntry = _ownershipScopes.Count;
         }
@@ -116,7 +116,7 @@ public sealed partial class Lowering
     // an arm handing `kept` on) kept a reference to its head that the copy took again.
     private void RecordAsyncLoopParameterTypes(TcoContext tco)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ASYNCLOOPPARAMETERTYPES") is not null)
+        if (!RuleSwitches.ASYNCLOOPPARAMETERTYPES)
         {
             return;
         }

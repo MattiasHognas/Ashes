@@ -13,7 +13,7 @@ public sealed partial class Lowering
     private bool IsHandedOverList(TcoContext tco, TcoParamStaticFacts facts, TypeRef.TList list)
     {
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_HANDEDOVERLISTS") is not null
+            || !RuleSwitches.HANDEDOVERLISTS
             || tco.TmcShapePresent
             || facts.ConsumedListTail
             || facts.LoopInvariant

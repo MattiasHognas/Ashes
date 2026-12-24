@@ -15,7 +15,7 @@ public sealed partial class Lowering
     private readonly Dictionary<(TextSpan Definition, int Slot), string> _letBoundCallStageLabels = [];
 
     private static bool LetBoundStageClosureResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDSTAGECLOSURERESULT") is null;
+        => RuleSwitches.LETBOUNDSTAGECLOSURERESULT;
 
     private void RegisterLetBoundCallStageLabel(Expr.Let let, int slot)
     {
@@ -73,7 +73,7 @@ public sealed partial class Lowering
     private readonly Dictionary<string, string> _stageOwnedLiteralCopyLabels = new(StringComparer.Ordinal);
 
     private static bool LetBoundStageLiteralCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDSTAGELITERALCOPY") is null;
+        => RuleSwitches.LETBOUNDSTAGELITERALCOPY;
 
     private void NoteStageOwnedLiteralCopy(string label, int bodyTemp, int copyTemp, int returnedTemp, bool loop)
     {

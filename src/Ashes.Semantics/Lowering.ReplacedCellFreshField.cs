@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ReplacedCellFreshFieldEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_REPLACEDCELLFRESHFIELD") is null;
+        RuleSwitches.REPLACEDCELLFRESHFIELD;
 
     // Where a cell enters the loop's parameters: through the let bound to it, or built in the self
     // call's argument at a position. For a tuple's part, the tuple and the places leading to the part,
@@ -82,7 +82,7 @@ public sealed partial class Lowering
     }
 
     private static bool AliasOwnerPredecessorReachEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERPREDECESSORREACH") is null;
+        RuleSwitches.ALIASOWNERPREDECESSORREACH;
 
     // The reference kept beside an arena value a let bound (`let w = Jobs(names) in loop(w :: acc)`)
     // is one to a value the cells of `w` point at, and no read of the slot shows it: judged as a

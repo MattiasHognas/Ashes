@@ -14,7 +14,7 @@ public sealed partial class Lowering
     // handed to: a leak instead of a use after free (GRC_NO_CALLCLOSUREBORROWKEPT).
     private static bool CallClosureBorrowKeptEnabled
         => LoopHandedStageClosureOwnerEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_CALLCLOSUREBORROWKEPT") is null;
+            && RuleSwitches.CALLCLOSUREBORROWKEPT;
 
     // The owners of the iteration a call's closure borrowed, at a self call handing a closure value
     // of the iteration on: true for one parked here, false for one the back edge keeps.
@@ -47,7 +47,7 @@ public sealed partial class Lowering
     // as one inside another value does (GRC_NO_LITERALARGUMENTBORROWREACHEDBYSLOT).
     private bool LiteralArgumentBorrows(List<Expr> arguments, TypeRef[] types, OwnershipInfo owned)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LITERALARGUMENTBORROWREACHEDBYSLOT") is not null
+        if (!RuleSwitches.LITERALARGUMENTBORROWREACHEDBYSLOT
             || NameOfLocalSlot(owned.Slot) is not { } name)
         {
             return false;
@@ -88,7 +88,7 @@ public sealed partial class Lowering
         if (!GeneralRcEnabled
             || owned is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, Type: { } type }
             || owned.FrameDepth != _lambdaDepth
-            || Environment.GetEnvironmentVariable("GRC_NO_CALLCLOSUREBORROWPARKED") is not null)
+            || !RuleSwitches.CALLCLOSUREBORROWPARKED)
         {
             return false;
         }
@@ -101,7 +101,7 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
         Emit(new IrInst.RcDup(NewTemp(), ownerTemp, RuntimeManaged: true));
         KeepOwnerBehindArenaValue(ownerTemp, Prune(type), ownerTemp);
-        if (insideAnotherValue && Environment.GetEnvironmentVariable("GRC_NO_PARKEDBORROWREACHEDBYSLOT") is null)
+        if (insideAnotherValue && RuleSwitches.PARKEDBORROWREACHEDBYSLOT)
         {
             _generalRcOwnedSlots[^1] = _generalRcOwnedSlots[^1] with { KeptOf = owned.Slot, HandedOwnersOf = -1 };
             _parkedOwnersTiedToTheirSlot.Add(owned);
@@ -124,7 +124,7 @@ public sealed partial class Lowering
     // The list holds the references the self calls parked and nothing else, so it goes with them
     // (GRC_NO_PARKEDBORROWBEHINDCLOSURERESULT).
     private bool IsParkedBorrowList(GeneralRcOwnedSlot owned)
-        => Environment.GetEnvironmentVariable("GRC_NO_PARKEDBORROWBEHINDCLOSURERESULT") is null
+        => RuleSwitches.PARKEDBORROWBEHINDCLOSURERESULT
             && _parkedBorrowLists.Contains((_inst, owned.Slot));
 
     private void TieParkedOwnerToParameters(int ownerTemp, TypeRef type, List<int> parameterSlots)
@@ -144,7 +144,7 @@ public sealed partial class Lowering
     // The slots of the closure parameters this self call hands a closure value of the iteration
     // whose copies own nothing of what it captured: the type is not admitted to counted data.
     private List<int> ParametersHandedABorrowingClosure(TcoContext tco, List<Expr> arguments, TypeRef[] types)
-        => Environment.GetEnvironmentVariable("GRC_NO_PARKEDBORROWREACHEDBYPARAMETER") is not null
+        => !RuleSwitches.PARKEDBORROWREACHEDBYPARAMETER
             ? []
             : [.. Enumerable.Range(0, Math.Min(Math.Min(arguments.Count, types.Length), tco.ParamSlots.Count))
                 .Where(index => Prune(types[index]) is TypeRef.TFun function
@@ -184,7 +184,7 @@ public sealed partial class Lowering
     // the round's reference gone too, the caller's application read a freed list. There the
     // round's reference stays held back, two cells a round until the program ends.
     private bool IsParkedBehindHandedOnCallClosure(PendingTcoReset info, OwnershipInfo owned)
-        => Environment.GetEnvironmentVariable("GRC_NO_PARKEDOWNERRELEASEDATBACKEDGE") is null
+        => RuleSwitches.PARKEDOWNERRELEASEDATBACKEDGE
             && info.BorrowedByCallClosureHandedOn.TryGetValue(owned, out bool parked)
             && parked
             && _parkedOwnersTiedToTheirSlot.Contains(owned);

@@ -20,7 +20,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool IsClosureParameterCountedOnPromise(Binding.Local local, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_PROMISEDCLOSUREPARAMETERJOIN") is null
+        => RuleSwitches.PROMISEDCLOSUREPARAMETERJOIN
             && Prune(resultType) is TypeRef.TFun
             && _tcoCtx is { } tco
             && tco.ParamFacts.TryGetValue(local.Slot, out TcoParamStaticFacts? facts)

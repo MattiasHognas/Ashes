@@ -21,10 +21,10 @@ public sealed partial class Lowering
     private readonly Dictionary<IrInst, List<TypeRef>> _stageClosureResultsAwaitingAdmission = new(ReferenceEqualityComparer.Instance);
 
     private static bool SuccessorStageClosureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORSTAGECLOSURECOPY") is null;
+        => RuleSwitches.SUCCESSORSTAGECLOSURECOPY;
 
     private static bool SuccessorStageClosureAdmissionEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORSTAGECLOSUREADMISSION") is null;
+        => RuleSwitches.SUCCESSORSTAGECLOSUREADMISSION;
 
     private void NoteStageClosureResultAwaitingAdmission(IrInst definition, string label)
     {
@@ -102,7 +102,7 @@ public sealed partial class Lowering
         => GeneralRcEnabled
             && StageClosureResultOwnsRuleEnabled
             && SuccessorStageClosureCopyEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_LETSUCCESSORSTAGECLOSURECOPY") is null
+            && RuleSwitches.LETSUCCESSORSTAGECLOSURECOPY
             && argument is Expr.Var { Name: var name }
             && (_tcoCtx is not { } tco || !tco.ParamNames.Contains(name, StringComparer.Ordinal))
             && Prune(type) is TypeRef.TFun
@@ -117,7 +117,7 @@ public sealed partial class Lowering
     // copy; such a successor is copied here, as the tuple-pattern rule's counted position expects
     // (GRC_NO_TUPLEELEMENTLETSUCCESSORCOPY).
     private static bool TupleElementLetSuccessorCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLEELEMENTLETSUCCESSORCOPY") is null;
+        => RuleSwitches.TUPLEELEMENTLETSUCCESSORCOPY;
 
     // A let whose every source is a closure literal of the body (`let g = given (k) -> nameOf(context)
     // + ... in go(n - 1)(g)`) names no curry stage's closure: the back edge copies such a successor
@@ -126,7 +126,7 @@ public sealed partial class Lowering
     // and the cells' retains were never released, so the copy is made only when some source is a
     // stage's closure (GRC_NO_LETSUCCESSORNEEDSSTAGECLOSURE).
     private static bool LetSuccessorNeedsStageClosureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETSUCCESSORNEEDSSTAGECLOSURE") is null;
+        => RuleSwitches.LETSUCCESSORNEEDSSTAGECLOSURE;
 
     // Whether a stage closure recorded by its call is among the values the temp may hold, through
     // the borrows, identity calls, tuple elements and slot stores IsNormalizableStageClosureValue

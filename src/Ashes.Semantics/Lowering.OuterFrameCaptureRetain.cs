@@ -14,7 +14,7 @@ public sealed partial class Lowering
         => RetainsOuterFrameCapture(owned, partType: null, request);
 
     private bool RetainsOuterFrameCapture(OwnershipInfo? owned, TypeRef? partType, LoweredValueRequest request)
-        => Environment.GetEnvironmentVariable("GRC_NO_OUTERFRAMECAPTURERETAIN") is null
+        => RuleSwitches.OUTERFRAMECAPTURERETAIN
             && request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             && CanTestRepresentation
             && owned is
@@ -39,7 +39,7 @@ public sealed partial class Lowering
     // of the function: never called, the list stayed behind, and called twice, it was freed while still
     // read (GRC_NO_OUTERFRAMECLOSUREHOLDERRETAIN).
     private bool RetainsOuterFrameClosureHolder(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_OUTERFRAMECLOSUREHOLDERRETAIN") is null
+        => RuleSwitches.OUTERFRAMECLOSUREHOLDERRETAIN
             && !ContainsUnresolvedLayoutType(Prune(type), [])
             && CanRuntimeNormalizeClosureCapture(type);
 
@@ -48,7 +48,7 @@ public sealed partial class Lowering
     // the enclosing function's reference once per call, and the closure was freed while its owner
     // still held it (GRC_NO_OUTERFRAMECLOSURERETAIN).
     private bool RetainsOuterFrameClosure(TypeRef.TFun function)
-        => Environment.GetEnvironmentVariable("GRC_NO_OUTERFRAMECLOSURERETAIN") is null
+        => RuleSwitches.OUTERFRAMECLOSURERETAIN
             && !ContainsUnresolvedLayoutType(function, []);
 
     // An owner a counted closure captures moves into its environment, unless the environment took a
@@ -193,7 +193,7 @@ public sealed partial class Lowering
 
         if (_lambdaDepth == 0
             || let.Value is not Expr.Lambda
-            || Environment.GetEnvironmentVariable("GRC_NO_LOCALSTAGEENTRY") is not null)
+            || !RuleSwitches.LOCALSTAGEENTRY)
         {
             return;
         }
@@ -245,7 +245,7 @@ public sealed partial class Lowering
             return true;
         }
 
-        return Environment.GetEnvironmentVariable("GRC_NO_OUTERFRAMECAPTURERETAIN") is null
+        return RuleSwitches.OUTERFRAMECAPTURERETAIN
             && StageClosureLabels(rootExpr, stageCount, dictionaryEntry) is { } labels
             && labels.TrueForAll(label => !_sharedOuterCaptureLabels.Contains(label));
     }

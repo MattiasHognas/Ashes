@@ -11,10 +11,10 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool MatchArmClosureCaptureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_MATCHARMCLOSURECAPTURECOPY") is null;
+        => RuleSwitches.MATCHARMCLOSURECAPTURECOPY;
 
     private static bool MatchArmClosureOwnerKeptEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_MATCHARMCLOSUREOWNERKEPT") is null;
+        => RuleSwitches.MATCHARMCLOSUREOWNERKEPT;
 
     // An arm owns the value it matched whether or not the general contract is on, and its scope
     // releases it, so the closure it returns needs copies of the parts, or the owner kept, in code a
@@ -22,7 +22,7 @@ public sealed partial class Lowering
     // releases its counted parameters the same way. There such a closure read a released text or
     // list (GRC_NO_ARMCLOSURERULESOUTSIDECONTRACT).
     private bool ArmClosureRulesApply
-        => GeneralRcEnabled || Environment.GetEnvironmentVariable("GRC_NO_ARMCLOSURERULESOUTSIDECONTRACT") is null;
+        => GeneralRcEnabled || RuleSwitches.ARMCLOSURERULESOUTSIDECONTRACT;
 
     // The closure literals the arms being lowered return, each with the ownership scope of its arm.
     private readonly Dictionary<Expr.Lambda, Dictionary<string, OwnershipInfo>> _matchArmResultClosures = new(ReferenceEqualityComparer.Instance);
@@ -61,7 +61,7 @@ public sealed partial class Lowering
     // matched value was kept for it whichever of the two ran (GRC_NO_NAMEDARMCLOSURECOPY).
     private static void CollectNamedTerminalLambdas(Expr body, List<Expr.Lambda> closures, int depth)
     {
-        if (depth > 16 || Environment.GetEnvironmentVariable("GRC_NO_NAMEDARMCLOSURECOPY") is not null)
+        if (depth > 16 || !RuleSwitches.NAMEDARMCLOSURECOPY)
         {
             return;
         }
@@ -161,7 +161,7 @@ public sealed partial class Lowering
     // (GRC_NO_COUNTEDCLOSUREPARTCAPTURE).
     private TypeRef? CountedClosurePartCaptureType(string capture, LoweredValueRequest request)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_COUNTEDCLOSUREPARTCAPTURE") is not null
+        if (!RuleSwitches.COUNTEDCLOSUREPARTCAPTURE
             || !ArmClosureRulesApply
             || !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             || LookupOwnedValue(capture) is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, PerceusPatternOwner: false, Type: { } ownerType } owner
@@ -198,7 +198,7 @@ public sealed partial class Lowering
     // and the part's release, by its live constructor, reaches them all
     // (GRC_NO_CLOSUREHOLDERPARTCAPTURE).
     private static bool ClosureHolderCaptureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERPARTCAPTURE") is null;
+        => RuleSwitches.CLOSUREHOLDERPARTCAPTURE;
 
     private bool IsRetainableClosureHolder(TypeRef type)
         => ClosureHolderCaptureEnabled

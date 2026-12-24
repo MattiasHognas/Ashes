@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ClosureArgumentBehindHandedOverResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREARGUMENTBEHINDHANDEDOVERRESULT") is null;
+        => RuleSwitches.CLOSUREARGUMENTBEHINDHANDEDOVERRESULT;
 
     // The owned slot the call being finished keeps its handed-over result in, empty at run time when
     // the callee handed nothing over; -1 when the call keeps none.

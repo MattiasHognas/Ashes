@@ -17,7 +17,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OpenClosureListCaptureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OPENCLOSURELISTCAPTURE") is null;
+        => RuleSwitches.OPENCLOSURELISTCAPTURE;
 
     private bool IsListOfOpenAdmittedClosures(TypeRef type)
         => OpenClosureListCaptureEnabled

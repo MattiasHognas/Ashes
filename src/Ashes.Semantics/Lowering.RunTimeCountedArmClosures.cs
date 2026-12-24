@@ -19,7 +19,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RunTimeCountedArmClosuresEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RUNTIMECOUNTEDARMCLOSURES") is null
+        => RuleSwitches.RUNTIMECOUNTEDARMCLOSURES
             && EscapingClosureUnownedCaptureEnabled
             && TupleResultPartsEnabled
             && WholeResultHandOverEnabled;
@@ -384,7 +384,7 @@ public sealed partial class Lowering
         // known (`| p :: _ -> measure(p)`, an Int): a match that turned out to yield no closure
         // stored none in the slot, and a slot of an inline type has no release to emit
         // (GRC_NO_CLOSUREFREEARMRESULT).
-        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSUREFREEARMRESULT") is null
+        if (RuleSwitches.CLOSUREFREEARMRESULT
             && Prune(result.Type) is not (TypeRef.TFun or TypeRef.TVar or TypeRef.TTypeParam))
         {
             return result;

@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool UnifiedKeptOwnersEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_UNIFIEDKEPTOWNERS") is null;
+        RuleSwitches.UNIFIEDKEPTOWNERS;
 
     // A list of cells of a type with a function field: a loop's accumulator of such cells stays in
     // the arena, and a cell it holds may be a counted value that shares cells with another (one new
@@ -78,7 +78,7 @@ public sealed partial class Lowering
     private bool WalkHoldsMixedHolder(TypeRef type, int depth)
         => Prune(type) switch
         {
-            TypeRef.TNamedType named => Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREINFIELD") is null
+            TypeRef.TNamedType named => RuleSwitches.DECLINEDCLOSUREINFIELD
                 && (HoldsDeclinedClosureBesideCountedFields(named, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance) { named.Symbol })
                     || HoldsMixedHolderAsTypeArgument(named, depth)),
             TypeRef.TList list => MixedHolderInAggregateEnabled(depth) && HoldsMixedHolder(list.Element, depth + 1),
@@ -93,11 +93,11 @@ public sealed partial class Lowering
     private bool HoldsMixedHolderAsTypeArgument(TypeRef.TNamedType named, int depth)
         => depth > 0
             && MixedHolderInAggregateEnabled(depth)
-            && Environment.GetEnvironmentVariable("GRC_NO_MIXEDHOLDERASTYPEARGUMENT") is null
+            && RuleSwitches.MIXEDHOLDERASTYPEARGUMENT
             && named.TypeArgs.Any(argument => HoldsMixedHolder(argument, depth + 1));
 
     private static bool MixedHolderInAggregateEnabled(int depth)
-        => depth < 4 && Environment.GetEnvironmentVariable("GRC_NO_MIXEDHOLDERINAGGREGATE") is null;
+        => depth < 4 && RuleSwitches.MIXEDHOLDERINAGGREGATE;
 
     private bool HoldsDeclinedClosure(TypeRef type)
         => RememberedTypeAnswer(TypeQuestion.HoldsDeclinedClosure, type, static (lowering, asked) =>
@@ -121,7 +121,7 @@ public sealed partial class Lowering
             TypeRef.TList list => HoldsDeclinedClosure(list.Element, walked),
             TypeRef.TTuple tuple => tuple.Elements.Any(element => HoldsDeclinedClosure(element, walked)),
             TypeRef.TNamedType named => named.TypeArgs.Any(argument => HoldsDeclinedClosure(argument, walked))
-                || (Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREINFIELD") is null
+                || (RuleSwitches.DECLINEDCLOSUREINFIELD
                     && walked.Add(named.Symbol)
                     && HoldsOnlyScalarsAndDeclinedClosures(named, walked)),
             _ => false,
@@ -131,7 +131,7 @@ public sealed partial class Lowering
     {
         HashSet<TypeSymbol> holders = outer ?? new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance);
         holders.Add(named.Symbol);
-        return Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREINMIXEDFIELD") is null
+        return RuleSwitches.DECLINEDCLOSUREINMIXEDFIELD
             && named.Symbol.Constructors.Any(constructor => Enumerable.Range(0, constructor.Arity)
                 .Any(index => HoldsDeclinedClosure(InstantiateConstructorParameterType(constructor, index, named), walked)
                     || HoldsMixedHolderInField(InstantiateConstructorParameterType(constructor, index, named), holders, 0)));
@@ -144,7 +144,7 @@ public sealed partial class Lowering
     // (GRC_NO_MIXEDHOLDERINFIELD). A type is walked once.
     private bool HoldsMixedHolderInField(TypeRef fieldType, HashSet<TypeSymbol> holders, int depth)
         => depth < 4
-            && Environment.GetEnvironmentVariable("GRC_NO_MIXEDHOLDERINFIELD") is null
+            && RuleSwitches.MIXEDHOLDERINFIELD
             && Prune(fieldType) switch
             {
                 TypeRef.TList list => HoldsMixedHolderInField(list.Element, holders, depth + 1),
@@ -240,7 +240,7 @@ public sealed partial class Lowering
     // owning it, still set at the return, was released by nobody. It is handed over as a list of
     // the one closure (GRC_NO_UNCOPIEDCLOSUREBEHINDRESULT).
     private bool IsUncopiedClosureBehindDeclinedResult(GeneralRcOwnedSlot owned, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_UNCOPIEDCLOSUREBEHINDRESULT") is null
+        => RuleSwitches.UNCOPIEDCLOSUREBEHINDRESULT
             && Prune(owned.Type) is TypeRef.TFun
             && IsPlainSlotBehindArenaResult(owned)
             && BorrowsOwnersBehindDeclinedClosure(resultType);
@@ -252,7 +252,7 @@ public sealed partial class Lowering
     // the reference once (GRC_NO_ONEOWNERPERSHAREDCLOSURERESULT).
     private void EmitOneOwnerPerSharedClosureResult(List<GeneralRcOwnedSlot> handed)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ONEOWNERPERSHAREDCLOSURERESULT") is not null)
+        if (!RuleSwitches.ONEOWNERPERSHAREDCLOSURERESULT)
         {
             return;
         }
@@ -334,7 +334,7 @@ public sealed partial class Lowering
     // hold the returned value itself. This one holds nothing but references to closures that it took
     // over, so it goes to the caller that asks (GRC_NO_CLOSURELISTBEHINDMIXEDHOLDER).
     private bool IsClosureListBehindHolder(GeneralRcOwnedSlot owned)
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTBEHINDMIXEDHOLDER") is null
+        => RuleSwitches.CLOSURELISTBEHINDMIXEDHOLDER
             && _closureListsBehindHolder.Contains((_inst, owned.Slot));
 
     // The owned slot a call's closure result was kept in when the callee handed it over whole
@@ -362,7 +362,7 @@ public sealed partial class Lowering
     // (GRC_NO_HANDEDOVERCLOSURESLOTTAKEN).
     private void TakeClosureFromHandedOverResultSlot(int closureTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_HANDEDOVERCLOSURESLOTTAKEN") is not null
+        if (!RuleSwitches.HANDEDOVERCLOSURESLOTTAKEN
             || !_handedOverClosureResultSlots.TryGetValue((_inst, closureTemp), out int ownedSlot))
         {
             return;

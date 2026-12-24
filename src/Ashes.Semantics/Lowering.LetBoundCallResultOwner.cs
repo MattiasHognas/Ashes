@@ -13,7 +13,7 @@ public sealed partial class Lowering
 {
     private List<Expr>? ArgumentsLetBoundCallResultMayHold(Expr call)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDCALLRESULTOWNER") is not null
+        if (!RuleSwitches.LETBOUNDCALLRESULTOWNER
             || TryDescribeConstructorExpression(call, out _, out _, out _))
         {
             return null;

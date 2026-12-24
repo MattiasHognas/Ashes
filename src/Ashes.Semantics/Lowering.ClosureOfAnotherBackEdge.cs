@@ -17,7 +17,7 @@ public sealed partial class Lowering
 
     private bool SuccessorHoldsClosureOfAnotherBackEdge(PendingTcoReset info, int index, int originSlot)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSUREOFANOTHERBACKEDGE") is not null
+        if (!RuleSwitches.CLOSUREOFANOTHERBACKEDGE
             || _splicedBody is not List<IrInst> body
             || SuccessorPredatesTheLoop(info, index))
         {

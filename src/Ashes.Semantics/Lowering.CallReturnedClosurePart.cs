@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CallReturnedClosurePartEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CALLRETURNEDCLOSUREPART") is null;
+        => RuleSwitches.CALLRETURNEDCLOSUREPART;
 
     // The label of the function whose body produced a call's closure result, by the body lowered
     // and the result's temp.

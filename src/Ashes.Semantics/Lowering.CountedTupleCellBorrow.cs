@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CountedTupleCellBorrowEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_COUNTEDTUPLECELLBORROW") is null;
+        RuleSwitches.COUNTEDTUPLECELLBORROW;
 
     private void NoteCellCopiedIntoCountedTuple(int cellTemp)
     {

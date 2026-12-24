@@ -10,7 +10,7 @@ public sealed partial class Lowering
     // its construction made for the head or the tail, held by the cell alone, is released right
     // behind the copy (GRC_NO_COPIEDCONSELEMENTRELEASE).
     private static bool CopiedConsElementReleaseRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_COPIEDCONSELEMENTRELEASE") is null;
+        RuleSwitches.COPIEDCONSELEMENTRELEASE;
 
     private void ReleaseRetainsOfCopiedConsElements(
         Expr.TupleLit tuple,
@@ -42,7 +42,7 @@ public sealed partial class Lowering
     private static bool IsCopiedConsElementShape(Expr element)
         => element is Expr.Cons
             || (element is Expr.ListLit { Elements.Count: > 0 }
-                && Environment.GetEnvironmentVariable("GRC_NO_COPIEDLITERALELEMENTRELEASE") is null);
+                && RuleSwitches.COPIEDLITERALELEMENTRELEASE);
 
     // The allocations of the arena cons cells whose retains were released behind their copy: no
     // other rule releases them again.
@@ -64,7 +64,7 @@ public sealed partial class Lowering
     }
 
     private static bool CopiedConsChainReleaseRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_COPIEDCONSCHAINRELEASE") is null;
+        RuleSwitches.COPIEDCONSCHAINRELEASE;
 
     // The copy copies every arena cell of the chain up to the first reference-counted one, so a
     // cell written as the tail of the copied cell (`a :: b :: acc`), allocated here in the arena

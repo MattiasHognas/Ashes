@@ -12,7 +12,7 @@ public sealed partial class Lowering
     // result) hands the reference on with the cell, as before. A retain a back edge withdrew (made a
     // plain read) is not released (GRC_NO_LETARENACELLRETAIN).
     private static bool LetArenaCellRetainRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LETARENACELLRETAIN") is null;
+        RuleSwitches.LETARENACELLRETAIN;
 
     // The retains of the constructor being prepared that nothing balances, while it is prepared.
     private List<(int Temp, TypeRef Type)>? _unbalancedArenaCellRetains;

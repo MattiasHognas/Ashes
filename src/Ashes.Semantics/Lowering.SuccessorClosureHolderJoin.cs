@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool IsSuccessorClosureHolderJoin(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCLOSUREHOLDERJOIN") is null
+        => RuleSwitches.SUCCESSORCLOSUREHOLDERJOIN
             && IsClosureHolderThroughAggregate(type)
             && _tcoArgumentDestination is { } destination
             && ReferenceEquals(destination.Loop, _tcoCtx)

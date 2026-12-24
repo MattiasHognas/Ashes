@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaCopiedArgumentNotRetainedEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACOPIEDARGUMENTNOTRETAINED") is null;
+        => RuleSwitches.ARENACOPIEDARGUMENTNOTRETAINED;
 
     private readonly Dictionary<object, HashSet<int>> _arenaCopiedArgumentTemps = NewFunctionTempNotes();
 

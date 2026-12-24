@@ -26,11 +26,11 @@ public sealed partial class Lowering
     // names no one. The forwarder takes that one over too, so its callers ask with it and whatever
     // function `make` is answers them with an owner of any type (GRC_NO_FORWARDEDERASEDCONTRACT).
     private static bool ForwardedErasedContractEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDERASEDCONTRACT") is null;
+        RuleSwitches.FORWARDEDERASEDCONTRACT;
 
     private bool AnswersWithForwardedCallsContract(string label, List<GeneralRcOwnedSlot> lists)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDKEPTOWNERCONTRACT") is not null
+        if (!RuleSwitches.FORWARDEDKEPTOWNERCONTRACT
             || _forwardedKeptOwnerCallTemp < 0
             || lists is not [{ } bag]
             || !_keptOwnerContractsAsked.TryGetValue((_inst, bag.Slot), out (int CallTemp, KeptOwnerContract Contract) asked)

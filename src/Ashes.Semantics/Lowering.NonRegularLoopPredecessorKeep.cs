@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool NonRegularLoopPredecessorKeepEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_NONREGULARLOOPPREDECESSORKEEP") is null;
+        RuleSwitches.NONREGULARLOOPPREDECESSORKEEP;
 
     // The back edge of a loop releases an earlier iteration's owned value once no successor can
     // reach it, and clears its slot. In a loop that handles a value of a non-regular type the

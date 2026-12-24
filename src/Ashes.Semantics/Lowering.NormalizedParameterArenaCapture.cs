@@ -12,7 +12,7 @@ public sealed partial class Lowering
     private bool TryCopyNormalizedParameterArenaCapture(string capture, int captureTemp, LoweredValueRequest request, out int storedTemp)
     {
         storedTemp = captureTemp;
-        if (Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDPARAMARENACAPTURE") is not null
+        if (!RuleSwitches.NORMALIZEDPARAMARENACAPTURE
             || request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             || _normalizedAlwaysReturnedParameter is not (string name, int slot, TypeRef type)
             || !string.Equals(capture, name, StringComparison.Ordinal)
@@ -49,7 +49,7 @@ public sealed partial class Lowering
     // into the arena only after the demotion, so the release comes after every element's copy
     // (GRC_NO_DEMOTERELEASEAFTERCOPIES).
     private static List<(int Temp, TypeRef Type)>? NewDeferredDemotionReleases()
-        => Environment.GetEnvironmentVariable("GRC_NO_DEMOTERELEASEAFTERCOPIES") is null ? [] : null;
+        => RuleSwitches.DEMOTERELEASEAFTERCOPIES ? [] : null;
 
     private void EmitDeferredDemotionReleases(List<(int Temp, TypeRef Type)>? releases)
     {

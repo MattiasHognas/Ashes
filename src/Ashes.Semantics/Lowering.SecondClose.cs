@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CertainSecondCloseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CERTAINSECONDCLOSE") is null;
+        => RuleSwitches.CERTAINSECONDCLOSE;
 
     // How each closed name without an owner was released, by function and binding.
     private Dictionary<(object Function, int Place), ResourceReleaseKind> _releasedUnownedResources = [];
@@ -64,7 +64,7 @@ public sealed partial class Lowering
     // one of a closed binding is. What a store or a call took is no close (GRC_NO_UNOWNEDUSEAFTERCLOSE).
     private bool IsUnownedResourceClosed(string name)
         => CertainSecondCloseEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_UNOWNEDUSEAFTERCLOSE") is null
+            && RuleSwitches.UNOWNEDUSEAFTERCLOSE
             && UnownedResourcePlace(name) is { } place
             && _releasedUnownedResources.TryGetValue(place, out ResourceReleaseKind releaseKind)
             && releaseKind == ResourceReleaseKind.Closed;
@@ -113,7 +113,7 @@ public sealed partial class Lowering
     }
 
     private static bool CloseBehindChoiceEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSEBEHINDCHOICE") is null;
+        => RuleSwitches.CLOSEBEHINDCHOICE;
 
     // How a binding chosen between resources was released through their own names, when that is certain:
     // every resource it may stand for was (`let k = if c then f else g`, `File.close(f)`,
@@ -133,7 +133,7 @@ public sealed partial class Lowering
             : [];
 
     private static bool SecondStoreEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CERTAINSECONDSTORE") is null;
+        => RuleSwitches.CERTAINSECONDSTORE;
 
     // A resource, or a value holding one, stored a second time (`let t = (f, 1) in let u = (f, 2)`,
     // `[f, f]`), or stored behind its close: both aggregates would close it. A store behind a call that
@@ -282,7 +282,7 @@ public sealed partial class Lowering
     }
 
     private bool IsDeclaredDestructor(string name)
-        => Environment.GetEnvironmentVariable("GRC_NO_RELEASEDDECLAREDRESOURCE") is null
+        => RuleSwitches.RELEASEDDECLAREDRESOURCE
             && _externalResourceDestructors.Values.Any(destructor => string.Equals(destructor.Name, name, StringComparison.Ordinal));
 
     private bool CallCloses(Expr.Call call, ClosedParameter parameter, int depth)

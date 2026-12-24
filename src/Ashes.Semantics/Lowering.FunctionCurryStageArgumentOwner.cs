@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool FunctionCurryStageArgumentOwnerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FUNCTIONCURRYSTAGEARGUMENTOWNER") is null;
+        => RuleSwitches.FUNCTIONCURRYSTAGEARGUMENTOWNER;
 
     private void ReleaseFunctionCurryStageArgumentOwners(Expr.Lambda lambda, int bodyTemp, TypeRef bodyType)
     {

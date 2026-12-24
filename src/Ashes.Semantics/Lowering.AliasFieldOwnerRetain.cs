@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AliasFieldOwnerRetainEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ALIASFIELDOWNERRETAIN") is null;
+        => RuleSwitches.ALIASFIELDOWNERRETAIN;
 
     private Expr.Var? AliasOrItsFieldRead(Expr argument, int storedTemp)
         => argument switch
@@ -28,7 +28,7 @@ public sealed partial class Lowering
         };
 
     private static bool AliasPartOwnerRetainEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ALIASPARTOWNERRETAIN") is null;
+        => RuleSwitches.ALIASPARTOWNERRETAIN;
 
     // The same part taken out by a match instead of a field read
     // (`match x with | Rec { jobs = tail } -> st with jobs = tail`): the binder borrows what the

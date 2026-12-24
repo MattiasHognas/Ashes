@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaCellOwnedCallHeadEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENACELLOWNEDCALLHEAD") is null;
+        RuleSwitches.ARENACELLOWNEDCALLHEAD;
 
     // A call's owned result of the contract's types consed straight onto a loop's successor that
     // stays in the arena (`fact(name)(step) :: facts` handed on as a parameter the loop keeps in the

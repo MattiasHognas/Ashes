@@ -15,14 +15,14 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool JoinedClosureHolderRequestEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_JOINEDCLOSUREHOLDERREQUEST") is null;
+        RuleSwitches.JOINEDCLOSUREHOLDERREQUEST;
 
     // A generic function choosing between two calls it cannot name (`if c then f(x) else g(x)`) passes
     // on what its caller asks for in the same way: forwarded only for a result that is one call's on
     // every path, the request reached neither, and a constructor or a tuple's part the callee owned
     // was handed over by nobody (GRC_NO_JOINEDGENERICREQUEST).
     private static bool JoinedGenericRequestEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_JOINEDGENERICREQUEST") is null;
+        RuleSwitches.JOINEDGENERICREQUEST;
 
     private void ForwardClosureHolderRequestIntoJoinedCalls(string label, int resultTemp, TypeRef resultType)
     {
@@ -63,7 +63,7 @@ public sealed partial class Lowering
     // held two cell addresses or'ed into one, which is no cell's: the callee answered nobody and
     // left the owners of its loop where they were (GRC_NO_JOINEDOWNERREQUESTKEPT).
     private static bool JoinedOwnerRequestKeptEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_JOINEDOWNERREQUESTKEPT") is null;
+        RuleSwitches.JOINEDOWNERREQUESTKEPT;
 
     // The targets of the calls of a function that ask for their callee's kept owners in a cell of
     // their own.
@@ -78,7 +78,7 @@ public sealed partial class Lowering
     // (GRC_NO_KEPTOWNERREQUESTNOTFORWARDED). A constructor over a closure whose type leaves a
     // parameter open is asked for its owners the same way (IsOpenConstructorOverClosure).
     private bool AsksKeptOwnersInItsOwnCell(IrInst.CallClosure call, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_KEPTOWNERREQUESTNOTFORWARDED") is null
+        => RuleSwitches.KEPTOWNERREQUESTNOTFORWARDED
             && (!IsGenericResultForwardedAsIs(resultType) || IsOpenConstructorOverClosure(resultType))
             && _keptOwnerRequestCallTargets.TryGetValue(_inst, out HashSet<int>? targets)
             && targets.Contains(call.Target);

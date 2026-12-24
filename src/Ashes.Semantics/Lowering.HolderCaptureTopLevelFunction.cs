@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool HolderCaptureTopLevelFunctionEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_HOLDERCAPTURETOPLEVELFUNCTION") is null;
+        RuleSwitches.HOLDERCAPTURETOPLEVELFUNCTION;
 
     private bool IsSharedTopLevelFunctionCapture(string name, Binding binding, TypeRef type)
         => HolderCaptureTopLevelFunctionEnabled

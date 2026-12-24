@@ -35,7 +35,7 @@ public sealed partial class Lowering
             "FileHandle" or "Socket" => -1,
             "Process" or "TlsSocket" => 0,
             { } declared when _externalResourceDestructors.ContainsKey(declared)
-                && Environment.GetEnvironmentVariable("GRC_NO_RELEASEDDECLAREDRESOURCE") is null => IrInst.CallExternal.GivenAwayResource,
+                && RuleSwitches.RELEASEDDECLAREDRESOURCE => IrInst.CallExternal.GivenAwayResource,
             _ => null,
         };
 
@@ -62,7 +62,7 @@ public sealed partial class Lowering
         => owner.ReleasedThroughChoice
             && IsReleaseKnownToTheRun(owner)
             && InvalidHandleOf(owner.TypeName) is not null
-            && Environment.GetEnvironmentVariable("GRC_NO_USEBEHINDCLOSEDCHOICE") is null;
+            && RuleSwitches.USEBEHINDCLOSEDCHOICE;
 
     // Asked in front of whatever else the read does to the owners.
     private int HandleUnlessReleased(Expr read, int handleTemp, TypeRef type)
@@ -70,7 +70,7 @@ public sealed partial class Lowering
         _readsHandedToNewOwner.Remove(read, out GivenAway? noted);
         if (read is not Expr.Var variable
             || _collectInferredTraitElaboration
-            || Environment.GetEnvironmentVariable("GRC_NO_RELEASEDHANDLE") is not null
+            || !RuleSwitches.RELEASEDHANDLE
             || InvalidHandleOf(GetResourceTypeName(Prune(type))) is not { } invalidHandle
             || (noted ?? GivenAwayBefore(variable)) is not { Never: false } givenAway)
         {
@@ -120,7 +120,7 @@ public sealed partial class Lowering
     // nothing of the release when it runs: its environment takes the invalid handle
     // (GRC_NO_RELEASEDHANDLECAPTURE).
     private int HandleUnlessGivenAwayBeforeCapture(Expr.Var read, int handleTemp, TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_RELEASEDHANDLECAPTURE") is null
+        => RuleSwitches.RELEASEDHANDLECAPTURE
             ? HandleUnlessReleased(read, handleTemp, type)
             : handleTemp;
 

@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaLoopCallKeepRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENALOOPCALLKEEP") is null;
+        RuleSwitches.ARENALOOPCALLKEEP;
 
     // A loop body's match on a call's result whose arm hands a binder of that result, or a name
     // let-bound from one, to a successor the loop keeps in the arena: the arena successor borrows
@@ -57,7 +57,7 @@ public sealed partial class Lowering
     };
 
     private static bool LetBoundCallKeepRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDCALLKEEP") is null;
+        RuleSwitches.LETBOUNDCALLKEEP;
 
     // A scrutinee whose match is a `let`'s value, with arms building that value from its binders
     // (`let lowered = match find(name)(fields) with | None -> unchanged(state) | Some(e) -> state
@@ -160,7 +160,7 @@ public sealed partial class Lowering
     // beside a list of integers counts as one that cannot hold a part of the result
     // (GRC_NO_KEEPRULEPARAMETERTYPE).
     private static int KeepRuleParameterTypeKey(TcoContext tco, int ordinal)
-        => Environment.GetEnvironmentVariable("GRC_NO_KEEPRULEPARAMETERTYPE") is null ? ordinal : tco.ParamSlots[ordinal];
+        => RuleSwitches.KEEPRULEPARAMETERTYPE ? ordinal : tco.ParamSlots[ordinal];
 
     // Whether one of those parameters is of a type that can hold a heap part of the result.
     private bool ArenaSuccessorKeepsPartOfCallResult(IReadOnlyList<int>? ordinals, TypeRef resultType)

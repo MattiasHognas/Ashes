@@ -54,7 +54,7 @@ public sealed partial class Lowering
     // such a body. Not in a loop, whose rounds own what they build
     // (GRC_NO_CONTRACTTASKBODYCLOSURERESULTCOPY).
     private bool IsUnownedClosureHolderInContractBody(int resultTemp, TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_CONTRACTTASKBODYCLOSURERESULTCOPY") is null
+        => RuleSwitches.CONTRACTTASKBODYCLOSURERESULTCOPY
             && _tcoCtx is null
             && type is not TypeRef.TFun
             && HoldsDeclinedClosure(type)
@@ -70,7 +70,7 @@ public sealed partial class Lowering
     // closure released there and the slot emptied; with no copy the slot keeps it as before.
     private int CopyHandedOverClosureInContractBody(int closureTemp, TypeRef type)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CONTRACTTASKBODYCLOSURERESULTCOPY") is not null
+        if (!RuleSwitches.CONTRACTTASKBODYCLOSURERESULTCOPY
             || !_inCoroutineBody
             || !_asyncBodyContract
             || _tcoCtx is not null
@@ -123,7 +123,7 @@ public sealed partial class Lowering
             || HasFreeTypeVariables(type)
             || TypeHoldsResource(type, 0)
             || !WithCountedCells(() => HasReturnedAggregateCopy(type, 0))
-            || Environment.GetEnvironmentVariable("GRC_NO_TASKBODYCLOSURERESULTCOPY") is not null)
+            || !RuleSwitches.TASKBODYCLOSURERESULTCOPY)
         {
             return result;
         }
@@ -211,7 +211,7 @@ public sealed partial class Lowering
     private void EmitArenaResultCopyAheadOfArguments((int Temp, TypeRef Type) result, bool verifiedOwned, IReadOnlyList<ConsumedRuntimeArgument> arguments, int resultSlot, string doneLabel)
     {
         TypeRef type = Prune(result.Type);
-        if (Environment.GetEnvironmentVariable("GRC_NO_TASKBODYARENARESULTARGUMENTS") is not null
+        if (!RuleSwitches.TASKBODYARENARESULTARGUMENTS
             || _asyncBodyContract
             || !arguments.Any(argument => IsReleasedBehindClosureResultCopy(argument, type, verifiedOwned)))
         {

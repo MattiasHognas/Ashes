@@ -9,7 +9,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwnedJoinBehindExitCellEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDJOINBEHINDEXITCELL") is null;
+        => RuleSwitches.OWNEDJOINBEHINDEXITCELL;
 
     private void KeepOwnedJoinsBehindExitCells(int bodyTemp, TcoContext? tco)
         => _generalRcOwnedSlots.AddRange(OwnedJoinsOfCopiedCells(bodyTemp, tco));

@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ScalarCaptureReachEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SCALARCAPTUREREACH") is null;
+        => RuleSwitches.SCALARCAPTUREREACH;
 
     private int NoteScalarCaptureTemp(int storedTemp, TypeRef captureType)
     {

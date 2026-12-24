@@ -23,7 +23,7 @@ public sealed partial class Lowering
     {
         TypeRef type = Prune(argumentType);
         if (!placement.FreshBorrowed
-            || Environment.GetEnvironmentVariable("GRC_NO_FRESHBORROWEDARGUMENTSLOT") is not null
+            || !RuleSwitches.FRESHBORROWEDARGUMENTSLOT
             || !GeneralRcEnabled
             || _inCoroutineBody
             || argumentTemps.Original != argumentTemps.Passed
@@ -57,7 +57,7 @@ public sealed partial class Lowering
     // reader (GRC_NO_JOINEDARGUMENTSLOT).
     private bool IsOwnedJoinArgumentOfContract(Expr argument, int argumentTemp, TypeRef type)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_JOINEDARGUMENTSLOT") is not null
+        if (!RuleSwitches.JOINEDARGUMENTSLOT
             || !IsGeneralRcValueType(type)
             || IsResourceBearing(type))
         {
@@ -128,7 +128,7 @@ public sealed partial class Lowering
             }
             else if (value is Expr.Var variable
                 && bound.Remove(variable.Name, out Expr? behind)
-                && Environment.GetEnvironmentVariable("GRC_NO_JOINEDLETARGUMENTSLOT") is null)
+                && RuleSwitches.JOINEDLETARGUMENTSLOT)
             {
                 named = true;
                 value = behind;

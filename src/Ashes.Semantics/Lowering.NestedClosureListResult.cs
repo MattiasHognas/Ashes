@@ -11,7 +11,7 @@ public sealed partial class Lowering
 {
     private bool IsCopiedClosureListElement(TypeRef element)
         => Prune(element) is TypeRef.TFun function
-            && Environment.GetEnvironmentVariable("GRC_NO_NESTEDCLOSURELISTRESULT") is null
+            && RuleSwitches.NESTEDCLOSURELISTRESULT
             && ClosureListHeadRuleEnabled
             && !ContainsUnresolvedLayoutType(function, [])
             && IsClosureDataAdmissible(function);

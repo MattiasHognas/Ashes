@@ -46,7 +46,7 @@ public sealed partial class Lowering
     private LetParkingHeads? EnterLetParkingHeads(Expr.Let let)
     {
         _letValueParkingHeads = null;
-        if (Environment.GetEnvironmentVariable("GRC_NO_LETHEADKEPTWHEREHANDEDON") is not null
+        if (!RuleSwitches.LETHEADKEPTWHEREHANDEDON
             || !GeneralRcEnabled
             || _inCoroutineBody
             || _tcoCtx is not { } loop

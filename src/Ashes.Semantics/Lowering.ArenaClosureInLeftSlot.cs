@@ -10,7 +10,7 @@ public sealed partial class Lowering
     // round's arena alone, not all since the loop's entry, and releases an earlier round's owned
     // value only where that closure cannot hold it (GRC_NO_ARENACLOSUREINLEFTSLOT).
     private bool LeavesArenaClosureInSlot(PendingTcoReset info, int index)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSUREINLEFTSLOT") is null
+        => RuleSwitches.ARENACLOSUREINLEFTSLOT
             && info.RuntimeManagedClosureActiveSlots[index] >= 0
             && Prune(info.ArgTypes[index]) is TypeRef.TFun
             && BackEdgeLeavesSlot(info, index)

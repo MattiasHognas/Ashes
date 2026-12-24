@@ -20,7 +20,7 @@ public sealed partial class Lowering
     private const string UnreadValueIntrinsic = "$unreadValue";
 
     private static bool UnreadCapturedValueEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNREADCAPTUREDVALUE") is null;
+        => RuleSwitches.UNREADCAPTUREDVALUE;
 
     // The variables of generalized function types that stand for one whole parameter and nothing else.
     private readonly HashSet<int> _unreadParameterVariables = [];

@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuccessorPartTypesRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORPARTTYPES") is null;
+        RuleSwitches.SUCCESSORPARTTYPES;
 
     // Takes out of a loop's parameter parts the names that cannot hold a part of an earlier
     // iteration's value by their type (`acc` in `match state with | (m, acc) -> loop(i - 1)((insert(i)(m),
@@ -37,7 +37,7 @@ public sealed partial class Lowering
     }
 
     private static bool SuccessorScopeTypesRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORSCOPETYPES") is null;
+        RuleSwitches.SUCCESSORSCOPETYPES;
 
     // The names the back edge's successor expressions bind themselves. A name bound elsewhere in
     // the body as well (`acc` of an exit arm `(_m, acc) -> acc` beside the arm that loops) is read
@@ -58,7 +58,7 @@ public sealed partial class Lowering
     // wherever it is kept, so a name holding strings (the walked list `xs` and its head `x` beside
     // a tree of strings) keeps each alive by itself.
     private List<TypeRef>? SuccessorPartTypesOf(TypeRef predecessorType)
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORSTRINGPARTS") is null
+        => RuleSwitches.SUCCESSORSTRINGPARTS
             ? PredecessorPartTypes(predecessorType)
             : HeapPartTypes(predecessorType);
 }

@@ -14,7 +14,7 @@ public sealed partial class Lowering
     private bool ReleaseRetainsOfJoinedPart(int valueTemp)
     {
         if (_inCoroutineBody
-            || Environment.GetEnvironmentVariable("GRC_NO_JOINEDPARTRETAINS") is not null
+            || !RuleSwitches.JOINEDPARTRETAINS
             || DefinitionOf(valueTemp) is not IrInst.LoadLocal)
         {
             return false;
@@ -30,7 +30,7 @@ public sealed partial class Lowering
     private void ReleaseRetainsOfTupleElementCells(int tupleTemp)
     {
         if (_inCoroutineBody
-            || Environment.GetEnvironmentVariable("GRC_NO_TUPLEELEMENTCELLRETAINS") is not null
+            || !RuleSwitches.TUPLEELEMENTCELLRETAINS
             || !IsArenaCellConstruction(tupleTemp))
         {
             return;

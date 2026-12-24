@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool MatchArmOwnerInOwnedSlotEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_MATCHARMOWNERINOWNEDSLOT") is null;
+        => RuleSwitches.MATCHARMOWNERINOWNEDSLOT;
 
     // Set while the owners of a match arm's scope are being kept at its exit.
     private bool _keepingMatchArmOwners;
@@ -27,7 +27,7 @@ public sealed partial class Lowering
     // given (u) -> x(u) + y(u)`): its owned slot is released at the program's exit, behind every read
     // of the closure over it (GRC_NO_ENTRYMATCHOWNERINOWNEDSLOT).
     private bool IsProgramEntryMatchOwnerKept()
-        => Environment.GetEnvironmentVariable("GRC_NO_ENTRYMATCHOWNERINOWNEDSLOT") is null
+        => RuleSwitches.ENTRYMATCHOWNERINOWNEDSLOT
             && _activeFunctionOrigin is { Kind: IrFunctionOriginKind.ProgramEntry };
 
     private bool TryKeepMatchArmOwnerInOwnedSlot(OwnershipInfo owner)

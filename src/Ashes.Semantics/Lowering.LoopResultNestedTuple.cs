@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopResultNestedTupleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTNESTEDTUPLE") is null;
+        => RuleSwitches.LOOPRESULTNESTEDTUPLE;
 
     // The tuple literals written as elements of a tuple the loop returns, by reference.
     private readonly HashSet<Expr.TupleLit> _loopResultNestedTuples = new(ReferenceEqualityComparer.Instance);

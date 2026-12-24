@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ConsedHandOverSuccessorLetEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CONSEDHANDOVERSUCCESSORLET") is null;
+        RuleSwitches.CONSEDHANDOVERSUCCESSORLET;
 
     // The later lets of a chain whose kept result was copied at an earlier one.
     private readonly HashSet<(Expr.Let Let, int Slot)> _successorLetsBehindKeptCopy = [];
@@ -81,7 +81,7 @@ public sealed partial class Lowering
     }
 
     private static bool BranchingSuccessorLetEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_BRANCHINGSUCCESSORLET") is null;
+        RuleSwitches.BRANCHINGSUCCESSORLET;
 
     private bool CollectSuccessorLets(Expr expression, TcoContext tco, SuccessorLets chain, int depth)
     {

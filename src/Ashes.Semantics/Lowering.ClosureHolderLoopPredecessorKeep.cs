@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ClosureHolderLoopPredecessorKeepEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERLOOPPREDECESSORKEEP") is null;
+        RuleSwitches.CLOSUREHOLDERLOOPPREDECESSORKEEP;
 
     // Before the predecessor slot is stored again: the back edge clears the slot when it releases
     // the value, so a value still there is one it left to a successor.

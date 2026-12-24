@@ -14,10 +14,10 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool HostedCellClosureRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_HOSTEDCELLCLOSURE") is null;
+        => RuleSwitches.HOSTEDCELLCLOSURE;
 
     private static bool CallArgumentCellClosureRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CALLARGUMENTCELLCLOSURE") is null;
+        => RuleSwitches.CALLARGUMENTCELLCLOSURE;
 
     // A probe copied onto the reference-counted heap where it is handed on
     // (`match p with | (h, n) -> drive(..)(h)(i - 1)`, EmitStageClosureResultCopy): the copy's
@@ -25,7 +25,7 @@ public sealed partial class Lowering
     // presence test yields a scalar, so the probe ends with the iteration
     // (GRC_NO_STAGECOPIEDCELLCLOSURE).
     private static bool StageCopiedCellClosureRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_STAGECOPIEDCELLCLOSURE") is null;
+        => RuleSwitches.STAGECOPIEDCELLCLOSURE;
 
     private bool IsStageCopySlot(int slot)
         => StageCopiedCellClosureRuleEnabled
@@ -61,7 +61,7 @@ public sealed partial class Lowering
     // iteration but the copy (GRC_NO_STAGECOPIEDHOLDER).
     private static bool StageCopiedHolderRuleEnabled
         => StageCopiedCellClosureRuleEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_STAGECOPIEDHOLDER") is null;
+            && RuleSwitches.STAGECOPIEDHOLDER;
 
     private bool IsOwnedCopyStageResult(int target)
         => StageCopiedHolderRuleEnabled
@@ -291,7 +291,7 @@ public sealed partial class Lowering
     // stage copies the probe's result into a counted string): that value owns its bytes and reads
     // nothing of the probe's environment (GRC_NO_COUNTEDFINALAPPLICATION).
     private bool IsCountedFinalApplication(IrInst.CallClosure call)
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDFINALAPPLICATION") is null
+        => RuleSwitches.COUNTEDFINALAPPLICATION
             && IsRuntimeManagedResultTemp(call.Target);
 
     // The final application's value: handed over by a callee that follows the ownership protocol,

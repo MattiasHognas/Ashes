@@ -7,6 +7,6 @@ public sealed partial class Lowering
     // over the `let` owners it captures, instead of staying in the arena for the back edge to copy
     // with every capture (GRC_NO_SUCCESSOREMPTYENVFUNCTIONCAPTURE).
     private bool SuccessorClosureIgnoresFunctionCapture(string name, OwnershipInfo owned)
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSOREMPTYENVFUNCTIONCAPTURE") is null
+        => RuleSwitches.SUCCESSOREMPTYENVFUNCTIONCAPTURE
             && IsEmptyEnvironmentFunctionCapture(name, owned);
 }

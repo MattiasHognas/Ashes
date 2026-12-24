@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaHolderRequestedPartCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENAHOLDERREQUESTEDPARTCOPY") is null;
+        => RuleSwitches.ARENAHOLDERREQUESTEDPARTCOPY;
 
     // The arena copy an arena closure stores for a loop's closure parameter it hands on
     // (Lowering.ArenaSuccessorClosureParameterCopy.cs) or for a part of a requested call result.

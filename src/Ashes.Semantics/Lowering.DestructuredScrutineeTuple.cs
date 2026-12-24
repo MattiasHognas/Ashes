@@ -15,7 +15,7 @@ public sealed partial class Lowering
     // for the tuple would have no owner to release it (GRC_NO_DESTRUCTUREDSCRUTINEETUPLE).
     private static Expr.TupleLit? DestructuredScrutineeTupleOf(Expr.Match match)
         => match.Value is Expr.TupleLit tuple
-            && Environment.GetEnvironmentVariable("GRC_NO_DESTRUCTUREDSCRUTINEETUPLE") is null
+            && RuleSwitches.DESTRUCTUREDSCRUTINEETUPLE
             && AllCasesTakeTupleApart(match.Cases)
                 ? tuple
                 : null;

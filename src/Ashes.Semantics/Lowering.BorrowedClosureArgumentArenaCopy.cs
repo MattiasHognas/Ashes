@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool BorrowedClosureArgumentArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSUREARGUMENTARENACOPY") is null;
+        => RuleSwitches.BORROWEDCLOSUREARGUMENTARENACOPY;
 
     // The arguments passed as arena copies, whose owners no closure the call returned reads.
     private readonly HashSet<Expr> _arenaCopiedClosureArguments = new(ReferenceEqualityComparer.Instance);

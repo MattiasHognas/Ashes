@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaCellOwnedCallTailEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACELLOWNEDCALLTAIL") is null;
+        => RuleSwitches.ARENACELLOWNEDCALLTAIL;
 
     // The list results a call's deep copy-out made owned on both of its paths.
     private readonly Dictionary<object, HashSet<int>> _deepCopiedOwnedListResults = NewFunctionTempNotes();
@@ -33,7 +33,7 @@ public sealed partial class Lowering
     // which the back edge copies with the first: every arena cell of the chain, down to the counted
     // list it takes a reference to (GRC_NO_ARENACELLOWNEDCALLINNERTAIL).
     private bool IsInnerCellOfCountedLoopParameterSuccessor(Expr.Cons cons)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACELLOWNEDCALLINNERTAIL") is null
+        => RuleSwitches.ARENACELLOWNEDCALLINNERTAIL
             && ((_backEdgeCopiedCell is { } copied && IsOnTailChainOf(copied, cons))
                 || _backEdgeCopiedArmCells.Any(arm => IsOnTailChainOf(arm, cons))
                 || (_tcoArgumentExpression is { } argument
@@ -102,7 +102,7 @@ public sealed partial class Lowering
     }
 
     private static bool ArenaCellOwnedTailSlotEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACELLOWNEDTAILSLOT") is null;
+        => RuleSwitches.ARENACELLOWNEDTAILSLOT;
 
     // The cell is, or is a tail of, what the loop answers from an exit (`if i == n then a ::
     // append(xs)(acc) else ..`): the return copies the answer and releases the slot behind it.
@@ -120,7 +120,7 @@ public sealed partial class Lowering
     // (`let more = Name("b") :: Name(fromInt(n)) :: two(n - 1) in more`): the counted cell's one
     // reference is held by the arena cell alone (GRC_NO_COUNTEDCELLUNDERARENACELL).
     private bool IsCountedCellWrittenAsTail(Expr.Cons cons, int tailTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDCELLUNDERARENACELL") is null
+        => RuleSwitches.COUNTEDCELLUNDERARENACELL
             && StripOrSelf(cons.Tail) is Expr.Cons
             && DefinitionOf(tailTemp) is IrInst.Alloc { RuntimeManaged: true };
 
@@ -161,7 +161,7 @@ public sealed partial class Lowering
     // (GRC_NO_INNERCELLMATCHEDHEAD).
     private void KeepInnerCellMatchedHeadOwned(Expr.Cons cons, LoweredValue head)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_INNERCELLMATCHEDHEAD") is null
+        if (RuleSwitches.INNERCELLMATCHEDHEAD
             && GeneralRcEnabled
             && !IsSuccessorCellOfCountedLoopParameter(cons)
             && IsInnerCellOfCountedLoopParameterSuccessor(cons)
@@ -198,7 +198,7 @@ public sealed partial class Lowering
     // ([]))("")`, `said` adding with an operator) opens no frame at all: the cell either is handed
     // holds the tail's only reference just the same (GRC_NO_CELLHANDEDTOREADINGCALL).
     private static bool CellHandedToReadingCallEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CELLHANDEDTOREADINGCALL") is null;
+        => RuleSwitches.CELLHANDEDTOREADINGCALL;
 
     // The argument of a constrained function's call being lowered.
     private Expr? _constrainedCallArgument;
@@ -221,7 +221,7 @@ public sealed partial class Lowering
     // :: (if c then ts else us)) :: built(n - 1)`) is copied by whatever holds it, like a cell of a
     // function that is no loop (GRC_NO_LOOPCELLOWNEDTAILSLOT).
     private bool IsLoopCellOutsideSuccessors
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPCELLOWNEDTAILSLOT") is null
+        => RuleSwitches.LOOPCELLOWNEDTAILSLOT
             && _tcoCtx is not null
             && _tcoArgumentDestination is null
             && _tcoArgumentExpression is null;

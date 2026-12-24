@@ -31,7 +31,7 @@ public sealed partial class Lowering
 
     private void ReleaseOperatorCopyStages(string label, List<int> stageTemps, int resultTemp, TypeRef resultType, bool takesOwnedResult, bool arenaStringResult)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OPERATORCOPYSTAGERELEASE") is not null
+        if (!RuleSwitches.OPERATORCOPYSTAGERELEASE
             || !GeneralRcEnabled
             || _inCoroutineBody
             || !(takesOwnedResult || arenaStringResult || CanArenaReset(resultType)))

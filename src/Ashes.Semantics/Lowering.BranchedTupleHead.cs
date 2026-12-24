@@ -52,7 +52,7 @@ public sealed partial class Lowering
     private List<Expr> BranchesOfTupleHead(Expr element, LoweredValueRequest cell)
     {
         List<Expr> branches = [];
-        if (Environment.GetEnvironmentVariable("GRC_NO_BRANCHEDTUPLEHEAD") is not null
+        if (!RuleSwitches.BRANCHEDTUPLEHEAD
             || !GeneralRcEnabled
             || _inCoroutineBody
             || !CanTestRepresentation

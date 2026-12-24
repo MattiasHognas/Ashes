@@ -14,7 +14,7 @@ public sealed partial class Lowering
 {
     private bool UnnamedValueReachesNoSuccessor(PendingTcoReset info, GeneralRcOwnedSlot owned, bool successorsNormalized)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_UNNAMEDITERATIONVALUE") is not null
+        if (!RuleSwitches.UNNAMEDITERATIONVALUE
             || !successorsNormalized
             || owned.FreshSlot < 0
             || owned.Binders is { Count: > 0 }

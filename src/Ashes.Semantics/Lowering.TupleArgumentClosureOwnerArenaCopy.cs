@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool TupleArgumentClosureOwnerArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLEARGUMENTCLOSUREOWNERARENACOPY") is null;
+        => RuleSwitches.TUPLEARGUMENTCLOSUREOWNERARENACOPY;
 
     private bool TryCopyClosureOwnersOfTupleArgument(Expr argument, int argumentTemp, TypeRef finalResultType, out int copyTemp)
     {
@@ -104,7 +104,7 @@ public sealed partial class Lowering
         string keptLabel = NewLabel("rc_arena_demote_kept");
         bool keepsOwner = holderTemp >= 0
             && UnifiedKeptOwnersEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_DEMOTEDCLOSUREKEPTOWNER") is null;
+            && RuleSwitches.DEMOTEDCLOSUREKEPTOWNER;
         if (keepsOwner && RoundsBoundedFlagSlot(closureType) is >= 0 and int boundedSlot)
         {
             int boundedTemp = NewTemp();

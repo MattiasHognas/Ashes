@@ -16,7 +16,7 @@ public sealed partial class Lowering
     // it holds is alive across an await: it keeps the ownership contract of ordinary code, and only
     // the body itself, whose frame is split at every await, is placed by the coroutine rules.
     private static bool AsyncCalleeContractEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ASYNCCALLEECONTRACT") is null;
+        => RuleSwitches.ASYNCCALLEECONTRACT;
 
     private void ClearCoroutineEffectAnalysis()
     {

@@ -10,7 +10,7 @@ public sealed partial class Lowering
     // its environment and the references it holds, behind (`ap(pairUp)`, pairUp constrained and
     // capturing a counted value). The hand-over is skipped at run time for the null arm.
     private static bool FreshClosureBesideNullArmEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHCLOSUREBESIDENULLARM") is null;
+        => RuleSwitches.FRESHCLOSUREBESIDENULLARM;
 
     private bool IsFreshClosureBesideNullArm(int temp, out bool besideNullArm)
     {

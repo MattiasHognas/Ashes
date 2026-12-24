@@ -16,7 +16,7 @@ public sealed partial class Lowering
 
     private void NoteMixedParameterJoin(int resultTemp, IReadOnlyList<JoinArm> arms)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_MIXEDPARAMETERJOIN") is null
+        if (RuleSwitches.MIXEDPARAMETERJOIN
             && arms.Any(arm => !IsOwnershipNeutralArm(arm) && BorrowsLoopParameter(arm))
             && arms.Any(MayPutArenaValueIntoJoin))
         {

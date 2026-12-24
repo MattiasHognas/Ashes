@@ -14,10 +14,10 @@ public sealed partial class Lowering
     private const int MaxCalleeOnlyClosureRounds = 64;
 
     private static bool CalleeOnlyClosureLabelsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CALLEEONLYCLOSURELABEL") is null;
+        => RuleSwitches.CALLEEONLYCLOSURELABEL;
 
     private static bool CalleeOnlyHeaderWriteEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CALLEEONLYHEADERWRITE") is null;
+        => RuleSwitches.CALLEEONLYHEADERWRITE;
 
     private sealed class CalleeOnlyIndex(List<IrFunction> functions)
     {
@@ -307,7 +307,7 @@ public sealed partial class Lowering
     // accepts every header write).
     private static bool IsInheritedResultBitsWrite(List<IrInst> instructions, int closure, int source)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CALLEEONLYHEADERWRITESHAPE") is not null)
+        if (!RuleSwitches.CALLEEONLYHEADERWRITESHAPE)
         {
             return true;
         }
@@ -439,7 +439,7 @@ public sealed partial class Lowering
         => instruction switch
         {
             IrInst.Alloc alloc => alloc.Target,
-            IrInst.AllocStack stack when Environment.GetEnvironmentVariable("GRC_NO_CALLEEONLYSTACKENVIRONMENT") is null => stack.Target,
+            IrInst.AllocStack stack when RuleSwitches.CALLEEONLYSTACKENVIRONMENT => stack.Target,
             _ => null,
         };
 

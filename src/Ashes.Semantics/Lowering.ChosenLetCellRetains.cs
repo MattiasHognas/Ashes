@@ -21,7 +21,7 @@ public sealed partial class Lowering
     private void EmitWithBackEdgeCellOwner(PendingTcoReset info, OwnershipInfo owned, Action emit)
     {
         (PendingTcoReset Info, OwnershipInfo Owned)? outer = _backEdgeCellOwner;
-        _backEdgeCellOwner = Environment.GetEnvironmentVariable("GRC_NO_CHOSENLETCELLRETAINS") is null ? (info, owned) : null;
+        _backEdgeCellOwner = RuleSwitches.CHOSENLETCELLRETAINS ? (info, owned) : null;
         emit();
         _backEdgeCellOwner = outer;
     }

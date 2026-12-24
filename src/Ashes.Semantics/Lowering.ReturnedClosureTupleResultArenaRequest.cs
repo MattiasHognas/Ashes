@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool AppliesReturnedClosureForTuple(Expr rootExpr, int argumentCount, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSURETUPLERESULTARENAREQUEST") is null
+        => RuleSwitches.RETURNEDCLOSURETUPLERESULTARENAREQUEST
             && UnknownCalleeTupleArenaEnabled
             && Prune(resultType) is TypeRef.TTuple
             && TryResolveKnownFunctionLabel(rootExpr, out string label)

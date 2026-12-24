@@ -14,7 +14,7 @@ public sealed partial class Lowering
     private OwnershipInfo? OwnerOfResourceField(Expr expression)
     {
         if (expression is not Expr.QualifiedVar read
-            || Environment.GetEnvironmentVariable("GRC_NO_RESOURCEFIELDMOVE") is not null
+            || !RuleSwitches.RESOURCEFIELDMOVE
             || Lookup(read.Module) is null
             || LookupOwnedValue(read.Module) is not { IsResourceBearing: true, Type: { } type } owner
             || Prune(type) is not TypeRef.TNamedType { Symbol.Constructors: [{ } constructor] } record)

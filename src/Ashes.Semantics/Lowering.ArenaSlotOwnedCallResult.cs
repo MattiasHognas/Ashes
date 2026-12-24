@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaSlotOwnedCallResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASLOTOWNEDCALLRESULT") is null;
+        => RuleSwitches.ARENASLOTOWNEDCALLRESULT;
 
     private int CopySuccessorIntoArenaSlot(TcoContext tco, int index, Expr argument, int successorTemp, TypeRef successorType)
     {

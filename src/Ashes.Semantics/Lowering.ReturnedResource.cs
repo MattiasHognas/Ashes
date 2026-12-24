@@ -17,7 +17,7 @@ public sealed partial class Lowering
     private void NoteResultsOfResourceScope(string name, Expr scope)
     {
         if (!_collectInferredTraitElaboration
-            && Environment.GetEnvironmentVariable("GRC_NO_RETURNEDRESOURCE") is null
+            && RuleSwitches.RETURNEDRESOURCE
             && LookupOwnedValue(name) is { } owner
             && (owner.IsResource || owner.IsResourceBearing))
         {

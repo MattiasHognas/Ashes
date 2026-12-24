@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private int[]? UnknownCalleeValueResultRequest(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNCALLEEVALUERESULTREQUEST") is null
+        => RuleSwitches.UNKNOWNCALLEEVALUERESULTREQUEST
             && TupleResultPartsSignalEnabled
             && WholeResultHandOverEnabled
             && !_inCoroutineBody

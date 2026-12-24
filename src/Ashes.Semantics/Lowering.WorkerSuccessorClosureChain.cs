@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool WorkerSuccessorCopyReachesPreviousClosure(TcoContext tco, int ordinal, TypeRef parameterType)
-        => Environment.GetEnvironmentVariable("GRC_NO_WORKERSUCCESSORCHAINARENA") is null
+        => RuleSwitches.WORKERSUCCESSORCHAINARENA
             && !CanTestRepresentation
             && parameterType is TypeRef.TFun function
             && !ContainsUnresolvedLayoutType(function, [])

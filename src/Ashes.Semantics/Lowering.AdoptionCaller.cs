@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AdoptionCallerEnabled =>
-        AdoptionOwnedModeEnabled && Environment.GetEnvironmentVariable("GRC_NO_ADOPTIONCALLER") is null;
+        AdoptionOwnedModeEnabled && RuleSwitches.ADOPTIONCALLER;
 
     // One call's owned-mode state across its applications.
     private sealed class AdoptionCallState
@@ -126,13 +126,13 @@ public sealed partial class Lowering
     }
 
     private static bool LocalClosureRouteEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOCALCLOSUREROUTE") is null;
+        RuleSwitches.LOCALCLOSUREROUTE;
 
     // A local bound to another local closure (`let step = keep`) or to a conditional choice between
     // them (`let step = if flip then keep else drop`) is followed through its stores to every closure
     // it can hold; off, only a local whose one store is a closure construction resolves.
     private static bool LocalClosureAliasRouteEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOCALCLOSUREALIASROUTE") is null;
+        RuleSwitches.LOCALCLOSUREALIASROUTE;
 
     // The code labels of the closures a `let` in the function being lowered can hold: every store of
     // its slot, followed through locals and borrows, must end at a closure construction, so every read

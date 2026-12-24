@@ -15,7 +15,7 @@ public sealed partial class Lowering
 {
     private bool IsCallOverCountedDeclinedClosure(Expr.Call call)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_DECLINEDBRANCHBESIDECALL") is not null)
+        if (!RuleSwitches.DECLINEDBRANCHBESIDECALL)
         {
             return false;
         }

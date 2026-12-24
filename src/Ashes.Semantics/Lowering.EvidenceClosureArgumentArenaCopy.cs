@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EvidenceClosureArgumentArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCECLOSUREARGUMENTARENACOPY") is null;
+        => RuleSwitches.EVIDENCECLOSUREARGUMENTARENACOPY;
 
     private bool TryCopyEvidenceClosureArgument(int argumentTemp, TypeRef argumentType, TypeRef finalResultType, out int copiedTemp)
     {

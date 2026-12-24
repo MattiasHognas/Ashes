@@ -15,7 +15,7 @@ public sealed partial class Lowering
     private readonly HashSet<(List<IrInst> Body, int Slot)> _copiedArenaCellSlots = [];
 
     private bool MayHoldArenaCellBuiltHere(int temp)
-        => Environment.GetEnvironmentVariable("GRC_NO_DEMOTEDARENACELLREACH") is null && IsArenaCellBuiltHere(temp, 0);
+        => RuleSwitches.DEMOTEDARENACELLREACH && IsArenaCellBuiltHere(temp, 0);
 
     // The temp is a cell this function built in the arena, read as it is or through its lets.
     private bool IsArenaCellBuiltHere(int temp, int depth)
@@ -42,7 +42,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        int tailOffset = Environment.GetEnvironmentVariable("GRC_NO_ARENACELLOVERCOUNTEDHEADCELL") is null
+        int tailOffset = RuleSwitches.ARENACELLOVERCOUNTEDHEADCELL
             ? -1
             : HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex);
         return _inst.OfType<IrInst.StoreMemOffset>().Any(store => store.BasePtr == cell
@@ -54,7 +54,7 @@ public sealed partial class Lowering
     // The arena copy of such a cell, or -1.
     private int TryCopyArenaCellOverCountedTail(int sourceTemp, TypeRef type, bool keepsSource)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACELLOVERCOUNTEDCOPY") is not null
+        if (!RuleSwitches.ARENACELLOVERCOUNTEDCOPY
             || !keepsSource
             || !GeneralRcEnabled
             || Prune(type) is not TypeRef.TList

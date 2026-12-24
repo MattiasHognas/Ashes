@@ -20,7 +20,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        if (Environment.GetEnvironmentVariable("GRC_NO_INLINEDHELPERVALUEUSE") is not null)
+        if (!RuleSwitches.INLINEDHELPERVALUEUSE)
         {
             return true;
         }
@@ -60,7 +60,7 @@ public sealed partial class Lowering
     // nested functions as well (GRC_NO_INLINEDHELPERNESTEDUSE).
     private bool LeavesNestedUseOf(string helper, Expr body)
     {
-        if (_inSpecialization || Environment.GetEnvironmentVariable("GRC_NO_INLINEDHELPERNESTEDUSE") is not null)
+        if (_inSpecialization || !RuleSwitches.INLINEDHELPERNESTEDUSE)
         {
             return false;
         }
@@ -96,7 +96,7 @@ public sealed partial class Lowering
     // (GRC_NO_INLINEDQUALIFIEDHELPERUSE).
     private bool QualifiedHelpersResolveHere(Expr body, HashSet<string> visited)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_INLINEDQUALIFIEDHELPERUSE") is not null)
+        if (!RuleSwitches.INLINEDQUALIFIEDHELPERUSE)
         {
             return true;
         }
@@ -128,7 +128,7 @@ public sealed partial class Lowering
         => expression switch
         {
             Expr.Var variable => string.Equals(variable.Name, name, StringComparison.Ordinal),
-            Expr.QualifiedVar qualified => Environment.GetEnvironmentVariable("GRC_NO_INLINEDQUALIFIEDHELPERUSE") is null
+            Expr.QualifiedVar qualified => RuleSwitches.INLINEDQUALIFIEDHELPERUSE
                 && string.Equals(QualifiedValueBindingName(qualified), name, StringComparison.Ordinal),
             _ => false,
         };

@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ConsedInlineHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CONSEDINLINEHANDOVER") is null;
+        RuleSwitches.CONSEDINLINEHANDOVER;
 
     private LoweredValue? TryCopyInlineHandOverIntoArenaCell(Expr.Cons cons, LoweredValue head, LoweredValueRequest request)
     {

@@ -19,7 +19,7 @@ public sealed partial class Lowering
             || _tcoCtx is not null
             || _inCoroutineBody
             || _generalRcOwnedSlots.Count == 0
-            || Environment.GetEnvironmentVariable("GRC_NO_MATCHEDPARTCLOSURERESULT") is not null)
+            || !RuleSwitches.MATCHEDPARTCLOSURERESULT)
         {
             return;
         }
@@ -109,7 +109,7 @@ public sealed partial class Lowering
                 // was lowered before its result's type was known (`match run(0)([]) with | f :: _ -> f`,
                 // `run` a parameter) (GRC_NO_MATCHEDPARTOFOPENCALL).
                 case IrInst.LoadLocal { Slot: int slot } when read
-                    && Environment.GetEnvironmentVariable("GRC_NO_MATCHEDPARTOFOPENCALL") is null
+                    && RuleSwitches.MATCHEDPARTOFOPENCALL
                     && _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot).Take(2).ToList() is [{ Source: int stored }]:
                     if (IsStoredInOwnedDataSlot(temp))
                     {
@@ -137,7 +137,7 @@ public sealed partial class Lowering
     private readonly HashSet<(List<IrInst> Body, int Temp)> _unownedOpenCallResults = [];
 
     private bool IsStoredInOwnedDataSlot(int temp)
-        => (_unownedOpenCallResults.Contains((_inst, temp)) && Environment.GetEnvironmentVariable("GRC_NO_MATCHEDPARTOFOPENCALL") is null)
+        => (_unownedOpenCallResults.Contains((_inst, temp)) && RuleSwitches.MATCHEDPARTOFOPENCALL)
             || _generalRcOwnedSlots.Exists(owned => Prune(owned.Type) is not TypeRef.TFun
             && _inst.Exists(instruction => instruction is IrInst.StoreLocal store && store.Slot == owned.Slot && store.Source == temp));
 }

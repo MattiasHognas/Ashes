@@ -17,7 +17,7 @@ public sealed partial class Lowering
     private void ReleaseNamedListSuccessorCells(int sourceTemp, TypeRef.TList list, Expr? sourceExpression)
     {
         TypeRef element = Prune(list.Element);
-        if (Environment.GetEnvironmentVariable("GRC_NO_NAMEDLISTSUCCESSORCELLS") is not null
+        if (!RuleSwitches.NAMEDLISTSUCCESSORCELLS
             || !GeneralRcEnabled
             || !CanTestRepresentation
             || sourceExpression is Expr.ListLit or Expr.Cons

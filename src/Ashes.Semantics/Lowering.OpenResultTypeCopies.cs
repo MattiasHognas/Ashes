@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OpenResultTypeCopiesEnabled
-        => FunctionResultVariablePinEnabled && Environment.GetEnvironmentVariable("GRC_NO_OPENRESULTTYPECOPIES") is null;
+        => FunctionResultVariablePinEnabled && RuleSwitches.OPENRESULTTYPECOPIES;
 
     // The variables bindings' types still held when they were generalized: a variable some one type
     // stood for inside the binding is not among them.
@@ -33,7 +33,7 @@ public sealed partial class Lowering
     // (GRC_NO_CLOSEDOPENRESULTCOPIES).
     private void NoteFreshenedVariablesLeftOpen(TypeScheme scheme, TypeScheme freshened)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSEDOPENRESULTCOPIES") is not null)
+        if (!RuleSwitches.CLOSEDOPENRESULTCOPIES)
         {
             return;
         }
@@ -69,7 +69,7 @@ public sealed partial class Lowering
     // (GRC_NO_RESULTROWNOTOPEN).
     private void CollectValueTypeVariables(TypeRef type, HashSet<int> variables)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_RESULTROWNOTOPEN") is not null)
+        if (!RuleSwitches.RESULTROWNOTOPEN)
         {
             FtvType(type, variables);
             return;
@@ -151,7 +151,7 @@ public sealed partial class Lowering
         if (candidate.ResultTyped
             && _collectInferredTraitElaboration
             && settlingTypes.Count == CopySettlingTypeCount(candidate)
-            && Environment.GetEnvironmentVariable("GRC_NO_OPENRESULTPARAMETERTYPES") is null)
+            && RuleSwitches.OPENRESULTPARAMETERTYPES)
         {
             RecordOrPinSpecializationTypes(rootExpression, [.. settlingTypes.Take(candidate.ChainArity)]);
         }
@@ -176,7 +176,7 @@ public sealed partial class Lowering
         // innermost one, which the request for the whole did not reach: the error's type was still open
         // at the return, whose bounded arena copy declined a longer list and left it to nobody
         // (GRC_NO_CURRIEDOPENRESULTREQUEST).
-        if (candidate.Lambda.Body is Expr.Lambda && Environment.GetEnvironmentVariable("GRC_NO_CURRIEDOPENRESULTREQUEST") is null)
+        if (candidate.Lambda.Body is Expr.Lambda && RuleSwitches.CURRIEDOPENRESULTREQUEST)
         {
             _openResultCopyChain = candidate.Lambda;
         }
@@ -193,7 +193,7 @@ public sealed partial class Lowering
 
     private LoweredValueRequest RecursiveOpenResultCopyRequest(ElementSpecializationCandidate candidate, TypeRef recursiveType)
     {
-        if (!candidate.ResultTyped || Environment.GetEnvironmentVariable("GRC_NO_RECURSIVEOPENRESULTREQUEST") is not null)
+        if (!candidate.ResultTyped || !RuleSwitches.RECURSIVEOPENRESULTREQUEST)
         {
             return default;
         }

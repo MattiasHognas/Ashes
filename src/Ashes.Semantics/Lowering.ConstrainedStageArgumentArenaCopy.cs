@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ConstrainedStageArgumentArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDSTAGEARGUMENTARENACOPY") is null;
+        => RuleSwitches.CONSTRAINEDSTAGEARGUMENTARENACOPY;
 
     private int CopyArgumentOfConstrainedStageIntoArena(
         Expr argument,

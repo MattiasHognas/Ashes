@@ -22,7 +22,7 @@ public sealed partial class Lowering
 {
     private int? SuccessorLetOrdinalPassing(Expr.Let let, string selfName)
         => SelfCallOrdinalPassing(let.Body, let.Name, selfName)
-            ?? (Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETUNDERBRANCH") is null && MayHoldPartOfRoundValue(let.Value)
+            ?? (RuleSwitches.SUCCESSORLETUNDERBRANCH && MayHoldPartOfRoundValue(let.Value)
                 ? TailSelfCallOrdinalPassing(let.Body, let.Name, selfName)
                 : null);
 
@@ -32,7 +32,7 @@ public sealed partial class Lowering
     // `if` the first binding was no successor `let` either and its cell borrowed the matched head
     // (<c>GRC_NO_KEPTLETSUCCESSORUNDERBRANCH</c>).
     private int? KeepingLetSelfCallOrdinalPassing(Expr.Let let, string selfName)
-        => Environment.GetEnvironmentVariable("GRC_NO_KEPTLETSUCCESSORUNDERBRANCH") is null
+        => RuleSwitches.KEPTLETSUCCESSORUNDERBRANCH
             ? SuccessorLetOrdinalPassing(let, selfName)
             : SelfCallOrdinalPassing(let.Body, let.Name, selfName);
 
@@ -42,7 +42,7 @@ public sealed partial class Lowering
     // counts as the round's.
     private bool MayHoldPartOfRoundValue(Expr value)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETOVERROUNDVALUE") is not null || _tcoCtx is not { } loop)
+        if (!RuleSwitches.SUCCESSORLETOVERROUNDVALUE || _tcoCtx is not { } loop)
         {
             return true;
         }

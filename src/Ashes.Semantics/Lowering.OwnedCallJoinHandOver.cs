@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwnedCallJoinHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNEDCALLJOINHANDOVER") is null;
+        RuleSwitches.OWNEDCALLJOINHANDOVER;
 
     private bool IsOwnedJoinOfCallResults(int resultTemp)
         => OwnedCallJoinHandOverEnabled
@@ -22,7 +22,7 @@ public sealed partial class Lowering
             && EveryJoinedStoreIsAnOwnedCallResult(resultTemp, 0);
 
     private static bool OwnedCallArmKeptEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNEDCALLARMKEPT") is null;
+        RuleSwitches.OWNEDCALLARMKEPT;
 
     // A returned join of an arm that owns its cell (a call returning it owned, the retain of a let
     // the arm returns) and an arm that does not (a parameter, a call that may only borrow) is no
@@ -104,7 +104,7 @@ public sealed partial class Lowering
     }
 
     private static bool NormalizedCallArmKeptEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDCALLARMKEPT") is null;
+        RuleSwitches.NORMALIZEDCALLARMKEPT;
 
     // The results LowerCallConditionalNormalizeResult made owned on every path, by function body:
     // the call's own cell or its copy, read back from the slot either was stored into. An arm
@@ -121,7 +121,7 @@ public sealed partial class Lowering
             && IsNotedFunctionTemp(_normalizedOwnedCallResults, temp);
 
     private static bool NormalizedReturnHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDRETURNHANDOVER") is null;
+        RuleSwitches.NORMALIZEDRETURNHANDOVER;
 
     // A function returning such a result itself (`given (m) -> pick(k)(m + i)`) owns it on every
     // path and announces it in its closure's header only. A caller that reaches the function through
@@ -132,7 +132,7 @@ public sealed partial class Lowering
         => NormalizedReturnHandOverEnabled && IsNormalizedOwnedCallResult(temp);
 
     private static bool OwnedLetArmHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNEDLETARMHANDOVER") is null;
+        RuleSwitches.OWNEDLETARMHANDOVER;
 
     // Whether every value the join may hold is one the returning function owns: a call's owned
     // result, or, beside such a call, the retain of a let the arm returns or a counted cell the
@@ -147,7 +147,7 @@ public sealed partial class Lowering
     // (a cell or closure made here, a call's owned result, a tuple or cell built here) stops at
     // such a slot (`GRC_NO_LOOPPARAMETERISNOJOIN`).
     private bool IsLoopParameterRead(int slot)
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPPARAMETERISNOJOIN") is null
+        => RuleSwitches.LOOPPARAMETERISNOJOIN
             && _tcoCtx is { } tco
             && tco.ParamSlots.Contains(slot);
 

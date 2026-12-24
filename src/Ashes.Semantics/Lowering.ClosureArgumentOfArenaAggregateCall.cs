@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ClosureArgumentOfArenaAggregateCallEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREARGUMENTOFARENAAGGREGATECALL") is null;
+        => RuleSwitches.CLOSUREARGUMENTOFARENAAGGREGATECALL;
 
     // In a loop with a closure parameter of the result's type the result may be the next iteration's
     // value (`let next = same(mk(i)) in .. go(i - 1)(next)`). The loop holds that parameter counted: a
@@ -25,7 +25,7 @@ public sealed partial class Lowering
     // for word, and its captures went with the iteration's arena (GRC_NO_LOOPCLOSURESUCCESSORKEPTCOUNTED).
     private bool MayBeLoopClosureSuccessor(TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LOOPCLOSURESUCCESSORKEPTCOUNTED") is not null
+        if (!RuleSwitches.LOOPCLOSURESUCCESSORKEPTCOUNTED
             || (_tcoCtx ?? _generalRcBackEdgeLoop) is not { } loop)
         {
             return false;
@@ -44,7 +44,7 @@ public sealed partial class Lowering
     // its frame holds the arguments its body reads: the type names no closure, the frame does. A fresh
     // closure of a declined type handed to such a call had no owner (GRC_NO_CLOSUREARGUMENTOFTASKCALL).
     private bool IsTaskOverItsArguments(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREARGUMENTOFTASKCALL") is null
+        => RuleSwitches.CLOSUREARGUMENTOFTASKCALL
             && Prune(resultType) is TypeRef.TNamedType { Symbol.Name: "Task" };
 
     private bool TryCopyClosureArgumentOfArenaAggregateCall(Expr argument, int argumentTemp, TypeRef argumentType, (TypeRef Type, bool PartialApplication) result, out int copyTemp)
@@ -90,7 +90,7 @@ public sealed partial class Lowering
         copyTemp = EmitDemotedClosureArenaCopy(
             argumentTemp,
             closureType,
-            Environment.GetEnvironmentVariable("GRC_NO_DEMOTEDARGUMENTKEPTOWNER") is null ? DemotedClosureIsItsOwnHolder : -1);
+            RuleSwitches.DEMOTEDARGUMENTKEPTOWNER ? DemotedClosureIsItsOwnHolder : -1);
         _arenaCopiedClosureArguments.Add(argument);
         return true;
     }

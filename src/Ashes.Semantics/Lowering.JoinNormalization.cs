@@ -66,7 +66,7 @@ public sealed partial class Lowering
             {
                 IrInst.StoreLocal store = arm.Store!;
                 List<CopiedCellRetain> cellRetains = KeepRetainsOfJoinedArenaCells(store.Source);
-                int storeIndex = NormalizeJoinArmStore(store, pruned, Environment.GetEnvironmentVariable("GRC_NO_FRESHARM") is null && arm.Body is { } body && ConstructsFreshCell(body));
+                int storeIndex = NormalizeJoinArmStore(store, pruned, RuleSwitches.FRESHARM && arm.Body is { } body && ConstructsFreshCell(body));
                 ReleaseRetainsBehindArmCopy(storeIndex, cellRetains);
                 RecordJoinCopiedArenaCell(store.Source);
                 NoteJoinCopiedCellsReachedThroughLet(store.Source);
@@ -90,7 +90,7 @@ public sealed partial class Lowering
     // around it saw an arm that is a choice, not a cons, and nothing released that result
     // (GRC_NO_SOLECONSBESIDETAILCALLS).
     private bool IsSoleConsBesideTailCalls(IReadOnlyList<JoinArm> arms, List<JoinArm> reaching, TypeRef pruned)
-        => Environment.GetEnvironmentVariable("GRC_NO_SOLECONSBESIDETAILCALLS") is null
+        => RuleSwitches.SOLECONSBESIDETAILCALLS
             && reaching.Count == 1
             && arms.Count > 1
             && pruned is TypeRef.TList list
@@ -98,13 +98,13 @@ public sealed partial class Lowering
             && ConsesOntoOwnedSelfResult(reaching[0], pruned);
 
     private static bool SoleConsOfAnyElementEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SOLECONSOFANYELEMENT") is null;
+        => RuleSwitches.SOLECONSOFANYELEMENT;
 
     // A byte buffer has the string's representation and its copy into a counted buffer: a join of
     // an owned counted buffer (a callee's normalized result) beside a borrowed one is normalized
     // like a string join, so the owned arm's reference is released through the join's owner.
     private static bool IsNormalizableBytesJoin(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_BYTESJOIN") is null
+        => RuleSwitches.BYTESJOIN
             && type is TypeRef.TBytes;
 
     // A tuple of scalars only is placed in the arena like any scalar value, so its joins are left
@@ -124,7 +124,7 @@ public sealed partial class Lowering
     // arm's record lies in the arena, and the return retained the join once more
     // (GRC_NO_PASSTHROUGHCLOSUREHOLDERJOIN).
     private bool IsPassthroughClosureHolderJoin(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_PASSTHROUGHCLOSUREHOLDERJOIN") is null
+        => RuleSwitches.PASSTHROUGHCLOSUREHOLDERJOIN
             && type is TypeRef.TNamedType named
             && _passthroughParameter is { } parameter
             && Prune(parameter.Type) is TypeRef.TNamedType passed
@@ -133,12 +133,12 @@ public sealed partial class Lowering
             && IsPassthroughNormalizableParameterType(named);
 
     private static bool PassthroughScalarJoinTupleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PASSTHROUGHSCALARJOIN") is null;
+        => RuleSwitches.PASSTHROUGHSCALARJOIN;
 
     // A tuple join every element of which is a scalar or normalizes into an owned value: an arena
     // arm is copied into an owned tuple that retains each reference-counted element it keeps.
     private bool IsNormalizableJoinTuple(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLEJOIN") is null
+        => RuleSwitches.TUPLEJOIN
             && type is TypeRef.TTuple tuple
             && tuple.Elements.Any(element => !CanArenaReset(Prune(element)))
             && tuple.Elements.All(element => CanArenaReset(Prune(element)) || CanNormalizeIntoOwnedRuntimeValue(element));
@@ -208,7 +208,7 @@ public sealed partial class Lowering
     {
         List<int> cells = [.. _movedTailSourceCells.Where(moved => ReferenceEquals(moved.Body, _inst)).Select(moved => moved.Cell)];
         _movedTailSourceCells.RemoveAll(moved => ReferenceEquals(moved.Body, _inst));
-        if (tco is null || Environment.GetEnvironmentVariable("GRC_NO_MOVEDTAILCELLRETAINS") is not null)
+        if (tco is null || !RuleSwitches.MOVEDTAILCELLRETAINS)
         {
             return tco;
         }
@@ -273,7 +273,7 @@ public sealed partial class Lowering
     }
 
     private static bool NilBesideFreshJoinRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_NILBESIDEFRESHJOIN") is null;
+        RuleSwitches.NILBESIDEFRESHJOIN;
 
     // A reference-counted join whose every reaching arm is nil or a cell the arm just built on the
     // reference-counted heap onto the function's own recursive result is fresh: the cell is the
@@ -356,7 +356,7 @@ public sealed partial class Lowering
     // but owned on only some, so the borrowing arm takes a reference of its own. A loop parameter the
     // join hands to the next iteration is released as the predecessor at the back edge.
     private bool OwnedArmBesideBorrowedParameter(IReadOnlyList<JoinArm> reaching)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDBESIDEBORROWED") is null
+        => RuleSwitches.OWNEDBESIDEBORROWED
             && reaching.Any(IsOwnedJoinArm)
             && reaching.Any(BorrowsLoopParameter);
 
@@ -367,7 +367,7 @@ public sealed partial class Lowering
     // keeps it. Taken as it is, the join counted as borrowed and the result retained it again, so the
     // nested join's own reference was never released (`GRC_NO_OWNEDBESIDEBORROWEDREACHING`).
     private bool NormalizesOwnedArmBesideBorrowedReaching(IReadOnlyList<JoinArm> arms, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDBESIDEBORROWEDREACHING") is null
+        => RuleSwitches.OWNEDBESIDEBORROWEDREACHING
             && ReachingArmsAllReferenceCounted(arms)
             && OwnedArmBesideBorrowedParameter(arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList())
             && NormalizeMixedJoinArms(arms, resultType);
@@ -412,7 +412,7 @@ public sealed partial class Lowering
     // nobody else's, so the read that consumes it releases it as it does any fresh value
     // (GRC_NO_OWNEDUNIFORMJOINFRESH).
     private bool OwnedUniformJoinIsFresh(int resultTemp, IReadOnlyList<JoinArm>? arms)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDUNIFORMJOINFRESH") is null
+        => RuleSwitches.OWNEDUNIFORMJOINFRESH
             && arms is not null
             && IsOwnedScopeJoinTemp(resultTemp)
             && arms.Any(arm => arm.Store is { } store && IsRuntimeRetainTemp(store.Source));
@@ -449,10 +449,10 @@ public sealed partial class Lowering
         => _retainedArmJoinTempsByBody.TryGetValue(_inst, out HashSet<int>? temps) && temps.Contains(temp);
 
     private static bool RetainedArmJoinRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RETAINEDARMJOIN") is null;
+        RuleSwitches.RETAINEDARMJOIN;
 
     private static bool NormalizedFreshJoinRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDFRESHJOIN") is null;
+        RuleSwitches.NORMALIZEDFRESHJOIN;
 
     // A normalized join every reaching arm of which now hands over a reference of its own: each arm
     // the normalization did not touch already owned one (a value it just produced, a retain it took),
@@ -464,7 +464,7 @@ public sealed partial class Lowering
                 .All(arm => !IsOwnedJoinArm(arm) || IsOwnedScopeResultArm(arm));
 
     private static bool FreshUniformJoinRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_FRESHUNIFORMJOIN") is null;
+        RuleSwitches.FRESHUNIFORMJOIN;
 
     // An owned arm whose value it just produced (a tuple it built) holds a reference no slot of the
     // function owns, so the join takes it over as it takes a normalized join's.
@@ -488,7 +488,7 @@ public sealed partial class Lowering
     // (`| [] -> Unknown` beside an arm returning a normalized join): like nil it holds no reference,
     // so it leaves the join owned (GRC_NO_NULLARYBESIDENORMALIZED).
     private bool IsImmortalNullaryArm(JoinArm arm)
-        => Environment.GetEnvironmentVariable("GRC_NO_NULLARYBESIDENORMALIZED") is null
+        => RuleSwitches.NULLARYBESIDENORMALIZED
             && arm.Store is { } store
             && IsFreshNullaryConstructor(store.Source);
 
@@ -630,7 +630,7 @@ public sealed partial class Lowering
     // (GRC_NO_RELOADEDPARAMETERBORROW).
     private void RecordParameterBorrowOfReload(int target, int source)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_RELOADEDPARAMETERBORROW") is null
+        if (RuleSwitches.RELOADEDPARAMETERBORROW
             && !IsNormalizedJoinTemp(source)
             && _parameterBorrowingJoinTempsByBody.TryGetValue(_inst, out HashSet<int>? temps)
             && temps.Contains(source))
@@ -707,7 +707,7 @@ public sealed partial class Lowering
         IReadOnlyList<TypeRef> argumentTypes,
         TypeRef.TNamedType resultType)
     {
-        if (!GeneralRcEnabled || Environment.GetEnvironmentVariable("GRC_NO_CTORFRESH") is not null)
+        if (!GeneralRcEnabled || !RuleSwitches.CTORFRESH)
         {
             return false;
         }
@@ -787,7 +787,7 @@ public sealed partial class Lowering
         List<int> argumentTemps,
         IReadOnlyList<TypeRef> argumentTypes)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_STACKCELLFRESHFIELD") is not null)
+        if (!RuleSwitches.STACKCELLFRESHFIELD)
         {
             return false;
         }
@@ -805,14 +805,14 @@ public sealed partial class Lowering
     }
 
     private static bool RecursiveCellFreshChildRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RECURSIVECELLFRESHCHILD") is null;
+        RuleSwitches.RECURSIVECELLFRESHCHILD;
 
     // A loop parameter read (`Cons(n)(acc)` in `build n acc`) may hold an arena value its caller
     // passed, the arena `Nil` of `build(5)(Nil)` included: a reference-counted cell must not point
     // at it, and the loop's result would be read through a closure call that expects an arena value.
     // Such a cell stays in the arena unless the parameter is known to be reference-counted.
     private bool ReadsLoopParameterOfUnknownPlacement(Ashes.Frontend.Expr argument, TypeRef fieldType)
-        => Environment.GetEnvironmentVariable("GRC_NO_RECURSIVECELLLOOPPARAM") is null
+        => RuleSwitches.RECURSIVECELLLOOPPARAM
             && !(argument is Ashes.Frontend.Expr.Var variable
                 && LookupOwnedValue(variable.Name) is { RuntimeManaged: true, IsDropped: false, PerceusPatternOwner: false })
             && TryResolveTcoParameterRead(argument, fieldType, out _) is not null;
@@ -911,7 +911,7 @@ public sealed partial class Lowering
     // Whether every unresolved type argument of a cell's type is a variable none of its fields'
     // types mention.
     private bool OnlyFieldlessTypeArgumentsUnresolved(TypeRef.TNamedType resultType, IReadOnlyList<TypeRef> argumentTypes)
-        => Environment.GetEnvironmentVariable("GRC_NO_CTORFIELDLESS") is null
+        => RuleSwitches.CTORFIELDLESS
             && resultType.TypeArgs.All(argument =>
                 !ContainsUnresolvedLayoutType(argument, [])
                 || (Prune(argument) is TypeRef.TVar variable
@@ -936,7 +936,7 @@ public sealed partial class Lowering
             {
                 HandArenaCellMarkerToOwnedSlot(argumentTemps[i], fieldType);
                 NoteLoopExitCellFieldSlot(cellType, _generalRcOwnedSlots[^1]);
-                if (Environment.GetEnvironmentVariable("GRC_NO_CTORMARKERSKIP") is null)
+                if (RuleSwitches.CTORMARKERSKIP)
                 {
                     // The slot releases the promoted retain, so a release of the cell's children
                     // (a successor's copy dropping the source it copied) skips this field too.
@@ -973,7 +973,7 @@ public sealed partial class Lowering
     // placed it becomes a real retain the arena cell holds with nothing to release it. The marker
     // goes to an owned slot that holds zero until SettleHandedOverMarkerSlots sees it promoted.
     private bool IsArenaCellPatternOwnerMarker(int temp)
-        => Environment.GetEnvironmentVariable("GRC_NO_CTORMARKERSLOT") is null
+        => RuleSwitches.CTORMARKERSLOT
             && FindLastInstruction(instruction => instruction switch
             {
                 IrInst.RcDup duplicate => duplicate.Target == temp,
@@ -996,7 +996,7 @@ public sealed partial class Lowering
     // A real retain taken for the arena cell (a let-bound owned value the cell keeps) is the arena's
     // to hold with nothing to release it, as a fresh value is: it goes to an owned slot the same way.
     private bool IsArenaCellRetainHandedToSlot(int temp)
-        => Environment.GetEnvironmentVariable("GRC_NO_CTORRETAINSLOT") is null && IsRetainTakenForCell(temp);
+        => RuleSwitches.CTORRETAINSLOT && IsRetainTakenForCell(temp);
 
     // The constructor arguments whose fresh value went to an owned slot rather than to the arena cell
     // storing it: the slot releases the value, so a release of the cell's children skips that field.
@@ -1010,7 +1010,7 @@ public sealed partial class Lowering
         // The same records whose constructor hands its fresh children over: any other record's
         // children are owned by the placement that builds it on the reference-counted heap.
         if (GeneralRcEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_RECUPDFRESH") is null
+            && RuleSwitches.RECUPDFRESH
             && !ContainsUnresolvedLayoutType(recordType, [])
             && (IsGeneralRcValueType(recordType) || !CanNormalizeIntoOwnedRuntimeValue(recordType)))
         {
@@ -1040,7 +1040,7 @@ public sealed partial class Lowering
     // loop parameter: the constructor retains the binding (the loop releases its parameters at the
     // exit), and only a reference-counted cell releases that retain.
     private bool IsRetainedTailPatternOwner(Ashes.Frontend.Expr argument)
-        => Environment.GetEnvironmentVariable("GRC_NO_CTORTAILOWNER") is null
+        => RuleSwitches.CTORTAILOWNER
             && _tcoCtx is { InTailPosition: true } loop
             && argument is Ashes.Frontend.Expr.Var variable
             && LookupOwnedValue(variable.Name) is { PerceusPatternOwner: true, IsDropped: false } owner
@@ -1059,10 +1059,10 @@ public sealed partial class Lowering
 
     private bool IsCellOfNestedCallArgument
         => _loweringCallArgumentInsideSuccessor
-            && Environment.GetEnvironmentVariable("GRC_NO_NESTEDCALLCELLRETAIN") is null;
+            && RuleSwitches.NESTEDCALLCELLRETAIN;
 
     private bool IsRetainTakenForCell(int temp)
-        => Environment.GetEnvironmentVariable("GRC_NO_CTORRETAIN") is null
+        => RuleSwitches.CTORRETAIN
             && !(_tcoCtx is { } loop
                 && !IsCellOfNestedCallArgument
                 && !IsSuccessorLetCellRetain(temp)
@@ -1116,7 +1116,7 @@ public sealed partial class Lowering
         bool[] demoted = new bool[elements.Count];
         if (runtimeManaged
             || !GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_DEMOTE") is not null)
+            || !RuleSwitches.DEMOTE)
         {
             return demoted;
         }
@@ -1160,7 +1160,7 @@ public sealed partial class Lowering
     }
 
     private static bool DemotesBesideArenaOnlySibling
-        => Environment.GetEnvironmentVariable("GRC_NO_DEMOTEBESIDEARENA") is null;
+        => RuleSwitches.DEMOTEBESIDEARENA;
 
     // Beside an arena-only sibling, an element whose representation is not known when the tuple is
     // built (a field read of a counted parameter, or a choice between that read and a literal) may
@@ -1181,13 +1181,13 @@ public sealed partial class Lowering
         => representation == LoweredTempRepresentation.RuntimeRc
             || (representation == LoweredTempRepresentation.Unknown
                 && !destructuredScrutinee
-                && Environment.GetEnvironmentVariable("GRC_NO_DEMOTEUNKNOWNBESIDEARENA") is null);
+                && RuleSwitches.DEMOTEUNKNOWNBESIDEARENA);
 
     private bool KeepsUnknownElementByReference(LoweredTempRepresentation representation, TypeRef type)
         => representation == LoweredTempRepresentation.Unknown
             && !(type is TypeRef.TStr or TypeRef.TBytes
-                && Environment.GetEnvironmentVariable("GRC_NO_DEMOTEFLATUNKNOWNCOPY") is null)
-            && !(Environment.GetEnvironmentVariable("GRC_NO_DEMOTEBOUNDEDUNKNOWNCOPY") is null
+                && RuleSwitches.DEMOTEFLATUNKNOWNCOPY)
+            && !(RuleSwitches.DEMOTEBOUNDEDUNKNOWNCOPY
                 && HasBoundedCopy(type, []));
 
     // A pattern-owner duplicate turned into a borrow is none from then on. Still listed as one the
@@ -1197,7 +1197,7 @@ public sealed partial class Lowering
     private void TurnOwnerDuplicateIntoBorrow(int index, IrInst.RcDup marker)
     {
         _inst[index] = new IrInst.Borrow(marker.Target, marker.SourceTemp) { Location = marker.Location };
-        if (Environment.GetEnvironmentVariable("GRC_NO_NEUTRALIZEDOWNERDUP") is null)
+        if (RuleSwitches.NEUTRALIZEDOWNERDUP)
         {
             PatternOwnerAggregateDuplicates.Remove(marker.Target);
         }
@@ -1239,7 +1239,7 @@ public sealed partial class Lowering
         string doneLabel = NewLabel(MayKeepArenaClosure(type) ? "rc_arena_closure_demote_done" : "rc_arena_demote_done");
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, doneLabel));
         if (keepsReference
-            || (Environment.GetEnvironmentVariable("GRC_NO_ARENACOPYCOMPLETENESS") is null && !EmitDeepCopyIsComplete(type)))
+            || (RuleSwitches.ARENACOPYCOMPLETENESS && !EmitDeepCopyIsComplete(type)))
         {
             KeepReferenceCountedValueInArenaHolder(sourceTemp, resultSlot, releasesSource, ownedFlagSlot, doneLabel);
         }
@@ -1309,7 +1309,7 @@ public sealed partial class Lowering
         for (int i = 0; i < elements.Count && runtimeManaged; i++)
         {
             runtimeManaged = IsRuntimeManageableTupleElement(elements[i])
-                || (Environment.GetEnvironmentVariable("GRC_NO_TUPLE") is null && IsGeneralRcValueType(elements[i].Type))
+                || (RuleSwitches.TUPLE && IsGeneralRcValueType(elements[i].Type))
                 || (holdsReferenceCounted && IsNormalizableSiblingElement(elements[i]))
                 || (holdsReferenceCounted && IsEmptyListLiteralElement(elements[i]) && !IsFieldOfArenaConstructor(request, sources));
         }
@@ -1322,7 +1322,7 @@ public sealed partial class Lowering
     // type reaches it, its element type is still a variable, which kept the tuple in the arena and
     // its reference-counted siblings with a retain nothing releases (GRC_NO_EMPTYLISTTUPLEELEMENT).
     private bool IsEmptyListLiteralElement(LoweredValue element)
-        => Environment.GetEnvironmentVariable("GRC_NO_EMPTYLISTTUPLEELEMENT") is null
+        => RuleSwitches.EMPTYLISTTUPLEELEMENT
             && Prune(element.Type) is TypeRef.TList
             && _inst.FindLast(instruction => instruction is IrInst.LoadConstInt load && load.Target == element.Temp)
                 is IrInst.LoadConstInt { Value: 0 };
@@ -1334,7 +1334,7 @@ public sealed partial class Lowering
     // counted tuple still held, or left the tuple behind. The tuple stays in the arena with its cell
     // (GRC_NO_EMPTYLISTTUPLEFIELDINARENA).
     private bool IsFieldOfArenaConstructor(LoweredValueRequest request, IReadOnlyList<Ashes.Frontend.Expr>? sources)
-        => Environment.GetEnvironmentVariable("GRC_NO_EMPTYLISTTUPLEFIELDINARENA") is null
+        => RuleSwitches.EMPTYLISTTUPLEFIELDINARENA
             && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple)
             && sources is not null
             && _constructorFieldArgument is { } argument
@@ -1356,7 +1356,7 @@ public sealed partial class Lowering
     // An arena element beside a reference-counted one: copied onto the reference-counted heap, it
     // lets the tuple own both instead of stranding the reference-counted sibling in the arena.
     private bool IsNormalizableSiblingElement(LoweredValue element)
-        => Environment.GetEnvironmentVariable("GRC_NO_RCTUPLESIBLING") is null
+        => RuleSwitches.RCTUPLESIBLING
             && !ContainsUnresolvedLayoutType(Prune(element.Type), [])
             && (CanNormalizeIntoOwnedRuntimeValue(element.Type)
                 || (PromotesOverStringSiblings && Prune(element.Type) is TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt)
@@ -1371,7 +1371,7 @@ public sealed partial class Lowering
     // edge. Refused as a sibling, it kept the tuple in the arena, and a counted list beside it with
     // a reference nothing released (GRC_NO_CLOSUREHOLDERTUPLESIBLING).
     private bool IsAdmittedClosureHolderSibling(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERTUPLESIBLING") is null
+        => RuleSwitches.CLOSUREHOLDERTUPLESIBLING
             && type is TypeRef.TNamedType named
             && !EmitDeepCopyIsComplete(named)
             && CanRuntimeManageTcoAdt(named);
@@ -1381,7 +1381,7 @@ public sealed partial class Lowering
     // tuple copies it and owns both. Kept in the arena, the tuple stored the counted sibling with a
     // reference nothing released (GRC_NO_CLOSURETUPLESIBLING).
     private bool IsAdmittedClosureSibling(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURETUPLESIBLING") is null
+        => RuleSwitches.CLOSURETUPLESIBLING
             && ClosureTupleElementEnabled
             && type is TypeRef.TFun
             && IsClosureDataAdmissible(type);
@@ -1394,7 +1394,7 @@ public sealed partial class Lowering
     // The copy costs the variant's size per tuple: arena variants that share a subtree each copy
     // it (GRC_NO_NORMALIZERSIBLINGVARIANT).
     private bool IsNormalizerCopiedSiblingVariant(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZERSIBLINGVARIANT") is null
+        => RuleSwitches.NORMALIZERSIBLINGVARIANT
             && type is TypeRef.TNamedType named
             && NeedsRuntimeManagedAdtNormalizer(named)
             && EmitDeepCopyIsComplete(named);
@@ -1408,7 +1408,7 @@ public sealed partial class Lowering
     // pair leaked the list at every call. On the reference-counted heap the tuple owns the element
     // and whoever matches on it releases both.
     private bool HoldsReferenceCountedElement(List<LoweredValue> elements)
-        => Environment.GetEnvironmentVariable("GRC_NO_RCTUPLE") is null
+        => RuleSwitches.RCTUPLE
             && elements.Exists(element =>
                 element.Ownership.Representation == LoweredTempRepresentation.RuntimeRc
                 && !CanArenaReset(Prune(element.Type))
@@ -1419,7 +1419,7 @@ public sealed partial class Lowering
     // one, `(LineLeaf, starts)` in a function whose other arm builds an arena tuple left that arm's
     // tuple, and the list it copied in, with a caller that releases neither.
     private bool IsFreshNullaryConstructor(int temp)
-        => Environment.GetEnvironmentVariable("GRC_NO_NULLARYTUPLEELEMENT") is null
+        => RuleSwitches.NULLARYTUPLEELEMENT
             && _inst.FindLast(instruction => instruction is IrInst.AllocAdt allocation && allocation.Target == temp)
                 is IrInst.AllocAdt { FieldCount: 0, RuntimeManaged: true };
 
@@ -1457,11 +1457,11 @@ public sealed partial class Lowering
     }
 
     private static bool NormalizedElementOwnsItsReference
-        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDELEMENTRETAIN") is null;
+        => RuleSwitches.NORMALIZEDELEMENTRETAIN;
 
     // A normalized if join whose every branch now holds a reference of its own is fresh, as a normalized
     // match join is, so a reading builtin consuming it releases it.
-    private static bool NormalizedIfJoinFreshEnabled => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDIFFRESH") is null;
+    private static bool NormalizedIfJoinFreshEnabled => RuleSwitches.NORMALIZEDIFFRESH;
 
     // An if whose every reaching branch hands over a reference of its own (nil beside a branch that
     // leaves by a back edge, say) owns its value as a match join of such arms does, so a loop exit
@@ -1469,7 +1469,7 @@ public sealed partial class Lowering
     private void RecordOwnedScopeIfJoin(int resultTemp, IReadOnlyList<JoinArm> arms)
     {
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDSCOPEIFJOIN") is null
+        if (RuleSwitches.OWNEDSCOPEIFJOIN
             && reaching.Count > 0
             && reaching.All(IsOwnedScopeResultArm))
         {
@@ -1602,7 +1602,7 @@ public sealed partial class Lowering
         new(ReferenceEqualityComparer.Instance);
 
     private bool IsJoinNormalizedArmSource(int temp)
-        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDARMCONCAT") is null
+        => RuleSwitches.NORMALIZEDARMCONCAT
             && _joinNormalizedArmSourcesByBody.TryGetValue(_inst, out HashSet<int>? sources)
             && sources.Contains(temp);
 
@@ -1633,10 +1633,10 @@ public sealed partial class Lowering
     }
 
     private static bool NullaryJoinArmRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_NULLARYJOINARM") is null;
+        RuleSwitches.NULLARYJOINARM;
 
     private static bool ScalarConstructorJoinArmRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_SCALARCTORJOINARM") is null;
+        RuleSwitches.SCALARCTORJOINARM;
 
     /// <summary>
     /// One arm of an if or match join as PromoteConstructorArmsBesideRuntimeManaged sees it: whether

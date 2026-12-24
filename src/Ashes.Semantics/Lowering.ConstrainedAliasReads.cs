@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ConstrainedAliasReadsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDALIASREADS") is null;
+        => RuleSwitches.CONSTRAINEDALIASREADS;
 
     // The bindings of local names for constrained functions that are bound without evidence, by the
     // value as it was written, which the enclosing binding's rewrite may have applied to its evidence.

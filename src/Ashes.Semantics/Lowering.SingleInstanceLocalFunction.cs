@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SingleInstanceLocalFunctionEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SINGLEINSTANCELOCALFUNCTION") is null;
+        => RuleSwitches.SINGLEINSTANCELOCALFUNCTION;
 
     // Discovery pass: the schemes of the local functions that were generalized, and the type each
     // read instantiated one at.
@@ -98,7 +98,7 @@ public sealed partial class Lowering
     private string? LocalRecursionKey(Expr.LetRecursive binding)
     {
         if (!SingleInstanceLocalFunctionEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_SINGLEINSTANCELOCALRECURSION") is not null
+            || !RuleSwitches.SINGLEINSTANCELOCALRECURSION
             || _lambdaDepth == 0
             || binding.Value is not Expr.Lambda
             || binding.TypeAnnotation is not null
@@ -150,7 +150,7 @@ public sealed partial class Lowering
         // 1)(failed(i))(last)`: the values handed round end in a list the loop makes itself, which it
         // could not count at the open type (GRC_NO_SINGLEINSTANCELISTEDSTATE).
         return handsValueRound
-            ? IsListOfPartlyOpenValues(stage) && Environment.GetEnvironmentVariable("GRC_NO_SINGLEINSTANCELISTEDSTATE") is null
+            ? IsListOfPartlyOpenValues(stage) && RuleSwitches.SINGLEINSTANCELISTEDSTATE
             : collects;
     }
 
@@ -314,7 +314,7 @@ public sealed partial class Lowering
     // (GRC_NO_SETTLEDFUNCTIONVARIABLES).
     private void SettleRecordedVariablesOfLocalFunctions(Lowering discovery, HashSet<string> rejected)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SETTLEDFUNCTIONVARIABLES") is not null)
+        if (!RuleSwitches.SETTLEDFUNCTIONVARIABLES)
         {
             return;
         }

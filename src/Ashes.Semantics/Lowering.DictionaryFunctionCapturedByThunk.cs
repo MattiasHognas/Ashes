@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool DictionaryThunkCaptureBorrowEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYTHUNKCAPTUREBORROW") is null;
+        => RuleSwitches.DICTIONARYTHUNKCAPTUREBORROW;
 
     // The lambda whose environment is being filled.
     private Expr.Lambda? _captureFillLambda;
@@ -52,7 +52,7 @@ public sealed partial class Lowering
 
     private void RegisterDictionaryStageLambdas(Expr.Lambda first, TraitDictionaryFunctionInfo info)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYSTAGETHUNKCAPTURE") is not null)
+        if (!RuleSwitches.DICTIONARYSTAGETHUNKCAPTURE)
         {
             return;
         }

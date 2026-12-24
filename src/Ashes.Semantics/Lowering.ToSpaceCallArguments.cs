@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool HandedOverFreshSourceReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDOVERFRESHSOURCE") is null;
+        => RuleSwitches.HANDEDOVERFRESHSOURCE;
 
     // The handed-over reference is a retain or a copy of its own, so a fresh source's reference
     // (a call result passed straight on, `makeNode(left)(key)(onHit(value))`) is still the caller's
@@ -28,7 +28,7 @@ public sealed partial class Lowering
     }
 
     private static bool TypeCopyHandedArgumentEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TYPECOPYHANDEDARGUMENT") is null;
+        => RuleSwitches.TYPECOPYHANDEDARGUMENT;
 
     // The generic roots of calls routed to a type copy, by the name the routed root is bound under.
     private readonly Dictionary<string, Expr> _typeCopyRootOrigins = new(StringComparer.Ordinal);
@@ -132,7 +132,7 @@ public sealed partial class Lowering
             : EmitDeepCopyToSpace(argumentTemp, resolved);
         bool converted = _preparedArgumentDeepCopied = copied != argumentTemp;
         if (converted && freshOwnedSource
-            && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_TOSPACEARGUMENTREPRESENTATION")))
+            && RuleSwitches.TOSPACEARGUMENTREPRESENTATION)
         {
             // The copy-safety proof covers every child. The callee receives only the
             // independent copy; the fresh source reference remains ours to release.
@@ -147,7 +147,7 @@ public sealed partial class Lowering
     // program's shared immortal cell for it, which no reset or release reclaims, instead of a
     // persistent copy per call.
     private static bool GenericNullaryArgumentEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_GENERICNULLARYARG") is null;
+        => RuleSwitches.GENERICNULLARYARG;
 
     private int EmitSharedNullaryArgument()
     {

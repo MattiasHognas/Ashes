@@ -14,7 +14,7 @@ public sealed partial class Lowering
 {
     private void CopyOwnedFieldsOfReturnedConstructor(int resultTemp, TypeRef resultType, List<GeneralRcOwnedSlot> kept, bool inLoop)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCONSTRUCTORFIELDCOPY") is not null
+        if (!RuleSwitches.RETURNEDCONSTRUCTORFIELDCOPY
             || !GeneralRcEnabled
             || !SoleOwnerCopyEnabled
             || (inLoop && !LoopExitConstructorFieldCopyEnabled)
@@ -50,7 +50,7 @@ public sealed partial class Lowering
     // built on the way out, at most once, and the slot holds that turn's value. A cell built for a
     // successor is no exit value and is not taken (<c>GRC_NO_LOOPEXITCONSTRUCTORFIELDCOPY</c>).
     private static bool LoopExitConstructorFieldCopyEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITCONSTRUCTORFIELDCOPY") is null;
+        RuleSwitches.LOOPEXITCONSTRUCTORFIELDCOPY;
 
     // Where the slot's value was stored, its only use, and the returned cell that store belongs to.
     private readonly record struct ReturnedCellStore(IrInst Store, int ResultCell);
@@ -72,7 +72,7 @@ public sealed partial class Lowering
     // a constructor the function returns (GRC_NO_RETURNEDCONSTRUCTORNESTEDCOPY).
     private ReturnedCellStore? SoleReturnedNestedCell(int value, List<int> results)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCONSTRUCTORNESTEDCOPY") is not null
+        if (!RuleSwitches.RETURNEDCONSTRUCTORNESTEDCOPY
             || SoleCellStoreOf(value, otherUses: 1) is not { } first)
         {
             return null;

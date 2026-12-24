@@ -14,7 +14,7 @@ public sealed partial class Lowering
 
     private void NoteNormalizedElementCells(int elementTemp)
     {
-        if (_tcoCtx is { } tco && Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDELEMENTCELLS") is null)
+        if (_tcoCtx is { } tco && RuleSwitches.NORMALIZEDELEMENTCELLS)
         {
             _normalizedElementCells.Add(new BorrowedScrutinee(tco, elementTemp));
         }
@@ -26,7 +26,7 @@ public sealed partial class Lowering
     // through the tuple only (GRC_NO_JOINCOPIEDCELLSTHROUGHLET).
     private void NoteJoinCopiedCellsReachedThroughLet(int cellTemp)
     {
-        if (_tcoCtx is { } tco && Environment.GetEnvironmentVariable("GRC_NO_JOINCOPIEDCELLSTHROUGHLET") is null)
+        if (_tcoCtx is { } tco && RuleSwitches.JOINCOPIEDCELLSTHROUGHLET)
         {
             _normalizedElementCells.Add(new BorrowedScrutinee(tco, cellTemp));
         }
@@ -54,7 +54,7 @@ public sealed partial class Lowering
             || _tcoCtx is not { } tco
             || HasTailSelfCalls(let.Body, tco.SelfName, tco.ParamCount)
             || LocalSlotOf(let.Name) is not int slot
-            || Environment.GetEnvironmentVariable("GRC_NO_LETCELLSBEHINDOWNEDRESULT") is not null)
+            || !RuleSwitches.LETCELLSBEHINDOWNEDRESULT)
         {
             return;
         }

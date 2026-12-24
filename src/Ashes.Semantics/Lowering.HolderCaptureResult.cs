@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool HolderCaptureResultEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_HOLDERCAPTURERESULT") is null;
+        RuleSwitches.HOLDERCAPTURERESULT;
 
     // The heap captures of such a closure: one that has to be counted is retained, any other is
     // normalized.

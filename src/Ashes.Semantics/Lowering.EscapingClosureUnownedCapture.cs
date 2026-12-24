@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EscapingClosureUnownedCaptureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCLOSUREUNOWNEDCAPTURE") is null;
+        => RuleSwitches.ESCAPINGCLOSUREUNOWNEDCAPTURE;
 
     private readonly Dictionary<Expr.Lambda, IReadOnlySet<string>> _escapingClosureOwnedCaptures = new(ReferenceEqualityComparer.Instance);
 

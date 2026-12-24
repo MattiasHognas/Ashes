@@ -7,7 +7,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ListCopierLoopEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LISTCOPIERLOOP") is null;
+        => RuleSwitches.LISTCOPIERLOOP;
 
     private void EmitListDeepCopierLoop(string label, TypeRef elementType)
     {

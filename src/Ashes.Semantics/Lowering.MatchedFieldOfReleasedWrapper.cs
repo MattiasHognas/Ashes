@@ -12,7 +12,7 @@ public sealed partial class Lowering
     {
         if (wrapper.ExcludedDropFieldIndices is not { Count: > 0 }
             || wrapper.ExcludedDropFieldsTransferFlagSlot < 0
-            || Environment.GetEnvironmentVariable("GRC_NO_MATCHEDFIELDSOFRELEASEDWRAPPER") is not null)
+            || !RuleSwitches.MATCHEDFIELDSOFRELEASEDWRAPPER)
         {
             return;
         }

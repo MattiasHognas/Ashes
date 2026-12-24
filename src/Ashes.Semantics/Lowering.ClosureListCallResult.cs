@@ -3,10 +3,10 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ClosureListCallResultRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTCALLRESULT") is null;
+        RuleSwitches.CLOSURELISTCALLRESULT;
 
     private static bool UnsignalledClosureCallListResultRawEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_UNSIGNALLEDCLOSURECALLLISTRAW") is null;
+        RuleSwitches.UNSIGNALLEDCLOSURECALLLISTRAW;
 
     // The list a call's result is copied out as, element by element, onto the reference-counted
     // heap, or null when it is not. A generic list builder's result, or one whose callee says at run

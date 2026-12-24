@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LetLiteralCaptureCoverageEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LETLITERALCAPTURECOVERAGE") is null;
+        RuleSwitches.LETLITERALCAPTURECOVERAGE;
 
     // Whether every let-bound literal closure the label captures is copied by its normalizer in this
     // lowering.

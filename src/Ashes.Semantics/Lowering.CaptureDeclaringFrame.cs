@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CaptureDeclaringFrameEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDECLARINGFRAME") is null;
+        => RuleSwitches.CAPTUREDECLARINGFRAME;
 
     // By the function's instructions, the captured names its enclosing function finds no owner for.
     private readonly ConditionalWeakTable<List<IrInst>, HashSet<string>> _capturesWithoutOwner = [];

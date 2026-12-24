@@ -13,7 +13,7 @@ public sealed partial class Lowering
     // general dropper of the type. Only a type whose graph holds no closure qualifies, so the capture
     // adds no function type to the label's coverage (`GRC_NO_CONTRACTCLOSURECAPTURE`).
     private static bool ContractClosureCaptureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONTRACTCLOSURECAPTURE") is null;
+        => RuleSwitches.CONTRACTCLOSURECAPTURE;
 
     private bool IsContractClosureCapture(TypeRef type)
         => ContractClosureCaptureEnabled
@@ -29,7 +29,7 @@ public sealed partial class Lowering
     // pattern type) is copied the way a call result of its type is normalized and released through
     // the general dropper (`GRC_NO_CONTRACTCOMPOSITECAPTURE`).
     private bool IsContractCompositeClosureCapture(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_CONTRACTCOMPOSITECAPTURE") is null
+        => RuleSwitches.CONTRACTCOMPOSITECAPTURE
             && Prune(type) is TypeRef.TList or TypeRef.TTuple
             && ResultCopyHoldsNoClosure(type, [])
             && IsGeneralRcValueType(type);
@@ -42,7 +42,7 @@ public sealed partial class Lowering
     // result is copied, the owned values are released behind the copy, and the caller owns it
     // (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`).
     private static bool AdmittedClosureResultCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCLOSURERESULTCOPY") is null;
+        => RuleSwitches.ADMITTEDCLOSURERESULTCOPY;
 
     private int OwnAdmittedClosureResult(int bodyTemp, TypeRef resultType)
     {
@@ -79,7 +79,7 @@ public sealed partial class Lowering
     // or one an owned slot released behind the copy holds: it is retained, so the result handed to
     // the caller as owned holds a reference of its own (`GRC_NO_ADMITTEDCLOSURERESULTCOUNTEDDUP`).
     private static bool AdmittedClosureResultCountedDupEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCLOSURERESULTCOUNTEDDUP") is null;
+        => RuleSwitches.ADMITTEDCLOSURERESULTCOUNTEDDUP;
 
     // The data is copied only when it is in the arena; a reference-counted result is retained.
     private int EmitAdmittedClosureDataResultCopy(int bodyTemp, TypeRef resultType)

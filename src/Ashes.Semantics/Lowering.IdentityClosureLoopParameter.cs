@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool IdentityClosureLoopParameterEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_IDENTITYCLOSURELOOPPARAM") is null;
+        => RuleSwitches.IDENTITYCLOSURELOOPPARAM;
 
     private const int IdentityClosureSource = -1;
 
@@ -90,7 +90,7 @@ public sealed partial class Lowering
     // successor is a duplicate of it (GRC_NO_MATCHEDCLOSURELOOPPARAM).
     private bool IsMatchedClosureOfAdmittedType(string name)
         => GeneralRcEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_MATCHEDCLOSURELOOPPARAM") is null
+            && RuleSwitches.MATCHEDCLOSURELOOPPARAM
             && LookupOwnedValue(name) is { PerceusPatternOwner: true, Type: { } type }
             && Prune(type) is TypeRef.TFun function
             && !ContainsUnresolvedLayoutType(function, [])
@@ -141,7 +141,7 @@ public sealed partial class Lowering
     // the arena, and a loop returning the parameter crashed
     // (GRC_NO_COUNTEDLITERALPOSITIONHANDEDON).
     private bool IsCountedLiteralPositionHandedOn(TcoContext tco, int ordinal)
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDLITERALPOSITIONHANDEDON") is null
+        => RuleSwitches.COUNTEDLITERALPOSITIONHANDEDON
             && IsCountedClosureLiteralPosition(tco, ordinal);
 
     // A back edge handing a position its own parameter through an identity (`let o = same(a)` as
@@ -162,11 +162,11 @@ public sealed partial class Lowering
         };
 
     private static bool IdentityClosureCycleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_IDENTITYCLOSURECYCLE") is null;
+        => RuleSwitches.IDENTITYCLOSURECYCLE;
 
     private static bool IdentityClosureExitHandOverEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_IDENTITYCLOSUREEXITHANDOVER") is null
-            && Environment.GetEnvironmentVariable("GRC_NO_IDENTITYCLOSURERESET") is null;
+        => RuleSwitches.IDENTITYCLOSUREEXITHANDOVER
+            && RuleSwitches.IDENTITYCLOSURERESET;
 
     private bool _identityClosureExitCheckSuspended;
 
@@ -319,7 +319,7 @@ public sealed partial class Lowering
     // `let older = same(a)` with `a` a closure parameter: by parametricity the let is `a` itself, so
     // it counts as that parameter (GRC_NO_IDENTITYCLOSUREOFPARAMETER).
     private static bool IdentityClosureOfParameterEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_IDENTITYCLOSUREOFPARAMETER") is null;
+        => RuleSwitches.IDENTITYCLOSUREOFPARAMETER;
 
     private static bool IsIdentityScheme(TypeScheme scheme)
         => scheme.Constraints.Count == 0
@@ -344,7 +344,7 @@ public sealed partial class Lowering
     // successors nor releases the predecessors, while the exit still released the slots as counted
     // (GRC_NO_IDENTITYCLOSURERESET).
     private bool IdentityClosureSuccessorResets(PendingTcoReset info, int index, TypeRef argType)
-        => Environment.GetEnvironmentVariable("GRC_NO_IDENTITYCLOSURERESET") is null
+        => RuleSwitches.IDENTITYCLOSURERESET
             && IsIdentityClosureSuccessorReference(info, index, argType);
 
     // At the back edge, once the successors are normalized: a function successor in a

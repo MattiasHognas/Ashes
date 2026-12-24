@@ -19,7 +19,7 @@ public sealed partial class Lowering
     }
 
     private static bool FreshClosureJoinEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHCLOSUREJOIN") is null;
+        => RuleSwitches.FRESHCLOSUREJOIN;
 
     private static bool IsFreshClosureRebuildOrJoin(Expr structural, int position, IReadOnlyDictionary<string, int> parameterScope)
         => IsFreshClosureRebuildExpr(structural) || FreshClosureJoinShape(structural, position, parameterScope) == FreshClosureJoin.Fresh;

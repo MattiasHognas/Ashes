@@ -3157,7 +3157,7 @@ internal static partial class LlvmCodegen
     }
 
     private static bool AbandonedFrameTeardownEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ABANDONEDFRAMETEARDOWN") is null;
+        => RuleSwitches.ABANDONEDFRAMETEARDOWN;
 
     /// <summary>
     /// Runs the frame teardown of every task still pending when the outermost run returns: a
@@ -3372,10 +3372,10 @@ internal static partial class LlvmCodegen
     }
 
     private static bool ForkedChildQueuedOnceEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FORKEDCHILDQUEUEDONCE") is null;
+        => RuleSwitches.FORKEDCHILDQUEUEDONCE;
 
     private static bool CompletedWaiterSkipEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDWAITERSKIP") is null;
+        => RuleSwitches.COMPLETEDWAITERSKIP;
 
     private static void EmitSchedulerCompletePhase(LlvmCodegenState state, LlvmValueHandle taskSlot, in SchedulerRunLayout layout)
     {

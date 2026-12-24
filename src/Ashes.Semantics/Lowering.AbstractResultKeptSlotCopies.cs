@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AbstractResultKeptSlotCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ABSTRACTRESULTKEPTSLOTCOPIES") is null;
+        => RuleSwitches.ABSTRACTRESULTKEPTSLOTCOPIES;
 
     // The returns lowered inside a function body that kept owned slots behind a result of bare
     // type-variable type.

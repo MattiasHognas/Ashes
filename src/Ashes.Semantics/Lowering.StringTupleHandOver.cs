@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool StringTupleHandOverEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_STRINGTUPLEHANDOVER") is null;
+        => RuleSwitches.STRINGTUPLEHANDOVER;
 
     // The functions whose return may hand such a tuple over.
     private readonly HashSet<string> _stringTupleHandOverLabels = new(StringComparer.Ordinal);

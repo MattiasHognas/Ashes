@@ -20,10 +20,10 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwnedCompleteCallReachRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNEDCOMPLETECALLREACH") is null;
+        RuleSwitches.OWNEDCOMPLETECALLREACH;
 
     private static bool OwnedAdmissibleCallReachRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNEDADMISSIBLECALLREACH") is null;
+        RuleSwitches.OWNEDADMISSIBLECALLREACH;
 
     // A type the contract admits, with no type variable: the result's normalization retains each
     // reference-counted value whole and copies each arena cell with every field normalized in turn,

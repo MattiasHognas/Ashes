@@ -19,7 +19,7 @@ public sealed partial class Lowering
     private void KeepClosuresBroughtBySuccessorArms(TcoContext tco, int[] successorTemps, List<OwnershipInfo> drops)
     {
         if (_inCoroutineBody
-            || Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORARMSBRINGCLOSURE") is not null
+            || !RuleSwitches.SUCCESSORARMSBRINGCLOSURE
             || !_ownedClosureLoopParameters.TryGetValue(tco, out List<OwnedClosureParameter>? parameters))
         {
             return;

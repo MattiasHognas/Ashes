@@ -13,7 +13,7 @@ public sealed partial class Lowering
     private bool IsLoopClosureParameterOwner(GeneralRcOwnedSlot owned)
     {
         if (_borrowedResultLoop is not { } loop
-            || Environment.GetEnvironmentVariable("GRC_NO_LOOPCLOSUREPARAMETEROWNERSHANDEDON") is not null)
+            || !RuleSwitches.LOOPCLOSUREPARAMETEROWNERSHANDEDON)
         {
             return false;
         }

@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ParameterChoiceSuccessorEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_PARAMETERCHOICESUCCESSOR") is null;
+        RuleSwitches.PARAMETERCHOICESUCCESSOR;
 
     // Whether a self call's argument is one of the loop's parameters without a reference of its own.
     private bool SuccessorIsLoopParameter(Expr argument, int argumentTemp, TcoContext tco)

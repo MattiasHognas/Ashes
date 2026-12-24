@@ -12,7 +12,7 @@ public sealed partial class Lowering
     private readonly Dictionary<IrInst, string> _stageClosureResultLabels = new(ReferenceEqualityComparer.Instance);
 
     private static bool StageClosureResultOwnsRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURERESULTOWNS") is null;
+        => RuleSwitches.STAGECLOSURERESULTOWNS;
 
     private void FinishCallStageClosures(Expr rootExpr, List<int> stageTemps, (int ArgumentCount, TypeRef RootType) call, (int Temp, TypeRef Type) result)
     {
@@ -248,7 +248,7 @@ public sealed partial class Lowering
 
     private bool IsAdmittedClosureResultCopy(IrInst definition)
         => _admittedClosureResultCopies.Contains(definition)
-            && Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCLOSURELETVIEW") is null;
+            && RuleSwitches.ADMITTEDCLOSURELETVIEW;
 
     // A let's closure result of a type admitted to reference-counted data, whatever built it
     // (`let gs = stages(n)([]) in firstOf(gs)(4)`: a closure a list element's stage built over its
@@ -262,7 +262,7 @@ public sealed partial class Lowering
     private bool IsAdmittedClosureLetResult(string name, (int Temp, TypeRef Type) result)
         => GeneralRcEnabled
             && StageClosureResultOwnsRuleEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCLOSURELETRESULTCOPY") is null
+            && RuleSwitches.ADMITTEDCLOSURELETRESULTCOPY
             && AdmittedClosureResultCopyEnabled
             && Prune(result.Type) is TypeRef.TFun or TypeRef.TTuple
             && !IsRuntimeManagedResultTemp(result.Temp)
@@ -307,7 +307,7 @@ public sealed partial class Lowering
             return;
         }
 
-        if (Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURECOPYANSWER") is not null
+        if (!RuleSwitches.STAGECLOSURECOPYANSWER
             || !TupleResultPartsEnabled
             || !WholeResultHandOverEnabled
             || _inCoroutineBody)
@@ -342,7 +342,7 @@ public sealed partial class Lowering
     // caller: the caller owns that reference whether it learns so from the function's own closure or
     // by asking (GRC_NO_RETAINEDCLOSURERESULTANSWER).
     private static bool RetainedClosureResultAnswerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDCLOSURERESULTANSWER") is null;
+        => RuleSwitches.RETAINEDCLOSURERESULTANSWER;
 
     // Every value the result can be is a retain or the counted result of a call this function names,
     // whose own request, had it made or passed on one, would have been answered by that call.
@@ -370,7 +370,7 @@ public sealed partial class Lowering
     // asks for no answer, and the function returning its result has one to give
     // (GRC_NO_ARGUMENTBITASKSNOTHING).
     private bool PassesArgumentBitAlone(int ownershipWordTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTBITASKSNOTHING") is null
+        => RuleSwitches.ARGUMENTBITASKSNOTHING
             && DefinitionOf(ownershipWordTemp) is IrInst.AndInt bit
             && DefinitionOf(bit.Right) is IrInst.LoadConstInt { Value: 1 };
 
@@ -498,7 +498,7 @@ public sealed partial class Lowering
     // tuple is read again behind the copy, so the release follows it (GRC_NO_TUPLEREADATSTAGECOPY).
     private void KeepArenaTuplesReadAtTheCopy(int bodyTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_TUPLEREADATSTAGECOPY") is not null)
+        if (!RuleSwitches.TUPLEREADATSTAGECOPY)
         {
             return;
         }
@@ -549,10 +549,10 @@ public sealed partial class Lowering
     }
 
     private static bool JoinedClosureLiteralCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_JOINEDCLOSURELITERALCOPY") is null;
+        => RuleSwitches.JOINEDCLOSURELITERALCOPY;
 
     private static bool TuplePatternStageClosureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLEPATTERNSTAGECLOSURE") is null;
+        => RuleSwitches.TUPLEPATTERNSTAGECLOSURE;
 
     private int EmitStageClosureResultCopy(int bodyTemp, TypeRef resultType, bool answersCaller = false)
     {
@@ -659,8 +659,8 @@ public sealed partial class Lowering
     // A `let` that names the stage's closure is read back through a Borrow of the binding's temp
     // (`let f = countOf(xs) in f`): the same closure (GRC_NO_BORROWEDSTAGECLOSUREREAD).
     private static bool BorrowedStageClosureReadEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_BORROWEDSTAGECLOSUREREAD") is null;
+        => RuleSwitches.BORROWEDSTAGECLOSUREREAD;
 
     private static bool StageClosureJoinEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSUREJOIN") is null;
+        => RuleSwitches.STAGECLOSUREJOIN;
 }

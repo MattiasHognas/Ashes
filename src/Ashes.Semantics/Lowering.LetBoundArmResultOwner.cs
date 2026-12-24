@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LetBoundArmResultOwnerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDARMRESULTOWNER") is null;
+        => RuleSwitches.LETBOUNDARMRESULTOWNER;
 
     private void NoteOwnersReadThroughLetsOfArm(Expr armBody, int resultTemp, TypeRef resultType)
     {
@@ -45,7 +45,7 @@ public sealed partial class Lowering
     // one whose part the result may hold, which the exit takes for a view whatever the result's type.
     private void MarkOuterOwnersReadThroughLetsOfArm(List<OwnershipInfo> owners)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDARMRESULTOUTEROWNER") is not null
+        if (!RuleSwitches.LETBOUNDARMRESULTOUTEROWNER
             || !GeneralRcEnabled)
         {
             return;
@@ -118,7 +118,7 @@ public sealed partial class Lowering
     // scrutinee, so the owner the scrutinee reads is kept (GRC_NO_LETBOUNDMATCHBINDERREACH).
     private static Dictionary<string, Expr> WithBindersOfClosedMatch(Expr.Match match, MatchCase matchCase, Dictionary<string, Expr> bound, bool throughLet)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDMATCHBINDERREACH") is not null
+        if (!RuleSwitches.LETBOUNDMATCHBINDERREACH
             || !(throughLet || (match.Value is Expr.Var scrutinee && bound.ContainsKey(scrutinee.Name))))
         {
             return bound;

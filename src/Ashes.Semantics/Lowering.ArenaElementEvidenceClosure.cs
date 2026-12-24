@@ -17,7 +17,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaElementEvidenceClosureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTEVIDENCECLOSURECOPY") is null;
+        => RuleSwitches.ARENAELEMENTEVIDENCECLOSURECOPY;
 
     // The temps an element evidence read applied to its evidence, with the closure type they hold.
     // Taken by the arena cell right after the element is lowered; cleared there.
@@ -51,7 +51,7 @@ public sealed partial class Lowering
     // that type, which meets every label of an instance of it, as a constrained value's thunk
     // element is (GRC_NO_ARENAELEMENTGENERICEVIDENCECLOSURECOPY).
     private static bool ArenaElementGenericEvidenceClosureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTGENERICEVIDENCECLOSURECOPY") is null;
+        => RuleSwitches.ARENAELEMENTGENERICEVIDENCECLOSURECOPY;
 
     // The applied closure an element temp holds: itself, or the closure it borrows.
     private int AppliedElementTemp(int elementTemp)
@@ -304,7 +304,7 @@ public sealed partial class Lowering
 
     private bool IsDemotableEvidenceResultSlot(int slot, TypeRef.TFun function)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_EVIDENCERESULTSLOTDEMOTE") is not null
+        if (!RuleSwitches.EVIDENCERESULTSLOTDEMOTE
             || !ArenaElementEvidenceClosureCopyEnabled
             || !_evidenceResultClosureSlots.Contains(slot))
         {
@@ -364,7 +364,7 @@ public sealed partial class Lowering
     // let): the tuple holds the closure's own reference or its arena copy, so it takes no
     // reference on behalf of the function's owner (GRC_NO_APPLIEDEVIDENCEELEMENTRETAIN).
     private bool[] AppliedEvidenceElements(List<LoweredValue> elements)
-        => [.. elements.Select(element => Environment.GetEnvironmentVariable("GRC_NO_APPLIEDEVIDENCEELEMENTRETAIN") is null
+        => [.. elements.Select(element => RuleSwitches.APPLIEDEVIDENCEELEMENTRETAIN
             && (IsAppliedEvidenceTemp(element.Temp)
                 || (DefinitionOf(element.Temp) is IrInst.Borrow borrow && IsAppliedEvidenceTemp(borrow.SourceTemp))))];
 
@@ -372,7 +372,7 @@ public sealed partial class Lowering
     // tuple because the function was a counted value (`(top, top)`), it was one its caller, reading
     // an arena tuple and its parts, never released (GRC_NO_ARENAEVIDENCETHUNKTUPLE).
     private bool HoldsEvidenceThunkElement(List<LoweredValue> elements)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENAEVIDENCETHUNKTUPLE") is null
+        => RuleSwitches.ARENAEVIDENCETHUNKTUPLE
             && _unaskedEvidenceThunkElements.Count > 0
             && elements.Exists(element => _unaskedEvidenceThunkElements.ContainsKey(
                 DefinitionOf(element.Temp) is IrInst.Borrow borrow ? borrow.SourceTemp : element.Temp));

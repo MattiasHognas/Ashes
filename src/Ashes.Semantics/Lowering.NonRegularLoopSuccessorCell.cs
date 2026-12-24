@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool NonRegularLoopSuccessorCellRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_NONREGULARLOOPARENACELL") is null;
+        RuleSwitches.NONREGULARLOOPARENACELL;
 
     // A loop handling a value of a non-regular type gives none of its parameters a
     // reference-counted placement (FunctionHandlesNonRegularValue): each stays the caller's value.

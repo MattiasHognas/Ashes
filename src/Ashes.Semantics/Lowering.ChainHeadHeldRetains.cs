@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ChainHeadHeldRetainsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CHAINHEADHELDRETAINS") is null;
+        => RuleSwitches.CHAINHEADHELDRETAINS;
 
     // The arena head each chain cell copied onto the reference-counted heap, by loop.
     private readonly Dictionary<TcoContext, Dictionary<Expr, int>> _copiedChainHeadsByLoop = new(ReferenceEqualityComparer.Instance);
@@ -64,7 +64,7 @@ public sealed partial class Lowering
     }
 
     private static bool CopiedChainHeadReadsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COPIEDCHAINHEADREADS") is null;
+        => RuleSwitches.COPIEDCHAINHEADREADS;
 
     // The reads of a local each copied chain head of the loop was loaded by (through its borrows):
     // a let-bound head read only by such cells (`slot :: slot :: reversed`) is copied at every
@@ -92,7 +92,7 @@ public sealed partial class Lowering
     }
 
     private static bool BackEdgeCopiedHeadReadsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_BACKEDGECOPIEDHEADREADS") is null;
+        => RuleSwitches.BACKEDGECOPIEDHEADREADS;
 
     // The reads a head the back edge in hand copies may share its binding with: the loop's copied
     // chain heads, and this head's own read. A binding read by one arm's successor cell and by
@@ -133,7 +133,7 @@ public sealed partial class Lowering
     }
 
     private static bool LetBoundConsHeadEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDCONSHEADRETAINS") is null;
+        => RuleSwitches.LETBOUNDCONSHEADRETAINS;
 
     // The function body whose deferred back edges are being emitted: the instructions behind the
     // back edge in hand are in it and not yet in the emitted list.

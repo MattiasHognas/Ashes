@@ -14,7 +14,7 @@ public sealed partial class Lowering
     private readonly HashSet<string> _freshClosureHandOverLabels = new(StringComparer.Ordinal);
 
     private static bool LocalStageResultRequestEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOCALSTAGERESULTREQUEST") is null;
+        => RuleSwitches.LOCALSTAGERESULTREQUEST;
 
     private void NoteFreshClosureHandOverLabel(string label, int returnedTemp, int resultTemp)
     {

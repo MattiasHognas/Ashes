@@ -14,7 +14,7 @@ public sealed partial class Lowering
     private bool RetainParameterArmsOutsideContract(List<JoinArm> arms, TypeRef resultType)
     {
         List<JoinArm> reaching = arms.FindAll(ReachesJoin);
-        if (Environment.GetEnvironmentVariable("GRC_NO_PARAMETERARMOUTSIDECONTRACT") is not null
+        if (!RuleSwitches.PARAMETERARMOUTSIDECONTRACT
             || _inCoroutineBody
             || reaching.Count < 2
             || reaching.Any(arm => arm.Store is null)

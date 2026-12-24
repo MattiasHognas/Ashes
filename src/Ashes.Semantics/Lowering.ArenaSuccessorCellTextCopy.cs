@@ -28,7 +28,7 @@ public sealed partial class Lowering
     }
 
     private bool ArenaSuccessorCopiesDuplicate(TcoContext tco, PatternBindingPlacementSite site, IrInst.RcDup duplicate)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCELLTEXTCOPY") is null
+        => RuleSwitches.ARENASUCCESSORCELLTEXTCOPY
             && !duplicate.RuntimeManaged
             && IsFlatCountedType(site.Type)
             && (site.HeldByReferenceCountedTuple || (site.RootParameterSlot >= 0 && tco.IsRuntimeManagedSlot(site.RootParameterSlot)))

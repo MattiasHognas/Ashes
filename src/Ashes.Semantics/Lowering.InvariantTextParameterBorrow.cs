@@ -12,7 +12,7 @@ public sealed partial class Lowering
     // retained as before (GRC_NO_INVARIANTTEXTPARAMETERBORROW).
     private bool TryBorrowUncountedInvariantTextParameter(TcoContext tco, int slot, int sourceTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_INVARIANTTEXTPARAMETERBORROW") is not null
+        if (!RuleSwitches.INVARIANTTEXTPARAMETERBORROW
             || slot == 1
             || !_ownershipPlacementContext.MayExecuteAsParallelWorker
             || Prune(tco.GetRuntimeManagedType(slot)) is not (TypeRef.TStr or TypeRef.TBytes)

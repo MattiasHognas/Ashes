@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaSuccessorClosureParameterCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCLOSUREPARAMETERCOPY") is null;
+        => RuleSwitches.ARENASUCCESSORCLOSUREPARAMETERCOPY;
 
     // The captures of each successor closure literal stored as arena copies, by capture name.
     private readonly Dictionary<Expr.Lambda, HashSet<string>> _arenaCopiedClosureParameterCaptures = new(ReferenceEqualityComparer.Instance);
@@ -53,7 +53,7 @@ public sealed partial class Lowering
     // the list is released when the loop returns, or handed on with a result that reaches the
     // value the wrapper stores (GRC_NO_SUCCESSORCLOSUREPARAMETERKEPTOWNER).
     private static int KeptParameterCaptureHolder
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCLOSUREPARAMETERKEPTOWNER") is null ? DemotedClosureIsItsOwnHolder : -1;
+        => RuleSwitches.SUCCESSORCLOSUREPARAMETERKEPTOWNER ? DemotedClosureIsItsOwnHolder : -1;
 
     // A position whose every successor is the parameter itself or a value built without a closure
     // literal and without the loop's closure parameters (`next = mk(i) |> same`): the closure it
@@ -123,7 +123,7 @@ public sealed partial class Lowering
     // chain, a wrapper stored the parameter bare, the exit's reach found a counted parameter through
     // the moves, and kept a closure the function alone held (GRC_NO_MOVEDCLOSUREPARAMETERCHAINFREE).
     private bool IsChainFreeParameterMovedInto(TcoContext tco, List<Expr?> nodes, Expr successor)
-        => Environment.GetEnvironmentVariable("GRC_NO_MOVEDCLOSUREPARAMETERCHAINFREE") is null
+        => RuleSwitches.MOVEDCLOSUREPARAMETERCHAINFREE
             && successor is Expr.Var { Name: var name }
             && tco.ParamNames.IndexOf(name) is int moved and >= 0
             && !nodes.OfType<Expr.Let>().Any(let => string.Equals(let.Name, name, StringComparison.Ordinal))

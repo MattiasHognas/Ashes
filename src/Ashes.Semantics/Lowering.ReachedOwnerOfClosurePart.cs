@@ -9,7 +9,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ReachedOwnerOfClosurePartEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_REACHEDOWNEROFCLOSUREPART") is null;
+        => RuleSwitches.REACHEDOWNEROFCLOSUREPART;
 
     // A tuple with a part of a variable's type is never counted data, so a closure in it borrows what
     // it captured even where the closure data gate admits its type.

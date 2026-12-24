@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool MoveArgumentIdentityEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_MOVEARGUMENTIDENTITY") is null;
+        => RuleSwitches.MOVEARGUMENTIDENTITY;
 
     // True when `argument`, this very node, stands in `scope` where `argument.Name` still means what it
     // means at the top of `scope`. A node the walk does not reach, or reaches only through a form it does

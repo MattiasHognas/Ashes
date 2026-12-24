@@ -12,7 +12,7 @@ public sealed partial class Lowering
     private void KeepOwnersCapturedByArenaSuccessorClosures(List<Expr> arguments, int[] argumentTemps, List<OwnershipInfo> drops)
     {
         if (drops.Count == 0
-            || Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCLOSURECAPTURE") is not null)
+            || !RuleSwitches.ARENASUCCESSORCLOSURECAPTURE)
         {
             return;
         }
@@ -59,7 +59,7 @@ public sealed partial class Lowering
 
     private void NoteOwnerKeptAtBackEdge(OwnershipInfo owner)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_KEPTBACKEDGEOWNERPINNED") is null)
+        if (RuleSwitches.KEPTBACKEDGEOWNERPINNED)
         {
             _ = _ownersKeptAtBackEdge.Add(owner);
         }
@@ -70,7 +70,7 @@ public sealed partial class Lowering
     // normalizer owning every capture, and keeps them otherwise, so its drop stays in the list for
     // that rule to decide (GRC_NO_SETTLEDCAPTUREDCELL).
     private bool IsCapturedArenaCellRetainSettled(OwnershipInfo owner)
-        => Environment.GetEnvironmentVariable("GRC_NO_SETTLEDCAPTUREDCELL") is null
+        => RuleSwitches.SETTLEDCAPTUREDCELL
             && IsParkedArenaCellRetainOwner(owner);
 
     // A closure literal handed to the next iteration that stays in the arena (one capturing the
@@ -83,8 +83,8 @@ public sealed partial class Lowering
     private readonly HashSet<OwnershipInfo> _arenaSuccessorCopiedOwners = [];
 
     private static bool ArenaSuccessorLetCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORLETCOPY") is null
-            && Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCLOSURECAPTURE") is null;
+        => RuleSwitches.ARENASUCCESSORLETCOPY
+            && RuleSwitches.ARENASUCCESSORCLOSURECAPTURE;
 
     private bool NoteArenaSuccessorClosureLambdas(Expr argument, bool freshClosure)
     {

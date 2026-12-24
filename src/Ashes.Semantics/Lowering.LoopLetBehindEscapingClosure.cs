@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopLetBehindEscapingClosureEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOOPLETBEHINDESCAPINGCLOSURE") is null;
+        RuleSwitches.LOOPLETBEHINDESCAPINGCLOSURE;
 
     private bool KeepsLoopLetBehindEscapingClosure(OwnershipInfo owner)
         => LoopLetBehindEscapingClosureEnabled
@@ -56,7 +56,7 @@ public sealed partial class Lowering
     // let's text or list of texts is none (GRC_NO_LOOPLETLISTHANDED).
     private void HandLoopLetListOnBehindMixedResult(TypeRef ownerType)
     {
-        if (System.Environment.GetEnvironmentVariable("GRC_NO_LOOPLETLISTHANDED") is null && !HoldsMixedHolder(ownerType, 0))
+        if (RuleSwitches.LOOPLETLISTHANDED && !HoldsMixedHolder(ownerType, 0))
         {
             _ = _parkedSuccessorLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
         }
@@ -69,7 +69,7 @@ public sealed partial class Lowering
     // q..) else loop(i + 1)(st)`) is such an arm: kept at the end of `q`, the owner counted as handed
     // on in the other branch, whose back edge left it (GRC_NO_RENAMEDLETOWNEROUTERSCOPE).
     private bool LeavesLoopOwnerToOuterScope(OwnershipInfo owner)
-        => (_keepingMatchArmOwners || Environment.GetEnvironmentVariable("GRC_NO_RENAMEDLETOWNEROUTERSCOPE") is null)
+        => (_keepingMatchArmOwners || RuleSwitches.RENAMEDLETOWNEROUTERSCOPE)
             && KeepsLoopLetBehindEscapingClosure(owner)
             && _ownershipScopes.Skip(1).Any(scope => scope.Values.Any(outer => ReferenceEquals(outer, owner)));
 }

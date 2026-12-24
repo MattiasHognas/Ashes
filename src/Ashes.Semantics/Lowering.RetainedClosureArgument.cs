@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RetainedClosureArgumentSlotEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RETAINEDCLOSUREARGUMENTSLOT") is null;
+        RuleSwitches.RETAINEDCLOSUREARGUMENTSLOT;
 
     // The references taken of a named argument for the callee's result.
     private readonly Dictionary<object, HashSet<int>> _argumentsRetainedForResult = NewFunctionTempNotes();

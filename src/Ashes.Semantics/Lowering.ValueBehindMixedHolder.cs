@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool IsValueBehindMixedHolder(GeneralRcOwnedSlot owned, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_VALUEBEHINDMIXEDHOLDER") is null
+        => RuleSwitches.VALUEBEHINDMIXEDHOLDER
             && Prune(resultType) is TypeRef.TNamedType
             && IsMixedHolderResult(resultType)
             && owned.Loop is null
@@ -41,7 +41,7 @@ public sealed partial class Lowering
         List<GeneralRcOwnedSlot> bags = [.. lists.Where(owned => IsReceivedKeptOwnerBag(owned) || IsViewedOwnerBehindMixedHolder(owned))];
         if (bags.Count == 0
             || _keptOwnerHandOverResultTemp < 0
-            || Environment.GetEnvironmentVariable("GRC_NO_BAGBEHINDCOUNTEDMIXEDRESULT") is not null)
+            || !RuleSwitches.BAGBEHINDCOUNTEDMIXEDRESULT)
         {
             return;
         }

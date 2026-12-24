@@ -14,7 +14,7 @@ public sealed partial class Lowering
 {
     private bool WithdrawArenaRequestOfCountedResult(int resultTemp, bool runtimeManagedResult)
     {
-        if (runtimeManagedResult && Environment.GetEnvironmentVariable("GRC_NO_COUNTEDRESULTOFOPENTYPE") is null)
+        if (runtimeManagedResult && RuleSwitches.COUNTEDRESULTOFOPENTYPE)
         {
             CancelArenaResultRequest(resultTemp);
         }

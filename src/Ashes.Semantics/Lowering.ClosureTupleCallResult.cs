@@ -18,5 +18,5 @@ public sealed partial class Lowering
             && tuple.Elements.All(element => Prune(element) is TypeRef.TFun || CanEmitRuntimeManagedListElementDeepCopy(element));
 
     private static bool ClosureTupleCallResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURETUPLECALLRESULT") is null;
+        => RuleSwitches.CLOSURETUPLECALLRESULT;
 }

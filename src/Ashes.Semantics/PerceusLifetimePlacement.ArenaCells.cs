@@ -75,7 +75,7 @@ internal static partial class PerceusLifetimePlacement
     // was stored into for the call (GRC_NO_BYTESCOPYRELEASESNOCELL).
     private static bool CopiesBytesOnly(IrInst.CopyOutArena copy)
         => copy is { StaticSizeBytes: -1 or IrInst.CopyOutArena.BigIntSize, DeferredElementType: null }
-            && Environment.GetEnvironmentVariable("GRC_NO_BYTESCOPYRELEASESNOCELL") is null;
+            && RuleSwitches.BYTESCOPYRELEASESNOCELL;
 
     // Such a copy of anything but the owner itself: `go(i - 1)(sum + k(i))(st)(given (j) -> match r with
     // ..)`, `r` an arena cell over the owner that only the next round's closure reads. The round's copy
@@ -84,7 +84,7 @@ internal static partial class PerceusLifetimePlacement
     // owner and retains as before (GRC_NO_CALLTEXTCOPYNOOWNVALUE).
     private static bool CopiesTextOfACall(List<IrInst> instructions, IrInst.CopyOutArena copy, int ownerSlot)
         => CopiesBytesOnly(copy)
-            && Environment.GetEnvironmentVariable("GRC_NO_CALLTEXTCOPYNOOWNVALUE") is null
+            && RuleSwitches.CALLTEXTCOPYNOOWNVALUE
             && !IsOwnOwnerValue(instructions, copy.SrcTemp, ownerSlot);
 
     // A borrowing arena cell holds the owner's own reference, so a field read back out of it is
@@ -99,7 +99,7 @@ internal static partial class PerceusLifetimePlacement
         HashSet<int> arenaAdtCells,
         IReadOnlySet<IrInst>? callResultCopies)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_BORROWINGCELLFIELDREAD") is not null)
+        if (!RuleSwitches.BORROWINGCELLFIELDREAD)
         {
             return ownerAliases;
         }
@@ -147,7 +147,7 @@ internal static partial class PerceusLifetimePlacement
         HashSet<int> arenaAdtCells,
         HashSet<int> borrowingArenaCells)
     {
-        if (arenaAdtCells.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_CELLREACHINGOWNERREADBACK") is not null)
+        if (arenaAdtCells.Count == 0 || !RuleSwitches.CELLREACHINGOWNERREADBACK)
         {
             return borrowingArenaCells;
         }
@@ -182,7 +182,7 @@ internal static partial class PerceusLifetimePlacement
     // (`GRC_NO_OWNVALUECOPY` turns the distinction off).
     private static bool IsOwnOwnerValue(List<IrInst> instructions, int temp, int ownerSlot)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNVALUECOPY") is not null)
+        if (!RuleSwitches.OWNVALUECOPY)
         {
             return false;
         }
@@ -271,7 +271,7 @@ internal static partial class PerceusLifetimePlacement
         ref int tempCount,
         ref int localCount)
     {
-        if (localCount < 0 || Environment.GetEnvironmentVariable("GRC_NO_ESCAPEDCELLRELEASE") is not null)
+        if (localCount < 0 || !RuleSwitches.ESCAPEDCELLRELEASE)
         {
             return false;
         }
@@ -354,7 +354,7 @@ internal static partial class PerceusLifetimePlacement
         ref int localCount)
     {
         if (localCount < 0
-            || Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCELLRELEASE") is not null)
+            || !RuleSwitches.RETURNEDCELLRELEASE)
         {
             return;
         }
@@ -396,7 +396,7 @@ internal static partial class PerceusLifetimePlacement
 
             if (instructions[index] is IrInst.Return ret && loops?.ReturnMayHoldCell(ret) != true)
             {
-                string skipLabel = returnsScalar && Environment.GetEnvironmentVariable("GRC_NO_SCALARRETURNEDCELLRELEASE") is null
+                string skipLabel = returnsScalar && RuleSwitches.SCALARRETURNEDCELLRELEASE
                     ? ""
                     : $"{functionLabel}_returned_cell_{anchor.OwnerSlot}_{index}";
                 AddReturnedCellRelease(insertions, index, ret.Source, pendingSlots, anchor, skipLabel, ref tempCount);
@@ -476,7 +476,7 @@ internal static partial class PerceusLifetimePlacement
     // what the cells hold (GRC_NO_LISTCOPYNOBACKEDGE).
     private static bool HasBackEdgeOrAwait(List<IrInst> instructions)
     {
-        bool listCopyCounts = Environment.GetEnvironmentVariable("GRC_NO_LISTCOPYNOBACKEDGE") is not null;
+        bool listCopyCounts = !RuleSwitches.LISTCOPYNOBACKEDGE;
         HashSet<string> defined = new(StringComparer.Ordinal);
         foreach (IrInst instruction in instructions)
         {
@@ -544,7 +544,7 @@ internal static partial class PerceusLifetimePlacement
     // alone; the cell's retain is released after the drop (GRC_NO_DROPPEDESCAPEREAD turns this off).
     private static bool IsPresenceTestOrDrop(IrInst instruction, HashSet<int> cell)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_DROPPEDESCAPEREAD") is not null)
+        if (!RuleSwitches.DROPPEDESCAPEREAD)
         {
             return false;
         }

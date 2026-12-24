@@ -8,7 +8,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SharedSuccessorCellRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SHAREDSUCCESSORCELL") is null;
+        => RuleSwitches.SHAREDSUCCESSORCELL;
 
     // The sources of the successors this back edge copied before the one being copied.
     private List<int>? _earlierSuccessorSources;

@@ -18,7 +18,7 @@ public sealed partial class Lowering
         => argument switch
         {
             Expr.Var passed => string.Equals(passed.Name, name, StringComparison.Ordinal),
-            _ when depth >= 8 || Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETUNDERCHOICE") is not null => false,
+            _ when depth >= 8 || !RuleSwitches.SUCCESSORLETUNDERCHOICE => false,
             Expr.If conditional => ChoiceHandsNameOn(conditional.Then, name, depth + 1) || ChoiceHandsNameOn(conditional.Else, name, depth + 1),
             Expr.Match match => match.Cases.Any(matchCase => !PatternBindsName(matchCase.Pattern, name) && ChoiceHandsNameOn(matchCase.Body, name, depth + 1)),
             _ => false,

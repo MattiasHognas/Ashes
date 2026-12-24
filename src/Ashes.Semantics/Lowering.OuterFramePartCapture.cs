@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OuterFramePartCaptureEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OUTERFRAMEPARTCAPTURE") is null;
+        RuleSwitches.OUTERFRAMEPARTCAPTURE;
 
     // The type of a captured name that is bound to a part of the enclosing function's owner; null for
     // the owner itself and for a part of the owner's type, which is retained as the owner is.

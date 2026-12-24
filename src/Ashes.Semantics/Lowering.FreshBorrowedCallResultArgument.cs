@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool FreshBorrowedCallResultArgumentReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHBORROWEDCALLRESULTARG") is null;
+        => RuleSwitches.FRESHBORROWEDCALLRESULTARG;
 
     // The result type of the whole call whose argument is being lowered, after every collected argument.
     private TypeRef? _appliedCallFinalResultType;
@@ -73,7 +73,7 @@ public sealed partial class Lowering
     }
 
     private static bool UnholdingResultFreshBorrowedArgumentReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNHOLDINGRESULTFRESHBORROWEDARG") is null;
+        => RuleSwitches.UNHOLDINGRESULTFRESHBORROWEDARG;
 
     // The callee's reach account is complete, or the whole call's result is of a type no part of the
     // argument fits in (an opaque handle from a callee whose account an unknown call inside it

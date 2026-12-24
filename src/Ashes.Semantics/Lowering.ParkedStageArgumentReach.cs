@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ParkedStageArgumentReachEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARKEDSTAGEARGUMENTREACH") is null;
+        => RuleSwitches.PARKEDSTAGEARGUMENTREACH;
 
     // The stage result each parked argument's predecessor slot was parked for.
     private readonly ConditionalWeakTable<GeneralRcOwnedSlot, StrongBox<int>> _parkedStageResults = [];

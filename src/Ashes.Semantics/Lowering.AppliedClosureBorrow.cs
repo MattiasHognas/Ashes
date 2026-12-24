@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AppliedClosureBorrowEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_APPLIEDCLOSUREBORROW") is null;
+        => RuleSwitches.APPLIEDCLOSUREBORROW;
 
     private void NoteCallClosureBorrows(Expr rootExpr, List<Expr> arguments, int resultTemp, TypeRef resultType)
     {

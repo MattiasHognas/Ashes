@@ -21,7 +21,7 @@ public sealed partial class Lowering
     private bool KeepsCallCellParameterRetain(TypeRef type, TypeRef cellType)
         => GeneralRcEnabled
             && !_inCoroutineBody
-            && Environment.GetEnvironmentVariable("GRC_NO_CALLCELLPARAMETERRETAIN") is null
+            && RuleSwitches.CALLCELLPARAMETERRETAIN
             && !CanArenaReset(Prune(type))
             && !ContainsUnresolvedLayoutType(Prune(type), [])
             && (Prune(type) is not TypeRef.TFun || OwnsDictionaryCallClosureArgument(type))
@@ -33,7 +33,7 @@ public sealed partial class Lowering
     // Whether the parameter the self call's argument being lowered becomes cannot hold such a cell, or
     // the field of the successor it is written in (`loop(i + 1)(Rec(txt = read(st with num = i)))`).
     private bool IsNoPartOfSuccessor(TypeRef cellType)
-        => Environment.GetEnvironmentVariable("GRC_NO_READCELLPARAMETERRETAIN") is null
+        => RuleSwitches.READCELLPARAMETERRETAIN
             && _tcoArgumentDestination is { } destination
             && ReferenceEquals(destination.Loop, _tcoCtx)
             && destination.Loop.ParamTypes.TryGetValue(destination.Loop.ParamSlots.IndexOf(destination.Slot), out TypeRef? successorType)

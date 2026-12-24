@@ -11,7 +11,7 @@ public sealed partial class Lowering
     // reference-counted heap holds references of its own; any other arena closure keeps the arena
     // lifetime, so the owner is kept for the rest of the program (GRC_NO_ARENACLOSUREOWNERKEPT).
     private static bool ArenaClosureOwnerKeptEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSUREOWNERKEPT") is null;
+        => RuleSwitches.ARENACLOSUREOWNERKEPT;
 
     private void NoteArenaClosureBorrow(OwnershipInfo? owned)
     {
@@ -62,7 +62,7 @@ public sealed partial class Lowering
     // from the arguments (`facts(rest)(Some(reaches))`, a list of closures): the arguments' owners
     // are released at the end of their lets (GRC_NO_COUNTEDAGGREGATERESULTOWNS).
     private bool IsCountedResultOwningItsClosures(int resultTemp, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDAGGREGATERESULTOWNS") is null
+        => RuleSwitches.COUNTEDAGGREGATERESULTOWNS
             && IsRuntimeManagedResultTemp(resultTemp)
             && CountedResultOwnsItsClosures(resultType, new HashSet<string>(StringComparer.Ordinal));
 
@@ -72,7 +72,7 @@ public sealed partial class Lowering
     // same holds for a list literal, a record and a constructor (GRC_NO_CELLARGUMENTCLOSUREBORROW).
     private List<Expr> BuiltCellArgumentParts(Expr argument)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CELLARGUMENTCLOSUREBORROW") is not null)
+        if (!RuleSwitches.CELLARGUMENTCLOSUREBORROW)
         {
             return [];
         }
@@ -89,7 +89,7 @@ public sealed partial class Lowering
     // call builds over it (`capturePair((a, b))`) reads the let owners named in it, so they are
     // borrowed as a variable argument is (GRC_NO_TUPLEARGUMENTCLOSUREBORROW).
     private static bool TupleArgumentClosureBorrowEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLEARGUMENTCLOSUREBORROW") is null;
+        => RuleSwitches.TUPLEARGUMENTCLOSUREBORROW;
 
     private void KeepOwnerBorrowedByEscapingArenaClosure(string name, (int Temp, TypeRef Type) result)
     {
@@ -129,7 +129,7 @@ public sealed partial class Lowering
 
     private bool WalkHoldsNoArenaClosure(TypeRef type, HashSet<string> visiting)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OPAQUEHANDLEHOLDSNOCLOSURE") is not null)
+        if (!RuleSwitches.OPAQUEHANDLEHOLDSNOCLOSURE)
         {
             return ResultCopyHoldsNoClosure(type, visiting);
         }
@@ -172,7 +172,7 @@ public sealed partial class Lowering
     // owns: a closure capturing it still qualifies for the counted heap, so its environment can take
     // the let owners it reads over (GRC_NO_EMPTYENVFUNCTIONCAPTUREOWNS).
     private bool IsEmptyEnvironmentFunctionCapture(string name, OwnershipInfo owned)
-        => Environment.GetEnvironmentVariable("GRC_NO_EMPTYENVFUNCTIONCAPTUREOWNS") is null
+        => RuleSwitches.EMPTYENVFUNCTIONCAPTUREOWNS
             && IsFunctionOwnership(owned)
             && !owned.IsResource
             && !owned.IsResourceBearing
@@ -214,7 +214,7 @@ public sealed partial class Lowering
 
     private void HideArenaCopiedCapture(Expr.Lambda lambda, OwnershipInfo owner)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACOPIEDCAPTUREVIEW") is not null)
+        if (!RuleSwitches.ARENACOPIEDCAPTUREVIEW)
         {
             return;
         }

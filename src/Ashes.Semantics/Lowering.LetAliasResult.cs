@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LetAliasResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETALIASRESULT") is null;
+        => RuleSwitches.LETALIASRESULT;
 
     // The expression a chain of lets yields, a variable among them resolved to what it aliases.
     private Expr ResultThroughLetAliases(Expr body)

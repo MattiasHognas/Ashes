@@ -14,7 +14,7 @@ public sealed partial class Lowering
 {
     private static bool KeptOwnersToUnknownCallerEnabled
         => UnknownStageArgumentOwnerEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_KEPTOWNERSTOUNKNOWNCALLER") is null;
+            && RuleSwitches.KEPTOWNERSTOUNKNOWNCALLER;
 
     private bool PushesKeptOwnersBehindClosure(TypeRef resultType)
         => KeptOwnersToUnknownCallerEnabled && BorrowsOwnersBehindDeclinedClosure(resultType);

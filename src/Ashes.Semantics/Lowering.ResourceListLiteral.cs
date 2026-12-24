@@ -36,7 +36,7 @@ public sealed partial class Lowering
     }
 
     private bool MovesListedResources(Expr.ListLit list)
-        => !_readResourceLists.Contains(list) && Environment.GetEnvironmentVariable("GRC_NO_RESOURCELISTLITERAL") is null;
+        => !_readResourceLists.Contains(list) && RuleSwitches.RESOURCELISTLITERAL;
 
     // An element that may be the resource of another one (`[f, k]`, `k` chosen between `f` and `g`) is
     // read behind the store of that one, so that it is an invalid handle when it is the same
@@ -51,7 +51,7 @@ public sealed partial class Lowering
         List<Expr> elements = ListedElements(list);
         return elements.Count > 1
             && elements.OfType<Expr.Var>().Any(element => BorrowedChoiceBoundTo(element.Name) is not null)
-            && Environment.GetEnvironmentVariable("GRC_NO_LISTEDCHOICE") is null;
+            && RuleSwitches.LISTEDCHOICE;
     }
 
     private static List<Expr> ListedElements(Expr list)

@@ -24,7 +24,7 @@ public sealed partial class Lowering
     {
         TcoContext? saved = _joinSuccessorArgumentLoop;
         _joinSuccessorArgumentLoop = argument is Expr.If or Expr.Match
-            && Environment.GetEnvironmentVariable("GRC_NO_JOINSUCCESSORARMFIELD") is null
+            && RuleSwitches.JOINSUCCESSORARMFIELD
                 ? tco
                 : null;
         try

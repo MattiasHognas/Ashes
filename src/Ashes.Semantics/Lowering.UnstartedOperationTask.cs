@@ -22,7 +22,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool UnstartedTaskSlotEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNSTARTEDTASKSLOT") is null;
+        => RuleSwitches.UNSTARTEDTASKSLOT;
 
     private readonly Dictionary<Expr.Let, GeneralRcOwnedSlot> _unstartedTaskSlots =
         new(ReferenceEqualityComparer.Instance);
@@ -139,7 +139,7 @@ public sealed partial class Lowering
     }
 
     private static bool ChosenUnstartedTaskEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNSTARTEDTASKCHOSEN") is null;
+        => RuleSwitches.UNSTARTEDTASKCHOSEN;
 
     // The operand of an `await` choosing between tasks (`await (if c then t else o)`): the name as
     // the whole result of a branch or an arm is the task that `await` starts when the branch is

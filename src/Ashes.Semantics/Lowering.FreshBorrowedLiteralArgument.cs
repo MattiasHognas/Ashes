@@ -15,10 +15,10 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool FreshBorrowedLiteralArgumentReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHBORROWEDLITERALARG") is null;
+        => RuleSwitches.FRESHBORROWEDLITERALARG;
 
     private static bool ReachedFreshBorrowedLiteralArgumentReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_REACHEDFRESHLITERALARG") is null;
+        => RuleSwitches.REACHEDFRESHLITERALARG;
 
     private void ReleaseFreshBorrowedLiteralArgument(
         Expr argument,

@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 internal static partial class PerceusLifetimePlacement
 {
     private static readonly bool OperationTaskKeepsTextEnabled =
-        Environment.GetEnvironmentVariable("GRC_NO_OPERATIONTASKKEEPSTEXT") is null;
+        RuleSwitches.OPERATIONTASKKEEPSTEXT;
 
     private static bool PropagateOperationTaskAlias(IrInst instruction, HashSet<int> aliases)
     {

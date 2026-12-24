@@ -29,7 +29,7 @@ public sealed partial class Lowering
 
     private bool IsLiftedStaticFunction(string name)
         => IsLiftedLocalFunction(name)
-            && Environment.GetEnvironmentVariable("GRC_NO_LIFTEDFUNCTIONSTATICCAPTURE") is null
+            && RuleSwitches.LIFTEDFUNCTIONSTATICCAPTURE
             && Lookup(name) is not Binding.Self
             && TryResolveKnownFunctionLabel(name, out string label)
             && IsStaticClosureLabel(label);

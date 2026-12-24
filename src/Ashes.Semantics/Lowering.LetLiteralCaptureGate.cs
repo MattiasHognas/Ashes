@@ -31,7 +31,7 @@ public sealed partial class Lowering
     private readonly HashSet<LetLiteralKey> _queriedLetLiterals = [];
 
     private static bool LetLiteralCaptureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETLITERALCAPTURE") is null;
+        => RuleSwitches.LETLITERALCAPTURE;
 
     // A let of a lambda literal, by its name and where the name and the literal were written. Two
     // lets may share a key (two modules, a body lowered from a copy without positions): their labels
@@ -134,7 +134,7 @@ public sealed partial class Lowering
     private readonly Dictionary<string, HashSet<LetLiteralKey>> _closureLabelCapturedLetLiterals = new(StringComparer.Ordinal);
 
     private static bool LetLiteralFixpointEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETLITERALFIXPOINT") is null;
+        => RuleSwitches.LETLITERALFIXPOINT;
 
     // A second lowering finds the lets whose literals capture a let it relied on sound only by its
     // own labels; each further lowering relies on those too, as long as some are new.

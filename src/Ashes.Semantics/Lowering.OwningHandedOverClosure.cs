@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwningHandedOverClosureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNINGHANDEDOVERCLOSURE") is null;
+        => RuleSwitches.OWNINGHANDEDOVERCLOSURE;
 
     private void ReleaseOtherSlotsHoldingHandedClosure(int resultTemp, List<GeneralRcOwnedSlot> others)
     {

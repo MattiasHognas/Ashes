@@ -25,7 +25,7 @@ public sealed partial class Lowering
     private bool _generalizingValue;
 
     private static bool ValueTypeVariablePinEnabled
-        => NeverFixedVariablePinEnabled && Environment.GetEnvironmentVariable("GRC_NO_VALUETYPEVARIABLEPIN") is null;
+        => NeverFixedVariablePinEnabled && RuleSwitches.VALUETYPEVARIABLEPIN;
 
     private TypeScheme GeneralizeLetBindingType(TypeRef type, IReadOnlyList<TraitConstraint> constraints)
     {
@@ -121,7 +121,7 @@ public sealed partial class Lowering
     }
 
     private static bool NeverFixedSpecializationEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_NEVERFIXEDSPECIALIZATION") is null;
+        => RuleSwitches.NEVERFIXEDSPECIALIZATION;
 
     // The same for the types a call routes to a copy of a generic function by: a copy made for the
     // stand-in owns the cells it builds, which the generic body, compiled for every type, cannot.
@@ -182,7 +182,7 @@ public sealed partial class Lowering
     // (GRC_NO_PARAMETERSTANDINSTAYS).
     private void KeepParameterStandIns(TypeRef parameter)
     {
-        if (_dispatchSlotStandIns.Count > 0 && Environment.GetEnvironmentVariable("GRC_NO_PARAMETERSTANDINSTAYS") is null)
+        if (_dispatchSlotStandIns.Count > 0 && RuleSwitches.PARAMETERSTANDINSTAYS)
         {
             _ = HoldsStandIn(PruneConstraintType(parameter), standIn =>
             {

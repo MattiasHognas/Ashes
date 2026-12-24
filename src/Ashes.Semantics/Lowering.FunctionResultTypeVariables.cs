@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool FunctionResultVariablePinEnabled
-        => ValueTypeVariablePinEnabled && Environment.GetEnvironmentVariable("GRC_NO_FUNCTIONRESULTVARIABLEPIN") is null;
+        => ValueTypeVariablePinEnabled && RuleSwitches.FUNCTIONRESULTVARIABLEPIN;
 
     // The callee as the source names it: a call routed to a copy of a generic function has a root of
     // its own, which stands nowhere in the source, so its site would not be found again.

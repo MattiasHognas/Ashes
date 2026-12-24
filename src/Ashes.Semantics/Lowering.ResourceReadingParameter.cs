@@ -21,7 +21,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ResourceReadingParameterEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RESOURCEREADINGPARAMETER") is null;
+        => RuleSwitches.RESOURCEREADINGPARAMETER;
 
     // The matches over unowned names the discovery pass lowered, with the scrutinee's type there.
     private readonly List<(string Key, TypeRef ValueType)> _unownedMatchValueTypes = [];
@@ -67,7 +67,7 @@ public sealed partial class Lowering
         // The parameter's type is often settled only by the arms, which are lowered later. Judged by the
         // open type, an arm answering the other part (`| Error(m) -> m`) might have answered the
         // resource (GRC_NO_SETTLEDREADINGMATCHTYPE).
-        if (Environment.GetEnvironmentVariable("GRC_NO_SETTLEDREADINGMATCHTYPE") is null
+        if (RuleSwitches.SETTLEDREADINGMATCHTYPE
             && _unownedResourceMatchTypes.TryGetValue(key, out TypeRef? settled))
         {
             valueType = settled;
@@ -158,7 +158,7 @@ public sealed partial class Lowering
     // closed it (GRC_NO_RESOURCEMADEINARGUMENT).
     private bool ReadsResourceMadeInArgument(Expr rootExpr, int argumentIndex, int argumentCount)
     {
-        if (!ResourceReadingParameterEnabled || Environment.GetEnvironmentVariable("GRC_NO_RESOURCEMADEINARGUMENT") is not null)
+        if (!ResourceReadingParameterEnabled || !RuleSwitches.RESOURCEMADEINARGUMENT)
         {
             return false;
         }
@@ -266,7 +266,7 @@ public sealed partial class Lowering
     private static bool IsMadeInArgument(Expr argument)
         => argument is Expr.Call
             || (argument is Expr.TupleLit or Expr.Cons or Expr.RecordLit
-                && Environment.GetEnvironmentVariable("GRC_NO_RESOURCEMADEINARGUMENT") is null);
+                && RuleSwitches.RESOURCEMADEINARGUMENT);
 
     // The call with the argument the given number of applications inside it replaced.
     private static Expr.Call WithArgument(Expr.Call call, int applicationsInside, Expr argument)

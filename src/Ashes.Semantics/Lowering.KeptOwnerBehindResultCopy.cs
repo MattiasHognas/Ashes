@@ -14,7 +14,7 @@ public sealed partial class Lowering
     // leaves the slot zero on the others: locals start zeroed and each let has a slot of its own
     // (GRC_NO_KEPTOWNERBEHINDRESULTCOPY).
     private static bool KeptOwnerBehindResultCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_KEPTOWNERBEHINDRESULTCOPY") is null;
+        => RuleSwitches.KEPTOWNERBEHINDRESULTCOPY;
 
     private sealed record KeptOwnerAwaitingResultCopy(OwnershipInfo Owner, TypeRef Type, List<IrInst> Body);
 
@@ -69,7 +69,7 @@ public sealed partial class Lowering
     // rest`, for the tail's reference), is as good as the admitted copy: its closures were copied
     // with it, each with references of its own (GRC_NO_KEPTOWNERBEHINDCOUNTEDRESULT).
     private bool IsCountedAggregateOwningItsClosures(int returnedTemp, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_KEPTOWNERBEHINDCOUNTEDRESULT") is null
+        => RuleSwitches.KEPTOWNERBEHINDCOUNTEDRESULT
             && HasKeptOwnersAwaitingResultCopy
             && IsRuntimeManagedResultTemp(returnedTemp)
             && Prune(resultType) is not TypeRef.TFun

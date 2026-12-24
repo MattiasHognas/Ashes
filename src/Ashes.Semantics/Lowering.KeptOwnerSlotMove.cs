@@ -16,7 +16,7 @@ public sealed partial class Lowering
 {
     private static bool KeptOwnerSlotMoveEnabled
         => LoopKeptStageClosureOwnerSlotEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_KEPTOWNERSLOTMOVE") is null;
+            && RuleSwitches.KEPTOWNERSLOTMOVE;
 
     private const int NoKeptOwnerSource = -1;
 

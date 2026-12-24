@@ -17,7 +17,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OuterResourceResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OUTERRESOURCERESULT") is null;
+        => RuleSwitches.OUTERRESOURCERESULT;
 
     // Where the resources of a value may come from: the names functions reached them by, whether
     // some have no name to compare with, and whether some were made on the way.

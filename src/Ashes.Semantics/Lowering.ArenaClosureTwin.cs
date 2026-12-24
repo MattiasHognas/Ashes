@@ -21,7 +21,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaClosureTwinEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSURETWIN") is null;
+        => RuleSwitches.ARENACLOSURETWIN;
 
     // What a twin of a closure label is lowered from: the lambda, the scopes it was defined in, the
     // code labels its captures were known by, and the code labels of the defining frame's slots.
@@ -41,7 +41,7 @@ public sealed partial class Lowering
     // kept a reference of its own to it that nothing released (GRC_NO_SELFRECURSIVEARENATWIN).
     private string? TwinSelfName(Expr.Lambda lambda, string? selfName, IReadOnlyList<string>? selfAliases)
         => selfName is not null
-            && Environment.GetEnvironmentVariable("GRC_NO_SELFRECURSIVEARENATWIN") is null
+            && RuleSwitches.SELFRECURSIVEARENATWIN
             && selfAliases is not { Count: > 0 }
             && _tcoCtx is null
             && _pendingHelperCoroutine is null
@@ -61,7 +61,7 @@ public sealed partial class Lowering
             && string.Equals(binder.Name, selfName, StringComparison.Ordinal)
             && selfAliases is not { Count: > 0 }
             && _pendingHelperCoroutine is null
-            && Environment.GetEnvironmentVariable("GRC_NO_RECURSIVELOOPARENATWIN") is null
+            && RuleSwitches.RECURSIVELOOPARENATWIN
                 ? binder
                 : null;
 
@@ -175,7 +175,7 @@ public sealed partial class Lowering
         bool atProgramEntry = _lambdaDepth == 0
             && _activeFunctionOrigin is { Kind: IrFunctionOriginKind.ProgramEntry }
             && (_tcoCtx ?? _generalRcBackEdgeLoop) is null;
-        if (Environment.GetEnvironmentVariable(atProgramEntry ? "GRC_NO_ENTRYKEPTCLOSURECAPTURE" : "GRC_NO_FUNCTIONKEPTCLOSURECAPTURE") is not null
+        if (!(atProgramEntry ? RuleSwitches.ENTRYKEPTCLOSURECAPTURE : RuleSwitches.FUNCTIONKEPTCLOSURECAPTURE)
             || _inCoroutineBody
             || ContainsUnresolvedLayoutType(type, []))
         {
@@ -323,7 +323,7 @@ public sealed partial class Lowering
     // label itself took it for a closure without a copy and left it behind. The twin's environment
     // has its label's layout, so the label's copier copies it (GRC_NO_COUNTEDTWINCLOSURECOPY).
     private bool TwinMayBeCounted(string closureLabel)
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDTWINCLOSURECOPY") is null
+        => RuleSwitches.COUNTEDTWINCLOSURECOPY
             && ArenaClosureTwinLabel(closureLabel) is { } twin
             && _runtimeManagedClosureNormalizerLabels.ContainsKey(twin);
 

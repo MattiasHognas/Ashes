@@ -669,7 +669,7 @@ public sealed partial class Lowering
     }
 
     private static bool ClosureFieldLayoutGateEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREFIELDLAYOUTGATE") is null;
+        => RuleSwitches.CLOSUREFIELDLAYOUTGATE;
 
     // A tuple element a runtime-managed tuple owns: an owned field, a closure among them when its
     // function type is admitted to reference-counted data. Every closure of such a type has a
@@ -682,7 +682,7 @@ public sealed partial class Lowering
             && IsRuntimeOwnedFieldLayout(element, path);
 
     private static bool ClosureTupleElementEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURETUPLEELEMENT") is null && ClosureFieldLayoutGateEnabled;
+        => RuleSwitches.CLOSURETUPLEELEMENT && ClosureFieldLayoutGateEnabled;
 
     private bool TupleHoldsClosure(TypeRef.TTuple tuple)
         => tuple.Elements.Any(element => Prune(element) is TypeRef.TFun || Prune(element) is TypeRef.TTuple inner && TupleHoldsClosure(inner));
@@ -803,7 +803,7 @@ public sealed partial class Lowering
     // carries the environment-owned-when-copied bit: the cell's release drops the closure, whose last
     // reference runs its dropper.
     private static bool ClosureListHeadRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTHEAD") is null;
+        => RuleSwitches.CLOSURELISTHEAD;
 
     private bool IsShallowCopyAdtLayout(TypeRef.TNamedType named)
     {

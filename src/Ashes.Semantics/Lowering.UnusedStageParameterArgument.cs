@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool UnusedStageParameterArgumentReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNUSEDSTAGEPARAMETERARGUMENT") is null;
+        => RuleSwitches.UNUSEDSTAGEPARAMETERARGUMENT;
 
     private void ReleaseFreshArgumentOfUnusedParameter(
         Expr rootExpr,
@@ -73,7 +73,7 @@ public sealed partial class Lowering
     // passed for one that never reads `x`, and the caller released the fields the result holds
     // (GRC_NO_FIELDREADNAMESPARAMETER).
     private static bool FieldReadNamesParameterEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FIELDREADNAMESPARAMETER") is null;
+        => RuleSwitches.FIELDREADNAMESPARAMETER;
 
     private static bool ReadsFieldOf(Expr root, string name)
     {
@@ -106,7 +106,7 @@ public sealed partial class Lowering
     // function it was made from, so a parameter that body never names is unused in the copy too, and
     // the question is asked of the function itself (GRC_NO_UNUSEDPARAMETEROFROUTEDCALLEE).
     private Expr RoutedRootOrigin(Expr rootExpr)
-        => Environment.GetEnvironmentVariable("GRC_NO_UNUSEDPARAMETEROFROUTEDCALLEE") is null
+        => RuleSwitches.UNUSEDPARAMETEROFROUTEDCALLEE
             && rootExpr is Expr.Var routed
             && _routedRootOrigins.TryGetValue(routed.Name, out Expr? origin)
                 ? origin

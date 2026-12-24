@@ -7,7 +7,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ProvenSuccessorChildRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PROVENSUCCESSORCHILD") is null;
+        => RuleSwitches.PROVENSUCCESSORCHILD;
 
     private bool CellHoldsReferenceOfItsOwn(int storedTemp, HashSet<int> parameterSlots, HashSet<int> visited)
     {
@@ -38,7 +38,7 @@ public sealed partial class Lowering
     // the cell took no reference (GRC_NO_CAPTUREDSUCCESSORCHILD).
     private bool IsCapturedChild(int storedTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDSUCCESSORCHILD") is not null)
+        if (!RuleSwitches.CAPTUREDSUCCESSORCHILD)
         {
             return false;
         }

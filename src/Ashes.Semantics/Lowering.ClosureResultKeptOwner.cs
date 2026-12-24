@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ClosureResultKeptOwnerEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSURERESULTKEPTOWNER") is null;
+        RuleSwitches.CLOSURERESULTKEPTOWNER;
 
     // A function returning a closure over a part of an arena value (`match freshen(xs)([])(start)
     // with | (st, _) -> (given (u) -> ...st...)`): the closure borrows the owners the call handed
@@ -33,12 +33,12 @@ public sealed partial class Lowering
     // loop(i + 1)(n)(st)`: the text the exit's own closure captures). Its slot belongs to the loop's
     // rounds and holds what the round that returns left in it (GRC_NO_LOOPVALUEBEHINDDECLINEDCLOSURE).
     private bool IsLoopValueBehindDeclinedClosure(GeneralRcOwnedSlot owned)
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPVALUEBEHINDDECLINEDCLOSURE") is null
+        => RuleSwitches.LOOPVALUEBEHINDDECLINEDCLOSURE
             && owned is { Loop: not null, HandedOwnersOf: < 0, KeptOf: < 0, HandedOverParts: false }
             && IsKeptOwnerReleasableType(owned.Type);
 
     private bool ReturnsDeclinedClosure(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNERBEHINDDECLINEDCLOSURE") is null
+        => RuleSwitches.OWNERBEHINDDECLINEDCLOSURE
             && _closureLabelFacts is not null
             && Prune(resultType) is TypeRef.TFun function
             && !HasFreeTypeVariables(function)
@@ -79,7 +79,7 @@ public sealed partial class Lowering
 public sealed partial class Lowering
 {
     private static bool UnnamedClosureKeptOwnerEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_UNNAMEDCLOSUREKEPTOWNER") is null;
+        RuleSwitches.UNNAMEDCLOSUREKEPTOWNER;
 
     // The second word of the request cell being emitted, when it asks for owners too.
     private long? _closureRequestIdentity;

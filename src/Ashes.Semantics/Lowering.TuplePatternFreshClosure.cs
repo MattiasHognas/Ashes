@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool TuplePatternFreshClosureRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLEPATTERNFRESHCLOSURE") is null;
+        => RuleSwitches.TUPLEPATTERNFRESHCLOSURE;
 
     // Within the arm, the arm's binders no longer name the outer arm's elements; a binder of a tuple
     // pattern over a let-bound tuple literal of as many elements names the literal's element.

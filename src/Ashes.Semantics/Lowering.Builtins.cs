@@ -424,7 +424,7 @@ public sealed partial class Lowering
     private void ReleaseDeepCopiedFreshValue(int temp, TypeRef type)
     {
         // A copy that is the value itself, or shares part of it, is the value's owner now.
-        if (Environment.GetEnvironmentVariable("GRC_NO_DEEPCOPYRELEASE") is null
+        if (RuleSwitches.DEEPCOPYRELEASE
             && IsNewlyProducedRcTemp(temp)
             && EmitDeepCopyIsComplete(type))
         {
@@ -515,7 +515,7 @@ public sealed partial class Lowering
     }
 
     private static bool ParallelThunkArenaResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELTHUNKARENARESULT") is null;
+        => RuleSwitches.PARALLELTHUNKARENARESULT;
 
     // The pair `both` builds is an arena tuple that releases nothing: a thunk handing it a
     // reference-counted result (a list `map` rebuilt on the reference-counted heap) left that result
@@ -621,7 +621,7 @@ public sealed partial class Lowering
     // closure's environment, a big integer) with the worker's arena, which the join frees; only a
     // type whose deep copy is complete runs on the worker (GRC_NO_PARALLELBOTHCOMPLETE).
     private static bool ParallelBothCompleteCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELBOTHCOMPLETE") is null;
+        => RuleSwitches.PARALLELBOTHCOMPLETE;
 
     // A thunk result the pair's arena request cannot cover (a value whose arena copy would be
     // partial, a list of a recursive type say) came back reference counted into an arena pair that
@@ -629,7 +629,7 @@ public sealed partial class Lowering
     // lowered as that tuple literal and owns its results as a hand-written pair does
     // (GRC_NO_SEQUENTIALBOTHTUPLE).
     private bool SequentialBothAsTupleLiteral(TypeRef aType, TypeRef bType)
-        => Environment.GetEnvironmentVariable("GRC_NO_SEQUENTIALBOTHTUPLE") is null
+        => RuleSwitches.SEQUENTIALBOTHTUPLE
             && GeneralRcEnabled
             && (ThunkResultEscapesArenaRequest(aType) || ThunkResultEscapesArenaRequest(bType));
 
@@ -1136,7 +1136,7 @@ public sealed partial class Lowering
     // (Lowering.ViewedBuiltinArgument.cs).
     private void ReleaseConsumedRegexTexts(params int[] textTemps)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_REGEXTEXTRELEASE") is not null)
+        if (!RuleSwitches.REGEXTEXTRELEASE)
         {
             return;
         }
@@ -1189,7 +1189,7 @@ public sealed partial class Lowering
     }
 
     private static bool ParsedTextReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARSEDTEXTRELEASE") is null;
+        => RuleSwitches.PARSEDTEXTRELEASE;
 
     private (int, TypeRef) LowerTextFromInt(
         Expr valueArg,
@@ -2413,16 +2413,16 @@ public sealed partial class Lowering
     }
 
     private static bool CompletedTaskResultCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKRESULTCOPY") is null;
+        => RuleSwitches.COMPLETEDTASKRESULTCOPY;
 
     private static bool CompletedTaskJoinDemoteEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKJOINDEMOTE") is null;
+        => RuleSwitches.COMPLETEDTASKJOINDEMOTE;
 
     // A suspending task's result joins are copied into the arena the same way: an arm returning a
     // capture then hands the result a copy, so the frame releases the capture it owns at teardown
     // instead of leaving it to the result, which nothing releases.
     private static bool CoroutineResultJoinDemoteEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COROUTINERESULTJOINDEMOTE") is null;
+        => RuleSwitches.COROUTINERESULTJOINDEMOTE;
 
     // The if and match joins a task's body ends in, its own value or an arm's.
     private HashSet<Expr>? _completedTaskResultJoins;
@@ -2696,12 +2696,12 @@ public sealed partial class Lowering
     // A suspending task whose body ends in a call returning an empty list releases no cell: the
     // release of the reference-counted result behind its region copy tests for the empty list.
     private static bool EmptyTaskResultListEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EMPTYTASKRESULTLIST") is null;
+        => RuleSwitches.EMPTYTASKRESULTLIST;
 
     // The region copy of a list result copies every cell and every head, so the reference-counted
     // list behind it is released cell by cell, as far as the body's reference alone holds it.
     private static bool TaskResultListCellsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TASKRESULTLISTCELLS") is null;
+        => RuleSwitches.TASKRESULTLISTCELLS;
 
     private void ReleaseCopiedTaskResult(int valueTemp, TypeRef resolved)
     {
@@ -3619,7 +3619,7 @@ public sealed partial class Lowering
             request.EmitsRuntime(
                 LoweredValueRuntimeRepresentation.BigIntParseResult)));
         // The result holds no part of the text (a new big integer, or a constant error message).
-        if (Environment.GetEnvironmentVariable("GRC_NO_PARSEBIGINTTEXTRELEASE") is null)
+        if (RuleSwitches.PARSEBIGINTTEXTRELEASE)
         {
             ReleaseConsumedOwnedOperand(valueTemp);
         }
@@ -3748,7 +3748,7 @@ public sealed partial class Lowering
     // integer, a comparison): a newly produced one nothing owns is dead once the read completes.
     private void ReleaseConsumedBigIntOperand(int operandTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_BIGINTREADRELEASE") is null)
+        if (RuleSwitches.BIGINTREADRELEASE)
         {
             ReleaseConsumedOwnedOperand(operandTemp, "BigInt");
         }
@@ -3759,7 +3759,7 @@ public sealed partial class Lowering
     // buffer and keeps no reference, so a newly produced one nothing owns is dead after the call.
     private void ReleaseConsumedHostStringArguments(params int[] temps)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_HOSTSTRINGARGRELEASE") is not null)
+        if (!RuleSwitches.HOSTSTRINGARGRELEASE)
         {
             return;
         }
@@ -3775,7 +3775,7 @@ public sealed partial class Lowering
     // The same temp on both sides is released once.
     private void ReleaseConsumedBigIntOperands(int leftTemp, int rightTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_BIGINTOPERANDRELEASE") is not null)
+        if (!RuleSwitches.BIGINTOPERANDRELEASE)
         {
             return;
         }
@@ -4898,7 +4898,7 @@ public sealed partial class Lowering
     // produced on the reference-counted heap for the call alone (a call's result) is dead once copied.
     private void ReleaseCopiedBytesSource(int bytesTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_BYTESAPPENDSOURCERELEASE") is null)
+        if (RuleSwitches.BYTESAPPENDSOURCERELEASE)
         {
             ReleaseConsumedOwnedBytesOperand(bytesTemp);
         }
@@ -5241,7 +5241,7 @@ public sealed partial class Lowering
     private void ReleaseConsumedFreshByteList(int listTemp, TypeRef elementType)
     {
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_BYTESFROMLISTRELEASE") is not null
+            || !RuleSwitches.BYTESFROMLISTRELEASE
             || !IsNewlyProducedRcTemp(listTemp))
         {
             return;

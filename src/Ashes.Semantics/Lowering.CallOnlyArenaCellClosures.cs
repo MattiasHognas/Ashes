@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CallOnlyCellClosureRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CALLONLYCELLCLOSURE") is null;
+        => RuleSwitches.CALLONLYCELLCLOSURE;
 
     // Recorded at the tail call, while the loop body is the body being lowered, for that back edge
     // alone: a closure only called when an earlier edge was lowered can be a successor of a later one
@@ -21,7 +21,7 @@ public sealed partial class Lowering
     private HashSet<(List<IrInst> Body, int ClosureTemp)> TakeSettledCellClosures()
     {
         HashSet<(List<IrInst> Body, int ClosureTemp)> settled = _settledCellClosures;
-        if (Environment.GetEnvironmentVariable("GRC_NO_PEREDGESETTLEDCELLCLOSURE") is null)
+        if (RuleSwitches.PEREDGESETTLEDCELLCLOSURE)
         {
             _settledCellClosures = [];
         }
@@ -94,7 +94,7 @@ public sealed partial class Lowering
     }
 
     private static bool CallOnlyStageRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CALLONLYCELLCLOSURESTAGES") is null;
+        => RuleSwitches.CALLONLYCELLCLOSURESTAGES;
 
     // A function of the round with more than one parameter (`let recursive inner j a = .. q .. in
     // loop(i + 1)(n)(inner(0)(st))`) answers a stage at every call but the last, and the stage's
@@ -241,7 +241,7 @@ public sealed partial class Lowering
     // closure's temps, so it is not the closure and holds nothing of it; the loads of the join slot
     // stay aliases, and each of their uses is still checked (GRC_NO_JOINEDCALLONLYCELLCLOSURE).
     private bool IsOtherJoinArmValue(int source, HashSet<int> aliases)
-        => Environment.GetEnvironmentVariable("GRC_NO_JOINEDCALLONLYCELLCLOSURE") is null
+        => RuleSwitches.JOINEDCALLONLYCELLCLOSURE
             && DefinitionOf(source) is { } definition
             && definition is IrInst.CallKnown or IrInst.CallClosure or IrInst.MakeClosure { RuntimeManaged: true }
             && !StateMachineTransform.GetUsedTemps(definition).Any(aliases.Contains);

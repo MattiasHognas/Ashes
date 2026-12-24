@@ -31,7 +31,7 @@ internal static partial class PerceusLifetimePlacement
         IReadOnlySet<IrInst>? childRetainingCopies,
         IReadOnlySet<IrInst>? callResultCopies)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHELDCELLBORROWS") is not null
+        if (!RuleSwitches.CLOSUREHELDCELLBORROWS
             || !instructions.Exists(instruction => instruction is IrInst.SetAdtField store && arenaAdtCells.Contains(store.Ptr) && ownerAliases.Contains(store.Source))
             || instructions.Exists(instruction => instruction is IrInst.AwaitTask))
         {

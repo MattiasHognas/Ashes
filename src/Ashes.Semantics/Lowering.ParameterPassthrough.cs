@@ -173,7 +173,7 @@ public sealed partial class Lowering
     }
 
     private static bool ConsOntoSelfResultRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSONTOSELFRESULT") is null;
+        => RuleSwitches.CONSONTOSELFRESULT;
 
     // A branch consing arena cells onto the function's own full recursive call: that call's result
     // was promised reference-counted, so the last cell holds an owned reference nothing else
@@ -258,7 +258,7 @@ public sealed partial class Lowering
     // stores it as its tail, and no local keeps it, so the copy of the chain takes that reference
     // over instead of retaining the cell a second time (GRC_NO_FRESHCOUNTEDCHAINTAIL).
     private bool IsFreshCountedChainTail(int cellTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHCOUNTEDCHAINTAIL") is null
+        => RuleSwitches.FRESHCOUNTEDCHAINTAIL
             && HeldOnlyAsTail(cellTemp);
 
     private bool HeldOnlyAsTail(int cellTemp)
@@ -291,14 +291,14 @@ public sealed partial class Lowering
     private static bool IsConsChainCell(IrInst? definition)
         => definition is IrInst.Alloc { RuntimeManaged: false }
             || (definition is IrInst.AllocReusing { ListCell: true, RuntimeManaged: false }
-                && Environment.GetEnvironmentVariable("GRC_NO_REUSEDCONSCELL") is null);
+                && RuleSwitches.REUSEDCONSCELL);
 
     // The arena cell a value is, directly or through the one store of the local it is read from. Each
     // let around the cell that releases an owner puts the value in a local of its own, so the cell
     // may lie behind several of them (GRC_NO_CELLBEHINDSEVERALLETS).
     private int ArenaCellOf(int temp)
     {
-        int reads = Environment.GetEnvironmentVariable("GRC_NO_CELLBEHINDSEVERALLETS") is null ? 64 : 1;
+        int reads = RuleSwitches.CELLBEHINDSEVERALLETS ? 64 : 1;
         int current = temp;
         for (int read = 0; read <= reads; read++)
         {

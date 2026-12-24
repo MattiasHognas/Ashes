@@ -15,10 +15,10 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EscapingCellNamedClosureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCELLNAMEDCLOSURE") is null;
+        => RuleSwitches.ESCAPINGCELLNAMEDCLOSURE;
 
     private static bool FreshTailCellLetHeadEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHTAILCELLLETHEAD") is null;
+        => RuleSwitches.FRESHTAILCELLLETHEAD;
 
     // The head is a reference taken right here of a counted value a let owns, and no other rule
     // releases it.
@@ -38,7 +38,7 @@ public sealed partial class Lowering
     // of its own, and a slot given here released it a second time (`x :: h :: t` over the matched
     // result of the function's own call) (GRC_NO_ESCAPINGCELLNAMEDTEXT).
     private bool IsEscapingCellNamedTextHead(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCELLNAMEDTEXT") is null
+        => RuleSwitches.ESCAPINGCELLNAMEDTEXT
             && IsFlatCountedType(type);
 
     // A value of one counted block that holds no references.

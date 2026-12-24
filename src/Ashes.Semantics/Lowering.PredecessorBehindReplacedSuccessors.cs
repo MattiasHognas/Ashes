@@ -27,10 +27,10 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool PredecessorBehindReplacedSuccessorsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_PREDECESSORBEHINDREPLACEDSUCCESSORS") is null;
+        RuleSwitches.PREDECESSORBEHINDREPLACEDSUCCESSORS;
 
     private static bool OverwrittenPredecessorKeptEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OVERWRITTENPREDECESSORKEPT") is null;
+        RuleSwitches.OVERWRITTENPREDECESSORKEPT;
 
     // Whether no successor of the back edge can hold anything an earlier round made.
     private bool SuccessorsHoldNothingOfEarlierRounds(PendingTcoReset info)
@@ -204,7 +204,7 @@ public sealed partial class Lowering
     // (GRC_NO_OVERWRITTENCELLTAILKEPT).
     private void KeepOverwrittenCellTail(int ownedSlot, TypeRef type)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OVERWRITTENCELLTAILKEPT") is null
+        if (RuleSwitches.OVERWRITTENCELLTAILKEPT
             && (_tcoCtx ?? _generalRcBackEdgeLoop) is not null)
         {
             KeepOverwrittenPredecessor(ownedSlot, ownedSlot, type);

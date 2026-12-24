@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuccessorLetCellRetainsOfOwnerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETCELLRETAINSOFOWNER") is null;
+        => RuleSwitches.SUCCESSORLETCELLRETAINSOFOWNER;
 
     // A `let` binding what another noted `let` bound names the same cell: every way out of it is a
     // way out of the other, which releases the cell.

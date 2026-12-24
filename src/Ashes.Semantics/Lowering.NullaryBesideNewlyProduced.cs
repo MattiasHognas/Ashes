@@ -13,7 +13,7 @@ public sealed partial class Lowering
 {
     private bool NullaryBesideNewlyProducedArms(IReadOnlyList<JoinArm> arms)
     {
-        if (!GeneralRcEnabled || Environment.GetEnvironmentVariable("GRC_NO_NULLARYBESIDENEWLYPRODUCED") is not null)
+        if (!GeneralRcEnabled || !RuleSwitches.NULLARYBESIDENEWLYPRODUCED)
         {
             return false;
         }

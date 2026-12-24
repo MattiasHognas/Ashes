@@ -13,7 +13,7 @@ public sealed partial class Lowering
     private TcoContext? _countedSuccessorClosureLoop;
 
     private static bool SuccessorClosureRetainsParameterEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCLOSURERETAINSPARAMETER") is null;
+        => RuleSwitches.SUCCESSORCLOSURERETAINSPARAMETER;
 
     private TypeRef? SuccessorClosureParameterCaptureType(string capture, LoweredValueRequest request)
     {
@@ -144,7 +144,7 @@ public sealed partial class Lowering
         }
 
         if (!SuccessorClosureRetainsParameterEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_CHAINEDCLOSURECOUNTED") is not null)
+            || !RuleSwitches.CHAINEDCLOSURECOUNTED)
         {
             return true;
         }
@@ -166,7 +166,7 @@ public sealed partial class Lowering
         => ChainedClosurePositionDeclined(tco, ordinal)
             || UnadmittedClosurePositionDeclined(tco, ordinal)
             || SuccessorClosureRetainsParameterEnabled
-                && Environment.GetEnvironmentVariable("GRC_NO_EXITKEPTCLOSUREPOSITION") is null
+                && RuleSwitches.EXITKEPTCLOSUREPOSITION
                 && ExitKeepsParameterBesideCountedLiteral(tco, ordinal);
 
     private bool ChainedClosurePositionDeclined(TcoContext tco, int ordinal)
@@ -234,7 +234,7 @@ public sealed partial class Lowering
     private bool UnadmittedClosurePositionDeclined(TcoContext tco, int ordinal)
     {
         if (!SuccessorClosureRetainsParameterEnabled && !ChainedFreshClosureDeclineEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_UNADMITTEDCLOSUREPOSITIONARENA") is not null
+            || !RuleSwitches.UNADMITTEDCLOSUREPOSITIONARENA
             || IsAdmittedOrNoClosureParameter(tco, ordinal))
         {
             return false;
@@ -297,7 +297,7 @@ public sealed partial class Lowering
     private void CopyUncountedEntryClosureOfHandedOnPosition(TcoContext tco, int slot, int activeSlot)
     {
         int ordinal = tco.ParamSlots.IndexOf(slot);
-        if (Environment.GetEnvironmentVariable("GRC_NO_ENTRYCLOSURECOPY") is not null
+        if (!RuleSwitches.ENTRYCLOSURECOPY
             || !ClosureSlotRulesApply
             || ordinal < 0
             || ordinal >= tco.ParamNames.Count

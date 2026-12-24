@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwnersBehindHolderCopyEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNERSBEHINDHOLDERCOPY") is null;
+        RuleSwitches.OWNERSBEHINDHOLDERCOPY;
 
     // The calls that returned a closure holder beside handed-over owners.
     private readonly Dictionary<object, HashSet<int>> _holderCallsWithOwners = NewFunctionTempNotes();

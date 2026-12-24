@@ -12,7 +12,7 @@ public sealed partial class Lowering
     // retained instead (GRC_NO_PARTRESULTBEHINDRECEIVEDBAG).
     private int CopyPartResultAheadOfReceivedBags(int resultTemp, TypeRef resultType, List<GeneralRcOwnedSlot> kept)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_PARTRESULTBEHINDRECEIVEDBAG") is not null
+        if (!RuleSwitches.PARTRESULTBEHINDRECEIVEDBAG
             || Prune(resultType) is not TypeRef.TNamedType named
             || !IsMixedHolderResult(resultType)
             || !kept.Exists(owned => IsReceivedKeptOwnerBag(owned) || IsViewedOwnerBehindMixedHolder(owned))
@@ -118,7 +118,7 @@ public sealed partial class Lowering
     // result and is left to the rules for it; a counted result no slot holds has no reference of its
     // own (GRC_NO_PARTRESULTTHROUGHCALL).
     private static bool PartResultThroughCallEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARTRESULTTHROUGHCALL") is null;
+        => RuleSwitches.PARTRESULTTHROUGHCALL;
 
     private void EmitSkipCallResultsOwnedBySlots(int resultTemp, List<GeneralRcOwnedSlot> kept, string doneLabel)
     {

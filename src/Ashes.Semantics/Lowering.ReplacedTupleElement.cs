@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ReplacedTupleElementEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_REPLACEDTUPLEELEMENT") is null;
+        RuleSwitches.REPLACEDTUPLEELEMENT;
 
     private ReplacedCellEntry? ReplacedTupleEntryOf(Expr.TupleLit? tuple, int element)
     {
@@ -59,7 +59,7 @@ public sealed partial class Lowering
             return [element];
         }
 
-        if (Environment.GetEnvironmentVariable("GRC_NO_REPLACEDNESTEDTUPLEELEMENT") is not null)
+        if (!RuleSwitches.REPLACEDNESTEDTUPLEELEMENT)
         {
             return null;
         }

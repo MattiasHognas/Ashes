@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RetainedJoinArmAnswerEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RETAINEDJOINARMANSWER") is null;
+        RuleSwitches.RETAINEDJOINARMANSWER;
 
     // While a loop's exit is answered for: an arm of a join inside an exit arm that retained the
     // closure it returns counts as well.
@@ -28,7 +28,7 @@ public sealed partial class Lowering
     private void AnswerForClosureRetainedAtLoopExit(string label, int resultTemp, TypeRef resultType, bool inLoop)
     {
         if (!inLoop
-            || Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITRETAINEDCLOSUREARM") is not null
+            || !RuleSwitches.LOOPEXITRETAINEDCLOSUREARM
             || !TupleResultPartsEnabled
             || !WholeResultHandOverEnabled
             || Prune(resultType) is not TypeRef.TFun)
@@ -59,7 +59,7 @@ public sealed partial class Lowering
             || Prune(resultType) is not TypeRef.TFun
             || !TupleResultPartsEnabled
             || !WholeResultHandOverEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_LOOPCLOSUREPATTERNARMLEFTTOEXIT") is not null)
+            || !RuleSwitches.LOOPCLOSUREPATTERNARMLEFTTOEXIT)
         {
             return;
         }
@@ -100,7 +100,7 @@ public sealed partial class Lowering
     private readonly HashSet<IrInst> _admittedCopiesOfMadeClosures = new(ReferenceEqualityComparer.Instance);
 
     private bool EveryRecordedArmOwnsItsReference(int resultTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDJOINARMFIRST") is null
+        => RuleSwitches.RETAINEDJOINARMFIRST
             && RetainedJoinArmStores(resultTemp, 0) is { Count: > 0 } recorded
             && recorded.TrueForAll(OwnsReferenceOnEveryWay);
 
@@ -170,7 +170,7 @@ public sealed partial class Lowering
     // made it (GRC_NO_MADEARMOFUNCOPIEDJOIN).
     private void AnswerForClosureMadeInOneArm(int resultTemp, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_MADEARMOFUNCOPIEDJOIN") is null
+        if (RuleSwitches.MADEARMOFUNCOPIEDJOIN
             && TupleResultPartsEnabled
             && WholeResultHandOverEnabled
             && resultType is TypeRef.TFun
@@ -248,7 +248,7 @@ public sealed partial class Lowering
     // (GRC_NO_MADEJOINARMANSWER).
     private bool IsMadeForTheJoin(IrInst.StoreLocal store)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_MADEJOINARMANSWER") is not null)
+        if (!RuleSwitches.MADEJOINARMANSWER)
         {
             return false;
         }
@@ -278,7 +278,7 @@ public sealed partial class Lowering
     // heap is that reference already: retained by the copy as well, it was held once too often
     // (GRC_NO_ADMITTEDCOPYOFMADEARM).
     private static bool AdmittedCopyOfMadeArmEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCOPYOFMADEARM") is null;
+        => RuleSwitches.ADMITTEDCOPYOFMADEARM;
 
     // Records the closures the branches of the value made for it in a slot; -1 when none did.
     private int RecordClosuresMadeInBranches(int temp)

@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool BranchArgumentCellRetainRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_BRANCHARGUMENTCELLRETAIN") is null;
+        => RuleSwitches.BRANCHARGUMENTCELLRETAIN;
 
     // The retain just emitted for a word of an arena cell, while an argument the result may keep is
     // lowered. Any element of a list literal and a loop parameter's part in a constructor's field come
@@ -44,7 +44,7 @@ public sealed partial class Lowering
     // function's result nor the loop's next round reads the cell (GRC_NO_BRANCHRETAINBEHINDCLOSURELIST).
     private void KeepBranchArgumentCellRetainsBehindResult(CallArgumentRetainFrame frame, (int Temp, TypeRef Type) result)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_BRANCHRETAINBEHINDCLOSURELIST") is not null
+        if (!RuleSwitches.BRANCHRETAINBEHINDCLOSURELIST
             || Prune(result.Type) is not TypeRef.TList list
             || Prune(list.Element) is not TypeRef.TFun
             || ContainsUnresolvedLayoutType(list, []))

@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OlderRuleBodyArenaResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OLDERRULEBODYARENARESULT") is null;
+        => RuleSwitches.OLDERRULEBODYARENARESULT;
 
     // An await-free body keeps to the older rules wherever it stands. Written inside a suspending
     // body that follows the contract (`await Ashes.Task.task(build(n))`), it was still taken for a
@@ -12,7 +12,7 @@ public sealed partial class Lowering
     private T OutsideAsyncBodyContract<T>(Func<T> lower)
     {
         bool saved = _asyncBodyContract;
-        if (Environment.GetEnvironmentVariable("GRC_NO_NESTEDTASKBODYOLDERRULES") is null)
+        if (RuleSwitches.NESTEDTASKBODYOLDERRULES)
         {
             _asyncBodyContract = false;
         }

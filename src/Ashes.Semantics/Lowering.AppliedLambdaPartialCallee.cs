@@ -10,7 +10,7 @@ public sealed partial class Lowering
     // first, so a caller that copies the call's arena result settles the taken-over record behind the
     // copy as it does for a direct call (GRC_NO_APPLIEDLAMBDAPARTIALCALLEE).
     private static bool AppliedLambdaPartialCalleeRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_APPLIEDLAMBDAPARTIALCALLEE") is null;
+        RuleSwitches.APPLIEDLAMBDAPARTIALCALLEE;
 
     private readonly Dictionary<Expr.Lambda, (string Label, List<Expr> Prefix)> _appliedLambdaPartialCallees =
         new(ReferenceEqualityComparer.Instance);

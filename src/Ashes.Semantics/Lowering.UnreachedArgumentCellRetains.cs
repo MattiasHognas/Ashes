@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool UnreachedArgumentCellRetainRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_UNREACHEDARGUMENTCELLRETAIN") is null;
+        RuleSwitches.UNREACHEDARGUMENTCELLRETAIN;
 
     // After an argument the callee's result is not known to keep was lowered: its arena cell's
     // unbalanced retains go to the call's frame, with whether the callee's summary proves the result

@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ClosureResultOfOwnedClosureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURERESULTOFOWNEDCLOSURE") is null;
+        => RuleSwitches.CLOSURERESULTOFOWNEDCLOSURE;
 
     // Whether the call that produced this closure applied a closure read out of an owned slot of
     // the function.
@@ -32,7 +32,7 @@ public sealed partial class Lowering
     }
 
     private static bool OwnedTupleFieldClosureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURERESULTOFOWNEDTUPLEFIELD") is null;
+        => RuleSwitches.CLOSURERESULTOFOWNEDTUPLEFIELD;
 
     // The slots the applied closure is read out of, and the slots that hold a counted cell it is
     // a field of: a tuple the function built and matched (`match (deep(n), i) with | (f, _) ->

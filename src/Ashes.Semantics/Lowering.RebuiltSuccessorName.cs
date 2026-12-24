@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RebuiltSuccessorNameEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_REBUILTSUCCESSORNAME") is null;
+        RuleSwitches.REBUILTSUCCESSORNAME;
 
     // Which reads give the copy instead of the counted value: the slots stored again with it, and
     // one temp standing for the value itself.

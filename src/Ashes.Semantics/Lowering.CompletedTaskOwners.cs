@@ -21,7 +21,7 @@ public sealed partial class Lowering
     private CompletedTaskOwners? _completedTaskOwners;
 
     private CompletedTaskOwners? BeginCompletedTaskOwners()
-        => GeneralRcEnabled && Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKMATCHEDOWNER") is null
+        => GeneralRcEnabled && RuleSwitches.COMPLETEDTASKMATCHEDOWNER
             ? new CompletedTaskOwners(_inst, [])
             : null;
 
@@ -94,7 +94,7 @@ public sealed partial class Lowering
         => _completedTaskOwners is not null && (IsCompletedTaskClosure(resultType) || IsCompletedTaskClosureHolder(resultType)) && IsOwnedValueOfCompletedTask(temp);
 
     private bool IsCompletedTaskClosureHolder(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKHOLDERCOPY") is null
+        => RuleSwitches.COMPLETEDTASKHOLDERCOPY
             && resultType is not TypeRef.TFun
             && TakesClosureHolderCopyInTaskBody(resultType);
 
@@ -137,7 +137,7 @@ public sealed partial class Lowering
             && ArenaClosureTwinEnabled
             && !ContainsUnresolvedLayoutType(resultType, [])
             && !HasFreeTypeVariables(resultType)
-            && Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKCLOSURECOPY") is null;
+            && RuleSwitches.COMPLETEDTASKCLOSURECOPY;
 
     // The closure a completed task stores: its arena copy when it is counted, or, for a closure whose
     // label has no copy, the closure with a reference of its own. A closure the body only read (a

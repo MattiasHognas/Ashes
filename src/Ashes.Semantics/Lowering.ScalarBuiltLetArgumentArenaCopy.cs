@@ -18,7 +18,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ScalarBuiltLetArgumentArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SCALARBUILTLETARGUMENTARENACOPY") is null;
+        => RuleSwitches.SCALARBUILTLETARGUMENTARENACOPY;
 
     // The arena let owners whose value is a call of a top-level function on scalar arguments.
     private readonly HashSet<OwnershipInfo> _scalarBuiltLetOwners = new(ReferenceEqualityComparer.Instance);

@@ -20,7 +20,7 @@ public sealed partial class Lowering
         new(ReferenceEqualityComparer.Instance);
 
     private static bool AnnotatedDictionaryFunctionLetEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ANNOTATEDDICTIONARYFUNCTIONLET") is null;
+        => RuleSwitches.ANNOTATEDDICTIONARYFUNCTIONLET;
 
     private Expr.Let AnnotatedDictionaryFunctionLet(Expr.Let let, TypeRef? annotatedType, int requirementCount)
     {
@@ -53,7 +53,7 @@ public sealed partial class Lowering
     }
 
     private static bool AnnotatedEvidenceValueEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ANNOTATEDEVIDENCEVALUE") is null;
+        => RuleSwitches.ANNOTATEDEVIDENCEVALUE;
 
     // Such a let's value is the function applied to its evidence at the annotated type, as a call
     // argument is: the counted closure the application makes, kept in an owned slot, rather than an
@@ -72,7 +72,7 @@ public sealed partial class Lowering
         => AnnotatedEvidenceValueEnabled
             && !ReferenceEquals(let, valueLet)
             && annotatedType is not null
-            && !StoresValueInLiteral(let.Body, Environment.GetEnvironmentVariable("GRC_NO_ANNOTATEDEVIDENCELITERALSTORE") is null)
+            && !StoresValueInLiteral(let.Body, RuleSwitches.ANNOTATEDEVIDENCELITERALSTORE)
                 ? TryLowerTraitDictionaryFunctionValue(let.Value, annotatedType)
                 : null;
 

@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwnedClosureBehindDeclinedCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSUREBEHINDDECLINEDCOPY") is null;
+        => RuleSwitches.OWNEDCLOSUREBEHINDDECLINEDCOPY;
 
     // The functions, by label, whose kept-owner contract was made for this hand-over.
     private readonly HashSet<string> _declinedCopyOwnerLabels = new(StringComparer.Ordinal);
@@ -25,7 +25,7 @@ public sealed partial class Lowering
     // (GRC_NO_DECLINEDCOPYCONTRACTAPART).
     private bool IsDeclinedCopyContractOnly(string label)
         => _declinedCopyOwnerLabels.Contains(label)
-            && Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCOPYCONTRACTAPART") is null;
+            && RuleSwitches.DECLINEDCOPYCONTRACTAPART;
 
     // The bag the return being lowered handed over with empty places: the slot holding it, zero
     // when no caller asked or no owner was there to hand over yet, and the place of each closure;
@@ -33,7 +33,7 @@ public sealed partial class Lowering
     private (List<IrInst> Body, int BagSlot, List<(GeneralRcOwnedSlot Owned, int Place)> Places, List<GeneralRcOwnedSlot> AllPlaces, bool ReturnsClosure)? _closurePlacesInHandedBag;
 
     private static bool EmptyKeptOwnerBagSkipped
-        => Environment.GetEnvironmentVariable("GRC_NO_EMPTYOWNERBAG") is null;
+        => RuleSwitches.EMPTYOWNERBAG;
 
     // A bag of several places none of which holds anything is not handed over: the caller keeps
     // whatever bag it gets, and one whose own result may still read the call's never releases it.
@@ -179,7 +179,7 @@ public sealed partial class Lowering
     // call already answered, by the kept owners of the return, still holds the accept word.
     private void EmitJumpIfCallerAcceptsOwners(string handOnLabel)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_HANDONBEFORECLOSURECOPY") is not null)
+        if (!RuleSwitches.HANDONBEFORECLOSURECOPY)
         {
             return;
         }

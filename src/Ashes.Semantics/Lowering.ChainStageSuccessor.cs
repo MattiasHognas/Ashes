@@ -16,7 +16,7 @@ public sealed partial class Lowering
     private HashSet<int> ResultsOfStagesKeptInSlots(HashSet<int> stages)
     {
         HashSet<int> results = [];
-        if (stages.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_CHAINSTAGESLOTSUCCESSOR") is not null)
+        if (stages.Count == 0 || !RuleSwitches.CHAINSTAGESLOTSUCCESSOR)
         {
             return results;
         }

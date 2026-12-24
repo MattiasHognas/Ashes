@@ -21,7 +21,7 @@ public sealed partial class Lowering
     private void NoteParameterValuesBesideSuccessor(PendingTcoReset info, int index)
     {
         _parameterValuesBesideSuccessor = null;
-        if (Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCELLBESIDEPARAMETERARM") is not null)
+        if (!RuleSwitches.SUCCESSORCELLBESIDEPARAMETERARM)
         {
             return;
         }
@@ -77,7 +77,7 @@ public sealed partial class Lowering
 
     private void NoteCountedCallResult(int resultTemp, bool counted)
     {
-        if (counted && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCELLBESIDECALLARM") is null)
+        if (counted && RuleSwitches.SUCCESSORCELLBESIDECALLARM)
         {
             NoteFunctionTemp(_countedCallResults, resultTemp);
         }
@@ -88,7 +88,7 @@ public sealed partial class Lowering
     // values reaching the successor goes on there. Taken for a value of another function, it left
     // every child of the cells beside it unreleased (GRC_NO_SUCCESSORCELLBESIDERETAINEDARM).
     private int? RetainedSuccessorArmSource(int temp)
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCELLBESIDERETAINEDARM") is null
+        => RuleSwitches.SUCCESSORCELLBESIDERETAINEDARM
             && FindLastInstruction(instruction => instruction is IrInst.RcDup { RuntimeManaged: true } retain && retain.Target == temp) is int index and >= 0
                 ? ((IrInst.RcDup)_inst[index]).SourceTemp
                 : null;
@@ -101,7 +101,7 @@ public sealed partial class Lowering
     // (GRC_NO_SUCCESSORCELLBESIDEPARTARM).
     private bool IsRetainedPartArm(int temp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCELLBESIDEPARTARM") is not null
+        if (!RuleSwitches.SUCCESSORCELLBESIDEPARTARM
             || RetainedSuccessorArmSource(temp) is not int source)
         {
             return false;

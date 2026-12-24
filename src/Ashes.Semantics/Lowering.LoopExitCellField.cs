@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopExitCellFieldEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITCELLFIELD") is null;
+        RuleSwitches.LOOPEXITCELLFIELD;
 
     // The slots given to such a reference, until the function's retains are final.
     private readonly List<(List<IrInst> Body, int Slot, int RetainedTemp)> _loopExitRetainOwners = [];
@@ -114,7 +114,7 @@ public sealed partial class Lowering
     // result's alone, whichever parts the result takes (GRC_NO_LOOPEXITMATCHEDPART).
     private void AddReferencesBehindMatchedParts(IEnumerable<int> resultTemps, TcoContext tco, List<(int Retained, TypeRef Type)> references)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITMATCHEDPART") is not null)
+        if (!RuleSwitches.LOOPEXITMATCHEDPART)
         {
             return;
         }
@@ -174,7 +174,7 @@ public sealed partial class Lowering
     // The slot's one read is handed on once, on the way to the result, or is the result itself, which
     // nothing reads yet.
     private bool IsReadByResultOnly(int temp, int slot)
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITLETRESULT") is null
+        => RuleSwitches.LOOPEXITLETRESULT
             && ReadersBesideRelease(temp) <= 1
             && _inst.OfType<IrInst.LoadLocal>().Where(read => read.Slot == slot && read.Target != temp).All(read => IsReadToReleaseOnly(read.Target));
 
@@ -205,7 +205,7 @@ public sealed partial class Lowering
 
     private void ReleaseExitOnlyRetains(TcoContext tco)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_EXITONLYRETAINRELEASE") is null
+        if (RuleSwitches.EXITONLYRETAINRELEASE
             && _exitOnlyRetainSlots.TryGetValue(tco, out List<GeneralRcOwnedSlot>? slots))
         {
             EmitGeneralRcOwnedSlotDrops(slots);

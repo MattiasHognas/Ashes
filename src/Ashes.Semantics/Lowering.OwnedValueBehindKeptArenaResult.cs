@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwnedValueBehindKeptArenaResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDVALUEBEHINDKEPTARENARESULT") is null;
+        => RuleSwitches.OWNEDVALUEBEHINDKEPTARENARESULT;
 
     private bool IsValueFilledInBehindKeptArenaResult(GeneralRcOwnedSlot candidate)
         => candidate is { Loop: null, Predecessor: false, KeptOf: < 0, HandedOwnersOf: < 0 }

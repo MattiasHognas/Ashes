@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CountedReuseSpecializationSwitchOn =>
-        Environment.GetEnvironmentVariable("GRC_NO_COUNTEDREUSESPECIALIZATION") is null;
+        RuleSwitches.COUNTEDREUSESPECIALIZATION;
 
     private bool CountedReuseSpecializationEnabled =>
         _configuration.EnableCountedReuseSpecialization && CountedReuseSpecializationSwitchOn;

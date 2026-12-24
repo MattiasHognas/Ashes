@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaSuccessorChildCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCHILDCOPY") is null;
+        => RuleSwitches.ARENASUCCESSORCHILDCOPY;
 
     // The depth of constructor argument lists being lowered: a child is recorded only for the
     // constructor a tail self-call's argument is itself, never for one nested inside it.
@@ -74,7 +74,7 @@ public sealed partial class Lowering
     // (GRC_NO_SLOTHELDTRANSFERCHILD).
     private void WithdrawTransferDuplicatedChild(int retainedTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SLOTHELDTRANSFERCHILD") is null)
+        if (RuleSwitches.SLOTHELDTRANSFERCHILD)
         {
             _transferDuplicatedChildren?.RemoveAll(child => child.Temp == retainedTemp);
         }
@@ -104,7 +104,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            bool fromCell = Environment.GetEnvironmentVariable("GRC_NO_TRANSFERCHILDREADFROMCELL") is null;
+            bool fromCell = RuleSwitches.TRANSFERCHILDREADFROMCELL;
             bool tagless = fromCell && _taglessTransferCells.Contains(info.TransferDuplicatedChildren[i]);
             foreach ((int fieldIndex, int temp, TypeRef type) in info.TransferDuplicatedChildren[i])
             {
@@ -156,7 +156,7 @@ public sealed partial class Lowering
     private IReadOnlySet<int> ParkTransferChildrenOfSuccessors(TcoContext tco, int[] successorTemps)
     {
         HashSet<int> parked = [];
-        if (!GeneralRcEnabled || _inCoroutineBody || Environment.GetEnvironmentVariable("GRC_NO_TRANSFERCHILDPARKED") is not null)
+        if (!GeneralRcEnabled || _inCoroutineBody || !RuleSwitches.TRANSFERCHILDPARKED)
         {
             return parked;
         }

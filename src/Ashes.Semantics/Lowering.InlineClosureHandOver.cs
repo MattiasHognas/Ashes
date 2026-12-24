@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool InlineClosureHandOverEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_INLINECLOSUREHANDOVER") is null;
+        => RuleSwitches.INLINECLOSUREHANDOVER;
 
     // The call result each loop slot keeps when the callee handed its closure over, per body.
     private readonly Dictionary<List<IrInst>, Dictionary<int, int>> _loopKeptClosureResults = new(ReferenceEqualityComparer.Instance);
@@ -94,7 +94,7 @@ public sealed partial class Lowering
     {
         if (counted
             || !_loweringTcoBackEdgeArguments
-            || Environment.GetEnvironmentVariable("GRC_NO_INLINECLOSUREINCELL") is not null)
+            || !RuleSwitches.INLINECLOSUREINCELL)
         {
             return;
         }
@@ -162,7 +162,7 @@ public sealed partial class Lowering
     // it by nobody (GRC_NO_REPLACEDCLOSURESUCCESSOR). A join may still yield the earlier closure.
     private bool SuccessorIsTheKeptClosure(PendingTcoReset info, int index, int originSlot)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_REPLACEDCLOSURESUCCESSOR") is not null
+        if (!RuleSwitches.REPLACEDCLOSURESUCCESSOR
             || Prune(info.ArgTypes[index]) is not TypeRef.TFun)
         {
             return false;

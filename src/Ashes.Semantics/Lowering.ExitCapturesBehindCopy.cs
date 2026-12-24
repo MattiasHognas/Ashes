@@ -21,7 +21,7 @@ public sealed partial class Lowering
     // (GRC_NO_EXITCAPTUREBEHINDARMCOPY).
     private void NoteClosureEnvironmentsOfJoinArm(int valueTemp, TypeRef type)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_EXITCAPTUREBEHINDARMCOPY") is null)
+        if (RuleSwitches.EXITCAPTUREBEHINDARMCOPY)
         {
             NoteCopiedClosureEnvironments(valueTemp, type, _tcoCtx, _joinCopiedClosureEnvironments);
         }
@@ -78,7 +78,7 @@ public sealed partial class Lowering
     private void NoteCopiedClosureEnvironments(int valueTemp, TypeRef type, TcoContext? tco, HashSet<(List<IrInst> Body, int Env)> copied)
     {
         if (tco is null
-            || Environment.GetEnvironmentVariable("GRC_NO_EXITCAPTUREBEHINDCOPY") is not null
+            || !RuleSwitches.EXITCAPTUREBEHINDCOPY
             || ContainsUnresolvedLayoutType(type, []))
         {
             return;
@@ -104,7 +104,7 @@ public sealed partial class Lowering
     // no owner (GRC_NO_EXITCAPTUREOFCOPIEDCLOSURE).
     private void NoteCopiedClosureResult(int bodyTemp, TypeRef resultType, TcoContext? tco)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_EXITCAPTUREOFCOPIEDCLOSURE") is null
+        if (RuleSwitches.EXITCAPTUREOFCOPIEDCLOSURE
             && Prune(resultType) is TypeRef.TFun)
         {
             NoteCopiedClosureEnvironments(bodyTemp, resultType, tco);

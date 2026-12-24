@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool DeclinedClosureAccumulatorHeadEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREACCUMULATORHEAD") is null;
+        RuleSwitches.DECLINEDCLOSUREACCUMULATORHEAD;
 
     // A callee with more than one list of owners hands them over together, as a tuple of the lists.
     // A function returning that callee's result received the tuple and hands it on as it does a

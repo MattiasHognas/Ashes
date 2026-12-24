@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuccessorViewOfRoundOwnerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORVIEWOFROUNDOWNER") is null;
+        => RuleSwitches.SUCCESSORVIEWOFROUNDOWNER;
 
     private int CopySuccessorViewOfRoundOwner(TcoContext tco, int argumentTemp, TypeRef argumentType)
     {

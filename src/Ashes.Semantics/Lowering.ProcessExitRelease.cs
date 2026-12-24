@@ -12,7 +12,7 @@ public sealed partial class Lowering
     // enclosing match or if keep their own releases. A coroutine body keeps its values: its frame is
     // split at each await, and the task, not the body, owns what crosses one.
     private static bool ProcessExitReleaseEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_PROCESSEXITRELEASE") is null;
+        RuleSwitches.PROCESSEXITRELEASE;
 
     private void EmitProcessExitReleases()
     {
@@ -52,7 +52,7 @@ public sealed partial class Lowering
     // loop parameter, which the loop parameter release owns (GRC_NO_PROCESSEXITOWNEDSLOTS).
     private void EmitProcessExitOwnedSlotReleases()
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_PROCESSEXITOWNEDSLOTS") is not null
+        if (!RuleSwitches.PROCESSEXITOWNEDSLOTS
             || !GeneralRcEnabled
             || (_tcoCtx ?? _generalRcBackEdgeLoop) is not null)
         {

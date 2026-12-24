@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ParkedClosureLinksEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_PARKEDCLOSURELINKS") is null;
+        RuleSwitches.PARKEDCLOSURELINKS;
 
     // The list slot behind each parked closure predecessor, and the one just emitted for the
     // predecessor being registered.
@@ -107,7 +107,7 @@ public sealed partial class Lowering
     // none (GRC_NO_PARKEDSLOTSBEHINDOWNINGCLOSURE). A slot holding the result itself is left to it.
     private void ReleaseParkedSlotsBehindOwningClosure(GeneralRcOwnedSlot predecessor, int resultTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_PARKEDSLOTSBEHINDOWNINGCLOSURE") is not null)
+        if (!RuleSwitches.PARKEDSLOTSBEHINDOWNINGCLOSURE)
         {
             return;
         }
@@ -130,7 +130,7 @@ public sealed partial class Lowering
     private static bool HandsParkedLinksOverWithClosure
         => KeptOwnerHandOverEnabled
             && ClosureResultKeptOwnerEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_PARKEDLINKSWITHCLOSURE") is null;
+            && RuleSwitches.PARKEDLINKSWITHCLOSURE;
 
     // An arena closure returned by a loop that chains closures over its calls' results
     // (`chain(i - 1)(given (x) -> both(pair(f)(same(g)))(x))`) borrows every link. The list goes to
@@ -179,7 +179,7 @@ public sealed partial class Lowering
     // released when the caller is done with the result (GRC_NO_PARKEDLINKSHANDOVER).
     private void KeepParkedClosureLinksBehindResult(int resultTemp, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_PARKEDLINKSHANDOVER") is not null
+        if (!RuleSwitches.PARKEDLINKSHANDOVER
             || !KeptOwnerHandOverEnabled
             || !BorrowsOwnersBehindDeclinedClosure(resultType))
         {

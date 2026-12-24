@@ -9,7 +9,7 @@ public sealed partial class Lowering
     // the slot would otherwise be overwritten by the next iteration's head
     // (GRC_NO_COPIEDLITERALHEADRELEASE).
     private static bool CopiedLiteralHeadReleaseRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_COPIEDLITERALHEADRELEASE") is null;
+        RuleSwitches.COPIEDLITERALHEADRELEASE;
 
     private readonly List<GeneralRcOwnedSlot> _pendingLiteralHeadOwners = [];
 
@@ -49,7 +49,7 @@ public sealed partial class Lowering
 
     private void ReleaseLiteralHeadsBehindCopy(int sourceTemp)
     {
-        List<IrInst> body = _armStoreFunction is { } function && Environment.GetEnvironmentVariable("GRC_NO_COPIEDCELLTAILRELEASE") is null
+        List<IrInst> body = _armStoreFunction is { } function && RuleSwitches.COPIEDCELLTAILRELEASE
             ? function
             : _inst;
         if (!_literalHeadOwnersByBody.TryGetValue(body, out Dictionary<int, List<GeneralRcOwnedSlot>>? literals)
@@ -71,7 +71,7 @@ public sealed partial class Lowering
     private void NotePendingCellTailOwner(GeneralRcOwnedSlot owned)
     {
         if (CopiedLiteralHeadReleaseRuleEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_COPIEDCELLTAILRELEASE") is null)
+            && RuleSwitches.COPIEDCELLTAILRELEASE)
         {
             _pendingCellTailOwner = owned;
         }
@@ -118,8 +118,8 @@ public sealed partial class Lowering
     {
         if (_notingCellTailAliasOwners
             && CopiedLiteralHeadReleaseRuleEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_COPIEDCELLTAILRELEASE") is null
-            && Environment.GetEnvironmentVariable("GRC_NO_COPIEDCELLALIASOWNERRELEASE") is null)
+            && RuleSwitches.COPIEDCELLTAILRELEASE
+            && RuleSwitches.COPIEDCELLALIASOWNERRELEASE)
         {
             _pendingCellAliasOwners.Add(owned);
         }

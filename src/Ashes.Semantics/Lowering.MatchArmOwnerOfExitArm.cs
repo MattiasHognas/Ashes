@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool MatchArmOwnerOfExitArmEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_MATCHARMOWNEROFEXITARM") is null;
+        => RuleSwitches.MATCHARMOWNEROFEXITARM;
 
     // Where the body of the arm just lowered starts in the function's instructions, and whether the
     // arm stands in tail position of a loop.
@@ -61,7 +61,7 @@ public sealed partial class Lowering
     private int _matchArmResultTemp = -1;
 
     private bool MatchArmStaysInItsRound()
-        => Environment.GetEnvironmentVariable("GRC_NO_MATCHARMOWNEROFROUND") is null
+        => RuleSwitches.MATCHARMOWNEROFROUND
             && GeneralRcEnabled
             && _generalRcBackEdgeLoop is null
             && _tcoCtx is not null

@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AbstractCallResultArgumentCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ABSTRACTCALLRESULTARGUMENTCOPIES") is null;
+        => RuleSwitches.ABSTRACTCALLRESULTARGUMENTCOPIES;
 
     // The types of call results passed on as arguments inside a function body while their type was
     // a bare type variable; judged again once the function is lowered.

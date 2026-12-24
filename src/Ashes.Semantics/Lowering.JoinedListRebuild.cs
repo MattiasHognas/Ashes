@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool JoinedListRebuildRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_JOINEDLISTREBUILD") is null;
+        RuleSwitches.JOINEDLISTREBUILD;
 
     // A self-call argument that is a choice (an `if` or a `match`, usually the value of a `let` the
     // self-call passes on) is classified arm by arm: `let reaches = if c then compute(a) else known`
@@ -75,10 +75,10 @@ public sealed partial class Lowering
     // bare: the join takes a reference of its own to it, which a parameter left in the arena never
     // gave back (GRC_NO_JOINEDCALLPART).
     private static bool JoinedCallPartRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_JOINEDCALLPART") is null;
+        RuleSwitches.JOINEDCALLPART;
 
     private static bool JoinedMatchedTailRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_JOINEDMATCHEDTAIL") is null;
+        RuleSwitches.JOINEDMATCHEDTAIL;
 
     // An arm may also hand on the tail a `_ :: tail` pattern matched out of the parameter: the join
     // takes a reference of its own to the value every arm yields, so the back edge releases the

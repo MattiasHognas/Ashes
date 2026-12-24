@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private int ReturnedListLimit(int owners)
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDLISTLITERALLIMIT") is null
+        => RuleSwitches.RETURNEDLISTLITERALLIMIT
             ? Math.Max(owners, Math.Min(LongestListLiteral(), MaxReturnedAggregateOwnedClosures))
             : owners;
 

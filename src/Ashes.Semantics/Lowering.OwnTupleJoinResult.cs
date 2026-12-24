@@ -18,7 +18,7 @@ public sealed partial class Lowering
     // the result, or when no counted tuple can (GRC_NO_OWNTUPLEJOINRESULT).
     private OwnTupleExits? TuplesOfExitsBesideCountedOnes(int resultTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNTUPLEJOINRESULT") is not null)
+        if (!RuleSwitches.OWNTUPLEJOINRESULT)
         {
             return null;
         }

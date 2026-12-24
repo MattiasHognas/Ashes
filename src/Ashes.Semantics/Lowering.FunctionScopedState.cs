@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool FunctionScopedStateEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FUNCTIONSCOPEDSTATE") is null;
+        => RuleSwitches.FUNCTIONSCOPEDSTATE;
 
     private sealed record FunctionScopedState(
         Dictionary<int, Dictionary<int, (int Slot, int TotalRefs)>> ReuseTokenFieldBindings,
@@ -32,7 +32,7 @@ public sealed partial class Lowering
     // for its own: the append consumed the reference its back edge released as well, and kept its
     // reservation in two slots of the other function (GRC_NO_FUNCTIONSCOPEDAPPEND).
     private static bool FunctionScopedAppendEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FUNCTIONSCOPEDAPPEND") is null;
+        => RuleSwitches.FUNCTIONSCOPEDAPPEND;
 
     // The parameter a tail self call's argument becomes, likewise: a trait's method lowered at its first
     // use (`go(n - 1)(acc + length(say([..])))`) or a function literal in the argument builds nothing
@@ -40,7 +40,7 @@ public sealed partial class Lowering
     // (`join("")(["q", names(xs)("")])`) left its fresh text to that copy, and nobody released it
     // (GRC_NO_NESTEDBODYDESTINATION).
     private static bool NestedBodyDestinationCleared
-        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDBODYDESTINATION") is null;
+        => RuleSwitches.NESTEDBODYDESTINATION;
 
     private FunctionScopedState? EnterFunctionScopedState()
     {

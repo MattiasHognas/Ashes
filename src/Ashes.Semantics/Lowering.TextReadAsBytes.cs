@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool TextReadAsBytesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TEXTREADASBYTES") is null;
+        => RuleSwitches.TEXTREADASBYTES;
 
     // The variable whose cell a call of Ashes.Byte.fromText yields; any other expression as it is.
     private Expr ThroughTextReadAsBytes(Expr expression)

@@ -122,7 +122,7 @@ public sealed partial class Lowering
     private List<(int Temp, TypeRef Type)> RetainsHeldPastTheCopy(int valueTemp, TypeRef.TNamedType named, IReadOnlyCollection<(int Slot, int ActiveSlot)> parameters)
     {
         List<(int Temp, TypeRef Type)> retains = [];
-        if (Environment.GetEnvironmentVariable("GRC_NO_RELEASEAFTERCOPY") is not null)
+        if (!RuleSwitches.RELEASEAFTERCOPY)
         {
             return retains;
         }
@@ -147,7 +147,7 @@ public sealed partial class Lowering
             return;
         }
 
-        bool nestedCells = Environment.GetEnvironmentVariable("GRC_NO_NESTEDHELDRETAINS") is null;
+        bool nestedCells = RuleSwitches.NESTEDHELDRETAINS;
         foreach (IrInst.SetAdtField field in _inst.OfType<IrInst.SetAdtField>().Where(field => field.Ptr == cell))
         {
             TypeRef fieldType = InstantiateConstructorParameterType(constructor, field.FieldIndex, named);
@@ -175,7 +175,7 @@ public sealed partial class Lowering
     /// </summary>
     private void WithdrawLoopParameterRetainsOfCopiedCells(int valueTemp, IReadOnlyCollection<(int Slot, int ActiveSlot)> parameters, bool resultCopy = false, string? bodyLabel = null)
     {
-        if (parameters.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_COPIEDCELLRETAINS") is not null)
+        if (parameters.Count == 0 || !RuleSwitches.COPIEDCELLRETAINS)
         {
             return;
         }
@@ -194,7 +194,7 @@ public sealed partial class Lowering
     // place is: the copy walks it, and its children's retains are withdrawn the same way
     // (`GRC_NO_LETCARRIEDCELLRETAINS`).
     private static bool LetCarriedCellRetainsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LETCARRIEDCELLRETAINS") is null;
+        RuleSwitches.LETCARRIEDCELLRETAINS;
 
     // The cons-cell counterpart of WithdrawLoopParameterRetainsOfCopiedCells: only the head of each
     // arena cell carrying the successor is walked, never its tail. A retain left pending (one the
@@ -227,7 +227,7 @@ public sealed partial class Lowering
     }
 
     private static bool SuccessorResetFlagClearEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_BACKEDGEFLAGRESET") is null;
+        RuleSwitches.BACKEDGEFLAGRESET;
 
     // The active-flag clears a self call emits for a root it releases while its pattern-bound
     // successor takes the parameter's place, by function body: the back edge stores the retained
@@ -400,7 +400,7 @@ public sealed partial class Lowering
     // promoted to a retain like a loop-parameter read's, and the arena cell releases it just as
     // little; it is withdrawn the same way unless a promoted release was paired with it.
     private bool IsWithdrawablePatternOwnerDuplicate(int storedTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_SCRUTINEEOWNERDUPWITHDRAW") is null
+        => RuleSwitches.SCRUTINEEOWNERDUPWITHDRAW
             && PatternOwnerAggregateDuplicates.Contains(storedTemp)
             && !ReleasedPatternOwnerDuplicates.Contains(storedTemp);
 
@@ -431,7 +431,7 @@ public sealed partial class Lowering
     private TcoContext? _consHeadWithdrawLoop;
 
     private bool IsLoopParameterAggregateRetain(int temp)
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSHEADPARAMETERRETAIN") is null
+        => RuleSwitches.CONSHEADPARAMETERRETAIN
             && _consHeadWithdrawLoop is { } loop
             && _loopParameterAggregateRetainsByLoop.TryGetValue(loop, out HashSet<int>? temps)
             && temps.Contains(temp);
@@ -529,7 +529,7 @@ public sealed partial class Lowering
             IrInst.GetAdtField field => field.Target == temp,
             IrInst.CopyOutArena { DeferredElementType: { } deferred } copy => copy.DestTemp == temp
                 && Prune(deferred) is not TypeRef.TStr
-                && Environment.GetEnvironmentVariable("GRC_NO_DEFERREDCOPYREAD") is null,
+                && RuleSwitches.DEFERREDCOPYREAD,
             _ => false,
         };
 
@@ -539,7 +539,7 @@ public sealed partial class Lowering
     // the cell's slot reads it, the copy takes a reference of its own and the arena cell releases
     // nothing, so it is withdrawn like a retain taken outright (`GRC_NO_CONSHEADPENDINGRETAIN`).
     private bool WithdrawsPendingConsHeadRetain(int reloadIndex)
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSHEADPENDINGRETAIN") is null
+        => RuleSwitches.CONSHEADPENDINGRETAIN
             && _consHeadWithdrawLoop is not null
             && TempUseCount(((IrInst.RcDup)_inst[reloadIndex - 3]).Target, reloadIndex - 3) == 1;
 
@@ -575,14 +575,14 @@ public sealed partial class Lowering
     {
         if (_tcoCtx is TcoContext tco
             && (IsArenaCell(cellTemp) || CarriesJoinedArenaCell(cellTemp, tco))
-            && Environment.GetEnvironmentVariable("GRC_NO_JOINCOPYWITHDRAW") is null)
+            && RuleSwitches.JOINCOPYWITHDRAW)
         {
             _borrowedScrutinees.Add(new BorrowedScrutinee(tco, cellTemp));
         }
     }
 
     private bool CarriesJoinedArenaCell(int temp, TcoContext tco)
-        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDJOINCOPYWITHDRAW") is null
+        => RuleSwitches.NESTEDJOINCOPYWITHDRAW
             && FindLastInstruction(instruction => instruction is IrInst.LoadLocal load && load.Target == temp) >= 0
             && ArenaCellsCarrying(temp, [.. LoopParametersOf(tco).Select(parameter => parameter.Slot)]).Count > 0;
 
@@ -614,7 +614,7 @@ public sealed partial class Lowering
     {
         if (tco is null
             || !GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_LETCOPIEDCELLTAILDUP") is not null)
+            || !RuleSwitches.LETCOPIEDCELLTAILDUP)
         {
             return;
         }
@@ -660,7 +660,7 @@ public sealed partial class Lowering
     {
         if (tco is null
             || !GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_LETCOPIEDAGGREGATEDUP") is not null)
+            || !RuleSwitches.LETCOPIEDAGGREGATEDUP)
         {
             return;
         }
@@ -872,13 +872,13 @@ public sealed partial class Lowering
     // An arm whose every binder is left unread (`(Shape { location = loc }, _)` with `loc` unused)
     // keeps nothing of the scrutinee past the match.
     private static bool BindsOnlyUnusedNames(MatchCase matchCase)
-        => Environment.GetEnvironmentVariable("GRC_NO_UNUSEDSCRUTINEEBINDER") is null
+        => RuleSwitches.UNUSEDSCRUTINEEBINDER
             && PatternBindings(matchCase.Pattern).All(name =>
                 !ExprMentionsName(matchCase.Body, name, 0)
                 && (matchCase.Guard is null || !ExprMentionsName(matchCase.Guard, name, 0)));
 
     private static bool ShapeOnlyPatternsBindNothingEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SHAPEONLYPATTERN") is null;
+        => RuleSwitches.SHAPEONLYPATTERN;
 
     private static bool BindsNoName(Pattern pattern)
         => pattern switch

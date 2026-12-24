@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ReturnedAggregateJoinedCellsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDAGGREGATEJOINEDCELLS") is null;
+        => RuleSwitches.RETURNEDAGGREGATEJOINEDCELLS;
 
     // A field of a cell read through locals: the literal's field holding the outermost of them (null
     // where the result itself is one), and the constructor and field followed in each cell.

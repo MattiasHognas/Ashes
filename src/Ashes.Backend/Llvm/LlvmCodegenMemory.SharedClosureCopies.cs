@@ -54,7 +54,7 @@ internal static partial class LlvmCodegen
     private const ulong ClosureCopyHashFactor = 0x9E37_79B9_7F4A_7C15;
 
     private static bool SharedClosureCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SHAREDCLOSURECOPIES") is null;
+        => RuleSwitches.SHAREDCLOSURECOPIES;
 
     private static bool IsClosureCopierLabel(string label)
         => label.EndsWith(ClosureNormalizerSuffix, StringComparison.Ordinal)

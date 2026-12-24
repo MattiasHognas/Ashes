@@ -330,7 +330,7 @@ public sealed partial class Lowering
     // name is another value, whatever its type. A name no scope binds (inside a copy lowered in an
     // isolated scope) is the top-level one (GRC_NO_TRAITOPERATORDEFINITIONIDENTITY).
     private bool ResolvesToTopLevelDefinition(string name, TextSpan definition)
-        => Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORDEFINITIONIDENTITY") is not null
+        => !RuleSwitches.TRAITOPERATORDEFINITIONIDENTITY
             || BindingIsDefinition(Lookup(name), definition);
 
     private static bool BindingIsDefinition(Binding? binding, TextSpan definition)
@@ -1623,7 +1623,7 @@ public sealed partial class Lowering
     }
 
     private static bool DictionaryCallOwnedResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCALLOWNEDRESULT") is null;
+        => RuleSwitches.DICTIONARYCALLOWNEDRESULT;
 
     // The arena window a dictionary call taking its result over opens before its first application;
     // both slots are -1 for a call that takes its result as a bare value.
@@ -1664,7 +1664,7 @@ public sealed partial class Lowering
             : NormalizeStaticEvidenceResult(applied, resultType, handOverMaskCellTemp);
 
     private static bool OperatorCopyArenaStringEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OPERATORCOPYARENASTRING") is null;
+        => RuleSwitches.OPERATORCOPYARENASTRING;
 
     private (int Temp, TypeRef Type)? TryLowerConcreteTraitOperatorSpecializedCall(
         string functionName,
@@ -1731,17 +1731,17 @@ public sealed partial class Lowering
     }
 
     private static bool TraitOperatorCopyFreshResultRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORCOPYFRESHRESULT") is null;
+        => RuleSwitches.TRAITOPERATORCOPYFRESHRESULT;
 
     private static bool ArenaRequestedOperatorCopyResultRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENAREQUESTEDOPERATORCOPYRESULT") is null;
+        => RuleSwitches.ARENAREQUESTEDOPERATORCOPYRESULT;
 
     // A call that asked for its text in the arena got an arena text, whatever the copy's body returns
     // unasked. Recorded as counted, `join([given (x) -> a])("")` in a function's `let` was returned
     // without a copy across the reset of the arena it lies in, and the next call wrote over it
     // (GRC_NO_OPERATORCOPYARENASTRINGANSWER).
     private static bool OperatorCopyArenaStringAnswerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OPERATORCOPYARENASTRINGANSWER") is null;
+        => RuleSwitches.OPERATORCOPYARENASTRINGANSWER;
 
     // A copy lowered at concrete types whose compiled body returns its result on the
     // reference-counted heap (a string built by its loop) hands the caller a fresh value no slot
@@ -1772,7 +1772,7 @@ public sealed partial class Lowering
     // it stands in for returned an arena value nobody owns.
     private bool TraitOperatorCopyReturnsOwnedResult(string label, int argumentCount, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORCOPYOWNEDRESULT") is not null
+        if (!RuleSwitches.TRAITOPERATORCOPYOWNEDRESULT
             || _inCoroutineBody
             || !IsGeneralRcValueType(resultType))
         {
@@ -1948,7 +1948,7 @@ public sealed partial class Lowering
     }
 
     private static bool UnresolvedCopyDeclineEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNRESOLVEDCOPYDECLINE") is null;
+        => RuleSwitches.UNRESOLVEDCOPYDECLINE;
 
     private readonly HashSet<string> _declinedTraitOperatorSpecializations = new(StringComparer.Ordinal);
 
@@ -2185,7 +2185,7 @@ public sealed partial class Lowering
             // counted closure was left to an arena aggregate that releases nothing
             // (GRC_NO_THREADEDELEMENTEVIDENCEREAD).
             TypeRef elementType = Prune(loweredArguments.Result);
-            return (Environment.GetEnvironmentVariable("GRC_NO_THREADEDELEMENTEVIDENCEREAD") is null && elementType is TypeRef.TFun
+            return (RuleSwitches.THREADEDELEMENTEVIDENCEREAD && elementType is TypeRef.TFun
                 ? ApplyStaticEvidenceValue(functionTemp, dictionaries, elementType, rootExpression)
                 : ApplyStaticEvidenceArguments(functionTemp, dictionaries), elementType);
         }
@@ -2209,7 +2209,7 @@ public sealed partial class Lowering
     // A call threading its enclosing function's evidence takes the dictionary chain's hand-overs
     // too: the closure results and stages its callees hand over whole.
     private static bool ThreadedEvidenceHandOverEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_THREADEDEVIDENCEHANDOVER") is null;
+        => RuleSwitches.THREADEDEVIDENCEHANDOVER;
 
     /// <summary>
     /// The dictionary for one requirement of a call whose evidence the enclosing function's
@@ -2693,7 +2693,7 @@ public sealed partial class Lowering
     // whose result does not keep it whole: the callee borrows it, and nothing else releases the
     // caller's reference, so it goes to an owned slot like a reference taken for the result.
     private bool HandsFreshDictionaryCallArgumentOver(Expr argument, int argumentTemp, int ownerTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTFRESHARG") is null
+        => RuleSwitches.DICTFRESHARG
             && ownerTemp == argumentTemp
             && IsFreshRuntimeArgument(argument, argumentTemp);
 
@@ -2719,8 +2719,8 @@ public sealed partial class Lowering
     private void HandOverDictionaryCallArgumentsToOwnedSlots(List<HandedOverDictionaryArgument> handedOver, TypeRef resultType)
     {
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_DICTHANDEDSLOT") is not null
-            || (ContainsUnresolvedLayoutType(Prune(resultType), []) && Environment.GetEnvironmentVariable("GRC_NO_DICTUNRESOLVEDSLOT") is not null))
+            || !RuleSwitches.DICTHANDEDSLOT
+            || (ContainsUnresolvedLayoutType(Prune(resultType), []) && !RuleSwitches.DICTUNRESOLVEDSLOT))
         {
             return;
         }
@@ -2735,7 +2735,7 @@ public sealed partial class Lowering
             }
 
             int ownedSlot = NewLocal();
-            int predecessorSlot = Environment.GetEnvironmentVariable("GRC_NO_DICTSLOTPREDECESSOR") is null
+            int predecessorSlot = RuleSwitches.DICTSLOTPREDECESSOR
                 ? SaveGeneralRcOwnedPredecessor(ownedSlot)
                 : -1;
             int storedTemp = argument.Temp;
@@ -2766,7 +2766,7 @@ public sealed partial class Lowering
     // waited for successors to hold references of their own, which a loop arm keeping the call's
     // arena result in its accumulator never did.
     private bool DictionaryCallResultCannotReach(string functionName, int realIndex)
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTUNREACHEDRELEASE") is null
+        => RuleSwitches.DICTUNREACHEDRELEASE
             && GetOwnershipSummary(functionName) is { } summary
             && realIndex < summary.Parameters.Count
             && summary.ResultReachFacts.ReachEnumerated

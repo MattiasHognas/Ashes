@@ -12,7 +12,7 @@ public sealed partial class Lowering
     // declined type keeps the escaping closure in the arena, and the owner is left unreleased, since
     // the arena closure holds it to the end (`GRC_NO_ESCAPINGCLOSURETAKESCLOSURE`).
     private static bool EscapingClosureTakesClosureOwnerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCLOSURETAKESCLOSURE") is null;
+        => RuleSwitches.ESCAPINGCLOSURETAKESCLOSURE;
 
     private bool EscapingClosureTakesClosureOwner(OwnershipInfo owned)
         => IsCapturedCountedClosureOwner(owned)
@@ -79,10 +79,10 @@ public sealed partial class Lowering
         // shares nothing with it where there is one (a list of a self-recursive type, element by
         // element through the type's own copier; GRC_NO_ARENAELEMENTCAPTURESHARESNOTHING), and is
         // moved in the same way otherwise.
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTCAPTURECOMPLETE") is null
+        if (RuleSwitches.ARENAELEMENTCAPTURECOMPLETE
             && !EmitDeepCopyIsComplete(ownedType))
         {
-            if (Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTCAPTURESHARESNOTHING") is null
+            if (RuleSwitches.ARENAELEMENTCAPTURESHARESNOTHING
                 && ArenaCopySharesNothingValue(ownedType))
             {
                 return EmitSharesNothingArenaCopy(captureTemp, ownedType);
@@ -106,7 +106,7 @@ public sealed partial class Lowering
     // part as a value of the owner's type, a string as the list holding it, and read past it
     // (GRC_NO_ARENAELEMENTPARTCAPTURE).
     private TypeRef? CapturedPartOfOwnerType(string capture)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTPARTCAPTURE") is null
+        => RuleSwitches.ARENAELEMENTPARTCAPTURE
             && LookupOwnedValue(capture) is { Type: { } ownerType } owner
             && SlotBindingOf(capture) is { } binding
             && binding.Slot != owner.Slot
@@ -156,7 +156,7 @@ public sealed partial class Lowering
         if (owner.ReleaseKind == ResourceReleaseKind.None
             && !owner.PerceusPatternOwner
             && ArenaClosureOwnerKeptEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_MOVEDCAPTUREAWAITSRESULTCOPY") is null)
+            && RuleSwitches.MOVEDCAPTUREAWAITSRESULTCOPY)
         {
             NoteUnlistedArenaClosureBorrow(owner);
             return;
@@ -200,7 +200,7 @@ public sealed partial class Lowering
     // it. The enclosing function's own escape rules answer for a closure leaving the owner's scope
     // (GRC_NO_OUTERFRAMEESCAPINGCLOSUREOWNER).
     private bool IsOuterFrameClosureOwner(OwnershipInfo owned)
-        => Environment.GetEnvironmentVariable("GRC_NO_OUTERFRAMEESCAPINGCLOSUREOWNER") is null
+        => RuleSwitches.OUTERFRAMEESCAPINGCLOSUREOWNER
             && owned.FrameDepth < _lambdaDepth;
 
     // The arena closure escaping with a reference-counted closure owner of a declined type: the

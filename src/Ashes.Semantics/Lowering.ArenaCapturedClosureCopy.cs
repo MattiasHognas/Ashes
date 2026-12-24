@@ -14,7 +14,7 @@ public sealed partial class Lowering
 {
     private static bool ArenaCapturedClosureCopyEnabled =>
         SharedCaptureCopyDeclineEnabled
-        && Environment.GetEnvironmentVariable("GRC_NO_ARENACAPTUREDCLOSURECOPY") is null;
+        && RuleSwitches.ARENACAPTUREDCLOSURECOPY;
 
     // The checks and copies of the captures that must be counted, and the stores of every heap
     // capture into the target environment. Jumps to `sharedLabel` when the closure declines.

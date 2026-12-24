@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LetStageCopyAnswerEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LETSTAGECOPYANSWER") is null;
+        RuleSwitches.LETSTAGECOPYANSWER;
 
     // By the read a let's copy yields, the local that is set when the copy was made.
     private readonly Dictionary<IrInst, int> _letStageCopyMadeFlags = new(ReferenceEqualityComparer.Instance);

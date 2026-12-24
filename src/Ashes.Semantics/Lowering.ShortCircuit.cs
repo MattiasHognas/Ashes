@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ShortCircuitTailAnalysisEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SHORTCIRCUITTAILANALYSIS") is null;
+        => RuleSwitches.SHORTCIRCUITTAILANALYSIS;
 
     // `a && b` is `if a then b else false`: the right operand is a tail position.
     private static Expr.If ShortCircuitAsIf(Expr.LogicalAnd and)

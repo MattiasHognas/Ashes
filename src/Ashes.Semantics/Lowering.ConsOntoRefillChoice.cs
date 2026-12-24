@@ -15,7 +15,7 @@ public sealed partial class Lowering
         int ordinal,
         IReadOnlyDictionary<string, int> parameterScope,
         IReadOnlyDictionary<string, int> tailOwners)
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSONTOREFILLCHOICE") is null
+        => RuleSwitches.CONSONTOREFILLCHOICE
             && LastTailOf(structural) is Expr.If or Expr.Match
             && RefillsOrHandsOn(LastTailOf(structural), ordinal, parameterScope, tailOwners, out bool refills)
             && refills;

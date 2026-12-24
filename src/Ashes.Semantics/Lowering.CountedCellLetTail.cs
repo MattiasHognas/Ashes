@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool CountedCellOwnsNamedTail(Expr tail, LoweredValueRequest request)
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDCELLLETTAIL") is null
+        => RuleSwitches.COUNTEDCELLLETTAIL
             && GeneralRcEnabled
             && !_inCoroutineBody
             && tail is Expr.Var variable
@@ -28,7 +28,7 @@ public sealed partial class Lowering
     private bool PatternDuplicateOwnsNamedTail(int tailTemp)
         => PatternTailDuplicateOwnsCellEnabled
             && PatternOwnerAggregateDuplicates.Contains(tailTemp)
-            && Environment.GetEnvironmentVariable("GRC_NO_NAMEDTAILPATTERNDUPLICATE") is null;
+            && RuleSwitches.NAMEDTAILPATTERNDUPLICATE;
 
     // A loop's parameter is placed only once its body is lowered, so the cell tests what it holds.
     // The successor of the parameter itself takes over the reference the back edge moves into it.

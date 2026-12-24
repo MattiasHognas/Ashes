@@ -17,7 +17,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EvidenceReadResultTypeEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEREADRESULTTYPE") is null;
+        => RuleSwitches.EVIDENCEREADRESULTTYPE;
 
     private (IReadOnlyList<TypeRef> Parameters, TypeRef Result)? _annotationResultSeed;
 

@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool NestedBodyPositionCleared
-        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDBODYPOSITION") is null;
+        => RuleSwitches.NESTEDBODYPOSITION;
 
     private sealed record ExpressionPosition(
         bool BackEdgeArguments,

@@ -18,7 +18,7 @@ public sealed partial class Lowering
 {
     private void KeepMatchedPartsOfArenaSuccessorCells(TcoContext tco, (int[] Temps, TypeRef[] Types) successors)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_MATCHEDPARTINARENASUCCESSORCELL") is not null
+        if (!RuleSwitches.MATCHEDPARTINARENASUCCESSORCELL
             || !GeneralRcEnabled
             || _inCoroutineBody)
         {

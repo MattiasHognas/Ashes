@@ -19,7 +19,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool IsLoopValueBehindMixedResult(GeneralRcOwnedSlot owned, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPVALUEBEHINDMIXEDRESULT") is null
+        => RuleSwitches.LOOPVALUEBEHINDMIXEDRESULT
             && Prune(resultType) is TypeRef.TNamedType
             && IsMixedHolderResult(resultType)
             && (owned.Loop is not null || owned.KeptOf >= 0)

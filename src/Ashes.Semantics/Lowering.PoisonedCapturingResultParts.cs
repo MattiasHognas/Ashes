@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool PoisonedCalleeResultMayCaptureArgumentPart(Expr rootExpr)
-        => Environment.GetEnvironmentVariable("GRC_NO_POISONEDCAPTURINGRESULTPARTS") is null
+        => RuleSwitches.POISONEDCAPTURINGRESULTPARTS
             && GetOwnershipSummaryForCallRoot(rootExpr) is { ResultPoisoned: true }
             && _appliedCallFinalResultType is { } finalResultType
             && CallResultMayContainArgumentType(finalResultType, new TypeRef.TNever(), new HashSet<string>(StringComparer.Ordinal));

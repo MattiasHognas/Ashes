@@ -13,7 +13,7 @@ public sealed partial class Lowering
     // them: each path still evaluates every argument once, and nothing with an effect moves past the
     // condition (GRC_NO_TAILCALLIFDISTRIBUTION).
     private static bool TailCallIfDistributionEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TAILCALLIFDISTRIBUTION") is null;
+        => RuleSwitches.TAILCALLIFDISTRIBUTION;
 
     private static Program DistributeTailSelfCallsOverIf(Program program)
     {
@@ -299,7 +299,7 @@ public sealed partial class Lowering
     private static int TupleIfElement(Expr argument)
     {
         if (argument is not Expr.TupleLit tuple
-            || Environment.GetEnvironmentVariable("GRC_NO_TAILCALLTUPLEIFDISTRIBUTION") is not null)
+            || !RuleSwitches.TAILCALLTUPLEIFDISTRIBUTION)
         {
             return -1;
         }

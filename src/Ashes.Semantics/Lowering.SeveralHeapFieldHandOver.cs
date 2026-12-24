@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SeveralHeapFieldHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_SEVERALHEAPFIELDHANDOVER") is null;
+        RuleSwitches.SEVERALHEAPFIELDHANDOVER;
 
     // A heap field of such a constructor; an unbounded one is taken only when it is counted.
     private readonly record struct HandedOverHeapField(int Index, TypeRef Type, bool Bounded);

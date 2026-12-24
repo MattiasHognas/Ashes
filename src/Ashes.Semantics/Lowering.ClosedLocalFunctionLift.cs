@@ -37,7 +37,7 @@ public sealed partial class Lowering
     private bool _liftsNoLocalFunctions;
 
     private static bool ClosedLocalFunctionLiftEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSEDLOCALFUNCTIONLIFT") is null;
+        RuleSwitches.CLOSEDLOCALFUNCTIONLIFT;
 
     private static bool IsLiftedLocalFunction(string name)
         => name.Contains(LiftedFunctionMark, StringComparison.Ordinal);
@@ -148,7 +148,7 @@ public sealed partial class Lowering
 
         // A module's declarations carry its path in front of their names (`Ashes_Collection_List_map`).
         private static bool IsOfStandardLibrary(TopLevelItem item)
-            => Environment.GetEnvironmentVariable("GRC_NO_LIBRARYFUNCTIONSUNLIFTED") is null
+            => RuleSwitches.LIBRARYFUNCTIONSUNLIFTED
                 && NamesOf(item).Any(name => name.StartsWith("Ashes_", StringComparison.Ordinal));
 
         private static IEnumerable<string> NamesOf(TopLevelItem item)

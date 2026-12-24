@@ -51,7 +51,7 @@ public sealed partial class Lowering
     private const int LongestReachCounted = 6;
 
     private static bool NextRoundReachEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_NEXTROUNDREACH") is null;
+        RuleSwitches.NEXTROUNDREACH;
 
     private readonly Dictionary<TcoContext, List<(int Slot, TypeRef Element)>> _roundParkLists =
         new(ReferenceEqualityComparer.Instance);
@@ -67,7 +67,7 @@ public sealed partial class Lowering
     private sealed record ReachAnswer(int? Rounds, bool[] Holds);
 
     private static bool HandedOnParameterStaysEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_HANDEDONPARAMETERSTAYS") is null;
+        RuleSwitches.HANDEDONPARAMETERSTAYS;
 
     private void NoteBackEdgeJump(TcoContext tco)
         => _backEdgeJumps[tco] = _backEdgeJumps.GetValueOrDefault(tco) + 1;
@@ -171,7 +171,7 @@ public sealed partial class Lowering
     }
 
     private static bool CountedParameterOwnsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_COUNTEDPARAMETEROWNS") is null;
+        RuleSwitches.COUNTEDPARAMETEROWNS;
 
     // Whether a closure parameter kept in the arena takes references to what its successor names of
     // the counted parameter `from`: every back edge copies such a successor onto the counted heap
@@ -180,7 +180,7 @@ public sealed partial class Lowering
     // owned slot or its list keeps the copy as long as the closure is reached.
     private bool CountedParameterFlowsAsCopiedClosure(TcoContext tco, PendingTcoReset edge, int from, int to)
         => CountedParameterOwnsEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER") is null
+            && RuleSwitches.SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER
             && !LeavesClosureParameterBackEdgeOut
             && _ownedClosureLoopParameters.TryGetValue(tco, out List<OwnedClosureParameter>? placed)
             && placed.Exists(parameter => parameter.Ordinal == to)
@@ -249,7 +249,7 @@ public sealed partial class Lowering
     // it points to it does not have from the loop
     // (<c>GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE</c> takes it for a holder).
     private static bool HoldsNoRoundsValue(List<PendingTcoReset> edges, int ordinal)
-        => Environment.GetEnvironmentVariable("GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE") is null
+        => RuleSwitches.UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE
             && edges.TrueForAll(edge => ordinal < edge.PassThrough.Length && edge.PassThrough[ordinal]);
 
     // Whether the back edge's successor for the parameter is the parameter itself, by its name.
@@ -270,7 +270,7 @@ public sealed partial class Lowering
     // taken for one that hands it on, it cut nothing, and where every other edge does hand it on
     // the loop kept every list whole (<c>GRC_NO_REBOUNDPARAMETERNAMEISNEW</c>).
     private bool IsReboundParameterName(TcoContext tco, Expr successor, int ordinal)
-        => Environment.GetEnvironmentVariable("GRC_NO_REBOUNDPARAMETERNAMEISNEW") is null
+        => RuleSwitches.REBOUNDPARAMETERNAMEISNEW
             && NamesParameter(successor, tco, ordinal)
             && !(ordinal < tco.ParamSlots.Count
                 && Lookup(((Expr.Var)successor).Name) is Binding.Local local
@@ -376,7 +376,7 @@ public sealed partial class Lowering
     private int RoundsBoundedFlagSlot(TypeRef valueType)
     {
         if (!NextRoundReachEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_BOUNDEDOWNEROVERARENACOPY") is not null
+            || !RuleSwitches.BOUNDEDOWNEROVERARENACOPY
             || _tcoCtx is not { } tco)
         {
             return -1;

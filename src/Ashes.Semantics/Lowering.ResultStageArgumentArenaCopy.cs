@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ResultStageArgumentArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RESULTSTAGEARGUMENTARENACOPY") is null;
+        => RuleSwitches.RESULTSTAGEARGUMENTARENACOPY;
 
     // The calls in the result position of the lambda body being lowered.
     private HashSet<Expr>? _functionResultCalls;

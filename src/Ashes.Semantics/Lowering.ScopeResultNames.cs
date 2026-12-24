@@ -16,7 +16,7 @@ public sealed partial class Lowering
     private readonly Dictionary<TcoContext, HashSet<Expr>> _tailSelfCallsByLoop = new(ReferenceEqualityComparer.Instance);
 
     private bool ScopeResultMayNameLet(Expr.Let let)
-        => Environment.GetEnvironmentVariable("GRC_NO_SCOPERESULTNAMES") is not null
+        => !RuleSwitches.SCOPERESULTNAMES
             || ScopeResultMayName(let.Body, [let.Name]);
 
     private bool ScopeResultMayName(Expr expression, HashSet<string> names)

@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ChosenResourceEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CHOSENRESOURCE") is null;
+        => RuleSwitches.CHOSENRESOURCE;
 
     // The reads a choice takes its resource from, each moving the owner where it is lowered.
     private readonly HashSet<Expr> _chosenResourceReads = new(ReferenceEqualityComparer.Instance);

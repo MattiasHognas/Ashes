@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool StringParameterStoredTwiceEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_STRINGPARAMETERSTOREDTWICE") is null;
+        RuleSwitches.STRINGPARAMETERSTOREDTWICE;
 
     // True when the stores were given references of their own; the caller of this then releases the
     // parameter. One store keeps the move. A parameter whose own reference a call may have taken

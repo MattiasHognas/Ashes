@@ -12,7 +12,7 @@ public sealed partial class Lowering
     private void InsertBehindRecorded(int index, List<IrInst> instructions)
     {
         _inst.InsertRange(index + 1, instructions);
-        if (Environment.GetEnvironmentVariable("GRC_NO_SPLICEDKEEPSHIFT") is null)
+        if (RuleSwitches.SPLICEDKEEPSHIFT)
         {
             ShiftRecordedInstructionIndices(index, instructions.Count);
         }

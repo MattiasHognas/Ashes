@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CapturelessClosureInArmAggregateEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPTURELESSCLOSUREINARMAGGREGATE") is null;
+        => RuleSwitches.CAPTURELESSCLOSUREINARMAGGREGATE;
 
     // The closure literals built counted because the same place of a sibling arm holds a counted one.
     private readonly HashSet<Expr.Lambda> _countedArmAggregateLiterals = new(ReferenceEqualityComparer.Instance);

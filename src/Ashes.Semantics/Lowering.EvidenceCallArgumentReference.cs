@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EvidenceCallArgumentReferenceEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCECALLARGUMENTREFERENCE") is null;
+        => RuleSwitches.EVIDENCECALLARGUMENTREFERENCE;
 
     private void TakeReferencesBehindEvidenceCall(IReadOnlyList<Expr> arguments, List<int> argumentTemps, TypeRef functionType, TypeRef resultType)
     {

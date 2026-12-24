@@ -9,7 +9,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EvidenceApplicationStagesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEAPPLICATIONSTAGES") is null;
+        => RuleSwitches.EVIDENCEAPPLICATIONSTAGES;
 
     private bool ReleasesEvidenceApplicationStages(int evidenceCount, bool requestLastHandOver)
         => EvidenceApplicationStagesEnabled

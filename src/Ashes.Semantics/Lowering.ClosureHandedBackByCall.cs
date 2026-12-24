@@ -22,7 +22,7 @@ public sealed partial class Lowering
             IrInst.CallClosure closure => (closure.ArgTemp, closure.RuntimeManagedArgumentFlagTemp),
             _ => null,
         };
-        if (call is not { } handed || Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHANDEDBACKRETAINED") is not null)
+        if (call is not { } handed || !RuleSwitches.CLOSUREHANDEDBACKRETAINED)
         {
             return -1;
         }

@@ -10,7 +10,7 @@ public sealed partial class Lowering
 {
     private void ReleaseRetainedClosureFieldsOfCopiedTuple(int resultTemp, TypeRef result)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_RETAINEDCLOSUREFIELDOFCOPIEDTUPLE") is not null
+        if (!RuleSwitches.RETAINEDCLOSUREFIELDOFCOPIEDTUPLE
             || result is not TypeRef.TTuple tuple
             || ArenaLiteralTemp(resultTemp, 0) is not int literalTemp)
         {

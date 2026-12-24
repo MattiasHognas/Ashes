@@ -127,7 +127,7 @@ public sealed partial class Lowering
     }
 
     private static bool StaticGenericFunctionCaptureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_STATICGENERICFUNCTIONCAPTURE") is null;
+        => RuleSwitches.STATICGENERICFUNCTIONCAPTURE;
 
     // A captured partial-only candidate, a top-level function of a still-quantified type whose
     // closure has an empty environment: every value of the binding is that closure, which a copy
@@ -160,7 +160,7 @@ public sealed partial class Lowering
     private int _constrainedRoutingDepth;
 
     private static bool ConstrainedNeverAppliedEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDNEVERAPPLIED") is null;
+        => RuleSwitches.CONSTRAINEDNEVERAPPLIED;
 
     // The dictionary-taking closure just lowered for the candidate's own declaration.
     private void NoteConstrainedDictionaryLabel(string name, ConstrainedSpecializationCandidate candidate)

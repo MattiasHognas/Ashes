@@ -13,14 +13,14 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaTupleFreshClosureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLEFRESHCLOSURECOPY") is null;
+        => RuleSwitches.ARENATUPLEFRESHCLOSURECOPY;
 
     // A tuple that transfers its counted children out of the scope that built it (a function's result, a
     // cell consed onto a loop accumulator) hands them to a receiver, but no receiver releases a
     // closure of a declined type, so such a tuple stores the arena copy as any other does. The copy
     // is made right before the tuple and lives as long as it (GRC_NO_TRANSFERREDTUPLEFRESHCLOSURECOPY).
     private static bool TransferredTupleFreshClosureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TRANSFERREDTUPLEFRESHCLOSURECOPY") is null;
+        => RuleSwitches.TRANSFERREDTUPLEFRESHCLOSURECOPY;
 
     private void CopyFreshClosuresIntoArenaTuple(IReadOnlyList<Expr> sources, List<LoweredValue> elements, bool runtimeManaged, LoweredValueRequest elementRequest)
     {

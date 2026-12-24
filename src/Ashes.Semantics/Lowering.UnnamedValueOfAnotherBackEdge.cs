@@ -19,7 +19,7 @@ public sealed partial class Lowering
 
     private void AddPositionsMadeFromSlot(PendingTcoReset info, int originSlot, bool successorsNormalized, HashSet<int> positions)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_UNNAMEDVALUEOFANOTHERBACKEDGE") is not null
+        if (!RuleSwitches.UNNAMEDVALUEOFANOTHERBACKEDGE
             || _splicedBody is not List<IrInst> spliced
             || info.Tco.Body is not { } body)
         {

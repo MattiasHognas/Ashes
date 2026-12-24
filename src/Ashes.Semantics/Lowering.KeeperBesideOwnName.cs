@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool KeeperBesideOwnNameEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_KEEPERBESIDEOWNNAME") is null;
+        => RuleSwitches.KEEPERBESIDEOWNNAME;
 
     private bool IsOwnNameBesideKeeper(Binding binding, IReadOnlyList<string> captures)
         => KeeperBesideOwnNameEnabled

@@ -33,7 +33,7 @@ public sealed partial class Lowering
     private Lowering? _closureDataRelowering;
 
     private static bool ClosureDataGateEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREDATA") is null;
+        => RuleSwitches.CLOSUREDATA;
 
     private void RecordClosureLabelType(string label, TypeRef type)
     {
@@ -101,7 +101,7 @@ public sealed partial class Lowering
     // are (GRC_NO_CLOSURETUPLECAPTURE: such a capture declines the label, and with it its type).
     private bool TryAddClosureTupleCaptureDependencies(TypeRef.TTuple tuple, List<TypeRef> dependencies)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSURETUPLECAPTURE") is not null
+        if (!RuleSwitches.CLOSURETUPLECAPTURE
             || !ClosureTupleElementEnabled
             || !TupleHoldsClosure(tuple))
         {
@@ -176,7 +176,7 @@ public sealed partial class Lowering
     }
 
     private static bool ReachableClosureGateEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_REACHABLECLOSUREGATE") is null;
+        => RuleSwitches.REACHABLECLOSUREGATE;
 
     // The functions that can run: the entry point and what it reaches, with the reachability the
     // image is pruned by. Every top-level binding of an imported module is lowered, so a function the
@@ -265,8 +265,8 @@ public sealed partial class Lowering
     // The counted closures it admits reach a stage result copy that takes an owned slot's reference
     // only by the slot move (MoveParkedClosureSlotsHeldByResult), so switching that off switches this off.
     private static bool AbstractClosureTypeAdmissionEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ABSTRACTCAPTUREDCLOSUREADMISSION") is null
-            && Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURESLOTMOVEDTORESULT") is null;
+        => RuleSwitches.ABSTRACTCAPTUREDCLOSUREADMISSION
+            && RuleSwitches.OWNEDCLOSURESLOTMOVEDTORESULT;
 
     // The dictionary a counted closure captures, or a method projected out of it (the closure a
     // constrained function's evidence application makes, `pairUp` applied to Add's dictionary):
@@ -408,7 +408,7 @@ public sealed partial class Lowering
     private bool _mayAgreeWithoutOpenCaptures;
 
     private bool CopiedOpenCaptures()
-        => _openCaptureCopierLabels.Count > 0 && Environment.GetEnvironmentVariable("GRC_NO_OPENCAPTURERETRY") is null;
+        => _openCaptureCopierLabels.Count > 0 && RuleSwitches.OPENCAPTURERETRY;
 
     // A captured closure of an open type (`a -> a`) answered by the admissions is not asked for as a
     // let literal, and its open type is one more a closure without the bit can meet. A lowering
@@ -482,7 +482,7 @@ public sealed partial class Lowering
     // arena closure reads. It is tried behind rejected admissions whether or not a let was relied on,
     // and kept when it changes the program's own functions (GRC_NO_DECLINEDRETRYWITHOUTLETS).
     private static bool DeclinedRetryWithoutLetsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DECLINEDRETRYWITHOUTLETS") is null;
+        => RuleSwitches.DECLINEDRETRYWITHOUTLETS;
 
     // The labels whose copier copies a captured closure of an open type (ClassifyClosureNormalizerCapture).
     private readonly HashSet<string> _openCaptureCopierLabels = new(StringComparer.Ordinal);
@@ -565,7 +565,7 @@ public sealed partial class Lowering
         Func<Lowering> createRelowering)
     {
         if (!_onlyAdmissionsDisagreed
-            || Environment.GetEnvironmentVariable("GRC_NO_CLOSUREDATARETRY") is not null
+            || !RuleSwitches.CLOSUREDATARETRY
             || !FitsLetLiteralFixpointBudget(first))
         {
             return null;

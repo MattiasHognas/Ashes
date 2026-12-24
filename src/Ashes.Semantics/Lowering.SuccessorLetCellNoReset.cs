@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuccessorLetCellNoResetReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETCELLNORESET") is null;
+        => RuleSwitches.SUCCESSORLETCELLNORESET;
 
     private void EmitSuccessorLetCellReleasesWithoutReset(PendingTcoReset info, int[] normalizedTemps)
     {
@@ -44,7 +44,7 @@ public sealed partial class Lowering
     {
         if (info.SuccessorLetCells.Length == 0
             || info.CoroutineLoop
-            || Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETCELLARENARESET") is not null
+            || !RuleSwitches.SUCCESSORLETCELLARENARESET
             || !Enumerable.Range(0, info.ArgTypes.Length).All(index =>
                 info.PassThrough[index]
                 || CanArenaReset(Prune(info.ArgTypes[index]))

@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ClosureHolderResultRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERRESULT") is null;
+        RuleSwitches.CLOSUREHOLDERRESULT;
 
     // A result of a named type outside the contract's types with a function field (`Action(Int ->
     // Int)`), kept as the call returned it: a function that built its cell on the reference-counted
@@ -38,7 +38,7 @@ public sealed partial class Lowering
     // (GRC_NO_NESTEDCLOSUREHOLDERRESULT). A type is walked once.
     private bool HoldsClosureHolderInField(TypeRef fieldType, HashSet<TypeSymbol> walked, int depth)
         => depth < 4
-            && Environment.GetEnvironmentVariable("GRC_NO_NESTEDCLOSUREHOLDERRESULT") is null
+            && RuleSwitches.NESTEDCLOSUREHOLDERRESULT
             && Prune(fieldType) switch
             {
                 TypeRef.TList list => HoldsClosureHolderInField(list.Element, walked, depth + 1),
@@ -51,7 +51,7 @@ public sealed partial class Lowering
             };
 
     private static bool ClosureHolderRequestForwardEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERREQUESTFORWARD") is null;
+        RuleSwitches.CLOSUREHOLDERREQUESTFORWARD;
 
     // A function returning a call's result of such a type as it is (`given (v) -> mk(v)`) answers
     // its caller's request through that call: the request and mask address are forwarded to it, so
@@ -115,7 +115,7 @@ public sealed partial class Lowering
     }
 
     private static bool LoopHolderResultEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOOPHOLDERRESULT") is null;
+        RuleSwitches.LOOPHOLDERRESULT;
 
     // Where the loop's exit finds at run time that its result is a counted parameter it owns and gives
     // the parameter's reference away with it (`if i == n then last else ..`), it says so.
@@ -140,7 +140,7 @@ public sealed partial class Lowering
     // type declined: the join is an arena value to its reader, who took the parameter's reference for
     // no one's, GRC_NO_TRANSFERREDCLOSUREANSWER).
     private bool AnswersForTransferredClosure(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_TRANSFERREDCLOSUREANSWER") is null
+        => RuleSwitches.TRANSFERREDCLOSUREANSWER
             && Prune(type) is TypeRef.TFun;
 
     // A constructor cell allocated on the reference-counted heap by this function: allocated here,
@@ -172,7 +172,7 @@ public sealed partial class Lowering
     }
 
     private static bool ClosureHolderOwnedCopyEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDEROWNEDCOPY") is null;
+        RuleSwitches.CLOSUREHOLDEROWNEDCOPY;
 
     // The function's result made its own on the reference-counted heap at the return (an arena
     // result copied so it holds references of its own): the caller owns it like a fresh cell.
@@ -183,7 +183,7 @@ public sealed partial class Lowering
             && IsRuntimeManagedResultTemp(temp);
 
     private static bool RetainedCaptureResultEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RETAINEDCAPTURERESULT") is null;
+        RuleSwitches.RETAINEDCAPTURERESULT;
 
     // A closure returning a value it captured (`given (v) -> r`) retains it for its caller: the
     // returned reference is the caller's own, and an asking caller keeps it in an owned slot
@@ -203,7 +203,7 @@ public sealed partial class Lowering
         };
 
     private static bool ClosureHolderJoinedCellsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERJOINEDCELLS") is null;
+        RuleSwitches.CLOSUREHOLDERJOINEDCELLS;
 
     // The zero a match stores into its join slot on the path where no arm matched.
     private bool IsNoMatchPlaceholder(int temp)

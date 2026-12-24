@@ -26,7 +26,7 @@ public sealed partial class Lowering
     private static List<Expr> BorrowedExitsThroughChosenLets(Expr.Lambda function)
     {
         List<Expr> exits = [];
-        if (Environment.GetEnvironmentVariable("GRC_NO_BORROWEDEXITTHROUGHCHOSENLET") is null)
+        if (RuleSwitches.BORROWEDEXITTHROUGHCHOSENLET)
         {
             CollectExitsThroughChosenLets(function.Body, new ExitScope([], new HashSet<Expr>(ReferenceEqualityComparer.Instance)), throughLet: false, exits);
         }
@@ -81,7 +81,7 @@ public sealed partial class Lowering
         List<Expr> exits = [];
         string selfName = _borrowedResultLoop?.SelfName ?? string.Empty;
         if (_borrowedResultLoop is not { } loop
-            || Environment.GetEnvironmentVariable("GRC_NO_BORROWEDEXITTHROUGHPARAMETERLET") is not null)
+            || !RuleSwitches.BORROWEDEXITTHROUGHPARAMETERLET)
         {
             CollectLoopExitLeaves(function.Body, selfName, exits, 0);
             return exits;

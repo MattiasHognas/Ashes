@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CallPartAccumulatorEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CALLPARTACCUMULATOR") is null;
+        => RuleSwitches.CALLPARTACCUMULATOR;
 
     // An arm of a match over a call's result that hands on a value its own pattern bound: a part of
     // the call's result. The join takes a reference of its own to the part (a retain when the part
@@ -24,7 +24,7 @@ public sealed partial class Lowering
                 : !parameterScope.ContainsKey(callee.Name) && arm.Guard is null && PatternBinds(arm.Pattern, part.Name));
 
     private static bool ComputedCallPartArmEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COMPUTEDCALLPARTARM") is null;
+        => RuleSwitches.COMPUTEDCALLPARTARM;
 
     private static Expr CallRoot(Expr.Call call)
     {

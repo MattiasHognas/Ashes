@@ -11,7 +11,7 @@ public sealed partial class Lowering
 {
     private bool OwnsRetainMovedThroughJoins(int resultTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_JOINEDRETAINRESULT") is not null)
+        if (!RuleSwitches.JOINEDRETAINRESULT)
         {
             return false;
         }

@@ -17,7 +17,7 @@ public sealed partial class Lowering
 
     private int NoteSelfContainedCallResult(Expr rootExpr, int argumentCount, int resultTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SELFCONTAINEDCALLRESULT") is null
+        if (RuleSwitches.SELFCONTAINEDCALLRESULT
             && !_inCoroutineBody
             && IsTopLevelFunctionOfScalars(rootExpr, argumentCount))
         {

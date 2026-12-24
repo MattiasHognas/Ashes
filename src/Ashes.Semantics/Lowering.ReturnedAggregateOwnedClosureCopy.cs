@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ReturnedAggregateOwnedClosureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDAGGREGATEOWNEDCLOSURECOPY") is null;
+        => RuleSwitches.RETURNEDAGGREGATEOWNEDCLOSURECOPY;
 
     private const int MaxReturnedAggregateDepth = 4;
 
@@ -85,7 +85,7 @@ public sealed partial class Lowering
     // since the copy's captured closure is no counted one a later counted copy could own
     // (GRC_NO_CLOSURESBEHINDINDEPENDENTCLOSURECOPY).
     private List<GeneralRcOwnedSlot> ClosureSlotsBehindIndependentClosureCopy(List<GeneralRcOwnedSlot> kept)
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURESBEHINDINDEPENDENTCLOSURECOPY") is null
+        => RuleSwitches.CLOSURESBEHINDINDEPENDENTCLOSURECOPY
             ? [.. kept.Where(HasArenaCopyOfOwnedClosureSlot)]
             : [];
 
@@ -148,7 +148,7 @@ public sealed partial class Lowering
     // one. The constructors without such a field are copied, and a value built by one with it, whose
     // layout is unknown, is returned as it was (GRC_NO_COPYBESIDEOPENCONSTRUCTOR).
     private bool HasCopyBesideOpenConstructors(TypeRef.TNamedType named, int depth)
-        => Environment.GetEnvironmentVariable("GRC_NO_COPYBESIDEOPENCONSTRUCTOR") is null
+        => RuleSwitches.COPYBESIDEOPENCONSTRUCTOR
             && named.Symbol.Constructors.Any(constructor => constructor.Arity > 0 && !HasOpenField(constructor, named))
             && named.Symbol.Constructors.All(constructor => HasOpenField(constructor, named)
                 || Enumerable.Range(0, constructor.Arity).All(index => HasReturnedAggregateCopy(InstantiateConstructorParameterType(constructor, index, named), depth + 1)));
@@ -212,7 +212,7 @@ public sealed partial class Lowering
     // (GRC_NO_COPYOFCOUNTEDPARTS).
     private int EmitReturnedResultCopy(int resultTemp, TypeRef result, int listLimit, string keptLabel)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_COPYOFCOUNTEDPARTS") is not null)
+        if (!RuleSwitches.COPYOFCOUNTEDPARTS)
         {
             return EmitReturnedAggregateCopy(resultTemp, result, listLimit, keptLabel);
         }

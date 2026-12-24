@@ -18,7 +18,7 @@ public sealed partial class Lowering
     {
         if (runtimeManaged
             && GeneralRcEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_LETOWNERREADTHROUGHCLOSURECALL") is null
+            && RuleSwitches.LETOWNERREADTHROUGHCLOSURECALL
             && EndsInCallHandedClosureOver(let.Body, let.Name, 0)
             && LookupOwnedValue(let.Name) is { } owner)
         {
@@ -54,7 +54,7 @@ public sealed partial class Lowering
     // may hand a closure over its parameter on and return what that closure returns, a part of the
     // argument with no reference of its own (GRC_NO_LETOWNERHANDEDTOCALL).
     private static bool HandsOwnerItselfToCall
-        => Environment.GetEnvironmentVariable("GRC_NO_LETOWNERHANDEDTOCALL") is null;
+        => RuleSwitches.LETOWNERHANDEDTOCALL;
 
     // A constructor applied to the binding (`let names = read(n) in In(last)(names)`) is no call: its
     // cell stores the binding with a reference of its own, and hands no part of it back. Inside a
@@ -63,7 +63,7 @@ public sealed partial class Lowering
     // reference the cell held to the parameter was released by nobody (GRC_NO_LETOWNERSTOREDINCELL).
     // Outside a successor the copy stays: ReleaseRetainsOfCopiedArenaCell releases behind it.
     private bool StoresBindingAsField(Expr.Call call)
-        => Environment.GetEnvironmentVariable("GRC_NO_LETOWNERSTOREDINCELL") is null
+        => RuleSwitches.LETOWNERSTOREDINCELL
             && _tcoArgumentDestination is not null
             && TryDescribeConstructorExpression(call, out _, out _, out _);
 

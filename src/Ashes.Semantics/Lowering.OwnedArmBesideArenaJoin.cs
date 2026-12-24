@@ -10,7 +10,7 @@ public sealed partial class Lowering
     // arena arm's value lives, and the reference released after its copy
     // (`GRC_NO_OWNEDARMBESIDEARENAJOIN`).
     private static bool OwnedArmBesideArenaJoinEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDARMBESIDEARENAJOIN") is null;
+        => RuleSwitches.OWNEDARMBESIDEARENAJOIN;
 
     private bool DemoteOwnedArmsBesideArenaJoin(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType)
     {
@@ -60,7 +60,7 @@ public sealed partial class Lowering
     private int ArenaJoinDemotionIndex(IrInst.StoreLocal store)
     {
         int walked = ArenaJoinDemotionIndexByWalk(store);
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDARMCOPYATARMEND") is not null
+        if (!RuleSwitches.OWNEDARMCOPYATARMEND
             || !_armEndByStore.TryGetValue(store, out IrInst? end))
         {
             return walked;

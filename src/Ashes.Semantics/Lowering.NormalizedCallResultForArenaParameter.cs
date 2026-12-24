@@ -16,7 +16,7 @@ public sealed partial class Lowering
     private readonly HashSet<(List<IrInst> Body, int Temp)> _ownedCopiesOfCallResults = [];
 
     private static bool NormalizedCallResultForArenaParameterEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDCALLRESULTFORARENAPARAMETER") is null;
+        => RuleSwitches.NORMALIZEDCALLRESULTFORARENAPARAMETER;
 
     // Called where a value was given an owned reference or an owned copy: remembers the result
     // when the value is a call's own result.

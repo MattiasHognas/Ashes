@@ -13,7 +13,7 @@ public sealed partial class Lowering
         if (storedTemp is not int stored
             || type is not (TypeRef.TTuple or TypeRef.TNamedType or TypeRef.TList)
             || DefinitionOf(stored) is not (IrInst.Alloc { RuntimeManaged: true } or IrInst.AllocAdt { RuntimeManaged: true })
-            || Environment.GetEnvironmentVariable("GRC_NO_COUNTEDLITERALINSUCCESSOR") is not null)
+            || !RuleSwitches.COUNTEDLITERALINSUCCESSOR)
         {
             return false;
         }

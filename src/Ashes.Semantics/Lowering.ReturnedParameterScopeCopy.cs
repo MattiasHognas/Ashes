@@ -17,7 +17,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ReturnedParameterScopeCopyRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDPARAMSCOPECOPY") is null;
+        => RuleSwitches.RETURNEDPARAMSCOPECOPY;
 
     private void ReturnParameterInsteadOfScopeCopy(
         Expr.Lambda lambda,
@@ -58,7 +58,7 @@ public sealed partial class Lowering
     {
         captured = !ParameterReadOnlyThroughFieldsOrCalls(lambda.Body, lambda.ParamName, 0, returned: true, aggregatesRetain: true);
         return !captured
-            || (Environment.GetEnvironmentVariable("GRC_NO_RETURNEDPARAMCLONEDCAPTURE") is null
+            || (RuleSwitches.RETURNEDPARAMCLONEDCAPTURE
                 && ParameterReadOnlyThroughFieldsOrCalls(WithoutClosureBodies(lambda.Body), lambda.ParamName, 0, returned: true, aggregatesRetain: true));
     }
 

@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool TmcGenericVariantLoopRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TMCGENERICVARIANTLOOP") is null;
+        => RuleSwitches.TMCGENERICVARIANTLOOP;
 
     // A changing generic variant parameter of a tail-modulo-cons loop
     // (`(slot, count(reaches)) :: loop(rest)(Some(reaches))`) is placed on the reference-counted heap
@@ -23,7 +23,7 @@ public sealed partial class Lowering
     // admission at the back edge came too late: `count(found) :: loop(n - 1)(Some(found))` left the
     // reference of every successor behind (GRC_NO_TMCVARIANTRESERVATION).
     private static bool TmcVariantReservationEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TMCVARIANTRESERVATION") is null;
+        => RuleSwitches.TMCVARIANTRESERVATION;
 
     // The cells of a tail-modulo-cons loop whose result is a list of a type the contract admits
     // whole (no type variable, every closure in it admitted to counted data) own every part of the
@@ -38,7 +38,7 @@ public sealed partial class Lowering
         => tco.ResultType is { } resultType && IsOwningTmcResult(tco, resultType);
 
     private bool IsOwningTmcResult(TcoContext tco, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_TMCOWNINGRESULTEXIT") is null
+        => RuleSwitches.TMCOWNINGRESULTEXIT
             && tco.TmcShapePresent
             && Prune(resultType) is TypeRef.TList list
             && !ContainsUnresolvedLayoutType(list, [])
@@ -51,7 +51,7 @@ public sealed partial class Lowering
     // later back edge asked again (GRC_NO_TMCRESULTTYPEOFSELFCALL).
     private bool TmcResultOwnsWhatItHoldsBySelfCall(TcoContext tco)
         => TmcResultOwnsWhatItHolds(tco)
-            || (Environment.GetEnvironmentVariable("GRC_NO_TMCRESULTTYPEOFSELFCALL") is null
+            || (RuleSwitches.TMCRESULTTYPEOFSELFCALL
                 && tco.SelfCallResultType is { } resultType
                 && IsOwningTmcResult(tco, resultType));
 

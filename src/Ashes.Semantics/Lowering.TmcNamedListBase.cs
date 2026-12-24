@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool IsTmcNamedListBaseElement(TypeRef element)
-        => Environment.GetEnvironmentVariable("GRC_NO_TMCNAMEDLISTBASE") is null
+        => RuleSwitches.TMCNAMEDLISTBASE
             && Prune(element) is TypeRef.TNamedType named
             && !ContainsUnresolvedLayoutType(named, []);
 
@@ -25,7 +25,7 @@ public sealed partial class Lowering
     private bool IsTmcClosureListBaseElement(TypeRef element)
     {
         TypeRef pruned = Prune(element);
-        if (Environment.GetEnvironmentVariable("GRC_NO_TMCCLOSURELISTBASE") is not null
+        if (!RuleSwitches.TMCCLOSURELISTBASE
             || !(pruned is TypeRef.TFun or TypeRef.TTuple || IsTmcNestedListBaseElement(pruned))
             || ContainsUnresolvedLayoutType(pruned, [])
             || !HoldsClosurePart(pruned, 0))
@@ -42,5 +42,5 @@ public sealed partial class Lowering
     // answers `[st]`) (GRC_NO_TMCNESTEDCLOSURELISTBASE).
     private static bool IsTmcNestedListBaseElement(TypeRef element)
         => element is TypeRef.TList
-            && Environment.GetEnvironmentVariable("GRC_NO_TMCNESTEDCLOSURELISTBASE") is null;
+            && RuleSwitches.TMCNESTEDCLOSURELISTBASE;
 }

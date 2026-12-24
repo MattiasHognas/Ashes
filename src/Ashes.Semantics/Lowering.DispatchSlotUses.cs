@@ -16,7 +16,7 @@ public sealed partial class Lowering
 
     private static bool DispatchSlotUsesEnabled
         => FunctionResultVariablePinEnabled && DispatchLoopParametersEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_DISPATCHSLOTUSES") is null;
+            && RuleSwitches.DISPATCHSLOTUSES;
 
     private readonly List<(string Key, IReadOnlyList<TypeRef> Types)> _pendingDispatchSlotTypes = [];
 

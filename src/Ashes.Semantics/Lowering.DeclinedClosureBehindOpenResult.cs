@@ -11,7 +11,7 @@ public sealed partial class Lowering
     // (PushKeptOwnersBesideUnknownStages), as any other argument's is. Not in a loop, whose rounds
     // would store the slot again (GRC_NO_DECLINEDCLOSUREBEHINDOPENRESULT).
     private bool IsDeclinedClosureBehindOpenResult(int temp, TypeRef valueType, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREBEHINDOPENRESULT") is null
+        => RuleSwitches.DECLINEDCLOSUREBEHINDOPENRESULT
             && _tcoCtx is null
             && _generalRcBackEdgeLoop is null
             && !_inCoroutineBody

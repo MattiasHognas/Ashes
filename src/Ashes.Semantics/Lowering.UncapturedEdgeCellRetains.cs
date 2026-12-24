@@ -35,7 +35,7 @@ public sealed partial class Lowering
 
     private static bool UncapturedEdgeCellRetainRuleEnabled
         => CapturedArenaCellRetainRuleEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_UNCAPTUREDEDGECELLRETAIN") is null;
+            && RuleSwitches.UNCAPTUREDEDGECELLRETAIN;
 
     // The capturing closures a back edge has to account for: those whose creation can have run
     // before it. One created in a sibling arm (a `match` with two closure arms) is another path's.

@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LetBoundExitCellEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDEXITCELL") is null;
+        RuleSwitches.LETBOUNDEXITCELL;
 
     // The cons a loop body binds with `let` in tail position and returns by name from one of its exits
     // (`let finished = component :: components in match order with | [] -> finished | ...`), while

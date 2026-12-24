@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopResultFieldHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTFIELDHANDOVER") is null;
+        RuleSwitches.LOOPRESULTFIELDHANDOVER;
 
     // The exit arm of a loop that builds its result cell in the arena around a reference-counted
     // loop parameter (`then Ok(found)`): the cell takes a retain of the parameter, kept in an owned

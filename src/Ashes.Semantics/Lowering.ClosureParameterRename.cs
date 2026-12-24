@@ -25,7 +25,7 @@ public sealed partial class Lowering
             || let.Value is not Expr.Var source
             || Prune(valueType) is not TypeRef.TFun function
             || !IsOwnedClosureParameterType(function)
-            || Environment.GetEnvironmentVariable("GRC_NO_CLOSUREPARAMETERRENAMEBORROWS") is not null)
+            || !RuleSwitches.CLOSUREPARAMETERRENAMEBORROWS)
         {
             return false;
         }

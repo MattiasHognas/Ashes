@@ -101,7 +101,7 @@ public sealed partial class Lowering
 
     private bool StandsForItsOnlyUse(int variable)
         => _uniformlyUsedVariables.Contains(variable)
-            && Environment.GetEnvironmentVariable("GRC_NO_UNIFORMVALUEVARIABLE") is null;
+            && RuleSwitches.UNIFORMVALUEVARIABLE;
 
     private void NoteUniformlyUsedVariables(VariableClasses classes, List<(int Variable, TypeRef? Type)> uses, IEnumerable<int> variables)
     {

@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ForwarderResultBitsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FORWARDERRESULTBITS") is null;
+        => RuleSwitches.FORWARDERRESULTBITS;
 
     private const long ForwardedResultOwnershipBits = unchecked((long)((1UL << 63) | (1UL << 60)));
 
@@ -62,7 +62,7 @@ public sealed partial class Lowering
     // captured closure answer with an arena copy that the inherited owned bit then handed over as
     // owned, in a region the caller reclaimed (GRC_NO_TRANSPARENTFORWARDERWORD).
     private bool ForwardsCallerWordAsIs(IrInst.CallClosure call, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_TRANSPARENTFORWARDERWORD") is null
+        => RuleSwitches.TRANSPARENTFORWARDERWORD
             && ForwardedClosureEnvIndex(call, resultType) is not null;
 
     /// <summary>
@@ -89,7 +89,7 @@ public sealed partial class Lowering
     // result over owned, so clear bits do not say the result is borrowed. Reading them retained the
     // owned list a second time (GRC_NO_GENERICSCHEMEFORWARDEDREAD keeps the run-time read).
     private bool IsGenericResultSchemeRoot(Expr rootExpr, int argumentCount)
-        => Environment.GetEnvironmentVariable("GRC_NO_GENERICSCHEMEFORWARDEDREAD") is null
+        => RuleSwitches.GENERICSCHEMEFORWARDEDREAD
             && SchemeResultType(rootExpr, argumentCount) is { Quantified: true };
 
     // What the scheme of a named function gives a call with this many arguments, and whether that is

@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AccumulatedCellFreshFieldEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ACCUMULATEDCELLFRESHFIELD") is null;
+        RuleSwitches.ACCUMULATEDCELLFRESHFIELD;
 
     // The let whose value is being lowered, when every self call after it puts the value into an
     // arena accumulator.
@@ -28,7 +28,7 @@ public sealed partial class Lowering
     private AccumulatedLet? _accumulatedLet;
 
     private static bool AccumulatedLetCallFieldEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ACCUMULATEDLETCALLFIELD") is null;
+        RuleSwitches.ACCUMULATEDLETCALLFIELD;
 
     // The constructor is the let's value, or stands somewhere in it, as the argument of a call whose
     // result the let binds, say (`let w = keep(Jobs(churn(2)([]))) in loop(w :: acc)`,
@@ -85,7 +85,7 @@ public sealed partial class Lowering
     private readonly Dictionary<object, HashSet<int>> _accumulatedFieldOwners = NewFunctionTempNotes();
 
     private bool IsAccumulatedFieldOwner(int temp)
-        => Environment.GetEnvironmentVariable("GRC_NO_ACCUMULATEDFIELDOWNEDONCE") is null
+        => RuleSwitches.ACCUMULATEDFIELDOWNEDONCE
             && IsNotedFunctionTemp(_accumulatedFieldOwners, temp);
 
     // A counted let of this iteration that the loop hands on as well (`let more = grow(prev)(i) in
@@ -93,7 +93,7 @@ public sealed partial class Lowering
     // was left to nobody. It goes onto the list beside the loop, as a shared fresh value does
     // (GRC_NO_HANDEDONLETOWNERKEPT).
     private bool IsHandedOnLetOwnerReference(Expr argument, int temp)
-        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDONLETOWNERKEPT") is null
+        => RuleSwitches.HANDEDONLETOWNERKEPT
             && UnifiedKeptOwnersEnabled
             && AccumulatedCellLetOwnerEnabled
             && argument is Expr.Var variable
@@ -111,7 +111,7 @@ public sealed partial class Lowering
     // (GRC_NO_HANDEDONLETISSELFCALLARGUMENT).
     private bool IsHandedOnBySelfCall(string name)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_HANDEDONLETISSELFCALLARGUMENT") is not null)
+        if (!RuleSwitches.HANDEDONLETISSELFCALLARGUMENT)
         {
             return true;
         }
@@ -143,7 +143,7 @@ public sealed partial class Lowering
     }
 
     private static bool AccumulatedCallCellFreshFieldEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ACCUMULATEDCALLCELLFRESHFIELD") is null;
+        RuleSwitches.ACCUMULATEDCALLCELLFRESHFIELD;
 
     // The result type of the innermost call whose argument is being lowered, once it has all its
     // arguments.

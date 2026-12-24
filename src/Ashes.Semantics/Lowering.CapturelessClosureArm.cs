@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool PromotesCapturelessClosureArms(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPTURELESSCLOSUREARM") is null
+        => RuleSwitches.CAPTURELESSCLOSUREARM
             && GeneralRcEnabled
             && !_inCoroutineBody
             && AllowsAsyncIndependentRcPlacement

@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool NestedSuccessorCellPartsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDSUCCESSORCELLPARTS") is null;
+        => RuleSwitches.NESTEDSUCCESSORCELLPARTS;
 
     private void KeepMatchedPartsOfNestedCellOwned(Expr.Cons cons, LoweredValue head, int tailTemp, TypeRef tailType)
     {

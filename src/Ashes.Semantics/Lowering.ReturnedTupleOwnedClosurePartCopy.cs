@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ReturnedTupleOwnedClosurePartCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDTUPLEOWNEDCLOSUREPARTCOPY") is null;
+        => RuleSwitches.RETURNEDTUPLEOWNEDCLOSUREPARTCOPY;
 
     // The owned slots keeping the closure element a constrained value's read took over, by the
     // instruction list of the function they are emitted into. The element's type keeps the body's

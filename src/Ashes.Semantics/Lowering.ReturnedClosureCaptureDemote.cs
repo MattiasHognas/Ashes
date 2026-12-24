@@ -12,12 +12,12 @@ public sealed partial class Lowering
     // and reads a copy living as long as it does. Only when nothing else the closure captures can
     // hold a part of the value (`GRC_NO_RETURNEDCLOSURECAPTUREDEMOTE`).
     private static bool ReturnedClosureCaptureDemoteEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSURECAPTUREDEMOTE") is null;
+        => RuleSwitches.RETURNEDCLOSURECAPTUREDEMOTE;
 
     // A capture that may hold a part of the demoted value is copied with it, its owned slot released
     // when it held its own reference (`GRC_NO_RETURNEDCLOSUREPARTCAPTURECOPY`).
     private static bool ReturnedClosurePartCaptureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSUREPARTCAPTURECOPY") is null;
+        => RuleSwitches.RETURNEDCLOSUREPARTCAPTURECOPY;
 
     private void DemoteOwnedCapturesOfReturnedClosure(int bodyTemp, TypeRef resultType, bool loop)
     {
@@ -71,7 +71,7 @@ public sealed partial class Lowering
     // the capture field where the two are the same value made the closure reach the slot
     // (GRC_NO_UNREACHEDSLOTNOTDEMOTED).
     private HashSet<int> SlotsReturnedClosureDoesNotReach(int bodyTemp, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_UNREACHEDSLOTNOTDEMOTED") is null
+        => RuleSwitches.UNREACHEDSLOTNOTDEMOTED
             ? [.. OwnedSlotsOutOfResultReach(bodyTemp, resultType, _generalRcOwnedSlots).Select(owned => owned.Slot)]
             : [];
 
@@ -84,7 +84,7 @@ public sealed partial class Lowering
     // (`GRC_NO_RETURNEDCLOSURECLOSURECAPTUREDEMOTE`).
     private TypeRef? ReturnedClosureClosureCaptureType(IReadOnlyList<(Binding? Binding, string? FunctionLabel)> captures, int index)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSURECLOSURECAPTUREDEMOTE") is not null
+        if (!RuleSwitches.RETURNEDCLOSURECLOSURECAPTUREDEMOTE
             || !ArenaClosureTwinEnabled
             || captures[index].Binding is not { } binding
             || Prune(binding.Type) is not TypeRef.TFun closureType
