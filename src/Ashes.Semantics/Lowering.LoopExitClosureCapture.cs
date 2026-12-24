@@ -139,7 +139,7 @@ public sealed partial class Lowering
         HashSet<int> independentTemps = [];
         foreach (LoopExitClosureCapture capture in captures)
         {
-            if (IsRetainedByCopiedClosure(capture))
+            if (IsRetainedByCopiedClosure(capture, bodyTemp))
             {
                 _ = independentTemps.Add(capture.CaptureTemp);
                 continue;
@@ -214,11 +214,14 @@ public sealed partial class Lowering
     // A capture the exit can store no arena copy of (a list of closures, `given (u) -> .. length(fs)`
     // over the loop's own closure list) is not settled there: taken as settled, the result was not
     // copied, the exit kept the parameter the function alone held, and nobody released it
-    // (GRC_NO_UNSETTLEDLOOPEXITCAPTURE).
+    // (GRC_NO_UNSETTLEDLOOPEXITCAPTURE). So is a captured closure: whether it has an arena copy is
+    // known only when the program runs, by its label (`cl s = given (u) -> s` over a text has none),
+    // and one without was retained for the arena closure (GRC_NO_UNSETTLEDEXITCLOSURECAPTURE).
     private bool IsSettledAtLoopExit(LoopExitClosureCapture capture)
         => Environment.GetEnvironmentVariable("GRC_NO_UNSETTLEDLOOPEXITCAPTURE") is not null
             || CanArenaReset(Prune(capture.Type))
-            || HasArenaCopyForLoopExit(Prune(capture.Type));
+            || (HasArenaCopyForLoopExit(Prune(capture.Type))
+                && (Prune(capture.Type) is not TypeRef.TFun || Environment.GetEnvironmentVariable("GRC_NO_UNSETTLEDEXITCLOSURECAPTURE") is not null));
 
     private bool HasArenaCopyForLoopExit(TypeRef type)
         => !ContainsUnresolvedLayoutType(type, [])

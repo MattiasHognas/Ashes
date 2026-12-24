@@ -1103,6 +1103,12 @@ public sealed partial class Lowering
         public bool ReleasedPerhaps { get; set; }
 
         /// <summary>
+        /// True when the only release so far is the one of a binding chosen between this resource and
+        /// others.
+        /// </summary>
+        public bool ReleasedThroughChoice { get; set; }
+
+        /// <summary>
         /// True when a branch gave the resource to a call that is not proven to close or keep it.
         /// </summary>
         public bool ReleasedUnproven { get; set; }
