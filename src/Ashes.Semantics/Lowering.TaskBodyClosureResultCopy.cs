@@ -19,7 +19,34 @@ public sealed partial class Lowering
     // of any length.
     private bool _copiesCountedCells;
 
-    private (int Temp, TypeRef Type) CopyClosureResultIntoTaskBodyArena((int Temp, TypeRef Type) result)
+    // Whether the call handed its result over: known from the callee's compiled body, or read from the
+    // called closure's result bit ahead of the call. A function answering a value something else holds
+    // (`let same x = x`) has the bit clear. -1 when the call that made the result is not found.
+    private int CallResultOwnedFlag(int resultTemp, bool verifiedOwned)
+    {
+        int flagTemp = NewTemp();
+        if (verifiedOwned)
+        {
+            Emit(new IrInst.LoadConstInt(flagTemp, 1));
+            return flagTemp;
+        }
+
+        int index = _inst.FindLastIndex(instruction => instruction is IrInst.CallClosure call && call.Target == resultTemp);
+        if (index < 0)
+        {
+            return -1;
+        }
+
+        List<IrInst> body = _inst;
+        _inst = [];
+        int readTemp = EmitClosureReturnsRuntimeManagedFlag(((IrInst.CallClosure)body[index]).ClosureTemp);
+        List<IrInst> read = _inst;
+        _inst = body;
+        InsertBehindRecorded(index - 1, read);
+        return readTemp;
+    }
+
+    private (int Temp, TypeRef Type) CopyClosureResultIntoTaskBodyArena((int Temp, TypeRef Type) result, bool verifiedOwned, IReadOnlyList<ConsumedRuntimeArgument> arguments)
     {
         TypeRef type = Prune(result.Type);
         if (!OlderRuleBodyArenaResultEnabled
@@ -39,6 +66,7 @@ public sealed partial class Lowering
             return result;
         }
 
+        int ownedFlagTemp = CallResultOwnedFlag(result.Temp, verifiedOwned);
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, result.Temp));
         string doneLabel = NewLabel("task_body_closure_result_done");
@@ -46,14 +74,47 @@ public sealed partial class Lowering
         EmitSkipUnlessReferenceCounted(result.Temp, doneLabel);
         int copyTemp = WithCountedCells(() => EmitReturnedAggregateCopy(result.Temp, type, 0, keptLabel));
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
-        EmitRuntimeManagedChildDrop(result.Temp, type);
+        ReleaseArgumentsBehindClosureResultCopy(type, verifiedOwned, arguments);
+        if (ownedFlagTemp >= 0)
+        {
+            Emit(new IrInst.JumpIfFalse(ownedFlagTemp, doneLabel));
+            EmitRuntimeManagedChildDrop(result.Temp, type);
+        }
+
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(keptLabel));
-        KeepOwnerOfCompletedTask(result.Temp, type);
+        if (ownedFlagTemp >= 0)
+        {
+            Emit(new IrInst.JumpIfFalse(ownedFlagTemp, doneLabel));
+            KeepOwnerOfCompletedTask(result.Temp, type);
+        }
+
         Emit(new IrInst.Label(doneLabel));
         int storedTemp = NewTemp();
         Emit(new IrInst.LoadLocal(storedTemp, resultSlot));
         return (storedTemp, result.Type);
+    }
+
+    // The references the call was handed for its result to keep, where the callee did not take them
+    // over: a closure result may be the argument itself, so the call left them to an owner this body
+    // does not have. Behind the copy the result is read no more, whatever it was. A list or tuple known
+    // to come back owned already had them released.
+    private void ReleaseArgumentsBehindClosureResultCopy(TypeRef resultType, bool verifiedOwned, IReadOnlyList<ConsumedRuntimeArgument> arguments)
+    {
+        HashSet<int> released = [];
+        foreach (ConsumedRuntimeArgument argument in arguments)
+        {
+            TypeRef type = Prune(argument.Type);
+            if ((resultType is TypeRef.TFun
+                    || (!verifiedOwned && CallResultMayContainArgumentType(resultType, type, new HashSet<string>(StringComparer.Ordinal))))
+                && argument.AdoptionFlagTemp >= 0
+                && !CanArenaReset(type)
+                && !ContainsUnresolvedLayoutType(type, [])
+                && released.Add(argument.Temp))
+            {
+                EmitHandedOverArgumentRelease(argument.Temp, type, argument.AdoptionFlagTemp, -1);
+            }
+        }
     }
 
     // A list, tuple or constructor without a closure in it, which the arena deep copy covers whole.

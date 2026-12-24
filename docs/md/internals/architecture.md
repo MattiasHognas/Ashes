@@ -1823,7 +1823,8 @@ returned as the task's value was read after its release): the callee copies its
 result into the arena and releases its own, and the caller drops the static
 claim that the result is counted. A result holding a closure comes back counted
 however it is asked for, so the call itself copies it into the arena, each
-counted closure as its arena copy, and releases what it was handed
+counted closure as its arena copy, and releases it where the callee's answer
+says it was handed over
 (`GRC_NO_TASKBODYCLOSURERESULTCOPY=1`). The same holds for a suspending body lowered
 with `GRC_NO_ASYNCBODYCONTRACT=1`. A
 handler given to `serve`, `serveParallel` or `serveTls` is ordinary task code:

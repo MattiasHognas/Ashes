@@ -84,10 +84,11 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(borrowedLabel));
     }
 
-    // A call answers a counted value the caller owns. The body records no such fact about the results
-    // it has no arena form for, so the call itself is looked at; each release tests the header.
+    // Only a value known to be the body's own. A call may answer a counted value its caller holds
+    // (`async(same(st))` with `let same x = x`); one holding a closure is settled at the call by the
+    // callee's answer (Lowering.TaskBodyClosureResultCopy.cs), any other came back in its arena form.
     private bool IsOwnedValueOfCompletedTask(int temp)
-        => IsNewlyProducedRcTemp(temp) || DefinitionOf(temp) is IrInst.CallKnown or IrInst.CallClosure;
+        => IsNewlyProducedRcTemp(temp);
 
     private bool IsOwnedClosureArmOfCompletedTask(int temp, TypeRef resultType)
         => _completedTaskOwners is not null && IsCompletedTaskClosure(resultType) && IsOwnedValueOfCompletedTask(temp);
