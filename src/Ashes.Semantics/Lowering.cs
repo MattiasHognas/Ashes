@@ -8911,6 +8911,7 @@ public sealed partial class Lowering
         PatchAdoptionRecordReads(loweredFunction, label, captures.Count);
         RecordClosureLabelType(label, funTy);
         int recordCount = EmitAdoptionRecordStores(label, envPtrTemp, captureAllocIndex, captures.Count);
+        DropEmptiedCountedEnvironment(captureAllocIndex, captures.Count + recordCount);
         RecordClosureLayout(label, captures, recordCount);
         RecordClosureCaptureBindings(label, captures);
         if (sharedTraitMethodKey is not null)
