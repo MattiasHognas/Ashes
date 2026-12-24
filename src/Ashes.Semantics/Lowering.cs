@@ -732,7 +732,7 @@ public sealed partial class Lowering
     private Dictionary<int, string> _knownFunctionLabelsByEnvIndex = new();
     // The label each lambda expression was last lowered to, so a lambda applied where it is written
     // (a pipe stage) is a callee whose compiled result the call can read.
-    private readonly Dictionary<Expr.Lambda, string> _appliedLambdaLabels = new(ReferenceEqualityComparer.Instance);
+    private Dictionary<Expr.Lambda, string> _appliedLambdaLabels = new(ReferenceEqualityComparer.Instance);
     private string _lastLoweredLambdaLabel = "";
     private bool _lastLoweredLambdaEmptyEnv;
     private int _depth0LambdaCount;
