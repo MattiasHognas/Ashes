@@ -2930,6 +2930,27 @@ public sealed class LinuxBackendCoverageTests
     }
 
     [Test]
+    public async Task Linux_backend_loop_handing_a_captured_closure_to_each_rounds_call_should_share_its_data()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // 20,000 kept pairs hold one closure over a list. A copy of the list for each of them takes
+        // 300 MB at 160 texts; shared, the length of the list makes no difference.
+        int[] textCounts = [4, 40, 160];
+        List<MemoryExecutionResult> samples = new(textCounts.Length);
+        foreach (int texts in textCounts)
+        {
+            IrProgram ir = LowerProgram(BuildLoopHandingACapturedClosureProgram(texts));
+            samples.Add(await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false));
+        }
+
+        AssertMemorySamplesBelowCeiling("loop handing a captured closure to each round's call", samples, maxRssKb: 24_000);
+    }
+
+    [Test]
     public async Task Linux_backend_records_of_one_text_and_a_closure_over_it_memory_should_plateau()
     {
         if (!OperatingSystem.IsLinux())
@@ -15157,6 +15178,51 @@ public sealed class LinuxBackendCoverageTests
                             | _ -> loop(i + 1)(n)(k)([k])(s)
 
             Ashes.IO.print(Ashes.Text.fromInt(loop(0)({{rounds}})(cl(tx(5)))(mk(900))(0)))
+            """;
+
+    private static string BuildLoopHandingACapturedClosureProgram(int texts)
+        => $$"""
+            let thunk f x = given (_u) -> f(x)
+
+            let storedThunks = [thunk(given (s: Str) -> s + "!")("used"), thunk(given (s: Str) -> s + "?")("kept")]
+
+            let usedThunk =
+                match storedThunks with
+                    | t :: _ -> t
+                    | [] -> thunk(given (s: Str) -> s + "?")("none")
+
+            let recursive build (i: Int) (acc: List(Str)) =
+                if i <= 0
+                then acc
+                else build(i - 1)("b" + Ashes.Text.fromInt(i) :: acc)
+
+            let recursive count (xs: List(Str)) (n: Int) =
+                match xs with
+                    | [] -> n
+                    | _ :: rest -> count(rest)(n + 1)
+
+            let mk (n: Int) =
+                let xs = build(n)([])
+                in given (x: Int) -> x + count(xs)(0)
+
+            let recursive pick (n: Int) (a: Int -> Int) (b: Int -> Int) =
+                if n == 0
+                then (a, b)
+                else pick(n - 1)(b)(a)
+
+            let shared = mk({{texts}})
+
+            let recursive keep (i: Int) acc =
+                if i <= 0
+                then acc
+                else keep(i - 1)(pick(i % 5)(shared)(shared) :: acc)
+
+            let recursive total ps (acc: Int) =
+                match ps with
+                    | [] -> acc
+                    | (f, g) :: rest -> total(rest)(acc + f(1) + g(1))
+
+            Ashes.IO.print(usedThunk(0) + Ashes.Text.fromInt(total(keep(20000)([]))(0)))
             """;
 
     private static string BuildRecordsOfOneTextProgram(int records)

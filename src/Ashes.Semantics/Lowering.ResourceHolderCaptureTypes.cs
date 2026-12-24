@@ -73,7 +73,8 @@ public sealed partial class Lowering
         List<(string Name, TypeRef Type)> values = [];
         foreach (string name in FreeVars(armBody, binders).Order(StringComparer.Ordinal))
         {
-            if (Lookup(name) is (Binding.Local or Binding.Env) and { } binding)
+            if (Lookup(name) is { } binding
+                && (binding is Binding.Local or Binding.Env || (binding is Binding.Self && KeeperBesideOwnNameEnabled)))
             {
                 values.Add((name, binding.Type));
             }

@@ -1792,7 +1792,10 @@ parameter that takes no references. A closure parameter kept in the arena takes
 them: a successor that names the counted parameter is copied, as the next
 paragraph says. With a bound, a counted closure an
 arena closure of the round captures is kept by a reference on such a list
-instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`).
+instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`). A counted
+closure the function itself captured is the same in every round, so a call's
+arena answer that may hold it needs one reference on such a list however often it
+is handed out (`GRC_NO_CAPTUREDCLOSUREKEPTONCE=1`).
 
 An arena closure handed to the next round that may name a part of a counted
 parameter the same back edge replaces is copied onto the counted heap before the
@@ -3208,6 +3211,11 @@ type only that body settles takes the type the discovery pass found for it when 
 keeper (`Lowering.ResourceHolderCaptureTypes.cs`, `GRC_NO_RESOURCEHOLDERCAPTURETYPES`). A member of a
 recursive group that calls such a function before it is lowered asks for the closure the way a call
 of an unknown callee does (`Lowering.CallBeforeHolderFunction.cs`, `GRC_NO_CALLBEFOREHOLDERFUNCTION`).
+Such a literal has an owner in its caller only when its function type is admitted to counted data. The
+curry stage of a reader it calls, which captures the resource itself, does not count against the type
+when it is proven to be only called (`Lowering.ResourceStageLabels.cs`, `GRC_NO_CALLEEHELDBYVALUE`),
+and the name of its own function or group is a captured closure like any other
+(`Lowering.KeeperBesideOwnName.cs`, `GRC_NO_KEEPERBESIDEOWNNAME`).
 
 Across a call the same borrow needs a fact about the callee (`Lowering.ResourceReadingParameter.cs`,
 `GRC_NO_RESOURCEREADINGPARAMETER`). The ownership summaries are computed before types are known, so

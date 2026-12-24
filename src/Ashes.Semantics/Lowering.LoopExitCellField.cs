@@ -58,6 +58,7 @@ public sealed partial class Lowering
             }
         }
 
+        AddReferencesBehindMatchedParts(visited, tco, references);
         foreach ((int retained, TypeRef type) in references)
         {
             KeepLoopExitRetainOwned(retained, type);
@@ -104,6 +105,70 @@ public sealed partial class Lowering
 
                 break;
         }
+    }
+
+    // The references to the loop's parameters in the arena cells a name of the round holds that the
+    // result is read from: its parts were matched out of the cell (`let t = (c, b) in match t with
+    // | (f, g) -> if n <= 0 then (f, g) else go(n - 1)(b)(a)`), or the cell is the result and was
+    // matched as well. Where no successor of a back edge is read from such a reference, it is the
+    // result's alone, whichever parts the result takes (GRC_NO_LOOPEXITMATCHEDPART).
+    private void AddReferencesBehindMatchedParts(IEnumerable<int> resultTemps, TcoContext tco, List<(int Retained, TypeRef Type)> references)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITMATCHEDPART") is not null)
+        {
+            return;
+        }
+
+        HashSet<int> visited = [];
+        Stack<int> pending = new(resultTemps);
+        List<(int Retained, TypeRef Type)> matched = [];
+        while (pending.TryPop(out int temp))
+        {
+            if (!visited.Add(temp))
+            {
+                continue;
+            }
+
+            switch (DefinitionOf(temp))
+            {
+                case IrInst.Borrow borrow:
+                    pending.Push(borrow.SourceTemp);
+                    break;
+                case IrInst.LoadLocal load when !tco.ParamSlots.Contains(load.Slot):
+                    foreach (IrInst.StoreLocal store in _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == load.Slot))
+                    {
+                        pending.Push(store.Source);
+                    }
+
+                    break;
+                case IrInst.LoadMemOffset part:
+                    pending.Push(part.BasePtr);
+                    break;
+                case IrInst.GetAdtField part:
+                    pending.Push(part.Ptr);
+                    break;
+                case IrInst.RcDup { RuntimeManaged: true } retain when LoopParameterReadBy(retain.SourceTemp, tco) is { } type:
+                    matched.Add((temp, type));
+                    break;
+                case not null when IsArenaCell(temp):
+                    PushStoredWords(temp, pending);
+                    break;
+            }
+        }
+
+        if (matched.Count == 0)
+        {
+            return;
+        }
+
+        HashSet<int> handedOn = [];
+        _ = LocalSlotsReachingTemps(
+            _pendingTcoResets.Values
+                .Where(edge => ReferenceEquals(edge.Tco, tco))
+                .SelectMany(edge => edge.ArgTemps.Where((_, index) => !CanArenaReset(Prune(edge.ArgTypes[index])))),
+            visitedTemps: handedOn);
+        references.AddRange(matched.Where(reference => !handedOn.Contains(reference.Retained)
+            && !references.Exists(known => known.Retained == reference.Retained)));
     }
 
     // The slot's one read is handed on once, on the way to the result, or is the result itself, which
