@@ -29,6 +29,12 @@ public sealed partial class Lowering
 
         private readonly Dictionary<(object Function, int Place), ResourceReleaseKind> _releasedUnowned = [];
 
+        // The owners a branch may have released without that being certain on it.
+        private readonly HashSet<OwnershipInfo> _releasedPerhaps = new(ReferenceEqualityComparer.Instance);
+
+        // How many branches ended with the name released.
+        private readonly Dictionary<(object Function, int Place), int> _unownedReleases = [];
+
         private Dictionary<(object Function, int Place), ResourceReleaseKind> _unownedBefore = new(lowering._releasedUnownedResources);
 
         private int _branches;
@@ -66,13 +72,20 @@ public sealed partial class Lowering
                     _released[info] = release;
                 }
 
+                if (info.ReleasedPerhaps)
+                {
+                    _releasedPerhaps.Add(info);
+                }
+
                 info.ReleaseKind = ResourceReleaseKind.None;
                 info.CertainlyReleasedIn = null;
+                info.ReleasedPerhaps = false;
             }
 
             foreach (((object, int) place, ResourceReleaseKind releaseKind) in lowering._releasedUnownedResources)
             {
                 _releasedUnowned.TryAdd(place, releaseKind);
+                _unownedReleases[place] = _unownedReleases.GetValueOrDefault(place) + 1;
             }
 
             lowering._releasedUnownedResources = new(_unownedBefore);
@@ -86,9 +99,12 @@ public sealed partial class Lowering
                 bool onSomePaths = info.OwnedFlagSlot >= 0 && _wholeReleases.GetValueOrDefault(info) < _branches;
                 info.PutBackRelease(release.Kind, onSomePaths);
                 info.CertainlyReleasedIn = release.CertainIn;
+                info.ReleasedPerhaps = _releasedPerhaps.Contains(info) || _wholeReleases.GetValueOrDefault(info) < _branches;
             }
 
             lowering._releasedUnownedResources = _releasedUnowned;
+            lowering._perhapsReleasedUnownedResources.UnionWith(
+                _releasedUnowned.Keys.Where(place => _unownedReleases.GetValueOrDefault(place) < _branches));
         }
 
         public T EndBranchBefore<T>(Func<T> next)

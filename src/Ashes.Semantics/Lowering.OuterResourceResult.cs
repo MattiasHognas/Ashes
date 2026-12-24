@@ -225,9 +225,10 @@ public sealed partial class Lowering
         ResourceOrigin parts = given.Aggregate(ResourceOrigin.None, (origin, part) => origin.With(part));
         if (callee is Expr.QualifiedVar operation)
         {
-            string qualified = $"{ResolveModuleAlias(operation.Module)}.{operation.Name}";
-            return BorrowReadResourceOps.Contains(qualified) || string.Equals(qualified, "Ashes.IO.panic", StringComparison.Ordinal)
-                ? ResourceOrigin.None
+            // The operations on resources answer none they were given.
+            string module = ResolveModuleAlias(operation.Module);
+            return string.Equals($"{module}.{operation.Name}", "Ashes.IO.panic", StringComparison.Ordinal) ? ResourceOrigin.None
+                : module is "Ashes.IO.File" or "Ashes.IO.Process" or "Ashes.Net.Tcp" or "Ashes.Net.Tcp.Server" or "Ashes.Net.Tls" or "Ashes.Net.Tls.Server" ? ResourceOrigin.Opened
                 : parts.With(ResourceOrigin.Opened);
         }
 
