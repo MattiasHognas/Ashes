@@ -625,7 +625,7 @@ internal static partial class LlvmCodegen
             state.I8Ptr,
             "step_tcp_send_cursor_ptr");
         LlvmValueHandle sentRaw = IsLinuxFlavor(state.Flavor)
-            ? EmitLinuxSyscall(state, SyscallWrite, socket, LlvmApi.BuildPtrToInt(builder, cursorPtr, state.I64, "step_tcp_send_cursor_i64"), remaining, "step_tcp_send_call")
+            ? EmitLinuxSocketSend(state, socket, LlvmApi.BuildPtrToInt(builder, cursorPtr, state.I64, "step_tcp_send_cursor_i64"), remaining, "step_tcp_send_call")
             : LlvmApi.BuildSExt(builder,
                 EmitWindowsSend(state, socket, cursorPtr,
                     LlvmApi.BuildTrunc(builder,

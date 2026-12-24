@@ -370,6 +370,59 @@ Ashes.IO.print(match await Ashes.Net.Tls.connect("localhost")(8080) with
 """;
 
         using var tlsHost = await TlsLoopbackTestHost.CreateAsync("localhost").ConfigureAwait(false);
+        await RunWithDefaultSignalsAsync(source, tlsHost.Configure, client => GreetAndResetAsync(client, tlsHost), "go: Ashes TLS send failed\n").ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The first send after the reset takes the pending error; the second is the one that raised
+    /// SIGPIPE and ended the program. Both answer an error, and the program goes on.
+    /// </summary>
+    [Test]
+    public async Task Tcp_sends_after_the_peer_reset_the_connection_should_answer_errors()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        const string source = """
+let show sent =
+    match sent with
+        | Error(err) -> err
+        | Ok(count) -> "sent " + Ashes.Text.fromInt(count)
+
+Ashes.IO.print(match await Ashes.Net.Tcp.connect("127.0.0.1")(8080) with
+    | Error(err) -> err
+    | Ok(sock) ->
+        match await Ashes.Net.Tcp.receive(sock)(64) with
+            | Error(err) -> err
+            | Ok(text) ->
+                let _ = await Ashes.Task.sleep(600)
+                in
+                    let first = await Ashes.Net.Tcp.send(sock)("first")
+                    in
+                        let second = await Ashes.Net.Tcp.send(sock)("second")
+                        in text + ": " + show(first) + ", " + show(second))
+""";
+
+        await RunWithDefaultSignalsAsync(
+            source,
+            configure: null,
+            async client =>
+            {
+                await client.Client.SendAsync(Encoding.UTF8.GetBytes("go")).ConfigureAwait(false);
+                await Task.Delay(200).ConfigureAwait(false);
+                ResetConnection(client);
+            },
+            "go: Ashes.Net.Tcp.send() failed, Ashes.Net.Tcp.send() failed\n").ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Compiles the program, then starts the binary through env with SIGPIPE set back to its default
+    /// action: every child of a .NET process inherits it ignored, `ashes run` and its program included.
+    /// </summary>
+    private static async Task RunWithDefaultSignalsAsync(string source, Action<ProcessStartInfo>? configure, Func<TcpClient, Task> handleClientAsync, string expectedStdout)
+    {
         using TcpListener listener = LoopbackPortLease.StartListener();
         string sourcePath = Path.Combine(Path.GetTempPath(), "ashes-tests", Guid.NewGuid().ToString("N") + ".ash");
         string programPath = Path.ChangeExtension(sourcePath, null);
@@ -379,19 +432,19 @@ Ashes.IO.print(match await Ashes.Net.Tls.connect("localhost")(8080) with
             string port = ((IPEndPoint)listener.LocalEndpoint).Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
             await File.WriteAllTextAsync(sourcePath, source.Replace("8080", port, StringComparison.Ordinal)).ConfigureAwait(false);
             ProcessStartInfo compile = await CliTestHost.CreateStartInfoAsync("compile", sourcePath, "-o", programPath).ConfigureAwait(false);
-            (int compileExitCode, _, string compileStderr) = await RunCliAsync(compile).ConfigureAwait(false);
+            (int compileExitCode, _, string compileStderr) = await RunCliAsync(compile, SocketTestConstants.CompileTimeout).ConfigureAwait(false);
             compileExitCode.ShouldBe(0, compileStderr);
 
             ProcessStartInfo run = new("/usr/bin/env") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
             run.ArgumentList.Add("--default-signal=PIPE");
             run.ArgumentList.Add(programPath);
-            tlsHost.Configure(run);
-            Task<Exception?> serverTask = RunServerAsync(listener, expectedClientCount: 1, client => GreetAndResetAsync(client, tlsHost));
+            configure?.Invoke(run);
+            Task<Exception?> serverTask = RunServerAsync(listener, expectedClientCount: 1, handleClientAsync);
             (int exitCode, string stdout, string stderr) = await RunCliAsync(run).ConfigureAwait(false);
             Exception? serverException = await serverTask.ConfigureAwait(false);
             serverException.ShouldBeNull(serverException?.ToString());
             exitCode.ShouldBe(0, stderr);
-            stdout.ShouldBe("go: Ashes TLS send failed\n", stderr);
+            stdout.ShouldBe(expectedStdout, stderr);
         }
         finally
         {
@@ -543,14 +596,17 @@ Ashes.IO.print(match await Ashes.Net.Tls.connect("localhost")(8080) with
         }
     }
 
-    private static async Task<(int ExitCode, string Stdout, string Stderr)> RunCliAsync(ProcessStartInfo startInfo)
+    private static Task<(int ExitCode, string Stdout, string Stderr)> RunCliAsync(ProcessStartInfo startInfo)
+        => RunCliAsync(startInfo, SocketTestConstants.ProcessExitTimeout);
+
+    private static async Task<(int ExitCode, string Stdout, string Stderr)> RunCliAsync(ProcessStartInfo startInfo, TimeSpan timeout)
     {
         using var process = Process.Start(startInfo)!;
         var stdoutTask = process.StandardOutput.ReadToEndAsync();
         var stderrTask = process.StandardError.ReadToEndAsync();
         try
         {
-            await process.WaitForExitAsync().WaitAsync(SocketTestConstants.ProcessExitTimeout).ConfigureAwait(false);
+            await process.WaitForExitAsync().WaitAsync(timeout).ConfigureAwait(false);
         }
         catch (TimeoutException ex)
         {
@@ -572,7 +628,7 @@ Ashes.IO.print(match await Ashes.Net.Tls.connect("localhost")(8080) with
 
             var stdout = await stdoutTask.ConfigureAwait(false);
             var stderr = await stderrTask.ConfigureAwait(false);
-            throw new TimeoutException($"Compiled CLI process exceeded {SocketTestConstants.ProcessExitTimeout}.{Environment.NewLine}stdout:{Environment.NewLine}{stdout}{Environment.NewLine}stderr:{Environment.NewLine}{stderr}", ex);
+            throw new TimeoutException($"Compiled CLI process exceeded {timeout}.{Environment.NewLine}stdout:{Environment.NewLine}{stdout}{Environment.NewLine}stderr:{Environment.NewLine}{stderr}", ex);
 
         }
 

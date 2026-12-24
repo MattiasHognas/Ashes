@@ -315,7 +315,8 @@ in match Ashes.Task.run(Ashes.Net.Http.Server.serve(8080)(route)) with
 ### `Ashes.Net.Tcp`
 
 - `connect(host)(port)` returning `Task(Str, Socket)`
-- `send(socket)(text)` returning `Task(Str, Int)`
+- `send(socket)(text)` returning `Task(Str, Int)` — a connection the peer has reset answers an
+  `Error`; it does not end the program with a signal
 - `receive(socket)(maxBytes)` returning `Task(Str, Str)`
 - `close(socket)` returning `Task(Str, Unit)`
 
@@ -381,7 +382,8 @@ in match Ashes.Task.run(Ashes.Net.Tcp.Server.serve(8080)(onClient)) with
 ### `Ashes.Net.Tls`
 
 - `connect(host)(port)` returning `Task(Str, TlsSocket)`
-- `send(socket)(text)` returning `Task(Str, Int)`
+- `send(socket)(text)` returning `Task(Str, Int)` — a connection the peer has reset answers an
+  `Error`; it does not end the program with a signal
 - `receive(socket)(maxBytes)` returning `Task(Str, Str)`
 - `close(socket)` returning `Task(Str, Unit)`
 
