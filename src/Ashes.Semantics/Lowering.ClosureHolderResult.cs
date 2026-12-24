@@ -17,11 +17,14 @@ public sealed partial class Lowering
     // With throughFields off, only a type whose own constructor has a function field: the answer
     // for a reader that must not take a type holding such a type one field further in for one.
     private bool IsClosureHolderResultType(TypeRef resultType, bool throughFields)
+        => !_inCoroutineBody && IsClosureHolderType(resultType, throughFields);
+
+    // The same of a cell a task body builds, which asks no call for one.
+    private bool IsClosureHolderType(TypeRef resultType, bool throughFields)
         => ClosureHolderResultRuleEnabled
             && GeneralRcEnabled
             && WholeResultHandOverEnabled
             && TupleResultPartsEnabled
-            && !_inCoroutineBody
             && Prune(resultType) is TypeRef.TNamedType named
             && !ContainsUnresolvedLayoutType(named, [])
             && !IsGeneralRcValueType(named)
