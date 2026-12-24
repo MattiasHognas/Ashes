@@ -29,12 +29,15 @@ public sealed partial class Lowering
     // The same for a tuple, a list, a record or a constructor holding a closure (`let p = pair(f)(mk(1))
     // in go(i - 1)(given (x) -> both(p)(x))`), which has no arena copy that is whole: the back edge kept
     // the let's reference for the wrapper, and copied the wrapper with a reference of its own, so the
-    // value was left behind every round (GRC_NO_ARENASUCCESSORLETHOLDERCAPTURE).
+    // value was left behind every round (GRC_NO_ARENASUCCESSORLETHOLDERCAPTURE). A name for a part of the
+    // let's value (`match mk(i) with | f :: _ -> go(i - 1)(given (x) -> f(x))`) resolves to the same owner,
+    // whose type is not the captured value's.
     private bool TryKeepArenaSuccessorLetHolderCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request, out int keptTemp)
     {
         keptTemp = captureTemp;
         if (Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORLETHOLDERCAPTURE") is not null
             || !_arenaSuccessorClosureLambdas.Contains(lambda)
+            || _ownershipAliases.ContainsKey(capture)
             || LetOwnerCapturedByArenaSuccessor(capture, request) is not { PerceusPatternOwner: false } owner
             || Prune(owner.Type!) is TypeRef.TFun
             || !TypeMayHoldClosure(Prune(owner.Type!))
