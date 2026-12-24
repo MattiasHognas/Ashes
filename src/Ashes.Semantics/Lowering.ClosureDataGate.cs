@@ -56,7 +56,7 @@ public sealed partial class Lowering
             }
 
             if (Lookup(name) is not { } binding
-                || binding is Binding.Self
+                || (binding is Binding.Self && !IsOwnNameBesideKeeper(binding, captures))
                 || LookupOwnedValue(name) is { IsResource: true } or { IsResourceBearing: true }
                 || _traitDictionaryParameterMetadata.ContainsKey(name) && Prune(binding.Type) is TypeRef.TTuple)
             {

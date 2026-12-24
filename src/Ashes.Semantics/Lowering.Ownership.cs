@@ -4218,7 +4218,7 @@ public sealed partial class Lowering
             return;
         }
 
-        bool capturesSelf = CopiesCapturedSelfClosure && bindings.Any(binding => binding is Binding.Self);
+        bool capturesSelf = CopiesCapturedSelfClosure && bindings.Any(binding => binding is Binding.Self) && !OwnsCapturedOwnNames(captures, bindings);
         bool capturesEvidence = captures.Any(name => _borrowedTraitDictionaryBindings.Contains(name)
             || _traitDictionaryParameterMetadata.ContainsKey(name)
             || _selectedTraitMethodBindings.Contains(name));
