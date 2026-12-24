@@ -13585,6 +13585,7 @@ public sealed partial class Lowering
         IReadOnlyList<OwnershipInfo> iterationOwnedDrops)
     {
         NoteBackEdgeJump(tco);
+        KeepCountedTuplesOfArenaKeptPositions(tco, newArgTemps, newArgTypes);
         if (tco.ArenaCursorSlot >= 0)
         {
             var facts = LowerCallTcoGatherResetFacts(tco, collectedArgs, newArgTypes);
