@@ -16,6 +16,70 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private List<Expr> BorrowedResultExits(Expr.Lambda function)
+        => [.. DirectBorrowedResultExits(function), .. BorrowedExitsThroughChosenLets(function)];
+
+    // A let naming a choice one arm of which is a value the function borrows (`let a = match op(i)
+    // with | Some(x) -> (given (u) -> x(u) + ".") | None -> st in a`): the function answers that
+    // value, and named only by the let it was handed to the caller without a reference
+    // (GRC_NO_BORROWEDEXITTHROUGHCHOSENLET). The exits of the let's value are read where the let
+    // stands; a name a pattern or a lambda binds in between is none the function borrows.
+    private static List<Expr> BorrowedExitsThroughChosenLets(Expr.Lambda function)
+    {
+        List<Expr> exits = [];
+        if (Environment.GetEnvironmentVariable("GRC_NO_BORROWEDEXITTHROUGHCHOSENLET") is null)
+        {
+            CollectExitsThroughChosenLets(function.Body, new ExitScope([]), throughLet: false, exits, 0);
+        }
+
+        return exits;
+    }
+
+    // The names bound around an expression, each with the let's value and the scope that value
+    // stands in, or null for a name bound another way.
+    private sealed record ExitScope(ImmutableList<(string Name, Expr? Value, ExitScope? Scope)> Names)
+    {
+        public ExitScope With(string name, Expr? value) => new(Names.Add((name, value, this)));
+    }
+
+    private static void CollectExitsThroughChosenLets(Expr expression, ExitScope scope, bool throughLet, List<Expr> exits, int depth)
+    {
+        if (depth > 256)
+        {
+            return;
+        }
+
+        switch (expression)
+        {
+            case Expr.If choice:
+                CollectExitsThroughChosenLets(choice.Then, scope, throughLet, exits, depth + 1);
+                CollectExitsThroughChosenLets(choice.Else, scope, throughLet, exits, depth + 1);
+                break;
+            case Expr.Let let:
+                CollectExitsThroughChosenLets(let.Body, scope.With(let.Name, let.Value), throughLet, exits, depth + 1);
+                break;
+            case Expr.Match match:
+                foreach (MatchCase matchCase in match.Cases)
+                {
+                    HashSet<string> binders = new(StringComparer.Ordinal);
+                    CollectPatternBinders(matchCase.Pattern, binders);
+                    CollectExitsThroughChosenLets(matchCase.Body, binders.Aggregate(scope, (inner, name) => inner.With(name, null)), throughLet, exits, depth + 1);
+                }
+
+                break;
+            case Expr.Var variable when scope.Names.FindLast(bound => string.Equals(bound.Name, variable.Name, StringComparison.Ordinal)) is { Name: not null } bound:
+                if (bound is { Value: { } value, Scope: { } around })
+                {
+                    CollectExitsThroughChosenLets(value, around, throughLet: true, exits, depth + 1);
+                }
+
+                break;
+            case Expr.Var when throughLet:
+                exits.Add(expression);
+                break;
+        }
+    }
+
+    private List<Expr> DirectBorrowedResultExits(Expr.Lambda function)
     {
         List<Expr> exits = [];
         string selfName = _borrowedResultLoop?.SelfName ?? string.Empty;
