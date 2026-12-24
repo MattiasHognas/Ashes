@@ -1775,7 +1775,9 @@ operation gives no bound and the list is kept. A parameter a back edge hands on
 by its own name holds what it held: that is no flow, and such an edge is not
 counted, so the bound is in back edges that hand no holding parameter on and the
 lists are cut at those (`GRC_NO_HANDEDONPARAMETERSTAYS=1` takes it for a flow
-again). With a bound, a counted closure an
+again). A parameter every back edge hands on as it is holds the value the loop
+was entered with and nothing a round made, so it is no holder at all
+(`GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE=1`). With a bound, a counted closure an
 arena closure of the round captures is kept by a reference on such a list
 instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`).
 
