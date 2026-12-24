@@ -8643,7 +8643,8 @@ public sealed partial class Lowering
         int leftTemp,
         Expr rightBranch,
         int rightTemp,
-        TypeRef resultType)
+        TypeRef resultType,
+        bool newlyProducedBesideNullary)
     {
         bool runtimeManaged =
             (IsRuntimeManagedResultTemp(leftTemp) || BranchJoinsRuntimeManagedResult(leftBranch, resultType))
@@ -8653,7 +8654,7 @@ public sealed partial class Lowering
             resultTemp,
             resultType,
             runtimeManaged,
-            IsNewlyProducedRcTemp(leftTemp) && IsNewlyProducedRcTemp(rightTemp));
+            newlyProducedBesideNullary || (IsNewlyProducedRcTemp(leftTemp) && IsNewlyProducedRcTemp(rightTemp)));
     }
 
     private (int, TypeRef) LowerLambda(
@@ -9623,7 +9624,11 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_ARENAREQUESTMASK") is null;
 
     // The result types EmitDeepCopy clones completely into the arena: strings and bytes, tuples
-    // and lists over such values or copy types, and the ADTs with an arena deep copy.
+    // and lists over such values or copy types, and the ADTs with an arena deep copy. A list of lists
+    // counts whatever the inner list's elements are, as long as those have such a copy: left out, a
+    // function answering `List(List(Str))` ignored a request for the arena form, and a task body
+    // without an await, which owns no counted value, never released what it was handed
+    // (GRC_NO_NESTEDLISTARENARESULT leaves it to inner lists of inline elements).
     private bool CanNormalizeRuntimeManagedResultIntoArena(TypeRef resultType)
         => Prune(resultType) switch
         {
@@ -9633,7 +9638,10 @@ public sealed partial class Lowering
             TypeRef.TList list => Prune(list.Element) switch
             {
                 TypeRef.TStr => true,
-                TypeRef.TList inner => CanArenaReset(Prune(inner.Element)),
+                TypeRef.TList inner => CanArenaReset(Prune(inner.Element))
+                    || (Environment.GetEnvironmentVariable("GRC_NO_NESTEDLISTARENARESULT") is null
+                        && IsDeepCopyOutSafeType(inner)
+                        && EmitDeepCopyIsComplete(list)),
                 TypeRef element => CanArenaReset(element) || IsDeepCopyOutSafeType(element),
             },
             TypeRef.TNamedType named => !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
@@ -13892,6 +13900,7 @@ public sealed partial class Lowering
         KeepTextsOfTuplesCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps);
         KeepConsedTextsOfArenaSuccessorCells(tco, successors);
         KeepMatchedPartsOfArenaSuccessorLetCells(tco, successors);
+        KeepMatchedPartsOfArenaSuccessorCells(tco, successors);
         KeepCapturedClosuresOfArenaSuccessors(tco, successors);
         SettleParkedHeadsAtTailSelfCall(tco, collectedArgs);
         return drops;
@@ -19767,7 +19776,7 @@ public sealed partial class Lowering
         for (int i = list.Elements.Count - 1; i >= 0; i--)
         {
             LoweredValue head = LowerLoopResultLiteralElement(list, i, savedTailPos, request, () => LowerElementReadingEvidence(list.Elements[i], () => LowerRuntimeManagedListElement(list.Elements[i], elementRequest, elemType), list, i, arenaCell: true));
-            if (IsBackEdgeCopiedCell(list))
+            if (IsBackEdgeCopiedCell(list) || IsSuccessorArenaLiteral(list, request, countedParameter: true))
             {
                 KeepCopiedCellFreshHeadOwned(list.Elements[i], head);
             }
@@ -19775,7 +19784,7 @@ public sealed partial class Lowering
             {
                 Unify(head.Type, elemType);
             }
-            head = CopyFreshScalarListHeadIntoLiteralCell(list, head, request);
+            head = CopyFreshHeadIntoArenaSuccessorLiteral(list, CopyFreshScalarListHeadIntoLiteralCell(list, head, request), request);
             head = tailIsFreshCell ? head : CopyFreshClosureHeadIntoArenaCell(list, list.Elements[i], head, request, lateDuplicate: false);
             int headTemp = tailIsFreshCell
                 ? CopyArenaHeadOverReferenceCountedTail(head.Temp, elemType, request)
