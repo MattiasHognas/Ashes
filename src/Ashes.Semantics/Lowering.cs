@@ -15881,7 +15881,7 @@ public sealed partial class Lowering
         bool generalRcResult = Environment.GetEnvironmentVariable("GRC_NO_CALL") is null && !stableReuseResult && IsGeneralRcValueType(callResultType);
         // Only a function known to normalize its result under the contract hands it over owned.
         bool calleeReturnsOwned = generalRcResult && CalleeReturnsGeneralRcOwned(rootExpr, collectedArgs.Count, Prune(currentType));
-        runtimeManagedResult = runtimeManagedResult && !generalRcResult;
+        runtimeManagedResult = WithdrawArenaRequestOfCountedResult(currentTemp, runtimeManagedResult && !generalRcResult);
         bool normalizesRuntimeManagedResult = !runtimeManagedResult && runtimeManagedResultFlagTemp >= 0 && callResultCopyKind is CopyOutKind.Shallow or CopyOutKind.List;
         bool resultCopyCopiesElements = ResultCopyCopiesElements(
             callResultType, callResultCopyKind, callResultHeadCopy, runtimeManagedResult, stableReuseResult);
