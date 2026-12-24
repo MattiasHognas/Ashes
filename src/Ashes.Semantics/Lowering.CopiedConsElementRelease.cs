@@ -27,7 +27,7 @@ public sealed partial class Lowering
         {
             if (normalized[i]
                 && elements[i].Temp != elementTemps[i]
-                && StripOrSelf(tuple.Elements[i]) is Expr.Cons
+                && IsCopiedConsElementShape(StripOrSelf(tuple.Elements[i]))
                 && Prune(elements[i].Type) is TypeRef.TList list
                 && !ContainsUnresolvedLayoutType(list, [])
                 && IsArenaListCellAllocation(elementTemps[i]))
@@ -36,6 +36,13 @@ public sealed partial class Lowering
             }
         }
     }
+
+    // A list literal (`(s, [s])`, `s` bound by a pattern) is the same chain of cells, its last tail
+    // the empty list (GRC_NO_COPIEDLITERALELEMENTRELEASE).
+    private static bool IsCopiedConsElementShape(Expr element)
+        => element is Expr.Cons
+            || (element is Expr.ListLit { Elements.Count: > 0 }
+                && Environment.GetEnvironmentVariable("GRC_NO_COPIEDLITERALELEMENTRELEASE") is null);
 
     // The allocations of the arena cons cells whose retains were released behind their copy: no
     // other rule releases them again.
