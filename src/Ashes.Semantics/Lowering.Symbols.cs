@@ -1497,7 +1497,7 @@ public sealed partial class Lowering
             return;
         }
 
-        if (_inSpecialization)
+        if (FreshCellsBelongInPersistentRegion)
         {
             // Fresh nullary cell inside a reuse specialization belongs in persistent to-space.
             Emit(new IrInst.AllocAdtToSpace(ptrTemp, tag, 0));
@@ -2669,7 +2669,7 @@ public sealed partial class Lowering
             return;
         }
 
-        if (_inSpecialization)
+        if (FreshCellsBelongInPersistentRegion)
         {
             // New cells in a reuse specialization belong in persistent to-space.
             Emit(new IrInst.AllocAdtToSpace(ptrTemp, tag, ctor.Arity, IsTaglessConstructor(ctor)));

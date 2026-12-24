@@ -18834,6 +18834,7 @@ public sealed partial class Lowering
 
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        NoteOwnedTextLoad(callCopyOutKind, callCopySize);
         return resultTemp;
     }
 
