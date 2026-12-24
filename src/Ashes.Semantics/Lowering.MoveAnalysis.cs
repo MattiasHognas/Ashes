@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Ashes.Frontend;
 
 namespace Ashes.Semantics;
@@ -331,7 +332,7 @@ public sealed partial class Lowering
         }
 
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.move-analysis.calls", () =>
-            CollectCallsAndEscapes(desugaredBody, null, new Dictionary<string, FuncKey>(StringComparer.Ordinal)));
+            CollectCallsAndEscapes(desugaredBody, null, NoFunctionScope));
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.move-analysis.handlers", ComputeLiveHandlerEffects);
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.move-analysis.reach", ComputeResultReach);
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.move-analysis.must-reach", ComputeResultMustReach);
@@ -940,11 +941,7 @@ public sealed partial class Lowering
         _maFunctionOrigins[key] = origin;
         _maSynthesizedLoopKeys.Add(key);
         _maKeyName[key] = name;
-        var scope = new Dictionary<string, FuncKey>(_maFunctionScopes.GetValueOrDefault(enclosingMember) ?? new Dictionary<string, FuncKey>(), StringComparer.Ordinal)
-        {
-            [name] = key,
-        };
-        _maFunctionScopes[key] = scope;
+        _maFunctionScopes[key] = SetFuncName(_maFunctionScopes.GetValueOrDefault(enclosingMember) ?? NoFunctionScope, name, key);
         _ownershipSummaries[key] = CreateOwnershipSummary(key, name, _maFuncs[key]);
         return key;
     }
@@ -2938,26 +2935,20 @@ public sealed partial class Lowering
     private IReadOnlyDictionary<string, FuncKey> ExtendFuncScope(
         IReadOnlyDictionary<string, FuncKey> scope, Expr binder, string name)
     {
-        var next = new Dictionary<string, FuncKey>(scope, StringComparer.Ordinal);
         if (TryResolveBindingFunctionKey(binder, out FuncKey key))
         {
-            next[name] = key;
-        }
-        else if (ImportedFunctionAliasKey(binder) is { } aliased)
-        {
-            next[name] = aliased;
-        }
-        else if (FunctionVariableAliasKey(binder, scope) is { } variableAliased)
-        {
-            next[name] = variableAliased;
-        }
-        else
-        {
-            next.Remove(name);
+            return SetFuncName(scope, name, key);
         }
 
-        return next;
+        return (ImportedFunctionAliasKey(binder) ?? FunctionVariableAliasKey(binder, scope)) is { } aliased
+            ? SetFuncName(scope, name, aliased)
+            : ExtensibleFuncScope(scope).Remove(name);
     }
+
+    // The scopes of a program's functions differ by a name each and name everything above them, so
+    // they share what they have in common: copied whole, they grew with the square of the program.
+    private static ImmutableDictionary<string, FuncKey> ExtensibleFuncScope(IReadOnlyDictionary<string, FuncKey> scope)
+        => scope as ImmutableDictionary<string, FuncKey> ?? NoFunctionScope.SetItems(scope);
 
     // A selector import (`import M.f`) arrives as `let f = M.f`: the name is the stitched function itself,
     // so a call through it is that function's call, not an unknown callee.
@@ -6716,19 +6707,12 @@ public sealed partial class Lowering
         FuncKey? enclosing,
         IReadOnlyDictionary<string, FuncKey> scope)
     {
-        var groupScope = new Dictionary<string, FuncKey>(scope, StringComparer.Ordinal);
+        ImmutableDictionary<string, FuncKey> groupScope = ExtensibleFuncScope(scope);
         for (int i = 0; i < group.Bindings.Count; i++)
         {
             (string name, _) = group.Bindings[i];
             FuncKey key = GetRecursiveGroupMemberKey(group, i);
-            if (_maFuncs.ContainsKey(key))
-            {
-                groupScope[name] = key;
-            }
-            else
-            {
-                groupScope.Remove(name);
-            }
+            groupScope = _maFuncs.ContainsKey(key) ? groupScope.SetItem(name, key) : groupScope.Remove(name);
         }
 
         for (int i = 0; i < group.Bindings.Count; i++)
@@ -7367,24 +7351,11 @@ public sealed partial class Lowering
     private static IReadOnlyDictionary<string, FuncKey> RemoveFuncNames(
         IReadOnlyDictionary<string, FuncKey> scope,
         IEnumerable<string> names)
-    {
-        var next = new Dictionary<string, FuncKey>(scope, StringComparer.Ordinal);
-        foreach (string name in names)
-        {
-            next.Remove(name);
-        }
-
-        return next;
-    }
+        => ExtensibleFuncScope(scope).RemoveRange(names);
 
     private static IReadOnlyDictionary<string, FuncKey> SetFuncName(
         IReadOnlyDictionary<string, FuncKey> scope,
         string name,
         FuncKey key)
-    {
-        return new Dictionary<string, FuncKey>(scope, StringComparer.Ordinal)
-        {
-            [name] = key,
-        };
-    }
+        => ExtensibleFuncScope(scope).SetItem(name, key);
 }
