@@ -1262,6 +1262,11 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(doneLabel));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        if (!keepsReference && Prune(type) is TypeRef.TStr)
+        {
+            NoteFunctionTemp(_arenaTexts, resultTemp);
+        }
+
         _wholeArenaCopyOfCounted = resultTemp;
         return resultTemp;
     }

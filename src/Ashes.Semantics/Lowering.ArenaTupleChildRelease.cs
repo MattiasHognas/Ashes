@@ -23,8 +23,9 @@ public sealed partial class Lowering
         _successorCopyBody = _inst;
     }
 
-    private bool ArenaTupleChildOwnsElements(int successorTemp, ConstructorSymbol constructor, int fieldIndex, TypeRef childType)
+    private bool ArenaTupleChildOwnsElements(int successorTemp, ConstructorSymbol constructor, int fieldIndex, TypeRef childType, out List<int> tuples)
     {
+        tuples = [];
         if (!ArenaTupleChildElementReleaseEnabled
             || _successorCopyParameterSlots is not { } parameterSlots
             || !ReferenceEquals(_successorCopyBody, _inst)
@@ -56,6 +57,7 @@ public sealed partial class Lowering
                 return false;
             }
 
+            tuples.Add(tupleTemp);
             found = true;
         }
 
@@ -90,6 +92,7 @@ public sealed partial class Lowering
                     || IsPendingRetainOfExitRelease(stored)
                     || FindLastInstruction(instruction => instruction is IrInst.ConcatStr concat && concat.Target == stored) >= 0
                     || IsStaticLiteralWord(stored)
+                    || IsArenaSettledText(stored)
                     || AcceptsParameterFieldRetainCandidate(tupleTemp, index * 8, stored)))
             {
                 return false;
@@ -162,6 +165,17 @@ public sealed partial class Lowering
         return count;
     }
 
+    // The texts copied into the arena where they were counted.
+    private readonly Dictionary<object, HashSet<int>> _arenaTexts = NewFunctionTempNotes();
+
+    // A text stored as an element is not counted once it was settled in the arena (`Some((tx(j),
+    // []))`, or a literal lowered as such a call's sibling is), so the release of each element passes
+    // it by; it must not keep the other elements' references from being released
+    // (GRC_NO_ARENATUPLESETTLEDTEXT).
+    private bool IsArenaSettledText(int stored)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLESETTLEDTEXT") is null
+            && IsNotedFunctionTemp(_arenaTexts, stored);
+
     // A string literal stored as an element: static, not reference counted, so the release of
     // each element (guarded by its representation) passes it by (GRC_NO_ARENATUPLELITERALELEMENT).
     private bool IsStaticLiteralWord(int stored)
@@ -177,7 +191,7 @@ public sealed partial class Lowering
         cells = [];
         var visited = new HashSet<int>();
         var pending = new Stack<int>();
-        pending.Push(valueTemp);
+        StoredValuesOfReleasedElement(valueTemp).ForEach(pending.Push);
         while (pending.Count > 0)
         {
             int temp = pending.Pop();
@@ -240,12 +254,15 @@ public sealed partial class Lowering
         if (!namedSuccessor
             || _sourceChildReleaseNeedsRetain
             || !CanTestRepresentation
-            || !ArenaTupleChildOwnsElements(successorTemp, constructor, fieldIndex, childType))
+            || !ArenaTupleChildOwnsElements(successorTemp, constructor, fieldIndex, childType, out List<int> tuples))
         {
             return false;
         }
 
+        (int Element, List<int> Stored)? outer = _releasedElementRead;
+        _releasedElementRead = (childTemp, tuples);
         EmitArenaTupleChildRelease(childTemp, (TypeRef.TTuple)Prune(childType));
+        _releasedElementRead = outer;
         return true;
     }
 
