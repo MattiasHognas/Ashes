@@ -16,13 +16,22 @@ public sealed partial class Lowering
 
     private void KeepOwnedArmsOfMixedJoin(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType)
     {
-        if (OwnedArmOfMixedJoinEnabled && GeneralRcEnabled && (RequestsClosureHolderResult(resultType) || JoinsClosureTuples(resultType)))
+        if (OwnedArmOfMixedJoinEnabled && GeneralRcEnabled && (RequestsClosureHolderResult(resultType) || JoinsClosureTuples(resultType) || JoinsClosureListVariants(resultType)))
         {
             KeepOwnedArms(resultTemp, arms, resultType);
         }
 
         BorrowCapturedArmsOfMixedJoin(resultTemp, arms, resultType);
     }
+
+    // A variant over a list of closures has a counted copy but no arena one
+    // (`let a = run(0)(3)(Hollow) in if k == 0 then Box([made(5)]) else a`): the value the call
+    // answered is this function's, the one built in the other arm is not, and the reader or the
+    // return, which retains the join's value for its caller, left the call's reference behind
+    // (GRC_NO_CLOSURELISTVARIANTOFMIXEDJOIN).
+    private bool JoinsClosureListVariants(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTVARIANTOFMIXEDJOIN") is null
+            && IsDeepCopiedOnlyCallResultAdt(resultType);
 
     // A tuple with a closure in it mixes too (`if c then run(make) else make(2)`): the tuple a named
     // function returned is this function's, the one an unknown closure made belongs to whoever keeps
