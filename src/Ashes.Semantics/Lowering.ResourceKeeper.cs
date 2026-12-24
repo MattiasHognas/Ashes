@@ -70,6 +70,7 @@ public sealed partial class Lowering
 
             if (!ReferenceEquals(body, matchCase.Body))
             {
+                SettleHolderCaptureTypes(match, matchCase.Body, binders);
                 (cases ??= [.. match.Cases])[index] = matchCase with { Body = body };
             }
         }
