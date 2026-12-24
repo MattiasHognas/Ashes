@@ -1624,19 +1624,23 @@ public sealed partial class Lowering
                 .ToArray()
         };
 
+    // Whether the back edge normalizes its reference-counted successors and resets the arena.
+    private bool TcoBackEdgeTakesRuntimeManagedReset(PendingTcoReset info)
+        => (!info.CoroutineLoop || info.Tco.CoroutineLoopFollowsContract)
+            && info.ParamPlacements.Any(decision =>
+                decision?.Representation == TcoPlacementRepresentation.RuntimeRc)
+            && Enumerable.Range(0, info.ArgTypes.Length).All(i =>
+                CanArenaReset(info.ArgTypes[i])
+                || IsResourceHandleType(info.ArgTypes[i])
+                || info.PassThrough[i]
+                || TcoBackEdgeConsumedInlineListTailCanReset(info, i)
+                || TcoBackEdgeRuntimeManagedArgCanReset(info, i));
+
     private bool TcoBackEdgeTryEmitRuntimeManagedReset(
         PendingTcoReset info,
         int tcoPreRestoreEndSlot)
     {
-        if (info.CoroutineLoop && !info.Tco.CoroutineLoopFollowsContract
-            || !info.ParamPlacements.Any(decision =>
-                decision?.Representation == TcoPlacementRepresentation.RuntimeRc)
-            || Enumerable.Range(0, info.ArgTypes.Length).Any(i =>
-                !CanArenaReset(info.ArgTypes[i])
-                && !IsResourceHandleType(info.ArgTypes[i])
-                && !info.PassThrough[i]
-                && !TcoBackEdgeConsumedInlineListTailCanReset(info, i)
-                && !TcoBackEdgeRuntimeManagedArgCanReset(info, i)))
+        if (!TcoBackEdgeTakesRuntimeManagedReset(info))
         {
             return false;
         }

@@ -2887,6 +2887,27 @@ public sealed class LinuxBackendCoverageTests
     }
 
     [Test]
+    public async Task Linux_backend_loop_replacing_its_state_beside_a_list_of_some_states_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // The list flows to itself (`st :: acc`), which gave no bound for the rounds that may reach a
+        // parked value. Both parameters are counted and own what they hold, so none is reached.
+        int[] roundCounts = [20_000, 40_000, 80_000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgram(BuildLoopKeepingSomeStatesOnAListProgram(rounds));
+            samples.Add(await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false));
+        }
+
+        AssertMemoryPlateaus("loop replacing its state beside a list of some states", samples, maxRssKb: 16_000);
+    }
+
+    [Test]
     public async Task Linux_backend_records_of_one_text_and_a_closure_over_it_memory_should_plateau()
     {
         if (!OperatingSystem.IsLinux())
@@ -15030,6 +15051,51 @@ public sealed class LinuxBackendCoverageTests
                         | _ -> loop(i + 1)(n)(st)
 
             Ashes.IO.print(Ashes.Text.fromInt(Ashes.Text.byteLength(showAll(loop(0)({{rounds}})(mk(900))))))
+            """;
+
+    private static string BuildLoopKeepingSomeStatesOnAListProgram(int rounds)
+        => $$"""
+            let tx i = "t" + Ashes.Text.fromInt(i)
+
+            let cl s = given (u: Unit) -> s
+
+            let mk i =
+                if i % 4 == 3
+                then []
+                else [cl(tx(i)), cl(tx(i + 9))]
+
+            let recursive show (v: List(Unit -> Str)) =
+                match v with
+                    | [] -> ""
+                    | f :: rest -> f(Unit) + ";" + show(rest)
+
+            let recursive showAll vs =
+                match vs with
+                    | [] -> ""
+                    | v :: rest -> show(v) + "#" + showAll(rest)
+
+            let mks i =
+                if i % 4 == 3
+                then []
+                else [mk(i), mk(i + 100), mk(i + 200)]
+
+            let part (x: List(Unit -> Str)) =
+                match x with
+                    | f :: _ -> [given (u: Unit) -> f(Unit) + "."]
+                    | [] -> []
+
+            let recursive loop i n st acc =
+                if i == n
+                then st :: acc
+                else
+                    match mks(i) with
+                        | _ :: x :: _ ->
+                            if i == 50
+                            then loop(i + 1)(n)(part(x))(st :: acc)
+                            else loop(i + 1)(n)(part(x))(acc)
+                        | _ -> loop(i + 1)(n)(st)(acc)
+
+            Ashes.IO.print(Ashes.Text.fromInt(Ashes.Text.byteLength(showAll(loop(0)({{rounds}})(mk(900))([])))))
             """;
 
     private static string BuildRecordsOfOneTextProgram(int records)
