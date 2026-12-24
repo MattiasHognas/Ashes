@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EscapingCellChildrenEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCELLCHILDREN") is null;
+        RuleSwitches.ESCAPINGCELLCHILDREN;
 
     private static LoweredValueRequest ConstructorArgumentsRequest(LoweredValueRequest request, bool runtimeManagedCandidate)
         => !runtimeManagedCandidate && EscapingCellChildrenEnabled && EscapesArenaParent(request)

@@ -25,7 +25,7 @@ public sealed partial class Lowering
             && !_inArenaClosureTwin
             && selfName is null
             && selfAliases is not { Count: > 0 }
-            && Environment.GetEnvironmentVariable("GRC_NO_SPECIALIZEDCLOSURETWIN") is null;
+            && RuleSwitches.SPECIALIZEDCLOSURETWIN;
 
     private (string? SelfName, bool Excluded) ArenaTwinSelfReference(
         Expr.Lambda lambda,
@@ -49,7 +49,7 @@ public sealed partial class Lowering
 
     private bool IsTraitMethodWithoutTie(Expr.Lambda lambda, string? selfName, IReadOnlyList<string>? selfAliases)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SHAREDTRAITMETHODARENATWIN") is not null)
+        if (!RuleSwitches.SHAREDTRAITMETHODARENATWIN)
         {
             return false;
         }

@@ -18,7 +18,7 @@ public sealed partial class Lowering
     private List<FreshTraitMethodArgument> FreshArgumentsOfTraitMethod(IReadOnlyList<Expr> arguments, List<int> argumentTemps, TypeRef signature)
     {
         List<FreshTraitMethodArgument> fresh = [];
-        if (Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODARGUMENTSLOT") is not null || !GeneralRcEnabled || _inCoroutineBody)
+        if (!RuleSwitches.TRAITMETHODARGUMENTSLOT || !GeneralRcEnabled || _inCoroutineBody)
         {
             return fresh;
         }

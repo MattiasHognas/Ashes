@@ -22,7 +22,7 @@ public sealed partial class Lowering
         List<Expr> arguments,
         LoweredValueRequest request)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEVIDENCESTAGE") is not null
+        if (!RuleSwitches.OWNEVIDENCESTAGE
             || !GeneralRcEnabled
             || _inCoroutineBody
             || rootExpression is not Expr.Var function)

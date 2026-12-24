@@ -12,14 +12,14 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool KeptResultSuccessorPositionsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_KEPTRESULTSUCCESSORPOSITIONS") is null;
+        RuleSwitches.KEPTRESULTSUCCESSORPOSITIONS;
 
     // A closure handed over whole is kept the same way, beside the call's result the loop goes on
     // using: consed onto an arena accumulator (`collect(n - 1)(applied(n) :: acc)`, a list of a
     // closure type no counted cell holds), it was released at the next back edge while the list
     // still held it (GRC_NO_KEPTCLOSURESUCCESSORPOSITIONS).
     private static bool KeptClosureSuccessorPositionsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_KEPTCLOSURESUCCESSORPOSITIONS") is null;
+        RuleSwitches.KEPTCLOSURESUCCESSORPOSITIONS;
 
     private void AddKeptResultSuccessorPositions(GeneralRcOwnedSlot kept, int ownedSlot, PendingTcoReset info, HashSet<int> positions)
     {
@@ -66,7 +66,7 @@ public sealed partial class Lowering
     private bool IsKeptBesideItsValue(TypeRef type)
         => RequestsClosureHolderResult(type)
             || IsKeptClosureTuple(type)
-            || (Environment.GetEnvironmentVariable("GRC_NO_KEPTWRAPPEDRESULTSUCCESSORPOSITIONS") is null
+            || (RuleSwitches.KEPTWRAPPEDRESULTSUCCESSORPOSITIONS
                 && TakesWrappedOwnFieldResult(type));
 
     // `collect(i + 1)(n)(keepArg(own(i))(k) :: acc)`, `keepArg r n = r`: a call's result of a type
@@ -76,7 +76,7 @@ public sealed partial class Lowering
     // argument (GRC_NO_UNPROVENRESULTSUCCESSORPOSITIONS).
     private HashSet<int> ResultsKeptOnlyWhenHandedOver()
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_UNPROVENRESULTSUCCESSORPOSITIONS") is not null
+        if (!RuleSwitches.UNPROVENRESULTSUCCESSORPOSITIONS
             || !_generalRcBackEdgeSlots.TryGetValue(_generalRcBackEdgeId, out List<GeneralRcOwnedSlot>? loopSlots))
         {
             return [];
@@ -130,7 +130,7 @@ public sealed partial class Lowering
     }
 
     private static bool UnownedResultSuccessorPositionsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_UNOWNEDRESULTSUCCESSORPOSITIONS") is null;
+        RuleSwitches.UNOWNEDRESULTSUCCESSORPOSITIONS;
 
     // A result of another type (`loop(i + 1)(acc + size(own(i)))`) keeps nothing of the argument.
     private bool SuccessorTypeMayHold(PendingTcoReset info, int position, TypeRef keptType)
@@ -152,12 +152,12 @@ public sealed partial class Lowering
     // else p)`): the back edge of a round handing `p` on released the tuple `p` still was
     // (GRC_NO_KEPTCLOSURETUPLESUCCESSORPOSITIONS).
     private bool IsKeptClosureTuple(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_KEPTCLOSURETUPLESUCCESSORPOSITIONS") is null
+        => RuleSwitches.KEPTCLOSURETUPLESUCCESSORPOSITIONS
             && Prune(type) is TypeRef.TTuple tuple
             && HoldsClosurePart(tuple, 0);
 
     private static bool HoldingParameterPartsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_HOLDINGPARAMETERPARTS") is null;
+        RuleSwitches.HOLDINGPARAMETERPARTS;
 
     // A parameter that may hold a handed-over result of a type with a function field holds it in
     // its parts too: a successor naming a name matched out of the parameter

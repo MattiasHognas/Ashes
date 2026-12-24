@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool BorrowedArmOfCountedJoinEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_BORROWEDARMOFCOUNTEDJOIN") is null;
+        RuleSwitches.BORROWEDARMOFCOUNTEDJOIN;
 
     // An arm that only calls the loop again, behind lets (`if i == 0 then st else let q = Bx(mk(i)) in
     // go(..)(q)`), never reaches the join, though its value is read back through the lets as an owned
@@ -21,7 +21,7 @@ public sealed partial class Lowering
     // with an exit of another branch (GRC_NO_LOOPINGARMBESIDEBORROWEDARM).
     private bool RetainBorrowedArmsOfCountedJoin(IReadOnlyList<JoinArm> arms, TypeRef resultType)
     {
-        List<JoinArm> reaching = Environment.GetEnvironmentVariable("GRC_NO_LOOPINGARMBESIDEBORROWEDARM") is null
+        List<JoinArm> reaching = RuleSwitches.LOOPINGARMBESIDEBORROWEDARM
             ? [.. arms.Where(ReachesJoin)]
             : [.. arms];
         if (!BorrowedArmOfCountedJoinEnabled
@@ -55,7 +55,7 @@ public sealed partial class Lowering
     // are as counted. The arm answering the parameter took no reference, and the back edge released
     // the parameter's old value, which was the new one (GRC_NO_BORROWEDARMOFAGGREGATEHOLDERJOIN).
     private bool IsClosureHolderThroughAggregate(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_BORROWEDARMOFAGGREGATEHOLDERJOIN") is null
+        => RuleSwitches.BORROWEDARMOFAGGREGATEHOLDERJOIN
             && GeneralRcEnabled
             && !_inCoroutineBody
             && Prune(type) is TypeRef.TNamedType named

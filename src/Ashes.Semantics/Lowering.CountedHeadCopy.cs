@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool HeadHasCountedCopy(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDHEADCOPYCHECK") is not null || HasCountedCopy(type);
+        => !RuleSwitches.COUNTEDHEADCOPYCHECK || HasCountedCopy(type);
 
     // The cases of EmitRuntimeManagedTcoDeepCopyByCopy that have a copy to make.
     private bool HasCountedCopy(TypeRef type)

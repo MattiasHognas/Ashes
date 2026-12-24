@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuccessorLetCellBorrowEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETCELLBORROW") is null;
+        => RuleSwitches.SUCCESSORLETCELLBORROW;
 
     private sealed record SuccessorLetCellDestination(TcoContext Loop, int Slot, Expr Value);
 
@@ -68,7 +68,7 @@ public sealed partial class Lowering
     // becomes a part of the same parameter (GRC_NO_ARENASUCCESSORNESTEDBORROW).
     private bool HandsNameOn(Expr argument, string name)
         => IsVariableNamed(StripOrSelf(argument), name)
-            || (Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORNESTEDBORROW") is null
+            || (RuleSwitches.ARENASUCCESSORNESTEDBORROW
                 && PartsWrittenInto(argument).Any(part => IsVariableNamed(part, name)));
 
     private static bool MentionsName(Expr expression, string name) => ExprMentionsName(expression, name, 0);

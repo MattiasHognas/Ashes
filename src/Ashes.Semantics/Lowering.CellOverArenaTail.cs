@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private LoweredValueRequest WithoutCountedCellOverArenaTail(LoweredValueRequest request, int tailTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_CELLOVERARENATAIL") is null
+        => RuleSwitches.CELLOVERARENATAIL
             && request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
             && !IsRuntimeManagedResultTemp(tailTemp)
             && DefinitionOf(tailTemp) is IrInst.Alloc { RuntimeManaged: false }
@@ -28,7 +28,7 @@ public sealed partial class Lowering
 public sealed partial class Lowering
 {
     private bool IsArenaListHeadOfProducerCell(TypeRef headType, int headTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_PRODUCERARENALISTHEAD") is null
+        => RuleSwitches.PRODUCERARENALISTHEAD
             && headType is TypeRef.TList
             && IsArenaCellBuiltHere(headTemp, 0);
 }

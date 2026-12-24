@@ -20,7 +20,7 @@ public sealed partial class Lowering
             || _inCoroutineBody
             || !GeneralRcEnabled
             || IsRuntimeManagedResultTemp(bodyTemp)
-            || Environment.GetEnvironmentVariable("GRC_NO_RESULTCELLTHROUGHLETCOPY") is not null)
+            || !RuleSwitches.RESULTCELLTHROUGHLETCOPY)
         {
             return;
         }

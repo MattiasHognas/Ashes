@@ -16,7 +16,7 @@ public sealed partial class Lowering
     private void RecordSettledSpecializationTypes(Expr rootExpression, List<TypeRef> parameterTypes)
     {
         if (_collectInferredTraitElaboration
-            && Environment.GetEnvironmentVariable("GRC_NO_SETTLEDSPECIALIZATIONTYPES") is null
+            && RuleSwitches.SETTLEDSPECIALIZATIONTYPES
             && CallResultTypeKey(rootExpression, parameterTypes.Count) is { } key)
         {
             _settledSpecializationTypes.Add((key, parameterTypes));

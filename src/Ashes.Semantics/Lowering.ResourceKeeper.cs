@@ -26,7 +26,7 @@ public sealed partial class Lowering
     private readonly Dictionary<string, string> _resourceKeeperDropperLabels = new(StringComparer.Ordinal);
 
     private static bool ResourceKeeperEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RESOURCEKEEPER") is null;
+        => RuleSwitches.RESOURCEKEEPER;
 
     private static string ResourceKeeperName(string resource) => resource + ResourceKeeperSuffix;
 
@@ -190,7 +190,7 @@ public sealed partial class Lowering
     // two, and the second was looked up in the scope of the first, so its resource stayed open
     // (GRC_NO_SECONDKEEPER).
     private Dictionary<string, OwnershipInfo> ScopeOfKeptResources()
-        => Environment.GetEnvironmentVariable("GRC_NO_SECONDKEEPER") is not null
+        => !RuleSwitches.SECONDKEEPER
             ? _ownershipScopes.Peek()
             : _ownershipScopes.FirstOrDefault(scope => scope.Count == 0 || !scope.Keys.All(IsResourceKeeperName)) ?? _ownershipScopes.Peek();
 
@@ -329,7 +329,7 @@ public sealed partial class Lowering
     // A closure that is itself the scope's result has rules of its own and is not answered for here
     // (GRC_NO_KEEPERBEHINDRESULTCOPY).
     private bool IsKeeperReleasedBehindResultCopy(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_KEEPERBEHINDRESULTCOPY") is null
+        => RuleSwitches.KEEPERBEHINDRESULTCOPY
             && Prune(type) is TypeRef.TResourceKeeper
             && _keptOwnerScopeResultType is { } resultType
             && Prune(resultType) is not TypeRef.TFun;
@@ -357,7 +357,7 @@ public sealed partial class Lowering
     private bool IsCaptureCoveredByKeeper(string name, IReadOnlyList<string> captures)
         => (IsResourceKeeperCapture(name)
                 || (IsKeptResource(name) && captures.Contains(ResourceKeeperName(name), StringComparer.Ordinal)))
-            && Environment.GetEnvironmentVariable("GRC_NO_KEEPERCOVEREDCLOSURE") is null
+            && RuleSwitches.KEEPERCOVEREDCLOSURE
             && !captures.Any(capture => _borrowedTraitDictionaryBindings.Contains(capture)
                 || _traitDictionaryParameterMetadata.ContainsKey(capture)
                 || _selectedTraitMethodBindings.Contains(capture));
@@ -370,7 +370,7 @@ public sealed partial class Lowering
     // program, also where its arena closure has an owner in the entry function
     // (GRC_NO_KEPTCAPTUREOWNED).
     private bool IsKeptCaptureOwned(string name, IReadOnlyList<string> captures)
-        => Environment.GetEnvironmentVariable("GRC_NO_KEPTCAPTUREOWNED") is null
+        => RuleSwitches.KEPTCAPTUREOWNED
             && (IsCaptureCoveredByKeeper(name, captures)
                 || (captures.Any(IsResourceKeeperCapture)
                     && LookupOwnedValue(name) is { RuntimeManaged: false } owner

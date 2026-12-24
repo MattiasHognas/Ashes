@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool KeptOwnerWithPartsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_KEPTOWNERWITHPARTS") is null;
+        RuleSwitches.KEPTOWNERWITHPARTS;
 
     // A call can ask its callee for the counted parts of its tuple result (a one-word cell the
     // callee writes a mask into) and for the owners its arena result borrows (a two-word cell), and

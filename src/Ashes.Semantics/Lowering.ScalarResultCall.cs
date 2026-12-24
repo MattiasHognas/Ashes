@@ -30,7 +30,7 @@ public sealed partial class Lowering
     // (GRC_NO_SCALARRESULTCALL).
     private TypeRef NoteScalarResultCall(int resultTemp, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SCALARRESULTCALL") is not null
+        if (!RuleSwitches.SCALARRESULTCALL
             || !CanArenaReset(Prune(resultType))
             || Prune(resultType) is TypeRef.TNever)
         {
@@ -57,7 +57,7 @@ public sealed partial class Lowering
     {
         if (copyOutKind == CopyOutKind.Shallow
             && copySize is -1 or IrInst.CopyOutArena.BigIntSize
-            && Environment.GetEnvironmentVariable("GRC_NO_BYTESCOPYRELEASESNOCELL") is null)
+            && RuleSwitches.BYTESCOPYRELEASESNOCELL)
         {
             _resultIndependentArgumentCalls.OwnedTextLoads.Add(_inst[^1]);
         }
@@ -73,7 +73,7 @@ public sealed partial class Lowering
     // closed with the Bool result (GRC_NO_COMPARISONOPERANDRETAINS).
     private (int, TypeRef) LowerEqualityOp(Expr left, Expr right, bool negate)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_COMPARISONOPERANDRETAINS") is not null)
+        if (!RuleSwitches.COMPARISONOPERANDRETAINS)
         {
             return LowerEqualityOpCore(left, right, negate);
         }

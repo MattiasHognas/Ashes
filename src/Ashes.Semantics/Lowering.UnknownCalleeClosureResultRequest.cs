@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool UnknownCalleeClosureResultRequestEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNCALLEECLOSURERESULT") is null;
+        => RuleSwitches.UNKNOWNCALLEECLOSURERESULT;
 
 #pragma warning disable MA0005, CA1825 // A distinct instance: the request is recognised by this array.
     private static readonly int[] UnknownCalleeClosureResultParts = new int[0];
@@ -26,7 +26,7 @@ public sealed partial class Lowering
     // the stage further (`pair(xs)(2)`) released it nowhere (GRC_NO_SILENTLOCALCALLEEUNASKED).
     private bool IsLocalCalleeHandingNoClosureOver(Expr rootExpr, int argumentCount)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SILENTLOCALCALLEEUNASKED") is not null
+        if (!RuleSwitches.SILENTLOCALCALLEEUNASKED
             || !TryResolveLocalStageEntryLabel(rootExpr, out string label))
         {
             return false;

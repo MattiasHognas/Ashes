@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuccessorClosureOverRoundValueEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCLOSUREOVERROUNDVALUE") is null;
+        => RuleSwitches.SUCCESSORCLOSUREOVERROUNDVALUE;
 
     // Whether the successor may point into a value this round owns, in an owned slot or as a scope's
     // owner. An answer that is the function's own when it is counted keeps the rule it has

@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool BorrowedResourceArmEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_BORROWEDRESOURCEARM") is null;
+        => RuleSwitches.BORROWEDRESOURCEARM;
 
     // The scrutinee expressions of the matches whose arms borrow, by reference.
     private readonly HashSet<Expr> _borrowedResourceScrutinees = new(ReferenceEqualityComparer.Instance);
@@ -88,7 +88,7 @@ public sealed partial class Lowering
             && (matchCase.Guard is null || ParamUsedOnlyAsBorrowRead(matchCase.Guard, binder));
 
     private static bool ConsumedResourceValueMatchDiagnosticEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSUMEDRESOURCEVALUEMATCH") is null;
+        => RuleSwitches.CONSUMEDRESOURCEVALUEMATCH;
 
     // The owners of the values an arm of an earlier match consumed: it closed a resource it took
     // out, returned it, stored it, let a function capture it or handed it on.

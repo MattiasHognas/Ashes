@@ -17,7 +17,7 @@ public sealed partial class Lowering
     {
         if (!GeneralRcEnabled
             || _inCoroutineBody
-            || Environment.GetEnvironmentVariable("GRC_NO_COUNTEDTUPLEOFARENAKEPTPOSITION") is not null)
+            || !RuleSwitches.COUNTEDTUPLEOFARENAKEPTPOSITION)
         {
             return;
         }
@@ -36,7 +36,7 @@ public sealed partial class Lowering
     // releases its own reference behind the call, and the one taken for the position is the tuple's
     // last (GRC_NO_RETAINEDLETTUPLEOFARENAKEPTPOSITION).
     private static bool RetainedLetTupleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDLETTUPLEOFARENAKEPTPOSITION") is null;
+        => RuleSwitches.RETAINEDLETTUPLEOFARENAKEPTPOSITION;
 
     private void KeepCountedTupleBehindArenaPosition(int tupleTemp, TypeRef.TTuple tuple)
     {

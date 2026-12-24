@@ -15,7 +15,7 @@ public sealed partial class Lowering
     // Jumps to the label where the closure whose call made the value does not hand its result over.
     private void EmitSkipUnlessClosureHandsOver(int resultTemp, string skipLabel)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_PRODUCERHEADFROMBORROWINGCLOSURE") is null
+        if (RuleSwitches.PRODUCERHEADFROMBORROWINGCLOSURE
             && DefinitionOf(resultTemp) is IrInst.CallClosure call)
         {
             Emit(new IrInst.JumpIfFalse(EmitClosureReturnsRuntimeManagedFlag(call.ClosureTemp), skipLabel));

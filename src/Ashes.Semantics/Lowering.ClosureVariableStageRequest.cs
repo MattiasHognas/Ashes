@@ -15,7 +15,7 @@ public sealed partial class Lowering
     // on too; a stage handing nothing over leaves the mask clear and stays the value it was
     // (GRC_NO_CLOSUREVARIABLESTAGEREQUEST).
     private static bool ClosureVariableStageRequestEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREVARIABLESTAGEREQUEST") is null;
+        => RuleSwitches.CLOSUREVARIABLESTAGEREQUEST;
 
     private bool AsksClosureVariableStage(Expr rootExpr, int argumentCount, int index, TypeRef stageResultType)
     {

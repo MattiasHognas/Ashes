@@ -21,7 +21,7 @@ public sealed partial class Lowering
     private PendingTcoReset CopySuccessorClosuresOverReplacedParameters(PendingTcoReset info)
     {
         _successorClosuresOverReplacedParameters.Clear();
-        if (Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER") is not null
+        if (!RuleSwitches.SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER
             || LeavesClosureParameterBackEdgeOut
             || !_ownedClosureLoopParameters.TryGetValue(info.Tco, out List<OwnedClosureParameter>? placed))
         {
@@ -123,7 +123,7 @@ public sealed partial class Lowering
     // it. The slot retains it. A call whose result is known to be counted for its caller brings one
     // (GRC_NO_CLOSUREOFREPLACEDPARAMETERRETAINED).
     private bool SuccessorMayBeClosureOfReplacedParameter(int successorTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREOFREPLACEDPARAMETERRETAINED") is null
+        => RuleSwitches.CLOSUREOFREPLACEDPARAMETERRETAINED
             && _successorClosuresOverReplacedParameters.TryGetValue(successorTemp, out (int MadeSlot, int OriginalTemp) copy)
             && DefinitionOf(copy.OriginalTemp) is IrInst.CallKnown or IrInst.CallClosure
             && !IsRuntimeManagedResultTemp(copy.OriginalTemp);

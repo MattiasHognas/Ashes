@@ -35,7 +35,7 @@ public sealed partial class Lowering
     private bool TryKeepArenaSuccessorLetHolderCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request, out int keptTemp)
     {
         keptTemp = captureTemp;
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORLETHOLDERCAPTURE") is not null
+        if (!RuleSwitches.ARENASUCCESSORLETHOLDERCAPTURE
             || !_arenaSuccessorClosureLambdas.Contains(lambda)
             || _ownershipAliases.ContainsKey(capture)
             || LetOwnerCapturedByArenaSuccessor(capture, request) is not { PerceusPatternOwner: false } owner
@@ -51,7 +51,7 @@ public sealed partial class Lowering
     }
 
     private OwnershipInfo? LetOwnerCapturedByArenaSuccessor(string capture, LoweredValueRequest request)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORLETCLOSURECAPTURE") is null
+        => RuleSwitches.ARENASUCCESSORLETCLOSURECAPTURE
             && ArenaSuccessorClosureParameterCopyEnabled
             && ArenaClosureTwinEnabled
             && GeneralRcEnabled
@@ -90,7 +90,7 @@ public sealed partial class Lowering
     // (GRC_NO_UNENTEREDLOOPCAPTURE).
     private bool FillsCapturesOfUnenteredLoop
         => _tcoCtx is { BodyLabel.Length: 0 }
-            && Environment.GetEnvironmentVariable("GRC_NO_UNENTEREDLOOPCAPTURE") is null;
+            && RuleSwitches.UNENTEREDLOOPCAPTURE;
 
     // The loop whose body the code being emitted belongs to.
     private TcoContext? LoopOfCurrentFrame()

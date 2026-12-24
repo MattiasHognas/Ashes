@@ -13,7 +13,7 @@ public sealed partial class Lowering
     /// </summary>
     private bool AppliedLambdaResultRuntimeManaged(Expr rootExpr, int argumentCount, TypeRef callResultType)
         => GeneralRcEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_APPLIEDLAMBDA") is null
+            && RuleSwitches.APPLIEDLAMBDA
             && AllowsAsyncIndependentRcPlacement
             && AllowsOrdinaryRcPlacement
             && rootExpr is Expr.Lambda lambda
@@ -40,7 +40,7 @@ public sealed partial class Lowering
     /// </summary>
     private bool LoopSelfCallAdtResultOwnedAtRunTime(Expr rootExpr, int argumentCount, TypeRef resultType)
         => GeneralRcEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_LOOPSELFADTRESULT") is null
+            && RuleSwitches.LOOPSELFADTRESULT
             && _tcoCtx is { } tco
             && IsTcoSelfCallRoot(rootExpr, tco)
             && Prune(resultType) is TypeRef.TNamedType named
@@ -89,7 +89,7 @@ public sealed partial class Lowering
     }
 
     private bool IsDeepCopiedOnlyCallResultAdt(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNCALLEEDEEPADTRESULT") is null
+        => RuleSwitches.UNKNOWNCALLEEDEEPADTRESULT
             && Prune(resultType) is TypeRef.TNamedType named
             && !CanArenaReset(named)
             && !ContainsUnresolvedLayoutType(named, [])
@@ -99,7 +99,7 @@ public sealed partial class Lowering
             && (CanRuntimeManageTcoAdt(named) || NeedsRuntimeManagedAdtNormalizer(named));
 
     private bool CapturedSelfListResultOwnedAtRunTime(Expr rootExpr, int argumentCount, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDSELFRESULT") is null
+        => RuleSwitches.CAPTUREDSELFRESULT
             && Prune(resultType) is TypeRef.TList list
             && !CanArenaReset(Prune(list.Element))
             && CanEmitRuntimeManagedListElementDeepCopy(list.Element)
@@ -114,7 +114,7 @@ public sealed partial class Lowering
             && CallReachesBodyBeingLowered(rootExpr, argumentCount, resultType);
 
     private static bool CapturedSelfTupleResultRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDSELFTUPLERESULT") is null;
+        RuleSwitches.CAPTUREDSELFTUPLERESULT;
 
     // A tuple result the conditional normalization takes over when reference-counted and deep-copies
     // when in the arena. A tuple of scalars only holds no heap part and is placed in the arena like
@@ -128,7 +128,7 @@ public sealed partial class Lowering
             && CanEmitRuntimeManagedListElementDeepCopy(tuple);
 
     private static bool ScalarTupleResultSkipEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_SCALARTUPLERESULTSKIP") is null;
+        RuleSwitches.SCALARTUPLERESULTSKIP;
 
     // Whether the function the call's last argument reaches, through a captured self, its own name or
     // a group sibling, is still being lowered or not compiled yet, so its result's placement is read
@@ -165,19 +165,19 @@ public sealed partial class Lowering
     // a list result reads the bit as well (GRC_NO_LOOPSELFLISTRESULT); unread, the list such a call
     // handed to `append` kept a reference nobody released.
     private bool DirectSelfListResultOwnedAtRunTime(Expr rootExpr, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_DIRECTSELFRESULT") is null
+        => RuleSwitches.DIRECTSELFRESULT
             && (!(_tcoCtx is { } tco && IsTcoSelfCallRoot(rootExpr, tco))
                 || (LoopSelfListResultRuleEnabled && Prune(resultType) is TypeRef.TList));
 
     private static bool LoopSelfListResultRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPSELFLISTRESULT") is null;
+        => RuleSwitches.LOOPSELFLISTRESULT;
 
     // A sibling of a recursive group whose body is lowered after this call's (`applied` called from
     // `derive` in `let recursive derive ... and applied ...`) has no compiled placement or curried
     // stages yet either, so its result is read at run time the same way: taken unread, an owned
     // reference-counted result piped into the next call was never released.
     private bool IsUncompiledGroupSibling(string label)
-        => Environment.GetEnvironmentVariable("GRC_NO_UNCOMPILEDSIBLINGRESULT") is null
+        => RuleSwitches.UNCOMPILEDSIBLINGRESULT
             && !_bodyRuntimeManagedByLabel.ContainsKey(label);
 
     private (int Temp, TypeRef Type) LowerConsTailValue(
@@ -208,7 +208,7 @@ public sealed partial class Lowering
     {
         TypeRef headType = Prune(head.Type);
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_FRESHTAILCELL") is not null
+            || !RuleSwitches.FRESHTAILCELL
             || !CanTestRepresentation
             || request.EmitsRuntime(LoweredValueRuntimeRepresentation.List)
             || !IsFreshTailExpression(cons.Tail)
@@ -238,7 +238,7 @@ public sealed partial class Lowering
     // call handed over had no owner once the cell's normalization took a reference of its own
     // (GRC_NO_FRESHTAILTUPLEHEAD).
     private bool FreshTailCellCopiesTupleHead(TypeRef headType)
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHTAILTUPLEHEAD") is null
+        => RuleSwitches.FRESHTAILTUPLEHEAD
             && headType is TypeRef.TTuple
             && CanEmitRuntimeManagedListElementDeepCopy(headType);
 
@@ -250,7 +250,7 @@ public sealed partial class Lowering
     {
         if (headType is TypeRef.TTuple
             && ownedHeadTemp != headTemp
-            && Environment.GetEnvironmentVariable("GRC_NO_FRESHTAILHEADTUPLEDUP") is null)
+            && RuleSwitches.FRESHTAILHEADTUPLEDUP)
         {
             ReleaseNormalizedHeadTupleDuplicates(headTemp);
         }
@@ -260,7 +260,7 @@ public sealed partial class Lowering
     // has no other owner: the cell takes it over as it takes the tail, where a reference of the
     // cell's own left the produced one with nothing to release it (GRC_NO_FRESHTAILCELLFRESHHEAD).
     private bool CellTakesOverFreshHead(int headTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHTAILCELLFRESHHEAD") is null
+        => RuleSwitches.FRESHTAILCELLFRESHHEAD
             && IsNewlyProducedRcTemp(headTemp)
             && !IsNotedFunctionTemp(_freshHeadsOwnedBySlot, headTemp);
 
@@ -271,7 +271,7 @@ public sealed partial class Lowering
     /// </summary>
     private static bool IsFreshTailExpression(Expr tail)
         => tail is Expr.Call
-            || (tail is Expr.Cons && Environment.GetEnvironmentVariable("GRC_NO_FRESHCONSTAILCELL") is null);
+            || (tail is Expr.Cons && RuleSwitches.FRESHCONSTAILCELL);
 
     private void LinkLambdaLabel(string label, Expr.Lambda lambda)
     {

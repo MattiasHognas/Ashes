@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AlignedGroupSlotsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ALIGNEDGROUPSLOTS") is null;
+        RuleSwitches.ALIGNEDGROUPSLOTS;
 
     // Sharing a slot of a type without a default outweighs sharing any number of others.
     private const int SlotWithoutDefaultWeight = 1 << 10;

@@ -23,7 +23,7 @@ public sealed partial class Lowering
 
     private void KeepOverwrittenClosureResult(int predecessorSlot)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OVERWRITTENCLOSURERESULTLINK") is not null)
+        if (!RuleSwitches.OVERWRITTENCLOSURERESULTLINK)
         {
             return;
         }

@@ -208,7 +208,7 @@ public sealed partial class Lowering
     private int _directCalleeLambdaDepth;
 
     private static bool CapturedStackClosureGateEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDSTACKCLOSURE") is null;
+        => RuleSwitches.CAPTUREDSTACKCLOSURE;
 
     private void MarkActiveLetsAsNonCalleeOnly(
         Dictionary<string, Stack<Expr.Let?>> activeBindings)

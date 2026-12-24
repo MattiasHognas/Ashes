@@ -32,7 +32,7 @@ public sealed partial class Lowering
     // instead, a stage whose label has no arena copy was kept and released by nobody, a closure with
     // its environment on every call (GRC_NO_EVIDENCEONLYENTRYSTAGE).
     private static bool IsEvidenceOnlyEntry(int parameterCount)
-        => parameterCount == 1 && Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEONLYENTRYSTAGE") is null;
+        => parameterCount == 1 && RuleSwitches.EVIDENCEONLYENTRYSTAGE;
 
     private bool OverAppliedEvidenceCalleeHandsClosureOver(string entryLabel, int stageCount)
     {
@@ -40,7 +40,7 @@ public sealed partial class Lowering
         if (parameterCount == 0
             || IsEvidenceOnlyEntry(parameterCount)
             || stageCount < parameterCount
-            || Environment.GetEnvironmentVariable("GRC_NO_OVERAPPLIEDEVIDENCECHAINASKS") is not null)
+            || !RuleSwitches.OVERAPPLIEDEVIDENCECHAINASKS)
         {
             return false;
         }

@@ -17,7 +17,7 @@ public sealed partial class Lowering
             : request;
 
     private bool MayCountMatchArmClosures(Expr.Match match, int valueTemp, bool tailPosition, LoweredValueRequest request)
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDMATCHARMCLOSURES") is null
+        => RuleSwitches.COUNTEDMATCHARMCLOSURES
             && GeneralRcEnabled
             && MatchArmClosureCaptureCopyEnabled
             && AllowsAsyncIndependentRcPlacement

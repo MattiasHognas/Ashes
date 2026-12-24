@@ -154,5 +154,5 @@ public sealed partial class Lowering
         };
 
     private static bool NeverFixedVariablePinEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_NEVERFIXEDVARIABLEPIN") is null;
+        => RuleSwitches.NEVERFIXEDVARIABLEPIN;
 }

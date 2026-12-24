@@ -12,7 +12,7 @@ public sealed partial class Lowering
     // copy lowered at those types, inside which the inner call's types are settled and route in
     // turn (`GRC_NO_INNERTYPECOPYCALLS`).
     private static bool InnerTypeCopyCallsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_INNERTYPECOPYCALLS") is null;
+        => RuleSwitches.INNERTYPECOPYCALLS;
 
     // Full-copy calls left in a generic body because their parameter types are still abstract.
     private int _unroutedAbstractTypeCopyCalls;

@@ -13,7 +13,7 @@ public sealed partial class Lowering
     // proven: every value F's result can hold at a T position is one of those elements or comes from
     // an argument that holds nothing (the empty list).
     private static bool TakenOverRecordRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TAKENOVERRECORD") is null;
+        RuleSwitches.TAKENOVERRECORD;
 
     private readonly HashSet<string> _takenOverRecordLabels = new(StringComparer.Ordinal);
     private readonly HashSet<Expr> _spineFreedSources = new(ReferenceEqualityComparer.Instance);
@@ -90,7 +90,7 @@ public sealed partial class Lowering
     // (`GRC_NO_TAKENOVEROWNEDCONSUMER`). A result holding the elements inside tuples keeps the record.
     private bool ConsumerResultOwnsItsElements(Expr source, FunctionOwnershipSummary summary, TypeRef ownedType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_TAKENOVEROWNEDCONSUMER") is not null
+        if (!RuleSwitches.TAKENOVEROWNEDCONSUMER
             || !_argumentConsumerLabels.TryGetValue(source, out string? label))
         {
             return false;
@@ -118,7 +118,7 @@ public sealed partial class Lowering
     // heap like a list of the bare elements, each tuple retaining its element
     // (`GRC_NO_TAKENOVERTUPLECONSUMER`).
     private bool IsElementBesideScalarsTuple(TypeRef resultElement, TypeRef ownedElement)
-        => Environment.GetEnvironmentVariable("GRC_NO_TAKENOVERTUPLECONSUMER") is null
+        => RuleSwitches.TAKENOVERTUPLECONSUMER
             && resultElement is TypeRef.TTuple tuple
             && !ContainsUnresolvedLayoutType(tuple, [])
             && tuple.Elements.Count(element => string.Equals(Pretty(Prune(element)), Pretty(ownedElement), StringComparison.Ordinal)) == 1
@@ -388,7 +388,7 @@ public sealed partial class Lowering
     // value's last use in the body, ahead of a walk over freed cells (`GRC_NO_SETTLEOWNERLOAD`).
     private int LetOwnerLoadForSettle(Expr.Let binding, int temp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SETTLEOWNERLOAD") is not null
+        if (!RuleSwitches.SETTLEOWNERLOAD
             || Lookup(binding.Name) switch { Binding.Local local => local.Slot, Binding.Scheme scheme => scheme.Slot, _ => (int?)null } is not int slot)
         {
             return temp;
@@ -467,7 +467,7 @@ public sealed partial class Lowering
     // still read it (GRC_NO_SETTLEINNESTEDFUNCTION).
     private bool SettlesInNestedFunction(PendingTakenOverSettle settle, FuncKey enclosing)
         => settle.LetScoped
-            && Environment.GetEnvironmentVariable("GRC_NO_SETTLEINNESTEDFUNCTION") is null
+            && RuleSwitches.SETTLEINNESTEDFUNCTION
             && FuncKeyOfLoweringLabel(settle.EnclosingLabels[0]) is null
             && !(_maFuncs.TryGetValue(enclosing, out var info) && EvaluatesInItsOwnBody(info.Body, settle.Call));
 
@@ -484,7 +484,7 @@ public sealed partial class Lowering
         {
             calls = new HashSet<Expr>(ReferenceEqualityComparer.Instance);
             _callsOfOwnBody[body] = calls;
-            bool throughBindingForms = Environment.GetEnvironmentVariable("GRC_NO_SETTLEBEHINDBINDINGFORMS") is null;
+            bool throughBindingForms = RuleSwitches.SETTLEBEHINDBINDINGFORMS;
             Stack<Expr> pending = new([body]);
             while (pending.TryPop(out Expr? expression))
             {

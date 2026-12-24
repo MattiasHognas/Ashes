@@ -8,7 +8,7 @@ public sealed partial class Lowering
     // be a second one nobody releases: each iteration left its closure, the closure's environment
     // and what that captures behind (GRC_NO_NORMALIZEDCLOSUREPARAMETERHEAD).
     private static bool NormalizedClosureParameterHeadRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDCLOSUREPARAMETERHEAD") is null;
+        => RuleSwitches.NORMALIZEDCLOSUREPARAMETERHEAD;
 
     private readonly HashSet<(List<IrInst> Body, int Temp)> _normalizedClosureHeads = [];
 

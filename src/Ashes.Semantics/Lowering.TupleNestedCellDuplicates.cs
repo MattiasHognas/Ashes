@@ -18,7 +18,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool TupleNestedCellDuplicatesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLENESTEDCELLDUPS") is null;
+        => RuleSwitches.TUPLENESTEDCELLDUPS;
 
     private readonly Dictionary<List<IrInst>, Dictionary<int, List<(int Temp, TypeRef Type)>>> _nestedCellOwnerDuplicatesByBody =
         new(ReferenceEqualityComparer.Instance);

@@ -213,7 +213,7 @@ public sealed partial class Lowering
     }
 
     private static bool FlatCopyCaptureReachEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_FLATCOPYCAPTUREREACH") is null;
+        RuleSwitches.FLATCOPYCAPTUREREACH;
 
     // The temps a flat copy defines (a string or a big integer copied into fresh bytes): such a
     // copy holds no pointer into the value it was copied from, so a capture read only to be copied

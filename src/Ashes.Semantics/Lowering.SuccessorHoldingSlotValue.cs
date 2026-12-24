@@ -11,7 +11,7 @@ public sealed partial class Lowering
 {
     private bool SuccessorHoldsSlotValue(PendingTcoReset info, GeneralRcOwnedSlot owned, bool successorsNormalized)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORHOLDINGSLOTVALUE") is not null)
+        if (!RuleSwitches.SUCCESSORHOLDINGSLOTVALUE)
         {
             return false;
         }

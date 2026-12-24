@@ -13,10 +13,10 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaCellFreshClosureHeadCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACELLFRESHCLOSUREHEAD") is null;
+        => RuleSwitches.ARENACELLFRESHCLOSUREHEAD;
 
     private static bool ArenaCellClosureCopyDemotedEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACELLCLOSURECOPYDEMOTED") is null;
+        => RuleSwitches.ARENACELLCLOSURECOPYDEMOTED;
 
     private LoweredValue CopyFreshClosureHeadIntoArenaCell(Expr cell, Expr source, LoweredValue head, LoweredValueRequest request, bool lateDuplicate)
     {

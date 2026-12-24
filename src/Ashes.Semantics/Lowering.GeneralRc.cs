@@ -69,7 +69,7 @@ public sealed partial class Lowering
     // environment-owned-when-copied bit, so the aggregate's copy holds the closure's own references
     // and its release drops it. A closure on its own keeps its own representation rules.
     private static bool ClosureFieldRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREFIELD") is null;
+        => RuleSwitches.CLOSUREFIELD;
 
     private bool IsGeneralRcAdmissibleNamed(TypeRef.TNamedType named, HashSet<string> path)
     {
@@ -264,7 +264,7 @@ public sealed partial class Lowering
     // names hold the slot's value as much as a read would (GRC_NO_KEPTSLOTVALUEBINDERS).
     private int OwnedSlotStoredFrom(int valueTemp, List<GeneralRcOwnedSlot> loopSlots)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_KEPTSLOTVALUEBINDERS") is not null)
+        if (!RuleSwitches.KEPTSLOTVALUEBINDERS)
         {
             return -1;
         }
@@ -283,7 +283,7 @@ public sealed partial class Lowering
     }
 
     private static bool ResolvedMatchBindersRuleEnabled =>
-        string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_RESOLVEDMATCHBINDERS"));
+        RuleSwitches.RESOLVEDMATCHBINDERS;
 
     private void NoteResolvedMatchBinders(int valueTemp, IEnumerable<string> names)
     {
@@ -317,7 +317,7 @@ public sealed partial class Lowering
     // loop over a non-regular type keeps what that slot still holds itself.
     private int SaveGeneralRcOwnedPredecessor(int ownedSlot, TypeRef? type = null, bool parksClosure = false, TypeRef? replacedFieldType = null, TypeRef? parkedArgumentType = null, bool movesClosureResult = false)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_PREDECESSOR") is not null
+        if (!RuleSwitches.PREDECESSOR
             || (_tcoCtx ?? _generalRcBackEdgeLoop) is null)
         {
             return -1;
@@ -404,7 +404,7 @@ public sealed partial class Lowering
 
     private bool CalleeJoinRetainsParameter(Expr rootExpr)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_NOTRANSFER") is not null
+        if (!RuleSwitches.NOTRANSFER
             || !TryResolveKnownFunctionLabel(rootExpr, out string label))
         {
             return false;
@@ -482,10 +482,10 @@ public sealed partial class Lowering
     private int _generalRcOwnedParameterResultTemp = -1;
 
     private static bool TopLevelReferenceAdoptionRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TOPREFADOPTION") is null;
+        RuleSwitches.TOPREFADOPTION;
 
     private static bool OwnedParameterResultRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNEDPARAMRESULT") is null;
+        RuleSwitches.OWNEDPARAMRESULT;
 
     private int TakeOwnedParameterResultTemp()
     {
@@ -606,7 +606,7 @@ public sealed partial class Lowering
     // are no uses.
     private bool OnlyHandedToOwnedResults(GeneralRcOwnedSlot predecessor, List<GeneralRcOwnedSlot> loopSlots)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_HANDEDONPREDECESSOR") is not null
+        if (!RuleSwitches.HANDEDONPREDECESSOR
             || predecessor.Origin < 0
             || predecessor.Binders is not { Count: 0 })
         {
@@ -641,10 +641,10 @@ public sealed partial class Lowering
     // every successor holding it (GRC_NO_CONDITIONALLYOWNEDCLOSURERESULT).
     private bool HoldsClosureOnlyWhenHandedOver(GeneralRcOwnedSlot owned)
         => Prune(owned.Type) is TypeRef.TFun
-            && Environment.GetEnvironmentVariable("GRC_NO_CONDITIONALLYOWNEDCLOSURERESULT") is null;
+            && RuleSwitches.CONDITIONALLYOWNEDCLOSURERESULT;
 
     private static bool CurriedChainEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CURRIEDCHAINRESULT") is null;
+        RuleSwitches.CURRIEDCHAINRESULT;
 
     // The result a curried call ends in: a call's result that is only ever the closure of the next
     // call of the chain (or has its header read for that call's flags) is a partial application,
@@ -696,7 +696,7 @@ public sealed partial class Lowering
     // can hold it, or a part of it, without a reference of their own.
     private HashSet<int>? UnnamedPredecessorParameterPositions(PendingTcoReset info, GeneralRcOwnedSlot predecessor, bool successorsNormalized)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_UNNAMEDPREDECESSORFLOW") is not null
+        if (!RuleSwitches.UNNAMEDPREDECESSORFLOW
             || predecessor.Origin < 0
             || predecessor.Binders is not { Count: 0 }
             || !_generalRcBackEdgeSlots.TryGetValue(_generalRcBackEdgeId, out List<GeneralRcOwnedSlot>? loopSlots))
@@ -723,7 +723,7 @@ public sealed partial class Lowering
     // the ones reading the owned slot and the ones given the value the slot was stored from.
     private void AddCallResultSuccessorPositions(int ownedSlot, HashSet<int> callTargets, int[] parameterSlots, HashSet<int> positions)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CHAINRESULTSUCCESSOR") is not null)
+        if (!RuleSwitches.CHAINRESULTSUCCESSOR)
         {
             return;
         }
@@ -819,11 +819,11 @@ public sealed partial class Lowering
     // A binding stored once with a field read out of an owned slot's value (a pattern binding of a
     // call's owned result): a part of a value holding its own references, which stays alive with it.
     // A binding stored once with the owned slot's value itself (`let next = f(x)`) is that value.
-    private static bool OwnedSlotAliasesEnabled => Environment.GetEnvironmentVariable("GRC_NO_OWNEDSLOTALIAS") is null;
+    private static bool OwnedSlotAliasesEnabled => RuleSwitches.OWNEDSLOTALIAS;
 
     private int OwnedSlotPartBoundInto(int slot, List<GeneralRcOwnedSlot> ownedSlots)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDSLOTPART") is not null)
+        if (!RuleSwitches.OWNEDSLOTPART)
         {
             return -1;
         }
@@ -896,7 +896,7 @@ public sealed partial class Lowering
     // new cells hold only scalars and the tail is the parameter's value from before this iteration,
     // so the successor holds no part of a value this iteration produced, whatever its type allows.
     private bool IsInlineConsOverLoopParameterPart(Expr argument, TcoContext tco)
-        => Environment.GetEnvironmentVariable("GRC_NO_INLINECONSPARAMETERPART") is null
+        => RuleSwitches.INLINECONSPARAMETERPART
             && argument is Expr.Cons cons
             && InnermostConsTail(cons) is Expr.Var tail
             && Lookup(tail.Name) is Binding.Local local
@@ -982,7 +982,7 @@ public sealed partial class Lowering
         new(ReferenceEqualityComparer.Instance);
 
     private static bool TempDefinitionsAreTracked
-        => Environment.GetEnvironmentVariable("GRC_NO_FULLDERIVATION") is null;
+        => RuleSwitches.FULLDERIVATION;
 
     // The current position of the instruction defining `temp`, or -1. An instruction spliced in
     // earlier only moves a definition later, so a recorded position is where the search starts.
@@ -1056,7 +1056,7 @@ public sealed partial class Lowering
     private bool TryGetLocalAggregateFieldSource(int aggregateTemp, int offsetBytes, int beforeIndex, out int storedTemp)
     {
         storedTemp = -1;
-        if (Environment.GetEnvironmentVariable("GRC_NO_TUPLEPARTS") is not null)
+        if (!RuleSwitches.TUPLEPARTS)
         {
             return false;
         }
@@ -1337,7 +1337,7 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(valueTemp, ownedSlot));
         string skipLabel = NewLabel("general_rc_kept_done");
         EmitKeepLatestNullaryScrutinee(valueTemp, Prune(callResultType), skipLabel);
-        if (Environment.GetEnvironmentVariable("GRC_NO_KEPTCOUNTEDONLY") is null)
+        if (RuleSwitches.KEPTCOUNTEDONLY)
         {
             // A value with no counted cell (an empty list, a constant) holds nothing a successor
             // could borrow, and the list keeping it would only grow with the loop.
@@ -1371,7 +1371,7 @@ public sealed partial class Lowering
     private bool _keptScrutineeUnbound;
 
     private static bool KeptNullaryRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_KEPTNULLARY") is null;
+        RuleSwitches.KEPTNULLARY;
 
     // A nullary constructor's cell holds no field a successor could borrow, and with no arm binding
     // the scrutinee whole no successor holds the cell itself: only the latest such value is kept,
@@ -1560,7 +1560,7 @@ public sealed partial class Lowering
             && OwnedSlotsOutOfResultReach(bodyTemp, resultType, _generalRcOwnedSlots).Count == _generalRcOwnedSlots.Count;
 
     private static bool UnreachedResultInPlaceRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_UNREACHEDRESULTINPLACE") is null;
+        RuleSwitches.UNREACHEDRESULTINPLACE;
 
     // A result that holds its own references releases every owned slot behind it. Any other result
     // (a closure, a tuple) may still point into the owned values: only the ones no value flowing
@@ -1660,7 +1660,7 @@ public sealed partial class Lowering
     // The reading is taken only where it makes the result one of the contract's types; any other
     // result keeps its variables, and the copy-out they choose.
     private static bool PhantomResultRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_PHANTOM") is null;
+        RuleSwitches.PHANTOM;
 
     // The scopes each function being lowered was created in, by label: the environment its scheme
     // is generalized against, which its own scope no longer holds.
@@ -1732,7 +1732,7 @@ public sealed partial class Lowering
     }
 
     private static bool PhantomNormalizedResultRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_PHANTOMNORMALIZED") is null;
+        RuleSwitches.PHANTOMNORMALIZED;
 
     // A result outside the contract's types whose phantoms, read as `Never`, leave a type the
     // reference-counted heap can own outright or the arena can copy out (a `Result(e, List(Int))`
@@ -1825,7 +1825,7 @@ public sealed partial class Lowering
     }
 
     private static bool RecursivePhantomRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RECURSIVEPHANTOM") is null;
+        RuleSwitches.RECURSIVEPHANTOM;
 
     // The names the function `label` (or a curry stage returning it) is bound to as itself.
     private HashSet<string> SelfNamesReaching(string label)
@@ -2002,7 +2002,7 @@ public sealed partial class Lowering
     {
         TypeRef layout = ContractLayoutOrSelf(substituted, callResultType);
         if (!ReferenceEquals(layout, callResultType)
-            || Environment.GetEnvironmentVariable("GRC_NO_PHANTOMTUPLECALL") is not null
+            || !RuleSwitches.PHANTOMTUPLECALL
             || Prune(substituted) is not TypeRef.TTuple tuple
             || ContainsUnresolvedLayoutType(tuple, []))
         {
@@ -2057,14 +2057,14 @@ public sealed partial class Lowering
         // copy takes a reference to every counted part, and the exit's list or constructor over the
         // loop's parameters (`then [older, last]`) held one of its own to each
         // (GRC_NO_OWNEDSLOTCOPYRETAINS).
-        if (loopTco is not null && (contractResult || Environment.GetEnvironmentVariable("GRC_NO_OWNEDSLOTCOPYRETAINS") is null))
+        if (loopTco is not null && (contractResult || RuleSwitches.OWNEDSLOTCOPYRETAINS))
         {
             WithdrawLoopParameterRetainsOfCopiedCells(bodyTemp, LoopParametersOf(loopTco), resultCopy: true);
             SettleReferencesOfCopiedExitCells(bodyTemp, loopTco);
         }
 
         NoteCopiedClosureEnvironments(bodyTemp, pruned, loopTco);
-        bool keeps = contractResult && Environment.GetEnvironmentVariable("GRC_NO_KEEP") is null && (closesProducerChain || IsNewlyProducedRcTemp(bodyTemp) || IsNormalizedJoinTemp(bodyTemp) || KeepsRetainedArmJoinResult(bodyTemp) || OwnsRetainMovedThroughJoins(bodyTemp));
+        bool keeps = contractResult && RuleSwitches.KEEP && (closesProducerChain || IsNewlyProducedRcTemp(bodyTemp) || IsNormalizedJoinTemp(bodyTemp) || KeepsRetainedArmJoinResult(bodyTemp) || OwnsRetainMovedThroughJoins(bodyTemp));
         int resultTemp = keeps
             ? EmitOwnedResultOrCopy(bodyTemp, pruned)
             : contractResult
@@ -2087,7 +2087,7 @@ public sealed partial class Lowering
     // (`GRC_NO_ARENACELLARMCOPY`).
     private int EmitFreshArmResultCopy(List<IrInst> body, int sourceTemp, TypeRef type)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACELLARMCOPY") is not null
+        if (!RuleSwitches.ARENACELLARMCOPY
             || !(body.Exists(instruction => instruction is IrInst.AllocAdt { RuntimeManaged: false } cell && cell.Target == sourceTemp)
                 || IsLetBoundFreshArenaCell(body, sourceTemp)))
         {
@@ -2127,7 +2127,7 @@ public sealed partial class Lowering
     // (GRC_NO_CHILDRETAININGCOPY).
     private void NoteChildRetainingCopies(int start)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CHILDRETAININGCOPY") is not null)
+        if (!RuleSwitches.CHILDRETAININGCOPY)
         {
             return;
         }
@@ -2148,7 +2148,7 @@ public sealed partial class Lowering
     // (GRC_NO_CALLRESULTCOPYRETAINS).
     private void NoteCallResultCopies(int start)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CALLRESULTCOPYRETAINS") is not null)
+        if (!RuleSwitches.CALLRESULTCOPYRETAINS)
         {
             return;
         }
@@ -2165,7 +2165,7 @@ public sealed partial class Lowering
     // The read just emitted gives a call's result behind that copy: owned on every path.
     private void NoteOwnedCallResultRead()
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CALLRESULTCOPYRETAINS") is null)
+        if (RuleSwitches.CALLRESULTCOPYRETAINS)
         {
             _resultIndependentArgumentCalls.CallResultCopies.Add(_inst[^1]);
         }
@@ -2178,13 +2178,13 @@ public sealed partial class Lowering
     // A result with a fixed copy-out (an optional integer, a list of scalars) is detached from the
     // function's owned values by that copy, whatever it was read out of.
     private bool HasFixedArenaCopyOut(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_FIXEDCOPYRESULT") is null
+        => RuleSwitches.FIXEDCOPYRESULT
             && (GetCallCopyOutKind(type, out _, out _) is CopyOutKind.DeepAdt or CopyOutKind.Shallow or CopyOutKind.List
                 || IsScalarFieldVariant(type)
                 || IsScalarFieldVariantList(type));
 
     private static bool ScalarFieldVariantListResultEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_SCALARVARIANTLISTRESULT") is null;
+        RuleSwitches.SCALARVARIANTLISTRESULT;
 
     // A list of such variants (optional integers): copied cell by cell with each element, it holds
     // nothing of a value it may have been read out of.
@@ -2355,7 +2355,7 @@ public sealed partial class Lowering
     }
 
     private static bool OwnedResultSuccessorPartsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDRESULTSUCCESSORPARTS") is null;
+        => RuleSwitches.OWNEDRESULTSUCCESSORPARTS;
 
     // An earlier iteration's value reaches this iteration's successors only through the loop's parameters,
     // which are what the earlier successors were, and through this iteration's owned call results, which hold
@@ -2407,7 +2407,7 @@ public sealed partial class Lowering
     // there and this path copied or retained it) holds a reference of its own to every part it names.
     private static bool SuccessorNormalizedOntoCountedHeap(PendingTcoReset info, int index, bool successorsNormalized)
         => successorsNormalized
-            && Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDSUCCESSORPARTS") is null
+            && RuleSwitches.NORMALIZEDSUCCESSORPARTS
             && index < info.ParamPlacements.Length
             && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc;
 
@@ -2449,7 +2449,7 @@ public sealed partial class Lowering
     private List<TypeRef>? PredecessorPartTypes(TypeRef type)
     {
         List<TypeRef>? parts = HeapPartTypes(type);
-        return Environment.GetEnvironmentVariable("GRC_NO_STRINGPARTS") is null && parts is not null && Prune(type) is not TypeRef.TStr
+        return RuleSwitches.STRINGPARTS && parts is not null && Prune(type) is not TypeRef.TStr
             ? parts.Where(part => Prune(part) is not TypeRef.TStr).ToList()
             : parts;
     }
@@ -2459,7 +2459,7 @@ public sealed partial class Lowering
     private Dictionary<int, HashSet<int>>? FlowOmittingInlineHeads(TcoContext tco)
     {
         if (tco.SelfCallParameterFlow is not { } flow
-            || Environment.GetEnvironmentVariable("GRC_NO_INLINESPINEFLOW") is not null
+            || !RuleSwitches.INLINESPINEFLOW
             || tco.SelfCallSpineFlow is not { } spine)
         {
             return tco.SelfCallParameterFlow;
@@ -2491,7 +2491,7 @@ public sealed partial class Lowering
     // successor, which start the flow in place of the binders.
     private bool[] SuccessorsNamingNoPartOf(PendingTcoReset info, GeneralRcOwnedSlot predecessor, bool successorsNormalized)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_PREDECESSORNAMES") is not null
+        if (!RuleSwitches.PREDECESSORNAMES
             || FlowOmittingInlineHeads(info.Tco) is not { } flow
             || info.Tco.Body is not { } body)
         {
@@ -2557,7 +2557,7 @@ public sealed partial class Lowering
     private HashSet<int> PositionsHoldingOwnReferences(TcoContext tco, Expr body)
     {
         HashSet<int> positions = [];
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDRESULTPOSITION") is not null)
+        if (!RuleSwitches.OWNEDRESULTPOSITION)
         {
             return positions;
         }
@@ -2599,7 +2599,7 @@ public sealed partial class Lowering
     // or the parameter itself, where every self call hands it on unchanged: only parts of the value
     // the loop was entered with, which no iteration's owned value can be.
     private static bool SuccessorPredatesTheLoop(PendingTcoReset info, int index)
-        => Environment.GetEnvironmentVariable("GRC_NO_PREDECESSORENTRYPARTS") is null
+        => RuleSwitches.PREDECESSORENTRYPARTS
             && index < info.ParamSlots.Length
             && info.Tco.ParamFacts.TryGetValue(info.ParamSlots[index], out TcoParamStaticFacts? facts)
             && (facts.LoopInvariant || (facts.ConsumedListTail && info.ConsumedListTail[index]));
@@ -2609,7 +2609,7 @@ public sealed partial class Lowering
     // from them (`closureTemp :: deadLoads` beside a successor built from the matched `definition`).
     private bool NoSuccessorNamesPartOf(PendingTcoReset info, GeneralRcOwnedSlot owned, bool successorsNormalized)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ITERATIONSLOTNAMES") is not null
+        if (!RuleSwitches.ITERATIONSLOTNAMES
             || owned.Binders is not { Count: > 0 }
             || SuccessorsNamingNoPartOf(info, owned, successorsNormalized) is not { } unnamed
             || unnamed.Length != info.ArgTypes.Length
@@ -2633,7 +2633,7 @@ public sealed partial class Lowering
     // earlier iteration's does, so it does not hold the value back: a set of names threaded beside a
     // list of records naming the same strings kept every record the loop produced.
     private static bool IterationStringPartsRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ITERATIONSTRINGPARTS") is null;
+        RuleSwitches.ITERATIONSTRINGPARTS;
 
     // Whether every successor either owns its parts or is of a type that cannot hold any heap part
     // of an owned value of this type (a list of integer pairs never holds a record of strings): the
@@ -2728,7 +2728,7 @@ public sealed partial class Lowering
     {
         TypeRef pruned = Prune(resultType);
         if (GeneralRcEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_ENTRYRELEASE") is null
+            && RuleSwitches.ENTRYRELEASE
             && (CanArenaReset(pruned)
                 || pruned is TypeRef.TNamedType { Symbol.Constructors: { Count: > 0 } constructors } && constructors.All(constructor => constructor.Arity == 0)))
         {
@@ -2740,7 +2740,7 @@ public sealed partial class Lowering
     // release exists for (an Int): it never held a heap value, so there is nothing to release
     // (GRC_NO_INLINEOWNEDSLOTSKIP).
     private bool HoldsInlineValueOnly(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_INLINEOWNEDSLOTSKIP") is null
+        => RuleSwitches.INLINEOWNEDSLOTSKIP
             && Prune(type) is not (TypeRef.TTuple or TypeRef.TList or TypeRef.TNamedType or TypeRef.TStr or TypeRef.TBytes
                 or TypeRef.TBigInt or TypeRef.TFun or TypeRef.TVar or TypeRef.TTypeParam);
 
@@ -2785,14 +2785,14 @@ public sealed partial class Lowering
     // in their own persistent region.
     private bool IsGeneralRcTcoParameterType(TypeRef.TNamedType named) =>
         GeneralRcEnabled
-        && Environment.GetEnvironmentVariable("GRC_NO_TCO") is null
+        && RuleSwitches.TCO
         && IsGeneralRcNamedType(named)
         && ((named.Symbol.Constructors.Count == 1 && named.Symbol.Constructors[0].DeclaringSyntax.FieldNames.Count > 0)
             || IsGeneralRcTcoVariantParameterType(named));
 
     private bool IsGeneralRcTcoVariantParameterType(TypeRef.TNamedType named) =>
         (named.TypeArgs.Count == 0 || IsGeneralRcTcoGenericWrapperParameterType(named))
-        && Environment.GetEnvironmentVariable("GRC_NO_VARIANTPARAM") is null
+        && RuleSwitches.VARIANTPARAM
         && !(named.Symbol.Constructors.Count == 1 && named.Symbol.Constructors[0].DeclaringSyntax.FieldNames.Count > 0);
 
     // A variant parameter is placed only where the shape analysis saw the loop's self-calls: a
@@ -2809,7 +2809,7 @@ public sealed partial class Lowering
     // results) is placed on the reference-counted heap too, so each iteration's owned results can be
     // released once the successor list holds its own references to them.
     private bool IsGeneralRcTcoListElement(TypeRef elementType) =>
-        GeneralRcEnabled && Environment.GetEnvironmentVariable("GRC_NO_LISTS") is null && Prune(elementType) is TypeRef.TNamedType named && IsGeneralRcNamedType(named);
+        GeneralRcEnabled && RuleSwitches.LISTS && Prune(elementType) is TypeRef.TNamedType named && IsGeneralRcNamedType(named);
 
     // The loop parameters each loop hands to a specializable rewriter (`Map.set`, say): the reuse
     // specialization keeps those in its persistent region, which a reference-counted placement

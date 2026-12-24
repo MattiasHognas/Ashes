@@ -18,7 +18,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ConsedHandOverArenaCopyEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CONSEDHANDOVERARENACOPY") is null;
+        RuleSwitches.CONSEDHANDOVERARENACOPY;
 
     // The call result each loop slot keeps when the callee handed it over, and the arena copies
     // this rule stored in place of one.
@@ -49,7 +49,7 @@ public sealed partial class Lowering
     }
 
     private static bool ConsedHandOverDerivedNamesEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CONSEDHANDOVERDERIVEDNAMES") is null;
+        RuleSwitches.CONSEDHANDOVERDERIVEDNAMES;
 
     // The slots of the names in scope that hold the kept cell itself, and of those holding one of
     // its fields or a value read out of one (the binders of a pattern it was matched against): the

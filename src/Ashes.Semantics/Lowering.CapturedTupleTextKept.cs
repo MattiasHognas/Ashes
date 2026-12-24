@@ -12,7 +12,7 @@ public sealed partial class Lowering
     // on with its result (GRC_NO_CAPTUREDTUPLETEXTKEPT).
     private void KeepTextsOfTuplesCapturedByArenaSuccessorClosures(List<Expr> arguments, int[] argumentTemps)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDTUPLETEXTKEPT") is not null || !GeneralRcEnabled)
+        if (!RuleSwitches.CAPTUREDTUPLETEXTKEPT || !GeneralRcEnabled)
         {
             return;
         }

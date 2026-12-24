@@ -24,7 +24,7 @@ public sealed partial class Lowering
     // each parameter a successor that may be an arena closure may name a part of.
     private ReplacedParameterKeep[] PlaceReplacedParameterKeeps(TcoContext tco, int[] successorTemps, TypeRef[] successorTypes)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_REPLACEDPARAMETERBEHINDARENACLOSURE") is not null
+        if (!RuleSwitches.REPLACEDPARAMETERBEHINDARENACLOSURE
             || !GeneralRcEnabled
             || successorTemps.Length != tco.ParamSlots.Count)
         {

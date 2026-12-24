@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LetOwnerPartResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETOWNERPARTRESULT") is null;
+        => RuleSwitches.LETOWNERPARTRESULT;
 
     private (int Temp, TypeRef Type)? OwnPartOfLetOwner(string name, (int Temp, TypeRef Type) result)
         => LookupOwnedValue(name) is { } owner ? OwnPartOfOwners([owner], result) : null;

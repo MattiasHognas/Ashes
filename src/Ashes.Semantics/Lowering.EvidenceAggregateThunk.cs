@@ -18,7 +18,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EvidenceAggregateThunkEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEAGGREGATETHUNK") is null;
+        => RuleSwitches.EVIDENCEAGGREGATETHUNK;
 
     // The mask's bits below the list-head and whole-result bits name the elements.
     private const int MaxEvidenceAggregateThunkElements = 32;
@@ -130,7 +130,7 @@ public sealed partial class Lowering
     // of the stage it was built by. With either mask clear nothing is released
     // (GRC_NO_EVIDENCETHUNKELEMENTSTAGERELEASE).
     private static bool EvidenceThunkElementStageReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCETHUNKELEMENTSTAGERELEASE") is null;
+        => RuleSwitches.EVIDENCETHUNKELEMENTSTAGERELEASE;
 
     private void ReleaseHandedOverEvidenceThunkStages(List<(int StageTemp, int MaskCellTemp)> stages, int elementMaskCellTemp)
     {

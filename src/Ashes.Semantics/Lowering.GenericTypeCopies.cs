@@ -19,10 +19,10 @@ public sealed partial class Lowering
     // Copies of functions that return a closure (a curried worker such as Map.setStr's), judged by
     // the closure's final result (GRC_NO_RETURNEDCLOSURETYPECOPIES).
     private static bool ReturnedClosureTypeCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSURETYPECOPIES") is null;
+        => RuleSwitches.RETURNEDCLOSURETYPECOPIES;
 
     private static bool GenericTypeCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_GENERICTYPECOPIES") is null;
+        => RuleSwitches.GENERICTYPECOPIES;
 
     // The final capture list and adoption record count of every lowered lambda, by label.
     private readonly Dictionary<string, (IReadOnlyList<string> Captures, int Records)> _closureLayoutsByLabel =
@@ -154,7 +154,7 @@ public sealed partial class Lowering
     // type variables while a returned stage captures a parameter of quantified type
     // (GRC_NO_CAPTUREDVARIABLETYPECOPIES).
     private static bool CapturedVariableTypeCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDVARIABLETYPECOPIES") is null;
+        => RuleSwitches.CAPTUREDVARIABLETYPECOPIES;
 
     // Whether a call applying this many arguments routes to the candidate: a saturating call for a
     // full copy, a partial application whose applied parameters hold a type variable for a

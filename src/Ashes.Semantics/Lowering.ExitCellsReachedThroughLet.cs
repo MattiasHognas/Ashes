@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ExitCellsReachedThroughLetEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_EXITCELLSREACHEDTHROUGHLET") is null;
+        RuleSwitches.EXITCELLSREACHEDTHROUGHLET;
 
     // Whether the exit's result needs a copy although its type has a fixed copy-out: that one is
     // made by the caller, after the exit released what the cells read.

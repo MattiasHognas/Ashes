@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool TupleClosurePartsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLECLOSUREPARTS") is null;
+        => RuleSwitches.TUPLECLOSUREPARTS;
 
     private bool IsAdmittedClosureElement(TypeRef element)
         => TupleClosurePartsEnabled

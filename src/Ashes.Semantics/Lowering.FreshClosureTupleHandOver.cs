@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool FreshClosureTupleHandOverEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHCLOSURETUPLEHANDOVER") is null;
+        => RuleSwitches.FRESHCLOSURETUPLEHANDOVER;
 
 #pragma warning disable MA0005, CA1825 // A distinct instance: the request is recognised by this array.
     private static readonly int[] FreshClosureTupleParts = new int[0];
@@ -75,14 +75,14 @@ public sealed partial class Lowering
     // other arms own theirs, it is as much the function's, and so is a captured tuple retained for the
     // caller (`given (n) -> r`) (GRC_NO_NORMALIZEDCALLTUPLEANSWER).
     private bool IsNormalizedCallTuple(int resultTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDCALLTUPLEANSWER") is null
+        => RuleSwitches.NORMALIZEDCALLTUPLEANSWER
             && (IsReturnedNormalizedCallResult(resultTemp) || IsOwnedJoinOfCallResults(resultTemp) || IsRetainedCaptureResult(resultTemp) || IsOwnedJoinOfBuiltTuples(resultTemp, 0));
 
     // A counted join whose arms are each such a tuple, one the arm built on the counted heap or one
     // retained for the join (`if n == 0 then programs else (made(n), text(i))`), is the function's on
     // every path as a join of calls is (GRC_NO_BUILTTUPLEJOINANSWER).
     private bool IsOwnedJoinOfBuiltTuples(int temp, int depth)
-        => Environment.GetEnvironmentVariable("GRC_NO_BUILTTUPLEJOINANSWER") is null
+        => RuleSwitches.BUILTTUPLEJOINANSWER
             && depth < 8
             && IsRuntimeManagedResultTemp(temp)
             && DefinitionOf(temp) is IrInst.LoadLocal { Slot: int slot }
@@ -100,7 +100,7 @@ public sealed partial class Lowering
     // caller asked, nobody answered, and it copied the tuple and left the original
     // (GRC_NO_OWNEDCLOSURETUPLECOPYANSWER).
     private bool IsClosureTupleMadeOwnAtReturn(int resultTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURETUPLECOPYANSWER") is null
+        => RuleSwitches.OWNEDCLOSURETUPLECOPYANSWER
             && IsOwnedClosureHolderResultCopy(resultTemp);
 
     // The call's result as it is, or read back from the one slot a `let` stored it in.

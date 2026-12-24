@@ -76,7 +76,7 @@ public sealed partial class Lowering
         ImmutableHashSet.Create<string>(StringComparer.Ordinal);
 
     private static bool GenericAdoptionEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_GENERICADOPTION") is null;
+        RuleSwitches.GENERICADOPTION;
 
     private readonly Dictionary<FuncKey, AdoptionCandidate[]> _maAdoption = new();
 

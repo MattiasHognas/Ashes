@@ -18,7 +18,7 @@ public sealed partial class Lowering
             return true;
         }
 
-        if (Environment.GetEnvironmentVariable("GRC_NO_TUPLERESULTCLOSURELET") is not null)
+        if (!RuleSwitches.TUPLERESULTCLOSURELET)
         {
             return false;
         }

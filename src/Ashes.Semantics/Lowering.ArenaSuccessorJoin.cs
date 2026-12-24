@@ -6,7 +6,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaSuccessorJoinEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORJOIN") is null;
+        => RuleSwitches.ARENASUCCESSORJOIN;
 
     // The if or match whose value becomes a loop parameter left in the arena: a tail self-call's
     // argument written in place, or the value of a `let` the self-call passes on.
@@ -145,7 +145,7 @@ public sealed partial class Lowering
     // counted source survives those resets (GRC_NO_ARENAJOINCOPYBEHINDRESTORE).
     private void MoveJoinArmStoreBehindArmRestores(IrInst.StoreLocal store)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENAJOINCOPYBEHINDRESTORE") is not null)
+        if (!RuleSwitches.ARENAJOINCOPYBEHINDRESTORE)
         {
             return;
         }
@@ -207,7 +207,7 @@ public sealed partial class Lowering
     // parameter, and so outlives the arm's releases (GRC_NO_ARENAJOINCOPYBEHINDARMRELEASES).
     private int LastArmResetBehindReleases(IrInst.StoreLocal store, int index)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENAJOINCOPYBEHINDARMRELEASES") is not null)
+        if (!RuleSwitches.ARENAJOINCOPYBEHINDARMRELEASES)
         {
             return index;
         }

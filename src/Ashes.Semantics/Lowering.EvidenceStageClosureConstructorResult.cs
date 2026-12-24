@@ -11,13 +11,13 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EvidenceStageClosureConstructorResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGECLOSURECONSTRUCTORRESULT") is null;
+        => RuleSwitches.EVIDENCESTAGECLOSURECONSTRUCTORRESULT;
 
     // A chain whose intermediate-stage release answers for its stages kept them behind a result
     // holding a closure; with the result copied first, that release runs
     // (GRC_NO_INTERMEDIATESTAGERELEASEBEHINDRESULTCOPY).
     private static bool IntermediateStageReleaseBehindResultCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_INTERMEDIATESTAGERELEASEBEHINDRESULTCOPY") is null;
+        => RuleSwitches.INTERMEDIATESTAGERELEASEBEHINDRESULTCOPY;
 
     // A type whose constructors hold scalars, strings and closures only, one of them a closure.
     private bool RequestsClosureConstructorStageHandOver(TypeRef resultType)

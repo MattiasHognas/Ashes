@@ -479,14 +479,14 @@ public sealed partial class Lowering
     // (GRC_NO_TMCCHOICEACCUMULATOR turns it off).
     private bool IsGeneralRcAccumulatorList(TcoContext tco, TcoParamStaticFacts facts, TypeRef.TList list)
         => GeneralRcEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_MIXEDLIST") is null
+            && RuleSwitches.MIXEDLIST
             && !facts.ConsumedListTail
             && !facts.LoopInvariant
             && ((!tco.TmcShapePresent
                     && IsCallResultAccumulatorElement(list.Element)
                     && GetTcoParameterOrdinals(tco.OwnershipFunction, static structural => structural.AccumulatorRebuild)
                         .Contains(facts.ParameterOrdinal))
-                || ((!tco.TmcShapePresent || Environment.GetEnvironmentVariable("GRC_NO_TMCCHOICEACCUMULATOR") is null)
+                || ((!tco.TmcShapePresent || RuleSwitches.TMCCHOICEACCUMULATOR)
                     && IsChoiceAccumulatorElement(list.Element)
                     && GetTcoParameterOrdinals(tco.OwnershipFunction, static structural => structural.ChoiceAccumulatorRebuild)
                         .Contains(facts.ParameterOrdinal)));
@@ -505,8 +505,8 @@ public sealed partial class Lowering
     // (GRC_NO_TMCREFILLEDLIST).
     private bool IsWalkedOrRefilledList(TcoContext tco, TcoParamStaticFacts facts, TypeRef.TList list)
         => GeneralRcEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_WALKREFILL") is null
-            && (!tco.TmcShapePresent || (Environment.GetEnvironmentVariable("GRC_NO_TMCREFILLEDLIST") is null && TmcResultOwnsWhatItHoldsBySelfCall(tco)))
+            && RuleSwitches.WALKREFILL
+            && (!tco.TmcShapePresent || (RuleSwitches.TMCREFILLEDLIST && TmcResultOwnsWhatItHoldsBySelfCall(tco)))
             && !facts.ConsumedListTail
             && !facts.LoopInvariant
             && (IsWalkedOrRefilledPart(Prune(list.Element)) || IsWalkedOrRefilledTupleElement(Prune(list.Element)))
@@ -522,7 +522,7 @@ public sealed partial class Lowering
     // rebuild of a list whose elements hold heap values shares those values with the handed-on
     // list, and the back edge would release them with the predecessor.
     private bool IsHandedOnFreshScalarList(TcoContext tco, TcoParamStaticFacts facts, TypeRef.TList list)
-        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDONFRESHLIST") is null
+        => RuleSwitches.HANDEDONFRESHLIST
             && !tco.TmcShapePresent
             && CanArenaReset(Prune(list.Element))
             && GetTcoParameterOrdinals(tco.OwnershipFunction, static structural => structural.FreshOrHandedOnListRebuild)
@@ -532,7 +532,7 @@ public sealed partial class Lowering
     // on the reference-counted heap is copied into that tuple, and its tail is retained for the next
     // iteration; the parameter takes the consumed-tail placement so the back edge releases it.
     private bool IsGeneralTupleScrutineeTail(TcoContext tco, TcoParamStaticFacts facts, TypeRef.TList list)
-        => Environment.GetEnvironmentVariable("GRC_NO_GENERALTUPLETAIL") is null
+        => RuleSwitches.GENERALTUPLETAIL
             && facts.ConsumedListTail
             && (IsGeneralRcTcoListElement(list.Element) || IsRuntimeCopyAdtElement(list.Element))
             && IsTupleScrutineeTailBesideHeapParameter(tco, facts.ParameterOrdinal);
@@ -547,7 +547,7 @@ public sealed partial class Lowering
     // back edge releases the list each iteration was given.
     private bool IsTupleScrutineeTailBesideHeapParameter(TcoContext tco, int ordinal)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_INLINETUPLETAIL") is not null
+        if (!RuleSwitches.INLINETUPLETAIL
             || tco.Body is not { } body
             || ordinal >= tco.ParamNames.Count)
         {
@@ -613,7 +613,7 @@ public sealed partial class Lowering
     // way. A head a closure captures is excluded for every element kind (HeadCapturedByClosure).
     private bool IsWalkedOrRefilledRecordElement(TypeRef element)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLRECORDS") is not null
+        if (!RuleSwitches.WALKREFILLRECORDS
             || element is not TypeRef.TNamedType record
             || !IsRuntimeRecordAdtLayout(record, new HashSet<TypeSymbol>()))
         {
@@ -628,7 +628,7 @@ public sealed partial class Lowering
     // contract's, and a head or a part matched out of the list is protected wherever it escapes
     // (GRC_NO_WALKREFILLCONTRACTVARIANTS).
     private bool IsWalkedOrRefilledContractVariantElement(TypeRef element)
-        => Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLCONTRACTVARIANTS") is null
+        => RuleSwitches.WALKREFILLCONTRACTVARIANTS
             && element is TypeRef.TNamedType named
             && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
             && !IsResourceBearing(named)
@@ -643,7 +643,7 @@ public sealed partial class Lowering
     // turns it off).
     private bool IsWalkedOrRefilledStringVariantElement(TypeRef element)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLSTRINGVARIANTS") is not null
+        if (!RuleSwitches.WALKREFILLSTRINGVARIANTS
             || element is not TypeRef.TNamedType named
             || named.Symbol.Constructors.Count == 0
             || BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
@@ -678,7 +678,7 @@ public sealed partial class Lowering
     // the arena, where its heads outlive the loop.
     private static bool HeadCapturedByClosure(TcoContext tco, int ordinal)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLCAPTUREDHEAD") is not null)
+        if (!RuleSwitches.WALKREFILLCAPTUREDHEAD)
         {
             return false;
         }
@@ -697,11 +697,11 @@ public sealed partial class Lowering
 
     private bool IsWalkedOrRefilledElement(TypeRef element)
         => element is TypeRef.TStr
-            || (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLSCALARS") is null && CanArenaReset(element))
-            || (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLPATHS") is null
+            || (RuleSwitches.WALKREFILLSCALARS && CanArenaReset(element))
+            || (RuleSwitches.WALKREFILLPATHS
                 && element is TypeRef.TList inner
                 && Prune(inner.Element) is TypeRef.TStr)
-            || (Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLSCALARLISTS") is null
+            || (RuleSwitches.WALKREFILLSCALARLISTS
                 && element is TypeRef.TList scalars
                 && CanArenaReset(Prune(scalars.Element)));
 
@@ -712,16 +712,16 @@ public sealed partial class Lowering
     // parameter, which would keep it past the predecessor the back edge releases.
     private bool IsCallResultAccumulatorElement(TypeRef element)
         => IsGeneralRcValueType(element)
-            || (Environment.GetEnvironmentVariable("GRC_NO_HEAPACCUMULATOR") is null
+            || (RuleSwitches.HEAPACCUMULATOR
                 && !CanArenaReset(Prune(element))
                 && CanRuntimeManageTcoListElement(element)
                 && (HasBoundedCopy(element, []) || UnboundedAccumulatorEnabled));
 
     private static bool UnboundedAccumulatorEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_UNBOUNDEDACCUMULATOR") is null;
+        RuleSwitches.UNBOUNDEDACCUMULATOR;
 
     private bool IsChoiceAccumulatorElement(TypeRef element)
-        => Environment.GetEnvironmentVariable("GRC_NO_BRANCHACCUMULATOR") is null
+        => RuleSwitches.BRANCHACCUMULATOR
             && (IsGeneralRcValueType(element)
                 || (!CanArenaReset(Prune(element)) && CanRuntimeManageTcoListElement(element)));
 
@@ -733,7 +733,7 @@ public sealed partial class Lowering
         TcoParamStaticFacts facts,
         TypeRef elementType)
     {
-        return (GeneralRcEnabled && Environment.GetEnvironmentVariable("GRC_NO_UNGATEDBYTESLIST") is null)
+        return (GeneralRcEnabled && RuleSwitches.UNGATEDBYTESLIST)
             || !ContainsBytesLayout(elementType, new HashSet<TypeSymbol>())
             || facts.BytesProvenanceSafeListRebuild;
     }
@@ -797,7 +797,7 @@ public sealed partial class Lowering
         TypeRef?[] parameterTypes,
         int candidateOrdinal)
         => GeneralRcEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_COPIEDVARIANTACCUMULATOR") is null
+            && RuleSwitches.COPIEDVARIANTACCUMULATOR
             && candidateOrdinal < parameterTypes.Length
             && candidateOrdinal < tco.ParamSlots.Count
             && parameterTypes[candidateOrdinal] is { } candidateType
@@ -811,7 +811,7 @@ public sealed partial class Lowering
     // sibling's sake, each iteration's value was never released. Only a sibling that may receive the
     // value itself still blocks it.
     private static bool ScalarFieldAccumulatorUnblockEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_SCALARFIELDACCUMULATOR") is null;
+        RuleSwitches.SCALARFIELDACCUMULATOR;
 
     // A string parameter some self-call hands a call's result: under the general contract that
     // result is an owned string on the reference-counted heap, and a slot kept in the arena for a
@@ -823,7 +823,7 @@ public sealed partial class Lowering
     // is made for every string position at once (CountedStringPositions), never one by one.
     private bool SelfCallPassesCallResultAt(TcoContext tco, TypeRef?[] parameterTypes, bool[] requestedRuntime, int ordinal)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_STRCALLRESULTACCUMULATOR") is not null
+        if (!RuleSwitches.STRCALLRESULTACCUMULATOR
             || tco.SelfCallParameterFlow is not { } flow
             || tco.Body is not { } body)
         {
@@ -841,7 +841,7 @@ public sealed partial class Lowering
     }
 
     private static bool StringFlowSetEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_STRFLOWSET") is null;
+        RuleSwitches.STRFLOWSET;
 
     // The string positions counted together: the greatest set of positions each asking for runtime
     // placement, captured by no lambda, received by no sibling that blocks it, and every position
@@ -899,7 +899,7 @@ public sealed partial class Lowering
     private static bool IsCountedStringPositionType(TypeRef type)
         => type is TypeRef.TStr
             || (type is TypeRef.TBytes
-                && Environment.GetEnvironmentVariable("GRC_NO_BYTESCALLRESULTACCUMULATOR") is null);
+                && RuleSwitches.BYTESCALLRESULTACCUMULATOR);
 
     private bool HasStringBlockingSibling(TcoContext tco, TypeRef?[] parameterTypes, bool[] requestedRuntime, int ordinal, TypeRef stringType, int count)
     {
@@ -1011,8 +1011,8 @@ public sealed partial class Lowering
     // values the iteration owns, so the back edge could release none of them.
     private bool IsUnblockedListAccumulatorElement(TypeRef element)
         => Prune(element) is TypeRef.TStr
-            || (Environment.GetEnvironmentVariable("GRC_NO_HEAPLISTUNBLOCK") is null && !CanArenaReset(Prune(element)))
-            || (Environment.GetEnvironmentVariable("GRC_NO_INLINELISTUNBLOCK") is null && CanArenaReset(Prune(element)));
+            || (RuleSwitches.HEAPLISTUNBLOCK && !CanArenaReset(Prune(element)))
+            || (RuleSwitches.INLINELISTUNBLOCK && CanArenaReset(Prune(element)));
 
     // Whether a self-call may pass the accumulator, or a part of it, in the sibling's position: from
     // the body's parameter flow when it was followed, from the sibling's type otherwise.
@@ -1031,7 +1031,7 @@ public sealed partial class Lowering
     // matched out of it and handed on) receives that part without a reference of its own when it
     // is kept in the arena, and the back edge releases the accumulator it came from.
     private bool SiblingMayReceiveAccumulatorPart(TypeRef siblingType, TypeRef accumulatorType)
-        => Environment.GetEnvironmentVariable("GRC_NO_ACCUMULATORPARTSIBLING") is null
+        => RuleSwitches.ACCUMULATORPARTSIBLING
             && !CanArenaReset(Prune(siblingType))
             && Prune(accumulatorType) is TypeRef.TList { Element: var element }
             && TypeMayContainArgumentType(element, siblingType, new HashSet<string>(StringComparer.Ordinal), instantiated: false);
@@ -1040,10 +1040,10 @@ public sealed partial class Lowering
     // is retained wherever it is kept, so the sibling holding one keeps a reference of its own. A
     // list of inline values does too: a head matched out of it is a copy.
     private Dictionary<int, HashSet<int>>? AccumulatorFlowFor(TcoContext tco, TypeRef accumulatorType)
-        => Environment.GetEnvironmentVariable("GRC_NO_SPINEFLOW") is null
+        => RuleSwitches.SPINEFLOW
             && accumulatorType is TypeRef.TList { Element: var element }
             && (Prune(element) is TypeRef.TStr
-                || (Environment.GetEnvironmentVariable("GRC_NO_INLINESPINEFLOW") is null && CanArenaReset(Prune(element))))
+                || (RuleSwitches.INLINESPINEFLOW && CanArenaReset(Prune(element))))
             && tco.SelfCallSpineFlow is { } spine
                 ? spine
                 : tco.SelfCallParameterFlow;

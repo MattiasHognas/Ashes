@@ -11,7 +11,7 @@ public sealed partial class Lowering
     // stays an arena value and reads arena copies that live as long as it does
     // (`GRC_NO_LETHOLDERCLOSUREDEMOTE`).
     private static bool LetHolderClosureDemoteEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETHOLDERCLOSUREDEMOTE") is null;
+        => RuleSwitches.LETHOLDERCLOSUREDEMOTE;
 
     // Each lowered lambda's captures as they resolved at its creation site, by label: the binding,
     // and for a function value the label of the known function it names.
@@ -85,7 +85,7 @@ public sealed partial class Lowering
     // the references its cells took over are released at the let's end
     // (GRC_NO_LETHOLDERCLOSUREWITHOUTLET).
     private bool LetHolderClosureMissesLet(int pendingId, PendingTakenOverSettle settle)
-        => Environment.GetEnvironmentVariable("GRC_NO_LETHOLDERCLOSUREWITHOUTLET") is null
+        => RuleSwitches.LETHOLDERCLOSUREWITHOUTLET
             && !settle.BehindResultCopy
             && settle.LetBinding is { } letBinding
             && _letHolderClosureDemotes.TryGetValue(pendingId, out string? closureLabel)
@@ -161,7 +161,7 @@ public sealed partial class Lowering
     // from it) (GRC_NO_CAPTUREPREDATESTHELET).
     private static bool PredatesTheLet(Binding binding)
         => binding is Binding.Env
-            && Environment.GetEnvironmentVariable("GRC_NO_CAPTUREPREDATESTHELET") is null;
+            && RuleSwitches.CAPTUREPREDATESTHELET;
 
     // Whether the arena copy of a value copied whole (a capture, an argument) shares nothing with it,
     // by ArenaCopySharesNothing below: a list whose elements are

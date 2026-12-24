@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool TaskOwnedTextEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TASKOWNEDTEXT") is null;
+        => RuleSwitches.TASKOWNEDTEXT;
 
     private string? _operationTextDropperLabel;
 
@@ -48,7 +48,7 @@ public sealed partial class Lowering
     }
 
     private static bool OperationTaskRetainsTextEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OPERATIONTASKRETAINSTEXT") is null;
+        => RuleSwitches.OPERATIONTASKRETAINSTEXT;
 
     // A reference-counted text something else owns (a name, a part of a value a name holds) is
     // read by the task after its owner may be gone: the task is returned, or handed on, out of the

@@ -16,7 +16,7 @@ public sealed partial class Lowering
     // is distributable: each path still evaluates the head and every argument once, and nothing that
     // can fail or has an effect moves past the choice (GRC_NO_TAILCALLCONSCHOICEDISTRIBUTION).
     private static bool TailCallConsChoiceDistributionEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TAILCALLCONSCHOICEDISTRIBUTION") is null;
+        => RuleSwitches.TAILCALLCONSCHOICEDISTRIBUTION;
 
     private static Expr? DistributeSelfCallOverConsChoice(TailScope scope, Expr.Call call)
     {

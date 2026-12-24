@@ -11,7 +11,7 @@ public sealed partial class Lowering
 {
     private bool ResultHoldsNoPartOfTuple(TypeRef.TTuple tuple, TypeRef? resultType)
         => resultType is not null
-            && Environment.GetEnvironmentVariable("GRC_NO_CONSUMEDTUPLEOUTOFREACH") is null
+            && RuleSwitches.CONSUMEDTUPLEOUTOFREACH
             && !ContainsUnresolvedLayoutType(Prune(resultType), [])
             && HeapPartTypes(tuple) is { } parts
             && parts.TrueForAll(part => !ResultMayContainPart(resultType, part));

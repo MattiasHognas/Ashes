@@ -26,7 +26,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SharedNormalizerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SHAREDNORMALIZER") is null;
+        => RuleSwitches.SHAREDNORMALIZER;
 
     private const string SharedNormalizerNewLabel = "__rcmemo_new";
     private const string SharedNormalizerFindLabel = "__rcmemo_find";

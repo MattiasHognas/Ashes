@@ -14,7 +14,7 @@ public sealed partial class Lowering
 {
     private static HashSet<int> LoopCounters(string selfName, List<string> parameters, Expr body)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LOOPCOUNTERHEAD") is not null)
+        if (!RuleSwitches.LOOPCOUNTERHEAD)
         {
             return [];
         }

@@ -1662,7 +1662,7 @@ public sealed partial class Lowering
     private void CopyFreshElementsIntoArenaTuple(List<LoweredValue> elements, LoweredValueRequest request)
     {
         if (request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple)
-            || Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLEFRESHELEMENT") is not null)
+            || !RuleSwitches.ARENATUPLEFRESHELEMENT)
         {
             return;
         }
@@ -1691,7 +1691,7 @@ public sealed partial class Lowering
         bool runtimeManagedCell)
     {
         if (runtimeManagedCell
-            || Environment.GetEnvironmentVariable("GRC_NO_UNRESOLVEDCELLPARAMCLONE") is not null
+            || !RuleSwitches.UNRESOLVEDCELLPARAMCLONE
             || !ContainsUnresolvedLayoutType(Prune(resultType), []))
         {
             return;
@@ -1712,7 +1712,7 @@ public sealed partial class Lowering
     private void CopyFreshFieldsIntoArenaCell(List<int> argumentTemps, IReadOnlyList<TypeRef> argumentTypes)
     {
         if (GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_ARENACTORFRESHFIELD") is not null)
+            || !RuleSwitches.ARENACTORFRESHFIELD)
         {
             return;
         }
@@ -1740,7 +1740,7 @@ public sealed partial class Lowering
     }
 
     private bool IsArenaCopiedFreshAggregateField(TypeRef fieldType)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACTORFRESHAGGREGATE") is null
+        => RuleSwitches.ARENACTORFRESHAGGREGATE
             && fieldType is TypeRef.TList or TypeRef.TTuple or TypeRef.TNamedType
             && !(fieldType is TypeRef.TNamedType named && BuiltinRegistry.IsResourceTypeName(named.Symbol.Name))
             && IsDeepCopyOutSafeType(fieldType);
@@ -1828,7 +1828,7 @@ public sealed partial class Lowering
             // A child the constructor already made its own (retained or copied for a
             // reference-counted parent) holds that reference.
             if ((_patternOwnerNormalizedTemps.Contains(argumentTemps[index])
-                    && Environment.GetEnvironmentVariable("GRC_NO_OWNEDCHILDRETAIN") is null)
+                    && RuleSwitches.OWNEDCHILDRETAIN)
                 || (RenamedClosureLoopParameter(arguments[index], argumentTypes[index]) ?? TryResolveTcoParameterRead(arguments[index], argumentTypes[index], out _)) is not { } local)
             {
                 continue;
@@ -1862,7 +1862,7 @@ public sealed partial class Lowering
                 // An arena cell built as a call's argument is no successor cell: the call's result
                 // is. The retain is released after the call, as an arena tuple argument's is.
                 bool releasedAfterCall = !runtimeManagedCandidate
-                    && Environment.GetEnvironmentVariable("GRC_NO_CTORARGRETAIN") is null
+                    && RuleSwitches.CTORARGRETAIN
                     && (RecordCallArgumentArenaRetain(readTemp, argumentTemps[index], argumentTypes[index])
                         || HoldBranchArgumentCellRetain(readTemp, argumentTemps[index], argumentTypes[index]));
                 if (!releasedAfterCall)
@@ -1884,7 +1884,7 @@ public sealed partial class Lowering
     private bool TryGetArenaSuccessorDestination(out int destinationSlot)
     {
         destinationSlot = -1;
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACELLCOPY") is not null
+        if (!RuleSwitches.ARENACELLCOPY
             || _tcoArgumentDestination is not { } destination
             || !ReferenceEquals(destination.Loop, _tcoCtx)
             || _tcoCtx.IsRuntimeManagedSlot(destination.Slot))
@@ -1904,7 +1904,7 @@ public sealed partial class Lowering
     private int EmitRetainOrArenaCopyForDestination(int sourceTemp, TypeRef type, int destinationSlot)
     {
         // A part the deep copy would share keeps the retain either way (GRC_NO_ARENACELLPARTCOMPLETE).
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACELLPARTCOMPLETE") is null && !EmitDeepCopyIsComplete(type))
+        if (RuleSwitches.ARENACELLPARTCOMPLETE && !EmitDeepCopyIsComplete(type))
         {
             return EmitRuntimeManagedConstructorFieldRetain(sourceTemp, MayUseEmptyListRepresentation(type));
         }
@@ -2091,7 +2091,7 @@ public sealed partial class Lowering
             {
                 // An empty list has no cell to count the second reference in
                 // (`let w = ls(i) in loop(i + 1)(n)(Jobs(w))(w)`, GRC_NO_SHAREDCHILDEMPTYLIST).
-                bool mayBeEmpty = Environment.GetEnvironmentVariable("GRC_NO_SHAREDCHILDEMPTYLIST") is null
+                bool mayBeEmpty = RuleSwitches.SHAREDCHILDEMPTYLIST
                     && (info.Type is not { } childType || MayUseEmptyListRepresentation(Prune(childType)));
                 argumentTemps[i] = EmitRuntimeManagedConstructorFieldRetain(argumentTemps[i], mayBeEmpty);
                 info.RuntimeDeepUnique = false;
@@ -2349,12 +2349,12 @@ public sealed partial class Lowering
     }
 
     private static bool LoopResultPartOwnerRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTPARTOWNERDUP") is null;
+        RuleSwitches.LOOPRESULTPARTOWNERDUP;
 
     private void KeepLoopResultCellOwnerDuplicateOwned(int duplicatedTemp, TypeRef argumentType, bool partDuplicate = false)
     {
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTCELLOWNERDUP") is not null
+            || !RuleSwitches.LOOPRESULTCELLOWNERDUP
             || ContainsUnresolvedLayoutType(Prune(argumentType), []))
         {
             return;

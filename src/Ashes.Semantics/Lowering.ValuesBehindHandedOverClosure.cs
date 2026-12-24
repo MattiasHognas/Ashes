@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ValuesBehindHandedOverClosureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_VALUESBEHINDHANDEDOVERCLOSURE") is null;
+        => RuleSwitches.VALUESBEHINDHANDEDOVERCLOSURE;
 
     private void ReleaseValuesBehindHandedOverClosure(int resultTemp, TypeRef resultType, List<GeneralRcOwnedSlot> values, List<KeptOwnerAwaitingResultCopy> owners)
     {

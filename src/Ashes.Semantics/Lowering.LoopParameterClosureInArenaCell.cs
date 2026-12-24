@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopParameterClosureInArenaCellEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPPARAMETERCLOSUREINARENACELL") is null;
+        => RuleSwitches.LOOPPARAMETERCLOSUREINARENACELL;
 
     private void KeepLoopParameterClosureBehindArenaHolder(LoweredValue element)
     {

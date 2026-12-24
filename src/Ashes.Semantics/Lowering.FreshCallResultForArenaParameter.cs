@@ -19,14 +19,14 @@ public sealed partial class Lowering
     // closure and counted fields, and nobody got them. Each is one the list took for itself, so they
     // go to the caller that asks with the other owners (GRC_NO_PARKEDSUCCESSORLISTHANDED).
     private bool IsParkedSuccessorList(GeneralRcOwnedSlot owned)
-        => Environment.GetEnvironmentVariable("GRC_NO_PARKEDSUCCESSORLISTHANDED") is null
+        => RuleSwitches.PARKEDSUCCESSORLISTHANDED
             && _parkedSuccessorLists.Contains((_inst, owned.Slot));
 
     // Parks the call results among a self call's successors; true for each one parked.
     private bool[] ParkFreshCallResultSuccessors(TcoContext tco, int[] successorTemps, TypeRef[] types)
     {
         bool[] parked = new bool[successorTemps.Length];
-        if (!GeneralRcEnabled || Environment.GetEnvironmentVariable("GRC_NO_FRESHCALLRESULTFORARENAPARAMETER") is not null)
+        if (!GeneralRcEnabled || !RuleSwitches.FRESHCALLRESULTFORARENAPARAMETER)
         {
             return parked;
         }
@@ -82,7 +82,7 @@ public sealed partial class Lowering
     }
 
     private static bool ParkedCallResultReleasedBeforeCopyingReset
-        => Environment.GetEnvironmentVariable("GRC_NO_PARKEDCALLRESULTBEFORECOPYINGRESET") is null;
+        => RuleSwitches.PARKEDCALLRESULTBEFORECOPYINGRESET;
 
     // A back edge that copies its successors over an amortized reset (`if c then loop(i + 1)(let x
     // = mk(i) in part(x)) else loop(i + 1)(st)`: the let's scope makes the successor a value the
@@ -136,7 +136,7 @@ public sealed partial class Lowering
     // parameter a declined closure captures stays in the arena, and the cell, which only the
     // parameter reads, had no owner with everything in it (GRC_NO_COUNTEDCELLFORARENAPARAMETER).
     private bool IsCountedConstructorCellOfIteration(int temp)
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDCELLFORARENAPARAMETER") is null
+        => RuleSwitches.COUNTEDCELLFORARENAPARAMETER
             && IsNewlyProducedRcTemp(temp)
             && !StoredIntoOwnedSlot(temp)
             && DefinitionOf(temp) is IrInst.AllocAdt { RuntimeManaged: true };
@@ -147,7 +147,7 @@ public sealed partial class Lowering
     // such copy, so its reference is parked like a call's own result
     // (GRC_NO_RETAINEDOWNERFORARENAPARAMETER).
     private bool IsRetainedOwnerWithoutBoundedCopy(int temp, TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDOWNERFORARENAPARAMETER") is null
+        => RuleSwitches.RETAINEDOWNERFORARENAPARAMETER
             && IsTransferRetainedSuccessor(temp)
             && !HasBoundedCopy(type, []);
 
@@ -157,7 +157,7 @@ public sealed partial class Lowering
     // A let around the join (`let x = mk(i) in match x with ..`) settles it into a slot of its own.
     private bool IsOwnedJoinOfIteration(int temp, int depth = 0)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDJOINFORARENAPARAMETER") is not null || StoredIntoOwnedSlot(temp))
+        if (!RuleSwitches.OWNEDJOINFORARENAPARAMETER || StoredIntoOwnedSlot(temp))
         {
             return false;
         }
@@ -179,7 +179,7 @@ public sealed partial class Lowering
 
     private bool IsSettledCallResult(int temp, int depth = 0)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SETTLEDCALLRESULTFORARENAPARAMETER") is not null
+        if (!RuleSwitches.SETTLEDCALLRESULTFORARENAPARAMETER
             || DefinitionOf(temp) is not IrInst.LoadLocal load
             || _generalRcOwnedSlots.Any(owned => owned.Slot == load.Slot))
         {
@@ -213,7 +213,7 @@ public sealed partial class Lowering
     // parked it and nobody released it (GRC_NO_CALLRESULTSETTLEDTHROUGHLETSLOT).
     private bool IsSettledThroughLetSlot(int temp, int depth)
         => depth < 4
-            && Environment.GetEnvironmentVariable("GRC_NO_CALLRESULTSETTLEDTHROUGHLETSLOT") is null
+            && RuleSwitches.CALLRESULTSETTLEDTHROUGHLETSLOT
             && DefinitionOf(temp) is IrInst.LoadLocal
             && IsSettledCallResult(temp, depth + 1);
 }

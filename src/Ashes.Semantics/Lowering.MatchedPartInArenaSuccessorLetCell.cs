@@ -17,7 +17,7 @@ public sealed partial class Lowering
     // (GRC_NO_MATCHEDPARTINARENALETCELL).
     private void KeepMatchedPartsOfArenaSuccessorLetCells(TcoContext tco, (int[] Temps, TypeRef[] Types) successors)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_MATCHEDPARTINARENALETCELL") is not null
+        if (!RuleSwitches.MATCHEDPARTINARENALETCELL
             || !GeneralRcEnabled
             || _inCoroutineBody)
         {
@@ -137,7 +137,7 @@ public sealed partial class Lowering
             // cell's tail kept in an owned slot, a call's argument retain), which has its owner, and
             // a reference parked until the round knows where the binding goes, which is settled
             // there, kept or released.
-            case IrInst.RcDup { RuntimeManaged: true } retained when Environment.GetEnvironmentVariable("GRC_NO_RETAINEDPARTINARENALETCELL") is null
+            case IrInst.RcDup { RuntimeManaged: true } retained when RuleSwitches.RETAINEDPARTINARENALETCELL
                 && !_inst.Exists(instruction => instruction is IrInst.StoreLocal held && held.Source == valueTemp)
                 && !CollectsCallArgumentRetain(valueTemp)
                 && !IsParkedHeadOfSuccessorLetCell(valueTemp)
@@ -154,7 +154,7 @@ public sealed partial class Lowering
     // (GRC_NO_OWNEDTAILSLOTEARLIERROUND leaves the tail to its slot, which each round stored over).
     private bool IsHeldByOwnedCellPartSlot(int temp, TcoContext tco)
         => IsFreshHeadOwnedBySlot(temp)
-            || (Environment.GetEnvironmentVariable("GRC_NO_OWNEDTAILSLOTEARLIERROUND") is null
+            || (RuleSwitches.OWNEDTAILSLOTEARLIERROUND
                 && _inst.FindAll(instruction => instruction is IrInst.StoreLocal store && store.Source == temp) is [IrInst.StoreLocal held]
                 && _generalRcOwnedSlots.Exists(owned => owned.Slot == held.Slot
                     && ReferenceEquals(owned.Loop, tco)
@@ -167,7 +167,7 @@ public sealed partial class Lowering
     private IrInst.StoreLocal? PartBindingOfSlot(int slot)
     {
         List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
-        IrInst.StoreLocal? binding = Environment.GetEnvironmentVariable("GRC_NO_SHAREDMATCHFIELDPART") is null
+        IrInst.StoreLocal? binding = RuleSwitches.SHAREDMATCHFIELDPART
             ? stores.FirstOrDefault()
             : stores.LastOrDefault();
         return binding is not null
@@ -261,7 +261,7 @@ public sealed partial class Lowering
     // slot the back edge emptied holds nothing (GRC_NO_OWNEDHEADSLOTEARLIERROUND).
     private void ReleaseEarlierRoundOfOwnedHeadSlot(int definitionIndex, int headTemp, TypeRef type)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDHEADSLOTEARLIERROUND") is not null
+        if (!RuleSwitches.OWNEDHEADSLOTEARLIERROUND
             || _inst.Find(instruction => instruction is IrInst.StoreLocal store && store.Source == headTemp) is not IrInst.StoreLocal owned)
         {
             return;

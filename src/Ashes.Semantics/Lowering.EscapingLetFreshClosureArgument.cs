@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EscapingLetFreshClosureArgumentEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGLETFRESHCLOSUREARGUMENT") is null;
+        => RuleSwitches.ESCAPINGLETFRESHCLOSUREARGUMENT;
 
     // The calls whose closure an aggregate returned by the function may hold.
     private readonly HashSet<Expr.Call> _aggregateHeldClosureCalls = new(ReferenceEqualityComparer.Instance);
@@ -67,7 +67,7 @@ public sealed partial class Lowering
     // A constructor applied to the closure (`Some(r)`, `Held(r)(n)`) returns it as a tuple does, alone or
     // inside another aggregate (GRC_NO_CONSTRUCTORHELDCLOSUREARGUMENT).
     private static bool ConstructorHeldClosureArgumentEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRUCTORHELDCLOSUREARGUMENT") is null;
+        => RuleSwitches.CONSTRUCTORHELDCLOSUREARGUMENT;
 
     private bool ConstructorHoldsBinding(Expr expression, string name, int depth)
     {
@@ -119,7 +119,7 @@ public sealed partial class Lowering
     // (GRC_NO_AGGREGATEELEMENTCLOSUREARGUMENT).
     private bool IsAggregateElementCall(Expr.Call call)
     {
-        Expr? element = Environment.GetEnvironmentVariable("GRC_NO_AGGREGATEELEMENTCLOSUREARGUMENT") is null && _aggregateElement is { } current
+        Expr? element = RuleSwitches.AGGREGATEELEMENTCLOSUREARGUMENT && _aggregateElement is { } current
             ? StripOrSelf(current)
             : null;
         while (element is Expr.Call application)
@@ -201,7 +201,7 @@ public sealed partial class Lowering
     // named owner may be one new cell over a list the caller keeps, copied whole at every call
     // (GRC_NO_OPENDECLINEDCLOSURERESULT).
     private static bool OpenDeclinedClosureResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OPENDECLINEDCLOSURERESULT") is null;
+        => RuleSwitches.OPENDECLINEDCLOSURERESULT;
 
     private bool IsDeclinedClosureResult(TypeRef finalResultType, bool admitsOpenType = false)
     {
@@ -214,7 +214,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        _reliedOnDeclinedClosureType |= Environment.GetEnvironmentVariable("GRC_NO_DECLINEDONLYLOWERINGKEPT") is null;
+        _reliedOnDeclinedClosureType |= RuleSwitches.DECLINEDONLYLOWERINGKEPT;
         return true;
     }
 }

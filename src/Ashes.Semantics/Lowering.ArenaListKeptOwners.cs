@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaListKeptOwnersEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENALISTKEPTOWNERS") is null;
+        RuleSwitches.ARENALISTKEPTOWNERS;
 
     // A list the contract does not govern and the arena has no copy for: returned as it was built.
     private bool ReturnsArenaListBehindOwners(TypeRef resultType)
@@ -30,7 +30,7 @@ public sealed partial class Lowering
     // (ts))(0)` beside a local `onto`) reaches its caller as a capture without a name: the caller asks
     // for owners of any type (GRC_NO_UNNAMEDARENALISTOWNERS).
     private KeptOwnerContract? UnnamedArenaListContract(Expr rootExpr, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_UNNAMEDARENALISTOWNERS") is null
+        => RuleSwitches.UNNAMEDARENALISTOWNERS
             && ErasedKeptOwnerEnabled
             && KeptOwnerHandOverEnabled
             && GeneralRcEnabled
@@ -45,7 +45,7 @@ public sealed partial class Lowering
     // loop's other slots hold one round's value and stay where they are.
     private bool HandsBagsOnBehindLoopsArenaList(TypeRef resultType, List<GeneralRcOwnedSlot> kept, bool inLoop)
         => inLoop
-            && Environment.GetEnvironmentVariable("GRC_NO_UNNAMEDARENALISTOWNERS") is null
+            && RuleSwitches.UNNAMEDARENALISTOWNERS
             && ReturnsArenaListBehindOwners(resultType)
             && !HoldsClosuresInSight(resultType)
             && kept.Exists(IsReceivedKeptOwnerBag);

@@ -14,7 +14,7 @@ public sealed partial class Lowering
         => tco.IsRuntimeManagedClosureSlot(slot)
             && tco.ParamFacts.TryGetValue(slot, out TcoParamStaticFacts? facts)
             && facts.FreshClosureRebuild
-            && Environment.GetEnvironmentVariable("GRC_NO_EARLYPLACEDCLOSUREFLAG") is null;
+            && RuleSwitches.EARLYPLACEDCLOSUREFLAG;
 
     // Once the body is being lowered, only a closure position goes back to the arena. For any other
     // type the body's reads are taken for counted values as soon as the parameter is placed. The

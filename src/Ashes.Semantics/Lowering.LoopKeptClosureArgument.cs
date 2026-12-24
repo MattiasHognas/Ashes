@@ -17,7 +17,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopKeptClosureArgumentEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPKEPTCLOSUREARGUMENT") is null;
+        => RuleSwitches.LOOPKEPTCLOSUREARGUMENT;
 
     // The calls whose closure the loop being lowered hands to a parameter that may hold it.
     private readonly HashSet<Expr.Call> _loopKeptClosureCalls = new(ReferenceEqualityComparer.Instance);

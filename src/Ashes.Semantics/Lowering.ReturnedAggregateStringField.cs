@@ -9,7 +9,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ReturnedAggregateStringFieldEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDAGGREGATESTRINGFIELD") is null;
+        => RuleSwitches.RETURNEDAGGREGATESTRINGFIELD;
 
     // Takes the scalar and string fields out of the literal's fields; returns the string fields.
     private List<ArenaLiteralField> TakeScalarAndStringFields(int literalTemp, TypeRef resultType, List<ArenaLiteralField> fields)
@@ -81,7 +81,7 @@ public sealed partial class Lowering
     // holds none of them, and they are released behind the copies as the closures' slots are. The
     // result reached them, so nothing else released them (GRC_NO_COPIEDSTRINGSLOTRELEASE).
     private List<GeneralRcOwnedSlot> CopiedStringSlots(List<GeneralRcOwnedSlot> owned)
-        => Environment.GetEnvironmentVariable("GRC_NO_COPIEDSTRINGSLOTRELEASE") is null
+        => RuleSwitches.COPIEDSTRINGSLOTRELEASE
             ? [.. owned.Where(slot => Prune(slot.Type) is TypeRef.TStr
                 && slot is { Predecessor: false, Loop: null, PartDuplicate: false, HandedOverParts: false, AliasTemp: < 0, KeptOf: < 0, HandedOwnersOf: < 0 })]
             : [];

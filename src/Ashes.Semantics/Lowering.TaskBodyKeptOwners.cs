@@ -27,7 +27,7 @@ public sealed partial class Lowering
     // function, or of a function the call cannot name with a request naming no one.
     private KeptOwnerContract? TaskBodyKeptOwnerContract(Expr rootExpr, int argumentCount, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_TASKBODYKEPTOWNERS") is not null
+        if (!RuleSwitches.TASKBODYKEPTOWNERS
             || !_inCoroutineBody
             || !KeptOwnerHandOverEnabled
             || Prune(resultType) is TypeRef.TFun
@@ -84,7 +84,7 @@ public sealed partial class Lowering
     // the rule off.
     private int WholeResultHandedToTaskBody(int maskCellTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_TASKBODYCOUNTEDRESULTOWNERS") is not null)
+        if (!RuleSwitches.TASKBODYCOUNTEDRESULTOWNERS)
         {
             return -1;
         }
@@ -114,7 +114,7 @@ public sealed partial class Lowering
         int resultSlot = NewLocal();
         string otherwiseLabel = NewLabel("task_body_kept_owners_stay");
         string doneLabel = NewLabel("task_body_kept_owners_done");
-        int countedOwnersSlot = Environment.GetEnvironmentVariable("GRC_NO_TASKBODYCOUNTEDRESULTOWNERS") is null ? NewLocal() : -1;
+        int countedOwnersSlot = RuleSwitches.TASKBODYCOUNTEDRESULTOWNERS ? NewLocal() : -1;
         if (countedOwnersSlot >= 0)
         {
             EmitClearSlot(countedOwnersSlot);
@@ -134,7 +134,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(arenaLabel));
         Emit(new IrInst.StoreLocal(resultSlot, EmitIndependentTaskBodyCopy(result.Temp, type, otherwiseLabel)));
         EmitRuntimeManagedChildDrop(ownersTemp, owners.Type);
-        if (!_asyncBodyContract && Environment.GetEnvironmentVariable("GRC_NO_TASKBODYARENARESULTARGUMENTS") is null)
+        if (!_asyncBodyContract && RuleSwitches.TASKBODYARENARESULTARGUMENTS)
         {
             ReleaseArgumentsBehindClosureResultCopy(type, verifiedOwned, arguments);
         }

@@ -9,7 +9,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool UnresolvedLayoutLetTypeCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNRESOLVEDLETTYPECOPIES") is null;
+        => RuleSwitches.UNRESOLVEDLETTYPECOPIES;
 
     // The lets lowered inside a function body whose value type had an unresolved heap layout.
     private int _unresolvedLayoutLetCount;
@@ -22,7 +22,7 @@ public sealed partial class Lowering
     {
         TypeRef pruned = Prune(valueType);
         if (_lambdaDepth > 0
-            && (_elementSpecializationDepth == 0 || Environment.GetEnvironmentVariable("GRC_NO_OWNUNRESOLVEDLETSONLY") is not null)
+            && (_elementSpecializationDepth == 0 || !RuleSwitches.OWNUNRESOLVEDLETSONLY)
             && !CanArenaReset(pruned)
             && ContainsUnresolvedLayoutType(pruned, []))
         {

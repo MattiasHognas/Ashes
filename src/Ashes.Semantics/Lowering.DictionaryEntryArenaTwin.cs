@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool DictionaryEntryArenaTwinEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYENTRYARENATWIN") is null;
+        => RuleSwitches.DICTIONARYENTRYARENATWIN;
 
     private sealed record DictionaryEntryTwin(
         Dictionary<string, TraitDictionaryParameterMetadata> Parameters,

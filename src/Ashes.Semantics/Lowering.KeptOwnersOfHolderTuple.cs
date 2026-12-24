@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool HolderTupleKeptOwnersEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_HOLDERTUPLEKEPTOWNERS") is null;
+        RuleSwitches.HOLDERTUPLEKEPTOWNERS;
 
     // Whether a result of the type is an arena value whose kept owners go to a caller that asks.
     private bool ResultHandsKeptOwnersOver(TypeRef resultType)

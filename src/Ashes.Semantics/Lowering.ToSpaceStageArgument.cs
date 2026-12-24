@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ToSpaceStageArgumentReleaseEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TOSPACESTAGEARGUMENTRELEASE") is null;
+        RuleSwitches.TOSPACESTAGEARGUMENTRELEASE;
 
     // A fresh argument a curry stage of a generic function was handed only as its persistent copy
     // (`k2(fresh(n))`, the parameter left quantified): the stage's closure keeps the copy, never the

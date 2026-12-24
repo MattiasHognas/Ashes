@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AppliedClosureCaptureBorrowEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_APPLIEDCLOSURECAPTUREBORROW") is null;
+        => RuleSwitches.APPLIEDCLOSURECAPTUREBORROW;
 
     // At the end of a let: its owner outlives it where the scope's value reads it, as a closure
     // that captured it or as the result of applying it.

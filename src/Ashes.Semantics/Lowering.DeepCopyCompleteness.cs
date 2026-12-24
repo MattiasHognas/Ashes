@@ -49,7 +49,7 @@ public sealed partial class Lowering
     // A zero-cost type is represented as its payload, so the deep copy copies the payload; a named
     // type's copier would read the payload as a constructor cell (GRC_NO_ZEROCOSTDEEPCOPY).
     private TypeRef DeepCopyRepresentation(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_ZEROCOSTDEEPCOPY") is null
+        => RuleSwitches.ZEROCOSTDEEPCOPY
             ? EraseZeroCostTypeRepresentation(type)
             : Prune(type);
 

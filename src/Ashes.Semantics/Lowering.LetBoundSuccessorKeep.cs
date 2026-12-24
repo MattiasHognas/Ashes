@@ -5,10 +5,10 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LetBoundSuccessorKeepRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDSUCCESSORKEEP") is null;
+        RuleSwitches.LETBOUNDSUCCESSORKEEP;
 
     private static bool LetBoundCallSuccessorKeepRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDCALLSUCCESSORKEEP") is null;
+        RuleSwitches.LETBOUNDCALLSUCCESSORKEEP;
 
     // A call whose result a `let` of the loop body names (`let made = entry(v)(supply) in
     // loop(rest)(made :: entries)`): a successor the loop keeps in the arena that accumulates the

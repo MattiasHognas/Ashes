@@ -29,7 +29,7 @@ public sealed partial class Lowering
     private LoweredValue LowerClosureHolderHead(bool tmcCandidate, Expr.Cons cons, Func<LoweredValue> lower)
     {
         if (!tmcCandidate
-            || Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERHEADLOOP") is not null
+            || !RuleSwitches.CLOSUREHOLDERHEADLOOP
             || !GeneralRcEnabled
             || _inCoroutineBody
             || !CanTestRepresentation

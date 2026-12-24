@@ -14,7 +14,7 @@ public sealed partial class Lowering
 {
     private void EmitArenaConstructorElementRelease(int tupleTemp, int index, int elementTemp, TypeRef elementType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLECONSTRUCTORELEMENT") is not null
+        if (!RuleSwitches.ARENATUPLECONSTRUCTORELEMENT
             || !IsSuccessorLetNamedType(elementType)
             || (_emittingSuccessorLetCellRelease?.Tco ?? _resolvingBackEdgeLoop) is not { } loop
             || !TryCollectSuccessorCells(tupleTemp, [.. loop.ParamSlots], out List<int> tuples))

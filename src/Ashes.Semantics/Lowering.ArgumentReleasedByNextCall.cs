@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArgumentReleasedByNextCallEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTRELEASEDBYNEXTCALL") is null;
+        RuleSwitches.ARGUMENTRELEASEDBYNEXTCALL;
 
     private static readonly ImmutableDictionary<string, FuncKey> NoFunctionScope = ImmutableDictionary.Create<string, FuncKey>(StringComparer.Ordinal);
 

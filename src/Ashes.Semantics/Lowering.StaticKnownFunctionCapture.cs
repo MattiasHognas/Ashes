@@ -8,7 +8,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool StaticKnownFunctionCaptureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_STATICKNOWNFUNCTIONCAPTURE") is null;
+        => RuleSwitches.STATICKNOWNFUNCTIONCAPTURE;
 
     private bool IsStaticFunctionCapture(string name, Binding binding, TypeRef type)
         => IsStaticGenericFunctionCapture(name, binding, type) || IsStaticKnownFunctionCapture(name, binding, type);

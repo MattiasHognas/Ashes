@@ -11,7 +11,7 @@ public sealed partial class Lowering
     // of their own, as a handed-over argument of any other type does; a callee that adopted it
     // consumed it, so the slot is left empty (`GRC_NO_HANDEDCLOSUREARGSLOT`).
     private static bool HandedOverClosureArgumentSlotEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDCLOSUREARGSLOT") is null;
+        => RuleSwitches.HANDEDCLOSUREARGSLOT;
 
     // The owned slots parked for handed-over closure arguments.
     private readonly HashSet<GeneralRcOwnedSlot> _parkedClosureArgumentSlots = new(ReferenceEqualityComparer.Instance);
@@ -30,10 +30,10 @@ public sealed partial class Lowering
     private int ParkedClosurePredecessorSlot(int ownedSlot, TypeRef valueType)
         => valueType is TypeRef.TFun
             ? ParksHandedOverClosureArgument
-                && Environment.GetEnvironmentVariable("GRC_NO_PARKEDCLOSUREPREDECESSOR") is null
+                && RuleSwitches.PARKEDCLOSUREPREDECESSOR
                     ? SaveGeneralRcOwnedPredecessor(ownedSlot, parksClosure: true)
                     : -1
-            : Environment.GetEnvironmentVariable("GRC_NO_PARKEDSTAGEARGUMENTPREDECESSOR") is null
+            : RuleSwitches.PARKEDSTAGEARGUMENTPREDECESSOR
                 ? SaveGeneralRcOwnedPredecessor(ownedSlot, parkedArgumentType: valueType)
                 : -1;
 
@@ -205,7 +205,7 @@ public sealed partial class Lowering
     // GRC_NO_OWNEDCLOSURESLOTMOVEDTORESULT).
     private void MoveParkedClosureSlotsHeldByResult(int resultTemp, bool answersCaller = false)
     {
-        bool everyClosureSlot = Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURESLOTMOVEDTORESULT") is null;
+        bool everyClosureSlot = RuleSwitches.OWNEDCLOSURESLOTMOVEDTORESULT;
         // Two slots may hold the closure, each by a reference of its own: the first gives the result
         // its one, and the other is released with its slot.
         string? movedLabel = answersCaller && BorrowedClosureResultAnswerEnabled ? NewLabel("rc_parked_closure_moved") : null;
@@ -257,7 +257,7 @@ public sealed partial class Lowering
     // the slot's gone, the exit releases the parameter's (GRC_NO_ONECLOSUREREFERENCEPERRESULT).
     private void NoteClosureParameterSlotMovedToResult(int ownedSlot)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ONECLOSUREREFERENCEPERRESULT") is not null
+        if (!RuleSwitches.ONECLOSUREREFERENCEPERRESULT
             || !_ownedClosureLoopParameters.Values.Any(placed => placed.Exists(parameter => parameter.OwnedSlot == ownedSlot)))
         {
             return;

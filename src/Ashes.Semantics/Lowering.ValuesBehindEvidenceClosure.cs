@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ValuesBehindEvidenceClosureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_VALUESBEHINDEVIDENCECLOSURE") is null;
+        => RuleSwitches.VALUESBEHINDEVIDENCECLOSURE;
 
     private void ReleaseValuesBehindEvidenceClosure(
         int resultTemp,

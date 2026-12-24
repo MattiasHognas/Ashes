@@ -15,7 +15,7 @@ public sealed partial class Lowering
     // Whether the return copies the result out into a counted record, whose every closure owns what
     // it captured, once the parameter is kept beside it (KeepStringParameterBehindClosureRecord).
     private bool ReturnsCountedCopyOfStringRecord(TypeRef parameterType, TypeRef resultType, int bodyTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_STRINGSHAREDBYRECORDANDCLOSURE") is null
+        => RuleSwitches.STRINGSHAREDBYRECORDANDCLOSURE
             && GeneralRcEnabled
             && !_inCoroutineBody
             && AdmittedClosureResultCopyEnabled

@@ -18,7 +18,7 @@ public sealed partial class Lowering
     private bool KeepOwningStagesBehindArenaResult(Expr rootExpr, List<int> stageTemps, TypeRef rootType, (int Temp, TypeRef Type) result)
     {
         TypeRef resultType = Prune(result.Type);
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNINGSTAGEBEHINDARENARESULT") is not null
+        if (!RuleSwitches.OWNINGSTAGEBEHINDARENARESULT
             || _inCoroutineBody
             || resultType is TypeRef.TFun or TypeRef.TNever
             || CanArenaReset(resultType)

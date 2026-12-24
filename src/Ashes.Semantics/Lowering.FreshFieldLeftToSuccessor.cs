@@ -23,11 +23,11 @@ public sealed partial class Lowering
         => _inCoroutineBody
             && !(_asyncBodyContract
                 && _tcoCtx is { CoroutineLoopFollowsContract: true }
-                && Environment.GetEnvironmentVariable("GRC_NO_SUSPENDINGLOOPFIELDKEPT") is null);
+                && RuleSwitches.SUSPENDINGLOOPFIELDKEPT);
 
     private void KeepFreshFieldLeftToSuccessor(int ownedSlot, int predecessorSlot, TypeRef fieldType, int valueTemp, TypeRef? cellType = null)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_FRESHFIELDLEFTTOSUCCESSOR") is not null
+        if (!RuleSwitches.FRESHFIELDLEFTTOSUCCESSOR
             || !GeneralRcEnabled
             || TaskBodyKeepsNoOwnerList
             || predecessorSlot >= 0
@@ -48,7 +48,7 @@ public sealed partial class Lowering
         // (GRC_NO_LEFTFIELDLISTHANDED).
         if (cellType is not null
             && RequestsClosureHolderResult(cellType)
-            && Environment.GetEnvironmentVariable("GRC_NO_LEFTFIELDLISTHANDED") is null)
+            && RuleSwitches.LEFTFIELDLISTHANDED)
         {
             _ = _parkedSuccessorLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
         }
@@ -60,7 +60,7 @@ public sealed partial class Lowering
     // (<c>GRC_NO_LITERALHEADLEFTTOSUCCESSOR</c>).
     private void KeepLiteralHeadLeftToSuccessor(int ownedSlot, TypeRef headType, int headTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LITERALHEADLEFTTOSUCCESSOR") is null)
+        if (RuleSwitches.LITERALHEADLEFTTOSUCCESSOR)
         {
             int registered = _generalRcOwnedSlots.Count;
             KeepFreshFieldLeftToSuccessor(ownedSlot, -1, headType, headTemp);
@@ -70,7 +70,7 @@ public sealed partial class Lowering
             // loop(i - 1)(Bx(wrapOf(i))([t]))`, the loop returning its arena state, released it nowhere
             // (GRC_NO_LEFTLITERALHEADLISTHANDED).
             if (_generalRcOwnedSlots.Count > registered
-                && Environment.GetEnvironmentVariable("GRC_NO_LEFTLITERALHEADLISTHANDED") is null)
+                && RuleSwitches.LEFTLITERALHEADLISTHANDED)
             {
                 _ = _parkedSuccessorLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
             }
@@ -84,7 +84,7 @@ public sealed partial class Lowering
     // (<c>GRC_NO_PROMOTEDMARKERLEFTTOSUCCESSOR</c>).
     private void KeepPromotedMarkerLeftToSuccessor(int ownedSlot, TypeRef fieldType, int markerTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_PROMOTEDMARKERLEFTTOSUCCESSOR") is null)
+        if (RuleSwitches.PROMOTEDMARKERLEFTTOSUCCESSOR)
         {
             KeepFreshFieldLeftToSuccessor(ownedSlot, -1, fieldType, markerTemp);
         }

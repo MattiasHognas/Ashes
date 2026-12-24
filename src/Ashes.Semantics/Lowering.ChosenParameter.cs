@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ChosenParameterEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CHOSENPARAMETER") is null;
+        => RuleSwitches.CHOSENPARAMETER;
 
     // The owners that may hold the resource of a parameter. A binding made in a branch is forgotten
     // behind it (ResourceBranches): on the other paths its slot holds nothing.

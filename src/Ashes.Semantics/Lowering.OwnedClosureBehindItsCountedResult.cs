@@ -29,7 +29,7 @@ public sealed partial class Lowering
     // hold any; null otherwise.
     private List<int>? SuccessorAnswersOwnedWhenCounted(PendingTcoReset info, bool[] parameterParts, bool successorsNormalized)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSUREBEHINDITSCOUNTEDRESULT") is not null)
+        if (!RuleSwitches.OWNEDCLOSUREBEHINDITSCOUNTEDRESULT)
         {
             return null;
         }

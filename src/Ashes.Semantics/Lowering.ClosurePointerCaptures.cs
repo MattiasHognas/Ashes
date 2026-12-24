@@ -110,7 +110,7 @@ public sealed partial class Lowering
     // never crosses a fork (a thunk yielding one runs on the forking thread)
     // (GRC_NO_EVIDENCECOPYREGIONKEPTOUTSIDECONTRACT).
     private static bool EvidenceCopyRegionKeptOutsideContractEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCECOPYREGIONKEPTOUTSIDECONTRACT") is null;
+        => RuleSwitches.EVIDENCECOPYREGIONKEPTOUTSIDECONTRACT;
 
     // A copy the lowering drops again when it shares what the original captured is not checked for it.
     private void NoteSharedCaptureCopyDeclined(int copyTemp)

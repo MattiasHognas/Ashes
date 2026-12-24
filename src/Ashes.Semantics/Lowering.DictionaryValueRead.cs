@@ -14,21 +14,21 @@ public sealed partial class Lowering
     private const int DictionaryValueReadSiteCount = -3;
 
     private static bool DictionaryValueReadEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYVALUEREAD") is null;
+        => RuleSwitches.DICTIONARYVALUEREAD;
 
     // A constrained function read as a value (stored in a list, a record or a constructor, an arm of
     // a match or an `if`) is the dictionary-taking closure too; a call root, a call argument and a
     // closure capture apply or pass its evidence themselves, and every other read applies it here
     // as a value read does (GRC_NO_DICTIONARYFUNCTIONVALUEREAD).
     private static bool DictionaryFunctionValueReadEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYFUNCTIONVALUEREAD") is null;
+        => RuleSwitches.DICTIONARYFUNCTIONVALUEREAD;
 
     // A constrained function read as a plain value at settled types (a list literal's element, an
     // `if` branch, beside a closure of a concrete type) is applied to its evidence there, as a call
     // argument's is: read raw, the dictionary-taking closure was later called with the first real
     // argument as its dictionary (GRC_NO_CONCRETEFUNCTIONVALUEREAD).
     private static bool ConcreteFunctionValueReadEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONCRETEFUNCTIONVALUEREAD") is null;
+        => RuleSwitches.CONCRETEFUNCTIONVALUEREAD;
 
     private (int Temp, TypeRef Type)? TryLowerDictionaryValueRead(string name, Expr reference, Binding binding, LoweredValueRequest request)
     {
@@ -165,7 +165,7 @@ public sealed partial class Lowering
 
     private void PinDictionaryCallConstraintTypes(Expr rootExpression, IReadOnlyList<TraitConstraint> constraints, TypeRef calleeType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCALLTYPES") is null)
+        if (RuleSwitches.DICTIONARYCALLTYPES)
         {
             PinDictionaryEvidenceTypes(rootExpression, DictionaryCallConstraintSiteCount, constraints, calleeType);
         }

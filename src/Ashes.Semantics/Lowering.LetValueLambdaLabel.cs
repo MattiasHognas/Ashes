@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool LetValueIsTheLambdaLoweredLast(Expr.Let let, int valueTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_LETVALUELAMBDALABEL") is not null
+        => !RuleSwitches.LETVALUELAMBDALABEL
             || let.Value is Expr.Lambda
             || TryResolveKnownFunctionLabel(let.Value, out _)
             || DefinitionOf(valueTemp) switch

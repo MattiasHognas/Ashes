@@ -23,7 +23,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool HandedOverResourceValueEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDOVERRESOURCEVALUE") is null;
+        => RuleSwitches.HANDEDOVERRESOURCEVALUE;
 
     // The matches over a parameter, by site: whether each call hands the value over for good.
     private Dictionary<string, bool>? _parameterMatchSites;

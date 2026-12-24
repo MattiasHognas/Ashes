@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ParkFreeClosureSuccessorEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARKFREECLOSURESUCCESSOR") is null;
+        => RuleSwitches.PARKFREECLOSURESUCCESSOR;
 
     private readonly Dictionary<TcoContext, HashSet<string>> _parkFreeClosureParameters = new(ReferenceEqualityComparer.Instance);
 

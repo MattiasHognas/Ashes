@@ -146,7 +146,7 @@ public static class StateMachineTransform
     private static List<IrInst> MarkArenaReleasesAcrossSuspend(List<IrInst> instructions, List<int> awaitPositions)
     {
         if ((awaitPositions.Count == 0 && !instructions.Exists(static instruction => instruction is IrInst.ForkScopedTask))
-            || Environment.GetEnvironmentVariable("GRC_NO_ASYNCSCOPEGATE") is not null)
+            || !RuleSwitches.ASYNCSCOPEGATE)
         {
             return instructions;
         }

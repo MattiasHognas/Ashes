@@ -26,7 +26,7 @@ public sealed partial class Lowering
     {
         if (owned
             && copyTemp == _wholeArenaCopyOfCounted
-            && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCELLBESIDEDEMOTEDARM") is null)
+            && RuleSwitches.SUCCESSORCELLBESIDEDEMOTEDARM)
         {
             NoteFunctionTemp(_demotedCountedJoinArms, copyTemp);
         }

@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool JoinedCallArenaRequestRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_JOINEDCALLARENAREQUEST") is null;
+        RuleSwitches.JOINEDCALLARENAREQUEST;
 
     // The arena-requesting calls whose results reach the returned value only through join slots,
     // each asking for the arena as this function's caller asks.

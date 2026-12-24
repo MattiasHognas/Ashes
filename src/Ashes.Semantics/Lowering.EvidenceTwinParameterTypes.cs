@@ -14,7 +14,7 @@ public sealed partial class Lowering
     // Called once the enclosing seeds are saved and cleared; they are restored with that context.
     private void SeedEvidenceTwinParameterTypes(string closureLabel, Expr.Lambda lambda, TypeRef.TFun functionType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_EVIDENCETWINPARAMETERTYPES") is not null
+        if (!RuleSwitches.EVIDENCETWINPARAMETERTYPES
             || !(IsEvidenceBodyTwinLabel(closureLabel) || IsDictionaryEntryTwinLabel(closureLabel)))
         {
             return;

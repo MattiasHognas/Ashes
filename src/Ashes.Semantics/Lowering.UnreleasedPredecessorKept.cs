@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool UnreleasedPredecessorKeptEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_UNRELEASEDPREDECESSORKEPT") is null;
+        RuleSwitches.UNRELEASEDPREDECESSORKEPT;
 
     // The constants to switch on once the body being spliced is complete.
     private readonly HashSet<int> _keepGuardsToSwitchOn = [];

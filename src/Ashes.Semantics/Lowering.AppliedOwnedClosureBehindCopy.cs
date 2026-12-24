@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AppliedOwnedClosureBehindCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_APPLIEDOWNEDCLOSUREBEHINDCOPY") is null;
+        => RuleSwitches.APPLIEDOWNEDCLOSUREBEHINDCOPY;
 
     private List<GeneralRcOwnedSlot> AppliedOwnedClosureSlots(List<GeneralRcOwnedSlot> slots)
     {

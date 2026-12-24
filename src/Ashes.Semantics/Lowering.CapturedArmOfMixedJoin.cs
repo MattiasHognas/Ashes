@@ -18,7 +18,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CapturedArmOfMixedJoinEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDARMOFMIXEDJOIN") is null;
+        => RuleSwitches.CAPTUREDARMOFMIXEDJOIN;
 
     // The local function being lowered whose every call is seen, and whether an arm of it borrowed.
     private string? _everyCallSeenFunction;

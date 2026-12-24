@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaListChildWordReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENALISTCHILDWORDS") is null;
+        => RuleSwitches.ARENALISTCHILDWORDS;
 
     private bool IsOwnedWordRetain(int stored)
         => IsDefinedByRealizedRetain(stored) || IsPendingRetainOfExitRelease(stored);
@@ -24,7 +24,7 @@ public sealed partial class Lowering
     // the back edge, so the walk of the cells must not release the same word again
     // (GRC_NO_ARENALISTSLOTOWNEDHEAD).
     private bool HeadRetainIsHeldByOwnedSlot(int head)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENALISTSLOTOWNEDHEAD") is null
+        => RuleSwitches.ARENALISTSLOTOWNEDHEAD
             && IsFreshHeadOwnedBySlot(head);
 
     // A retain whose value is a loop parameter or data read out of one.
@@ -85,7 +85,7 @@ public sealed partial class Lowering
     // of which hands the join a reference of its own: the cell is the join's one reader, and holds
     // that reference (GRC_NO_ARENACONSJOINTAIL).
     private bool IsOwnedJoinTail(int tail)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACONSJOINTAIL") is null
+        => RuleSwitches.ARENACONSJOINTAIL
             && FindLastInstruction(instruction => instruction is IrInst.LoadLocal load && load.Target == tail) is int read and >= 0
             && _inst[read] is IrInst.LoadLocal { Slot: int slot }
             && TempUseCount(tail, read) == 1
@@ -107,7 +107,7 @@ public sealed partial class Lowering
         => ArenaConsWordsOf(consTemp, list, parameterSlots) == ArenaConsWords.Owned;
 
     private bool IsJoinTailHeldBySlot(int tail)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACONSJOINTAIL") is null
+        => RuleSwitches.ARENACONSJOINTAIL
             && (_resolvingBackEdgeLoop ?? _emittingSuccessorLetCellRelease?.Tco ?? _tcoCtx) is { } loop
             && IsHeldByOwnedSlot(tail, loop);
 
@@ -232,7 +232,7 @@ public sealed partial class Lowering
     // element, with the label the arena form jumps to (GRC_NO_ARENATUPLELISTELEMENT).
     private bool TryEmitArenaListElementRelease(int tupleTemp, int index, int elementTemp, TypeRef elementType, string arenaLabel)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLELISTELEMENT") is not null
+        if (!RuleSwitches.ARENATUPLELISTELEMENT
             || Prune(elementType) is not TypeRef.TList list
             || (_emittingSuccessorLetCellRelease?.Tco ?? _resolvingBackEdgeLoop) is not { } loop
             || !TryCollectSuccessorCells(tupleTemp, [.. loop.ParamSlots], out List<int> tuples, countedCallResults: true))

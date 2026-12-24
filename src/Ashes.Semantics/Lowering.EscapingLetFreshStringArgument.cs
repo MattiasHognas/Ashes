@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EscapingLetFreshStringArgumentEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGLETFRESHSTRINGARGUMENT") is null;
+        => RuleSwitches.ESCAPINGLETFRESHSTRINGARGUMENT;
 
     // The owned string arguments of the calls an escaping let's value is made by, with their call.
     private readonly Dictionary<Expr, Expr.Call> _escapingLetOwnedStringArguments = new(ReferenceEqualityComparer.Instance);

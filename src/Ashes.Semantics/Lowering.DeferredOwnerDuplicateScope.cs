@@ -19,7 +19,7 @@ public sealed partial class Lowering
     private object? _patternOwnerDuplicateScope;
 
     private static bool DeferredOwnerDuplicateScopeEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DEFERREDOWNERDUPSCOPE") is null;
+        => RuleSwitches.DEFERREDOWNERDUPSCOPE;
 
     private object PatternOwnerDuplicateScopeKey => _patternOwnerDuplicateScope ?? _tempOwnershipFacts;
 

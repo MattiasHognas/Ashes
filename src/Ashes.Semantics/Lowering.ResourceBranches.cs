@@ -194,7 +194,7 @@ public sealed partial class Lowering
     private ResourceBranches BeginResourceBranches(Expr construct)
     {
         List<OwnershipInfo> live = [];
-        if (Environment.GetEnvironmentVariable("GRC_NO_RESOURCEBRANCHES") is null)
+        if (RuleSwitches.RESOURCEBRANCHES)
         {
             foreach (Dictionary<string, OwnershipInfo> scope in _ownershipScopes)
             {
@@ -208,7 +208,7 @@ public sealed partial class Lowering
             }
         }
 
-        if (live.Count > 0 && !_collectInferredTraitElaboration && Environment.GetEnvironmentVariable("GRC_NO_RESOURCEBRANCHFLAG") is null)
+        if (live.Count > 0 && !_collectInferredTraitElaboration && RuleSwitches.RESOURCEBRANCHFLAG)
         {
             HashSet<OwnershipInfo> mentioned = new(ReferenceEqualityComparer.Instance);
             mentioned.UnionWith(FreeVars(construct, []).Select(LookupOwnedValue).OfType<OwnershipInfo>());

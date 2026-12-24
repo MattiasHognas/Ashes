@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RecursiveGroupParameterSeedEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RECURSIVEGROUPPARAMSEED") is null;
+        => RuleSwitches.RECURSIVEGROUPPARAMSEED;
 
     private List<TypeRef>? SeedRecursiveGroupMemberParameters(Expr value, TypeRef? annotated, TypeRef? groupType)
     {
@@ -45,7 +45,7 @@ public sealed partial class Lowering
     // (if c then st else x + "a")` met `st` as a plain value: the choice was left owned on one side
     // only, and the back edge retained it once more.
     private static bool DispatchLoopParametersEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DISPATCHLOOPPARAMETERS") is null;
+        => RuleSwitches.DISPATCHLOOPPARAMETERS;
 
     private (int Temp, TypeRef Type) LowerMutualRecursionDispatch(
         Expr.Lambda dispatch,
@@ -53,7 +53,7 @@ public sealed partial class Lowering
         Func<(int Temp, TypeRef Type)> lower)
     {
         bool everySlot = DispatchLoopParametersEnabled;
-        if (Environment.GetEnvironmentVariable("GRC_NO_DISPATCHPARAMETERSEED") is not null || (!everySlot && !HoldsRecordUpdate(dispatch)))
+        if (!RuleSwitches.DISPATCHPARAMETERSEED || (!everySlot && !HoldsRecordUpdate(dispatch)))
         {
             return lower();
         }

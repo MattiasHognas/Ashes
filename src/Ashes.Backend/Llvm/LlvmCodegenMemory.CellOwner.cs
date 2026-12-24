@@ -22,7 +22,7 @@ internal static partial class LlvmCodegen
     private const int CellOwnerEntryShift = 3;
 
     private static bool WorkerOwnerRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_WORKEROWNERRULE") is null;
+        => RuleSwitches.WORKEROWNERRULE;
 
     private static void AddCellOwnerGlobal(LlvmTargetContext target, LlvmTypeHandle i64, IrProgram program)
     {

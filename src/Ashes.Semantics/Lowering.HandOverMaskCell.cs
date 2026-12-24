@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool HandOverMaskStackCellEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_HANDOVERMASKSTACKCELL") is null;
+        RuleSwitches.HANDOVERMASKSTACKCELL;
 
     // The mask the callee wrote into the request's cell, read at the current position.
     private int EmitHandOverMaskLoad(int maskCellTemp)

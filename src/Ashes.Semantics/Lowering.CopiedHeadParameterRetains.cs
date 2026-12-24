@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CopiedHeadParameterRetainsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COPIEDHEADPARAMETERRETAINS") is null;
+        => RuleSwitches.COPIEDHEADPARAMETERRETAINS;
 
     // While a cell's head is lowered: the arena values copied for the cell.
     private List<int>? _headsCopiedForCell;

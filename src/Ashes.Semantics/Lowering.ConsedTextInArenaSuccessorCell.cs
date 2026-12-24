@@ -11,7 +11,7 @@ public sealed partial class Lowering
     // (GRC_NO_CONSEDTEXTINARENASUCCESSORCELL).
     private void KeepConsedTextsOfArenaSuccessorCells(TcoContext tco, (int[] Temps, TypeRef[] Types) successors)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CONSEDTEXTINARENASUCCESSORCELL") is not null || !GeneralRcEnabled)
+        if (!RuleSwitches.CONSEDTEXTINARENASUCCESSORCELL || !GeneralRcEnabled)
         {
             return;
         }

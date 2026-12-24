@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ReplacedCellRetainedFieldEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_REPLACEDCELLRETAINEDFIELD") is null;
+        RuleSwitches.REPLACEDCELLRETAINEDFIELD;
 
     // The slots owning a field of a replaced cell, and the slots of their earlier values.
     private readonly HashSet<(List<IrInst> Body, int Slot)> _replacedCellFieldSlots = [];
@@ -65,7 +65,7 @@ public sealed partial class Lowering
     // (GRC_NO_REPLACEDCELLBEHINDBRANCH).
     private static bool IsConstructionAtEndOf(Expr successor, IReadOnlyList<Expr> arguments)
         => IsConstructionOf(successor, arguments)
-            || (Environment.GetEnvironmentVariable("GRC_NO_REPLACEDCELLBEHINDBRANCH") is null
+            || (RuleSwitches.REPLACEDCELLBEHINDBRANCH
                 && successor switch
                 {
                     Expr.If conditional => IsConstructionAtEndOf(conditional.Then, arguments) || IsConstructionAtEndOf(conditional.Else, arguments),
@@ -91,7 +91,7 @@ public sealed partial class Lowering
     // with a result that reaches the slot (GRC_NO_REPLACEDCELLFIELDKEPT).
     private void KeepUnreleasedReplacedCellField(int predecessorSlot, int ownedSlot, TypeRef type)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_REPLACEDCELLFIELDKEPT") is not null)
+        if (!RuleSwitches.REPLACEDCELLFIELDKEPT)
         {
             return;
         }
@@ -108,7 +108,7 @@ public sealed partial class Lowering
     // for the return as a replaced cell's field is. A value with a keep of its own type is left to
     // that one (GRC_NO_ALIASOWNERKEPT).
     private bool KeepsAliasOwnerOfEveryRound(string aliasName, TypeRef ownerType, TypeRef? callResultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERKEPT") is null
+        => RuleSwitches.ALIASOWNERKEPT
             && ReplacedCellRetainedFieldEnabled
             && _tcoCtx is { TmcShapePresent: false }
             && !_inCoroutineBody
@@ -123,7 +123,7 @@ public sealed partial class Lowering
     // state holds it, whatever the cell's type (GRC_NO_CALLCLOSUREALIASOWNERKEPT).
     private bool CallAnswersDeclinedClosure(TypeRef? callResultType)
         => callResultType is not null
-            && Environment.GetEnvironmentVariable("GRC_NO_CALLCLOSUREALIASOWNERKEPT") is null
+            && RuleSwitches.CALLCLOSUREALIASOWNERKEPT
             && DeclinedClosedFunctionType(callResultType) is not null;
 
     // Nothing is known of what a callee without a summary (a local function another one captured) does
@@ -131,7 +131,7 @@ public sealed partial class Lowering
     // argument: with `o` naming a cell over a text, the text was released with its let while the
     // closure in the loop's list still read it (GRC_NO_UNKNOWNCALLEECLOSUREOVERALIAS).
     private bool UnknownCalleeAnswersDeclinedClosure(Expr rootExpr, TypeRef.TFun funType, int remainingArguments)
-        => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNCALLEECLOSUREOVERALIAS") is null
+        => RuleSwitches.UNKNOWNCALLEECLOSUREOVERALIAS
             && GetOwnershipSummaryForCallRoot(rootExpr) is null
             && CallAnswersDeclinedClosure(CallResultType(funType, remainingArguments));
 
@@ -140,7 +140,7 @@ public sealed partial class Lowering
     // 1)(n)(a)(a :: acc)`): the new cell holds the closure as the old one did, and the value the closure
     // reads lost its owner at the next round and at the return (GRC_NO_CLOSUREALIASOWNERKEPT).
     private bool KeepsOwnerBehindPartOfHolder(TypeRef aliasType)
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREALIASOWNERKEPT") is null
+        => RuleSwitches.CLOSUREALIASOWNERKEPT
             && Prune(aliasType) is TypeRef.TFun;
 
     // A cell a loop builds outside its self call's arguments (`if i == 7 then Jobs(names) else ..`): the
@@ -169,6 +169,6 @@ public sealed partial class Lowering
     // The slot, or the list of what the back edges left of it: a function returning the cell itself
     // hands it over beside the result (GRC_NO_REPLACEDCELLOWNERHANDED).
     private bool IsReplacedCellOwner(GeneralRcOwnedSlot owned)
-        => Environment.GetEnvironmentVariable("GRC_NO_REPLACEDCELLOWNERHANDED") is null
+        => RuleSwitches.REPLACEDCELLOWNERHANDED
             && (IsReplacedCellFieldSlot(owned) || (owned.KeptOf >= 0 && _replacedCellFieldSlots.Contains((_inst, owned.KeptOf))));
 }

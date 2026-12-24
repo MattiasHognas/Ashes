@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ErasedKeptOwnerEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ERASEDKEPTOWNER") is null;
+        RuleSwitches.ERASEDKEPTOWNER;
 
     private const long UnnamedKeptOwnerIdentity = 0;
 

@@ -26,7 +26,7 @@ public sealed partial class Lowering
     private sealed record PendingArmCellHeadWrite(List<IrInst> Body, IrInst.StoreLocal Store, int Duplicate, int Slot);
 
     private static bool ArmCellHeadSlotRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARMCELLHEADSLOT") is null;
+        RuleSwitches.ARMCELLHEADSLOT;
 
     private readonly Dictionary<(object Function, int CellTemp), ArmCellHeadSlot> _armCellHeadSlots = [];
 
@@ -43,7 +43,7 @@ public sealed partial class Lowering
     }
 
     private static bool ArmCellHeadTupleMarkerSlotRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARMCELLHEADTUPLEMARKERSLOT") is null;
+        RuleSwitches.ARMCELLHEADTUPLEMARKERSLOT;
 
     // The same loop result cell with a tuple head holding a binding matched out of the parameter
     // (`(key, value) :: tail`, the replacing arm of an upsert): the arena tuple took the pattern
@@ -82,7 +82,7 @@ public sealed partial class Lowering
     }
 
     private static bool ArmCellHeadTupleChainRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARMCELLHEADTUPLECHAIN") is null;
+        RuleSwitches.ARMCELLHEADTUPLECHAIN;
 
     // A chain of cells over a call's result or a matched tail (`(name, name) :: (name, "z") ::
     // keep(name)(self(rest))`, `(name, name) :: first :: (name, name) :: more`): every cell is the
@@ -140,11 +140,11 @@ public sealed partial class Lowering
     // result exactly as over a tail matched out of the parameter
     // (`GRC_NO_ARMCELLHEADTUPLECALLTAIL`).
     private bool IsCallTailOfTupleHeadedResultCell(Expr.Cons cons)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARMCELLHEADTUPLECALLTAIL") is null
+        => RuleSwitches.ARMCELLHEADTUPLECALLTAIL
             && StripOrSelf(cons.Tail) is Expr.Call;
 
     private static bool ArmCellTailMarkerSlotRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARMCELLTAILMARKERSLOT") is null;
+        RuleSwitches.ARMCELLTAILMARKERSLOT;
 
     // A loop's result cell built in tail position over a tail matched out of a reference-counted loop
     // parameter (`(key, value) :: tail`): the cell takes the pattern owner's duplicate of the tail,
@@ -218,7 +218,7 @@ public sealed partial class Lowering
     }
 
     private static bool ArmCellFreshHeadSlotRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARMCELLFRESHHEADSLOT") is null;
+        RuleSwitches.ARMCELLFRESHHEADSLOT;
 
     private readonly Dictionary<object, HashSet<int>> _freshHeadsOwnedBySlot = NewFunctionTempNotes();
 
@@ -265,12 +265,12 @@ public sealed partial class Lowering
     }
 
     private static bool LoopResultLiteralParameterRetainRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTLITERALPARAM") is null;
+        RuleSwitches.LOOPRESULTLITERALPARAM;
 
     // A text parameter in such a literal (`if i <= 0 then [a] else go(a + "x")(i - 1)`) leaves its
     // retain behind the same way.
     private static bool LoopResultLiteralTextParameterEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTLITERALTEXTPARAM") is null;
+        RuleSwitches.LOOPRESULTLITERALTEXTPARAM;
 
     // A loop's result literal holding its list parameters (`| 0 -> [xs, ys]`) stays in the arena,
     // and each cell retains the parameter it holds because the value leaves the loop, which
@@ -410,7 +410,7 @@ public sealed partial class Lowering
 public sealed partial class Lowering
 {
     private static bool TmcCloseArmCellHeadSlotRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TMCCLOSEARMCELLHEADSLOT") is null;
+        RuleSwitches.TMCCLOSEARMCELLHEADSLOT;
 
     /// <summary>
     /// A tail-modulo-cons loop's exit arm consing onto the function's own recursive call reaches no

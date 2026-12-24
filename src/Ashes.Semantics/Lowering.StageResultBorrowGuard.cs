@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool StageResultBorrowGuardEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_STAGERESULTBORROWGUARD") is null;
+        => RuleSwitches.STAGERESULTBORROWGUARD;
 
     private bool AppliedResultMayBorrowEnvironment(string label, int depth = 0)
     {

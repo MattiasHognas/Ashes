@@ -12,7 +12,7 @@ public sealed partial class Lowering
     // while the closure is the caller's, which releases nothing: only the body counts.
     private void WithdrawExitRetainsOfCopiedResult(int bodyTemp, TcoContext? loopTco)
     {
-        if (loopTco is not null && Environment.GetEnvironmentVariable("GRC_NO_COPIEDEXITRESULTRETAINS") is null)
+        if (loopTco is not null && RuleSwitches.COPIEDEXITRESULTRETAINS)
         {
             WithdrawLoopParameterRetainsOfCopiedCells(bodyTemp, LoopParametersOf(loopTco), resultCopy: true, bodyLabel: loopTco.BodyLabel);
             SettleReferencesOfCopiedExitCells(bodyTemp, loopTco);

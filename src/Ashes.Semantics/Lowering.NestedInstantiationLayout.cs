@@ -12,7 +12,7 @@ public sealed partial class Lowering
     // the counted values each iteration stores into it, as `Some(reaches)`, which nothing releases.
     private bool IsGeneralRcTcoGenericWrapperParameterType(TypeRef.TNamedType named) =>
         named.TypeArgs.Count > 0
-        && Environment.GetEnvironmentVariable("GRC_NO_GENERICWRAPPERLOOPPARAM") is null
+        && RuleSwitches.GENERICWRAPPERLOOPPARAM
         && !IsNonRegularRecursiveType(named)
         && !TypeDeclarationReachesItself(named.Symbol)
         && IsGeneralRcValueType(named);

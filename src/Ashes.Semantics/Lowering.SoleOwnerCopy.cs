@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SoleOwnerCopyEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_SOLEOWNERCOPY") is null;
+        RuleSwitches.SOLEOWNERCOPY;
 
     private readonly Dictionary<string, string> _soleOwnerTestLabels = new(StringComparer.Ordinal);
 

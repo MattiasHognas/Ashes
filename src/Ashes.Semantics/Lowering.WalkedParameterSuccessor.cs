@@ -6,13 +6,13 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool WalkedParameterSuccessorRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WALKEDPARAMETERSUCCESSOR") is null;
+        RuleSwitches.WALKEDPARAMETERSUCCESSOR;
 
     private static bool WalkedMatchLetRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WALKEDMATCHLET") is null;
+        RuleSwitches.WALKEDMATCHLET;
 
     private static bool WalkedPredecessorRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WALKEDPREDECESSOR") is null;
+        RuleSwitches.WALKEDPREDECESSOR;
 
     // Whether every self call of the loop hands the parameter at `index` the parameter itself or a
     // name a match binds out of it (or out of such a name, or a `let` whose value is one on every

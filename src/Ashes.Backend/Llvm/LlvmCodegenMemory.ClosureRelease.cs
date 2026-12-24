@@ -41,7 +41,7 @@ internal static partial class LlvmCodegen
     private const string ClosureResourceDropperPrefix = "__cdrop_";
 
     private static bool ClosureReleaseQueueEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURERELEASEQUEUE") is null;
+        => RuleSwitches.CLOSURERELEASEQUEUE;
 
     // The closure droppers that can release another closure, themselves or through the droppers they
     // call, and those that close resources.

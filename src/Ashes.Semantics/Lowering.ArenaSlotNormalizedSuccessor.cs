@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaSlotNormalizedSuccessorEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASLOTNORMALIZEDSUCCESSOR") is null;
+        => RuleSwitches.ARENASLOTNORMALIZEDSUCCESSOR;
 
     // The body and temp of the last result normalized into an owned graph on both of its branches.
     private (List<IrInst>? Body, int Temp) _lastNormalizedOwnedCallResult = (null, -1);

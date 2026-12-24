@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SelfCallResultOwnsCapturesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SELFCALLRESULTOWNSCAPTURES") is null;
+        => RuleSwitches.SELFCALLRESULTOWNSCAPTURES;
 
     // Per closure literal, whether its environment as last lowered reads none of its function's values.
     private readonly Dictionary<Expr.Lambda, bool> _literalOwnsCaptures = new(ReferenceEqualityComparer.Instance);
@@ -63,7 +63,7 @@ public sealed partial class Lowering
     // (GRC_NO_LOOPPARAMETERCAPTURECOPIED).
     private int NoteLoopParameterCaptureCopy(int copyTemp, TypeRef type)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LOOPPARAMETERCAPTURECOPIED") is null
+        if (RuleSwitches.LOOPPARAMETERCAPTURECOPIED
             && EmitDeepCopyIsComplete(type)
             && HoldsNoArenaClosure(type, new HashSet<string>(StringComparer.Ordinal)))
         {
@@ -161,7 +161,7 @@ public sealed partial class Lowering
         // with the closures (`reader(tailOf(found)) :: readers(n - 1)(Some(x :: found))`, the reader
         // built by a call, left the list `found` to nobody); its slot is empty once released here
         // (GRC_NO_SELFCALLOWNERHANDEDON).
-        if (Environment.GetEnvironmentVariable("GRC_NO_SELFCALLOWNERHANDEDON") is null)
+        if (RuleSwitches.SELFCALLOWNERHANDEDON)
         {
             return false;
         }

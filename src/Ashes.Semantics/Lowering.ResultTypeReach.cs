@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ResultTypeReachEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RESULTTYPEREACH") is null;
+        RuleSwitches.RESULTTYPEREACH;
 
     /// <summary>
     /// Whether a value of <paramref name="resultType"/> can hold an owned value of
@@ -61,7 +61,7 @@ public sealed partial class Lowering
     // successor held (GRC_NO_EXPANDEDINSTANCE). A non-regular type, whose instances have no end,
     // is not walked.
     private string ExpandedInstanceName(TypeRef.TNamedType named)
-        => named.TypeArgs.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_EXPANDEDINSTANCE") is not null
+        => named.TypeArgs.Count == 0 || !RuleSwitches.EXPANDEDINSTANCE
             ? named.Symbol.Name
             : Pretty(named);
 }

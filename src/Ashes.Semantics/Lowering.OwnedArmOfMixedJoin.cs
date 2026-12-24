@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwnedArmOfMixedJoinEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNEDARMOFMIXEDJOIN") is null;
+        RuleSwitches.OWNEDARMOFMIXEDJOIN;
 
     private void KeepOwnedArmsOfMixedJoin(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType)
     {
@@ -30,7 +30,7 @@ public sealed partial class Lowering
     // return, which retains the join's value for its caller, left the call's reference behind
     // (GRC_NO_CLOSURELISTVARIANTOFMIXEDJOIN).
     private bool JoinsClosureListVariants(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTVARIANTOFMIXEDJOIN") is null
+        => RuleSwitches.CLOSURELISTVARIANTOFMIXEDJOIN
             && IsDeepCopiedOnlyCallResultAdt(resultType);
 
     // A tuple with a closure in it mixes too (`if c then run(make) else make(2)`): the tuple a named
@@ -38,7 +38,7 @@ public sealed partial class Lowering
     // its parts, and the join was read as borrowed, so a function returning it retained it once more
     // and left its own reference behind (GRC_NO_OWNEDTUPLEARMOFMIXEDJOIN).
     private bool JoinsClosureTuples(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDTUPLEARMOFMIXEDJOIN") is null
+        => RuleSwitches.OWNEDTUPLEARMOFMIXEDJOIN
             && TakesFreshClosureTuple(resultType);
 
     // A closure join mixes the same way (`if c then mk(n) else over(g)(xs)`, or a match with an arm
@@ -52,7 +52,7 @@ public sealed partial class Lowering
     // is a call.
     private void KeepOwnedClosureArmsOfMixedJoin(int resultTemp, IReadOnlyList<JoinArm> arms, TypeRef resultType, Ashes.Frontend.Expr.If? branches = null)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSUREARMOFMIXEDJOIN") is null
+        if (RuleSwitches.OWNEDCLOSUREARMOFMIXEDJOIN
             && RequestsWholeClosureResult(resultType)
             && !ContainsUnresolvedLayoutType(Prune(resultType), [])
             && (branches is null || !IsJoinOfOwnedClosureBranches(branches, resultType)))
@@ -115,7 +115,7 @@ public sealed partial class Lowering
     // nobody's: a return copying the result retained the part once more and the first reference
     // leaked with everything the part holds (GRC_NO_RETAINEDPATTERNARMOFMIXEDJOIN).
     private bool IsRetainedPatternArmReadByJoinOnly(JoinArm arm)
-        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDPATTERNARMOFMIXEDJOIN") is null
+        => RuleSwitches.RETAINEDPATTERNARMOFMIXEDJOIN
             && arm.Store is { } store
             && IsRetainedPatternOwnerArm(arm)
             && DefinitionOf(store.Source) is IrInst.RcDup
@@ -126,7 +126,7 @@ public sealed partial class Lowering
     // (`let f = counter(n) in (f, "s")`) is the function's as well, beside an arm whose tuple holds
     // a closure literal and stays in the arena (GRC_NO_BUILTTUPLEARMOFMIXEDJOIN).
     private bool IsBuiltTupleArmReadByJoinOnly(IrInst.StoreLocal store, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_BUILTTUPLEARMOFMIXEDJOIN") is null
+        => RuleSwitches.BUILTTUPLEARMOFMIXEDJOIN
             && JoinsClosureTuples(resultType)
             && IsFreshRuntimeManagedCell(store.Source, 0)
             && (UseCountOfTemp(store.Source) == 1 || IsCellWrittenAndStoredOnly(store.Source))
@@ -136,7 +136,7 @@ public sealed partial class Lowering
     // not as a read of a let's result: the writes of its own fields are no other readers
     // (GRC_NO_BUILTTUPLEARMFIELDWRITES).
     private bool IsCellWrittenAndStoredOnly(int cellTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_BUILTTUPLEARMFIELDWRITES") is null
+        => RuleSwitches.BUILTTUPLEARMFIELDWRITES
             && DefinitionOf(cellTemp) is IrInst.Alloc { RuntimeManaged: true }
             && _inst.Count(instruction => instruction is not IrInst.CallResultCopyOutPending
                 && !(instruction is IrInst.StoreMemOffset field && field.BasePtr == cellTemp && field.Source != cellTemp)
@@ -154,7 +154,7 @@ public sealed partial class Lowering
     // a reference of its own to the join's value and the closure's first one was nobody's
     // (GRC_NO_BUILTCLOSUREARMOFMIXEDJOIN).
     private bool IsBuiltClosureArmReadByJoinOnly(int temp)
-        => Environment.GetEnvironmentVariable("GRC_NO_BUILTCLOSUREARMOFMIXEDJOIN") is null
+        => RuleSwitches.BUILTCLOSUREARMOFMIXEDJOIN
             && DefinitionOf(temp) is IrInst.MakeClosure { RuntimeManaged: true } definition
             && IsFreshOwningClosure(definition)
             && _inst.Count(instruction => instruction is not IrInst.CallResultCopyOutPending
@@ -166,7 +166,7 @@ public sealed partial class Lowering
     // behind it, or the value itself (GRC_NO_LETBUILTCLOSUREARMOFMIXEDJOIN).
     private int ValueBehindLetResults(int temp)
     {
-        for (int depth = 0; depth < 16 && Environment.GetEnvironmentVariable("GRC_NO_LETBUILTCLOSUREARMOFMIXEDJOIN") is null; depth++)
+        for (int depth = 0; depth < 16 && RuleSwitches.LETBUILTCLOSUREARMOFMIXEDJOIN; depth++)
         {
             if (DefinitionOf(temp) is not IrInst.LoadLocal { Slot: int slot }
                 || UseCountOfTemp(temp) != 1

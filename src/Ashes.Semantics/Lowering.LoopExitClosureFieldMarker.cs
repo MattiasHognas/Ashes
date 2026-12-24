@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool IsClosureFieldOfLoopExitCell(TypeRef fieldType)
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITCLOSUREFIELDMARKER") is null
+        => RuleSwitches.LOOPEXITCLOSUREFIELDMARKER
             && Prune(fieldType) is TypeRef.TFun
             && _tcoCtx is { InTailPosition: true }
             && _backEdgeArgumentPosition is null
@@ -30,7 +30,7 @@ public sealed partial class Lowering
         if (runtimeManaged
             || copiedSuccessor
             || !BuildsLoopResultAggregate(tailPosition)
-            || Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTTUPLEMATCHEDCLOSURE") is not null)
+            || !RuleSwitches.LOOPRESULTTUPLEMATCHEDCLOSURE)
         {
             return;
         }

@@ -18,7 +18,7 @@ public sealed partial class Lowering
     private void NoteMadeArmAnswerLabel(string label)
     {
         if (ReferenceEquals(_madeArmAnswerBody, _inst)
-            && Environment.GetEnvironmentVariable("GRC_NO_MADEARMANSWERASKEDBYNAME") is null)
+            && RuleSwitches.MADEARMANSWERASKEDBYNAME)
         {
             _wholeResultHandOverLabels.Add(label);
             _tupleResultPartLabels.TryAdd(label, []);

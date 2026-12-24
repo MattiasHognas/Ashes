@@ -18,8 +18,8 @@ public sealed partial class Lowering
             return;
         }
 
-        bool takesReference = Environment.GetEnvironmentVariable("GRC_NO_STOREDCLOSURELOOPPARAM") is null;
-        bool savesEntryValue = Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSURELOOPRESULT") is null;
+        bool takesReference = RuleSwitches.STOREDCLOSURELOOPPARAM;
+        bool savesEntryValue = RuleSwitches.BORROWEDCLOSURELOOPRESULT;
         Expr body = GetInnermostBody(lam);
         for (int ordinal = 0; ordinal < tco.ParamNames.Count && ordinal < tco.ParamSlots.Count; ordinal++)
         {

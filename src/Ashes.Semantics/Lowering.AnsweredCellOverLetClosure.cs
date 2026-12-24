@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AnsweredCellOverLetClosureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ANSWEREDCELLOVERLETCLOSURE") is null;
+        => RuleSwitches.ANSWEREDCELLOVERLETCLOSURE;
 
     // The names a chain of lets bound are out of reach for the branch or arm the chain stands in, so
     // the chain answers for them itself.

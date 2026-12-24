@@ -18,7 +18,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ResourceHolderCaptureTypesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RESOURCEHOLDERCAPTURETYPES") is null;
+        => RuleSwitches.RESOURCEHOLDERCAPTURETYPES;
 
     // The names read in arms that hold a binder in a function literal, with their types there.
     private readonly List<(string Key, TypeRef Type)> _pendingHolderCaptureTypes = [];

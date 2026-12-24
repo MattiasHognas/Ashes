@@ -21,7 +21,7 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(releaseTemp, releaseSlot));
         Emit(new IrInst.JumpIfFalse(releaseTemp, keptLabel));
         release();
-        if (Environment.GetEnvironmentVariable("GRC_NO_STAGESKEPTBEHINDRESULT") is not null || _inCoroutineBody)
+        if (!RuleSwitches.STAGESKEPTBEHINDRESULT || _inCoroutineBody)
         {
             Emit(new IrInst.Label(keptLabel));
             return resultTemp;
@@ -102,7 +102,7 @@ public sealed partial class Lowering
             || !GeneralRcEnabled
             || _inCoroutineBody
             || Prune(result.Type) is not TypeRef.TFun
-            || Environment.GetEnvironmentVariable("GRC_NO_STAGESBEHINDCLOSURERESULT") is not null
+            || !RuleSwitches.STAGESBEHINDCLOSURERESULT
             || !CalleeBuildsRuntimeManagedStages(rootExpression, stageTemps.Count)
             || !LocalStageReleaseIsSound(rootExpression, stageTemps.Count, dictionaryEntry: false))
         {
@@ -149,7 +149,7 @@ public sealed partial class Lowering
     // owners behind a call's result are.
     private bool AsksOwnersBehindReadValue(List<int> dictionaries, TypeRef resultType)
         => dictionaries.Count > 0
-            && Environment.GetEnvironmentVariable("GRC_NO_STAGESKEPTBEHINDRESULT") is null
+            && RuleSwitches.STAGESKEPTBEHINDRESULT
             && KeptOwnerHandOverEnabled
             && ErasedKeptOwnerEnabled
             && GeneralRcEnabled

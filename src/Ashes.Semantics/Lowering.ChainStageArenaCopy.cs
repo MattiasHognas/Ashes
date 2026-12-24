@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ChainStageArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CHAINSTAGEARENACOPY") is null;
+        => RuleSwitches.CHAINSTAGEARENACOPY;
 
     // What a dictionary call chain asks of its stages: a string result as an arena copy; whether the
     // intermediate-stage release leaves the stages to the chain; the results that are copied before
@@ -123,7 +123,7 @@ public sealed partial class Lowering
     // call (GRC_NO_UNCOPIEDCHAINSTAGEOWNER).
     private void KeepUncopiedChainStage(int stageTemp, TypeRef.TFun stageType, int appliedTemp)
     {
-        if (UnifiedKeptOwnersEnabled && Environment.GetEnvironmentVariable("GRC_NO_UNCOPIEDCHAINSTAGEOWNER") is null)
+        if (UnifiedKeptOwnersEnabled && RuleSwitches.UNCOPIEDCHAINSTAGEOWNER)
         {
             KeepOwnerBehindArenaValue(stageTemp, stageType, appliedTemp);
         }

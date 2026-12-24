@@ -38,10 +38,10 @@ public sealed partial class Lowering
     // A match of one arm answering the parameter (`let a = match pr(i) with | (_, x) -> st in ..`) is
     // such a join too: the let took its value for its own and released the parameter's reference.
     private static bool OneArmParameterJoinEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ONEARMPARAMETERJOIN") is null;
+        => RuleSwitches.ONEARMPARAMETERJOIN;
 
     private bool JoinsOnlyBorrowedParameters(IReadOnlyList<JoinArm> arms)
-        => Environment.GetEnvironmentVariable("GRC_NO_JOINOFBORROWEDPARAMETERS") is null
+        => RuleSwitches.JOINOFBORROWEDPARAMETERS
             && GeneralRcEnabled
             && !_joinIsLoopAnswer
             && arms.Count >= (OneArmParameterJoinEnabled ? 1 : 2)
@@ -56,7 +56,7 @@ public sealed partial class Lowering
     // counted value, the arena cell was handed to the next round with a count it does not have
     // (GRC_NO_NESTEDMIXEDJOINNOTRETAINED).
     private bool JoinsArenaValueBesideParameter(int temp)
-        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDMIXEDJOINNOTRETAINED") is null
+        => RuleSwitches.NESTEDMIXEDJOINNOTRETAINED
             && IsMixedParameterJoin(temp);
 
     // The same join where its type gives no copy to normalize an arm with, or is not yet known: a

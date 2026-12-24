@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CapturedCellRetainAtExitEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDCELLRETAINATEXIT") is null;
+        => RuleSwitches.CAPTUREDCELLRETAINATEXIT;
 
     // The references cells captured by a closure hold, by function body, with the cell's owner.
     private readonly Dictionary<(List<IrInst> Body, int Temp), (TypeRef Type, OwnershipInfo Owner)> _capturedCellRetains = [];
@@ -37,7 +37,7 @@ public sealed partial class Lowering
     {
         if (tco is null
             || (_generalRcIndependentResultTemp < 0
-                && (Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDCELLRETAINBESIDERESULT") is not null
+                && (!RuleSwitches.CAPTUREDCELLRETAINBESIDERESULT
                     || !(CanArenaReset(resultType) || IsRuntimeManagedResultTemp(resultTemp)))))
         {
             return;

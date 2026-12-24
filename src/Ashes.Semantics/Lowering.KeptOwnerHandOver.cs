@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool KeptOwnerHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_KEPTOWNERHANDOVER") is null;
+        RuleSwitches.KEPTOWNERHANDOVER;
 
     // The first word of a request cell that has a second word: no hand-over mask sets this bit, and
     // a cell asking only for a tuple's parts starts cleared.

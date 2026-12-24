@@ -7,7 +7,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool DropperSharedChildFastPathEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_DROPPERSHAREDCHILDFASTPATH") is null;
+        RuleSwitches.DROPPERSHAREDCHILDFASTPATH;
 
     // True while a general dropper's body is being emitted.
     private bool _emittingGeneralDropperBody;

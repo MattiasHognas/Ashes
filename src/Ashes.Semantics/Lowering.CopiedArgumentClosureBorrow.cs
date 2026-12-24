@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CopiedArgumentClosureBorrowEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_COPIEDARGUMENTCLOSUREBORROW") is null;
+        RuleSwitches.COPIEDARGUMENTCLOSUREBORROW;
 
     private readonly Dictionary<List<IrInst>, HashSet<Expr>> _argumentsPassedAsDeepCopies = new(ReferenceEqualityComparer.Instance);
 
@@ -54,7 +54,7 @@ public sealed partial class Lowering
     private bool NotingOwnReference(bool retained, Expr argument, int referenceTemp)
     {
         if (retained
-            && Environment.GetEnvironmentVariable("GRC_NO_PARKEDARGUMENTCLOSUREBORROW") is null
+            && RuleSwitches.PARKEDARGUMENTCLOSUREBORROW
             && DefinitionOf(referenceTemp) is IrInst.RcDup { RuntimeManaged: true }
             && argument is Expr.Var variable
             && LookupOwnedValue(variable.Name) is { Type: { } type }

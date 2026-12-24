@@ -13,7 +13,7 @@ public sealed partial class Lowering
     // position at a self-call do not escape.
     private bool IsStringKeptOnlyByClosureRecords(TcoContext tco, TcoParamStaticFacts facts)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSURERECORDSTRINGPARAM") is not null
+        if (!RuleSwitches.CLOSURERECORDSTRINGPARAM
             || !facts.LoopInvariant
             || tco.Body is not { } body)
         {

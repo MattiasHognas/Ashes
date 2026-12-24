@@ -17,7 +17,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ClosureTupleExitPartsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURETUPLEEXITPARTS") is null;
+        => RuleSwitches.CLOSURETUPLEEXITPARTS;
 
     // The loop functions whose exit hands the closure elements of an arena tuple result over, by
     // label: the element indices.

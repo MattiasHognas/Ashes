@@ -24,7 +24,7 @@ public sealed partial class Lowering
         List<GeneralRcOwnedSlot> releasable,
         string doneLabel)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_RESULTOFOWNEDPARTS") is not null
+        if (!RuleSwitches.RESULTOFOWNEDPARTS
             || candidates.Count == 0
             || Prune(resultType) is not TypeRef.TNamedType named)
         {

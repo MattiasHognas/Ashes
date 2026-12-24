@@ -15,7 +15,7 @@ public sealed partial class Lowering
     // (GRC_NO_LOOPKEPTSTAGECLOSUREOWNERSLOT).
     private static bool LoopKeptStageClosureOwnerSlotEnabled
         => LoopHandedStageClosureOwnerEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_LOOPKEPTSTAGECLOSUREOWNERSLOT") is null;
+            && RuleSwitches.LOOPKEPTSTAGECLOSUREOWNERSLOT;
 
     // At loop entry: a slot, zeroed, for each parameter that can hold an arena closure, in a loop
     // whose self calls name a `let` of the iteration.

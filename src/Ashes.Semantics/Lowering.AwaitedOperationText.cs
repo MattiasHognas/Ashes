@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AwaitedOperationTextEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_AWAITEDOPERATIONTEXT") is null;
+        => RuleSwitches.AWAITEDOPERATIONTEXT;
 
     // The texts a runtime operation reads while its task runs, when the operation is the operand
     // of the await itself: the task is complete once the await returns, so a text nothing else

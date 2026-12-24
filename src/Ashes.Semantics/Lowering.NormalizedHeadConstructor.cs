@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool NormalizedHeadConstructorDuplicateReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDHEADCONSTRUCTORDUP") is null;
+        => RuleSwitches.NORMALIZEDHEADCONSTRUCTORDUP;
 
     // Per function: the retains an arena constructor took for a field escaping with a transferred value.
     private readonly Dictionary<object, Dictionary<int, TypeRef>> _constructorTransferDuplicatesByFunction =
@@ -39,7 +39,7 @@ public sealed partial class Lowering
     }
 
     private static bool NormalizedFieldConstructorDuplicateReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDFIELDCONSTRUCTORDUP") is null;
+        => RuleSwitches.NORMALIZEDFIELDCONSTRUCTORDUP;
 
     // The same for an arena constructor built as a field of a reference-counted parent
     // (`Instruction(instruction = Known(label), ..)`): the parent stores the normalized copy, so

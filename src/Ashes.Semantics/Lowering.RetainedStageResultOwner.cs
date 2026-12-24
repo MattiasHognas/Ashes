@@ -36,7 +36,7 @@ public sealed partial class Lowering
 
     private bool ResultIsRetainingClosureOfLocalCall(int resultTemp, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_RETAINEDSTAGERESULTOWNER") is not null
+        if (!RuleSwitches.RETAINEDSTAGERESULTOWNER
             || Prune(resultType) is not TypeRef.TFun)
         {
             return false;

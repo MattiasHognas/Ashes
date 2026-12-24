@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopForkScopeEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPFORKSCOPE") is null;
+        => RuleSwitches.LOOPFORKSCOPE;
 
     /// <summary>
     /// The way the compiled form of an async loop is called: the number of arguments that make a call

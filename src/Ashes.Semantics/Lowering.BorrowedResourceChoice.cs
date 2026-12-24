@@ -256,7 +256,7 @@ public sealed partial class Lowering
     // read and nothing else.
     private bool IsNamedAgainBehindChoice(Expr.Let let, List<Expr> reads, List<OwnershipInfo> owners)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CHOICELEAVESNAMEDRESOURCE") is not null
+        if (!RuleSwitches.CHOICELEAVESNAMEDRESOURCE
             || (owners.Find(owner => !owner.IsResource) is { Type: { } type } && !OnlyReadsResourcesInside(let.Body, let.Name, type, 0)))
         {
             return false;

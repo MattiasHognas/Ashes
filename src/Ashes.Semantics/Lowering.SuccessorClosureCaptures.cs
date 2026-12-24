@@ -9,7 +9,7 @@ public sealed partial class Lowering
     // never released, with its environment and the counted copy of the head it took, so such a
     // literal stays in the arena with the stack it reads (GRC_NO_ARENACLOSUREPOSITIONLITERAL).
     private bool ClosurePositionKeptInArena(TcoContext tco, int index)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSUREPOSITIONLITERAL") is null
+        => RuleSwitches.ARENACLOSUREPOSITIONLITERAL
             && index < tco.ParamSlots.Count
             && tco.ParamPlacements.TryGetValue(tco.ParamSlots[index], out TcoParamPlacementState? placement)
             && placement.Current is { Representation: TcoPlacementRepresentation.Arena }
@@ -25,8 +25,8 @@ public sealed partial class Lowering
     // nobody, a closure and its environment each round (GRC_NO_SUSPENDINGLOOPARENACLOSURE).
     private bool ClosurePositionPromotedAfterBody(TcoContext tco, int index)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_UNSETTLEDCLOSUREPOSITION") is not null
-            || (tco.CoroutineLoopFollowsContract && Environment.GetEnvironmentVariable("GRC_NO_SUSPENDINGLOOPARENACLOSURE") is null))
+        if (!RuleSwitches.UNSETTLEDCLOSUREPOSITION
+            || (tco.CoroutineLoopFollowsContract && RuleSwitches.SUSPENDINGLOOPARENACLOSURE))
         {
             return false;
         }
@@ -74,7 +74,7 @@ public sealed partial class Lowering
     // an admitted type is taken over (GRC_NO_SUCCESSORCLOSURETAKESCAPTURE).
     private bool SuccessorClosureTakesCapture(OwnershipInfo owned)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCLOSURETAKESCAPTURE") is not null
+        if (!RuleSwitches.SUCCESSORCLOSURETAKESCAPTURE
             || !SuccessorClosureOwnsLetCapturesEnabled
             || owned.IsResource
             || owned.IsResourceBearing
@@ -101,7 +101,7 @@ public sealed partial class Lowering
     // (GRC_NO_COVEREDARENACLOSURECAPTURE).
     private bool IsArenaClosureOfCoveredLabel(OwnershipInfo owned)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_COVEREDARENACLOSURECAPTURE") is not null
+        if (!RuleSwitches.COVEREDARENACLOSURECAPTURE
             || !GeneralRcEnabled
             || owned is not { RuntimeManaged: false, IsResource: false, IsResourceBearing: false, IsDropped: false, Type: { } type }
             || Prune(type) is not TypeRef.TFun function
@@ -138,7 +138,7 @@ public sealed partial class Lowering
     // asked for the contract, so there the loop released, or returned as counted, a closure of its own
     // or its caller's arena (GRC_NO_CLOSURESLOTRULESOUTSIDECONTRACT).
     private bool ClosureSlotRulesApply
-        => GeneralRcEnabled || Environment.GetEnvironmentVariable("GRC_NO_CLOSURESLOTRULESOUTSIDECONTRACT") is null;
+        => GeneralRcEnabled || RuleSwitches.CLOSURESLOTRULESOUTSIDECONTRACT;
 
     private bool BackEdgeLeavesSlot(PendingTcoReset info, int index)
         => info.PassThrough[index] || BackEdgeLeavesClosureSlot(info, index);
@@ -149,7 +149,7 @@ public sealed partial class Lowering
     // arena window. A retain and a release in its place counted a reference in the caller's arena
     // closure and marked the slot as owning it (GRC_NO_HANDEDONCLOSURESLOT).
     private bool BackEdgeLeavesClosureSlot(PendingTcoReset info, int index)
-        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDONCLOSURESLOT") is null
+        => RuleSwitches.HANDEDONCLOSURESLOT
             && info.RuntimeManagedClosureActiveSlots[index] >= 0
             && info.RuntimeManagedPredecessorAliases[index]
             && Prune(info.ArgTypes[index]) is TypeRef.TFun
@@ -166,7 +166,7 @@ public sealed partial class Lowering
     // window can be reset behind it (GRC_NO_ARENASUCCESSORCLOSURECOPY). The slot is counted outside
     // the general contract too, and the copy needs nothing of it.
     private bool BackEdgeCopiesArenaSuccessorClosure(PendingTcoReset info, int index)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCLOSURECOPY") is null
+        => RuleSwitches.ARENASUCCESSORCLOSURECOPY
             && ClosureSlotRulesApply
             && !info.PassThrough[index]
             && info.RuntimeManagedClosureActiveSlots[index] >= 0
@@ -190,7 +190,7 @@ public sealed partial class Lowering
             return true;
         }
 
-        if (Environment.GetEnvironmentVariable("GRC_NO_DECLINEDSUCCESSORSLOT") is not null
+        if (!RuleSwitches.DECLINEDSUCCESSORSLOT
             || !ClosureSlotRulesApply)
         {
             return false;
@@ -250,7 +250,7 @@ public sealed partial class Lowering
     private void ForgetCountedResultOfMixedClosureLoop(TcoContext? tco, int bodyTemp, TypeRef bodyType)
     {
         if (tco is not null
-            && Environment.GetEnvironmentVariable("GRC_NO_MIXEDCLOSURELOOPRESULT") is null
+            && RuleSwitches.MIXEDCLOSURELOOPRESULT
             && GeneralRcEnabled
             && Prune(bodyType) is TypeRef.TFun
             && _ownedClosureLoopParameters.ContainsKey(tco)

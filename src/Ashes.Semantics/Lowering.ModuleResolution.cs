@@ -92,7 +92,7 @@ public sealed partial class Lowering
     private bool TryGetExportedQualifiedBindingName(Expr.QualifiedVar reference, out string exportedBindingName)
     {
         exportedBindingName = "";
-        if (Environment.GetEnvironmentVariable("GRC_NO_QUALIFIEDCALLEELABEL") is not null
+        if (!RuleSwitches.QUALIFIEDCALLEELABEL
             || BuiltinRegistry.TryGetModule(ResolveModuleAlias(reference.Module), out _))
         {
             return false;

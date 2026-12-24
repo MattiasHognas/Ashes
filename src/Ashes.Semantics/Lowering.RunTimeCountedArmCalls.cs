@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RunTimeCountedArmCallsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RUNTIMECOUNTEDARMCALLS") is null;
+        => RuleSwitches.RUNTIMECOUNTEDARMCALLS;
 
     private readonly Dictionary<Expr.Call, RunTimeCountedArms> _runTimeCountedArmCalls = new(ReferenceEqualityComparer.Instance);
 

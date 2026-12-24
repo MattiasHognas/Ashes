@@ -18,7 +18,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LiteralElementOrderEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LITERALELEMENTORDER") is null;
+        => RuleSwitches.LITERALELEMENTORDER;
 
     // Set once the program's literals have been looked at, so the single expression it becomes is
     // not looked at again.

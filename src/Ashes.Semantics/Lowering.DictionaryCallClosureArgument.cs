@@ -12,7 +12,7 @@ public sealed partial class Lowering
     private bool OwnsDictionaryCallClosureArgument(TypeRef argumentType)
         => GeneralRcEnabled
             && !_inCoroutineBody
-            && Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCALLCLOSUREARGUMENT") is null
+            && RuleSwitches.DICTIONARYCALLCLOSUREARGUMENT
             && Prune(argumentType) is TypeRef.TFun function
             && !ContainsUnresolvedLayoutType(function, [])
             && IsClosureDataAdmissible(function);
@@ -34,7 +34,7 @@ public sealed partial class Lowering
     private bool KeepsFreshClosureBehindClosureFreeResult(TypeRef argumentType, TypeRef resultType)
         => GeneralRcEnabled
             && !_inCoroutineBody
-            && Environment.GetEnvironmentVariable("GRC_NO_FRESHCLOSUREBEHINDCLOSUREFREERESULT") is null
+            && RuleSwitches.FRESHCLOSUREBEHINDCLOSUREFREERESULT
             && argumentType is TypeRef.TFun
             && !ContainsUnresolvedLayoutType(argumentType, [])
             && IsKnownClosureFreeType(resultType);

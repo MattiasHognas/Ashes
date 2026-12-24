@@ -272,7 +272,7 @@ internal static partial class PerceusLifetimePlacement
     // the loop, so its last use on the edge's path releases it.
     private static void ComputeLiveness(List<Block> blocks, HashSet<int> region, int definitionBlock)
     {
-        bool redefinedAtBackEdge = Environment.GetEnvironmentVariable("GRC_NO_REDEFINEDOWNERBACKEDGE") is null;
+        bool redefinedAtBackEdge = RuleSwitches.REDEFINEDOWNERBACKEDGE;
         bool changed;
         do
         {
@@ -432,7 +432,7 @@ internal static partial class PerceusLifetimePlacement
         // tag) ends its block: the drop goes before it, so every path out of the block takes it.
         // After it, the drop would sit on the fallthrough path alone.
         if (instructions[lastUse] is IrInst.JumpIfFalse or IrInst.SwitchTag
-            && Environment.GetEnvironmentVariable("GRC_NO_BRANCHUSEDROP") is null)
+            && RuleSwitches.BRANCHUSEDROP)
         {
             return lastUse;
         }
@@ -539,7 +539,7 @@ internal static partial class PerceusLifetimePlacement
         ref int tempCount,
         Dictionary<int, List<IrInst>> insertions)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_FIELDSTOREDUPPASTSKIP") is not null)
+        if (!RuleSwitches.FIELDSTOREDUPPASTSKIP)
         {
             return;
         }
@@ -603,7 +603,7 @@ internal static partial class PerceusLifetimePlacement
     // (GRC_NO_CLOSUREENVSTOREDUP).
     private static bool IsCountedClosureEnvironment(List<IrInst> instructions, int envTemp, int storeIndex)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSUREENVSTOREDUP") is not null)
+        if (!RuleSwitches.CLOSUREENVSTOREDUP)
         {
             return false;
         }
@@ -635,7 +635,7 @@ internal static partial class PerceusLifetimePlacement
     }
 
     private static bool CallDupMayBeEmpty(bool mayBeEmpty)
-        => mayBeEmpty && Environment.GetEnvironmentVariable("GRC_NO_CALLDUPEMPTY") is null;
+        => mayBeEmpty && RuleSwitches.CALLDUPEMPTY;
 
     private static HashSet<int> CollectOwnerAliases(
         List<IrInst> instructions,
@@ -699,7 +699,7 @@ internal static partial class PerceusLifetimePlacement
     // Whether the capture groups of a regular expression match are treated as views of its subject,
     // here and where lowering binds a viewing builtin's new argument.
     internal static bool CapturesViewSubjectEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPTURESVIEWSUBJECT") is null;
+        => RuleSwitches.CAPTURESVIEWSUBJECT;
 
     // Records a store of an alias into a slot; the store's index and block are what a later load
     // of the slot is checked against.
@@ -968,7 +968,7 @@ internal static partial class PerceusLifetimePlacement
             && label.Name.StartsWith(functionLabel + "_rc_edge_", StringComparison.Ordinal)
             && block.Successors.Count == 1
             && block.Successors[0] <= boundary
-            && Environment.GetEnvironmentVariable("GRC_NO_SPLITEDGEREGION") is null;
+            && RuleSwitches.SPLITEDGEREGION;
     }
 
     // Block graph construction and dominators are shared infrastructure (IrControlFlowGraph) —

@@ -14,7 +14,7 @@ public sealed partial class Lowering
 {
     private bool ExitNamesOnlyCallerHeldParameters(Expr.Lambda lam, TcoContext tco)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CALLERHELDLOOPRESULT") is not null || tco.Body is not { } body)
+        if (!RuleSwitches.CALLERHELDLOOPRESULT || tco.Body is not { } body)
         {
             return false;
         }

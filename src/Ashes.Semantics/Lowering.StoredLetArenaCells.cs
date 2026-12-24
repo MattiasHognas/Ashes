@@ -15,7 +15,7 @@ public sealed partial class Lowering
     private readonly Dictionary<(object Function, int Temp), List<OwnershipInfo>> _letArenaCellsStoredIn = [];
 
     private static bool StoredLetCellRetainRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_STOREDLETCELLRETAIN") is null;
+        => RuleSwitches.STOREDLETCELLRETAIN;
 
     private List<OwnershipInfo>? LetArenaCellsAmong(IReadOnlyList<Expr> arguments)
     {

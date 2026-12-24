@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ReturnedAggregateClosureFieldDemoteEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDAGGREGATECLOSUREFIELDDEMOTE") is null;
+        => RuleSwitches.RETURNEDAGGREGATECLOSUREFIELDDEMOTE;
 
     // A field of an arena literal: an ADT field by index, or a word of an allocation by offset.
     private sealed record ArenaLiteralField(int BaseTemp, bool Adt, int Index, bool Tagless);

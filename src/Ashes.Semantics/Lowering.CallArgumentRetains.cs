@@ -104,7 +104,7 @@ public sealed partial class Lowering
     private bool RecordCallArgumentArenaRetain(int elementTemp, int retainedTemp, TypeRef elementType, int pendingSlot = -1)
     {
         if (retainedTemp == elementTemp
-            || Environment.GetEnvironmentVariable("GRC_NO_ARGRET") is not null
+            || !RuleSwitches.ARGRET
             || _callArgumentRetainFrame is not { Collecting: true } frame
             || !ReferenceEquals(frame.Body, _inst)
             || _inst.Count == 0
@@ -135,7 +135,7 @@ public sealed partial class Lowering
     {
         HashSet<string> defined = new(StringComparer.Ordinal);
         HashSet<string> open = new(StringComparer.Ordinal);
-        bool completedRegions = Environment.GetEnvironmentVariable("GRC_NO_ARGRETCLOSEDREGION") is null;
+        bool completedRegions = RuleSwitches.ARGRETCLOSEDREGION;
         for (int index = start; index < end; index++)
         {
             switch (instructions[index])
@@ -182,7 +182,7 @@ public sealed partial class Lowering
     /// </summary>
     private void ForgetCallArgumentArenaRetain(int retainedTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_FORGETARGRET") is null
+        if (RuleSwitches.FORGETARGRET
             && _callArgumentRetainFrame is { } frame)
         {
             _ = frame.Retains.RemoveAll(retain => retain.Temp == retainedTemp && retain.PendingSlot < 0);
@@ -202,7 +202,7 @@ public sealed partial class Lowering
         if (runtimeManaged
             || copiedSuccessor
             || duplicates.Count == 0
-            || Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTTUPLEOWNERDUP") is not null
+            || !RuleSwitches.ARGUMENTTUPLEOWNERDUP
             || _backEdgeLateCopiedHeadTuples.Contains(tuple)
             || _callArgumentRetainFrame is not { } frame
             || !ReferenceEquals(frame.Body, _inst))
@@ -227,7 +227,7 @@ public sealed partial class Lowering
     }
 
     private static bool BranchOwnerDuplicateSlotRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_BRANCHOWNERDUPSLOT") is null;
+        RuleSwitches.BRANCHOWNERDUPSLOT;
 
     // A duplicate taken behind a branch of the argument does not dominate the call. The aggregate
     // storing it is built here, after the duplicate, so the duplicate goes to a local of its own
@@ -273,16 +273,16 @@ public sealed partial class Lowering
     }
 
     private static bool RecordsPendingParameterRetain(int pendingSlot)
-        => pendingSlot >= 0 && Environment.GetEnvironmentVariable("GRC_NO_ARGRETMARKER") is null;
+        => pendingSlot >= 0 && RuleSwitches.ARGRETMARKER;
 
     private static bool OwnerDuplicateAfterClosedRegionRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNERDUPAFTERCLOSEDREGION") is null;
+        RuleSwitches.OWNERDUPAFTERCLOSEDREGION;
 
     // An aggregate built inside a branch the argument has not rejoined yet (a jump to a label not
     // emitted so far, as in the first arm of a conditional) is not on every path to the call, even
     // when no label has been emitted since the argument began.
     private static bool OwnerDuplicateInsideOpenBranchRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNERDUPOPENBRANCH") is null;
+        RuleSwitches.OWNERDUPOPENBRANCH;
 
     // Whether every pattern-owner duplicate (a temp of -1 is none) is taken on every path that
     // reaches the call: the argument so far has no label, or each duplicate is followed by no label
@@ -325,7 +325,7 @@ public sealed partial class Lowering
     // taken on every path to the call. A tuple argument takes its first element's duplicate before a
     // later element's nested call emits its retain test.
     private bool OwnerDuplicateBeforeClosedRegion(CallArgumentRetainFrame frame, int defined)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNERDUPBEFORECLOSEDREGION") is null
+        => RuleSwitches.OWNERDUPBEFORECLOSEDREGION
             && BranchesClosedBetween(_inst, frame.ArgumentStart, defined + 1);
 
     // Like an arena tuple argument, an arena cons does not release the pattern-owner
@@ -333,7 +333,7 @@ public sealed partial class Lowering
     private void RecordCallArgumentCellOwnerDuplicates(
         Expr.Cons cons, int cellTemp, (int Temp, TypeRef Type) head, (int Temp, TypeRef Type) tail)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTCELLOWNERDUP") is not null
+        if (!RuleSwitches.ARGUMENTCELLOWNERDUP
             || head.Temp < 0 && tail.Temp < 0
             || IsRuntimeManagedResultTemp(cellTemp)
             || IsBackEdgeCopiedCell(cons)
@@ -375,7 +375,7 @@ public sealed partial class Lowering
     {
         if (retainedTemp == elementTemp
             || !GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_AGGRETSLOT") is not null
+            || !RuleSwitches.AGGRETSLOT
             || _inst.Count == 0
             || _inst[^1] is not IrInst.RcDup { RuntimeManaged: true } retain
             || retain.Target != retainedTemp
@@ -397,7 +397,7 @@ public sealed partial class Lowering
 
     private void RecordTransferRetainedSuccessor(int borrowedTemp, int successorTemp)
     {
-        if (successorTemp == borrowedTemp || Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCOPY") is not null)
+        if (successorTemp == borrowedTemp || !RuleSwitches.ARENASUCCESSORCOPY)
         {
             return;
         }
@@ -480,8 +480,8 @@ public sealed partial class Lowering
     // Whether a back edge that does not take the counted reset normalizes its reference-counted
     // successors all the same.
     private bool TcoBackEdgeTakesRuntimeManagedSuccessorsWithoutReset(PendingTcoReset info)
-        => (GeneralRcEnabled || Environment.GetEnvironmentVariable("GRC_NO_BACKEDGERCOUTSIDECONTRACT") is null)
-            && Environment.GetEnvironmentVariable("GRC_NO_BACKEDGERC") is null
+        => (GeneralRcEnabled || RuleSwitches.BACKEDGERCOUTSIDECONTRACT)
+            && RuleSwitches.BACKEDGERC
             && (!info.CoroutineLoop || info.Tco.CoroutineLoopFollowsContract)
             && Enumerable.Range(0, info.ArgTypes.Length).Any(i =>
                 info.ParamPlacements[i]?.Representation == TcoPlacementRepresentation.RuntimeRc
@@ -565,7 +565,7 @@ public sealed partial class Lowering
     }
 
     private static bool LiteralParameterRetainMarkerRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LITERALPARAMRETAINMARKER") is null;
+        => RuleSwitches.LITERALPARAMRETAINMARKER;
 
     // The loop parameter whose retain marker `retainedTemp` is, while its placement is not known
     // yet (`[name]` handed to a call in a loop whose `name` is placed later); -1 otherwise. An arena

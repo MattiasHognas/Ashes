@@ -15,7 +15,7 @@ public sealed partial class Lowering
         TypeRef type = Prune(binding.Type);
         if (type is not TypeRef.TFun
             || binding is not (Binding.Scheme or Binding.EnvScheme)
-            || Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDEVIDENCECLOSURETYPE") is not null
+            || !RuleSwitches.CAPTUREDEVIDENCECLOSURETYPE
             || !TryGetTraitDictionaryInfo(name, binding, out TraitDictionaryFunctionInfo? info))
         {
             return type;

@@ -15,7 +15,7 @@ public sealed partial class Lowering
 {
     private static bool GenericArgumentBehindResultEnabled
         => ReferenceBehindClosureCallEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_GENERICARGUMENTBEHINDRESULT") is null;
+            && RuleSwitches.GENERICARGUMENTBEHINDRESULT;
 
     private bool KeepsGenericArgumentBehindResult(TypeRef argumentType, TypeRef.TFun functionType, int remainingArguments)
     {

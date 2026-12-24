@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EscapingTerminalClosureArgumentArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGTERMINALCLOSUREARGUMENTARENACOPY") is null
+        => RuleSwitches.ESCAPINGTERMINALCLOSUREARGUMENTARENACOPY
             && EscapingLetClosureArgumentArenaCopyEnabled;
 
     private List<Expr.Call> EnterEscapingTerminalCalls(Expr terminal)
@@ -34,7 +34,7 @@ public sealed partial class Lowering
 
     private void NoteBytelessLetValue(Expr.Let let, int valueTemp, TypeRef valueType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_BYTELESSLETVIEW") is null
+        if (RuleSwitches.BYTELESSLETVIEW
             && EscapingTerminalClosureArgumentArenaCopyEnabled
             && !ContainsUnresolvedLayoutType(Prune(valueType), [])
             && !HasFreeTypeVariables(Prune(valueType))
@@ -58,7 +58,7 @@ public sealed partial class Lowering
     // always an arena value, and the copy onto that heap writes the bytes out. A borrowed read may
     // still be one of the owner's own cells (GRC_NO_COUNTEDTEXTLETVIEW).
     private bool IsCountedOwnedTextValue(int valueTemp, TypeRef valueType)
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDTEXTLETVIEW") is null
+        => RuleSwitches.COUNTEDTEXTLETVIEW
             && Prune(valueType) is TypeRef.TStr or TypeRef.TBytes
             && IsRuntimeManagedResultTemp(valueTemp)
             && !IsBorrowedOwnershipTemp(valueTemp);
@@ -67,7 +67,7 @@ public sealed partial class Lowering
     // its own to what it captured (CountedResultOwnsItsClosures), so it names no bytes of the owner
     // its call read either (GRC_NO_COUNTEDCLOSURELETVIEW).
     private bool IsCountedOwningClosureValue(int valueTemp, TypeRef valueType)
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDCLOSURELETVIEW") is null
+        => RuleSwitches.COUNTEDCLOSURELETVIEW
             && Prune(valueType) is TypeRef.TFun
             && IsRuntimeManagedResultTemp(valueTemp)
             && CountedResultOwnsItsClosures(valueType, new HashSet<string>(StringComparer.Ordinal));
@@ -83,7 +83,7 @@ public sealed partial class Lowering
         => !matchArm
             && _declinedBranchSibling is { } sibling
             && SiblingIsArenaClosure(sibling)
-            && Environment.GetEnvironmentVariable("GRC_NO_DECLINEDBRANCHCLOSUREARENACOPY") is null
+            && RuleSwitches.DECLINEDBRANCHCLOSUREARENACOPY
             && ArenaClosureTwinEnabled
             && GeneralRcEnabled
             && !_collectInferredTraitElaboration
@@ -139,7 +139,7 @@ public sealed partial class Lowering
             return result;
         }
 
-        if (Environment.GetEnvironmentVariable("GRC_NO_NESTEDOWNEDCLOSUREJOINCOPY") is not null)
+        if (!RuleSwitches.NESTEDOWNEDCLOSUREJOINCOPY)
         {
             return result;
         }
@@ -205,7 +205,7 @@ public sealed partial class Lowering
     }
 
     private bool IsJoinOfOwnedClosureBranches(Expr terminal, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSUREJOINLETCOPY") is null
+        => RuleSwitches.OWNEDCLOSUREJOINLETCOPY
             && GeneralRcEnabled
             && _tcoCtx is null
             && terminal is Expr.If join

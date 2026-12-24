@@ -14,7 +14,7 @@ public sealed partial class Lowering
     {
         if (!GeneralRcEnabled
             || info.CoroutineLoop
-            || Environment.GetEnvironmentVariable("GRC_NO_OWNERBEHINDARENACALLSUCCESSOR") is not null)
+            || !RuleSwitches.OWNERBEHINDARENACALLSUCCESSOR)
         {
             return;
         }

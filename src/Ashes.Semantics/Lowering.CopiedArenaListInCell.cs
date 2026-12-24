@@ -34,7 +34,7 @@ public sealed partial class Lowering
     // there when the copy is made, and needs neither a slot nor a test.
     private void KeepRetainsOfListsInArenaCell(int cell, bool builtOnTheArm, HashSet<int> parameterSlots, List<CopiedCellRetain> kept)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_COPIEDARENALISTINCELL") is not null)
+        if (!RuleSwitches.COPIEDARENALISTINCELL)
         {
             return;
         }

@@ -14,7 +14,7 @@ public sealed partial class Lowering
     private static readonly object ProgramWideTempNotes = new();
 
     private object TempNoteScopeKey
-        => Environment.GetEnvironmentVariable("GRC_NO_FUNCTIONSCOPEDTEMPNOTES") is null
+        => RuleSwitches.FUNCTIONSCOPEDTEMPNOTES
             ? PatternOwnerDuplicateScopeKey
             : ProgramWideTempNotes;
 

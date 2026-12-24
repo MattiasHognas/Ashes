@@ -23,7 +23,7 @@ public sealed partial class Lowering
     // (GRC_NO_VIEWEDOWNERBEHINDCLOSURE).
     private bool KeepsViewedOwnerBehindDeclinedClosure(OwnershipInfo owner, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNERBEHINDCLOSURE") is not null
+        if (!RuleSwitches.VIEWEDOWNERBEHINDCLOSURE
             || !GeneralRcEnabled
             || _inCoroutineBody
             || !ReturnsDeclinedClosure(resultType))
@@ -51,7 +51,7 @@ public sealed partial class Lowering
 
     private void ParkViewedOwner(OwnershipInfo owner, int resultTemp, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNERSLOT") is not null
+        if (!RuleSwitches.VIEWEDOWNERSLOT
             || !GeneralRcEnabled
             || _inCoroutineBody
             || Prune(resultType) is TypeRef.TFun
@@ -64,7 +64,7 @@ public sealed partial class Lowering
         }
 
         bool leavesLoop = LeavesLoopThroughScopeOf(owner);
-        if (!leavesLoop && Environment.GetEnvironmentVariable("GRC_NO_ITERATIONVIEWEDOWNERSLOT") is not null)
+        if (!leavesLoop && !RuleSwitches.ITERATIONVIEWEDOWNERSLOT)
         {
             return;
         }
@@ -99,7 +99,7 @@ public sealed partial class Lowering
     // stored in outside a loop (`[w, w]`), and the value itself beside the cell in a constructor a loop
     // returns (GRC_NO_VIEWEDOWNEROFHOLDER).
     private static bool ViewedOwnerOfHolderEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNEROFHOLDER") is null;
+        RuleSwitches.VIEWEDOWNEROFHOLDER;
 
     private void NoteViewedOwnerOfArenaHolder(int ownedSlot, TypeRef resultType)
     {
@@ -118,7 +118,7 @@ public sealed partial class Lowering
     private bool IsIterationViewedOwnerLeftToResult(GeneralRcOwnedSlot owned)
         => owned is { AliasTemp: >= 0, Loop: { } loop }
             && _iterationViewedOwnerSlots.Contains((loop, owned.Slot))
-            && Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR") is null;
+            && RuleSwitches.VIEWEDOWNERLEFTTOSUCCESSOR;
 
     // Before the slot is stored again: the back edge clears the slot when it releases the value, so
     // one still there was left to a successor that may point into it (<c>loop(i - 1)((let names = ..
@@ -128,7 +128,7 @@ public sealed partial class Lowering
     // the scope's (<c>GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR</c>).
     private void KeepViewedOwnerLeftToSuccessor(int ownedSlot, TypeRef ownerType, int resultTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR") is not null
+        if (!RuleSwitches.VIEWEDOWNERLEFTTOSUCCESSOR
             || ReachesNonRegularType(ownerType))
         {
             return;
@@ -147,7 +147,7 @@ public sealed partial class Lowering
     // the scopes' values, a list of texts and never the cell over it, so they go with an arena
     // answer and are released behind a counted one, which owns what it holds.
     private bool IsViewedOwnerBehindMixedHolder(GeneralRcOwnedSlot owned)
-        => Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNERLEFTTOSUCCESSOR") is null
+        => RuleSwitches.VIEWEDOWNERLEFTTOSUCCESSOR
             && !HoldsMixedHolder(owned.Type, 0)
             && (_viewedOwnerListSlots.Contains((_inst, owned.Slot))
                 || (owned.Loop is { } loop && _iterationViewedOwnerSlots.Contains((loop, owned.Slot))));

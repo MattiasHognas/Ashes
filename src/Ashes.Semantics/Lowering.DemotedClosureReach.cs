@@ -11,6 +11,6 @@ public sealed partial class Lowering
     // closure the slot is an ordinary one, and the search goes on through it
     // (GRC_NO_DEMOTEDCLOSUREREACH).
     private bool MayKeepArenaClosure(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_DEMOTEDCLOSUREREACH") is null
+        => RuleSwitches.DEMOTEDCLOSUREREACH
             && !HoldsNoArenaClosure(type, new HashSet<string>(StringComparer.Ordinal));
 }

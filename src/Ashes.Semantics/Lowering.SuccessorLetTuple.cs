@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuccessorLetTupleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETTUPLE") is null;
+        => RuleSwitches.SUCCESSORLETTUPLE;
 
     // A tuple with a heap element, all of whose heap elements a release can walk.
     private bool IsSuccessorLetTupleType(TypeRef type)

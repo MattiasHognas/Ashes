@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CountedClosureSelfCaptureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDCLOSURESELFCAPTURE") is null;
+        => RuleSwitches.COUNTEDCLOSURESELFCAPTURE;
 
     private TypeRef? CountedClosureSelfCaptureType(string capture, LoweredValueRequest request)
         => CountedClosureSelfCaptureEnabled
@@ -30,7 +30,7 @@ public sealed partial class Lowering
     // program, and the caller reset the arena it lies in behind the counted closure the stage
     // returned (GRC_NO_STAGEHELDSELFCAPTURE).
     private bool IsStageHeldTopLevelSelf(string capture, Binding binding)
-        => Environment.GetEnvironmentVariable("GRC_NO_STAGEHELDSELFCAPTURE") is null
+        => RuleSwitches.STAGEHELDSELFCAPTURE
             && _selfCaptureLabels.ContainsKey(binding)
             && IsTopLevelFunctionCapture(capture);
 }

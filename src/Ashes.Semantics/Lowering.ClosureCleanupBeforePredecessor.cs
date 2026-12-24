@@ -11,7 +11,7 @@ public sealed partial class Lowering
     private HashSet<OwnershipInfo> EmitClosureCleanupsBeforePredecessorDrops(PendingTcoReset info, bool[] dropPredecessor)
     {
         HashSet<OwnershipInfo> cleaned = [];
-        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSURECLEANUPBEFOREPREDECESSOR") is not null
+        if (!RuleSwitches.CLOSURECLEANUPBEFOREPREDECESSOR
             || !Array.Exists(dropPredecessor, dropped => dropped))
         {
             return cleaned;
@@ -48,7 +48,7 @@ public sealed partial class Lowering
     // closure as above (GRC_NO_CLOSURECLEANUPBEFOREPARKEDRELEASE).
     private void CleanClosuresBeforeParkedRelease(PendingTcoReset info, TypeRef parkedType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSURECLEANUPBEFOREPARKEDRELEASE") is not null
+        if (!RuleSwitches.CLOSURECLEANUPBEFOREPARKEDRELEASE
             || !TypeMayHoldClosure(parkedType))
         {
             return;

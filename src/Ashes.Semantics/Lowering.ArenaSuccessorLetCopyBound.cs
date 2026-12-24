@@ -14,7 +14,7 @@ public sealed partial class Lowering
     // copy existed (GRC_NO_ARENASUCCESSORLETCOPYBOUND).
     private bool ArenaSuccessorLetCopyIsBounded(Expr.Lambda lambda, string capture, TypeRef type)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORLETCOPYBOUND") is not null
+        if (!RuleSwitches.ARENASUCCESSORLETCOPYBOUND
             || HasBoundedCopy(type, []))
         {
             return true;

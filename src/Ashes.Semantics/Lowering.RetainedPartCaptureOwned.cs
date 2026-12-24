@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool IsMatchedPartRetainedByEnvironment(string capture, LoweredValueRequest request)
-        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDPARTCAPTUREOWNED") is null
+        => RuleSwitches.RETAINEDPARTCAPTUREOWNED
             && CountedClosurePartCaptureType(capture, request) is { } partType
             && IsRetainableClosurePart(partType);
 }

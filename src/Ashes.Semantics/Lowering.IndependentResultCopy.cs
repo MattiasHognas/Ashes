@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool IndependentResultCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_INDEPENDENTRESULTCOPY") is null;
+        => RuleSwitches.INDEPENDENTRESULTCOPY;
 
     private const int MaxIndependentCopyLabels = 64;
 
@@ -190,7 +190,7 @@ public sealed partial class Lowering
     // arena cell that releases nothing (GRC_NO_INDEPENDENTRESULTCOPYVALUES).
     private List<GeneralRcOwnedSlot> ValuesBehindIndependentCopy(List<GeneralRcOwnedSlot> kept, int ownerCount)
         => IndependentResultCopyEnabled
-            && (ownerCount > 0 || Environment.GetEnvironmentVariable("GRC_NO_INDEPENDENTRESULTCOPYVALUES") is null)
+            && (ownerCount > 0 || RuleSwitches.INDEPENDENTRESULTCOPYVALUES)
                 ? [.. kept.Where(IsPlainOwnedValueSlot)]
                 : [];
 

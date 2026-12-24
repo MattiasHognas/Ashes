@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwnedResultDerivedPartsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDRESULTDERIVEDPARTS") is null;
+        => RuleSwitches.OWNEDRESULTDERIVEDPARTS;
 
     // The call being finished, and the loop body calls whose result became an owned call-result slot
     // of the loop (TakeGeneralRcCallResultSlot): each such result is counted, a reference of its own

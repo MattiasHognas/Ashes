@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ClosureSelfCallAsksEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURESELFCALLASKS") is null;
+        => RuleSwitches.CLOSURESELFCALLASKS;
 
     private int[]? UnsettledClosureSelfCallParts(Expr rootExpr, int argumentCount, TypeRef resultType)
         => IsUnsettledClosureSelfCall(rootExpr, argumentCount, resultType) ? UnknownCalleeClosureResultParts : null;
@@ -33,7 +33,7 @@ public sealed partial class Lowering
     // one, and the reference its own call handed over stayed behind on every level
     // (GRC_NO_HOLDERSELFCALLASKS).
     private static bool HolderSelfCallAsksEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_HOLDERSELFCALLASKS") is null;
+        => RuleSwitches.HOLDERSELFCALLASKS;
 
     // The self-call of a constrained function (`let g = levels(n - 1) in given (x) -> g(x)` with an
     // `x + x` at the last level) has a result of an open type for good: the function is lowered once
@@ -45,7 +45,7 @@ public sealed partial class Lowering
         => OpenClosureSelfCallAsksEnabled && _ownEvidenceStageLabels.Contains(label);
 
     private static bool OpenClosureSelfCallAsksEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OPENCLOSURESELFCALLASKS") is null;
+        => RuleSwitches.OPENCLOSURESELFCALLASKS;
 
     // The parameters each function takes, those of the lambdas its body is made of included.
     private readonly Dictionary<string, int> _curriedParameterCounts = new(StringComparer.Ordinal);
@@ -54,7 +54,7 @@ public sealed partial class Lowering
     // `lastly(rest)(Some(xs))`) returns the closure of the function's next stage, which the function
     // does not hand over: it has nothing to answer (GRC_NO_CLOSURESELFCALLFULLASKS).
     private bool IsPartialSelfCall(string label, int argumentCount)
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURESELFCALLFULLASKS") is null
+        => RuleSwitches.CLOSURESELFCALLFULLASKS
             && argumentCount < _curriedParameterCounts.GetValueOrDefault(label);
 
     // The read of a closure copied or retained for a scope's result (EmitStageClosureResultCopy,

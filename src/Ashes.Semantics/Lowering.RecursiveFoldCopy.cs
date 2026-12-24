@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RecursiveFoldCopyEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RECURSIVEFOLDCOPY") is null;
+        RuleSwitches.RECURSIVEFOLDCOPY;
 
     // Whether a candidate registered now qualifies only through an accumulator its back edges thread:
     // no cons of its body was declined for an unresolved element.

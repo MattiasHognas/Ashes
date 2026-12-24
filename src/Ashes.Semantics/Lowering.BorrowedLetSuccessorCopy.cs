@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool BorrowedLetSuccessorCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_BORROWEDLETSUCCESSORCOPY") is null;
+        => RuleSwitches.BORROWEDLETSUCCESSORCOPY;
 
     // Called once the releasing copy of the successor cell is emitted: every heap child of the
     // constructor written there is one that copy leaves to its binding. A constructor written in
@@ -77,7 +77,7 @@ public sealed partial class Lowering
     private void NoteBorrowedLetNamedSuccessorCopy(int sourceTemp, TypeRef.TNamedType named, Expr? sourceExpression)
     {
         if (!BorrowedLetSuccessorCopyEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_BORROWEDLETNAMEDSUCCESSORCOPY") is not null
+            || !RuleSwitches.BORROWEDLETNAMEDSUCCESSORCOPY
             || (sourceExpression is not null && TryDescribeConstructorExpression(sourceExpression, out _, out _, out _))
             || _successorCopyParameterSlots is not { } parameterSlots
             || (!TryCollectSuccessorCells(sourceTemp, parameterSlots, out List<int> cells, countedCallResults: true)
@@ -112,7 +112,7 @@ public sealed partial class Lowering
     private bool TryCollectBorrowedLetCellsBesideParameter(int sourceTemp, HashSet<int> parameterSlots, out List<int> cells)
     {
         cells = [];
-        return Environment.GetEnvironmentVariable("GRC_NO_BORROWEDLETSUCCESSORBESIDEPARAMETER") is null
+        return RuleSwitches.BORROWEDLETSUCCESSORBESIDEPARAMETER
             && TryCollectCellsBesideParameterArms(sourceTemp, parameterSlots, out cells, out _);
     }
 

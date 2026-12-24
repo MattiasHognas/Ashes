@@ -23,7 +23,7 @@ public sealed partial class Lowering
     private List<WrappedResultConstructor>? ConstructorsNamingTheirReferences(TypeRef resultType, List<GeneralRcOwnedSlot> candidates)
     {
         TypeRef type = Prune(resultType);
-        if (Environment.GetEnvironmentVariable("GRC_NO_OTHERRESULTVALUERELEASE") is not null
+        if (!RuleSwitches.OTHERRESULTVALUERELEASE
             || candidates.Count < 2
             || type is TypeRef.TFun
             || ContainsUnresolvedLayoutType(type, []))

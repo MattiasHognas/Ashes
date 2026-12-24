@@ -12,7 +12,7 @@ public sealed partial class Lowering
         if (wordCount == 0
             && allocIndex >= 0
             && _inst[allocIndex] is IrInst.Alloc { RuntimeManaged: true, SizeBytes: 0 } allocation
-            && Environment.GetEnvironmentVariable("GRC_NO_EMPTIEDCLOSUREENVIRONMENT") is null)
+            && RuleSwitches.EMPTIEDCLOSUREENVIRONMENT)
         {
             _inst[allocIndex] = new IrInst.LoadConstInt(allocation.Target, 0) { Location = allocation.Location };
         }

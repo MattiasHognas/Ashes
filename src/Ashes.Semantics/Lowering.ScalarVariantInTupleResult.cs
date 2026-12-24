@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ScalarVariantInTupleResultEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_SCALARVARIANTINTUPLERESULT") is null;
+        RuleSwitches.SCALARVARIANTINTUPLERESULT;
 
     // Whether a tuple result can be copied onto the reference-counted heap with every part it holds,
     // and released there. Besides the parts a counted tuple may be built with (CanRuntimeManageOwnedTupleType)

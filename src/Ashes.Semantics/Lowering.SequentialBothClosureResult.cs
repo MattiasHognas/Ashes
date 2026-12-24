@@ -9,7 +9,7 @@ public sealed partial class Lowering
     // lowered as the tuple literal of the two applications too, whose elements own their results as
     // a hand-written pair's do (GRC_NO_SEQUENTIALBOTHCLOSURERESULT).
     private static bool SequentialBothClosureResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SEQUENTIALBOTHCLOSURERESULT") is null;
+        => RuleSwitches.SEQUENTIALBOTHCLOSURERESULT;
 
     private bool ThunkClosureResultEscapesArenaPair(TypeRef resultType)
     {
@@ -32,7 +32,7 @@ public sealed partial class Lowering
     // lowered as the tuple literal of the two applications as well: each application asks, and the
     // pair owns what it is handed (GRC_NO_SEQUENTIALBOTHCLOSURELIST).
     private static bool SequentialBothClosureListEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SEQUENTIALBOTHCLOSURELIST") is null;
+        => RuleSwitches.SEQUENTIALBOTHCLOSURELIST;
 
     private bool ThunkClosureListResultEscapesArenaPair(TypeRef resultType)
         => SequentialBothClosureListEnabled
@@ -46,7 +46,7 @@ public sealed partial class Lowering
     // case, so it is the tuple literal of the two applications, each of which asks its callee as
     // a hand-written application does once the type is known (GRC_NO_SEQUENTIALBOTHUNRESOLVED).
     private static bool SequentialBothUnresolvedEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SEQUENTIALBOTHUNRESOLVED") is null;
+        => RuleSwitches.SEQUENTIALBOTHUNRESOLVED;
 
     private bool ThunkUnresolvedResultEscapesArenaPair(TypeRef resultType)
         => SequentialBothUnresolvedEnabled
@@ -62,7 +62,7 @@ public sealed partial class Lowering
     private bool ThunkUncopiableResultEscapesArenaPair(TypeRef resultType)
     {
         TypeRef pruned = Prune(resultType);
-        return Environment.GetEnvironmentVariable("GRC_NO_SEQUENTIALBOTHUNCOPIABLERESULT") is null
+        return RuleSwitches.SEQUENTIALBOTHUNCOPIABLERESULT
             && GeneralRcEnabled
             && pruned is TypeRef.TList or TypeRef.TTuple
             && !CanArenaReset(pruned)

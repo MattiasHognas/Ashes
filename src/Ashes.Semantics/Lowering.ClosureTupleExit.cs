@@ -42,7 +42,7 @@ public sealed partial class Lowering
     private bool MovesClosureParametersIntoExitTuple(int bodyTemp, TypeRef resultType)
     {
         if (!ClosureTupleElementEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_CLOSUREPARAMETEREXITTUPLE") is not null
+            || !RuleSwitches.CLOSUREPARAMETEREXITTUPLE
             || _borrowedResultLoop is not { Body: { } body } tco
             || resultType is not TypeRef.TTuple tuple
             || !TupleHoldsClosure(tuple)
@@ -72,7 +72,7 @@ public sealed partial class Lowering
     private void WithdrawClosureRetainsOfCopiedExitTuple(int bodyTemp, TypeRef resultType, List<int>? besideCounted)
     {
         if (!ClosureTupleElementEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_EXITTUPLECLOSUREMOVE") is not null
+            || !RuleSwitches.EXITTUPLECLOSUREMOVE
             || Prune(resultType) is not TypeRef.TTuple tuple)
         {
             return;
@@ -83,7 +83,7 @@ public sealed partial class Lowering
             WithdrawClosureRetainsOfExitCell(only, tuple, heldSlots: null);
         }
         else if (_borrowedResultLoop is { } loop
-            && Environment.GetEnvironmentVariable("GRC_NO_EXITTUPLESCLOSUREMOVE") is null
+            && RuleSwitches.EXITTUPLESCLOSUREMOVE
             && (besideCounted ?? ArenaCellsOfResult(bodyTemp)) is { } cells)
         {
             HashSet<int> parameterSlots = [.. loop.ParamSlots];
@@ -96,7 +96,7 @@ public sealed partial class Lowering
     // the copy, so the closure is alive until then though the arm gave up its own reference
     // (GRC_NO_EXITTUPLESMATCHEDMOVE).
     private bool IsMatchedOutOfLoopParameter(int storedTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_EXITTUPLESMATCHEDMOVE") is null
+        => RuleSwitches.EXITTUPLESMATCHEDMOVE
             && IsWithdrawablePatternOwnerDuplicate(storedTemp);
 
     // With `heldSlots`, only a retain of a value read from one of them or matched out of one: a
@@ -165,7 +165,7 @@ public sealed partial class Lowering
     // is (GRC_NO_CLOSUREPARAMETEREXITTUPLE keeps such a store an exit's).
     private bool IsDeadJoinRead(int temp, int depth)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSUREPARAMETEREXITTUPLE") is not null
+        if (!RuleSwitches.CLOSUREPARAMETEREXITTUPLE
             || depth > 4
             || DefinitionOf(temp) is not IrInst.LoadLocal load)
         {

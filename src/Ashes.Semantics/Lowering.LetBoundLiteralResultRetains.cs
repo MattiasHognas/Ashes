@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LetBoundLiteralResultRetainsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDLITERALRESULTRETAIN") is null;
+        => RuleSwitches.LETBOUNDLITERALRESULTRETAIN;
 
     private void KeepLiteralRetainsBehindUnownedResult(CallArgumentRetainFrame frame, bool resultOwnsItself)
     {

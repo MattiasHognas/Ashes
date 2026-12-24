@@ -89,7 +89,7 @@ public sealed partial class Lowering
     }
 
     private static bool PinnedBeforeActiveFallbackEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PINNEDBEFOREACTIVEFALLBACK") is null;
+        => RuleSwitches.PINNEDBEFOREACTIVEFALLBACK;
 
     /// <summary>
     /// In the emitting pass, the plan the discovery pass proved for a site whose type is still a
@@ -897,10 +897,10 @@ public sealed partial class Lowering
     // owned slot when the closure's header reports it owned and normalized into one otherwise
     // (GRC_NO_TRAITMETHODOWNEDRESULT).
     private static bool TraitMethodOwnedResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODOWNEDRESULT") is null;
+        => RuleSwitches.TRAITMETHODOWNEDRESULT;
 
     private static bool TraitMethodStringArgumentReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODSTRINGARGUMENTRELEASE") is null;
+        => RuleSwitches.TRAITMETHODSTRINGARGUMENTRELEASE;
 
     // The method borrows its arguments (no ownership word gives them over), so a newly produced
     // string argument nothing else owns is released once the call returns, unless the result is
@@ -960,7 +960,7 @@ public sealed partial class Lowering
     // (GRC_NO_TRAITMETHODHEAPARGUMENTRELEASE).
     private void ReleaseFreshHeapArgumentOfTraitMethod(int argumentTemp, TypeRef argumentType, TypeRef result)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODHEAPARGUMENTRELEASE") is not null
+        if (!RuleSwitches.TRAITMETHODHEAPARGUMENTRELEASE
             || argumentType is not (TypeRef.TList or TypeRef.TTuple or TypeRef.TNamedType)
             || ContainsUnresolvedLayoutType(argumentType, [])
             || IsResourceBearing(argumentType)
@@ -1006,13 +1006,13 @@ public sealed partial class Lowering
     // over, and an instance method of a heap type returns it on the reference-counted heap unless
     // asked (GRC_NO_GENERICTRAITMETHODARENA).
     private bool RequestsArenaTraitMethodResult(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODARENARESULT") is null
+        => RuleSwitches.TRAITMETHODARENARESULT
             && ((Prune(resultType) is not TypeRef.TFun
                     && !CanArenaReset(Prune(resultType))
                     && !ContainsUnresolvedLayoutType(Prune(resultType), [])
                     && !IsGeneralRcValueType(resultType)
                     && HasCompleteCopyOut(resultType))
-                || (Environment.GetEnvironmentVariable("GRC_NO_GENERICTRAITMETHODARENA") is null
+                || (RuleSwitches.GENERICTRAITMETHODARENA
                     && Prune(resultType) is TypeRef.TVar or TypeRef.TTypeParam
                     && GeneralRcEnabled
                     && !_inCoroutineBody));
@@ -1046,7 +1046,7 @@ public sealed partial class Lowering
     private void MarkComparisonOperandBorrowed(bool returnsBool)
     {
         if (returnsBool
-            && Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCOMPARE") is null
+            && RuleSwitches.BORROWEDCOMPARE
             && _inst[^1] is IrInst.CallClosure emitted)
         {
             _borrowedArgumentCalls.Add(emitted);
@@ -1125,7 +1125,7 @@ public sealed partial class Lowering
     private void ReleaseFreshComparisonOperand(int operandTemp, TypeRef operandType)
     {
         TypeRef pruned = Prune(operandType);
-        if (Environment.GetEnvironmentVariable("GRC_NO_COMPAREOPERAND") is not null
+        if (!RuleSwitches.COMPAREOPERAND
             || !IsNewlyProducedRcTemp(operandTemp)
             || CanArenaReset(pruned)
             || pruned is not (TypeRef.TNamedType or TypeRef.TList or TypeRef.TTuple or TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt))
@@ -1196,7 +1196,7 @@ public sealed partial class Lowering
     private void EmitTraitOperatorResultCall(int target, int closureTemp, int argumentTemp, TypeRef resultType)
     {
         TypeRef pruned = Prune(resultType);
-        bool requestsArenaResult = Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORARENARESULT") is null
+        bool requestsArenaResult = RuleSwitches.TRAITOPERATORARENARESULT
             && ((pruned is TypeRef.TNamedType
                     && !CanArenaReset(pruned)
                     && !ContainsUnresolvedLayoutType(pruned, [])
@@ -1220,7 +1220,7 @@ public sealed partial class Lowering
         => pruned is TypeRef.TVar
             && GeneralRcEnabled
             && !_inCoroutineBody
-            && Environment.GetEnvironmentVariable("GRC_NO_GENERICTRAITOPERATORARENA") is null;
+            && RuleSwitches.GENERICTRAITOPERATORARENA;
 
     // A string operator left to its dictionary (`s + n` in a lambda handed to a fold, the operand
     // resolved to Str only through the fold's instance) runs `Add(Str)`'s method closure, which
@@ -1233,7 +1233,7 @@ public sealed partial class Lowering
         => pruned is TypeRef.TStr
             && GeneralRcEnabled
             && !_inCoroutineBody
-            && Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORSTRINGARENARESULT") is null;
+            && RuleSwitches.TRAITOPERATORSTRINGARENARESULT;
 
     private TypeRef PruneOperatorType(TypeRef type) => Prune(type);
 

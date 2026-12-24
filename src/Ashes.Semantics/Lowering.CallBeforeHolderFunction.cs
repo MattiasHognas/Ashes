@@ -19,7 +19,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CallBeforeHolderFunctionEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CALLBEFOREHOLDERFUNCTION") is null;
+        => RuleSwitches.CALLBEFOREHOLDERFUNCTION;
 
     // The matches whose arms hold a binder in a function literal, with the scrutinee's type.
     private readonly List<(string Key, TypeRef ValueType)> _pendingHolderMatches = [];

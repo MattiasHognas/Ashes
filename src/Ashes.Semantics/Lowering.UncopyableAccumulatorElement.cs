@@ -10,7 +10,7 @@ public sealed partial class Lowering
     // (GRC_NO_UNCOPYABLEACCUMULATORELEMENT).
     private LoweredValueRequest KeepCellOverUncopyableAccumulatorInArena(LoweredValue head, LoweredValueRequest request)
         => request.RuntimeTcoListTailSlot is null
-            || Environment.GetEnvironmentVariable("GRC_NO_UNCOPYABLEACCUMULATORELEMENT") is not null
+            || !RuleSwitches.UNCOPYABLEACCUMULATORELEMENT
             || HasCountedListElementCopy(head.Type)
                 ? request
                 : request with { RuntimeRepresentation = request.RuntimeRepresentation & ~LoweredValueRuntimeRepresentation.List };

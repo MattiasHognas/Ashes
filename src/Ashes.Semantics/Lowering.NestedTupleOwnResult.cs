@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool NestedTupleOwnResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDTUPLEOWNRESULT") is null;
+        => RuleSwitches.NESTEDTUPLEOWNRESULT;
 
     // A tuple element that is itself a tuple of elements the owning copy can own.
     private bool IsOwnableNestedResultTuple(TypeRef element)

@@ -10,8 +10,8 @@ public sealed partial class Lowering
     private bool CopiesExitCellsOverLoopParameters(int bodyTemp, TcoContext? tco)
     {
         if (tco is null
-            || Environment.GetEnvironmentVariable("GRC_NO_EXITCELLSOVERPARAMETERS") is not null
-            || Environment.GetEnvironmentVariable("GRC_NO_OWNEDSLOTCOPYRETAINS") is not null
+            || !RuleSwitches.EXITCELLSOVERPARAMETERS
+            || !RuleSwitches.OWNEDSLOTCOPYRETAINS
             || _inCoroutineBody
             || IsRuntimeManagedResultTemp(bodyTemp))
         {

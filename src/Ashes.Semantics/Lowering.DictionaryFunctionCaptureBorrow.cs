@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool DictionaryFunctionCaptureBorrowEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYFUNCTIONCAPTUREBORROW") is null;
+        => RuleSwitches.DICTIONARYFUNCTIONCAPTUREBORROW;
 
     // The arena closures that borrowed an owner; null once any borrower is not a listed closure.
     private readonly Dictionary<OwnershipInfo, List<Expr.Lambda>?> _arenaClosureBorrowers = new(ReferenceEqualityComparer.Instance);
@@ -38,7 +38,7 @@ public sealed partial class Lowering
     private void NoteOwnersOfCapturedPart(OwnershipInfo? owned, Expr.Lambda borrower)
     {
         if (owned is not { RuntimeManaged: false, IsDropped: false, BorrowedRuntimeOwners: { Count: > 0 } lenders }
-            || Environment.GetEnvironmentVariable("GRC_NO_PARTCAPTUREBORROWSOWNER") is not null)
+            || !RuleSwitches.PARTCAPTUREBORROWSOWNER)
         {
             return;
         }

@@ -38,7 +38,7 @@ public sealed partial class Lowering
     // A handle seeds the live-post analysis only when one of its operation arms can leave a post
     // pending; a handle whose arms all resume in tail position runs each arm as a plain call.
     private static bool PostFreeHandlerGeneralRcEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_POSTFREEHANDLERGENERALRC") is null;
+        RuleSwitches.POSTFREEHANDLERGENERALRC;
 
     private bool AllowsOrdinaryRcPlacement => _ownershipPlacementContext.AllowsOrdinaryRc;
 
@@ -60,7 +60,7 @@ public sealed partial class Lowering
         => WorkerOwnerRuleEnabled || _ownershipPlacementContext.AllowsParallelWorkerIndependentRc;
 
     private static bool WorkerOwnerRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_WORKEROWNERRULE") is null;
+        => RuleSwitches.WORKEROWNERRULE;
 
     private void ClearHandlerEffectAnalysis()
     {

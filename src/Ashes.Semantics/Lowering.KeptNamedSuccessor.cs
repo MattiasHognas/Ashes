@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool KeptNamedSuccessorRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_KEPTNAMEDSUCCESSOR") is null;
+        RuleSwitches.KEPTNAMEDSUCCESSOR;
 
     // A loop parameter every self call hands either a part walked out of the parameter itself or a
     // plain name (`| (_, result) :: _ -> rows(arity - 1)(result)(next)`, the name bound out of another

@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaSuccessorCellCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCELLCOPY") is null
+        => RuleSwitches.ARENASUCCESSORCELLCOPY
             && ArenaSuccessorLetCopyEnabled;
 
     // The cell owners an arena successor closure stored an arena copy of.

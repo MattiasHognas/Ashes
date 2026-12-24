@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool BorrowedSuccessorChildRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_BORROWEDSUCCESSORCHILD") is null;
+        => RuleSwitches.BORROWEDSUCCESSORCHILD;
 
     // An arena cell another function built (`loop(i + 1)(keep(last))`, `keep` answering
     // `Two("kept")(js)` over the list of the parameter it was given) points at values it took no
@@ -18,7 +18,7 @@ public sealed partial class Lowering
     // released the list as the cell's own, and so did the parameter the successor replaces
     // (GRC_NO_FOREIGNSUCCESSORCHILDREN).
     private static bool ForeignSuccessorBorrowsChildrenEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FOREIGNSUCCESSORCHILDREN") is null;
+        => RuleSwitches.FOREIGNSUCCESSORCHILDREN;
 
     private bool NamedSuccessorBorrowsChild(int successorTemp, ConstructorSymbol constructor, int fieldIndex, TypeRef childType)
     {
@@ -62,7 +62,7 @@ public sealed partial class Lowering
     }
 
     private static bool SlotHeldSuccessorChildRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SLOTHELDSUCCESSORCHILD") is null;
+        => RuleSwitches.SLOTHELDSUCCESSORCHILD;
 
     // The values an owned slot of a loop holds beside the arena cell storing them. Kept by loop:
     // the back edge is emitted into an instruction list of its own.
@@ -110,7 +110,7 @@ public sealed partial class Lowering
     // GRC_NO_SLOTSTOREDSUCCESSORCHILD).
     private bool IsStoredIntoOwnedSlotOf(TcoContext loop, int storedTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SLOTSTOREDSUCCESSORCHILD") is not null)
+        if (!RuleSwitches.SLOTSTOREDSUCCESSORCHILD)
         {
             return false;
         }

@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RoundKeptOwnersEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ROUNDKEPTOWNERS") is null;
+        => RuleSwitches.ROUNDKEPTOWNERS;
 
     private bool LoopHandsOnOnlySelfOwningValues()
     {
@@ -36,7 +36,7 @@ public sealed partial class Lowering
             // (GRC_NO_ROUNDKEPTOWNERSINVARIANT).
             if (tco.ParamFacts.TryGetValue(tco.ParamSlots[index], out TcoParamStaticFacts? facts)
                 && facts.LoopInvariant
-                && Environment.GetEnvironmentVariable("GRC_NO_ROUNDKEPTOWNERSINVARIANT") is null)
+                && RuleSwitches.ROUNDKEPTOWNERSINVARIANT)
             {
                 continue;
             }

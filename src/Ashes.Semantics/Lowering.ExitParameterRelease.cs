@@ -23,10 +23,10 @@ public sealed partial class Lowering
     // A replacing arm (IsReplacingArm) may build a successor cell where the parameter held one
     // (GRC_NO_EXITREPLACEDCELL).
     private static bool ExitReplacedCellRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_EXITREPLACEDCELL") is null;
+        RuleSwitches.EXITREPLACEDCELL;
 
     private static bool ExitParameterOwnFieldsRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_EXITPARAMOWNFIELDS") is null;
+        RuleSwitches.EXITPARAMOWNFIELDS;
 
     private sealed class ExitParameterOwnFields
     {

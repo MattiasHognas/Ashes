@@ -12,12 +12,12 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool AnswersForOwnedCell(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDCELLANSWER") is null
+        => RuleSwitches.OWNEDCELLANSWER
             && TakesWrappedOwnFieldResult(resultType)
             && IsWrappedOwnFieldType(resultType);
 
     private static bool AnsweredCellArenaCopyEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ANSWEREDCELLARENACOPY") is null;
+        RuleSwitches.ANSWEREDCELLARENACOPY;
 
     // Unlike a constructor with a function field, such a cell (`Some(h)`, `Node(h)(t)`) can have an
     // arena copy, which the return makes for a caller asking for an arena result, releasing the

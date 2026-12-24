@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArgumentBehindDeclinedClosureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTBEHINDDECLINEDCLOSURE") is null;
+        => RuleSwitches.ARGUMENTBEHINDDECLINEDCLOSURE;
 
     private bool KeepsArgumentBehindDeclinedClosure(int temp, TypeRef valueType, TypeRef? resultType)
     {
@@ -41,7 +41,7 @@ public sealed partial class Lowering
     // [Jobs(rest)])`) returns it as it is: its cells read the argument's cells, so the argument is
     // kept behind it like behind a list of cells (GRC_NO_ARGUMENTBEHINDNESTEDHOLDER).
     private bool ReadsArgumentThroughArenaHolders(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTBEHINDARENAHOLDERS") is null
-            && !IsClosureHolderResultType(resultType, throughFields: Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTBEHINDNESTEDHOLDER") is not null)
+        => RuleSwitches.ARGUMENTBEHINDARENAHOLDERS
+            && !IsClosureHolderResultType(resultType, throughFields: !RuleSwitches.ARGUMENTBEHINDNESTEDHOLDER)
             && (BorrowsOwnersAsHolderList(resultType) || IsMixedHolderResult(resultType) || IsRecordHoldingClosure(resultType));
 }

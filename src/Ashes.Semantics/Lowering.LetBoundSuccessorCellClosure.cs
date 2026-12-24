@@ -12,12 +12,12 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LetSuccessorCellClosureRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETSUCCESSORCELLCLOSURE") is null;
+        => RuleSwitches.LETSUCCESSORCELLCLOSURE;
 
     // A call of the closure reads the ownership flags of its header (`let s = g(1) in .. drive(..)(g)`);
     // the read yields a scalar, not the closure (GRC_NO_LETSUCCESSORHEADERLOAD).
     private static bool LetSuccessorHeaderLoadRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETSUCCESSORHEADERLOAD") is null;
+        => RuleSwitches.LETSUCCESSORHEADERLOAD;
 
     // A let-bound successor copied onto the reference-counted heap where it is passed
     // (`let q = given (k) -> h(n + k) in .. drive(..)(q)(i - 1)`, EmitStageClosureResultCopy): the copy
@@ -26,7 +26,7 @@ public sealed partial class Lowering
     // the copy's normalizer owns every capture as the back edge's own copy would
     // (GRC_NO_STAGECOPIEDLETSUCCESSOR).
     private static bool StageCopiedLetSuccessorRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_STAGECOPIEDLETSUCCESSOR") is null;
+        => RuleSwitches.STAGECOPIEDLETSUCCESSOR;
 
     private bool IsStageCopiedSuccessorArgument(HashSet<int> closureTemps, int argTemp)
         => StageCopiedLetSuccessorRuleEnabled

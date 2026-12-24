@@ -7,5 +7,5 @@ public sealed partial class Lowering
     // empty list, which has no header to count in: the retain skips the null pointer.
     private bool ArgumentRetainMayMeetEmptyList(TypeRef argumentType)
         => Prune(argumentType) is TypeRef.TList
-            || (Prune(argumentType) is TypeRef.TVar && Environment.GetEnvironmentVariable("GRC_NO_UNRESOLVEDARGUMENTRETAIN") is null);
+            || (Prune(argumentType) is TypeRef.TVar && RuleSwitches.UNRESOLVEDARGUMENTRETAIN);
 }

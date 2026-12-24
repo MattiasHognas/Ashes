@@ -15,7 +15,7 @@ public sealed partial class Lowering
 {
     // GRC_NO_CONSTRAINEDTYPECOPIES: register every dictionary-passing top-level function.
     private static bool ConstrainedTypeCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDTYPECOPIES") is null;
+        => RuleSwitches.CONSTRAINEDTYPECOPIES;
 
     // A dictionary-passing function whose every constrained type variable occurs in its own curried
     // parameters: a call that settles those parameters settles each trait goal. One whose constraint
@@ -53,7 +53,7 @@ public sealed partial class Lowering
     // GRC_NO_CONSTRAINEDCOPYCAPTURES: a constrained copy of a function that captures other top-level
     // bindings is lowered in its definition scope with the dictionary-taking closure's capture list.
     private static bool ConstrainedCopyCapturesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDCOPYCAPTURES") is null;
+        => RuleSwitches.CONSTRAINEDCOPYCAPTURES;
 
     // A dictionary-passing function's generic closure is the lambda that takes its dictionaries; its
     // environment holds what the function captures. The copy's outermost lambda takes that environment
@@ -117,7 +117,7 @@ public sealed partial class Lowering
 {
     // GRC_NO_CONSTRAINEDVALUECOPIES: a call argument naming a candidate at settled types is its copy.
     private static bool ConstrainedValueCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDVALUECOPIES") is null;
+        => RuleSwitches.CONSTRAINEDVALUECOPIES;
 
     /// <summary>
     /// A constrained candidate passed as a call argument whose parameter type settles every one of
@@ -180,7 +180,7 @@ public sealed partial class Lowering
     // it) and the argument keeps the evidence application (GRC_NO_SETTLEDCOPYCONSTRAINTCHECK).
     private bool SettledCopyConstraintsResolve(IReadOnlyList<TraitConstraint> constraints, Expr argument)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SETTLEDCOPYCONSTRAINTCHECK") is not null)
+        if (!RuleSwitches.SETTLEDCOPYCONSTRAINTCHECK)
         {
             return true;
         }
@@ -202,7 +202,7 @@ public sealed partial class Lowering
 public sealed partial class Lowering
 {
     private static bool ThreadsExplicitEvidence(List<Expr> arguments)
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDEVIDENCECALLGUARD") is null
+        => RuleSwitches.CONSTRAINEDEVIDENCECALLGUARD
             && arguments.Count > 0
             && arguments[0] is Expr.Var { Name: var evidence }
             && evidence.StartsWith("__trait_evidence_", StringComparison.Ordinal);
@@ -215,7 +215,7 @@ public sealed partial class Lowering
     // is the copy's closure, whose captures have the call's types: a value it captures is retained
     // like any captured value of a settled type, where the dictionary body's stage holds it raw.
     private static bool ConstrainedPartialCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDPARTIALCOPIES") is null;
+        => RuleSwitches.CONSTRAINEDPARTIALCOPIES;
 
     private bool RoutesConstrainedPartialApplication(ElementSpecializationCandidate candidate, int argumentCount)
         => ConstrainedPartialCopiesEnabled
@@ -230,7 +230,7 @@ public sealed partial class Lowering
     // literal or a call result then settles a partial application as a variable would
     // (GRC_NO_CONSTRAINEDCALLTYPES).
     private bool NamesRegisteredConstrainedCandidate(string name)
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDCALLTYPES") is null
+        => RuleSwitches.CONSTRAINEDCALLTYPES
             && (_constrainedSpecializationCandidates.TryGetValue(name, out ConstrainedSpecializationCandidate? constrained)
                     && NamesConstrainedCandidate(name, constrained)
                 || NamesConstrainedTopLevelFunctionInDiscovery(name));
@@ -252,7 +252,7 @@ public sealed partial class Lowering
     // applies the rest to the stage the copy returns. A call threading explicit evidence stays the
     // generic body's own dictionary call.
     private static bool RoutesConstrainedOverApplication(ElementSpecializationCandidate candidate, List<Expr> arguments)
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDOVERAPPLIEDCOPIES") is null
+        => RuleSwitches.CONSTRAINEDOVERAPPLIEDCOPIES
             && arguments.Count > candidate.ChainArity
             && !ThreadsExplicitEvidence(arguments);
 }

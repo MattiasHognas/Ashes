@@ -3,15 +3,15 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EvidenceStageStringTupleResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGESTRINGTUPLERESULT") is null;
+        => RuleSwitches.EVIDENCESTAGESTRINGTUPLERESULT;
 
     private static bool EvidenceStageClosureTupleResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGECLOSURETUPLERESULT") is null;
+        => RuleSwitches.EVIDENCESTAGECLOSURETUPLERESULT;
 
     // An arena closure part is copied through its label's twin as a counted one is: its environment
     // may borrow the stages', and the copy holds arena copies of the captures instead.
     private static bool ArenaClosurePartCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGEARENACLOSUREPARTCOPY") is null;
+        => RuleSwitches.EVIDENCESTAGEARENACLOSUREPARTCOPY;
 
     private readonly HashSet<string> _arenaAcceptingClosureCopyDispatchers = new(StringComparer.Ordinal);
 

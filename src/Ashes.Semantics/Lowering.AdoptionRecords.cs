@@ -62,7 +62,7 @@ public sealed partial class Lowering
     }
 
     private static bool AdoptionRecordsEnabled =>
-        GenericAdoptionEnabled && Environment.GetEnvironmentVariable("GRC_NO_ADOPTIONRECORDS") is null;
+        GenericAdoptionEnabled && RuleSwitches.ADOPTIONRECORDS;
 
     // The first placeholder environment index; placeholder k names _adoptionRecordPlaceholders[k].
     private const int AdoptionRecordPlaceholderBase = 1 << 28;
@@ -217,7 +217,7 @@ public sealed partial class Lowering
     }
 
     private static bool TakeOverReleaseEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TAKEOVERRELEASE") is null;
+        RuleSwitches.TAKEOVERRELEASE;
 
     /// <summary>
     /// In a final stage, once its result holds references of its own: when the record of the take-over
@@ -418,7 +418,7 @@ public sealed partial class Lowering
             : [];
 
     private static bool StageTakeOverBitEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_STAGETAKEOVERBIT") is null;
+        RuleSwitches.STAGETAKEOVERBIT;
 
     private Dictionary<string, IrFunction>? _adoptionFunctionsByLabel;
     private int _adoptionFunctionsIndexedCount;
@@ -498,7 +498,7 @@ public sealed partial class Lowering
     {
         IrInst? definition = instructions.LastOrDefault(instruction => DefinesTemp(instruction, source));
         if (definition is not IrInst.LoadLocal { Slot: > 1 } load
-            || Environment.GetEnvironmentVariable("GRC_NO_STAGECALLTHROUGHSLOT") is not null)
+            || !RuleSwitches.STAGECALLTHROUGHSLOT)
         {
             return definition;
         }

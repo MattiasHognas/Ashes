@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ResultReachedOwnedSlotsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RESULTREACHEDSLOTS") is null;
+        RuleSwitches.RESULTREACHEDSLOTS;
 
     /// <summary>
     /// The owned slots of <paramref name="ownedSlots"/> a function's result cannot point into: no
@@ -29,7 +29,7 @@ public sealed partial class Lowering
     }
 
     private static bool KeptListReachRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_KEPTLISTREACH") is null;
+        RuleSwitches.KEPTLISTREACH;
 
     // The list keeping a call's results until the function returns (KeepGeneralRcCallResultUntilExit)
     // holds every value its slot was stored: this iteration's, which the reach walk finds in the
@@ -54,7 +54,7 @@ public sealed partial class Lowering
     }
 
     private static bool ReachedPredecessorRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_REACHEDPREDECESSOR") is null;
+        RuleSwitches.REACHEDPREDECESSOR;
 
     // A predecessor slot holds what its owned slot held in an earlier iteration, and that value flowed
     // on the way this iteration's does, through a loop parameter the reach walk does not follow back
@@ -78,7 +78,7 @@ public sealed partial class Lowering
     }
 
     private static bool AliasOwnerReachRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERREACH") is null;
+        RuleSwitches.ALIASOWNERREACH;
 
     // The reference an escaping arena alias keeps of an owner it borrows sits in a slot of its own,
     // which no value flowing into the result is read from: the alias points at the owner's value
@@ -98,7 +98,7 @@ public sealed partial class Lowering
     }
 
     private static bool IndependentOwnedSlotsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_INDEPENDENTOWNEDSLOTS") is null;
+        RuleSwitches.INDEPENDENTOWNEDSLOTS;
 
     // The owned slots holding a call result of the contract's types: the value holds references of
     // its own, so what reaches the result through it ends there, and the arguments its call
@@ -109,7 +109,7 @@ public sealed partial class Lowering
             : [];
 
     private static bool OwnedTupleResultEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNEDTUPLERESULT") is null;
+        RuleSwitches.OWNEDTUPLERESULT;
 
     /// <summary>
     /// Whether a tuple result that holds a part of an owned value is placed on the
@@ -129,7 +129,7 @@ public sealed partial class Lowering
             && OwnedSlotsOutOfResultReach(bodyTemp, resultType, _generalRcOwnedSlots).Count < _generalRcOwnedSlots.Count;
 
     private static bool ArenaTupleChildMoveEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLECHILDMOVE") is null;
+        RuleSwitches.ARENATUPLECHILDMOVE;
 
     /// <summary>
     /// A result built as an arena tuple whose layout was unresolved when it was built (a phantom
@@ -180,7 +180,7 @@ public sealed partial class Lowering
     }
 
     private static bool ArenaTupleRecordElementMoveEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLERECORDELEMENTMOVE") is null;
+        RuleSwitches.ARENATUPLERECORDELEMENTMOVE;
 
     // An element of such a tuple built as an arena record of one constructor (`(Record(f = if c then
     // None else owned), state)`): the copy of the tuple copies the record too, retaining its fields,
@@ -194,7 +194,7 @@ public sealed partial class Lowering
     }
 
     private static bool ArenaRecordChildMoveEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENARECORDCHILDMOVE") is null;
+        RuleSwitches.ARENARECORDCHILDMOVE;
 
     /// <summary>
     /// The same move for a result built as an arena record of one constructor: a field joining
@@ -250,13 +250,13 @@ public sealed partial class Lowering
     }
 
     private static bool ArenaRecordJoinMoveEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENARECORDJOINMOVE") is null;
+        RuleSwitches.ARENARECORDJOINMOVE;
 
     // With updates in the join, the record's own reference is released from the record itself, on
     // every arm: an update that copies the field leaves the copy's retain, one that replaces it leaves
     // the field with no holder but the dead arena record.
     private static bool ArenaRecordReplacedFieldEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENARECORDREPLACEDFIELD") is null;
+        RuleSwitches.ARENARECORDREPLACEDFIELD;
 
     // A result joining one arena record with arena record updates of it (`if c then built with
     // { f = v } else built`): the record, and each update, whose fields are read from the record
@@ -294,7 +294,7 @@ public sealed partial class Lowering
             && DefinitionOf(source) is IrInst.GetAdtField);
 
     private static bool ArenaRecordDerivedJoinEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENARECORDDERIVEDJOIN") is null;
+        RuleSwitches.ARENARECORDDERIVEDJOIN;
 
     // A join whose arms are all records built from one let-bound arena record (updates of it, or a
     // record of the type assembled from its fields with one replaced) or fresh records that read
@@ -624,7 +624,7 @@ public sealed partial class Lowering
     /// </summary>
     private HashSet<int> RemoveCoroutineFrameReads(Dictionary<int, List<IrInst>> definitions)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_FRAMEWORDISITSOWNVALUE") is not null)
+        if (!RuleSwitches.FRAMEWORDISITSOWNVALUE)
         {
             return [];
         }
@@ -646,7 +646,7 @@ public sealed partial class Lowering
     }
 
     private static bool ArenaDemotedSlotsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_DEMOTEDSLOTREACH") is null;
+        RuleSwitches.DEMOTEDSLOTREACH;
 
     /// <summary>
     /// The slots an element of an arena aggregate is demoted through: the value is stored, and

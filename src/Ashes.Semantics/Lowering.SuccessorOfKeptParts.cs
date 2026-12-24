@@ -21,7 +21,7 @@ public sealed partial class Lowering
 
     private void NoteSuccessorsOfKeptParts(int pendingId, TcoContext tco, IReadOnlyList<int> argumentTemps, IReadOnlyList<TypeRef> argumentTypes)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SUCCESSOROFKEPTPARTS") is not null
+        if (!RuleSwitches.SUCCESSOROFKEPTPARTS
             || !_keptMatchedPartsOfArenaLetCells.Any(kept => ReferenceEquals(kept.Body, _inst)))
         {
             return;

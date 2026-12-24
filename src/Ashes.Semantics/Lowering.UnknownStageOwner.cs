@@ -20,7 +20,7 @@ public sealed partial class Lowering
         => UnknownCallerStageCopyEnabled
             && KeptOwnerHandOverEnabled
             && WholeResultHandOverEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNSTAGEOWNER") is null;
+            && RuleSwitches.UNKNOWNSTAGEOWNER;
 
     // Above every address and below the sign: the address bits leave it out.
     private const long UnknownStageOwnersRequestBit = 1L << 56;
@@ -65,7 +65,7 @@ public sealed partial class Lowering
     // (GRC_NO_SILENTSTAGESUNASKED).
     private bool HandsNoStageOver(Expr rootExpr, List<Expr> arguments)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SILENTSTAGESUNASKED") is not null
+        if (!RuleSwitches.SILENTSTAGESUNASKED
             || !TryResolveStageApplyingLabel(rootExpr, out string callee)
             || _keptOwnerPushingLabels.Contains(callee)
             || SchemeResultType(rootExpr, 0) is not { Type: var calleeType })
@@ -122,7 +122,7 @@ public sealed partial class Lowering
     // function, whose result is a list of what it cannot name (GRC_NO_OWNERSTHROUGHLISTRESULT).
     private static bool OwnersThroughListResultEnabled
         => UnknownStageArgumentOwnerEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_OWNERSTHROUGHLISTRESULT") is null;
+            && RuleSwitches.OWNERSTHROUGHLISTRESULT;
 
     // The call of a function by its name whose result is a value around one of its caller's to know.
     // A function calling itself hands the list on whether or not it met its unknown closure yet. A
@@ -208,7 +208,7 @@ public sealed partial class Lowering
     // is, and asked for as one an unknown closure made, it was copied once more and the counted
     // original left behind (GRC_NO_OWNRESULTUNASKED).
     private bool BuildsItsOwnResult(Expr rootExpr, int argumentCount)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNRESULTUNASKED") is null
+        => RuleSwitches.OWNRESULTUNASKED
             && SchemeResultType(rootExpr, argumentCount) is { Quantified: false, Type: not TypeRef.TVar };
 
     // A tuple a function hands on from a closure it cannot name comes back as that closure's own
@@ -248,7 +248,7 @@ public sealed partial class Lowering
     private bool TryResolveStageApplyingLabel(Expr rootExpr, out string label)
         => TryResolveKnownFunctionLabel(rootExpr, out label)
             || (rootExpr is Expr.QualifiedVar qualified
-                && Environment.GetEnvironmentVariable("GRC_NO_LIBRARYSTAGEOWNERS") is null
+                && RuleSwitches.LIBRARYSTAGEOWNERS
                 && TryGetLibraryBindingName(qualified, out string bindingName)
                 && TryResolveKnownFunctionLabel(bindingName, out label));
 
@@ -517,7 +517,7 @@ public sealed partial class Lowering
     private static bool UnknownStageArgumentOwnerEnabled
         => UnknownStageOwnerEnabled
             && ErasedKeptOwnerEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNSTAGEARGUMENTOWNER") is null;
+            && RuleSwitches.UNKNOWNSTAGEARGUMENTOWNER;
 
     // At the return of a function whose result type is its caller's to know (`let inner g n =
     // g([num(n)])(100)`): the owned values the result may point into, the list built for the

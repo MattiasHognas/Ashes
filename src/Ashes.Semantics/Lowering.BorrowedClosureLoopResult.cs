@@ -17,7 +17,7 @@ public sealed partial class Lowering
             || !bodyRuntimeManaged
             || !ClosureSlotRulesApply
             || Prune(bodyType) is not TypeRef.TFun
-            || Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSURELOOPRESULT") is not null)
+            || !RuleSwitches.BORROWEDCLOSURELOOPRESULT)
         {
             return bodyTemp;
         }
@@ -95,7 +95,7 @@ public sealed partial class Lowering
         Emit(new IrInst.IsReferenceCounted(countedTemp, bodyTemp));
         string copyLabel = NewLabel("rc_closure_loop_result_copy");
         Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
-        if (Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSUREEXITRETAIN") is not null)
+        if (!RuleSwitches.BORROWEDCLOSUREEXITRETAIN)
         {
             Emit(new IrInst.RcDup(NewTemp(), bodyTemp, RuntimeManaged: true));
         }

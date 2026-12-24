@@ -15,7 +15,7 @@ public sealed partial class Lowering
     // that has one.
     private (KeptOwnerContract Contract, TypeRef ResultType)? KeptOwnerContractAskedWithToSpaceArgument(Expr rootExpr, List<Expr> arguments, int index, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_KEPTOWNERSASKEDWITHTOSPACEARGUMENT") is not null
+        if (!RuleSwitches.KEPTOWNERSASKEDWITHTOSPACEARGUMENT
             || index != arguments.Count - 1
             || KeptOwnerContractAfter(rootExpr, arguments.Count) is null
             || OffersListToGenericFunction(rootExpr, arguments, resultType))

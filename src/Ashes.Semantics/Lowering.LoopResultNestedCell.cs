@@ -42,7 +42,7 @@ public sealed partial class Lowering
     private bool KeepMatchedPartsOfLoopResultNestedCell(IReadOnlyList<Expr> arguments, IReadOnlyList<int> argumentTemps, IReadOnlyList<TypeRef> argumentTypes)
     {
         if (_loopResultNestedCell is not { } cell
-            || Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTNESTEDCELL") is not null
+            || !RuleSwitches.LOOPRESULTNESTEDCELL
             || arguments.Count == 0
             || !IsArgumentOfConstructorCall(cell, arguments[0]))
         {

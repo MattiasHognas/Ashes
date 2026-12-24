@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CountedClosureLoopParameterEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDCLOSURELOOPPARAM") is null;
+        => RuleSwitches.COUNTEDCLOSURELOOPPARAM;
 
     // A closure parameter every back edge hands either itself or a call's counted closure result
     // (`go(i - 1)(mk(i))`): the result is owned by the iteration and nothing else releases it once
@@ -37,7 +37,7 @@ public sealed partial class Lowering
     // of its own to the first one at its entry. Unannounced, the caller copied the result and left it
     // behind (GRC_NO_COUNTEDHOLDERLOOPRESULT).
     private bool IsCountedClosureHolderParameter(TcoContext tco, int slot)
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDHOLDERLOOPRESULT") is null
+        => RuleSwitches.COUNTEDHOLDERLOOPRESULT
             && tco.IsRuntimeManagedSlot(slot)
             && tco.TryGetRuntimeManagedActiveSlot(slot, out _)
             && Prune(tco.GetRuntimeManagedType(slot)) is TypeRef.TTuple or TypeRef.TNamedType

@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool TaskJoinFlagInLoopEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TASKJOINFLAGINLOOP") is null;
+        => RuleSwitches.TASKJOINFLAGINLOOP;
 
     // Where the flag of a task result's join is cleared. An async body without an await is lowered in
     // the function around it. At the start of a loop's function the clearing moved the place, in

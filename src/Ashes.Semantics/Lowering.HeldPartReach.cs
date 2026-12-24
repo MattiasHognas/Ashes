@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool HeldPartReachEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_HELDPARTREACH") is null;
+        RuleSwitches.HELDPARTREACH;
 
     // `Itself` names the paths the value itself may be, `Anywhere` those it may be or hold at a depth
     // that is not known, and `Parts` what the fields of the cell it may be hold, by the segment a

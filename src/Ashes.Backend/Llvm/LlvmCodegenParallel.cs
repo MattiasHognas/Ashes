@@ -1,4 +1,5 @@
 using Ashes.Backend.Llvm.Interop;
+using Ashes.Semantics;
 
 namespace Ashes.Backend.Llvm;
 
@@ -524,7 +525,7 @@ internal static partial class LlvmCodegen
     // its reference-counted original.
     private static LlvmValueHandle ParallelRightThunkOwnershipWord(LlvmCodegenState state)
         => LlvmApi.ConstInt(state.I64,
-            Environment.GetEnvironmentVariable("GRC_NO_PARALLELRIGHTARENARESULT") is null ? 2UL : 0UL, 0);
+            RuleSwitches.PARALLELRIGHTARENARESULT ? 2UL : 0UL, 0);
 
     /// <summary>Runs the right thunk inline and records its result + done flag in the descriptor.</summary>
     private static void EmitParallelForkInline(LlvmCodegenState state, LlvmValueHandle desc, LlvmValueHandle rightClosure)

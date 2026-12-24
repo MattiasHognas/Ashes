@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaTupleParameterFieldRetainEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLEPARAMETERFIELDRETAIN") is null;
+        => RuleSwitches.ARENATUPLEPARAMETERFIELDRETAIN;
 
     // A successor's arena tuple can store a string read straight out of a loop parameter's field
     // (`Full((cfg.name, k + cfg.step))`): the tuple only borrows it, while the tuples the other

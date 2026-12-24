@@ -1405,7 +1405,7 @@ public static partial class IrOptimizer
     // A lambda's environment and argument slots hold the caller's values at entry, so a single
     // StoreLocal to one of them (a tail-call loop's back edge) is not the only value a load sees.
     private static bool ParameterSlotEntryValueEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARAMETERSLOTENTRYVALUE") is null;
+        => RuleSwitches.PARAMETERSLOTENTRYVALUE;
 
     private static List<IrInst> DevirtualizeKnownClosureCalls(List<IrInst> instructions, bool hasEnvAndArgParams)
     {

@@ -12,7 +12,7 @@ public sealed partial class Lowering
     // slot leaves the literal's reference, and its dropper releases it with the loop's result
     // (GRC_NO_COUNTEDEXITCLOSURELITERAL keeps such a position in the arena).
     private static bool CountedExitClosureLiteralEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDEXITCLOSURELITERAL") is null;
+        => RuleSwitches.COUNTEDEXITCLOSURELITERAL;
 
     // Whether an exit of the loop keeps the parameter in something other than such a literal.
     private bool ExitKeepsParameterBesideCountedLiteral(TcoContext tco, int ordinal)

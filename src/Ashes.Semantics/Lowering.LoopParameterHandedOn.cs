@@ -18,7 +18,7 @@ public sealed partial class Lowering
     private void OfferLoopParametersBehindClosure(int resultTemp, TypeRef resultType)
     {
         if (_borrowedResultLoop is not { } tco
-            || Environment.GetEnvironmentVariable("GRC_NO_LOOPPARAMETERHANDEDON") is not null
+            || !RuleSwitches.LOOPPARAMETERHANDEDON
             || !LoopExitClosureCaptureEnabled
             || _inCoroutineBody
             || !(ReturnsDeclinedClosure(resultType) || BorrowsOwnersBehindDeclinedClosure(resultType)))

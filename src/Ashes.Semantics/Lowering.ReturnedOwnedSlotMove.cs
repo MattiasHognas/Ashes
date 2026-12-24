@@ -8,7 +8,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ReturnedOwnedSlotMoveEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RETURNEDOWNEDSLOTMOVE") is null;
+        RuleSwitches.RETURNEDOWNEDSLOTMOVE;
 
     // The result of a contract-typed function whose owned slots are all released behind it: the
     // reference of the owned slot holding it when there is one, the normalized copy otherwise.

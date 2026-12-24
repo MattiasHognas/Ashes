@@ -18,7 +18,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EscapingLetClosureArgumentArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGLETCLOSUREARGUMENTARENACOPY") is null;
+        => RuleSwitches.ESCAPINGLETCLOSUREARGUMENTARENACOPY;
 
     private readonly HashSet<Expr.Call> _escapingLetValueCalls = new(ReferenceEqualityComparer.Instance);
 

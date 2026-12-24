@@ -16,7 +16,7 @@ public sealed partial class Lowering
 {
     private bool ParameterReadsAreAllIndependentCopies(int argumentSlot, TypeRef parameterType, int resultTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_COPIEDPARAMETERREADS") is not null
+        if (!RuleSwitches.COPIEDPARAMETERREADS
             || !StringParameterBehindResultEnabled
             || Prune(parameterType) is not TypeRef.TStr)
         {
@@ -84,7 +84,7 @@ public sealed partial class Lowering
     // copied (GRC_NO_DEEPCOPIEDPARAMETERCELL). A cell nothing copies, or the function's result itself
     // (`Token(kind = k, text = x)`), goes on holding the string.
     private bool StoresIntoDeepCopiedCell(IrInst instruction, int temp, int resultTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_DEEPCOPIEDPARAMETERCELL") is null
+        => RuleSwitches.DEEPCOPIEDPARAMETERCELL
             && instruction is IrInst.SetAdtField store
             && store.Source == temp
             && store.Ptr != temp

@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuccessorLetOwnershipEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETOWNS") is null;
+        => RuleSwitches.SUCCESSORLETOWNS;
 
     // A `let` whose name is an argument of the enclosing loop's tail self call is consumed by the
     // back edge, which copies the bound cell and releases the references its children hold. Its
@@ -30,7 +30,7 @@ public sealed partial class Lowering
     }
 
     private static bool SuccessorLetExitKeepEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETEXITKEEP") is null;
+        => RuleSwitches.SUCCESSORLETEXITKEEP;
 
     private readonly HashSet<Expr.Let> _successorOwnedLets = new(ReferenceEqualityComparer.Instance);
 
@@ -61,11 +61,11 @@ public sealed partial class Lowering
     // (GRC_NO_READLETTUPLE).
     private void NoteReadLetTuple(Expr.Let let, int slot, TypeRef type)
     {
-        if ((let.Value is Expr.TupleLit || (IsReadLetOfChosenCell(let.Value) && !IsAnswerOfLet(let))) && Environment.GetEnvironmentVariable("GRC_NO_READLETTUPLE") is null)
+        if ((let.Value is Expr.TupleLit || (IsReadLetOfChosenCell(let.Value) && !IsAnswerOfLet(let))) && RuleSwitches.READLETTUPLE)
         {
             NoteSuccessorLetCell(let, slot, type);
         }
-        else if (Prune(type) is TypeRef.TList list && Environment.GetEnvironmentVariable("GRC_NO_READLETLISTCELL") is null)
+        else if (Prune(type) is TypeRef.TList list && RuleSwitches.READLETLISTCELL)
         {
             NoteReadLetListCells(let, slot, new TypeRef.TTuple([list.Element, list]));
         }
@@ -76,7 +76,7 @@ public sealed partial class Lowering
     // own is asked where it is released (GRC_NO_READLETCHOSENCELL).
     private static bool IsReadLetOfChosenCell(Expr value)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_READLETCHOSENCELL") is not null)
+        if (!RuleSwitches.READLETCHOSENCELL)
         {
             return false;
         }
@@ -96,7 +96,7 @@ public sealed partial class Lowering
     // borrow its children (GRC_NO_READLETANSWERSCELL).
     private static bool IsAnswerOfLet(Expr.Let let)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_READLETANSWERSCELL") is not null)
+        if (!RuleSwitches.READLETANSWERSCELL)
         {
             return false;
         }
@@ -168,7 +168,7 @@ public sealed partial class Lowering
     private static bool IsSuccessorLetAlias(Expr.Let let, string name)
         => let.Value is Expr.Var aliased
             && string.Equals(aliased.Name, name, StringComparison.Ordinal)
-            && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETALIAS") is null;
+            && RuleSwitches.SUCCESSORLETALIAS;
 
     private static bool PassesNameToTailSelfCall(Expr body, string name, string selfName, int paramCount)
     {

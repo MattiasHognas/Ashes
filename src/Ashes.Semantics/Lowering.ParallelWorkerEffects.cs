@@ -28,7 +28,7 @@ public sealed partial class Lowering
     private static string ParallelBothWithWorkersName => ParallelModulePrefix + "_bothWithWorkers";
 
     private static bool ParallelBothWorkerSeedEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELBOTHWORKERSEED") is null;
+        => RuleSwitches.PARALLELBOTHWORKERSEED;
 
     private static bool IsParallelBothWrapperName(string calleeName)
         => ParallelBothWorkerSeedEnabled && string.Equals(calleeName, ParallelBothWithWorkersName, StringComparison.Ordinal);

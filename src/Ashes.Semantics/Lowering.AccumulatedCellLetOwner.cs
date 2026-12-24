@@ -20,7 +20,7 @@ public sealed partial class Lowering
     private readonly HashSet<Expr> _letOwnerReadsWithOwnValue = new(ReferenceEqualityComparer.Instance);
 
     private static bool AccumulatedCellLetOwnerEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ACCUMULATEDCELLLETOWNER") is null;
+        RuleSwitches.ACCUMULATEDCELLLETOWNER;
 
     // The arguments of the self call being lowered.
     private List<Expr>? _loweringSelfCallArguments;
@@ -104,7 +104,7 @@ public sealed partial class Lowering
     private void KeepSharedLetOwnerBehindCell(int retainedTemp, TypeRef type)
     {
         TypeRef valueType = Prune(type);
-        if (Environment.GetEnvironmentVariable("GRC_NO_SHAREDLETOWNERBEHINDCELL") is null
+        if (RuleSwitches.SHAREDLETOWNERBEHINDCELL
             && !CanArenaReset(valueType)
             && !ContainsUnresolvedLayoutType(valueType, []))
         {
@@ -127,7 +127,7 @@ public sealed partial class Lowering
             source = DefinitionOf(borrow.SourceTemp);
         }
 
-        if (source is not IrInst.LoadLocal read || Environment.GetEnvironmentVariable("GRC_NO_LETOWNERREADFORCOPY") is not null)
+        if (source is not IrInst.LoadLocal read || !RuleSwitches.LETOWNERREADFORCOPY)
         {
             return retainedTemp;
         }

@@ -15,7 +15,7 @@ public sealed partial class Lowering
     // closure as the result of the whole chain; the function is lowered already.
     private bool AppliesReturnedClosure(Expr rootExpr, int argumentCount, int applied)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_APPLIEDRETURNEDCLOSURE") is not null
+        if (!RuleSwitches.APPLIEDRETURNEDCLOSURE
             || !GeneralRcEnabled
             || _inCoroutineBody
             || rootExpr is not Expr.Var variable

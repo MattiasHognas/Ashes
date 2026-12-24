@@ -19,7 +19,7 @@ public sealed partial class Lowering
     // A closure is a part when its type is admitted to counted data, a nested tuple when its own
     // parts are. A tuple of numbers alone holds nothing to release.
     private bool IsWalkedOrRefilledTupleElement(TypeRef element)
-        => Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLTUPLES") is null
+        => RuleSwitches.WALKREFILLTUPLES
             && element is TypeRef.TTuple tuple
             && !CanArenaReset(tuple)
             && !ContainsUnresolvedLayoutType(tuple, [])

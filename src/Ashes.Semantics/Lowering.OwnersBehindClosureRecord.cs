@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwnersBehindClosureRecordEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNERSBEHINDCLOSURERECORD") is null;
+        RuleSwitches.OWNERSBEHINDCLOSURERECORD;
 
     // A named type with a function in one of its fields, directly or through other parts, or a
     // list of such values: a loop collecting the records its calls return
@@ -24,7 +24,7 @@ public sealed partial class Lowering
             && HoldsClosureInField(named, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance));
 
     private TypeRef RecordOf(TypeRef type)
-        => type is TypeRef.TList list && Environment.GetEnvironmentVariable("GRC_NO_CLOSURERECORDLISTOWNERS") is null
+        => type is TypeRef.TList list && RuleSwitches.CLOSURERECORDLISTOWNERS
             ? RecordOf(Prune(list.Element))
             : type;
 
@@ -74,7 +74,7 @@ public sealed partial class Lowering
     // got the round's other owners only. Each is a reference the argument's cell took for itself
     // (GRC_NO_ARGUMENTRETAINLISTHANDED).
     private bool IsArgumentRetainList(GeneralRcOwnedSlot owned)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTRETAINLISTHANDED") is null
+        => RuleSwitches.ARGUMENTRETAINLISTHANDED
             && _argumentRetainLists.Contains((_inst, owned.Slot));
 
     // A call returning a bare closure that is not its own owner (`let o = mk(xs) in pick([o])`, the
@@ -83,7 +83,7 @@ public sealed partial class Lowering
     // good the same way: the closure the literal's cell retained, with all it captures, on every
     // call (GRC_NO_ARGUMENTRETAINSBEHINDCLOSURERESULT).
     private bool IsClosureReadingArgumentRetains((int Temp, TypeRef Type) result)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTRETAINSBEHINDCLOSURERESULT") is null
+        => RuleSwitches.ARGUMENTRETAINSBEHINDCLOSURERESULT
             && Prune(result.Type) is TypeRef.TFun function
             && !ContainsUnresolvedLayoutType(function, []);
 
@@ -92,7 +92,7 @@ public sealed partial class Lowering
     // reference the argument's cell took of the text was left to nobody behind such a result as well
     // (GRC_NO_ARGUMENTRETAINSBEHINDBYTESRESULT).
     private bool IsBytesHolderReadingArgumentRetains(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTRETAINSBEHINDBYTESRESULT") is null
+        => RuleSwitches.ARGUMENTRETAINSBEHINDBYTESRESULT
             && !ContainsUnresolvedLayoutType(resultType, [])
             && ContainsBytesLayout(resultType, new HashSet<TypeSymbol>());
 
@@ -117,7 +117,7 @@ public sealed partial class Lowering
         // with the other owners (`let trimmedPair h = Pair2(first = "p", inner = trimmed(h), again =
         // h)` called through a function a loop received): the caller got those of `trimmed` only, and
         // the text was left behind on every call (GRC_NO_STRINGPARAMETERLISTHANDED).
-        if (Environment.GetEnvironmentVariable("GRC_NO_STRINGPARAMETERLISTHANDED") is null)
+        if (RuleSwitches.STRINGPARAMETERLISTHANDED)
         {
             _ = _argumentRetainLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
         }

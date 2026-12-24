@@ -20,7 +20,7 @@ public sealed partial class Lowering
             || _keptCallResultSlot < 0
             || _inCoroutineBody
             || !GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_HANDEDOVERCLOSUREWINDOW") is not null
+            || !RuleSwitches.HANDEDOVERCLOSUREWINDOW
             || Prune(resultType) is not TypeRef.TFun function
             || ContainsUnresolvedLayoutType(function, [])
             || !IsClosureDataAdmissible(function)

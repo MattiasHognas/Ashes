@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool StringParameterInArenaRecordEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_STRINGPARAMETERINARENARECORD") is null;
+        RuleSwitches.STRINGPARAMETERINARENARECORD;
 
     // True when the record now holds nothing of the parameter, which the caller of this then
     // releases. Only a result that is one arena literal, built here, qualifies, with every field

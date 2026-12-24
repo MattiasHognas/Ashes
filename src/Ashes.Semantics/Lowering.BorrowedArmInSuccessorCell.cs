@@ -17,7 +17,7 @@ public sealed partial class Lowering
     private void NoteClosureBorrowedByJoinArm(Expr source, LoweredValue element, LoweredValue stored)
     {
         if (!_loweringTcoBackEdgeArguments
-            || Environment.GetEnvironmentVariable("GRC_NO_BORROWEDARMINSUCCESSORCELL") is not null
+            || !RuleSwitches.BORROWEDARMINSUCCESSORCELL
             || !GeneralRcEnabled
             || _inCoroutineBody
             || _collectInferredTraitElaboration

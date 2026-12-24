@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EscapingClosureArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCLOSUREARENACOPY") is null;
+        => RuleSwitches.ESCAPINGCLOSUREARENACOPY;
 
     private readonly Dictionary<Expr.Lambda, int> _escapingArenaCopyClosures = new(ReferenceEqualityComparer.Instance);
 
@@ -48,7 +48,7 @@ public sealed partial class Lowering
     // released at their scope's end, instead of kept for the rest of the program
     // (GRC_NO_CHAINREACHEDCLOSUREARENACOPY).
     private static bool ChainReachedClosureArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CHAINREACHEDCLOSUREARENACOPY") is null;
+        => RuleSwitches.CHAINREACHEDCLOSUREARENACOPY;
 
     private List<Expr.Lambda>? RegisterChainReachedArenaCopyClosures(Expr first)
     {
@@ -100,7 +100,7 @@ public sealed partial class Lowering
     // and escapes as a let bound to a closure literal does: the arms' literals are registered
     // alike (GRC_NO_CHAINREACHEDBRANCHCLOSUREARENACOPY).
     private static bool ChainReachedBranchClosureArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CHAINREACHEDBRANCHCLOSUREARENACOPY") is null;
+        => RuleSwitches.CHAINREACHEDBRANCHCLOSUREARENACOPY;
 
     private static void CollectBranchLambdas(Expr expression, List<Expr.Lambda> closures, int depth)
     {
@@ -137,7 +137,7 @@ public sealed partial class Lowering
     // rest of the program. It is registered alike, its captures copied into the arena
     // (GRC_NO_CHAINREACHEDARMCALLARGUMENTARENACOPY).
     private static bool ChainReachedArmCallArgumentArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CHAINREACHEDARMCALLARGUMENTARENACOPY") is null;
+        => RuleSwitches.CHAINREACHEDARMCALLARGUMENTARENACOPY;
 
     private static void CollectCallArgumentLambdas(Expr.Call call, List<Expr.Lambda> closures)
     {
@@ -241,7 +241,7 @@ public sealed partial class Lowering
     }
 
     private static bool EscapingAggregateClosureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGAGGREGATECLOSURECOPY") is null;
+        => RuleSwitches.ESCAPINGAGGREGATECLOSURECOPY;
 
     // A closure literal that is an element of an aggregate literal the chain returns (a cons, list,
     // tuple or record literal, nested) escapes with it as a terminal closure does
@@ -275,7 +275,7 @@ public sealed partial class Lowering
     {
         List<Expr.Lambda> closures = [];
         List<Expr.Lambda> elements = [];
-        if (Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGLETAGGREGATECLOSURECOPY") is null
+        if (RuleSwitches.ESCAPINGLETAGGREGATECLOSURECOPY
             && EscapingClosureArenaCopyEnabled
             && GeneralRcEnabled
             && let.Value is Expr.Cons or Expr.ListLit or Expr.TupleLit or Expr.RecordLit
@@ -331,7 +331,7 @@ public sealed partial class Lowering
     // demoted right before the return (Lowering.ReturnedClosureCaptureDemote.cs).
     private TypeRef? EscapingOwnedSlotCaptureType(string capture)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGOWNEDSLOTCAPTURECOPY") is not null
+        if (!RuleSwitches.ESCAPINGOWNEDSLOTCAPTURECOPY
             || !EscapingAggregateClosureCopyEnabled
             || Lookup(capture) is not { } binding
             || binding switch { Binding.Local local => local.Slot, Binding.Scheme scheme => scheme.Slot, _ => -1 } is not (>= 0 and int slot)

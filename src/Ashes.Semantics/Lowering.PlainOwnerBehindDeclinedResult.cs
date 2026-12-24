@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool PlainOwnerBehindDeclinedResultEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_PLAINOWNERBEHINDDECLINEDRESULT") is null;
+        RuleSwitches.PLAINOWNERBEHINDDECLINEDRESULT;
 
     private bool IsPlainOwnerBehindDeclinedResult(GeneralRcOwnedSlot owned, TypeRef resultType)
         => PlainOwnerBehindDeclinedResultEnabled
@@ -30,7 +30,7 @@ public sealed partial class Lowering
     // left the text to nobody. At the return the mark has done its work, and the slot goes to the
     // caller as the slot of a value the function owns does (GRC_NO_ALIASOWNERBEHINDDECLINEDRESULT).
     private bool IsAliasOwnerBehindDeclinedResult(GeneralRcOwnedSlot owned, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERBEHINDDECLINEDRESULT") is null
+        => RuleSwitches.ALIASOWNERBEHINDDECLINEDRESULT
             && _aliasOwnerSlots.Contains((_inst, owned.Slot))
             && IsPlainOwnerBehindDeclinedResult(owned with { AliasTemp = -1 }, resultType);
 }

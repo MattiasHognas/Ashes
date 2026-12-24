@@ -47,7 +47,7 @@ internal static partial class PerceusLifetimePlacement
 
     private static BackEdgeCellPlan? PlanBackEdgeCells(List<IrInst> instructions, List<Block> blocks, HashSet<int> ownerAliases, List<int> cellStores)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_BACKEDGECELLRELEASE") is not null
+        if (!RuleSwitches.BACKEDGECELLRELEASE
             || instructions.Exists(instruction => instruction is IrInst.AwaitTask)
             || CollectValuesReachingCell(instructions, ownerAliases, cellStores) is not { } reaching)
         {
@@ -203,7 +203,7 @@ internal static partial class PerceusLifetimePlacement
     // (GRC_NO_NORMALIZEDSUCCESSORHOLDSNOCELL).
     private static bool CountedValuesHoldNoCell(List<IrInst> instructions, HashSet<int> cells)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDSUCCESSORHOLDSNOCELL") is not null)
+        if (!RuleSwitches.NORMALIZEDSUCCESSORHOLDSNOCELL)
         {
             return false;
         }

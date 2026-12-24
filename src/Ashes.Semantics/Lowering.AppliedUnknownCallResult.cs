@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AppliedUnknownCallResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_APPLIEDUNKNOWNCALLRESULT") is null;
+        => RuleSwitches.APPLIEDUNKNOWNCALLRESULT;
 
     // By a call bound to a name, the name and the expression it is visible in. The expression is
     // searched only when the call's result has no known type.

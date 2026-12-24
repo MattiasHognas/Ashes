@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool JoinPhantomLayoutEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_JOINPHANTOMLAYOUT") is null;
+        => RuleSwitches.JOINPHANTOMLAYOUT;
 
     private TypeRef ResolveJoinPhantomLayout(TypeRef pruned)
     {

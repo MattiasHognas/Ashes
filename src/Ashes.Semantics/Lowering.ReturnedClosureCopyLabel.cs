@@ -14,7 +14,7 @@ public sealed partial class Lowering
     private readonly Dictionary<string, string> _copiedReturnedClosureLabels = new(StringComparer.Ordinal);
 
     private static bool ReturnedClosureCopyLabelEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSURECOPYLABEL") is null;
+        => RuleSwitches.RETURNEDCLOSURECOPYLABEL;
 
     private void RecordCopiedReturnedClosureLabel(string label, int bodyTemp)
     {
@@ -91,7 +91,7 @@ public sealed partial class Lowering
     // (GRC_NO_APPLIEDCALLRETURNEDSTAGE).
     private bool TryGetAppliedOriginReturnedLabel(string label, out string returned)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_APPLIEDCALLRETURNEDSTAGE") is null)
+        if (RuleSwitches.APPLIEDCALLRETURNEDSTAGE)
         {
             return TryGetStageReturnedClosureLabel(label, out returned);
         }
@@ -131,7 +131,7 @@ public sealed partial class Lowering
     // left the captures unreleased (GRC_NO_OWNEDSLOTSTAGESKIP).
     private bool StageHeldByOwnedSlot(int stageTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDSLOTSTAGESKIP") is not null)
+        if (!RuleSwitches.OWNEDSLOTSTAGESKIP)
         {
             return false;
         }

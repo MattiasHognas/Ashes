@@ -8,7 +8,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuccessorTupleElementRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORTUPLEELEMENT") is null;
+        => RuleSwitches.SUCCESSORTUPLEELEMENT;
 
     // Asking about a list of functions would call for the lowering that admits closures as data, so
     // such a list is left out.
@@ -29,7 +29,7 @@ public sealed partial class Lowering
     // (GRC_NO_LETTUPLECLOSUREELEMENT). The admission is read, which calls for no second lowering.
     private bool IsReleasableClosureElement(TypeRef.TFun function)
         => SuccessorTupleElementRuleEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_LETTUPLECLOSUREELEMENT") is null
+            && RuleSwitches.LETTUPLECLOSUREELEMENT
             && IsClosureTypeAdmitted(function);
 
     // The parts of an arena tuple hold their references apart from each other: `(h, t)` over a
@@ -39,7 +39,7 @@ public sealed partial class Lowering
     // (GRC_NO_TUPLEPARTSAPART).
     private List<TypeRef> TuplePartsApart(TypeRef type)
     {
-        if (Prune(type) is not TypeRef.TTuple tuple || Environment.GetEnvironmentVariable("GRC_NO_TUPLEPARTSAPART") is not null)
+        if (Prune(type) is not TypeRef.TTuple tuple || !RuleSwitches.TUPLEPARTSAPART)
         {
             return [type];
         }
@@ -64,5 +64,5 @@ public sealed partial class Lowering
     // reference taken to `f` (GRC_NO_ARENACLOSURETUPLEELEMENT).
     private bool IsArenaClosureElement(int stored)
         => DefinitionOf(stored) is IrInst.MakeClosure { RuntimeManaged: false }
-            && Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSURETUPLEELEMENT") is null;
+            && RuleSwitches.ARENACLOSURETUPLEELEMENT;
 }

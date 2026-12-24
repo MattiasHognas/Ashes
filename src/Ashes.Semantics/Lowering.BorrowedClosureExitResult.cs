@@ -18,7 +18,7 @@ public sealed partial class Lowering
         int transferSelectedSlot)
     {
         if (!tco.IsRuntimeManagedClosureSlot(slot)
-            || Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSUREEXITRETAIN") is not null)
+            || !RuleSwitches.BORROWEDCLOSUREEXITRETAIN)
         {
             return;
         }
@@ -67,7 +67,7 @@ public sealed partial class Lowering
     // given (k) -> .. rest .. in if i == 0 then g else now(rest)(g)(i - 1)`), whose release at the
     // exit then freed the closure returned (GRC_NO_CLOSURECOPYMAYBEPARAMETER).
     private bool ClosureCopyMayBeLoopParameter(TcoContext tco, int bodyTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURECOPYMAYBEPARAMETER") is null
+        => RuleSwitches.CLOSURECOPYMAYBEPARAMETER
             && DefinitionOf(bodyTemp) is { } definition
             && _stageClosureResultCopies.Contains(definition)
             && tco.RuntimeManagedSlotsInOrder.Any(tco.IsRuntimeManagedClosureSlot);
@@ -86,7 +86,7 @@ public sealed partial class Lowering
     private void RetainBorrowedClosureStageResult(int resultTemp, bool answersCaller)
     {
         if (_borrowedResultFunction is not { } function
-            || Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSUREEXITRETAIN") is not null)
+            || !RuleSwitches.BORROWEDCLOSUREEXITRETAIN)
         {
             return;
         }
@@ -139,7 +139,7 @@ public sealed partial class Lowering
     // caller then holds the closure twice, by the argument it passed and by the result, of which its
     // own result takes one (GRC_NO_BORROWEDCLOSURERESULTANSWER).
     private static bool BorrowedClosureResultAnswerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSURERESULTANSWER") is null;
+        => RuleSwitches.BORROWEDCLOSURERESULTANSWER;
 
     private int WithBorrowedResultFunction(Expr.Lambda function, TcoContext? loop, Func<int> finish)
     {

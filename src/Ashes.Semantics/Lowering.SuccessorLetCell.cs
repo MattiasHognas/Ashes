@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuccessorLetCellEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETCELL") is null;
+        RuleSwitches.SUCCESSORLETCELL;
 
     // How many ownership scopes were open when the successor being lowered was entered.
     private int _successorOwnershipScopes;

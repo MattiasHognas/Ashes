@@ -14,7 +14,7 @@ public sealed partial class Lowering
     private int CopyFreshConstructorListTailIntoArenaCell(Expr.Cons cons, int tailTemp, TypeRef tailType)
     {
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_ARENACELLFRESHCTORLISTTAIL") is not null
+            || !RuleSwitches.ARENACELLFRESHCTORLISTTAIL
             || Prune(tailType) is not TypeRef.TList list
             || !IsFreshConstructorListHead(list)
             || !IsNewlyProducedRcTemp(tailTemp)

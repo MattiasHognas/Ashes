@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ProvisionalWrappedRequestEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_PROVISIONALWRAPPEDREQUEST") is null;
+        RuleSwitches.PROVISIONALWRAPPEDREQUEST;
 
 #pragma warning disable MA0005, CA1825 // A distinct instance: the provisional request is recognised by this array.
     private static readonly int[] ProvisionalWrappedOwnFieldParts = new int[0];
@@ -94,7 +94,7 @@ public sealed partial class Lowering
     }
 
     private static bool RetiredKeepStoreRemovalEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RETIREDKEEPSTOREREMOVAL") is null;
+        RuleSwitches.RETIREDKEEPSTOREREMOVAL;
 
     // A retired keep's store of the call result into its slot, never reached once the mask reads
     // zero, taken out: left in, it was a second reader of the result, so a function returning that
@@ -159,7 +159,7 @@ public sealed partial class Lowering
     }
 
     private static bool CountedResultOfOpenCallEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_COUNTEDRESULTOFOPENCALL") is null;
+        RuleSwitches.COUNTEDRESULTOFOPENCALL;
 
     // A list of closures is asked for as a call that knows its type asks for it
     // (UnknownCalleeClosureListRequest): only a list the callee says it handed over is kept.
@@ -172,7 +172,7 @@ public sealed partial class Lowering
     // nobody's, and the closure matched out of it and retained for the result leaked beside it
     // (GRC_NO_TUPLEOFOPENCALL).
     private bool TakesClosureTupleOfOpenCall(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLEOFOPENCALL") is null && TakesFreshClosureTuple(resultType);
+        => RuleSwitches.TUPLEOFOPENCALL && TakesFreshClosureTuple(resultType);
 
     // The callee may be unable to build the tuple counted (`threefold n i st = (i, made(n), text(n + 1))`,
     // `i` of a type it does not know): asked for the whole, it answers with an arena tuple and the bits

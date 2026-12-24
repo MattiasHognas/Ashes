@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool InlinedAppliedClosureArgumentRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_INLINEDAPPLIEDCLOSUREARGUMENT") is null;
+        => RuleSwitches.INLINEDAPPLIEDCLOSUREARGUMENT;
 
     private bool IsAppliedClosureBehindOwnResult(Expr body, string parameter, TypeRef argumentType, LoweredValue result)
         => InlinedAppliedClosureArgumentRuleEnabled

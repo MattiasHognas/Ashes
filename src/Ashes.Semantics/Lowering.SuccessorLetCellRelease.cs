@@ -19,7 +19,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuccessorLetCellReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETCELLRELEASE") is null;
+        => RuleSwitches.SUCCESSORLETCELLRELEASE;
 
     private sealed record SuccessorLetCell(Expr.Let Let, int Slot, TypeRef Type, TcoContext Loop);
 
@@ -28,7 +28,7 @@ public sealed partial class Lowering
     // the body that bound them: the copy's back edge released a slot once for each body, a double
     // release where both numbered it alike (GRC_NO_SUCCESSORLETCELLSOFONEBODY).
     private static IEnumerable<SuccessorLetCell> CellsBoundByLoop(List<SuccessorLetCell> cells, TcoContext? loop)
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETCELLSOFONEBODY") is not null
+        => !RuleSwitches.SUCCESSORLETCELLSOFONEBODY
             ? cells
             : cells.Where(cell => ReferenceEquals(cell.Loop, loop));
 
@@ -113,7 +113,7 @@ public sealed partial class Lowering
             // A function the round defines (`let recursive inner j a = .. q .. in loop(i + 1)(n)(inner(0)(st))`)
             // stands between the `let` and the call (GRC_NO_SUCCESSORLETBEHINDLOCALFUNCTION).
             case Expr.LetRecursive function when !string.Equals(function.Name, loop.SelfName, StringComparison.Ordinal)
-                && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETBEHINDLOCALFUNCTION") is null:
+                && RuleSwitches.SUCCESSORLETBEHINDLOCALFUNCTION:
                 NoteTailSelfCallsOfSuccessorLet(function.Body, cell, loop);
                 break;
             case Expr.Call call:
@@ -175,7 +175,7 @@ public sealed partial class Lowering
     // An exit answering a number (`let w = (h, t) in if i > 4 then size(w) else loop(i + 1)(w)`)
     // has read the cell and keeps nothing of it (GRC_NO_SCALAREXITLETRELEASE).
     private bool HoldsNoPartOfSuccessorLet(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_SCALAREXITLETRELEASE") is null
+        => RuleSwitches.SCALAREXITLETRELEASE
             && CanArenaReset(Prune(resultType));
 
     // A join left as it is still ends the `let`s of an arm that hands it a reference of its own.
@@ -389,7 +389,7 @@ public sealed partial class Lowering
     private bool SomeCellChildIsOwned(int cellTemp, TypeRef type, TcoContext loop, out HashSet<(int Tag, int Index)> borrowed)
     {
         borrowed = [];
-        if (Environment.GetEnvironmentVariable("GRC_NO_CELLCHILDRENAPART") is not null
+        if (!RuleSwitches.CELLCHILDRENAPART
             || Prune(type) is not TypeRef.TNamedType named
             || !TryCollectSuccessorCells(cellTemp, [.. loop.ParamSlots], out List<int> cells))
         {

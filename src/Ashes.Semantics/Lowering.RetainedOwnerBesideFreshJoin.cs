@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RetainedOwnerBesideFreshJoinRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDOWNERBESIDEFRESHJOIN") is null;
+        => RuleSwitches.RETAINEDOWNERBESIDEFRESHJOIN;
 
     // A match every arm of which reaches its join handing over a reference of its own, at least one
     // by retaining the pattern binding of a loop parameter it returns (`| Some(found) -> found`

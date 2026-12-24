@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArgumentBehindArenaResultRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTBEHINDARENARESULT") is null;
+        RuleSwitches.ARGUMENTBEHINDARENARESULT;
 
     // The result of the call being finished, as its last application produced it. A call is finished
     // after every one of its arguments is lowered and lowers none itself, so no other call's result
@@ -43,7 +43,7 @@ public sealed partial class Lowering
     }
 
     private static bool HandedArgumentBehindArenaResultRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_HANDEDARGUMENTBEHINDARENARESULT") is null;
+        RuleSwitches.HANDEDARGUMENTBEHINDARENARESULT;
 
     // The same for an argument handed over under the callee's adoption flag, because nothing is
     // known of what the callee's result keeps (`bump(f)(range(50)([]))(state)`, where `f` decides

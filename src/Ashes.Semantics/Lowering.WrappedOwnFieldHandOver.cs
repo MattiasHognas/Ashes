@@ -18,7 +18,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool WrappedOwnFieldHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WRAPPEDOWNFIELDHANDOVER") is null;
+        RuleSwitches.WRAPPEDOWNFIELDHANDOVER;
 
     // The owned slots holding a constructor's fresh field, stored where the cell is built.
     private readonly Dictionary<List<IrInst>, HashSet<int>> _freshFieldHandOverSlots = new(ReferenceEqualityComparer.Instance);
@@ -143,7 +143,7 @@ public sealed partial class Lowering
     private readonly Dictionary<List<IrInst>, Dictionary<int, TupleResultPartsRequest>> _wrappedOwnFieldSlotRequests = new(ReferenceEqualityComparer.Instance);
 
     private static bool KeptRequestForwardWithdrawnEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_KEPTREQUESTFORWARDWITHDRAWN") is null;
+        RuleSwitches.KEPTREQUESTFORWARDWITHDRAWN;
 
     // A closure-holder result's request is recorded for the forwarding alone: left standing beside
     // the forwarded one (`let own n = viaCapture(n)`), the call's word joined two mask addresses
@@ -232,7 +232,7 @@ public sealed partial class Lowering
     }
 
     private static bool WrappedCellReachByConstructorEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WRAPPEDCELLREACHBYCONSTRUCTOR") is null;
+        RuleSwitches.WRAPPEDCELLREACHBYCONSTRUCTOR;
 
     // A slot kept only as a cell of a wrapper constructor (its type has a part still a variable, so
     // EmitSkipUnlessWrappedConstructor filters what it holds), whose heap fields the function's

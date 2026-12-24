@@ -27,6 +27,6 @@ public sealed partial class Lowering
     }
 
     private bool AnswersCallerWithClosureCopy(string label)
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURECOPYANSWERINGLOCALCALLEE") is null
+        => RuleSwitches.CLOSURECOPYANSWERINGLOCALCALLEE
             && _closureCopyAnsweringLabels.Contains(label);
 }

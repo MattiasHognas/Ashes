@@ -17,7 +17,7 @@ public sealed partial class Lowering
     private static bool SuccessorClosureCellOwnersEnabled
         => CapturedArenaCellRetainRuleEnabled
             && KeptOwnerHandOverEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCLOSURECELLOWNERS") is null;
+            && RuleSwitches.SUCCESSORCLOSURECELLOWNERS;
 
     // A retain of a cell and the slot of the list that keeps it.
     private sealed record KeptCellRetain(int Temp, int Slot);
@@ -66,7 +66,7 @@ public sealed partial class Lowering
     // the cells they captured are kept the same way, and released behind the exit's counted copy
     // (GRC_NO_EXITKEPTCLOSURECELLOWNERS).
     private bool HandsOnClosureKeptInArena(PendingTcoReset info, TcoContext tco)
-        => Environment.GetEnvironmentVariable("GRC_NO_EXITKEPTCLOSURECELLOWNERS") is null
+        => RuleSwitches.EXITKEPTCLOSURECELLOWNERS
             && Enumerable.Range(0, info.ArgTypes.Length).Any(index => !info.PassThrough[index]
                 && Prune(info.ArgTypes[index]) is TypeRef.TFun
                 && CountedClosurePositionDeclined(tco, index));
@@ -74,7 +74,7 @@ public sealed partial class Lowering
     // Beside a type that is declined the tuple stays in the arena, and its caller asks for the owners
     // behind it as it asks for those behind a bare closure.
     private bool HandsOverTupleOfDeclinedClosures(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_EXITKEPTCLOSURECELLOWNERS") is null
+        => RuleSwitches.EXITKEPTCLOSURECELLOWNERS
             && Prune(resultType) is TypeRef.TTuple tuple
             && BorrowsOwnersBehindDeclinedClosure(tuple);
 

@@ -24,7 +24,7 @@ public sealed partial class Lowering
     }
 
     private static bool TypeCopyPinScopeEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TYPECOPYPINSCOPE") is null;
+        => RuleSwitches.TYPECOPYPINSCOPE;
 
     // The type copies being lowered, innermost last, as a key suffix; empty outside any.
     private string _typeCopyPinScope = "";

@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopResultLiteralBindingRetainRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTLITERALBINDING") is null;
+        RuleSwitches.LOOPRESULTLITERALBINDING;
 
     // A loop's result literal holding a string a pattern or let bound in the exiting arm
     // (`| name :: [] -> [name]`) stays in the arena, and its cell retains the string because the

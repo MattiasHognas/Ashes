@@ -25,7 +25,7 @@ public sealed partial class Lowering
             || CanArenaReset(type)
             || type is TypeRef.TNamedType { Symbol.Name: "Unit" }
             || GetOwnedTypeName(type) is null
-            || Environment.GetEnvironmentVariable("GRC_NO_TRAILINGVALUERELEASE") is not null)
+            || !RuleSwitches.TRAILINGVALUERELEASE)
         {
             ReleaseEntryGeneralRcOwnedSlots(result.Type);
             return result;

@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OperatorCopyConstraintInParametersEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OPERATORCOPYCONSTRAINTINPARAMETERS") is null;
+        => RuleSwitches.OPERATORCOPYCONSTRAINTINPARAMETERS;
 
     // The schemes constrained functions were generalized to, by definition: a body lowered again in
     // an isolated scope (a function inlined into a loop) names a top-level function no scope binds.

@@ -21,7 +21,7 @@ public sealed partial class Lowering
             || !GeneralRcEnabled
             || _inCoroutineBody
             || !(bodyRuntimeManaged || HoldsNoPartOfSuccessorLet(bodyType))
-            || Environment.GetEnvironmentVariable("GRC_NO_LOOPBODYLETCELLRELEASE") is not null)
+            || !RuleSwitches.LOOPBODYLETCELLRELEASE)
         {
             return;
         }

@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool IsCapturedDictionary(string capture, TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDDICTIONARYARENACOPY") is null
+        => RuleSwitches.CAPTUREDDICTIONARYARENACOPY
             && capture.StartsWith("__trait_", StringComparison.Ordinal)
             && IsTupleOfFunctions(type);
 

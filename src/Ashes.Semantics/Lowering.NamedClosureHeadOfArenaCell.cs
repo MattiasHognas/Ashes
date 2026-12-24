@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool NamedClosureArenaHeadEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_NAMEDCLOSUREARENAHEAD") is null;
+        RuleSwitches.NAMEDCLOSUREARENAHEAD;
 
     // The list slot keeping each let's closure for the arena cells that name it.
     private readonly Dictionary<OwnershipInfo, int> _namedClosureOwnerLists = new(ReferenceEqualityComparer.Instance);

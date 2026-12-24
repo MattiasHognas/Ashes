@@ -15,7 +15,7 @@ public sealed partial class Lowering
     // (IsEarlyPlacedClosurePosition).
     private void WithdrawPlacementsTheBodysFlowBlocks(IReadOnlyDictionary<string, Binding> scope, TcoContext tco)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SETTLEDSTRINGPLACEMENT") is not null)
+        if (!RuleSwitches.SETTLEDSTRINGPLACEMENT)
         {
             return;
         }

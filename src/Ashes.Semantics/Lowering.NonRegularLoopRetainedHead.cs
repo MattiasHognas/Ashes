@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool NonRegularLoopRetainedHeadEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_NONREGULARLOOPRETAINEDHEAD") is null;
+        RuleSwitches.NONREGULARLOOPRETAINEDHEAD;
 
     // A loop that handles a value of a non-regular type keeps its accumulators in the arena, and
     // an arena cell releases nothing: a reference its head takes would never be given back. That is

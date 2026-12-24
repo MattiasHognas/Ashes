@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ParkedClosureInSuccessorCellEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARKEDCLOSUREINSUCCESSORCELL") is null;
+        => RuleSwitches.PARKEDCLOSUREINSUCCESSORCELL;
 
     // The slot naming the closure parked behind the value a cell stores, by function and that value.
     private readonly Dictionary<(object Function, int StoredTemp), int> _parkedClosureSlots = [];

@@ -18,13 +18,13 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool UnknownCallerStageCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNCALLERSTAGECOPY") is null
+        => RuleSwitches.UNKNOWNCALLERSTAGECOPY
             && ArenaClosureTwinEnabled;
 
     private bool RequestsArenaStageOfUnknownCallee(Expr rootExpr, int argumentCount, int index, TypeRef stageResultType)
         => UnknownCallerStageCopyEnabled
             && GeneralRcEnabled
-            && !(_inCoroutineBody && Environment.GetEnvironmentVariable("GRC_NO_TASKBODYARENASTAGE") is not null)
+            && !(_inCoroutineBody && !RuleSwitches.TASKBODYARENASTAGE)
             && index < argumentCount - 1
             && Prune(stageResultType) is TypeRef.TFun
             && CallRoot(rootExpr) is Expr.Var
@@ -106,7 +106,7 @@ public sealed partial class Lowering
             && TypeInstanceMatches(ResolveTypeDeep(labelType), type, []);
 
     private static bool OwnedStageOfEveryArmEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDSTAGEOFEVERYARM") is null;
+        => RuleSwitches.OWNEDSTAGEOFEVERYARM;
 
     // The label of the closure when the function made it on the counted heap, or copied it there
     // from the arena closure a known stage call returned, for its own result.

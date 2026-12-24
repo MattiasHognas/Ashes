@@ -18,7 +18,7 @@ public sealed partial class Lowering
     // reads, and a label a closure captures that has a twin itself is a value there.
     private void CollectLabelsWithoutArenaTwin()
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CALLEEONLYWITHOUTTWIN") is null && _arenaClosureCopyDispatchers.Count > 0)
+        if (RuleSwitches.CALLEEONLYWITHOUTTWIN && _arenaClosureCopyDispatchers.Count > 0)
         {
             _labelsWithoutArenaTwin = CollectCalleeOnlyClosureLabels(
                 [new IrFunction("_start_main", _inst, _nextLocalSlot, _nextTempSlot, HasEnvAndArgParams: false), .. _funcs]);

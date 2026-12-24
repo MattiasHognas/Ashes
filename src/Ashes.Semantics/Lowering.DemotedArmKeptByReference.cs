@@ -34,8 +34,8 @@ public sealed partial class Lowering
     // The arm's store is emitted into a buffer, whose owned slots are the function's.
     private List<GeneralRcOwnedSlot> KeepDemotedArmForTheRound(int copyTemp, TypeRef type)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_DEMOTEDARMKEPTFORROUND") is not null
-            || Environment.GetEnvironmentVariable("GRC_NO_ARENACOPYCOMPLETENESS") is not null
+        if (!RuleSwitches.DEMOTEDARMKEPTFORROUND
+            || !RuleSwitches.ARENACOPYCOMPLETENESS
             || _inCoroutineBody
             || copyTemp != _wholeArenaCopyOfCounted
             || EmitDeepCopyIsComplete(type)

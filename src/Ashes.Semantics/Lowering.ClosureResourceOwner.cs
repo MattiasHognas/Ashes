@@ -18,7 +18,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool UnprovenClosureOwnerRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNPROVENCLOSUREOWNER") is null;
+        => RuleSwitches.UNPROVENCLOSUREOWNER;
 
     // The number of arguments after which the function a `let` binds returns a closure nothing else
     // holds, -1 when that is not proven. Decided where the `let` is, so the names its body calls are

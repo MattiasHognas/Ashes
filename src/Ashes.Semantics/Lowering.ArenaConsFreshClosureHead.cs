@@ -12,13 +12,13 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaConsFreshClosureHeadEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACONSFRESHCLOSUREHEAD") is null;
+        => RuleSwitches.ARENACONSFRESHCLOSUREHEAD;
 
     // A cell handed to a call inside the next iteration's argument (`loop(i - 1)(acc + run(mk(i) :: []))`)
     // is no cell of the parameter's new value, as a literal there is not: the call's result holds
     // references of its own to what it keeps (GRC_NO_TCOCALLARGUMENTCONS).
     private bool IsCallArgumentConsOfTcoArgument(Expr.Cons cons)
-        => Environment.GetEnvironmentVariable("GRC_NO_TCOCALLARGUMENTCONS") is null
+        => RuleSwitches.TCOCALLARGUMENTCONS
             && _tcoArgumentCallLiterals.Contains(cons);
 
     private void KeepArenaCellFreshClosureHeadOwned(Expr.Cons cons, LoweredValue head, bool headCopiedIntoArena)
@@ -48,7 +48,7 @@ public sealed partial class Lowering
     // A counted list of closures heading a cell of a list of such lists (`rows(mk(7) :: h)`, `mk`
     // returning two closures) is such a holder too (GRC_NO_ARENACONSFRESHCLOSURELISTHEAD).
     private static bool FreshClosureListHeadEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACONSFRESHCLOSURELISTHEAD") is null;
+        => RuleSwitches.ARENACONSFRESHCLOSURELISTHEAD;
 
     // The same for a counted pair or constructor holding closures (`f((mk(n), n) :: [])`, `f` returning
     // nothing of its argument): only a cell the call's result may reach kept it. Its parts are released
@@ -57,7 +57,7 @@ public sealed partial class Lowering
     private bool IsFreshClosureHolderHead(TypeRef type)
     {
         TypeRef holder = Prune(type);
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACONSFRESHHOLDERHEAD") is not null
+        if (!RuleSwitches.ARENACONSFRESHHOLDERHEAD
             || !(holder is TypeRef.TTuple or TypeRef.TNamedType || (holder is TypeRef.TList && FreshClosureListHeadEnabled))
             || HasFreeTypeVariables(holder)
             || !HoldsClosurePart(holder, 0)
@@ -74,7 +74,7 @@ public sealed partial class Lowering
     // And for a counted tuple without closures (`map(item(1) :: [])`, `item(n) = ("s" + ..., n)`): the
     // tuple and its string were left behind by every call (GRC_NO_ARENACONSFRESHTUPLEHEAD).
     private bool IsFreshPlainTupleHead(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACONSFRESHTUPLEHEAD") is null
+        => RuleSwitches.ARENACONSFRESHTUPLEHEAD
             && Prune(type) is TypeRef.TTuple tuple
             && !HasFreeTypeVariables(tuple)
             && !HoldsClosurePart(tuple, 0)
@@ -85,7 +85,7 @@ public sealed partial class Lowering
     // (GRC_NO_ARENACONSFRESHLISTHEAD). Inside a loop a list the cell copies into the arena is released
     // behind that copy, which is made after this.
     private bool IsFreshPlainListHead(LoweredValue head)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACONSFRESHLISTHEAD") is null
+        => RuleSwitches.ARENACONSFRESHLISTHEAD
             && !CopiesFreshScalarListHeadIntoLoopCell(head)
             && Prune(head.Type) is TypeRef.TList list
             && !HasFreeTypeVariables(list)
@@ -93,7 +93,7 @@ public sealed partial class Lowering
             && HasReleasedParts(list, 0);
 
     private static bool ClosureHeadOverCountedCellEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHEADOVERCOUNTEDCELL") is null;
+        => RuleSwitches.CLOSUREHEADOVERCOUNTEDCELL;
 
     // A closure the arena would keep, heading a cell over a reference-counted one (a closure literal
     // or a parameter in `g :: mk(n) :: []`, `[g, mk(n)]`): its arena cell would be the only holder of

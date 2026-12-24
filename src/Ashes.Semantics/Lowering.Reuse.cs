@@ -1391,7 +1391,7 @@ public sealed partial class Lowering
         Expr rootExpr,
         IReadOnlyList<Expr> arguments)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_REGIONREUSESPECIALIZATION") is not null
+        if (!RuleSwitches.REGIONREUSESPECIALIZATION
             || ResolveSpecializableCalleeName(rootExpr) is not { } targetFunction
             || !TryGetSpecializableFunction(targetFunction, out var specialization)
             || arguments.Count != specialization.ArgCount)
@@ -1541,7 +1541,7 @@ public sealed partial class Lowering
     // element type holds owned heads.
     private bool ReturnsUncopiableHeadValue(TypeRef functionType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_REUSESPECUNCOPIABLEHEAD") is not null)
+        if (!RuleSwitches.REUSESPECUNCOPIABLEHEAD)
         {
             return false;
         }
@@ -1776,7 +1776,7 @@ public sealed partial class Lowering
     // typing work establishes; the reclaim is folded into that work rather than a standalone
     // to-space freelist here.
     private static bool ReuseSpecFreshHeadGuardEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_REUSESPECFRESHHEAD") is null;
+        => RuleSwitches.REUSESPECFRESHHEAD;
 
     // A reuse specialization builds its result in place, in cells outside every window of the
     // call, and its callers reclaim the call's window around it. A head the body builds fresh (a
@@ -1913,7 +1913,7 @@ public sealed partial class Lowering
     // accumulator.
     private bool SpecializationHandsResultOverCounted(string name, TypeRef functionType, int argumentCount, Expr call)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_COUNTEDSPECRESULT") is not null)
+        if (!RuleSwitches.COUNTEDSPECRESULT)
         {
             return false;
         }
@@ -1957,7 +1957,7 @@ public sealed partial class Lowering
     private void ReleaseFreshUnreusedAccumulator(string name, List<Expr> args, PreparedReuseArguments prepared, int resultTemp)
     {
         int accumulatorTemp = prepared.SourceTemps[^1];
-        if (Environment.GetEnvironmentVariable("GRC_NO_UNREUSEDSPECACCUMULATOR") is not null
+        if (!RuleSwitches.UNREUSEDSPECACCUMULATOR
             || args[^1] is Expr.Var
             || accumulatorTemp == resultTemp
             || !IsRuntimeManagedResultTemp(accumulatorTemp)
@@ -1988,7 +1988,7 @@ public sealed partial class Lowering
     private void RecordReuseSpecializationResultOwnership(string label, int argumentCount, int resultTemp, TypeRef resultType)
     {
         TypeRef pruned = Prune(resultType);
-        if (Environment.GetEnvironmentVariable("GRC_NO_REUSESPECRESULT") is not null
+        if (!RuleSwitches.REUSESPECRESULT
             || IsGeneralRcValueType(pruned)
             || !IsConcretelyRuntimeManageableResultType(pruned)
             || !TryGetCompiledFunctionResultRuntimeManaged(label, argumentCount, out bool runtimeManaged)
@@ -2361,7 +2361,7 @@ public sealed partial class Lowering
     private string? UnscopedCombinatorWrapper(string name)
     {
         string wrapper = string.Equals(name, ParallelMapGrainedName, StringComparison.Ordinal) ? ParallelMapName : ParallelReduceName;
-        return Environment.GetEnvironmentVariable("GRC_NO_UNSCOPEDCOMBINATORSPECIALIZATION") is null
+        return RuleSwitches.UNSCOPEDCOMBINATORSPECIALIZATION
             && Lookup(name) is null
             && Lookup(wrapper) is not null
                 ? wrapper
@@ -2376,7 +2376,7 @@ public sealed partial class Lowering
     // fresh binding, which owns its result as a hand-written call does
     // (GRC_NO_SEQUENTIALCOMBINATORCALL).
     private bool SequentialCombinatorAsSourceCall(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_SEQUENTIALCOMBINATORCALL") is null
+        => RuleSwitches.SEQUENTIALCOMBINATORCALL
             && ThunkResultEscapesArenaRequest(resultType);
 
     // The polymorphic combinator captures the module's helpers, so it is no static function a body
@@ -2384,7 +2384,7 @@ public sealed partial class Lowering
     // and the program was rejected (ASH014). At a concrete result type the fallback runs the
     // label-addressed specialization instead (GRC_NO_UNSCOPEDCOMBINATORSPECIALIZATION).
     private bool UnscopedCombinatorFallback(string name, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_UNSCOPEDCOMBINATORSPECIALIZATION") is null
+        => RuleSwitches.UNSCOPEDCOMBINATORSPECIALIZATION
             && Lookup(name) is null
             && !ContainsUnresolvedLayoutType(resultType, []);
 
@@ -2429,7 +2429,7 @@ public sealed partial class Lowering
     private void ReleaseParallelSpecializationScalarList(int listTemp, TypeRef listType)
     {
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_PARALLELSPECLISTRELEASE") is not null
+            || !RuleSwitches.PARALLELSPECLISTRELEASE
             || Prune(listType) is not TypeRef.TList list
             || !CanArenaReset(Prune(list.Element))
             || !IsNewlyProducedRcTemp(listTemp))
@@ -2442,7 +2442,7 @@ public sealed partial class Lowering
     }
 
     private static bool ParallelSpecializationArenaResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELSPECARENARESULT") is null;
+        => RuleSwitches.PARALLELSPECARENARESULT;
 
     // The specialization's call is applied raw, so nothing takes its result over: a result its body
     // built on the reference-counted heap (the list `map` rebuilds) was never released by the caller.
@@ -2595,7 +2595,7 @@ public sealed partial class Lowering
     }
 
     private static bool QueuedReduceListReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_QUEUEDREDUCELISTRELEASE") is null;
+        => RuleSwitches.QUEUEDREDUCELISTRELEASE;
 
     // The queue reads the list it was handed and keeps nothing of it once the merge root is copied
     // out, so a list the call's argument just produced (`100 |> range(0) |> reduce(...)`) is released
@@ -2662,7 +2662,7 @@ public sealed partial class Lowering
     // capture of the combinator's own parameter otherwise resolved its owner through a caller value
     // of the same name, and a retain of an arena list bumped a word of a neighbouring cell.
     private static bool ParallelSpecializationOwnershipScopeRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELSPECOWNERSHIPSCOPE") is null;
+        => RuleSwitches.PARALLELSPECOWNERSHIPSCOPE;
 
     private string GetOrCreateParallelSpecialization(string name, Expr.Lambda lambda, TypeRef funcType, IReadOnlyList<TypeRef> concreteParamTypes)
     {

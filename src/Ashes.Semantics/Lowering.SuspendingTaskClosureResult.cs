@@ -22,7 +22,7 @@ public sealed partial class Lowering
         int outer = _taskClosureResultOwnedSlot;
         _taskClosureResultOwnedSlot = -1;
         TypeRef type = Prune(valueType);
-        if (Environment.GetEnvironmentVariable("GRC_NO_SUSPENDINGTASKCLOSURERESULT") is null
+        if (RuleSwitches.SUSPENDINGTASKCLOSURERESULT
             && loop is null
             && type is TypeRef.TFun
             && CanTestRepresentation

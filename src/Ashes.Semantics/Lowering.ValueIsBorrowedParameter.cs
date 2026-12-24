@@ -23,7 +23,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ValueIsBorrowedParameterEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_VALUEISBORROWEDPARAMETER") is null;
+        => RuleSwitches.VALUEISBORROWEDPARAMETER;
 
     // The variable, bound outside the expression, that the expression's value is; null when the
     // value is one of its own. A chain that ends in a name one of its own lets bound is such a

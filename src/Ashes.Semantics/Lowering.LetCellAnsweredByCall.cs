@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool IsTupleAnsweredByCall(int argumentTemp, TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_LETCELLANSWEREDBYCALL") is null
+        => RuleSwitches.LETCELLANSWEREDBYCALL
             && Prune(type) is TypeRef.TTuple
             && SoleCallThroughLocals(argumentTemp) is not null;
 }

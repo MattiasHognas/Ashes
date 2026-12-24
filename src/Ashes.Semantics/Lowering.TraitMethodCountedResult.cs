@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool TakesCountedTraitMethodResult(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODCOUNTEDRESULT") is null
+        => RuleSwitches.TRAITMETHODCOUNTEDRESULT
             && GeneralRcEnabled
             && !_inCoroutineBody
             && Prune(resultType) is TypeRef.TList or TypeRef.TTuple or TypeRef.TNamedType

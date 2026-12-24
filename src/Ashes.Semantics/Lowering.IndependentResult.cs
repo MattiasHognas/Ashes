@@ -14,7 +14,7 @@ public sealed partial class Lowering
     private const long IndependentResultBit = 1L << 61;
 
     private static bool IndependentResultSignalEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_INDEPENDENTRESULT") is null;
+        RuleSwitches.INDEPENDENTRESULT;
 
     // The result temp of the call the function being finished forwarded its caller's request to; -1
     // when it forwarded none.
@@ -38,14 +38,14 @@ public sealed partial class Lowering
     }
 
     private static bool IndependentCountedResultEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_INDEPENDENTCOUNTEDRESULT") is null;
+        RuleSwitches.INDEPENDENTCOUNTEDRESULT;
 
     // A list of the contract's values a function the caller cannot name returned (`through(f)(1)([])`,
     // `f` consing a recursive variant onto its argument) is that function's own as a variant is:
     // retained a second time, the reference it was returned with was released by nobody
     // (GRC_NO_INDEPENDENTCOUNTEDLIST).
     private static bool IndependentCountedListEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_INDEPENDENTCOUNTEDLIST") is null;
+        RuleSwitches.INDEPENDENTCOUNTEDLIST;
 
     /// <summary>
     /// After a call that asked for a list, record or variant result of the contract's types and

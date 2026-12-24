@@ -216,7 +216,7 @@ public sealed partial class Lowering
     // an arm returning a retained pattern binding): nil holds no reference, so the join is fresh and
     // its own (`GRC_NO_NILBESIDENEWLYPRODUCED`).
     private static bool NilBesideNewlyProducedArms(IReadOnlyList<MatchCase> cases, IReadOnlyList<MatchArmResultOwnership> arms)
-        => Environment.GetEnvironmentVariable("GRC_NO_NILBESIDENEWLYPRODUCED") is null
+        => RuleSwitches.NILBESIDENEWLYPRODUCED
             && arms.Count == cases.Count
             && arms.Any(arm => arm.NewlyProduced)
             && Enumerable.Range(0, arms.Count).All(index => arms[index].NewlyProduced || IsEmptyListLiteral(cases[index].Body));
@@ -1048,7 +1048,7 @@ public sealed partial class Lowering
     // released at the function's exit, as a call result is (LowerGeneralRcCallResult), so the
     // consuming call or let leaves nothing behind.
     private static bool ArmResultOwnerCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARMRESULTOWNERCOPY") is null;
+        => RuleSwitches.ARMRESULTOWNERCOPY;
 
     // The result-position branches of the arms being lowered (through `let` bodies, `if` branches
     // and nested `match` arms), each with the scopes of the arms whose result it is.
@@ -1209,7 +1209,7 @@ public sealed partial class Lowering
     private int CopyArenaResultBorrowingArmOwner(int resultTemp)
     {
         int copyTemp = NormalizeBranchResultBorrowingRuntimeOwner(resultTemp);
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARMRESULTCELLRETAINS") is null)
+        if (RuleSwitches.ARMRESULTCELLRETAINS)
         {
             ReleaseRetainsOfCopiedArenaCell(resultTemp, copyTemp);
         }
@@ -1875,7 +1875,7 @@ public sealed partial class Lowering
     // (GRC_NO_MATCHEDCLOSUREPARTCLEANUP).
     private void LeaveClosurePartToItsOwner(string bindingName, string ownerName)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_MATCHEDCLOSUREPARTCLEANUP") is null
+        if (RuleSwitches.MATCHEDCLOSUREPARTCLEANUP
             && _ownershipScopes.Peek().TryGetValue(bindingName, out OwnershipInfo? part)
             && part is { RuntimeManaged: false, IsDropped: false, PerceusPatternOwner: false }
             && IsFunctionOwnership(part)
@@ -1886,7 +1886,7 @@ public sealed partial class Lowering
     }
 
     private static bool PerformScrutineeOwnerRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_PERFORMSCRUTINEE") is null;
+        RuleSwitches.PERFORMSCRUTINEE;
 
     /// <summary>
     /// A match directly on a perform result, in a function that may run under a live handler post,
@@ -2101,7 +2101,7 @@ public sealed partial class Lowering
     // needs an independent one before its eventual drop or move.
     private void EnsureMatchFieldTransferFlag(int scrutineeTemp, ref int transferFlagSlot)
     {
-        if (transferFlagSlot >= 0 || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_SHAREDMATCHFIELD")))
+        if (transferFlagSlot >= 0 || !RuleSwitches.SHAREDMATCHFIELD)
         {
             return;
         }
@@ -2197,7 +2197,7 @@ public sealed partial class Lowering
     // it was normalized from, and the copy is released with the tuple at the end of the arm.
     private bool ScrutineeIsReferenceCountedTuple(Expr matchValue, int valueTemp)
         => matchValue is Expr.TupleLit
-            && Environment.GetEnvironmentVariable("GRC_NO_TUPLEROOTCOPY") is null
+            && RuleSwitches.TUPLEROOTCOPY
             && IsRuntimeManagedResultTemp(valueTemp);
 
     // `matchArm` is true for a match arm, whose own ownership scope is the innermost one while its
@@ -2240,7 +2240,7 @@ public sealed partial class Lowering
         => tailPosition || (matchArm && OwnedByInnermostScope(owner));
 
     private static bool TailBranchKeepsOwnerEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TAILBRANCHKEEPSOWNER") is null;
+        RuleSwitches.TAILBRANCHKEEPSOWNER;
 
     // A branch returning the owner binding itself. The owner's one reference moves into the join
     // when nothing can read the binding after it: an arm returning an owner its own pattern bound,
@@ -2627,7 +2627,7 @@ public sealed partial class Lowering
     // window, which the arm's reset reclaims; a reused cell lives where its token's cell lived,
     // outside that window, and the window's copy-out never sees it. Such a cell takes no token.
     private bool HeadIsFreshArenaAggregate(int headTemp, TypeRef headType)
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHHEADREUSE") is null
+        => RuleSwitches.FRESHHEADREUSE
             && !CanArenaReset(Prune(headType))
             && IsArenaCellConstruction(headTemp);
 

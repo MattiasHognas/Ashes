@@ -2634,7 +2634,7 @@ public sealed partial class Lowering
     }
 
     private static bool InnerListTailsAreHandedOn
-        => Environment.GetEnvironmentVariable("GRC_NO_INNERTAILHANDON") is null;
+        => RuleSwitches.INNERTAILHANDON;
 
     // An arm's binders shadow the own-position tuple binders in scope, and the binders it puts at a
     // parameter's own position of a tuple scrutinee built from the parameters join them.
@@ -2715,7 +2715,7 @@ public sealed partial class Lowering
     }
 
     private static bool TupleScrutineeTailsAreOwned
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLETAILOWNER") is null;
+        => RuleSwitches.TUPLETAILOWNER;
 
     // The tail binder of a list pattern at a tuple position: the tail of a single cons (`item :: rest`),
     // or of a chain of them (`a :: b :: rest`), which consumes the list as far as its last cell.
@@ -2735,12 +2735,12 @@ public sealed partial class Lowering
     }
 
     private static bool TupleScrutineeChainTailsAreOwned
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLECHAINTAIL") is null;
+        => RuleSwitches.TUPLECHAINTAIL;
 
     // A consumed tail matched out of the parameter alone, not only out of a tuple scrutinee, makes a
     // consed-tail edge.
     private static bool ConsedTailsOfAnyMatchCount
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSEDTAILANYMATCH") is null;
+        => RuleSwitches.CONSEDTAILANYMATCH;
 
     // A scrutinee whose every part is a call's fresh result: the call itself, or a tuple literal of
     // calls (`match (take(a), take(b)) with ((x, xs), (y, ys)) -> ...`). The tuple holds the results
@@ -2748,7 +2748,7 @@ public sealed partial class Lowering
     private static bool IsCallResultScrutinee(Expr scrutinee)
         => scrutinee is Expr.Call
             || (scrutinee is Expr.TupleLit { Elements.Count: > 0 } tuple
-                && Environment.GetEnvironmentVariable("GRC_NO_TUPLECALLSCRUTINEEPARTS") is null
+                && RuleSwitches.TUPLECALLSCRUTINEEPARTS
                 && tuple.Elements.All(static element => element is Expr.Call));
 
     // The binders an arm takes out of call results: every binder of an arm over a call scrutinee,
@@ -2765,7 +2765,7 @@ public sealed partial class Lowering
         }
 
         var parts = new HashSet<string>(StringComparer.Ordinal);
-        if (Environment.GetEnvironmentVariable("GRC_NO_FRESHAGGREGATEPARTS") is not null)
+        if (!RuleSwitches.FRESHAGGREGATEPARTS)
         {
             return parts;
         }
@@ -2877,7 +2877,7 @@ public sealed partial class Lowering
     // which a stored let alias of a parameter is resolved to it too, and a member that stores or
     // returns the whole value keeps its own binding.
     private static string? DispatchParameterRenamed(Expr.Let let, string dispatchName)
-        => Environment.GetEnvironmentVariable("GRC_NO_DISPATCHPARAMRENAME") is null
+        => RuleSwitches.DISPATCHPARAMRENAME
             && let.Value is Expr.Var source
             && source.Name.StartsWith("__recgroup_arg", StringComparison.Ordinal)
             && (DispatchLoopParametersEnabled
@@ -2953,7 +2953,7 @@ public sealed partial class Lowering
     // A selector import (`import M.f`) arrives as `let f = M.f`: the name is the stitched function itself,
     // so a call through it is that function's call, not an unknown callee.
     private FuncKey? ImportedFunctionAliasKey(Expr binder)
-        => Environment.GetEnvironmentVariable("GRC_NO_IMPORTALIASSCOPE") is null
+        => RuleSwitches.IMPORTALIASSCOPE
             && binder is Expr.Let { Value: var value }
             && StripOrSelf(value) is Expr.QualifiedVar qualified
             && ResolveSpecializableCalleeName(qualified) is { } stitched
@@ -2964,7 +2964,7 @@ public sealed partial class Lowering
     // A selector import stitched into one compilation arrives as `let f = Module_f`, a plain name of a
     // function already in scope: a call through `f` is that function's call (GRC_NO_IMPORTALIASVAR).
     private FuncKey? FunctionVariableAliasKey(Expr binder, IReadOnlyDictionary<string, FuncKey> scope)
-        => Environment.GetEnvironmentVariable("GRC_NO_IMPORTALIASVAR") is null
+        => RuleSwitches.IMPORTALIASVAR
             && binder is Expr.Let { Value: var value }
             && StripOrSelf(value) is Expr.Var alias
             && scope.TryGetValue(alias.Name, out FuncKey key)
@@ -3071,7 +3071,7 @@ public sealed partial class Lowering
         IReadOnlyDictionary<string, int> tailOwners,
         IReadOnlyDictionary<string, Expr> letValues,
         HashSet<Expr> storedAliasValues)
-        => Environment.GetEnvironmentVariable("GRC_NO_TCOPARAMETERALIAS") is null
+        => RuleSwitches.TCOPARAMETERALIAS
             && argument is Expr.Var alias
             && !parameterScope.ContainsKey(alias.Name)
             && !tailOwners.ContainsKey(alias.Name)
@@ -3083,7 +3083,7 @@ public sealed partial class Lowering
                 : argument;
 
     private static bool StoredParameterAliasRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_STOREDPARAMETERALIAS") is null;
+        RuleSwitches.STOREDPARAMETERALIAS;
 
     // A let binding of a parameter (`let next = param`) read anywhere but as a self-call argument
     // (stored into an aggregate the loop returns, say) is a read the lowering does not see as the
@@ -3103,7 +3103,7 @@ public sealed partial class Lowering
     // parameter's own value, as a single loop reads it: a loop-result tuple copies it into the arena
     // (DeferArenaCopiesOfLoopResultTupleParameters).
     private static bool DispatchTupleElementReadsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DISPATCHTUPLEELEMENTREAD") is null;
+        => RuleSwitches.DISPATCHTUPLEELEMENTREAD;
 
     // Whether every read of the name in the expression is a whole argument of a call to the
     // function itself; an expression this walk does not read through counts as another read. With
@@ -3159,7 +3159,7 @@ public sealed partial class Lowering
         IReadOnlyDictionary<string, int> tailOwners,
         IReadOnlyDictionary<string, Expr> letValues)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LETALIASCHAIN") is not null)
+        if (!RuleSwitches.LETALIASCHAIN)
         {
             return bound;
         }
@@ -3199,7 +3199,7 @@ public sealed partial class Lowering
     // released it.
     private static bool IsCallResultPartRebuild(Expr structural, bool passesParameterItself, TcoParamFactsState state)
         => !passesParameterItself
-            && Environment.GetEnvironmentVariable("GRC_NO_CALLPARTREBUILD") is null
+            && RuleSwitches.CALLPARTREBUILD
             && structural is Expr.Var part
             && state.CallResultParts.Contains(part.Name);
 
@@ -3242,13 +3242,13 @@ public sealed partial class Lowering
         IReadOnlyDictionary<string, int> tailOwners,
         IReadOnlyDictionary<string, int> parameterScope)
     {
-        bool consedTail = Environment.GetEnvironmentVariable("GRC_NO_CONSEDTAILREBUILD") is null
+        bool consedTail = RuleSwitches.CONSEDTAILREBUILD
             && IsConsedTailArgument(state, ordinal, structural, tailOwners, WithoutLoopCounters(state, parameterScope));
         // A helper refill (or cells consed onto one) composes with the already-proven
         // consumed-tail/cons-tail edges.
         // The existing placement gates still decide whether this element graph can be owned;
         // the back edge then normalizes the refill before releasing its borrowed producers.
-        bool callRefill = Environment.GetEnvironmentVariable("GRC_NO_CONSEDTAILCALLREFILL") is null
+        bool callRefill = RuleSwitches.CONSEDTAILCALLREFILL
             && (structural is Expr.Call || (WalkRefillConsOntoCallEnabled && IsConsOntoCall(structural)));
         state.ConsedTailEdges[ordinal] = (state.ConsedTailEdges[ordinal] ?? true)
             && (consedTail || callRefill || local == TcoSelfCallArgumentShape.ConsumedTail);
@@ -3290,13 +3290,13 @@ public sealed partial class Lowering
         => CopiedChainCellsEnabled;
 
     private static bool CopiedChainCellsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COPIEDCHAINCELLS") is null;
+        => RuleSwitches.COPIEDCHAINCELLS;
 
     private static bool IsOwnedConsumedTail(Expr arm, int ordinal, IReadOnlyDictionary<string, int> tailOwners)
         => arm is Expr.Var tail && tailOwners.TryGetValue(tail.Name, out int owner) && owner == ordinal;
 
     private static bool ConsedTailChoicesCount
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSEDTAILCHOICE") is null;
+        => RuleSwitches.CONSEDTAILCHOICE;
 
     // An accumulator's edge hands the parameter on, conses onto it, or replaces it with a call's
     // result or a part matched out of one; a consumed tail or any other expression is not one.
@@ -3309,7 +3309,7 @@ public sealed partial class Lowering
             || (local != TcoSelfCallArgumentShape.ConsumedTail
                 && (structural is Expr.Call
                     || (!passesParameterItself
-                        && Environment.GetEnvironmentVariable("GRC_NO_CALLPARTEDGE") is null
+                        && RuleSwitches.CALLPARTEDGE
                         && structural is Expr.Var part
                         && state.CallResultParts.Contains(part.Name))));
 
@@ -3344,7 +3344,7 @@ public sealed partial class Lowering
     private static bool IsFreshResetList(Expr expression, IReadOnlyDictionary<string, int> parameterScope)
         => expression switch
         {
-            Expr.ListLit { Elements.Count: > 0 } list => Environment.GetEnvironmentVariable("GRC_NO_RESETLITERAL") is null
+            Expr.ListLit { Elements.Count: > 0 } list => RuleSwitches.RESETLITERAL
                 && list.Elements.All(element => !ReadsLoopParameter(element, parameterScope)),
             Expr.Cons cons => !ReadsLoopParameter(cons.Head, parameterScope)
                 && (cons.Tail is Expr.ListLit { Elements.Count: 0 } || IsFreshResetList(cons.Tail, parameterScope)),
@@ -3356,13 +3356,13 @@ public sealed partial class Lowering
     // heap as it copies a grown cell whose head reads one (`Slot(fixed) :: reversed`): the copy
     // takes references of its own to what the heads read, so the predecessor is released.
     private static bool IsParameterHeadResetList(Expr expression)
-        => Environment.GetEnvironmentVariable("GRC_NO_PARAMETERHEADRESETSITE") is null
+        => RuleSwitches.PARAMETERHEADRESETSITE
             && expression is Expr.Cons
             && GrownConsChainTail(expression) is Expr.ListLit { Elements.Count: 0 };
 
     // The empty list, beside sites that all grow the parameter by cons cells, holds nothing at all.
     private static bool IsEmptiedResetSite(Expr expression)
-        => Environment.GetEnvironmentVariable("GRC_NO_EMPTIEDRESETSITE") is null
+        => RuleSwitches.EMPTIEDRESETSITE
             && expression is Expr.ListLit { Elements.Count: 0 };
 
     // A site whose other arguments read the parameter, directly or through the lets they name
@@ -3377,7 +3377,7 @@ public sealed partial class Lowering
         string parameterName,
         IReadOnlyDictionary<string, Expr> letValues)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_HANDEDONRESETSITE") is not null)
+        if (!RuleSwitches.HANDEDONRESETSITE)
         {
             return false;
         }
@@ -3397,7 +3397,7 @@ public sealed partial class Lowering
     // (head :: [])(finished)`): the predecessor it replaces is handed to another position, which
     // stores it into its arena cells (GRC_NO_HANDEDONFRESHRESETSITE).
     private static bool HandedOnFreshResetSiteEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDONFRESHRESETSITE") is null;
+        => RuleSwitches.HANDEDONFRESHRESETSITE;
 
     private static bool MentionsThroughLets(
         Expr expression,
@@ -3411,7 +3411,7 @@ public sealed partial class Lowering
                     && MentionsThroughLets(entry.Value, parameterName, letValues, letDepth + 1)));
 
     private static bool ResetSitesKeepGrownAccumulatorsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RESETSITE") is null;
+        => RuleSwitches.RESETSITE;
 
     // The parameter's shape over every self-call site, except that fresh starts beside sites that
     // all grow it by cons cells leave it a grown accumulator.
@@ -3440,11 +3440,11 @@ public sealed partial class Lowering
                 && IsFreshResetList(structural, parameterScope));
     }
 
-    private static bool EmptiedAccumulatorsEnabled => Environment.GetEnvironmentVariable("GRC_NO_EMPTIEDACCUMULATOR") is null;
+    private static bool EmptiedAccumulatorsEnabled => RuleSwitches.EMPTIEDACCUMULATOR;
 
-    private static bool ResetChoiceAccumulatorsEnabled => Environment.GetEnvironmentVariable("GRC_NO_RESETACCUMULATOR") is null;
+    private static bool ResetChoiceAccumulatorsEnabled => RuleSwitches.RESETACCUMULATOR;
 
-    private static bool ConsumingCallAccumulatorsEnabled => Environment.GetEnvironmentVariable("GRC_NO_CONSUMINGCALLACCUMULATOR") is null;
+    private static bool ConsumingCallAccumulatorsEnabled => RuleSwitches.CONSUMINGCALLACCUMULATOR;
 
     private static bool IsCallConsumingParameter(Expr.Call call, int ordinal, IReadOnlyDictionary<string, int> parameterScope)
         => call.Arg is Expr.Var passed
@@ -3503,7 +3503,7 @@ public sealed partial class Lowering
         // Replacing the first cell (`(i, s) :: rest`) pushes as much as it pops: a loop that starts its
         // list afresh when it is empty has no other push (GRC_NO_POPPEDANDPUSHEDSTACK).
         state.AnyPushEdge[ordinal] |= (push && local == TcoSelfCallArgumentShape.GrownCons)
-            || (poppedAndPushed && Environment.GetEnvironmentVariable("GRC_NO_POPPEDANDPUSHEDSTACK") is null);
+            || (poppedAndPushed && RuleSwitches.POPPEDANDPUSHEDSTACK);
     }
 
     // Cells consed onto a call's result (`walk(root :: append(arguments)(rest))`): the call refills the
@@ -3520,7 +3520,7 @@ public sealed partial class Lowering
         IReadOnlyDictionary<string, int> tailOwners,
         IReadOnlyDictionary<string, Expr> letValues)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CONSONTOLETCALL") is not null)
+        if (!RuleSwitches.CONSONTOLETCALL)
         {
             return false;
         }
@@ -3542,13 +3542,13 @@ public sealed partial class Lowering
         return false;
     }
 
-    private static bool WalkRefillConsOntoCallEnabled => Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLCONSONTOCALL") is null;
+    private static bool WalkRefillConsOntoCallEnabled => RuleSwitches.WALKREFILLCONSONTOCALL;
 
-    private static bool WalkRefillCallPartEnabled => Environment.GetEnvironmentVariable("GRC_NO_WALKREFILLCALLPART") is null;
+    private static bool WalkRefillCallPartEnabled => RuleSwitches.WALKREFILLCALLPART;
 
-    private static bool WalkedStacksEnabled => Environment.GetEnvironmentVariable("GRC_NO_WALKEDSTACK") is null;
+    private static bool WalkedStacksEnabled => RuleSwitches.WALKEDSTACK;
 
-    private static bool RefillOnlyListsEnabled => Environment.GetEnvironmentVariable("GRC_NO_REFILLONLY") is null;
+    private static bool RefillOnlyListsEnabled => RuleSwitches.REFILLONLY;
 
     // A choice between accumulator edges (the parameter handed on in one arm, a cons onto it in
     // another) is one itself, as long as no arm's pattern rebinds the parameter's name.
@@ -3557,7 +3557,7 @@ public sealed partial class Lowering
         string parameterName,
         int ordinal,
         IReadOnlyDictionary<string, int> parameterScope)
-        => Environment.GetEnvironmentVariable("GRC_NO_BRANCHACCUMULATOR") is null
+        => RuleSwitches.BRANCHACCUMULATOR
             && expression switch
             {
                 Expr.If conditional => IsAccumulatorEdgeArm(conditional.Then, parameterName, ordinal, parameterScope)
@@ -3622,10 +3622,10 @@ public sealed partial class Lowering
     }
 
     private static bool ConsChainsGrowAccumulators
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSCHAIN") is null;
+        => RuleSwitches.CONSCHAIN;
 
     private static bool ConsChainHeadsMayReadParameters
-        => Environment.GetEnvironmentVariable("GRC_NO_CHAINPARAMHEAD") is null;
+        => RuleSwitches.CHAINPARAMHEAD;
 
     // The heads of a cons chain, outermost first.
     private static IEnumerable<Expr> ConsChainHeads(Expr expression)
@@ -3673,8 +3673,8 @@ public sealed partial class Lowering
             // own), so each head has to be safe, and a named one is. Without that reference a named
             // head would be released under the cell, so the two switch off together.
             Expr.Cons { Tail: Expr.Cons } chain
-                when Environment.GetEnvironmentVariable("GRC_NO_CHAINBYTESPROVENANCE") is null
-                    && Environment.GetEnvironmentVariable("GRC_NO_CHAINRCTAILHEAD") is null
+                when RuleSwitches.CHAINBYTESPROVENANCE
+                    && RuleSwitches.CHAINRCTAILHEAD
                 => ConsChainHeads(chain).All(head => head is Expr.Var
                     || IsBytesProvenanceSafeAggregateValue(head, scope)),
             Expr.Cons cons => IsBytesProvenanceSafeAggregateValue(cons.Head, scope),
@@ -3720,7 +3720,7 @@ public sealed partial class Lowering
 
             // A saturated call to a function whose results are all fresh buffers or borrowed views
             // is as safe as the builtin that produces them.
-            return Environment.GetEnvironmentVariable("GRC_NO_CALLBYTESPROVENANCE") is null
+            return RuleSwitches.CALLBYTESPROVENANCE
                 && head is Expr.Var callee
                 && scope.TryGetValue(callee.Name, out FuncKey calleeKey)
                 && _maFuncs.TryGetValue(calleeKey, out var calleeInfo)
@@ -3778,7 +3778,7 @@ public sealed partial class Lowering
             && captured.Any(ordinal => ordinal < state.FreshClosureRebuild.Length && state.FreshClosureRebuild[ordinal] == true);
 
     private static bool ChainedFreshClosureDeclineEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CHAINEDFRESHCLOSURE") is null;
+        => RuleSwitches.CHAINEDFRESHCLOSURE;
 
     // A self-call that hands the closure parameter on unchanged beside self-calls that rebuild it as
     // a closure literal (`if i % 2 == 0 then go(i - 1)(f) else go(i - 1)(given (k) -> ..)`) keeps
@@ -3787,7 +3787,7 @@ public sealed partial class Lowering
     // has no fresh closure and stays as before (GRC_NO_FRESHCLOSUREORPASSTHROUGH).
     private static bool? FreshClosureRebuildAfter(bool? seen, TcoSelfCallArgumentShape local, bool freshClosureRebuild)
         => local == TcoSelfCallArgumentShape.UnchangedPassthrough
-            && Environment.GetEnvironmentVariable("GRC_NO_FRESHCLOSUREORPASSTHROUGH") is null
+            && RuleSwitches.FRESHCLOSUREORPASSTHROUGH
                 ? seen
                 : (seen ?? true) && freshClosureRebuild;
 
@@ -5284,7 +5284,7 @@ public sealed partial class Lowering
     }
 
     private static bool SpineReachRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_GENERICSPINERELEASE") is null;
+        RuleSwitches.GENERICSPINERELEASE;
 
     // Extends every token by an unspecified sub-cell position: a callee that reaches its parameter
     // only through destructured components hands the caller a value containing parts of the

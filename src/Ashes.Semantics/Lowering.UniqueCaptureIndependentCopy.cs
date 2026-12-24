@@ -18,13 +18,13 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SmallArenaCaptureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SMALLARENACAPTURECOPY") is null;
+        => RuleSwitches.SMALLARENACAPTURECOPY;
 
     private static bool UniqueCaptureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNIQUECAPTURECOPY") is null;
+        => RuleSwitches.UNIQUECAPTURECOPY;
 
     private static bool SoleOwnerCaptureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SOLEOWNERCAPTURECOPY") is null;
+        => RuleSwitches.SOLEOWNERCAPTURECOPY;
 
     private bool HasIndependentCaptureCopy(TypeRef capture)
         => HasReturnedAggregateCopy(capture, 1) || IsUnboundedCapture(capture) && UniqueCaptureCopyEnabled && ArenaCopySharesNothingValue(capture);

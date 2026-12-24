@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ClosureLoopKeptOwnerEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSURELOOPKEPTOWNER") is null;
+        RuleSwitches.CLOSURELOOPKEPTOWNER;
 
     // The keeps of earlier iterations' results emitted in a loop whose result type is not known yet,
     // each behind a constant switched on at the loop's return, or by a back edge

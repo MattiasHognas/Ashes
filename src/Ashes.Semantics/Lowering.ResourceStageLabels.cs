@@ -16,10 +16,10 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CalleeHeldByValueEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CALLEEHELDBYVALUE") is null;
+        => RuleSwitches.CALLEEHELDBYVALUE;
 
     private static bool CalleeHeldStageEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CALLEEHELDSTAGE") is null;
+        => RuleSwitches.CALLEEHELDSTAGE;
 
     // The types a closure label captures, as open as they were where the closure is made.
     private readonly Dictionary<string, List<TypeRef>> _closureLabelCaptureTypes = new(StringComparer.Ordinal);

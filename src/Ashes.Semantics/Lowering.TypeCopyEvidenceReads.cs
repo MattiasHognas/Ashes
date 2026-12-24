@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool TypeCopyEvidenceReadsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TYPECOPYEVIDENCEREADS") is null;
+        => RuleSwitches.TYPECOPYEVIDENCEREADS;
 
     // A copy that is abandoned when its lowering reports anything.
     private bool InAbandonableCopy

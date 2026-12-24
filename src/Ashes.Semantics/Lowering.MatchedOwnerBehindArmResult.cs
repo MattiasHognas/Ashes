@@ -16,7 +16,7 @@ public sealed partial class Lowering
     private readonly HashSet<OwnershipInfo> _ownersReadByArmResult = new(ReferenceEqualityComparer.Instance);
 
     private static bool MatchedOwnerBehindArmResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_MATCHEDOWNERBEHINDARMRESULT") is null;
+        => RuleSwitches.MATCHEDOWNERBEHINDARMRESULT;
 
     // Notes the owners an uncopied result of an arm, or of a branch of one, was built over.
     private void NoteOwnersReadByArmResult(Expr result, TypeRef resultType, List<Dictionary<string, OwnershipInfo>> scopes)
@@ -45,7 +45,7 @@ public sealed partial class Lowering
             return;
         }
 
-        HashSet<int>? reached = Environment.GetEnvironmentVariable("GRC_NO_ARMRESULTREACHESOWNER") is null
+        HashSet<int>? reached = RuleSwitches.ARMRESULTREACHESOWNER
             ? LocalSlotsReachingTemps([resultTemp])
             : null;
         foreach (OwnershipInfo owner in _ownershipScopes.Peek().Values.Distinct().ToList())

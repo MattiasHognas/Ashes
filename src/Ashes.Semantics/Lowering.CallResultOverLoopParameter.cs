@@ -12,7 +12,7 @@ public sealed partial class Lowering
     private bool CallResultBorrowsCountedLoopParameter(int bodyTemp, TypeRef resultType, TcoContext? tco)
     {
         if (tco is null
-            || Environment.GetEnvironmentVariable("GRC_NO_CALLRESULTOVERLOOPPARAMETER") is not null
+            || !RuleSwitches.CALLRESULTOVERLOOPPARAMETER
             || _inCoroutineBody
             || IsRuntimeManagedResultTemp(bodyTemp))
         {

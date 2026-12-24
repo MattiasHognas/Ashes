@@ -21,7 +21,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopResultPatternPartCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTPATTERNPART") is null;
+        => RuleSwitches.LOOPRESULTPATTERNPART;
 
     // Whether an aggregate built here is part of the loop's result and nothing but its exit.
     private bool BuildsLoopResultAggregate(bool tailPosition)
@@ -35,7 +35,7 @@ public sealed partial class Lowering
             && _constructorFieldArgument is null;
 
     private static bool LoopResultConstructorFieldCellEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTCONSTRUCTORFIELDCELL") is null;
+        => RuleSwitches.LOOPRESULTCONSTRUCTORFIELDCELL;
 
     // The argument of an arena constructor the loop returns as its result (`Many(h :: t)`): a cell
     // built as that argument is part of the loop's result as the constructor is.
@@ -61,12 +61,12 @@ public sealed partial class Lowering
     // binding is left behind the result's copy in both (GRC_NO_LOOPRESULTCONSTRUCTORFIELDLITERAL).
     private bool IsLoopResultLiteral(Expr.ListLit list, bool tailPosition)
         => tailPosition && _constructorFieldArgument is null
-            || Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTCONSTRUCTORFIELDLITERAL") is null
+            || RuleSwitches.LOOPRESULTCONSTRUCTORFIELDLITERAL
                 && _loopResultConstructorField is { } field
                 && ReferenceEquals(StripOrSelf(field), list);
 
     private static bool LoopResultLiteralTupleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTLITERALTUPLE") is null;
+        => RuleSwitches.LOOPRESULTLITERALTUPLE;
 
     // A tuple written as an element of a list literal the loop returns (`else [(name, name)]`) is
     // part of the loop's result as the literal's arena cell is, though the literal lowers its
@@ -109,7 +109,7 @@ public sealed partial class Lowering
     }
 
     private static bool LoopResultTupleParameterCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTTUPLEPARAMETER") is null;
+        => RuleSwitches.LOOPRESULTTUPLEPARAMETER;
 
     // A loop parameter stored whole in an arena tuple the loop returns (`then (t, temps)`) took a
     // retain the tuple never releases, while the exit releases the parameter once it is placed on

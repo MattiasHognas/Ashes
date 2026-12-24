@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuccessorChildReadLaterEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCHILDREADLATER") is null;
+        => RuleSwitches.SUCCESSORCHILDREADLATER;
 
     // Whether an argument of the self call being lowered that follows the one at the index
     // mentions the name.

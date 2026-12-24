@@ -8,7 +8,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool StageReleaseKeptForClosureResult(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_STAGERELEASECLOSURERESULT") is null
+        => RuleSwitches.STAGERELEASECLOSURERESULT
             && Prune(resultType) is not TypeRef.TFun
             && ResultTypeMayHoldClosure(resultType, new HashSet<string>(StringComparer.Ordinal));
 }

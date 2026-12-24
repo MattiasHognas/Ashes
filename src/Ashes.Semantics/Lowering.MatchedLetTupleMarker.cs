@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool MatchedLetTupleMarkerEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_MATCHEDLETTUPLEMARKER") is null;
+        RuleSwitches.MATCHEDLETTUPLEMARKER;
 
     // The let whose value is being lowered, when that value is a tuple the let's body only matches.
     private Expr.Let? _matchedTupleLet;
@@ -123,7 +123,7 @@ public sealed partial class Lowering
     // handed to a self call is left to the copy made there, which releases the fields of the cell
     // (GRC_NO_MATCHEDLETTUPLECELL).
     private static bool MatchedLetTupleCellEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_MATCHEDLETTUPLECELL") is null;
+        RuleSwitches.MATCHEDLETTUPLECELL;
 
     // The parts of one element of the tuple: pattern owners stored by a borrow, duplicates of
     // owners stored in an inner tuple, and the constructor cells storing the borrows.

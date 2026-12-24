@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RetainedResultBesideArgumentEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDRESULTBESIDEARGUMENT") is null;
+        => RuleSwitches.RETAINEDRESULTBESIDEARGUMENT;
 
     // The temps holding a reference taken, or a copy made, for a function's result.
     private readonly Dictionary<object, HashSet<int>> _retainedResultTemps = NewFunctionTempNotes();

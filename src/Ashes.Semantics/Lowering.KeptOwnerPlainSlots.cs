@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool KeptOwnerPlainSlotsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_KEPTOWNERPLAINSLOTS") is null;
+        RuleSwitches.KEPTOWNERPLAINSLOTS;
 
     // An owned slot holding one call result (and the slot holding its predecessor's) that the
     // arena result still reaches at the return: the last iteration's value of a successor that
@@ -17,7 +17,7 @@ public sealed partial class Lowering
             && (owned.Loop is not null || KeptOwnerWrapperSlotsEnabled);
 
     private static bool KeptOwnerWrapperSlotsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_KEPTOWNERWRAPPERSLOTS") is null;
+        RuleSwitches.KEPTOWNERWRAPPERSLOTS;
 
     // A bag a callee answered with is a tuple when it held several values. Handed on beside another
     // (`if w == 1 then f(n) else f(n + 1)`: one bag per branch), the one of the branch not taken is
@@ -26,7 +26,7 @@ public sealed partial class Lowering
     private bool HandsOwnerAsList(GeneralRcOwnedSlot owned)
         => IsPlainSlotBehindArenaResult(owned)
             || IsReplacedCellFieldSlot(owned)
-            || (Prune(owned.Type) is TypeRef.TTuple && Environment.GetEnvironmentVariable("GRC_NO_HANDEDBAGINLIST") is null);
+            || (Prune(owned.Type) is TypeRef.TTuple && RuleSwitches.HANDEDBAGINLIST);
 
     private TypeRef HandedOwnerType(GeneralRcOwnedSlot owned)
         => HandsOwnerAsList(owned) ? new TypeRef.TList(owned.Type) : owned.Type;

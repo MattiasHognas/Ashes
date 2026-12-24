@@ -28,7 +28,7 @@ public sealed partial class Lowering
     private const long ArenaResultRequestForwardedBits = -2;
 
     private static bool ForwardsArenaResultRequest =>
-        Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDARENARESULTREQUEST") is null;
+        RuleSwitches.FORWARDEDARENARESULTREQUEST;
 
     private const long ArenaResultRequestBit = 2;
 
@@ -38,16 +38,16 @@ public sealed partial class Lowering
     // reclaims before reading it (a top-level `"a" + thunk(0)` read a string the concatenation
     // had just overwritten).
     private static bool ForwardedRequestReplacesOwnRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDREQUESTREPLACESOWN") is null;
+        RuleSwitches.FORWARDEDREQUESTREPLACESOWN;
 
     // The bits of the ownership word that address the caller's mask.
     private const long TupleResultPartsMaskAddressBits = (1L << 56) - 8;
 
     private static bool TupleResultPartsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TUPLERESULTPARTS") is null;
+        RuleSwitches.TUPLERESULTPARTS;
 
     private static bool TupleResultPartsSignalEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TUPLEPARTSSIGNAL") is null;
+        RuleSwitches.TUPLEPARTSSIGNAL;
 
     /// <summary>
     /// A call's request for its tuple result's parts: the request constant (zeroed to withdraw it),
@@ -374,7 +374,7 @@ public sealed partial class Lowering
     // function never releases. An owned value a part only reads out of keeps its reference.
     private void EmitOwnedSlotDropsBehindRetainedParts(List<GeneralRcOwnedSlot> ownedSlots, List<int> partTemps)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_PARTOWNERMOVE") is not null)
+        if (!RuleSwitches.PARTOWNERMOVE)
         {
             return;
         }
@@ -412,7 +412,7 @@ public sealed partial class Lowering
     // value and never releases it; left as it was, the slot's reference was released by nobody.
     private void EmitArenaCopiesOfOwnedPartsWhenRequested(int resultTemp, TypeRef.TTuple tupleType, int[] parts, List<GeneralRcOwnedSlot> ownedSlots)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENAREQUESTEDPARTCOPY") is not null
+        if (!RuleSwitches.ARENAREQUESTEDPARTCOPY
             || ownedSlots.Count == 0)
         {
             return;
@@ -473,7 +473,7 @@ public sealed partial class Lowering
     }
 
     private static bool ForwardedTupleResultPartsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDTUPLEPARTS") is null;
+        RuleSwitches.FORWARDEDTUPLEPARTS;
 
     /// <summary>
     /// A result that is another function's generic tuple result, returned as it is: the call's
@@ -519,7 +519,7 @@ public sealed partial class Lowering
     // (GRC_NO_SHAREDCELLNOTFORWARDED).
     private bool OwnersRequestSharesCell(IrInst.CallClosure call, TupleResultPartsRequest request)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SHAREDCELLNOTFORWARDED") is not null)
+        if (!RuleSwitches.SHAREDCELLNOTFORWARDED)
         {
             return false;
         }
@@ -836,7 +836,7 @@ public sealed partial class Lowering
     }
 
     private static bool ScratchAggregateForwardEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SCRATCHAGGREGATEFORWARD") is null;
+        => RuleSwitches.SCRATCHAGGREGATEFORWARD;
 
     /// <summary>
     /// The call whose result is returned as it is through a scratch arena aggregate (a match on a
@@ -1030,7 +1030,7 @@ public sealed partial class Lowering
     }
 
     private static bool AliasOwnerPartNormalizeEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERPARTNORMALIZE") is null;
+        RuleSwitches.ALIASOWNERPARTNORMALIZE;
 
     // The parts every store of which is an arena alias of an owner only a slot of this function
     // keeps alive (a record built over a let-bound list): no reference the part could hand over

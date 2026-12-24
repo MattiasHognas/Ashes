@@ -18,7 +18,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ResolvedOwnerMaterializationEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RESOLVEDOWNERMATERIALIZATION") is null;
+        => RuleSwitches.RESOLVEDOWNERMATERIALIZATION;
 
     // True when the instruction at the index was a provisional copy-out of an alias of the owner and
     // is now that alias.

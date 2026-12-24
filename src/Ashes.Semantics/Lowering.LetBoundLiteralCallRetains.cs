@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LetBoundLiteralCallRetainsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDLITERALCALLRETAIN") is null;
+        => RuleSwitches.LETBOUNDLITERALCALLRETAIN;
 
     private sealed class LetBoundLiteralHeldRetains(Expr.Let let, List<IrInst> body, int start)
     {
@@ -126,7 +126,7 @@ public sealed partial class Lowering
     }
 
     private static bool UnreadBranchLiteralRetainsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNREADBRANCHLITERALRETAINS") is null;
+        => RuleSwitches.UNREADBRANCHLITERALRETAINS;
 
     // Every literal whose retains were held, taken by a call or not, for the branches that never
     // read it.

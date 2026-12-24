@@ -1,4 +1,5 @@
 using Ashes.Backend.Llvm.Interop;
+using Ashes.Semantics;
 
 namespace Ashes.Backend.Llvm;
 
@@ -66,7 +67,7 @@ internal static partial class LlvmCodegen
     }
 
     private static bool FileNumberCountEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FILENUMBERCOUNT") is null;
+        => RuleSwitches.FILENUMBERCOUNT;
 
     // The address of a number's count, and whether the number has one. A number without one answers the
     // address of the word with the table's address, which may be read.
@@ -157,7 +158,7 @@ internal static partial class LlvmCodegen
     // The word a task waits with is the bare number, and a TLS session holds its socket's handle
     // (GRC_NO_SOCKETNUMBERCOUNT).
     private static bool SocketNumberCountEnabled
-        => FileNumberCountEnabled && Environment.GetEnvironmentVariable("GRC_NO_SOCKETNUMBERCOUNT") is null;
+        => FileNumberCountEnabled && RuleSwitches.SOCKETNUMBERCOUNT;
 
     private static LlvmValueHandle EmitSocketHandleOfNumber(LlvmCodegenState state, LlvmValueHandle number)
         => SocketNumberCountEnabled ? EmitFileHandleOfNumber(state, number) : number;

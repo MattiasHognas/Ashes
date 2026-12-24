@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ScopeResultClosureRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SCOPERESULTCLOSURECLEANUP") is null;
+        => RuleSwitches.SCOPERESULTCLOSURECLEANUP;
 
     // Remembers the expression the binding is in scope of.
     private void NoteClosureScopeBody(string name, Expr body)

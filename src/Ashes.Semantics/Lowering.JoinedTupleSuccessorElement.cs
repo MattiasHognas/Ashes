@@ -15,7 +15,7 @@ public sealed partial class Lowering
 {
     private void ReleaseJoinedElementsOfCopiedTuple(int sourceTemp, TypeRef.TTuple tuple, Expr.TupleLit literal)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_JOINEDTUPLESUCCESSORELEMENT") is not null
+        if (!RuleSwitches.JOINEDTUPLESUCCESSORELEMENT
             || !CanTestRepresentation
             || _resolvingBackEdgeLoop is not { } loop)
         {
@@ -54,7 +54,7 @@ public sealed partial class Lowering
     // edge releases is left to it (GRC_NO_ANSWEREDTUPLESUCCESSORELEMENT).
     private void ReleaseCellsInAnsweredTuple(int sourceTemp, TypeRef.TTuple tuple)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ANSWEREDTUPLESUCCESSORELEMENT") is not null
+        if (!RuleSwitches.ANSWEREDTUPLESUCCESSORELEMENT
             || !CanTestRepresentation
             || _resolvingBackEdgeLoop is not { } loop
             || !tuple.Elements.Any(IsTupleOfReleasableParts)

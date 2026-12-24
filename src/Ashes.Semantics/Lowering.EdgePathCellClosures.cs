@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EdgePathCellClosureRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EDGEPATHCELLCLOSURE") is null;
+        => RuleSwitches.EDGEPATHCELLCLOSURE;
 
     private (List<IrInst> Body, int Count, bool[] OnPath)? _edgePathCache;
 

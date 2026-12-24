@@ -18,7 +18,7 @@ public sealed partial class Lowering
             return CollectBorrowedOwnersOfBranches(let.Value);
         }
 
-        if (Environment.GetEnvironmentVariable("GRC_NO_LETCELLOWNSHEAD") is not null || !GeneralRcEnabled)
+        if (!RuleSwitches.LETCELLOWNSHEAD || !GeneralRcEnabled)
         {
             return CollectBorrowedRuntimeOwners(let.Value);
         }
@@ -95,12 +95,12 @@ public sealed partial class Lowering
     // (GRC_NO_LETBRANCHCELLOWNSHEAD).
     private List<OwnershipInfo>? CollectBorrowedOwnersOfBranches(Expr value, int valueTemp = -1)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LETBRANCHBORROWS") is not null)
+        if (!RuleSwitches.LETBRANCHBORROWS)
         {
             return CollectBorrowedRuntimeOwners(valueTemp >= 0 ? BehindCellsOwningTheirHead(value, valueTemp) : value);
         }
 
-        bool readsPastHeads = Environment.GetEnvironmentVariable("GRC_NO_LETBRANCHCELLOWNSHEAD") is null;
+        bool readsPastHeads = RuleSwitches.LETBRANCHCELLOWNSHEAD;
         List<OwnershipInfo>? owners = null;
         Stack<(Expr Value, int Temp)> pending = new([(value, valueTemp)]);
         while (pending.TryPop(out (Expr Value, int Temp) branch))

@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopCellEvidenceClosureHeadEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPCELLEVIDENCECLOSUREHEAD") is null;
+        => RuleSwitches.LOOPCELLEVIDENCECLOSUREHEAD;
 
     // The successor may be asked for as a reference-counted list even though the accumulator stays in
     // the arena; an arena head keeps its cell there.
@@ -43,7 +43,7 @@ public sealed partial class Lowering
     }
 
     private static bool LoopLetEvidenceClosureHeadEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPLETEVIDENCECLOSUREHEAD") is null;
+        => RuleSwitches.LOOPLETEVIDENCECLOSUREHEAD;
 
     // The function a loop's let reads at its evidence when the let heads a cell (`let p = pairUp in
     // go(n - 1)(p :: acc)`).

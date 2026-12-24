@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuccessorLetCellLetTupleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETCELLLETTUPLE") is null;
+        => RuleSwitches.SUCCESSORLETCELLLETTUPLE;
 
     private bool IsOwnedLetBoundArenaTupleChild(int stored, TypeRef childType, HashSet<int> parameterSlots)
         => SuccessorLetCellLetTupleEnabled

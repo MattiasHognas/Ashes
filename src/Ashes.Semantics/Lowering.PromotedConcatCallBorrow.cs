@@ -11,7 +11,7 @@ public sealed partial class Lowering
 {
     private void BorrowPromotedConcatOwnersInCalls(HashSet<int> ownerSlots)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_PROMOTEDCONCATCALLBORROWS") is not null)
+        if (!RuleSwitches.PROMOTEDCONCATCALLBORROWS)
         {
             return;
         }

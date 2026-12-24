@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OperatorCopyOrdinaryCellsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OPERATORCOPYORDINARYCELLS") is null;
+        RuleSwitches.OPERATORCOPYORDINARYCELLS;
 
     private bool FreshCellsBelongInPersistentRegion =>
         _inSpecialization

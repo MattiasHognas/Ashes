@@ -14,7 +14,7 @@ public sealed partial class Lowering
     // constructor, another constructor's cell, or the callee's own tail call. The match's result
     // must not be able to hold the field or any part of it.
     private static bool OwnFieldFreshResultRuleEnabled =>
-        OwnFieldRecordRuleEnabled && Environment.GetEnvironmentVariable("GRC_NO_OWNFIELDFRESHRESULT") is null;
+        OwnFieldRecordRuleEnabled && RuleSwitches.OWNFIELDFRESHRESULT;
 
     // The constructor argument whose fresh value an owned slot holds, and per function label the
     // ones whose slot the function's return left unreleased behind its result.

@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool HandedCountedClosureSlotRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDCOUNTEDCLOSURESLOT") is null;
+        => RuleSwitches.HANDEDCOUNTEDCLOSURESLOT;
 
     private void KeepHandedOverCountedClosureCallResultInOwnedSlot(int temp, TypeRef valueType, int adoptionFlagTemp)
     {

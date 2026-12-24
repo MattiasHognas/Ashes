@@ -10,7 +10,7 @@ public sealed partial class Lowering
     // the copy retains every part of the record it reaches, so releasing the record's references
     // there leaves the result valid (`GRC_NO_LETSETTLEBEHINDRESULTCOPY`).
     private static bool LetSettleBehindResultCopyEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LETSETTLEBEHINDRESULTCOPY") is null;
+        RuleSwitches.LETSETTLEBEHINDRESULTCOPY;
 
     private sealed record LetSettleAwaitingResultCopy(int Id, int Temp, IrInst Anchor, List<IrInst> Body, string Label);
 

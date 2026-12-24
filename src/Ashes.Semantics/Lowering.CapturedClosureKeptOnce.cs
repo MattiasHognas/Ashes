@@ -16,8 +16,8 @@ public sealed partial class Lowering
 {
     private bool TryKeepCapturedClosureOnce(int closureTemp, TypeRef closureType, int holderTemp, int resultTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDCLOSUREKEPTONCE") is not null
-            || Environment.GetEnvironmentVariable("GRC_NO_DEMOTEDCLOSUREKEPTOWNER") is not null
+        if (!RuleSwitches.CAPTUREDCLOSUREKEPTONCE
+            || !RuleSwitches.DEMOTEDCLOSUREKEPTOWNER
             || !UnifiedKeptOwnersEnabled
             || !GeneralRcEnabled
             || holderTemp < 0
@@ -58,7 +58,7 @@ public sealed partial class Lowering
     // (GRC_NO_CAPTUREDCLOSUREOFLOOPCELL).
     private LoweredValue KeepCapturedClosuresOfLoopCell(Expr.Cons cons, LoweredValue head, LoweredValueRequest request, bool lateDuplicate)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDCLOSUREOFLOOPCELL") is null
+        if (RuleSwitches.CAPTUREDCLOSUREOFLOOPCELL
             && UnifiedKeptOwnersEnabled
             && !lateDuplicate
             && LowersLoopAccumulator()
@@ -76,7 +76,7 @@ public sealed partial class Lowering
     // and the back edge then settles the cell's references, so only a declined one is looked at.
     private void KeepCapturedClosuresOfArenaSuccessors(TcoContext tco, (int[] Temps, TypeRef[] Types) successors)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDCLOSUREOFLOOPCELL") is not null
+        if (!RuleSwitches.CAPTUREDCLOSUREOFLOOPCELL
             || !GeneralRcEnabled
             || !UnifiedKeptOwnersEnabled
             || _inCoroutineBody)

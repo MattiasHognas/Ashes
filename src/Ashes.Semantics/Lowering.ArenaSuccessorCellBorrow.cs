@@ -19,7 +19,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaSuccessorCellBorrowEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCELLBORROW") is null;
+        => RuleSwitches.ARENASUCCESSORCELLBORROW;
 
     // The tail self-call argument being lowered (LowerTcoArgumentForSlot).
     private Expr? _tcoArgumentExpression;
@@ -67,7 +67,7 @@ public sealed partial class Lowering
     }
 
     private static bool ArenaSuccessorTupleCellBorrowEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORTUPLECELLBORROW") is null;
+        => RuleSwitches.ARENASUCCESSORTUPLECELLBORROW;
 
     // The cell is the tail self-call argument itself, or an element of a tuple literal that is
     // (`drive(rest)((insert(k)(x)(m), x :: acc))`): a tuple parameter that stays in the arena holds
@@ -80,7 +80,7 @@ public sealed partial class Lowering
                 && tuple.Elements.Any(element => IsArenaSuccessorChainCell(StripOrSelf(element), cons)));
 
     private static bool ArenaSuccessorTupleElementBorrowEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORTUPLEELEMENTBORROW") is null;
+        => RuleSwitches.ARENASUCCESSORTUPLEELEMENTBORROW;
 
     // A tuple literal that is the tail self-call argument itself takes the pattern owners'
     // duplicates of its bare elements (`drive(rest)((insert(k)(x)(m), x :: acc, first))`): it is an
@@ -126,7 +126,7 @@ public sealed partial class Lowering
     // how deep it is written (GRC_NO_ARENASUCCESSORNESTEDBORROW).
     private (TcoContext Loop, int Slot)? SuccessorDestinationHolding(Expr part)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORNESTEDBORROW") is not null)
+        if (!RuleSwitches.ARENASUCCESSORNESTEDBORROW)
         {
             return null;
         }
@@ -203,7 +203,7 @@ public sealed partial class Lowering
     }
 
     private static bool ArenaSuccessorChainCellBorrowEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCHAINCELLBORROW") is null;
+        => RuleSwitches.ARENASUCCESSORCHAINCELLBORROW;
 
     // The cell is the successor expression itself, or an inner cell of a cons chain written in
     // place as that successor (`x :: x :: acc`): every cell of the chain becomes part of the same

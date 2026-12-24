@@ -77,7 +77,7 @@ public sealed partial class Lowering
     private int AbstractAccumulatorBackEdgeCount => _abstractAccumulatorTypes.Count;
 
     private static bool SettledAccumulatorRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SETTLEDACCUMULATOR") is null;
+        => RuleSwitches.SETTLEDACCUMULATOR;
 
     // Whether a back edge lowered since the given count threads an accumulator a copy at concrete
     // types could release.
@@ -138,7 +138,7 @@ public sealed partial class Lowering
     }
 
     private static bool FoldSpecializationEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FOLDSPECIALIZATION") is null;
+        => RuleSwitches.FOLDSPECIALIZATION;
 
     // A back edge of the loop being lowered: each parameter whose successor is not the parameter
     // itself and whose type is still a bare type variable is an accumulator of quantified type.
@@ -567,7 +567,7 @@ public sealed partial class Lowering
         Dictionary<string, string> Aliases);
 
     private static bool SpecializationOwnershipScopeEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SPECIALIZATIONOWNERSHIPSCOPE") is null;
+        => RuleSwitches.SPECIALIZATIONOWNERSHIPSCOPE;
 
     // The specialization is lowered from its own source in the middle of the caller's body, so the
     // caller's owned values and ownership aliases are out of its scope just as the caller's bindings
@@ -618,7 +618,7 @@ public sealed partial class Lowering
     }
 
     private static bool SpecializationRetainFrameScopeRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_SPECIALIZATIONRETAINFRAMESCOPE") is null;
+        RuleSwitches.SPECIALIZATIONRETAINFRAMESCOPE;
 
     // A specialization lowered on demand from a call's argument (a constrained call that is a loop's
     // back-edge argument) is its own function: the caller's call-argument retain frame is not its

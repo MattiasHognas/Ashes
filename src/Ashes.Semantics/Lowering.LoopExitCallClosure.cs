@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopExitCallClosureEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITCALLCLOSURE") is null;
+        RuleSwitches.LOOPEXITCALLCLOSURE;
 
     // The slots a mixed join keeps its owned arm's closure in, by body.
     private readonly HashSet<(List<IrInst> Body, int Slot)> _mixedJoinOwnedClosureSlots = [];
@@ -107,7 +107,7 @@ public sealed partial class Lowering
 
     // A named slot stored once and read once, by the result.
     private bool IsLetMovedIntoResult(int slot)
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITLETCLOSURE") is null
+        => RuleSwitches.LOOPEXITLETCLOSURE
             && _inst.Count(instruction => instruction is IrInst.StoreLocal store && store.Slot == slot) == 1
             && _inst.Count(instruction => instruction is IrInst.LoadLocal read && read.Slot == slot) == 1;
 }

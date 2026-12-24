@@ -26,7 +26,7 @@ public sealed partial class Lowering
     private readonly Dictionary<(TcoContext Loop, int Ordinal), int> _countedClosureSlotParks = [];
 
     private static bool ClosureSlotBackEdgeWithoutResetEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURESLOTBACKEDGEWITHOUTRESET") is null;
+        => RuleSwitches.CLOSURESLOTBACKEDGEWITHOUTRESET;
 
     // The counted back-edge paths establish successor ownership before releasing the iteration's
     // locals. Every other reset path releases them before deciding whether an arena reset can run.
@@ -123,7 +123,7 @@ public sealed partial class Lowering
     // is made with one reference, which the slot takes. A retain beside it was released by no one,
     // one closure with what it captured a round (GRC_NO_CLOSURESLOTLITERALREFERENCE).
     private bool IsCountedLiteralOnlyTheSuccessorHolds(int successorTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURESLOTLITERALREFERENCE") is null
+        => RuleSwitches.CLOSURESLOTLITERALREFERENCE
             && DefinitionOf(successorTemp) is IrInst.MakeClosure { RuntimeManaged: true }
             && !StoredIntoOwnedSlot(successorTemp);
 
@@ -133,7 +133,7 @@ public sealed partial class Lowering
     // instead, the closure was left behind, one a round (GRC_NO_BROUGHTCLOSUREINCOUNTEDSLOT).
     private void EmitTakeClosureBroughtBySuccessorArm(TcoContext tco, int successorTemp, int zeroTemp, string doneLabel)
     {
-        int broughtSlot = Environment.GetEnvironmentVariable("GRC_NO_BROUGHTCLOSUREINCOUNTEDSLOT") is null
+        int broughtSlot = RuleSwitches.BROUGHTCLOSUREINCOUNTEDSLOT
             ? ClosureBroughtBySuccessorArms(tco, SuccessorBeforeItsCopyOverReplacedParameter(successorTemp))
             : -1;
         if (broughtSlot < 0)

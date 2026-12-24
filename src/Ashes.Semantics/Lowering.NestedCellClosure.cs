@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool NestedCellClosureRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDCELLCLOSURE") is null;
+        => RuleSwitches.NESTEDCELLCLOSURE;
 
     private bool SettleNestedCellClosure(
         int closureTemp,
@@ -64,7 +64,7 @@ public sealed partial class Lowering
     // their own (GRC_NO_FRAMEBOUNDNESTEDCELLCLOSURE).
     private static bool IsFrameBoundNestedClosure(int closureTemp, List<IrInst> body)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_FRAMEBOUNDNESTEDCELLCLOSURE") is not null)
+        if (!RuleSwitches.FRAMEBOUNDNESTEDCELLCLOSURE)
         {
             return false;
         }

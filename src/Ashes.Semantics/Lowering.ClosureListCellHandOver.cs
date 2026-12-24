@@ -17,7 +17,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ClosureListCellHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTCELLHANDOVER") is null;
+        RuleSwitches.CLOSURELISTCELLHANDOVER;
 
     // The functions, by label, that may hand such a cell over when asked.
     private readonly HashSet<string> _closureListCellHandOverLabels = new(StringComparer.Ordinal);
@@ -105,7 +105,7 @@ public sealed partial class Lowering
     // and the tail, then the caller's or a part of it, is copied with references of its own
     // (GRC_NO_CLOSURELISTOWNEDHEAD).
     private static bool ClosureListOwnedHeadEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTOWNEDHEAD") is null;
+        RuleSwitches.CLOSURELISTOWNEDHEAD;
 
     // A counted closure a literal's arena cell holds as it was produced there (`[mk(n)]`, a call
     // returning a closure on the reference-counted heap) has no other holder, and the arena cell
@@ -113,12 +113,12 @@ public sealed partial class Lowering
     // retains it, and a copy of the list out of the arena copies or retains it, since reference-
     // counted data may hold closures of a type the gate admits (GRC_NO_LITERALFRESHCLOSUREHEAD).
     private bool IsLiteralFreshClosureHead(TypeRef type)
-        => Environment.GetEnvironmentVariable("GRC_NO_LITERALFRESHCLOSUREHEAD") is null
+        => RuleSwitches.LITERALFRESHCLOSUREHEAD
             && Prune(type) is TypeRef.TFun
             && IsClosureDataAdmissible(type);
 
     private static bool ClosureListResultCopyHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTRESULTCOPYHANDOVER") is null;
+        RuleSwitches.CLOSURELISTRESULTCOPYHANDOVER;
 
     // The function's result made its own on the reference-counted heap at the return (an arena
     // list normalized there, its counted tail's reference moved into the copy): a recursive
@@ -134,7 +134,7 @@ public sealed partial class Lowering
                 || IsRuntimeManagedClosureListResult(resultTemp));
 
     private static bool RuntimeManagedClosureListResultHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RUNTIMEMANAGEDCLOSURELISTRESULT") is null;
+        RuleSwitches.RUNTIMEMANAGEDCLOSURELISTRESULT;
 
     // A result the function returns as a reference-counted value of its own (another function's
     // such result handed on as it is, `given (_u) -> mapG(adder)(xs)`, or a join whose other arm
@@ -149,7 +149,7 @@ public sealed partial class Lowering
             && !IsBorrowedOwnershipTemp(resultTemp);
 
     private static bool ClosureListCallCopyHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTCALLCOPYHANDOVER") is null;
+        RuleSwitches.CLOSURELISTCALLCOPYHANDOVER;
 
     // A call's result the function copied out of the call onto the reference-counted heap (a
     // counted whole retained, an arena list rebuilt with references of its own), returned as it is

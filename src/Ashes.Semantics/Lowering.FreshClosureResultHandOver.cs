@@ -9,7 +9,7 @@ public sealed partial class Lowering
     // releases the original behind the copy and hands the copy over; a copy sharing the original's
     // captures is declined and the closure returned as before.
     private static bool FreshClosureResultHandOverEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHCLOSURERESULTHANDOVER") is null;
+        => RuleSwitches.FRESHCLOSURERESULTHANDOVER;
 
     private int HandOverFreshClosureResult(int resultTemp, TypeRef resultType)
     {
@@ -65,7 +65,7 @@ public sealed partial class Lowering
     // handed over and the closure is returned as an unasked one is
     // (GRC_NO_FRESHCLOSUREWITHOUTNORMALIZER).
     private static bool FreshClosureWithoutNormalizerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHCLOSUREWITHOUTNORMALIZER") is null;
+        => RuleSwitches.FRESHCLOSUREWITHOUTNORMALIZER;
 
     private bool OwnsEveryCaptureOfFreshClosure(string label)
         => _ownsEveryCaptureLabels.Contains(label) && !_borrowsSomeCaptureLabels.Contains(label);
@@ -105,7 +105,7 @@ public sealed partial class Lowering
     // A result joining arms that each make the counted closure they return is as fresh as one made
     // in a single place (GRC_NO_SEVERALFRESHCLOSUREARMS).
     private static bool SeveralFreshClosureArmsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SEVERALFRESHCLOSUREARMS") is null;
+        => RuleSwitches.SEVERALFRESHCLOSUREARMS;
 
     // A closure made on the reference-counted heap by this function: made here, or stored into the
     // slot it is loaded from, by every arm that stores one.

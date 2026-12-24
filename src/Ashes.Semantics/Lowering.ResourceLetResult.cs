@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ResourceLetResultMatchEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RESOURCELETRESULTMATCH") is null;
+        => RuleSwitches.RESOURCELETRESULTMATCH;
 
     // The sites the discovery pass lowered, with the payload type each had there.
     private readonly List<(string Key, TypeRef PayloadType)> _letResultPayloadTypes = [];

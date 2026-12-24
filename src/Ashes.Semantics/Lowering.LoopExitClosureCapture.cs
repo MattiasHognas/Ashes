@@ -17,7 +17,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopExitClosureCaptureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITCLOSURECAPTURE") is null;
+        => RuleSwitches.LOOPEXITCLOSURECAPTURE;
 
     private readonly record struct LoopExitClosureCapture(TcoContext Tco, int CaptureTemp, TypeRef Type);
 
@@ -61,7 +61,7 @@ public sealed partial class Lowering
     // parameter, and the exit kept its last value (GRC_NO_COMPLETECAPTURECOPY).
     private void NoteCompleteCaptureCopy(int copyStart, int captureTemp, TypeRef captureType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_COMPLETECAPTURECOPY") is null
+        if (RuleSwitches.COMPLETECAPTURECOPY
             && GeneralRcEnabled
             && !ContainsUnresolvedLayoutType(Prune(captureType), [])
             && EmitDeepCopyIsComplete(captureType))
@@ -167,7 +167,7 @@ public sealed partial class Lowering
     private int OwnClosureResultOverLoopParameter(TcoContext? tco, int bodyTemp, TypeRef resultType)
     {
         if (tco is null
-            || Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITADMITTEDRESULTCOPY") is not null
+            || !RuleSwitches.LOOPEXITADMITTEDRESULTCOPY
             || !LoopExitClosureCaptureEnabled
             || !AdmittedClosureResultCopyEnabled
             || _inCoroutineBody
@@ -202,7 +202,7 @@ public sealed partial class Lowering
     // does not hold it back (GRC_NO_LOOPEXITKEPTREFERENCES).
     private void AddReferencesKeptBesideLoop(TcoContext tco, HashSet<int> independentTemps)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITKEPTREFERENCES") is null)
+        if (RuleSwitches.LOOPEXITKEPTREFERENCES)
         {
             independentTemps.UnionWith(_pendingTcoResets.Values
                 .Where(reset => ReferenceEquals(reset.Tco, tco))
@@ -218,10 +218,10 @@ public sealed partial class Lowering
     // known only when the program runs, by its label (`cl s = given (u) -> s` over a text has none),
     // and one without was retained for the arena closure (GRC_NO_UNSETTLEDEXITCLOSURECAPTURE).
     private bool IsSettledAtLoopExit(LoopExitClosureCapture capture)
-        => Environment.GetEnvironmentVariable("GRC_NO_UNSETTLEDLOOPEXITCAPTURE") is not null
+        => !RuleSwitches.UNSETTLEDLOOPEXITCAPTURE
             || CanArenaReset(Prune(capture.Type))
             || (HasArenaCopyForLoopExit(Prune(capture.Type))
-                && (Prune(capture.Type) is not TypeRef.TFun || Environment.GetEnvironmentVariable("GRC_NO_UNSETTLEDEXITCLOSURECAPTURE") is not null));
+                && (Prune(capture.Type) is not TypeRef.TFun || !RuleSwitches.UNSETTLEDEXITCLOSURECAPTURE));
 
     private bool HasArenaCopyForLoopExit(TypeRef type)
         => !ContainsUnresolvedLayoutType(type, [])
@@ -341,7 +341,7 @@ public sealed partial class Lowering
     private static void AddOwnedTextSource(IrInst instruction, HashSet<int> ownedTexts)
     {
         if (instruction is IrInst.CopyOutArena { RuntimeManaged: true, StaticSizeBytes: -1, DeferredElementType: null } copy
-            && Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITTEXTCALLRESULT") is null)
+            && RuleSwitches.LOOPEXITTEXTCALLRESULT)
         {
             ownedTexts.Add(copy.SrcTemp);
         }
@@ -351,7 +351,7 @@ public sealed partial class Lowering
     // result to the text alone, not to the closure that answered it (GRC_NO_LOOPEXITTEXTBEHINDCALL).
     private void AddTextsClosuresAnswered(HashSet<int> ownedTexts, HashSet<int> independentTemps)
     {
-        if (ownedTexts.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITTEXTBEHINDCALL") is not null)
+        if (ownedTexts.Count == 0 || !RuleSwitches.LOOPEXITTEXTBEHINDCALL)
         {
             return;
         }
@@ -372,7 +372,7 @@ public sealed partial class Lowering
     // with all it captures per call (GRC_NO_LOOPEXITDEMOTEDCAPTURE).
     private void AddDemotedClosureCaptures(HashSet<int> independentTemps)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITDEMOTEDCAPTURE") is not null)
+        if (!RuleSwitches.LOOPEXITDEMOTEDCAPTURE)
         {
             return;
         }
@@ -392,7 +392,7 @@ public sealed partial class Lowering
     // builds owns its captures, no step of the recursion returns one over an argument, and the
     // parameter is released (GRC_NO_LOOPEXITSELFCALLRESULT). Asked with the whole body lowered.
     private bool ResultOfFunctionBeingLoweredReadsNoArgument()
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITSELFCALLRESULT") is null
+        => RuleSwitches.LOOPEXITSELFCALLRESULT
             && SelfCallResultOwnsCapturesEnabled
             && FunctionBeingLowered() is { } function
             && ResultReadsNoArgument(function.Body, function, [], 0);
@@ -410,7 +410,7 @@ public sealed partial class Lowering
         _loopExitCountedResultTemp = -1;
         TypeRef type = Prune(resultType);
         if (_loopExitParametersKept.Count == 0
-            || Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITCOUNTEDRESULT") is not null
+            || !RuleSwitches.LOOPEXITCOUNTEDRESULT
             || type is not (TypeRef.TList or TypeRef.TTuple or TypeRef.TNamedType)
             || ContainsUnresolvedLayoutType(type, []))
         {
