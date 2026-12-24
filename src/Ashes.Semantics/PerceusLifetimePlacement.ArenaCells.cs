@@ -376,15 +376,21 @@ internal static partial class PerceusLifetimePlacement
 
     // A branch to a label defined at or before it (a tail-call loop's back edge), or an await. The
     // loop of an inline list drop (`rcdrop_list`) only releases, and the one copying a list into the
-    // arena (`counted_list_arena_copy`) only reads it, so their back edges do not count.
+    // arena (`counted_list_arena_copy`) only reads it, so their back edges do not count. Nor does
+    // that of a copy of a call's list onto the counted heap (`rc_normalize_list`, made inline where
+    // the callee is not known to return its list owned: a local function captured by the caller, as
+    // `entriesOf` is by `asCell lower k = match active("b")(entriesOf(k)) with ..`), which retains
+    // what the cells hold (GRC_NO_LISTCOPYNOBACKEDGE).
     private static bool HasBackEdgeOrAwait(List<IrInst> instructions)
     {
+        bool listCopyCounts = Environment.GetEnvironmentVariable("GRC_NO_LISTCOPYNOBACKEDGE") is not null;
         HashSet<string> defined = new(StringComparer.Ordinal);
         foreach (IrInst instruction in instructions)
         {
             switch (instruction)
             {
                 case IrInst.Label label when !label.Name.StartsWith("rcdrop_list_", StringComparison.Ordinal)
+                    && (listCopyCounts || !label.Name.StartsWith("rc_normalize_list_", StringComparison.Ordinal))
                     && !label.Name.StartsWith("counted_list_arena_copy_", StringComparison.Ordinal):
                     defined.Add(label.Name);
                     break;
