@@ -214,6 +214,9 @@ public sealed partial class Lowering
                     break;
                 case null when FindLastInstruction(instruction => instruction is IrInst.LoadConstInt { Value: 0 } zero && zero.Target == temp) >= 0:
                     break;
+                case null when RetainedSuccessorArmSource(temp) is int retained:
+                    pending.Push(retained);
+                    break;
                 default:
                     return false;
             }
