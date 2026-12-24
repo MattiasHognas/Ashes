@@ -40,9 +40,7 @@ public sealed partial class Lowering
 
         return binding is Binding.Self or Binding.Intrinsic or Binding.ExternalFunction
             || TryResolveKnownFunctionLabel(name, out string label)
-                && _closureLayoutsByLabel.TryGetValue(label, out var layout)
-                && layout.Captures.Count == 0
-                && layout.Records == 0;
+                && IsStaticClosureLabel(label);
     }
 
     // The value of the innermost `let` of the name whose body holds the closure literal: the walk

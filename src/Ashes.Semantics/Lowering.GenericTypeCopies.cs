@@ -36,7 +36,10 @@ public sealed partial class Lowering
     private readonly HashSet<string> _forcedCaptureLabels = new(StringComparer.Ordinal);
 
     private void RecordClosureLayout(string label, IReadOnlyList<string> captures, int recordCount)
-        => _closureLayoutsByLabel[label] = (captures, recordCount);
+    {
+        _closureLayoutsByLabel[label] = (captures, recordCount);
+        NoteStaticClosureLabel(label, captures, recordCount);
+    }
 
     private bool KeepsForcedCaptures(string label) => _forcedCaptureLabels.Contains(label);
 
