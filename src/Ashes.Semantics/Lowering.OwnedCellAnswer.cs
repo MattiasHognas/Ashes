@@ -15,4 +15,26 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_OWNEDCELLANSWER") is null
             && TakesWrappedOwnFieldResult(resultType)
             && IsWrappedOwnFieldType(resultType);
+
+    private static bool AnsweredCellArenaCopyEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_ANSWEREDCELLARENACOPY") is null;
+
+    // Unlike a constructor with a function field, such a cell (`Some(h)`, `Node(h)(t)`) can have an
+    // arena copy, which the return makes for a caller asking for an arena result, releasing the
+    // counted cell right behind it. A caller collecting owners beside that request was given the
+    // released cell as one more owner and released it again. No owner is pushed for a result copied
+    // so, and a cell answered for in the mask stays counted, as a counted list does
+    // (GRC_NO_ANSWEREDCELLARENACOPY).
+    private bool NoteAnsweredCellWithArenaCopy(int resultTemp, TypeRef resultType)
+    {
+        if (!AnsweredCellArenaCopyEnabled
+            || !IsRuntimeManagedResultTemp(resultTemp)
+            || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
+        {
+            return false;
+        }
+
+        _answeredCountedListBody = _inst;
+        return true;
+    }
 }

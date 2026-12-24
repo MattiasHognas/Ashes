@@ -1778,7 +1778,7 @@ public sealed partial class Lowering
 
             if (IsParkedArenaCellRetainOwner(owned))
             {
-                EmitParkedArenaCellRetainReleases(info, owned, successorsNormalized);
+                EmitWithBackEdgeCellOwner(info, owned, () => EmitParkedArenaCellRetainReleases(info, owned, successorsNormalized));
                 continue;
             }
 
@@ -2265,6 +2265,7 @@ public sealed partial class Lowering
         }
 
         _sourceChildReleaseNeedsRetain = saved;
+        ReleaseJoinedElementsOfCopiedTuple(sourceTemp, tuple, literal);
         return copiedTemp;
     }
 
@@ -2816,7 +2817,8 @@ public sealed partial class Lowering
                 if (!TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null)
                     && !TryEmitArenaListChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null))
                 {
-                    EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index));
+                    EmitSuccessorChildRelease(sourceTemp, index, () =>
+                        EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index)));
                 }
             }
 
@@ -3711,8 +3713,8 @@ public sealed partial class Lowering
             Expr.BoolLit b => LowerBool(b),
             Expr.Var v when Lookup(v.Name) is { CoroutineHelperArity: > 0 } helper =>
                 LowerCoroutineHelperReference(v, helper.CoroutineHelperArity, request),
-            Expr.Var v => LowerVar(v, request),
-            Expr.QualifiedVar qv => LowerQualifiedVar(qv, request),
+            Expr.Var v => MovingReturnedResource(v, v.Name, LowerVar(v, request)),
+            Expr.QualifiedVar qv => MovingReturnedResource(qv, qv.Module, LowerQualifiedVar(qv, request)),
             Expr.Add add => LowerAdd(add, request),
             Expr.Subtract sub => LowerSubtract(sub),
             Expr.Multiply mul => LowerMultiply(mul),
@@ -3742,9 +3744,9 @@ public sealed partial class Lowering
             Expr.If iff => LowerIf(iff, request),
             Expr.Lambda lam => LowerLambdaOrCountedExitLiteral(lam, request),
             Expr.Call call => NoteTakenOverCallResult(call, LowerCallOrRunTimeCountedArmCall(call, request)),
-            Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(tuple, request)),
-            Expr.ListLit list => SettleEvidenceThunkLiteral(list, LowerListLit(list, request)),
-            Expr.Cons cons => LowerCons(cons, request),
+            Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(StoringChosenResources(tuple, tuple.Elements), request)),
+            Expr.ListLit list => SettleEvidenceThunkLiteral(list, MovingListedResources(list, LowerListLit(StoringListedChoices(list), request))),
+            Expr.Cons cons => LowerCons(StoringChosenResources(cons, [cons.Head, cons.Tail]), request),
             Expr.Match match => LowerMatchOrPerformScrutineeBinding(match, request),
             Expr.Await awaitExpr => LowerAwait(awaitExpr),
             Expr.RecordLit rl => LowerRecordLit(rl, request),
@@ -4298,7 +4300,7 @@ public sealed partial class Lowering
             if (current is Expr.Let binding)
             {
                 frames.Add(PushChainLet(binding, request) with { Binding = binding });
-                current = binding.Body;
+                current = BodyKeepingChosenResource(binding);
             }
             else if (current is Expr.LetRecursive recursive)
             {
@@ -5027,9 +5029,12 @@ public sealed partial class Lowering
     private (int Temp, TypeRef Type) LowerLetValue(
         Expr.Let let,
         LoweredValueRequest request)
-        => SingleInstanceLocalFunctionType(let) is { } type
+    {
+        BindChosenResources(let);
+        return SingleInstanceLocalFunctionType(let) is { } type
             ? LowerSingleInstanceLocalFunction(let, request, type)
             : LowerGeneralizableLetValue(let, request);
+    }
 
     private (int Temp, TypeRef Type) LowerGeneralizableLetValue(
         Expr.Let let,
@@ -7180,7 +7185,7 @@ public sealed partial class Lowering
             {
                 TrackLetOwnershipAlias(let.Name, aliasSource.Name, aliasedOwner);
             }
-            else if (!NoteClosureParameterRename(let, slot, prunedValueType))
+            else if (!BorrowsChosenResource(let, slot, prunedValueType) && !TakesResourceFieldLeavingItOpen(let.Value) && !NoteClosureParameterRename(let, slot, prunedValueType))
             {
                 var isResource = GetResourceTypeName(prunedValueType) is not null;
                 bool runtimeManaged = IsRuntimeManagedResultTemp(valueTemp) && !IsBorrowedOwnershipTemp(valueTemp);
@@ -8304,7 +8309,7 @@ public sealed partial class Lowering
         var elseLabel = NewLabel("else");
         var endLabel = NewLabel("endif");
 
-        Emit(new IrInst.JumpIfFalse(cTemp, elseLabel));
+        ResourceBranches resources = EmitBranchChoice(iff, cTemp, elseLabel);
 
         // Both branches ARE in tail position (if the if itself is)
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
@@ -8316,13 +8321,13 @@ public sealed partial class Lowering
         request = WithReconcilableFreshStringJoinRequest(iff, request);
         bool normalizeStaticStringBranches = ShouldNormalizeStaticStringIfBranches(iff, request);
 
-        var (releaseKindsAtIf, resources) = (SnapshotForClosureBranches(iff, request), BeginResourceBranches());
+        var releaseKindsAtIf = SnapshotForClosureBranches(iff, request);
         int slot = NewLocal();
         EnterGeneralRcBranch(endLabel, 0, settlesMoves: releaseKindsAtIf is not null);
         var (tTemp, thenType) = LowerIfBranchIntoSlot(iff.Then, iff.Else, request, null, normalizeStaticStringBranches, slot, out IrInst.StoreLocal thenStore);
         LeaveGeneralRcBranch();
 
-        EmitArmEnd(thenStore, new IrInst.Jump(endLabel));
+        EmitArmEnd(thenStore, new IrInst.Jump(endLabel), resources);
         Emit(new IrInst.Label(elseLabel));
 
         _reuseTokens.Clear();
@@ -8564,6 +8569,15 @@ public sealed partial class Lowering
         {
             Unify(thenType, elseType);
         }
+        else if (!_elseBranchReportedError && Environment.GetEnvironmentVariable("GRC_NO_IFBRANCHTYPESUNIFIED") is null)
+        {
+            // An else branch that is a call of a built-in operation is not lowered against the then
+            // branch's type: `if n == 7 then Error("x") else Ashes.IO.File.open(path)` left the file's
+            // type out of the result, where it then passed for any other type. A mismatch the branch's
+            // own lowering reported is not reported again.
+            using var diagnosticContext = PushDiagnosticContext("in if branches");
+            Unify(thenType, elseType);
+        }
 
         return thenType;
     }
@@ -8575,8 +8589,14 @@ public sealed partial class Lowering
         bool normalizeStaticString)
     {
         using var diagnosticContext = PushDiagnosticContext("in if branches");
-        return LowerIfBranch(expression, request.WithExpectedType(expectedType), normalizeStaticString);
+        int errorsBefore = _diag.StructuredErrors.Count;
+        (int Temp, TypeRef Type) lowered = LowerIfBranch(expression, request.WithExpectedType(expectedType), normalizeStaticString);
+        _elseBranchReportedError = _diag.StructuredErrors.Count > errorsBefore;
+        return lowered;
     }
+
+    // Whether lowering the else branch that ended last reported an error.
+    private bool _elseBranchReportedError;
 
     private (int Temp, TypeRef Type) LowerIfBranch(
         Expr branch,
@@ -9238,6 +9258,12 @@ public sealed partial class Lowering
             return;
         }
 
+        if (IsRecordParameterBehindAdmittedClosureData(parameterType, resultType))
+        {
+            RegisterGeneralRcOwnedSlot(argumentSlot, Prune(parameterType));
+            return;
+        }
+
         if (!IsGeneralRcValueType(resultType))
         {
             KeepStringParameterBehindClosureRecord(argumentSlot, parameterType, bodyTemp, resultType);
@@ -9251,6 +9277,18 @@ public sealed partial class Lowering
             RegisterGeneralRcOwnedSlot(argumentSlot, Prune(parameterType));
         }
     }
+
+    // A record holding a closure the function updates and returns (`step i st = .. st with call = f`):
+    // with the closure's type admitted to counted data the result leaves as a counted copy, or with a
+    // reference of its own where it is counted already (OwnAdmittedClosureResult), so the parameter
+    // the entry made its own is released behind it (GRC_NO_CLOSUREHOLDERPARAMRESULT).
+    private bool IsRecordParameterBehindAdmittedClosureData(TypeRef parameterType, TypeRef resultType)
+        => GeneralRcEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERPARAMRESULT") is null
+            && AdmittedClosureResultCopyEnabled
+            && Prune(parameterType) is TypeRef.TNamedType
+            && resultType is TypeRef.TNamedType
+            && IsAdmittedClosureResultType(resultType);
 
     // A string parameter the result reaches only through tuple elements and list literals
     // (`Payload([(value, Borrowed)])`): those arena aggregates hold the read borrowed and the
@@ -12946,7 +12984,7 @@ public sealed partial class Lowering
             return fusedResult;
         }
 
-        if ((TryLowerResourceKeeper(rootExpr, collectedArgs) ?? LowerCallTryDirectForms(call, rootExpr, collectedArgs, request)) is { } directResult)
+        if ((TryLowerResourceKeeper(rootExpr, collectedArgs) ?? TryLowerUnreadValue(rootExpr) ?? LowerCallTryDirectForms(call, rootExpr, collectedArgs, request)) is { } directResult)
         {
             return directResult;
         }
@@ -13550,7 +13588,7 @@ public sealed partial class Lowering
         List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)> releaseSnapshot =
             SnapshotOwnershipReleaseKinds();
         (int[] newArgTemps, TypeRef[] newArgTypes) =
-            LowerCallTcoEvalBackEdgeArgs(tco, rootExpression, collectedArgs);
+            LowerCallTcoEvalBackEdgeArgs(tco, rootExpression, StoringChosenResources(collectedArgs, collectedArgs));
         LowerCallTcoPromoteResolvedRuntimeParams(tco, newArgTypes);
         LowerCallTcoTransferPatternBindings(tco, collectedArgs, newArgTemps);
         int[] oldRuntimeParamTemps = LowerCallTcoLoadOldRuntimeParams(tco);
@@ -13848,6 +13886,7 @@ public sealed partial class Lowering
         KeepTextsOfTuplesCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps);
         KeepConsedTextsOfArenaSuccessorCells(tco, successors);
         KeepMatchedPartsOfArenaSuccessorLetCells(tco, successors);
+        KeepCapturedClosuresOfArenaSuccessors(tco, successors);
         SettleParkedHeadsAtTailSelfCall(tco, collectedArgs);
         return drops;
     }
@@ -14022,6 +14061,11 @@ public sealed partial class Lowering
     {
         for (int index = 0; index < collectedArgs.Count; index++)
         {
+            if (collectedArgs[index] is Expr.Var laterReleased)
+            {
+                NoteLaterRelease(LookupOwnedValue(laterReleased.Name));
+            }
+
             if (collectedArgs[index] is Expr.Var argVar
                 && LookupOwnedValue(argVar.Name) is
                 { IsDropped: false, PerceusPatternOwner: false } movedOwned
@@ -16662,6 +16706,8 @@ public sealed partial class Lowering
         TypeRef.TFun funType)
     {
         SettleArgumentOfClosingParameter(rootExpr, collectedArgs, i);
+        NoteResourceListOfReadingCallee(rootExpr, collectedArgs[i], i);
+        HandOverChoiceToConsumingCallee(rootExpr, collectedArgs[i], i);
         LoweredValueRequest argumentRequest =
             LoweredValueRequest.None.WithCallerReportedExpectedType(funType.Arg);
         if (CalleeResultMayReachArgument(rootExpr, SummaryParameterIndex(collectedArgs, i)))
@@ -19785,6 +19831,7 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
+        KeepLiteralHeadLeftToSuccessor(ownedSlot, Prune(head.Type), head.Temp);
         Emit(new IrInst.StoreLocal(ownedSlot, head.Temp));
         NotePendingLiteralHeadOwner(RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type)));
     }
@@ -20752,7 +20799,7 @@ public sealed partial class Lowering
             };
         }
 
-        head = KeepRetainedHeadOfNonRegularLoopCell(cons, CopyFreshStringHeadIntoArenaCell(cons, head, request, lateHeadDuplicate >= 0), request, lateHeadDuplicate >= 0);
+        head = KeepCapturedClosuresOfLoopCell(cons, KeepRetainedHeadOfNonRegularLoopCell(cons, CopyFreshStringHeadIntoArenaCell(cons, head, request, lateHeadDuplicate >= 0), request, lateHeadDuplicate >= 0), request, lateHeadDuplicate >= 0);
         (int cellTemp, TypeRef cellType) = LowerConsCell(
             head.Temp,
             tailTemp,
@@ -20885,8 +20932,9 @@ public sealed partial class Lowering
         if (retainedTemp == tailTemp
             || !GeneralRcEnabled
             || _inst.Count == 0
-            || _inst[^1] is not IrInst.RcDup { RuntimeManaged: true } retain
+            || _inst[^1] is not IrInst.RcDup retain
             || retain.Target != retainedTemp
+            || !(retain.RuntimeManaged || IsPendingRetainOfUnplacedTail(retainedTemp))
             || Prune(tailType) is not TypeRef.TList
             || ContainsUnresolvedLayoutType(Prune(tailType), []))
         {
@@ -20899,10 +20947,24 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
+        KeepOverwrittenCellTail(ownedSlot, Prune(tailType));
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         NotePendingCellTailOwner(RegisterGeneralRcOwnedSlot(ownedSlot, Prune(tailType)));
+        if (!retain.RuntimeManaged)
+        {
+            _markerIterationUpdateFieldOwners.Add((TempNoteScopeKey, retainedTemp, ownedSlot));
+        }
+
         return true;
     }
+
+    // The tail is a loop parameter whose placement waits for the end of the body (`if n % 3 == 0 then
+    // ("w" :: known) :: grown(n - 1)(made) else grown(n - 1)("z" :: made)`, the last arm only looping):
+    // the retain is a marker made real there. Its slot is stored all the same, and the store goes when
+    // the parameter stays in the arena and the marker with it (GRC_NO_UNPLACEDCELLTAILSLOT).
+    private bool IsPendingRetainOfUnplacedTail(int retainedTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_UNPLACEDCELLTAILSLOT") is null
+            && IsPendingTcoParameterAggregateRetain(retainedTemp);
 
     // An arena cell that escapes (a call's argument the callee's result may reach) holding a value
     // produced right there (a fresh reference-counted tuple consed onto an accumulator passed to a

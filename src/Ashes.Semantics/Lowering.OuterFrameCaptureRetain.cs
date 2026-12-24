@@ -30,7 +30,18 @@ public sealed partial class Lowering
                 ? RetainsOuterFramePart(partType)
                 : Prune(type) is TypeRef.TFun function
                     ? RetainsOuterFrameClosure(function)
-                    : !CanArenaReset(Prune(type)) && DeepCopyIsComplete(type));
+                    : !CanArenaReset(Prune(type)) && (DeepCopyIsComplete(type) || RetainsOuterFrameClosureHolder(type)));
+
+    // A counted list (or another value) holding closures an enclosing function owns (`let fs = let a =
+    // g(1) in let b = g(2) in [a, b]`, read by a curried function whose stage closure captures it) has
+    // no arena copy, but a counted one, made as a closure's environment normalizer makes it. Taken
+    // over instead, the owner no longer released it, and the stage's dropper released it once per call
+    // of the function: never called, the list stayed behind, and called twice, it was freed while still
+    // read (GRC_NO_OUTERFRAMECLOSUREHOLDERRETAIN).
+    private bool RetainsOuterFrameClosureHolder(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_OUTERFRAMECLOSUREHOLDERRETAIN") is null
+            && !ContainsUnresolvedLayoutType(Prune(type), [])
+            && CanRuntimeNormalizeClosureCapture(type);
 
     // A counted closure an enclosing function owns (`let p = mk(5)`, read by a function whose stage
     // closure captures it) is retained the same way. Taken over instead, the stage's dropper released
@@ -64,7 +75,7 @@ public sealed partial class Lowering
 
         return EmitReferenceOrCopy(
             captureTemp,
-            () => IsRetainedByReferenceOnly(Prune(type))
+            () => IsRetainedByReferenceOnly(Prune(type)) && !RetainsOuterFrameClosureHolder(type)
                 ? captureTemp
                 : EmitRuntimeManagedTcoDeepCopyByCopy(captureTemp, Prune(type), releaseAdtSourceChildren: false, sourceExpression: null));
     }
@@ -95,7 +106,7 @@ public sealed partial class Lowering
             if (owned is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, Type: not null }
                 || owned.FrameDepth >= _lambdaDepth)
             {
-                bool ownedByEnvironment = IsScalarCapture(capture) || IsTakenOverStringCapture(owned) || IsArenaCaptureCopiedIntoEnvironment(capture, request) || IsMatchedPartRetainedByEnvironment(capture, request);
+                bool ownedByEnvironment = IsScalarCapture(capture) || IsKeptCaptureOwned(capture, captures) || IsTakenOverStringCapture(owned) || IsArenaCaptureCopiedIntoEnvironment(capture, request) || IsMatchedPartRetainedByEnvironment(capture, request);
                 retainsOrCopiesEveryCapture &= ownedByEnvironment;
                 ownsEveryCapture &= ownedByEnvironment || IsTakenOverCompleteCapture(owned) || IsTopLevelFunctionCapture(capture) || IsCopiedFunctionCapture(capture, request);
                 continue;

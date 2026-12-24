@@ -64,6 +64,15 @@ public sealed partial class Lowering
             return;
         }
 
+        // The parameter's type is often settled only by the arms, which are lowered later. Judged by the
+        // open type, an arm answering the other part (`| Error(m) -> m`) might have answered the
+        // resource (GRC_NO_SETTLEDREADINGMATCHTYPE).
+        if (Environment.GetEnvironmentVariable("GRC_NO_SETTLEDREADINGMATCHTYPE") is null
+            && _unownedResourceMatchTypes.TryGetValue(key, out TypeRef? settled))
+        {
+            valueType = settled;
+        }
+
         bool saved = _borrowReadThroughProvenCallees;
         _borrowReadThroughProvenCallees = true;
         try
@@ -144,28 +153,128 @@ public sealed partial class Lowering
         return count;
     }
 
-    // `use(open(path))` as `let argument = open(path) in use(argument)` when `use` only reads.
+    // A resource itself, handed over as the call that makes it (`line(get(path))`,
+    // `Ashes.IO.File.readLine(get(path))`), to a function or an operation that only reads it: nothing
+    // closed it (GRC_NO_RESOURCEMADEINARGUMENT).
+    private bool ReadsResourceMadeInArgument(Expr rootExpr, int argumentIndex, int argumentCount)
+    {
+        if (!ResourceReadingParameterEnabled || Environment.GetEnvironmentVariable("GRC_NO_RESOURCEMADEINARGUMENT") is not null)
+        {
+            return false;
+        }
+
+        if (rootExpr is Expr.QualifiedVar operation)
+        {
+            return argumentIndex == 0 && BorrowReadResourceOps.Contains($"{ResolveModuleAlias(operation.Module)}.{operation.Name}");
+        }
+
+        // A function applied to too few arguments keeps the resource.
+        if (rootExpr is not Expr.Var callee
+            || !CalleeParamBorrowsOnly(rootExpr, argumentIndex)
+            || argumentCount < GetOwnershipSummaryForCallRoot(rootExpr)!.Parameters.Count
+            || Lookup(callee.Name)?.Type is not { } type)
+        {
+            return false;
+        }
+
+        for (int index = 0; index < argumentIndex && Prune(type) is TypeRef.TFun stage; index++)
+        {
+            type = stage.Ret;
+        }
+
+        return Prune(type) is TypeRef.TFun function && GetResourceTypeName(Prune(function.Arg)) is not null;
+    }
+
+    // `use(open(path))` as `let argument = open(path) in use(argument)` when `use` only reads. The last
+    // argument or the first one is bound: nothing of the call runs before the first.
     private Expr.Let? ResourceArgumentLet(Expr.Call call)
     {
-        if (call.Arg is not Expr.Call || _resourceReadingMatchSites.Count == 0)
+        if (_collectInferredTraitElaboration)
         {
             return null;
         }
 
         var arguments = new List<Expr>();
         Expr rootExpr = CollectCallArgs(call, arguments);
-        if (!CalleeOnlyReadsResourcesInside(rootExpr, arguments.Count - 1))
+        int last = arguments.Count - 1;
+        int bindIndex = -1;
+        if (IsMadeInArgument(arguments[last]) && CalleeOnlyReadsResourcesInside(rootExpr, last))
+        {
+            bindIndex = last;
+        }
+        else if (arguments[0] is Expr.Call first && ReadsResourceMadeInArgument(rootExpr, 0, arguments.Count) && AnswersOwnResource(first))
+        {
+            bindIndex = 0;
+        }
+        else if (arguments[last] is Expr.Call lastCall && ReadsResourceMadeInArgument(rootExpr, last, arguments.Count) && AnswersOwnResource(lastCall))
+        {
+            bindIndex = last;
+        }
+
+        if (bindIndex < 0)
         {
             return null;
         }
 
         string name = $"__resource_argument_{_resourceArgumentLetCount++}";
         Expr.Var argument = new(name);
-        AstSpans.Set(argument, AstSpans.GetOrDefault(call.Arg));
-        Expr.Call applied = call with { Arg = argument };
-        AstSpans.Set(applied, AstSpans.GetOrDefault(call));
-        Expr.Let bound = new(name, call.Arg, applied);
+        AstSpans.Set(argument, AstSpans.GetOrDefault(arguments[bindIndex]));
+        Expr.Let bound = new(name, arguments[bindIndex], WithArgument(call, last - bindIndex, argument));
         AstSpans.Set(bound, AstSpans.GetOrDefault(call));
         return bound;
+    }
+
+    // Whether the call answers a resource that is nobody else's: a built-in operation, or a function
+    // that reaches no resource from outside it (`let pick c = if c then f else g` answers one that `f`
+    // or `g` closes). A function the compiler cannot name may have captured one.
+    private bool AnswersOwnResource(Expr.Call call)
+        => ReachesNoOuterResource(CollectCallArgs(call, []), new HashSet<string>(StringComparer.Ordinal));
+
+    private bool ReachesNoOuterResource(Expr callee, HashSet<string> visited)
+    {
+        if (callee is not Expr.Var named)
+        {
+            return callee is Expr.QualifiedVar;
+        }
+
+        if (!visited.Add(named.Name))
+        {
+            return true;
+        }
+
+        return GetOwnershipSummaryForCallRoot(callee) is { } summary
+            && AnalyzedFunction(summary) is { } function
+            && FreeVars(function.Body, [.. function.Params]).All(name => Lookup(name)?.Type is not { } type
+                || (!TypeHoldsResource(type, 0)
+                    && (Prune(type) is not TypeRef.TFun reached
+                        || !TypeHoldsResource(FinalResultType(reached), 0)
+                        || ReachesNoOuterResource(new Expr.Var(name), visited))));
+    }
+
+    private TypeRef FinalResultType(TypeRef.TFun function)
+    {
+        TypeRef result = Prune(function.Ret);
+        while (result is TypeRef.TFun stage)
+        {
+            result = Prune(stage.Ret);
+        }
+
+        return result;
+    }
+
+    // A call, or a tuple, a list cell or a record written as the argument.
+    private static bool IsMadeInArgument(Expr argument)
+        => argument is Expr.Call
+            || (argument is Expr.TupleLit or Expr.Cons or Expr.RecordLit
+                && Environment.GetEnvironmentVariable("GRC_NO_RESOURCEMADEINARGUMENT") is null);
+
+    // The call with the argument the given number of applications inside it replaced.
+    private static Expr.Call WithArgument(Expr.Call call, int applicationsInside, Expr argument)
+    {
+        Expr.Call replaced = applicationsInside == 0
+            ? call with { Arg = argument }
+            : call with { Func = WithArgument((Expr.Call)call.Func, applicationsInside - 1, argument) };
+        AstSpans.Set(replaced, AstSpans.GetOrDefault(call));
+        return replaced;
     }
 }

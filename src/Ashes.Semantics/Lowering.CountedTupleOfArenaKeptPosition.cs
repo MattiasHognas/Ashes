@@ -32,9 +32,27 @@ public sealed partial class Lowering
         }
     }
 
+    // The tuple bound by a `let` before the call (`let t = (next, i) in go(i + 1)(t)`): the let
+    // releases its own reference behind the call, and the one taken for the position is the tuple's
+    // last (GRC_NO_RETAINEDLETTUPLEOFARENAKEPTPOSITION).
+    private static bool RetainedLetTupleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDLETTUPLEOFARENAKEPTPOSITION") is null;
+
     private void KeepCountedTupleBehindArenaPosition(int tupleTemp, TypeRef.TTuple tuple)
     {
-        if (!HoldsDeclinedClosedFunction(tuple) || DefinitionOf(tupleTemp) is not IrInst.Alloc cell)
+        if (!HoldsDeclinedClosedFunction(tuple))
+        {
+            return;
+        }
+
+        IrInst? definition = DefinitionOf(tupleTemp);
+        if (definition is IrInst.RcDup { RuntimeManaged: true } && RetainedLetTupleEnabled && !StoredIntoOwnedSlot(tupleTemp))
+        {
+            KeepOwnerBehindArenaValue(tupleTemp, tuple, tupleTemp);
+            return;
+        }
+
+        if (definition is not IrInst.Alloc cell)
         {
             return;
         }

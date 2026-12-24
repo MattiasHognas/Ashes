@@ -45,6 +45,11 @@ public sealed partial class Lowering
         NoteFunctionTemp(_freshHeadsOwnedBySlot, head.Temp);
     }
 
+    // A counted list of closures heading a cell of a list of such lists (`rows(mk(7) :: h)`, `mk`
+    // returning two closures) is such a holder too (GRC_NO_ARENACONSFRESHCLOSURELISTHEAD).
+    private static bool FreshClosureListHeadEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENACONSFRESHCLOSURELISTHEAD") is null;
+
     // The same for a counted pair or constructor holding closures (`f((mk(n), n) :: [])`, `f` returning
     // nothing of its argument): only a cell the call's result may reach kept it. Its parts are released
     // with it, so every one must be of a type a release knows, and every closure of an admitted type
@@ -53,7 +58,7 @@ public sealed partial class Lowering
     {
         TypeRef holder = Prune(type);
         if (Environment.GetEnvironmentVariable("GRC_NO_ARENACONSFRESHHOLDERHEAD") is not null
-            || holder is not (TypeRef.TTuple or TypeRef.TNamedType)
+            || !(holder is TypeRef.TTuple or TypeRef.TNamedType || (holder is TypeRef.TList && FreshClosureListHeadEnabled))
             || HasFreeTypeVariables(holder)
             || !HoldsClosurePart(holder, 0)
             || !HasReleasedParts(holder, 0))

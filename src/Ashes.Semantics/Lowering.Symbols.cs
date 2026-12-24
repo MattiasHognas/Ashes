@@ -208,6 +208,7 @@ public sealed partial class Lowering
             if (updateByName.TryGetValue(fieldNames[i], out var updateExpr))
             {
                 TypeRef paramType = Prune(InstantiateConstructorParameterType(ctor, i, resultType));
+                HandOverChosenResource(updateExpr);
                 (int updateTemp, TypeRef updateType) = LowerRuntimeManagedConstructorArgument(
                     updateExpr,
                     paramType,
@@ -2117,6 +2118,7 @@ public sealed partial class Lowering
         _constructorArgumentDepth++;
         for (int i = 0; i < arguments.Count; i++)
         {
+            HandOverChosenResource(arguments[i]);
             TypeRef fieldType = Prune(InstantiateConstructorParameterType(constructor, i, resultType));
             (int argumentTemp, TypeRef argumentType) = LowerRuntimeManagedConstructorArgument(
                 arguments[i],

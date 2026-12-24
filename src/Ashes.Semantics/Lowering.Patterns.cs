@@ -84,7 +84,11 @@ public sealed partial class Lowering
         NoteHolderCaptureTypes(match, valueType);
         Expr scrutinee = match.Value;
         ReportMatchOfConsumedResourceValue(scrutinee);
-        if (ArmsBorrowOwnedResourceValue(match, valueType))
+        if (TakesResourceFieldLeavingItOpen(scrutinee))
+        {
+            _unclosedResourceScrutinees.Add(scrutinee);
+        }
+        else if (ArmsBorrowOwnedResourceValue(match, valueType))
         {
             _borrowedResourceScrutinees.Add(scrutinee);
         }
@@ -97,6 +101,10 @@ public sealed partial class Lowering
             && (scrutineeInfo.IsResource || scrutineeInfo.IsResourceBearing))
         {
             scrutineeInfo.ReleaseKind = ResourceReleaseKind.Moved;
+        }
+        else if (scrutinee is Expr.Var releasedVar)
+        {
+            NoteLaterRelease(LookupOwnedValue(releasedVar.Name));
         }
     }
 
@@ -229,7 +237,7 @@ public sealed partial class Lowering
     {
         List<MatchArmResultOwnership>? runtimeManagedResultArms = [];
         _runtimeManagedMatchResultArms.Push(runtimeManagedResultArms);
-        _matchArmResources.Push(BeginResourceBranches());
+        _matchArmResources.Push(BeginResourceBranches(match));
         if (TryPlanTagSwitch(match.Cases, out var switchPlan))
         {
             LowerMatchArmsViaTagSwitch(match.Value, match.Cases, switchPlan, valueTemp, valueType, resultType, resultSlot, endLabel, noMatchLabel, savedTailPos, reuseScrutineeName, runtimeReuseType, normalizeStaticStringArms, request);
@@ -1024,7 +1032,7 @@ public sealed partial class Lowering
                 armStore,
                 bodyType));
         }
-        EmitArmEnd(armStore, new IrInst.Jump(endLabel));
+        EmitArmEnd(armStore, new IrInst.Jump(endLabel), resources);
         resources.EndBranch();
     }
 
@@ -1158,7 +1166,7 @@ public sealed partial class Lowering
             return bodyTemp;
         }
 
-        int copyTemp = NormalizeBranchResultBorrowingRuntimeOwner(bodyTemp);
+        int copyTemp = CopyArenaResultBorrowingArmOwner(bodyTemp);
         if (copyTemp == bodyTemp)
         {
             NoteOwnersReadByArmResult(result, bodyType, scopes);
@@ -1185,13 +1193,28 @@ public sealed partial class Lowering
             return branchTemp;
         }
 
-        int copyTemp = NormalizeBranchResultBorrowingRuntimeOwner(branchTemp);
+        int copyTemp = CopyArenaResultBorrowingArmOwner(branchTemp);
         if (copyTemp == branchTemp)
         {
             NoteOwnersReadByArmResult(result, type, scopes);
         }
 
         return KeepArmResultCopyOwned(copyTemp, type);
+    }
+
+    // The copy takes a reference to every counted part. An arena cell over a part of the loop's
+    // parameter beside one of the arm's (`match st with | Ls(_, g) -> Ls(js)(g)` in the arm that
+    // bound `js`) took one of its own to `g`, and nothing releases an arena cell's: it is given back
+    // behind the copy (GRC_NO_ARMRESULTCELLRETAINS).
+    private int CopyArenaResultBorrowingArmOwner(int resultTemp)
+    {
+        int copyTemp = NormalizeBranchResultBorrowingRuntimeOwner(resultTemp);
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARMRESULTCELLRETAINS") is null)
+        {
+            ReleaseRetainsOfCopiedArenaCell(resultTemp, copyTemp);
+        }
+
+        return copyTemp;
     }
 
     private (int Temp, TypeRef Type) LowerMatchArmExpressionWithReuseContext(
@@ -1876,6 +1899,11 @@ public sealed partial class Lowering
     /// </summary>
     private (int, TypeRef) LowerMatchOrPerformScrutineeBinding(Expr.Match match, LoweredValueRequest request)
     {
+        if (ResourceChoiceLet(match) is { } boundChoice)
+        {
+            return LowerExpr(boundChoice, request).AsPair();
+        }
+
         if (!PerformScrutineeOwnerRuleEnabled
             || match.Value is not Expr.Perform
             || !AllowsAsyncIndependentRcPlacement

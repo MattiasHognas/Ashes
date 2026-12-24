@@ -159,7 +159,15 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(keptLabel));
         _selfCallOwnerGuards.Add(new SelfCallOwnerGuard(_inst, guardTemp, function));
 
-        // Without the proof the owner is kept as any other; an owned slot is empty once released here.
+        // Without the proof the owner is kept as any other is, for the function's return to hand on
+        // with the closures (`reader(tailOf(found)) :: readers(n - 1)(Some(x :: found))`, the reader
+        // built by a call, left the list `found` to nobody); its slot is empty once released here
+        // (GRC_NO_SELFCALLOWNERHANDEDON).
+        if (Environment.GetEnvironmentVariable("GRC_NO_SELFCALLOWNERHANDEDON") is null)
+        {
+            return false;
+        }
+
         if (!TryKeepAppliedClosureInOwnedSlot(owner) && !TryKeepMatchArmOwnerInOwnedSlot(owner))
         {
             owner.ReleaseKind = ResourceReleaseKind.Moved;

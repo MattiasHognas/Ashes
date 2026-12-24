@@ -196,4 +196,18 @@ public sealed partial class Lowering
         KeepOwnerBehindArenaValue(heldTemp, pruned, heldTemp);
         _generalRcOwnedSlots[^1] = _generalRcOwnedSlots[^1] with { KeptOf = ownedSlot, HandedOwnersOf = -1 };
     }
+
+    // The same for the slot keeping the counted tail of an arena cell a loop hands on as its state
+    // (`match box(i) with | Box(x, s) -> loop(i + 1)(s :: x)`, bare or bound by a let): no back edge
+    // releases the tail, since the cell borrows it, and the next round's tail overwrote the slot.
+    // The cells of a state kept in the arena live until the loop returns as well
+    // (GRC_NO_OVERWRITTENCELLTAILKEPT).
+    private void KeepOverwrittenCellTail(int ownedSlot, TypeRef type)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_OVERWRITTENCELLTAILKEPT") is null
+            && (_tcoCtx ?? _generalRcBackEdgeLoop) is not null)
+        {
+            KeepOverwrittenPredecessor(ownedSlot, ownedSlot, type);
+        }
+    }
 }
