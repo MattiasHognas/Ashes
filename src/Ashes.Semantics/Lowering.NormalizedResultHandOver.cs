@@ -162,11 +162,12 @@ public sealed partial class Lowering
 
     // On the path of a result the header does not announce as owned: one the mask says was handed
     // over whole is the owned result already.
-    private void EmitJumpIfNormalizedResultHandedOver(string ownedLabel, int comparedSlot)
+    // Returns the request it read the mask of.
+    private TupleResultPartsRequest? EmitJumpIfNormalizedResultHandedOver(string ownedLabel, int comparedSlot)
     {
         if (_normalizedResultHandOverRequest is not { } request)
         {
-            return;
+            return null;
         }
 
         _normalizedResultHandOverRequest = null;
@@ -178,5 +179,25 @@ public sealed partial class Lowering
         }
 
         EmitJumpIfWholeResultHandedOver(EmitHandOverMaskLoad(request.MaskCellTemp), ownedLabel);
+        return request;
+    }
+
+    // The callee may answer with parts of its tuple instead of the whole (`let mk i x = .. (f, x)`,
+    // generic in `x`, hands the counted copy of `f` over beside a value it does not know). The copy
+    // takes a reference to each part of its own, so the one handed over is released behind it: a
+    // function generic as well (`let forward x = mk(2)(x)`) asked, copied the tuple, and left the
+    // closure with everything it captures behind at every call. Only the closures are released, and
+    // only those the mask names (GRC_NO_NORMALIZEDRESULTPARTS).
+    private TupleResultPartsRequest? HandedOverPartsBehindNormalization(TupleResultPartsRequest? request, TypeRef resultType)
+    {
+        if (request is null
+            || Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDRESULTPARTS") is not null
+            || Prune(resultType) is not TypeRef.TTuple tuple)
+        {
+            return null;
+        }
+
+        int[] parts = [.. Enumerable.Range(0, tuple.Elements.Count).Where(index => Prune(tuple.Elements[index]) is TypeRef.TFun)];
+        return parts.Length == 0 ? null : request with { Parts = parts };
     }
 }
