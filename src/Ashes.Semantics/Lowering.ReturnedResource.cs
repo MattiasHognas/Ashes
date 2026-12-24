@@ -64,7 +64,12 @@ public sealed partial class Lowering
     // The name of the read value, or of the record whose field is read.
     private (int, TypeRef) MovingReturnedResource(Expr read, string name, (int, TypeRef) lowered)
     {
-        if (_resourceScopeResults.TryGetValue(read, out List<OwnershipInfo>? owners)
+        NoteReadOfBorrowedChoice(read, name);
+        if (_chosenResourceReads.Contains(read))
+        {
+            MoveChosenResource(read);
+        }
+        else if (_resourceScopeResults.TryGetValue(read, out List<OwnershipInfo>? owners)
             && LookupOwnedValue(name) is { } owner
             && owners.Contains(owner))
         {

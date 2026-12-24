@@ -3743,9 +3743,9 @@ public sealed partial class Lowering
             Expr.If iff => LowerIf(iff, request),
             Expr.Lambda lam => LowerLambdaOrCountedExitLiteral(lam, request),
             Expr.Call call => NoteTakenOverCallResult(call, LowerCallOrRunTimeCountedArmCall(call, request)),
-            Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(tuple, request)),
-            Expr.ListLit list => SettleEvidenceThunkLiteral(list, MovingListedResources(list, LowerListLit(list, request))),
-            Expr.Cons cons => LowerCons(cons, request),
+            Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(StoringChosenResources(tuple, tuple.Elements), request)),
+            Expr.ListLit list => SettleEvidenceThunkLiteral(list, MovingListedResources(list, LowerListLit(StoringListedChoices(list), request))),
+            Expr.Cons cons => LowerCons(StoringChosenResources(cons, [cons.Head, cons.Tail]), request),
             Expr.Match match => LowerMatchOrPerformScrutineeBinding(match, request),
             Expr.Await awaitExpr => LowerAwait(awaitExpr),
             Expr.RecordLit rl => LowerRecordLit(rl, request),
@@ -4299,7 +4299,7 @@ public sealed partial class Lowering
             if (current is Expr.Let binding)
             {
                 frames.Add(PushChainLet(binding, request) with { Binding = binding });
-                current = binding.Body;
+                current = BodyKeepingChosenResource(binding);
             }
             else if (current is Expr.LetRecursive recursive)
             {
@@ -5028,9 +5028,12 @@ public sealed partial class Lowering
     private (int Temp, TypeRef Type) LowerLetValue(
         Expr.Let let,
         LoweredValueRequest request)
-        => SingleInstanceLocalFunctionType(let) is { } type
+    {
+        BindChosenResources(let);
+        return SingleInstanceLocalFunctionType(let) is { } type
             ? LowerSingleInstanceLocalFunction(let, request, type)
             : LowerGeneralizableLetValue(let, request);
+    }
 
     private (int Temp, TypeRef Type) LowerGeneralizableLetValue(
         Expr.Let let,
@@ -5908,9 +5911,9 @@ public sealed partial class Lowering
     {
         ForgetParameterArenaCopy(lambda, capture);
         ParkArenaCellRetainsForClosureCapture(LookupOwnedValue(capture));
-        if (LookupOwnedValue(capture) is { Type: { } outerType } outerOwner && RetainsOuterFrameCapture(outerOwner, request))
+        if (TryStoreOuterFrameCapture(capture, captureTemp, request, out int outerTemp))
         {
-            return RetainOuterFrameCapture(captureTemp, outerType);
+            return outerTemp;
         }
 
         if (TakesOverMovedCapture(capture, request) && LookupOwnedValue(capture) is { } movedOwner)
@@ -7181,7 +7184,7 @@ public sealed partial class Lowering
             {
                 TrackLetOwnershipAlias(let.Name, aliasSource.Name, aliasedOwner);
             }
-            else if (!TakesResourceFieldLeavingItOpen(let.Value) && !NoteClosureParameterRename(let, slot, prunedValueType))
+            else if (!BorrowsChosenResource(let, slot, prunedValueType) && !TakesResourceFieldLeavingItOpen(let.Value) && !NoteClosureParameterRename(let, slot, prunedValueType))
             {
                 var isResource = GetResourceTypeName(prunedValueType) is not null;
                 bool runtimeManaged = IsRuntimeManagedResultTemp(valueTemp) && !IsBorrowedOwnershipTemp(valueTemp);
@@ -8565,6 +8568,15 @@ public sealed partial class Lowering
         {
             Unify(thenType, elseType);
         }
+        else if (!_elseBranchReportedError && Environment.GetEnvironmentVariable("GRC_NO_IFBRANCHTYPESUNIFIED") is null)
+        {
+            // An else branch that is a call of a built-in operation is not lowered against the then
+            // branch's type: `if n == 7 then Error("x") else Ashes.IO.File.open(path)` left the file's
+            // type out of the result, where it then passed for any other type. A mismatch the branch's
+            // own lowering reported is not reported again.
+            using var diagnosticContext = PushDiagnosticContext("in if branches");
+            Unify(thenType, elseType);
+        }
 
         return thenType;
     }
@@ -8576,8 +8588,14 @@ public sealed partial class Lowering
         bool normalizeStaticString)
     {
         using var diagnosticContext = PushDiagnosticContext("in if branches");
-        return LowerIfBranch(expression, request.WithExpectedType(expectedType), normalizeStaticString);
+        int errorsBefore = _diag.StructuredErrors.Count;
+        (int Temp, TypeRef Type) lowered = LowerIfBranch(expression, request.WithExpectedType(expectedType), normalizeStaticString);
+        _elseBranchReportedError = _diag.StructuredErrors.Count > errorsBefore;
+        return lowered;
     }
+
+    // Whether lowering the else branch that ended last reported an error.
+    private bool _elseBranchReportedError;
 
     private (int Temp, TypeRef Type) LowerIfBranch(
         Expr branch,
@@ -9549,7 +9567,8 @@ public sealed partial class Lowering
     // its reference-counted form.
     private int LowerLambdaCoreNormalizeRequestedArenaResult(int bodyTemp, TypeRef bodyType, bool bodyRuntimeManaged)
     {
-        TypeRef resultType = Prune(bodyType);
+        TypeRef? withEmptyLists = RequestedTupleWithEmptyOpenLists(bodyType);
+        TypeRef resultType = withEmptyLists ?? Prune(bodyType);
         if (!bodyRuntimeManaged
             || _inCoroutineBody
             || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
@@ -9575,6 +9594,11 @@ public sealed partial class Lowering
         string ownedLabel = NewLabel("rc_result_owned");
         string doneLabel = NewLabel("rc_result_done");
         Emit(new IrInst.JumpIfFalse(requestedTemp, ownedLabel));
+        if (withEmptyLists is not null)
+        {
+            EmitSkipUnlessOpenListsEmpty(bodyTemp, bodyType, ownedLabel);
+        }
+
         int arenaCopyTemp = EmitDeepCopyBehindRelease(bodyTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
         EmitRuntimeManagedResultDrop(bodyTemp, resultType);
         Emit(new IrInst.StoreLocal(resultSlot, arenaCopyTemp));
@@ -12786,8 +12810,7 @@ public sealed partial class Lowering
             }
             else if (runtimeManagedClosure && owned is { RuntimeManaged: true, Type: not null })
             {
-                TakeOverOrRetainOwnedCapture(owned, ci * 8, request);
-                runtimeManagedCaptures.Add((ci * 8, owned.Type));
+                ClassifyCountedOwnerCapture(captures[ci], owned, ci * 8, request, runtimeManagedCaptures);
             }
             else if (SuccessorClosureParameterCaptureType(captures[ci], request) is { } parameterClosureType)
             {
@@ -13564,7 +13587,7 @@ public sealed partial class Lowering
         List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)> releaseSnapshot =
             SnapshotOwnershipReleaseKinds();
         (int[] newArgTemps, TypeRef[] newArgTypes) =
-            LowerCallTcoEvalBackEdgeArgs(tco, rootExpression, collectedArgs);
+            LowerCallTcoEvalBackEdgeArgs(tco, rootExpression, StoringChosenResources(collectedArgs, collectedArgs));
         LowerCallTcoPromoteResolvedRuntimeParams(tco, newArgTypes);
         LowerCallTcoTransferPatternBindings(tco, collectedArgs, newArgTemps);
         int[] oldRuntimeParamTemps = LowerCallTcoLoadOldRuntimeParams(tco);
@@ -13862,6 +13885,7 @@ public sealed partial class Lowering
         KeepTextsOfTuplesCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps);
         KeepConsedTextsOfArenaSuccessorCells(tco, successors);
         KeepMatchedPartsOfArenaSuccessorLetCells(tco, successors);
+        KeepCapturedClosuresOfArenaSuccessors(tco, successors);
         SettleParkedHeadsAtTailSelfCall(tco, collectedArgs);
         return drops;
     }
@@ -15906,7 +15930,7 @@ public sealed partial class Lowering
         bool generalRcResult = Environment.GetEnvironmentVariable("GRC_NO_CALL") is null && !stableReuseResult && IsGeneralRcValueType(callResultType);
         // Only a function known to normalize its result under the contract hands it over owned.
         bool calleeReturnsOwned = generalRcResult && CalleeReturnsGeneralRcOwned(rootExpr, collectedArgs.Count, Prune(currentType));
-        runtimeManagedResult = runtimeManagedResult && !generalRcResult;
+        runtimeManagedResult = WithdrawArenaRequestOfCountedResult(currentTemp, runtimeManagedResult && !generalRcResult);
         bool normalizesRuntimeManagedResult = !runtimeManagedResult && runtimeManagedResultFlagTemp >= 0 && callResultCopyKind is CopyOutKind.Shallow or CopyOutKind.List;
         bool resultCopyCopiesElements = ResultCopyCopiesElements(
             callResultType, callResultCopyKind, callResultHeadCopy, runtimeManagedResult, stableReuseResult);
@@ -16682,6 +16706,7 @@ public sealed partial class Lowering
     {
         SettleArgumentOfClosingParameter(rootExpr, collectedArgs, i);
         NoteResourceListOfReadingCallee(rootExpr, collectedArgs[i], i);
+        HandOverChoiceToConsumingCallee(rootExpr, collectedArgs[i], i);
         LoweredValueRequest argumentRequest =
             LoweredValueRequest.None.WithCallerReportedExpectedType(funType.Arg);
         if (CalleeResultMayReachArgument(rootExpr, SummaryParameterIndex(collectedArgs, i)))
@@ -19805,6 +19830,7 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
+        KeepLiteralHeadLeftToSuccessor(ownedSlot, Prune(head.Type), head.Temp);
         Emit(new IrInst.StoreLocal(ownedSlot, head.Temp));
         NotePendingLiteralHeadOwner(RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type)));
     }
@@ -20772,7 +20798,7 @@ public sealed partial class Lowering
             };
         }
 
-        head = KeepRetainedHeadOfNonRegularLoopCell(cons, CopyFreshStringHeadIntoArenaCell(cons, head, request, lateHeadDuplicate >= 0), request, lateHeadDuplicate >= 0);
+        head = KeepCapturedClosuresOfLoopCell(cons, KeepRetainedHeadOfNonRegularLoopCell(cons, CopyFreshStringHeadIntoArenaCell(cons, head, request, lateHeadDuplicate >= 0), request, lateHeadDuplicate >= 0), request, lateHeadDuplicate >= 0);
         (int cellTemp, TypeRef cellType) = LowerConsCell(
             head.Temp,
             tailTemp,
@@ -20920,6 +20946,7 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
+        KeepOverwrittenCellTail(ownedSlot, Prune(tailType));
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         NotePendingCellTailOwner(RegisterGeneralRcOwnedSlot(ownedSlot, Prune(tailType)));
         if (!retain.RuntimeManaged)
@@ -21390,6 +21417,7 @@ public sealed partial class Lowering
         int referenceCountedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, resultTemp));
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, copyLabel));
+        EmitSkipUnlessClosureHandsOver(resultTemp, copyLabel);
         Emit(new IrInst.StoreLocal(resultSlot, resultTemp));
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));

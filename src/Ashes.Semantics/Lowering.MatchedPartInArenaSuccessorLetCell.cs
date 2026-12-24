@@ -124,7 +124,7 @@ public sealed partial class Lowering
                 && _keptMatchedPartsOfArenaLetCells.Add((_inst, valueTemp)):
                 KeepPartBehindArenaLetCell(index, valueTemp, type);
                 break;
-            case IrInst.RcDup duplicate when (!duplicate.RuntimeManaged || IsFreshHeadOwnedBySlot(valueTemp))
+            case IrInst.RcDup duplicate when (!duplicate.RuntimeManaged || IsHeldByOwnedCellPartSlot(valueTemp, tco))
                 && IsPartMatchedOutsideLoopParameters(duplicate.SourceTemp, tco)
                 && _keptMatchedPartsOfArenaLetCells.Add((_inst, valueTemp)):
                 ReleaseEarlierRoundOfOwnedHeadSlot(index, valueTemp, type);
@@ -148,6 +148,49 @@ public sealed partial class Lowering
         }
     }
 
+    // A literal's head, or the matched tail of a cell in the let's value (`Ls("n" :: js)(g)`), whose
+    // reference an owned slot of the loop holds: the slot's own is one round's, given back before
+    // the next is stored, and the cell gets one kept beside the successor
+    // (GRC_NO_OWNEDTAILSLOTEARLIERROUND leaves the tail to its slot, which each round stored over).
+    private bool IsHeldByOwnedCellPartSlot(int temp, TcoContext tco)
+        => IsFreshHeadOwnedBySlot(temp)
+            || (Environment.GetEnvironmentVariable("GRC_NO_OWNEDTAILSLOTEARLIERROUND") is null
+                && _inst.FindAll(instruction => instruction is IrInst.StoreLocal store && store.Source == temp) is [IrInst.StoreLocal held]
+                && _generalRcOwnedSlots.Exists(owned => owned.Slot == held.Slot
+                    && ReferenceEquals(owned.Loop, tco)
+                    && owned is { Predecessor: false, HandedOwnersOf: < 0, KeptOf: < 0, Type: TypeRef.TList }));
+
+    // The store that bound a pattern's name to a part. Where the matched value is a call's and may be
+    // shared, the name's slot is stored again with a reference or a copy of its own of that part,
+    // read out of the slot: the binding is the store before those (GRC_NO_SHAREDMATCHFIELDPART
+    // looks at the last store only).
+    private IrInst.StoreLocal? PartBindingOfSlot(int slot)
+    {
+        List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
+        IrInst.StoreLocal? binding = Environment.GetEnvironmentVariable("GRC_NO_SHAREDMATCHFIELDPART") is null
+            ? stores.FirstOrDefault()
+            : stores.LastOrDefault();
+        return binding is not null
+            && DefinitionOf(binding.Source) is IrInst.GetAdtField or IrInst.LoadMemOffset
+            && stores.TrueForAll(store => ReferenceEquals(store, binding) || IsOwnedCopyOfSlotValue(store.Source, slot))
+                ? binding
+                : null;
+    }
+
+    // A retain or a copy of what the slot holds, read back through the slot joining the two.
+    private bool IsOwnedCopyOfSlotValue(int temp, int slot)
+    {
+        if (DefinitionOf(temp) is not IrInst.LoadLocal joined)
+        {
+            return false;
+        }
+
+        List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == joined.Slot)];
+        return stores.Count > 0 && stores.TrueForAll(store =>
+            DefinitionOf(store.Source) is IrInst.RcDup or IrInst.CopyOutArena or IrInst.CopyOutList or IrInst.CopyOutClosure or IrInst.CallKnown
+            && StateMachineTransform.GetUsedTemps(DefinitionOf(store.Source)!).Any(used => DefinitionOf(used) is IrInst.LoadLocal read && read.Slot == slot));
+    }
+
     // A read of a pattern binding's slot whose value was taken out of another value, none of them a
     // loop parameter or a part of one.
     private bool IsPartMatchedOutsideLoopParameters(int temp, TcoContext tco)
@@ -159,8 +202,7 @@ public sealed partial class Lowering
 
         if (DefinitionOf(temp) is not IrInst.LoadLocal bound
             || tco.ParamSlots.Contains(bound.Slot)
-            || _inst.FindLast(instruction => instruction is IrInst.StoreLocal store && store.Slot == bound.Slot) is not IrInst.StoreLocal binding
-            || DefinitionOf(binding.Source) is not (IrInst.GetAdtField or IrInst.LoadMemOffset))
+            || PartBindingOfSlot(bound.Slot) is not { } binding)
         {
             return false;
         }
@@ -220,7 +262,6 @@ public sealed partial class Lowering
     private void ReleaseEarlierRoundOfOwnedHeadSlot(int definitionIndex, int headTemp, TypeRef type)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDHEADSLOTEARLIERROUND") is not null
-            || !IsFreshHeadOwnedBySlot(headTemp)
             || _inst.Find(instruction => instruction is IrInst.StoreLocal store && store.Source == headTemp) is not IrInst.StoreLocal owned)
         {
             return;
@@ -232,6 +273,7 @@ public sealed partial class Lowering
         string doneLabel = NewLabel("owned_head_slot_earlier_round_none");
         EmitSkipUnlessReferenceCounted(earlierTemp, doneLabel);
         EmitRuntimeManagedTcoSourceChildDrop(earlierTemp, Prune(type));
+        EmitStoreZero(owned.Slot);
         Emit(new IrInst.Label(doneLabel));
         List<IrInst> release = _inst.GetRange(emitted, _inst.Count - emitted);
         _inst.RemoveRange(emitted, release.Count);

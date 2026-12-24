@@ -217,13 +217,78 @@ public sealed partial class Lowering
                     reached = only;
                     break;
                 case { } definition:
-                    return IsFreshOwningClosure(definition);
+                    return IsFreshOwningClosure(definition) || (AdmittedCopyOfMadeArmEnabled && IsOwnedClosureCopyRead(definition));
                 default:
                     return false;
             }
         }
 
         return false;
+    }
+
+    // An arm that is a scope of its own copies its closure at the scope's end
+    // (EmitAdmittedLetResultCopy, EmitStageClosureResultCopy): `| Ok(f) -> if n < 3 then (let a = shut(f) in given (u) -> a) else
+    // given (u) -> read(f)`, where the file's keeper is the scope's. The copy is the arm's only
+    // reference, and the return answers for it. A closure one branch of the arm made on the counted
+    // heap is that reference already: retained by the copy as well, it was held once too often
+    // (GRC_NO_ADMITTEDCOPYOFMADEARM).
+    private static bool AdmittedCopyOfMadeArmEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCOPYOFMADEARM") is null;
+
+    // Records the closures the branches of the value made for it in a slot; -1 when none did.
+    private int RecordClosuresMadeInBranches(int temp)
+    {
+        if (!AdmittedCopyOfMadeArmEnabled
+            || UseCountOfTemp(temp) != 0
+            || DefinitionOf(temp) is not IrInst.LoadLocal { Slot: int slot }
+            || StoresReadOnce(slot) is not { Count: > 1 } branches)
+        {
+            return -1;
+        }
+
+        List<IrInst.StoreLocal> made = [];
+        foreach (IrInst.StoreLocal branch in branches)
+        {
+            if (IsMadeForTheJoin(branch))
+            {
+                made.Add(branch);
+            }
+            else
+            {
+                CollectMadeInNestedJoin(branch, made, 0);
+            }
+        }
+
+        if (made.Count == 0)
+        {
+            return -1;
+        }
+
+        int madeSlot = NewLocal();
+        foreach (IrInst.StoreLocal store in made)
+        {
+            int index = _inst.FindLastIndex(instruction => ReferenceEquals(instruction, store));
+            _inst.Insert(index + 1, new IrInst.StoreLocal(madeSlot, store.Source));
+            ShiftRecordedInstructionIndices(index, 1);
+        }
+
+        return madeSlot;
+    }
+
+    // Jumps when the value is the closure a branch made, and forgets the record: a loop runs this again.
+    private void EmitJumpIfMadeInBranch(int madeSlot, int temp, string madeLabel)
+    {
+        if (madeSlot < 0)
+        {
+            return;
+        }
+
+        int madeTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(madeTemp, madeSlot));
+        EmitClearSlot(madeSlot);
+        int otherTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(otherTemp, madeTemp, temp));
+        Emit(new IrInst.JumpIfFalse(otherTemp, madeLabel));
     }
 
     // Whether something beside this store takes the value too: a cell, a slot or a release.

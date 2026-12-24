@@ -1166,7 +1166,7 @@ public sealed partial class Lowering
             return bodyTemp;
         }
 
-        int copyTemp = NormalizeBranchResultBorrowingRuntimeOwner(bodyTemp);
+        int copyTemp = CopyArenaResultBorrowingArmOwner(bodyTemp);
         if (copyTemp == bodyTemp)
         {
             NoteOwnersReadByArmResult(result, bodyType, scopes);
@@ -1193,13 +1193,28 @@ public sealed partial class Lowering
             return branchTemp;
         }
 
-        int copyTemp = NormalizeBranchResultBorrowingRuntimeOwner(branchTemp);
+        int copyTemp = CopyArenaResultBorrowingArmOwner(branchTemp);
         if (copyTemp == branchTemp)
         {
             NoteOwnersReadByArmResult(result, type, scopes);
         }
 
         return KeepArmResultCopyOwned(copyTemp, type);
+    }
+
+    // The copy takes a reference to every counted part. An arena cell over a part of the loop's
+    // parameter beside one of the arm's (`match st with | Ls(_, g) -> Ls(js)(g)` in the arm that
+    // bound `js`) took one of its own to `g`, and nothing releases an arena cell's: it is given back
+    // behind the copy (GRC_NO_ARMRESULTCELLRETAINS).
+    private int CopyArenaResultBorrowingArmOwner(int resultTemp)
+    {
+        int copyTemp = NormalizeBranchResultBorrowingRuntimeOwner(resultTemp);
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARMRESULTCELLRETAINS") is null)
+        {
+            ReleaseRetainsOfCopiedArenaCell(resultTemp, copyTemp);
+        }
+
+        return copyTemp;
     }
 
     private (int Temp, TypeRef Type) LowerMatchArmExpressionWithReuseContext(
@@ -1884,6 +1899,11 @@ public sealed partial class Lowering
     /// </summary>
     private (int, TypeRef) LowerMatchOrPerformScrutineeBinding(Expr.Match match, LoweredValueRequest request)
     {
+        if (ResourceChoiceLet(match) is { } boundChoice)
+        {
+            return LowerExpr(boundChoice, request).AsPair();
+        }
+
         if (!PerformScrutineeOwnerRuleEnabled
             || match.Value is not Expr.Perform
             || !AllowsAsyncIndependentRcPlacement

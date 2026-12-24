@@ -2618,6 +2618,14 @@ branch closes or moves is accepted, in whatever order they do it. After the `if`
 that any branch closed or moved counts as closed or moved. Where a branch that did neither ran, the
 resource is still closed when its binding goes out of scope.
 
+A binding whose value is chosen by a branch (`let chosen = if c then first else second`, or a `match`
+answering one of them) takes over the resource it was given: `chosen` closes that one, and the other is
+closed by its own binding. When `first` or `second` is named again behind the binding, was captured by a
+function, or belongs to somebody else, nothing is taken over: `chosen` is another name for one of them,
+all may be read, and each is closed by its own binding. Closing `chosen`, or handing it on, then counts
+for `first` and `second` as it does for the file behind `let chosen = first`; the one that was not
+chosen is still closed by its own binding.
+
 **Resources inside values.** A value that holds a resource (the `Result` an `open` returns, a tuple,
 a list, a constructor) is owned like a resource: by the binding of the value, or, for a value written
 as a call's argument without a name, by the caller for the length of the call. The owner closes the
@@ -2683,7 +2691,8 @@ The compiler enforces resource safety with three rules:
 
 1. **No use-after-close.** Using a resource after it has been closed
    (passing it to `send` or `receive`) is a compile-time error
-   (diagnostic `ASH006`).
+   (diagnostic `ASH006`), also when the binding is a function's parameter that
+   the function closed.
 
 2. **No double-close.** Calling `close` on an already-closed resource
    is a compile-time error (diagnostic `ASH007`).
