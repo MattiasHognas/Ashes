@@ -30,6 +30,7 @@ internal static partial class LlvmCodegen
     private const long SyscallPrlimit64 = 302;
     private const long SyscallSocket = 41;
     private const long SyscallConnect = 42;
+    private const long SyscallSendto = 44;
     private const long SyscallBind = 49;
     private const long SyscallListen = 50;
     private const long SyscallSetsockopt = 54;
@@ -115,6 +116,7 @@ internal static partial class LlvmCodegen
     private const long Arm64SyscallGetppid = 173;
     private const long Arm64SyscallSocket = 198;
     private const long Arm64SyscallConnect = 203;
+    private const long Arm64SyscallSendto = 206;
     private const long Arm64SyscallBind = 200;
     private const long Arm64SyscallListen = 201;
     private const long Arm64SyscallSetsockopt = 208;
@@ -3195,6 +3197,7 @@ internal static partial class LlvmCodegen
             SyscallPrlimit64 => Arm64SyscallPrlimit64,
             SyscallSocket => Arm64SyscallSocket,
             SyscallConnect => Arm64SyscallConnect,
+            SyscallSendto => Arm64SyscallSendto,
             SyscallBind => Arm64SyscallBind,
             SyscallListen => Arm64SyscallListen,
             SyscallSetsockopt => Arm64SyscallSetsockopt,
