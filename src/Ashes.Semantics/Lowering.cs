@@ -15125,6 +15125,7 @@ public sealed partial class Lowering
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps, newArgTypes);
         PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
+        ParkOwnersBehindArenaCallSuccessors(tco, resetInfo);
         Emit(new IrInst.TcoResetPending(pendingId, PendingTcoResetUsedTemps(resetInfo), PendingTcoResetReadLocalSlots(resetInfo)));
     }
 
