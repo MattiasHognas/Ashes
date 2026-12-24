@@ -97,6 +97,22 @@ public sealed partial class Lowering
             builtFrom.Contains(tco.ParamNames[position])
             && FreeVars(arguments[position], new HashSet<string>(StringComparer.Ordinal)).Overlaps(names));
 
+    // A value shared with something the cell holds as well (`let s = f(i) in let a = Fn(s, cl(s)) in
+    // loop(if c then a else st)`, the closure having captured it) is not copied, and the arena cell
+    // never gives its reference back. It is kept beside the loop as long as the cell is, and handed on
+    // with a result that reaches the cell (GRC_NO_SHAREDLETOWNERBEHINDCELL).
+    private void KeepSharedLetOwnerBehindCell(int retainedTemp, TypeRef type)
+    {
+        TypeRef valueType = Prune(type);
+        if (Environment.GetEnvironmentVariable("GRC_NO_SHAREDLETOWNERBEHINDCELL") is null
+            && !CanArenaReset(valueType)
+            && !ContainsUnresolvedLayoutType(valueType, []))
+        {
+            KeepOwnerBehindArenaValue(retainedTemp, valueType, retainedTemp);
+            _ = _parkedSuccessorLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
+        }
+    }
+
     // The cell's own reference is given back before the test, which counts the let's alone, and taken
     // again when the value is shared.
     private int EmitArenaCopyOfLetOwner(Expr argument, int retainedTemp, TypeRef type)
@@ -125,6 +141,7 @@ public sealed partial class Lowering
         int retainedAgainTemp = NewTemp();
         Emit(new IrInst.RcDup(retainedAgainTemp, retainedTemp, RuntimeManaged: true));
         Emit(new IrInst.StoreLocal(storedSlot, retainedAgainTemp));
+        KeepSharedLetOwnerBehindCell(retainedAgainTemp, type);
         Emit(new IrInst.Label(keptLabel));
         int storedTemp = NewTemp();
         Emit(new IrInst.LoadLocal(storedTemp, storedSlot));
