@@ -2364,9 +2364,13 @@ public sealed partial class Lowering
         _completedTaskResultJoins = CompletedTaskResultCopyEnabled && CompletedTaskJoinDemoteEnabled && GeneralRcEnabled
             ? CollectResultJoins(valueArg)
             : null;
+        CompletedTaskOwners? savedOwners = _completedTaskOwners;
+        CompletedTaskOwners? owners = CompletedTaskResultCopyEnabled ? BeginCompletedTaskOwners() : null;
+        _completedTaskOwners = owners;
         _inCoroutineBody = true;
         _ownershipPlacementContext = savedPlacement with { MayExecuteInsideCoroutine = true };
         var (valueTemp, valueType) = OutsideAsyncBodyContract(() => LowerExpr(valueArg));
+        _completedTaskOwners = savedOwners;
         _completedTaskResultJoins = savedResultJoins;
         if (ContainsStructuredScopeValue(valueType))
         {
@@ -2384,7 +2388,7 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
 
-        valueTemp = CopyCompletedTaskResultIntoArena(valueTemp, valueType);
+        valueTemp = CopyCompletedTaskResultIntoArena(valueTemp, valueType, owners);
         _resultJoinOwnedFlagSlots = savedResultJoinFlags;
         int okResultTemp = LowerSingleFieldConstructorValue(okConstructor, valueTemp);
         int taskTemp = NewTemp();
@@ -2462,11 +2466,12 @@ public sealed partial class Lowering
             || arms.Any(arm => arm.Store is null && Prune(arm.Type) is not TypeRef.TNever)
             || !arms.Any(arm => arm.Store is { } store
                 && ((_resultJoinOwnedFlagSlots?.ContainsKey(store.Source) ?? false)
-                    || (!IsOwnershipNeutralArm(arm) && IsReferenceCountedJoinArm(arm))))
+                    || (!IsOwnershipNeutralArm(arm) && IsReferenceCountedJoinArm(arm))
+                    || IsOwnedClosureArmOfCompletedTask(store.Source, pruned)))
             || CanArenaReset(pruned)
             || ContainsUnresolvedLayoutType(pruned, [])
-            || !TypeCarriesTextBytes(pruned, [])
-            || !CanNormalizeRuntimeManagedResultIntoArena(pruned))
+            || !((TypeCarriesTextBytes(pruned, []) && CanNormalizeRuntimeManagedResultIntoArena(pruned))
+                || (_completedTaskOwners is not null && IsCompletedTaskClosure(pruned))))
         {
             return;
         }
@@ -2493,7 +2498,7 @@ public sealed partial class Lowering
             int flagTemp = NewTemp();
             IrInst flagValue = _resultJoinOwnedFlagSlots.TryGetValue(store.Source, out int innerFlagSlot)
                 ? new IrInst.LoadLocal(flagTemp, innerFlagSlot)
-                : new IrInst.LoadConstInt(flagTemp, !IsOwnershipNeutralArm(arm) && IsReferenceCountedJoinArm(arm) && IsOwnedJoinArm(arm) && IsOwnedScopeResultArm(arm) ? 1 : 0);
+                : new IrInst.LoadConstInt(flagTemp, IsOwnedClosureArmOfCompletedTask(store.Source, pruned) || (!IsOwnershipNeutralArm(arm) && IsReferenceCountedJoinArm(arm) && IsOwnedJoinArm(arm) && IsOwnedScopeResultArm(arm)) ? 1 : 0);
             InsertBehindRecorded(index - 1, [flagValue, new IrInst.StoreLocal(flagSlot, flagTemp)]);
             NoteTaskJoinFlagOfMarker(flagTemp, store.Source);
         }
@@ -2521,13 +2526,23 @@ public sealed partial class Lowering
     // body's join retained for itself is never released. The value is copied into the arena, as a
     // suspending task's body keeps its values region-backed, and a reference the body produced for
     // the value is released behind the copy.
-    private int CopyCompletedTaskResultIntoArena(int valueTemp, TypeRef valueType)
+    private int CopyCompletedTaskResultIntoArena(int valueTemp, TypeRef valueType, CompletedTaskOwners? owners)
     {
         TypeRef resultType = Prune(valueType);
+        if (CompletedTaskResultCopyEnabled && GeneralRcEnabled && IsCompletedTaskClosure(resultType))
+        {
+            return CopyCompletedTaskClosureIntoArena(valueTemp, resultType, owners);
+        }
+
+        if (GeneralRcEnabled && CanArenaReset(resultType))
+        {
+            ReleaseMatchedOwnersOfCompletedTask(owners);
+        }
+
         if (!CompletedTaskResultCopyEnabled
             || !GeneralRcEnabled
             || CanArenaReset(resultType)
-            || !TypeCarriesTextBytes(resultType, [])
+            || (!TypeCarriesTextBytes(resultType, []) && owners is not { Slots.Count: > 0 })
             || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
         {
             return valueTemp;
@@ -2543,6 +2558,7 @@ public sealed partial class Lowering
             EmitRuntimeManagedResultDrop(valueTemp, resultType);
         }
 
+        ReleaseMatchedOwnersOfCompletedTask(owners);
         return copyTemp;
     }
 

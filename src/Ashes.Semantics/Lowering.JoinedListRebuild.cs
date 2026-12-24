@@ -62,13 +62,20 @@ public sealed partial class Lowering
             || IsHandedOnParameter(arm, shadowed, ordinal, parameterScope));
 
     // Every arm is a call's result or hands the parameter on: an accumulator edge per arm.
-    private static bool IsJoinedAccumulatorEdge(Expr structural, string parameterName, int ordinal, IReadOnlyDictionary<string, int> parameterScope)
+    private static bool IsJoinedAccumulatorEdge(Expr structural, string parameterName, int ordinal, IReadOnlyDictionary<string, int> parameterScope, IReadOnlySet<string> callResultParts)
         => IsJoinOfRebuildArms(structural, parameterName, (arm, shadowed) => arm is Expr.Call
             || IsHandedOnParameter(arm, shadowed, ordinal, parameterScope))
             || (JoinedMatchedTailRuleEnabled
                 && JoinedListRebuildRuleEnabled
                 && structural is Expr.If or Expr.Match
-                && JoinArmsHandOnCallsOrTails(structural, parameterName, ordinal, parameterScope, shadowed: false, new HashSet<string>(StringComparer.Ordinal), 0));
+                && JoinArmsHandOnCallsOrTails(structural, parameterName, ordinal, parameterScope, shadowed: false, JoinedCallPartRuleEnabled ? callResultParts : new HashSet<string>(StringComparer.Ordinal), 0));
+
+    // A part matched out of a call's result is a value this iteration received wherever an arm names
+    // it (`| (a, b) -> loop(i + 1)(n)(if c then a else b)`), as it is where the self-call passes it
+    // bare: the join takes a reference of its own to it, which a parameter left in the arena never
+    // gave back (GRC_NO_JOINEDCALLPART).
+    private static bool JoinedCallPartRuleEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_JOINEDCALLPART") is null;
 
     private static bool JoinedMatchedTailRuleEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_JOINEDMATCHEDTAIL") is null;
@@ -111,9 +118,18 @@ public sealed partial class Lowering
         var binders = new HashSet<string>(StringComparer.Ordinal);
         CollectPatternBinders(matchCase.Pattern, binders);
         var next = new HashSet<string>(tails.Where(name => !binders.Contains(name)), StringComparer.Ordinal);
-        if (!shadowed
-            && match.Value is Expr.Var scrutinee
-            && string.Equals(scrutinee.Name, parameterName, StringComparison.Ordinal)
+        // A match of the choice itself may take the call's result apart (`loop(match (mk(i), mk(i + 1))
+        // with | (a, b) -> if c then a else b)`).
+        if (JoinedCallPartRuleEnabled)
+        {
+            next.UnionWith(CallResultPartBinders(match.Value, matchCase.Pattern, binders, new Dictionary<string, Expr>(StringComparer.Ordinal)));
+        }
+
+        // The tail of such a part, or of a tail, is retained by the join as the part is.
+        if (match.Value is Expr.Var scrutinee
+            && (tails.Contains(scrutinee.Name)
+                ? JoinedCallPartRuleEnabled
+                : !shadowed && string.Equals(scrutinee.Name, parameterName, StringComparison.Ordinal))
             && matchCase.Pattern is Pattern.Cons { Tail: Pattern.Var tail })
         {
             next.Add(tail.Name);
