@@ -97,10 +97,18 @@ public sealed partial class Lowering
             && _tcoCtx is { TmcShapePresent: false }
             && !_inCoroutineBody
             && LookupOwnedValue(aliasName)?.Type is { } aliasType
-            && RequestsClosureHolderResult(aliasType)
+            && (RequestsClosureHolderResult(aliasType) || KeepsOwnerBehindPartOfHolder(aliasType))
             && !IsGeneralRcValueType(ownerType)
             && !RequestsClosureHolderResult(ownerType)
             && !ReachesNonRegularType(ownerType);
+
+    // The name is the closure a pattern bound out of such a cell (`match ls(i) with | s :: js -> let a =
+    // (let x = Ls(js, given (k) -> s) in match x with | Ls(_, g) -> Ls([], g) | o -> o) in loop(i +
+    // 1)(n)(a)(a :: acc)`): the new cell holds the closure as the old one did, and the value the closure
+    // reads lost its owner at the next round and at the return (GRC_NO_CLOSUREALIASOWNERKEPT).
+    private bool KeepsOwnerBehindPartOfHolder(TypeRef aliasType)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREALIASOWNERKEPT") is null
+            && Prune(aliasType) is TypeRef.TFun;
 
     // A cell a loop builds outside its self call's arguments (`if i == 7 then Jobs(names) else ..`): the
     // slot of a fresh value or a let's reference it holds is handed over with the result the same way
