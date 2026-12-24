@@ -1018,6 +1018,16 @@ public sealed partial class Lowering
     public IrProgram Lower(Program program)
     {
         int errorsBefore = _diag.StructuredErrors.Count;
+        Program lifted = Ashes.Frontend.CompilePhaseTiming.Measure("lower.closed-local-functions", () => LiftClosedLocalFunctions(program));
+        IrProgram lowered = LowerResettled(lifted);
+        return !ReferenceEquals(lifted, program) && _diag.StructuredErrors.Count > errorsBefore
+            ? LowerAgainWithoutLiftedFunctions(program, errorsBefore)
+            : lowered;
+    }
+
+    private IrProgram LowerResettled(Program program)
+    {
+        int errorsBefore = _diag.StructuredErrors.Count;
         IrProgram lowered = LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, CreateRelowering), CreateRelowering);
         if (SettledLocalFunctionsFailed(errorsBefore))
         {
@@ -16788,7 +16798,7 @@ public sealed partial class Lowering
         EndCallArgumentRetains(previousRetainCollection);
         TakeLetBoundLiteralHeldRetains(rootExpr, collectedArgs[i], argTemp);
         NoteUnreachedArgumentCellRetains(rootExpr, SummaryParameterIndex(collectedArgs, i), argTemp, argumentRequest.TransfersRuntimeManagedChildren);
-        if (argumentRequest.TransfersRuntimeManagedChildren)
+        if (argumentRequest.TransfersRuntimeManagedChildren || UnknownCalleeAnswersDeclinedClosure(rootExpr, funType, collectedArgs.Count - i))
         {
             // The reference an arena alias passed to the call takes of each owner it borrows is
             // kept for the call, or in an owned slot released once nothing the function keeps
@@ -21873,7 +21883,7 @@ public sealed partial class Lowering
 
     private void RecordLocalDebugInfo(int slot, string name, TypeRef type)
     {
-        _localNames[slot] = name;
+        _localNames[slot] = SourceNameOfLiftedFunction(name);
         _localTypes[slot] = type;
     }
 
