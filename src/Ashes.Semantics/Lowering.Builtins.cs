@@ -1413,7 +1413,8 @@ public sealed partial class Lowering
         TypeRef successType,
         Expr origin,
         Func<IReadOnlyList<int>, int> emitBody,
-        bool loopResetEligible = false)
+        bool loopResetEligible = false,
+        bool? ownsTaskGroup = null)
     {
         _usesAsync = true;
 
@@ -1458,7 +1459,7 @@ public sealed partial class Lowering
         {
             LoopResetEligible = loopResetEligible,
         });
-        if (!coroutine.HasStructuredFork)
+        if (!(ownsTaskGroup ?? coroutine.HasStructuredFork))
         {
             return (taskTemp, taskType);
         }
@@ -2345,7 +2346,8 @@ public sealed partial class Lowering
         // blocking run. `Ashes.Task.run` still drives it to completion blockingly, so behavior is
         // identical — but the task is now a live state machine instead of an eager completed value.
         // An await-free body has no suspension point, so it stays the eager pre-completed task.
-        if (ExprContainsAwait(valueArg))
+        // A body that forks needs a task its children are registered with, so it suspends as well.
+        if (ExprContainsAwait(valueArg) || (LoopForkScopeEnabled && ForksIntoActivation(valueArg)))
         {
             return LowerAsyncTaskCoroutine(valueArg);
         }
@@ -2585,7 +2587,7 @@ public sealed partial class Lowering
         var freeNames = FreeVars(valueArg, new HashSet<string>(StringComparer.Ordinal));
         freeNames.UnionWith(CollectActiveTraitMethodCaptures(valueArg));
         freeNames.UnionWith(CollectActiveTraitDictionaryOperatorCaptures(valueArg, includeDictionary: true));
-        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames = [];
+        List<(string Name, CoroutineHelperShape Helper, TypeScheme? Scheme)> captureNames = [];
         var captureTemps = new List<int>();
         var captureTypes = new List<TypeRef>();
         foreach (var name in freeNames)
@@ -2594,7 +2596,7 @@ public sealed partial class Lowering
             if (binding is Binding.Local or Binding.Env or Binding.EnvScheme or Binding.Scheme)
             {
                 var (capTemp, capType) = LowerCoroutineCaptureValue(name, binding);
-                captureNames.Add((name, binding.CoroutineHelperArity, GeneralizedCaptureScheme(binding)));
+                captureNames.Add((name, binding.CoroutineHelper, GeneralizedCaptureScheme(binding)));
                 captureTemps.Add(RetainCoroutineCapture(name, capTemp, capType));
                 captureTypes.Add(Prune(capType));
             }
@@ -2620,7 +2622,8 @@ public sealed partial class Lowering
             successType,
             valueArg,
             coroutineCaptureTemps => LowerAsyncTaskCoroutineEmitBody(
-                coroutineCaptureTemps, valueArg, successType, okConstructor, globalBindings, captureNames, captureTypes));
+                coroutineCaptureTemps, valueArg, successType, okConstructor, globalBindings, captureNames, captureTypes),
+            ownsTaskGroup: LoopForkScopeEnabled && ForksIntoActivation(valueArg) ? true : null);
     }
 
     /// <summary>
@@ -2706,13 +2709,15 @@ public sealed partial class Lowering
         TypeRef successType,
         ConstructorSymbol okConstructor,
         Dictionary<string, Binding> globalBindings,
-        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames,
+        List<(string Name, CoroutineHelperShape Helper, TypeScheme? Scheme)> captureNames,
         List<TypeRef> captureTypes)
     {
         bool savedInCoroutine = _inCoroutineBody;
         HashSet<Expr>? savedResultJoins = _completedTaskResultJoins;
         Dictionary<int, int>? savedResultJoinFlags = _resultJoinOwnedFlagSlots;
         _resultJoinOwnedFlagSlots = null;
+        HashSet<int>? savedCaptureSlots = _asyncLoopCaptureSlots;
+        _asyncLoopCaptureSlots = null;
         bool savedBodyContract = _asyncBodyContract;
         string? contractLabel = EnterAsyncBodyContract(successType);
         _completedTaskResultJoins = contractLabel is null && CompletedTaskResultCopyEnabled && CoroutineResultJoinDemoteEnabled && GeneralRcEnabled
@@ -2731,7 +2736,7 @@ public sealed partial class Lowering
             int slot = NewLocal();
             Emit(new IrInst.StoreLocal(slot, coroutineCaptureTemps[i]));
             RecordLocalDebugInfo(slot, captureNames[i].Name, captureTypes[i]);
-            scope = scope.SetItem(captureNames[i].Name, CoroutineCaptureBinding(slot, captureTypes[i], captureNames[i].HelperArity, captureNames[i].Scheme));
+            scope = scope.SetItem(captureNames[i].Name, CoroutineCaptureBinding(slot, captureTypes[i], captureNames[i].Helper, captureNames[i].Scheme));
         }
         _scopes.Pop();
         _scopes.Push(scope);
@@ -2755,6 +2760,7 @@ public sealed partial class Lowering
                 : FinishAsyncBodyResult(contractLabel, valueTemp, valueType));
 
         _resultJoinOwnedFlagSlots = savedResultJoinFlags;
+        _asyncLoopCaptureSlots = savedCaptureSlots;
         _asyncBodyContract = savedBodyContract;
         _inCoroutineBody = savedInCoroutine;
         return okTemp;
@@ -2862,7 +2868,7 @@ public sealed partial class Lowering
         var freeNames = FreeVars(body, new HashSet<string>(StringComparer.Ordinal));
         freeNames.UnionWith(CollectActiveTraitMethodCaptures(body));
         freeNames.UnionWith(CollectActiveTraitDictionaryOperatorCaptures(body, includeDictionary: true));
-        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames = [];
+        List<(string Name, CoroutineHelperShape Helper, TypeScheme? Scheme)> captureNames = [];
         var captureTemps = new List<int>();
         var captureTypes = new List<TypeRef>();
         foreach (var name in freeNames)
@@ -2871,7 +2877,7 @@ public sealed partial class Lowering
             if (binding is Binding.Local or Binding.Env or Binding.EnvScheme or Binding.Scheme)
             {
                 var (capTemp, capType) = LowerCoroutineCaptureValue(name, binding);
-                captureNames.Add((name, binding.CoroutineHelperArity, GeneralizedCaptureScheme(binding)));
+                captureNames.Add((name, binding.CoroutineHelper, GeneralizedCaptureScheme(binding)));
                 captureTemps.Add(RetainCoroutineCapture(name, capTemp, capType));
                 captureTypes.Add(Prune(capType));
             }
@@ -2901,14 +2907,15 @@ public sealed partial class Lowering
             body,
             coroutineCaptureTemps => LowerHelperCoroutineTaskEmitLoopBody(
                 coroutineCaptureTemps, info, globalBindings, captureNames, captureTypes, successType, loopResetEligible),
-            loopResetEligible);
+            loopResetEligible,
+            ownsTaskGroup: LoopForkScopeEnabled ? false : null);
     }
 
     private int LowerHelperCoroutineTaskEmitLoopBody(
         IReadOnlyList<int> coroutineCaptureTemps,
         HelperCoroutineInfo info,
         Dictionary<string, Binding> globalBindings,
-        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames,
+        List<(string Name, CoroutineHelperShape Helper, TypeScheme? Scheme)> captureNames,
         List<TypeRef> captureTypes,
         TypeRef successType,
         bool loopResetEligible)
@@ -2921,7 +2928,7 @@ public sealed partial class Lowering
 
         var orderedParamSlots = LowerHelperCoroutineTaskBindLoopCaptures(
             coroutineCaptureTemps, info, globalBindings, captureNames, captureTypes);
-
+        HashSet<int>? savedCaptureSlots = EnterAsyncLoopCaptures(captureNames.Select(capture => capture.Name), orderedParamSlots);
         string restartLabel = $"__async_loop_{_nextAsyncLoopId++}";
         var savedTco = _tcoCtx;
         var loopTco = LowerHelperCoroutineTaskCreateLoopTco(info, orderedParamSlots, restartLabel);
@@ -2966,6 +2973,7 @@ public sealed partial class Lowering
         int resultTemp = contractLabel is null
             ? valueTemp
             : FinishAsyncLoopResult(contractLabel, loopTco, info, valueTemp, valueType);
+        _asyncLoopCaptureSlots = savedCaptureSlots;
         _asyncBodyContract = savedBodyContract;
         _inCoroutineBody = savedInCoroutine;
         return resultTemp; // raw body value — no Ok-wrap (transparent to the awaiting call site)
@@ -2975,7 +2983,7 @@ public sealed partial class Lowering
         IReadOnlyList<int> coroutineCaptureTemps,
         HelperCoroutineInfo info,
         Dictionary<string, Binding> globalBindings,
-        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames,
+        List<(string Name, CoroutineHelperShape Helper, TypeScheme? Scheme)> captureNames,
         List<TypeRef> captureTypes)
     {
         var scope = _scopes.Peek();
@@ -2990,7 +2998,7 @@ public sealed partial class Lowering
             int slot = NewLocal();
             Emit(new IrInst.StoreLocal(slot, coroutineCaptureTemps[i]));
             RecordLocalDebugInfo(slot, captureNames[i].Name, captureTypes[i]);
-            scope = scope.SetItem(captureNames[i].Name, CoroutineCaptureBinding(slot, captureTypes[i], captureNames[i].HelperArity, captureNames[i].Scheme));
+            scope = scope.SetItem(captureNames[i].Name, CoroutineCaptureBinding(slot, captureTypes[i], captureNames[i].Helper, captureNames[i].Scheme));
             if (info.ParamNames.Contains(captureNames[i].Name))
             {
                 paramSlotByName[captureNames[i].Name] = slot;
@@ -4431,7 +4439,7 @@ public sealed partial class Lowering
     {
         using var diagnosticSpan = PushDiagnosticSpan(taskArg);
         _usesAsync = true;
-        var (taskTemp, taskType) = LowerExpr(taskArg);
+        var (taskTemp, taskType) = LowerForkedTask(taskArg);
         if (!_typeSymbols.TryGetValue("Task", out var taskSymbol)
             || !_typeSymbols.TryGetValue("JoinHandle", out var handleSymbol))
         {

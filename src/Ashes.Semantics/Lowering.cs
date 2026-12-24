@@ -7834,18 +7834,20 @@ public sealed partial class Lowering
             : NewTypeVar();
         RecordLocalDebugInfo(slot, letRecursive.Name, recursiveType);
 
-        int helperArity = 0;
+        CoroutineHelperShape helper = default;
         if (_inCoroutineBody && letRecursive.Value is Expr.Lambda lambda)
         {
             Expr body = GetInnermostBody(lambda);
             if (!IsAsyncIntrinsicCall(body) && ContainsAwaitOutsideNestedLambda(body))
             {
-                helperArity = CollectLambdaParams(lambda).Count;
+                helper = new CoroutineHelperShape(
+                    CollectLambdaParams(lambda).Count,
+                    ForksTasks: LoopForkScopeEnabled && ForksIntoActivation(body));
             }
         }
         var self = new Binding.Local(slot, recursiveType, AstSpans.GetLetRecursiveNameOrDefault(letRecursive))
         {
-            CoroutineHelperArity = helperArity,
+            CoroutineHelper = helper,
         };
         _letRecursiveSelfLocals.Add(self);
         _scopes.Push(_scopes.Peek().SetItem(letRecursive.Name, self));
@@ -8180,7 +8182,7 @@ public sealed partial class Lowering
                 recursiveScheme,
                 AstSpans.GetLetRecursiveNameOrDefault(letRecursive))
             {
-                CoroutineHelperArity = selfScope[letRecursive.Name].CoroutineHelperArity,
+                CoroutineHelper = selfScope[letRecursive.Name].CoroutineHelper,
             }));
         ValidateBindingConstraintBoundary(
             recursiveScheme,
@@ -11387,7 +11389,7 @@ public sealed partial class Lowering
             Binding? selfBinding = Lookup(selfName);
             scope[selfName] = new Binding.Self(label, selfType, captures.Count * 8, selfBinding?.DefinitionSpan)
             {
-                CoroutineHelperArity = selfBinding?.CoroutineHelperArity ?? 0,
+                CoroutineHelper = selfBinding?.CoroutineHelper ?? default,
             };
             if (selfAliases is not null)
             {
@@ -11423,7 +11425,7 @@ public sealed partial class Lowering
         };
         if (binding.CoroutineHelperArity > 0)
         {
-            captured = captured with { CoroutineHelperArity = binding.CoroutineHelperArity };
+            captured = captured with { CoroutineHelper = binding.CoroutineHelper };
         }
 
         if (binding.BoundLet is not null)
@@ -15205,6 +15207,7 @@ public sealed partial class Lowering
         {
             return LowerCallGeneral(call, helper, arguments, request);
         }
+        RefuseForkingLoopInLambda(helper, binding.CoroutineHelper);
         (int taskTemp, TypeRef taskType) = LowerCallGeneral(
             call, helper, arguments, LoweredValueRequest.None, physicalHelper: helper);
         _usesAsync = true;

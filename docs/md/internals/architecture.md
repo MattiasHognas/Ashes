@@ -534,6 +534,17 @@ every suspend), since positional before/after analysis is unsound across a
 backward jump. Awaits inside *nested plain lambdas* still lower to a blocking
 `RunTask` — only the helper's own coroutine scope suspends.
 
+The loop's task has **no task group of its own**: the end of a group reads its
+parent's result as a `Result`, and the loop's is a bare value. An activation gets a
+scope composite when its body forks, defines a loop that forks, or calls one
+(`Lowering.TaskForks.cs`), and `fork` finds that composite by walking the waiters
+up from the running task, marking every task on the way as interleaved
+(`GRC_NO_LOOPFORKSCOPE=1` gives the loop its own group back). The child outlives
+the round and the loop, which release their parameters and names, so a
+reference-counted value the forked expression names is copied into the arena the
+child lies in. A fork also makes the scope watermarks saved before it stale, like
+an await: child and join node are allocated above them.
+
 The restart back-edge also carries a **per-iteration region reset** (the same
 watermark and explicitly classified compaction machinery as region-managed synchronous TCO loops), so a long-lived loop —
 an HTTP keep-alive connection serving thousands of requests — reclaims each

@@ -137,13 +137,16 @@ public static class StateMachineTransform
     /// </summary>
     /// <remarks>
     /// A forward must-analysis over the instruction list: a save makes its slot pair current, an
-    /// await makes every pair stale, and a join keeps only the pairs current on every edge. A release
+    /// await makes every pair stale, and a join keeps only the pairs current on every edge. A fork makes
+    /// them stale as well: the child and its place in the task group are allocated above the watermark
+    /// and live until the group ends, whether the body waits in the scope or not. A release
     /// of a pair that is not current where it executes is marked. A loop's own back-edge group keeps
     /// its <c>CoroutineLoop</c> gate, which is the stricter of the two.
     /// </remarks>
     private static List<IrInst> MarkArenaReleasesAcrossSuspend(List<IrInst> instructions, List<int> awaitPositions)
     {
-        if (awaitPositions.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_ASYNCSCOPEGATE") is not null)
+        if ((awaitPositions.Count == 0 && !instructions.Exists(static instruction => instruction is IrInst.ForkScopedTask))
+            || Environment.GetEnvironmentVariable("GRC_NO_ASYNCSCOPEGATE") is not null)
         {
             return instructions;
         }
@@ -200,6 +203,7 @@ public static class StateMachineTransform
                     after.Add(save.EndLocalSlot);
                     break;
                 case IrInst.AwaitTask:
+                case IrInst.ForkScopedTask:
                     after.Clear();
                     break;
             }

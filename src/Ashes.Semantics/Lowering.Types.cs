@@ -821,7 +821,8 @@ public sealed partial class Lowering
     private abstract record Binding(TypeRef Type)
     {
         public virtual TextSpan? DefinitionSpan => null;
-        public int CoroutineHelperArity { get; init; }
+        public CoroutineHelperShape CoroutineHelper { get; init; }
+        public int CoroutineHelperArity => CoroutineHelper.Arity;
 
         // The `let` of a lambda literal this binding, or the binding it was captured from, was made for.
         public LetLiteralKey? BoundLet { get; init; }

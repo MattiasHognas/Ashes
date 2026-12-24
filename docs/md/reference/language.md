@@ -3096,6 +3096,9 @@ nearest active group and returns a task whose successful value is an affine `Joi
 `join(handle)` consumes the handle exactly once and returns a task with the child's original result.
 A second join or any later use of that handle is `ASH008`, the ordinary use-after-move resource
 diagnostic. Because the compiler supplies the active group, user code cannot pass the wrong scope.
+A `let recursive` loop inside an `async` body that awaits is a part of that body and no activation: a
+child it forks belongs to the `async` that calls the loop and may outlive the loop. A function inside an
+`async` body is not a part of it: it can neither `fork` nor call a loop that does.
 
 `Task.scope(task)` optionally introduces a shorter nested boundary inside an enclosing async task.
 It is useful when a parent should finish or cancel one group of children and then continue. It
