@@ -16,7 +16,7 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_LETALIASRESULT") is null;
 
     // The expression a chain of lets yields, a variable among them resolved to what it aliases.
-    private static Expr ResultThroughLetAliases(Expr body)
+    private Expr ResultThroughLetAliases(Expr body)
     {
         Dictionary<string, string?>? bound = null;
         Expr result = body;
@@ -29,6 +29,7 @@ public sealed partial class Lowering
             result = let.Body;
         }
 
+        result = ThroughTextReadAsBytes(result);
         if (!LetAliasResultEnabled
             || bound is null
             || result is not Expr.Var variable
