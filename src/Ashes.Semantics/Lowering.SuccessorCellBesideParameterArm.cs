@@ -62,4 +62,14 @@ public sealed partial class Lowering
         parameterValues = [.. read.Select(slot => noted.OldValues[slot])];
         return true;
     }
+
+    // An arm that hands on a value a pattern bound (`match st with | Ls(_, g) -> Ls(js, g) | o ->
+    // o`) retains it for the join: the retain is the value it was taken of, and the walk over the
+    // values reaching the successor goes on there. Taken for a value of another function, it left
+    // every child of the cells beside it unreleased (GRC_NO_SUCCESSORCELLBESIDERETAINEDARM).
+    private int? RetainedSuccessorArmSource(int temp)
+        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCELLBESIDERETAINEDARM") is null
+            && FindLastInstruction(instruction => instruction is IrInst.RcDup { RuntimeManaged: true } retain && retain.Target == temp) is int index and >= 0
+                ? ((IrInst.RcDup)_inst[index]).SourceTemp
+                : null;
 }

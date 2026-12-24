@@ -34,9 +34,10 @@ public sealed partial class Lowering
             || (entry.LetName is null
                 && !(_loweringSelfCallArguments is { } successors
                     && entry.Position < successors.Count
-                    && IsConstructionOf(successors[entry.Position], arguments)))
+                    && IsConstructionAtEndOf(successors[entry.Position], arguments)))
             || argument is not Expr.Var variable
             || !TakesReferenceForCell(temp)
+            || IsAccumulatedFieldOwner(temp)
             || LookupOwnedValue(variable.Name) is not { RuntimeManaged: true, IsDropped: false, PerceusPatternOwner: false } owner
             || owner.FrameDepth != _lambdaDepth
             || entry.Loop.ParamSlots.Contains(owner.Slot))
@@ -57,6 +58,21 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // The successor itself, or what a branch, a match arm or a let of it ends with
+    // (`viewOnly(i + 1)(n)(more)(if i % 2 == 1 then Cell(more) else Cell([]))`): taken for a cell of
+    // another place, the one behind a branch kept its reference with no owner
+    // (GRC_NO_REPLACEDCELLBEHINDBRANCH).
+    private static bool IsConstructionAtEndOf(Expr successor, IReadOnlyList<Expr> arguments)
+        => IsConstructionOf(successor, arguments)
+            || (Environment.GetEnvironmentVariable("GRC_NO_REPLACEDCELLBEHINDBRANCH") is null
+                && successor switch
+                {
+                    Expr.If conditional => IsConstructionAtEndOf(conditional.Then, arguments) || IsConstructionAtEndOf(conditional.Else, arguments),
+                    Expr.Match match => match.Cases.Any(matchCase => IsConstructionAtEndOf(matchCase.Body, arguments)),
+                    Expr.Let let => IsConstructionAtEndOf(let.Body, arguments),
+                    _ => false,
+                });
 
     // The slot keeps the owner alive as long as the cell may be reached, so the let's name borrows it
     // no longer and no second reference is taken where the name is stored.
@@ -97,10 +113,18 @@ public sealed partial class Lowering
             && _tcoCtx is { TmcShapePresent: false }
             && !_inCoroutineBody
             && LookupOwnedValue(aliasName)?.Type is { } aliasType
-            && RequestsClosureHolderResult(aliasType)
+            && (RequestsClosureHolderResult(aliasType) || KeepsOwnerBehindPartOfHolder(aliasType))
             && !IsGeneralRcValueType(ownerType)
             && !RequestsClosureHolderResult(ownerType)
             && !ReachesNonRegularType(ownerType);
+
+    // The name is the closure a pattern bound out of such a cell (`match ls(i) with | s :: js -> let a =
+    // (let x = Ls(js, given (k) -> s) in match x with | Ls(_, g) -> Ls([], g) | o -> o) in loop(i +
+    // 1)(n)(a)(a :: acc)`): the new cell holds the closure as the old one did, and the value the closure
+    // reads lost its owner at the next round and at the return (GRC_NO_CLOSUREALIASOWNERKEPT).
+    private bool KeepsOwnerBehindPartOfHolder(TypeRef aliasType)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREALIASOWNERKEPT") is null
+            && Prune(aliasType) is TypeRef.TFun;
 
     // A cell a loop builds outside its self call's arguments (`if i == 7 then Jobs(names) else ..`): the
     // slot of a fresh value or a let's reference it holds is handed over with the result the same way

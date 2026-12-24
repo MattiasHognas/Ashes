@@ -81,6 +81,7 @@ public sealed partial class Lowering
             RecordGeneralRcSpecializationAccumulators(helper, tco);
         }
 
+        RecordAsyncLoopParameterTypes(tco);
         LowerLambdaCoreIdentifyRuntimeManagedTcoParams(
             _scopes.Peek(), tco, TcoPlacementResolutionPoint.ProvisionalLoopEntry, includeFreshClosures: true);
         RecomputeTcoParameterFlow(tco, routed: true);
@@ -95,6 +96,27 @@ public sealed partial class Lowering
             else
             {
                 tco.RuntimeManagedParamActiveSlots[slot] = NewLocal();
+            }
+        }
+    }
+
+    // An ordinary loop learns its parameters' types while its lambda chain is lowered. The looping
+    // coroutine binds the helper's parameters itself, so their types are recorded here: without
+    // them every rule asking for a parameter's type by its position took the parameter for one of
+    // an unknown type, and a successor cell the back edge copies (`go(i - 1)(s)(s :: kept)` beside
+    // an arm handing `kept` on) kept a reference to its head that the copy took again.
+    private void RecordAsyncLoopParameterTypes(TcoContext tco)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ASYNCLOOPPARAMETERTYPES") is not null)
+        {
+            return;
+        }
+
+        for (int ordinal = 0; ordinal < tco.ParamNames.Count && ordinal < tco.ParamSlots.Count; ordinal++)
+        {
+            if (Lookup(tco.ParamNames[ordinal]) is Binding.Local local && local.Slot == tco.ParamSlots[ordinal])
+            {
+                tco.ParamTypes[ordinal] = local.T;
             }
         }
     }

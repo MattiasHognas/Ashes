@@ -1743,7 +1743,10 @@ owned slot (`GRC_NO_ASYNCBODYCLOSURERULES=1` declines the request there again).
 
 The looping coroutine of an async `let recursive` helper follows the contract as
 an ordinary loop does (`GRC_NO_ASYNCLOOPCONTRACT=1`). Its loop context is built
-from the helper's own parameter facts; its parameters are placed, normalized in
+from the helper's own parameter facts and the types of the parameters it binds
+(`GRC_NO_ASYNCLOOPPARAMETERTYPES=1` leaves the types unrecorded, as they were:
+a cell consed onto a list parameter in one arm only then kept a reference the
+back edge's copy took again); its parameters are placed, normalized in
 front of the restart label, replaced at the back edge and released at the exit
 by the code an ordinary loop uses, and the back edge's arena reset and reclaim
 carry the coroutine-loop flag, so a task interleaved with others skips them. A
@@ -1777,6 +1780,11 @@ was entered with and nothing a round made, so it is no holder at all
 (`GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE=1`). With a bound, a counted closure an
 arena closure of the round captures is kept by a reference on such a list
 instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`).
+
+An arena closure handed to the next round that may name a part of a counted
+parameter the same back edge replaces is copied onto the counted heap before the
+old value is released, so its environment owns what it captured
+(`GRC_NO_SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER=1`).
 
 One body stays with the older rules: one that completes without suspending. It
 is lowered inside the function creating the task, keeps every value in the
@@ -3448,7 +3456,7 @@ must add cycle handling or be explicitly excluded from RC admission.
 
 | Value | Payload addressed by the value pointer |
 |---|---|
-| Rune | Inline `i64` Unicode scalar value; no allocation |
+| String / Bytes | `[length_and_view_flag:i64][bytes...]`, or for a view `[length_and_view_flag:i64][pointer_to_bytes:i64]`: every reader of a text the program supplies finds the bytes through the flag, the socket send and the file write included |
 | String / Bytes | `[length_and_view_flag:i64][bytes...]` |
 | BigInt | `[sign_and_limb_count:i64][limb0:i64]...` |
 | List cons | `[head:i64][tail:i64]`; nil is zero |
