@@ -77,6 +77,7 @@ public sealed partial class Lowering
     // With the program lowered, the push written at each marked return a call can ask at.
     private IrProgram WithAskedOwnedResultPushes(IrProgram program)
     {
+        AssertOneCellPerOwnershipWord(program);
         if (!_asksForUnknownStageOwners || _ownedResultPushSites.Count == 0 || _diag.StructuredErrors.Count > 0)
         {
             return program;

@@ -1291,7 +1291,11 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   no reference, and the binding stays live until the copy has read the field
   (`loop(Some(more))(more)`, where the second argument makes `more` counted after the cell was
   built; a constructor written in a field of such a cell is judged on its own;
-  `GRC_NO_BORROWEDLETSUCCESSORCOPY`).
+  `GRC_NO_BORROWEDLETSUCCESSORCOPY`). A constructor written as an element of a counted tuple,
+  which the tuple copies the same way, borrows them too (`GRC_NO_COUNTEDTUPLECELLBORROW`). In an
+  arena tuple a loop's `let` only takes apart again, the constructor borrows its pattern owners and
+  an owned slot holds a reference of each until the next turn's tuple replaces it
+  (`GRC_NO_MATCHEDLETTUPLECELL`).
 - A reference-counted cell owns a reference of its tail, whatever names the tail
   (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
   (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
@@ -1771,9 +1775,20 @@ whole). A round receives earlier rounds' values through the loop's parameters
 only, so the bound is the longest path of flows between parameters, a flow being
 a successor that names another parameter or a name bound from it; a flow that
 returns to a parameter, a coroutine body, or a body with a handler or an
-operation gives no bound and the list is kept. With a bound, a counted closure an
+operation gives no bound and the list is kept. A parameter a back edge hands on
+by its own name holds what it held: that is no flow, and such an edge is not
+counted, so the bound is in back edges that hand no holding parameter on and the
+lists are cut at those (`GRC_NO_HANDEDONPARAMETERSTAYS=1` takes it for a flow
+again). A parameter every back edge hands on as it is holds the value the loop
+was entered with and nothing a round made, so it is no holder at all
+(`GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE=1`). With a bound, a counted closure an
 arena closure of the round captures is kept by a reference on such a list
 instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`).
+
+An arena closure handed to the next round that may name a part of a counted
+parameter the same back edge replaces is copied onto the counted heap before the
+old value is released, so its environment owns what it captured
+(`GRC_NO_SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER=1`).
 
 One body stays with the older rules: one that completes without suspending. It
 is lowered inside the function creating the task, keeps every value in the
@@ -2205,7 +2220,9 @@ capture as a call result of the type is normalized, and a dropper that releases 
 type's general dropper (`GRC_NO_CONTRACTCLOSURECAPTURE`). A function result of an admitted closure
 type, or data holding only admitted closures, that reaches an owned value of the function is copied
 onto the reference-counted heap wherever the closure was made, the owned values are released behind
-the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`).
+the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`). A record of the function's
+string parameter beside a closure over it holds the parameter in both places, and the copy takes a
+reference for each instead of a text for each (`GRC_NO_STRINGSHAREDBYRECORDANDCLOSURE`).
 Such a closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for
 (`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). A
 closure hands a capture to its result without a reference (`given (x) -> (x, text)` builds an arena
@@ -2439,7 +2456,12 @@ in tail position) left a variant with no fixed copy-out, a `Maybe(Str)`, in the 
 window, where nothing released the reference-counted value the callee turned out to return. Such
 a call now reads the returns bit for any ADT the runtime can copy into an owned value: it takes a
 reference-counted result over and copies an arena one, so it owns the result on both paths
-(`GRC_NO_LOOPSELFADTRESULT`).
+(`GRC_NO_LOOPSELFADTRESULT`). A closure result the callee says at run time it handed over (`let
+prev = deep(n - 1)` inside `deep`) owns all it captured when its type is admitted to
+reference-counted data, so the call's window is given back on that path; without it every level's
+captures stayed in the arena beside the closure's own. Only for a call whose arguments are scalars
+computed without a call, so nothing the caller made in the window is read later
+(`GRC_NO_HANDEDOVERCLOSUREWINDOW`).
 
 A curried call applies every argument but the last to the closure the previous one returned. When
 the callee is a local `let recursive` whose environment holds a reference-counted capture (`find`

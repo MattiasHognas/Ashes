@@ -17,10 +17,11 @@ public sealed partial class Lowering
     // True when the record now holds nothing of the parameter, which the caller of this then
     // releases. Only a result that is one arena literal, built here, qualifies, with every field
     // either the parameter as it was read or a value the parameter does not reach.
-    private bool TryStoreStringParameterCopies(int argumentSlot, TypeRef parameterType, int bodyTemp)
+    private bool TryStoreStringParameterCopies(int argumentSlot, TypeRef parameterType, TypeRef resultType, int bodyTemp)
     {
         if (!StringParameterInArenaRecordEnabled
             || !GeneralRcEnabled
+            || ReturnsCountedCopyOfStringRecord(parameterType, resultType, bodyTemp)
             || Prune(parameterType) is not TypeRef.TStr
             || ArenaLiteralTemp(bodyTemp, 0) is not int literalTemp)
         {

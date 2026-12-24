@@ -46,10 +46,8 @@ let rebuilt (n: Int) =
                 | Error(_) -> "error"
                 | Ok(_) ->
                     if i % 2 == 0
-                    then
-                        go(i - 1)(grown(s)(i))(s :: kept)
-                    else
-                        go(i - 1)(grown(s)(i))(kept)
+                    then go(i - 1)(grown(s)(i))(s :: kept)
+                    else go(i - 1)(grown(s)(i))(kept)
     in go(n)(State(names = texts(2)([]), label = "r" + Ashes.Text.fromInt(n), count = 0))([]))
 
 let boundBefore (n: Int) =
@@ -67,8 +65,7 @@ let boundBefore (n: Int) =
                         else
                             if i % 3 == 1
                             then go(i - 1)((s with label = before.label + "!"))(kept)
-                            else
-                                go(i - 1)(grown(before)(i))(kept)
+                            else go(i - 1)(grown(before)(i))(kept)
     in go(n)(State(names = texts(n % 4)([]), label = "b" + Ashes.Text.fromInt(n), count = 0))([])))
 
 let run task =
