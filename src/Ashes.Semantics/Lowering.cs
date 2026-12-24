@@ -18905,7 +18905,9 @@ public sealed partial class Lowering
         TupleResultPartsRequest? handedParts = TakePendingClosureTupleExitParts(currentTemp)
             ?? (_closurePartsCopyRequest is null ? HandedOverPartsBehindNormalization(askedForWhole, callResultType) : null);
         (int MaskTemp, int[] PartTemps) handedPartTemps = LoadHandedOverTupleParts(currentTemp, handedParts);
+        int copyStart = _inst.Count;
         int copiedTemp = CopyReleasingHandedOverClosureParts(currentTemp, callResultType, () => EmitRuntimeManagedTcoParamCopyByCopy(currentTemp, Prune(callResultType)));
+        NoteCallResultCopies(copyStart);
         Emit(new IrInst.StoreLocal(resultSlot, copiedTemp));
         ReleaseHandedOverTupleParts(callResultType, handedParts, handedPartTemps);
         Emit(new IrInst.Label(ownedLabel));
@@ -18917,6 +18919,7 @@ public sealed partial class Lowering
 
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        NoteOwnedCallResultRead();
         MarkRuntimeManagedTemp(resultTemp);
         _normalizedOwnedCallResult = (TempNoteScopeKey, resultTemp);
         NoteNormalizedOwnedCallResult(resultTemp);
