@@ -2216,7 +2216,9 @@ capture as a call result of the type is normalized, and a dropper that releases 
 type's general dropper (`GRC_NO_CONTRACTCLOSURECAPTURE`). A function result of an admitted closure
 type, or data holding only admitted closures, that reaches an owned value of the function is copied
 onto the reference-counted heap wherever the closure was made, the owned values are released behind
-the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`).
+the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`). A record of the function's
+string parameter beside a closure over it holds the parameter in both places, and the copy takes a
+reference for each instead of a text for each (`GRC_NO_STRINGSHAREDBYRECORDANDCLOSURE`).
 Such a closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for
 (`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). A
 closure hands a capture to its result without a reference (`given (x) -> (x, text)` builds an arena
@@ -2450,7 +2452,12 @@ in tail position) left a variant with no fixed copy-out, a `Maybe(Str)`, in the 
 window, where nothing released the reference-counted value the callee turned out to return. Such
 a call now reads the returns bit for any ADT the runtime can copy into an owned value: it takes a
 reference-counted result over and copies an arena one, so it owns the result on both paths
-(`GRC_NO_LOOPSELFADTRESULT`).
+(`GRC_NO_LOOPSELFADTRESULT`). A closure result the callee says at run time it handed over (`let
+prev = deep(n - 1)` inside `deep`) owns all it captured when its type is admitted to
+reference-counted data, so the call's window is given back on that path; without it every level's
+captures stayed in the arena beside the closure's own. Only for a call whose arguments are scalars
+computed without a call, so nothing the caller made in the window is read later
+(`GRC_NO_HANDEDOVERCLOSUREWINDOW`).
 
 A curried call applies every argument but the last to the closure the previous one returned. When
 the callee is a local `let recursive` whose environment holds a reference-counted capture (`find`

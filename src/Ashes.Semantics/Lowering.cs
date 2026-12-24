@@ -9107,7 +9107,7 @@ public sealed partial class Lowering
 
         if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
             || ParameterReadsAreAllIndependentCopies(argumentSlot, parameterType, bodyTemp)
-            || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
+            || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, resultType, bodyTemp)))
         {
             _clonedStringParameterLabels.Add(label);
             EmitNormalizedParameterRelease(argumentSlot, parameterType);
@@ -15901,7 +15901,7 @@ public sealed partial class Lowering
             normalizesRuntimeManagedResult, GetKnownFunctionBytesProvenance(rootExpr, collectedArgs.Count));
         RecordScalarResultCallBorrowsArgument(currentTemp, callResultType);
         NoteCallClosureBorrows(rootExpr, collectedArgs, currentTemp, callResultType);
-
+        GiveBackWindowOfHandedOverClosure(collectedArgs, callResultType, !(runtimeManagedResult || stableReuseResult || resultNormalized || resultDeepCopied), callWmCursorSlot, callWmEndSlot);
         return (currentTemp, currentType);
     }
 
