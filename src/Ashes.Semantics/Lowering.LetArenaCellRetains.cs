@@ -78,6 +78,10 @@ public sealed partial class Lowering
         {
             owner.ArenaCellRetains = retains;
         }
+        else if (TakeRetainsOfChosenLetCells(valueTemp) is { } chosen)
+        {
+            owner.ArenaCellRetains = chosen;
+        }
     }
 
     // A closure capturing the cell (or a call result that may hold a closure over it) can outlive
@@ -137,7 +141,8 @@ public sealed partial class Lowering
     {
         foreach ((int temp, TypeRef type) in retains)
         {
-            int index = _inst.FindLastIndex(instruction => instruction is IrInst.RcDup duplicate && duplicate.Target == temp);
+            int retained = CellRetainOf(temp);
+            int index = _inst.FindLastIndex(instruction => instruction is IrInst.RcDup duplicate && duplicate.Target == retained);
             if (index < 0 || _inst[index] is not IrInst.RcDup { RuntimeManaged: true })
             {
                 continue;
@@ -149,7 +154,7 @@ public sealed partial class Lowering
             Emit(new IrInst.CmpIntNe(presentTemp, temp, zeroTemp));
             string skipLabel = NewLabel(labelPrefix);
             Emit(new IrInst.JumpIfFalse(presentTemp, skipLabel));
-            EmitSkipRetainOfChosenCell(temp, skipLabel);
+            EmitSkipRetainOfChosenCell(retained, skipLabel);
             EmitRuntimeManagedChildDrop(temp, type);
             Emit(new IrInst.Label(skipLabel));
         }

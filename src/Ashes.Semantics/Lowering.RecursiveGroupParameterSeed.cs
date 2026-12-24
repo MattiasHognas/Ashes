@@ -35,22 +35,31 @@ public sealed partial class Lowering
     // bodies once more, behind parameters of its own that carry none of the annotations. A record
     // update cannot be lowered before the type of its target is known, so `st with name = ..` on
     // `(st: Rec)` was refused there, though the member itself had been accepted. The types of the
-    // slots are known, since the members were lowered before the loop, and in a group with a record
-    // update its record slots take them. The other slots keep the type their first use gives them:
-    // the ownership of what they hold is decided on it
-    // (GRC_NO_DISPATCHPARAMETERSEED).
+    // slots are known, since the members were lowered before the loop, and the parameters take them
+    // (GRC_NO_DISPATCHPARAMETERSEED; with GRC_NO_DISPATCHLOOPPARAMETERS only the record slots of a
+    // group with a record update).
+    //
+    // With every member's parameter read as the loop's own (DispatchParameterRenamed), the dispatch
+    // loop is lowered as a self-recursive one: whether a parameter is counted is known in the first
+    // round's arguments. Decided at the first back edge, `match ls(i) with | x :: _ -> pong(i + 1)(n)
+    // (if c then st else x + "a")` met `st` as a plain value: the choice was left owned on one side
+    // only, and the back edge retained it once more.
+    private static bool DispatchLoopParametersEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_DISPATCHLOOPPARAMETERS") is null;
+
     private (int Temp, TypeRef Type) LowerMutualRecursionDispatch(
         Expr.Lambda dispatch,
         IReadOnlyList<TypeRef> slotTypes,
         Func<(int Temp, TypeRef Type)> lower)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_DISPATCHPARAMETERSEED") is not null || !HoldsRecordUpdate(dispatch))
+        bool everySlot = DispatchLoopParametersEnabled;
+        if (Environment.GetEnvironmentVariable("GRC_NO_DISPATCHPARAMETERSEED") is not null || (!everySlot && !HoldsRecordUpdate(dispatch)))
         {
             return lower();
         }
 
         var saved = (_annotationParamTypes, _annotationParamCursor, _annotationTargetLambda);
-        _annotationParamTypes = [new TypeRef.TInt(), .. slotTypes.Select(type => IsRecordType(type) ? type : NewTypeVar())];
+        _annotationParamTypes = [new TypeRef.TInt(), .. slotTypes.Select(type => everySlot || IsRecordType(type) ? type : NewTypeVar())];
         _annotationParamCursor = 0;
         _annotationTargetLambda = dispatch;
         (int Temp, TypeRef Type) lowered = lower();

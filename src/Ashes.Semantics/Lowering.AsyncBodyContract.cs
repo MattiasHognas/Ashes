@@ -48,17 +48,26 @@ public sealed partial class Lowering
     // behind the independent value too.
     private int FinishAsyncBodyResult(string label, int valueTemp, TypeRef valueType, TcoContext? loop = null, Action<int>? releaseBehindResult = null)
     {
+        int outerClosureResult = BeginSuspendingTaskClosureResult(valueType, loop);
         int returnedTemp = FinishLoopFunctionResult(label, valueTemp, valueType, closesProducerChain: false, loop);
         releaseBehindResult?.Invoke(returnedTemp);
         _builtAsyncBodyUnderContract = true;
         TypeRef resolved = Prune(valueType);
         bool ownsResult = IsGeneralRcValueType(resolved) || returnedTemp != valueTemp || IsRuntimeManagedResultTemp(returnedTemp);
-        if (ownsResult && !CanArenaReset(resolved))
+        int storedTemp;
+        if (_taskClosureResultOwnedSlot >= 0 && (ownsResult || _generalRcOwnedSlots.Count > 0))
         {
-            return EmitArenaCopyOfReferenceCounted(returnedTemp, resolved, releasesSource: true);
+            storedTemp = FinishSuspendingTaskClosureResult(returnedTemp, resolved);
+        }
+        else
+        {
+            storedTemp = ownsResult && !CanArenaReset(resolved)
+                ? EmitArenaCopyOfReferenceCounted(returnedTemp, resolved, releasesSource: true)
+                : NormalizeCoroutineResultToRegion(returnedTemp, valueType);
         }
 
-        return NormalizeCoroutineResultToRegion(returnedTemp, valueType);
+        _taskClosureResultOwnedSlot = outerClosureResult;
+        return storedTemp;
     }
 
     // The loop's parameters are placed as an ordinary loop's, from the same facts about the

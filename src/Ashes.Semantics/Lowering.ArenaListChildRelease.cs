@@ -278,8 +278,9 @@ public sealed partial class Lowering
 
     // Walks a list from an arena cons: each arena cell's string head is released and its tail
     // followed; the first reference-counted cell is released whole, unless an owned slot holds it,
-    // and ends the walk.
-    private void EmitArenaListWordsRelease(int listTemp, TypeRef.TList list, bool releasesTail = true)
+    // and ends the walk. With `headTuples` given, heads of any type are released, an arena tuple among
+    // them being one of those.
+    private void EmitArenaListWordsRelease(int listTemp, TypeRef.TList list, bool releasesTail = true, List<int>? headTuples = null)
     {
         int currentSlot = NewLocal();
         Emit(new IrInst.StoreLocal(currentSlot, listTemp));
@@ -304,7 +305,11 @@ public sealed partial class Lowering
 
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(arenaLabel));
-        if (Prune(list.Element) is TypeRef.TStr)
+        if (headTuples is not null)
+        {
+            EmitArenaCellHeadRelease(currentTemp, Prune(list.Element), headTuples);
+        }
+        else if (Prune(list.Element) is TypeRef.TStr)
         {
             int headTemp = NewTemp();
             Emit(new IrInst.LoadMemOffset(headTemp, currentTemp, HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListHeadIndex)));

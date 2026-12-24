@@ -93,7 +93,7 @@ public sealed partial class Lowering
             || !RetainedJoinArmAnswerEnabled
             || !GeneralRcEnabled
             || (_tcoCtx is not null && !_answersLoopExitClosure)
-            || _inCoroutineBody
+            || (_inCoroutineBody && _taskClosureResultOwnedSlot < 0)
             || RetainedJoinArmStores(resultTemp, 0) is not { Count: > 0 } retained)
         {
             return;

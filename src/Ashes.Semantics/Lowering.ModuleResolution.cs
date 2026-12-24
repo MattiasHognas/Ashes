@@ -77,7 +77,8 @@ public sealed partial class Lowering
             var resolvedCtorReference = LowerConstructorReference(
                 qualifiedCtorSym,
                 ResolveSourceLocation(AstSpans.GetOrDefault(qv)),
-                request);
+                request,
+                qv);
             RecordHoverType(GetSpan(qv), $"{resolvedModule}.{qv.Name}", resolvedCtorReference.Item2);
             return resolvedCtorReference;
         }

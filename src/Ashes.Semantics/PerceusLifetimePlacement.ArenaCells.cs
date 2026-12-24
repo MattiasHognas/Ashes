@@ -36,7 +36,7 @@ internal static partial class PerceusLifetimePlacement
                 && ownerAliases.Contains(copy.SrcTemp)
                 && childRetainingCopies?.Contains(copy) != true)
             {
-                if (!IsOwnOwnerValue(instructions, copy.SrcTemp, ownerSlot))
+                if (!CopiesBytesOnly(copy) && !IsOwnOwnerValue(instructions, copy.SrcTemp, ownerSlot))
                 {
                     return ArenaCellRetain.Retain;
                 }
@@ -64,6 +64,13 @@ internal static partial class PerceusLifetimePlacement
         escapeLoad = escapes.Count == 1 ? escapes[0] : -1;
         return escapeLoad >= 0 ? ArenaCellRetain.RetainUntilCopiedOut : ArenaCellRetain.Retain;
     }
+
+    // A copy of a text or a big integer (`acc + show(Some(v))` copies what `show` answered out of the
+    // call's region): the value has no children, so the copy releases none, whatever cell the owner
+    // was stored into for the call (GRC_NO_BYTESCOPYRELEASESNOCELL).
+    private static bool CopiesBytesOnly(IrInst.CopyOutArena copy)
+        => copy is { StaticSizeBytes: -1 or IrInst.CopyOutArena.BigIntSize, DeferredElementType: null }
+            && Environment.GetEnvironmentVariable("GRC_NO_BYTESCOPYRELEASESNOCELL") is null;
 
     // A borrowing arena cell holds the owner's own reference, so a field read back out of it is
     // the owner (or a part of it) as surely as the stored alias: a copy that reads the cell and

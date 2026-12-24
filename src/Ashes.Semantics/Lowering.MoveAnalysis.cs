@@ -2874,16 +2874,17 @@ public sealed partial class Lowering
     }
 
     // A recursion group's dispatch loop binds each member's parameter to its dispatch slot
-    // (`let temps = __recgroup_arg0 in ...`). The member's name is that loop parameter when, and
-    // only when, its arm reads it as a whole self-call argument or as a list the arm takes apart,
-    // the reads under which a stored let alias of a parameter is resolved to it too: a member that
-    // stores or returns the whole value keeps its own binding (GRC_NO_DISPATCHPARAMRENAME turns
-    // it off).
+    // (`let temps = __recgroup_arg0 in ...`). The member's name is that loop parameter, as in a loop
+    // of its own (GRC_NO_DISPATCHPARAMRENAME). With GRC_NO_DISPATCHLOOPPARAMETERS it is only when its
+    // arm reads it as a whole self-call argument or as a list the arm takes apart, the reads under
+    // which a stored let alias of a parameter is resolved to it too, and a member that stores or
+    // returns the whole value keeps its own binding.
     private static string? DispatchParameterRenamed(Expr.Let let, string dispatchName)
         => Environment.GetEnvironmentVariable("GRC_NO_DISPATCHPARAMRENAME") is null
             && let.Value is Expr.Var source
             && source.Name.StartsWith("__recgroup_arg", StringComparison.Ordinal)
-            && ReadOnlyAsSelfCallArgument(let.Body, let.Name, dispatchName, 0, scrutineeReads: true)
+            && (DispatchLoopParametersEnabled
+                || ReadOnlyAsSelfCallArgument(let.Body, let.Name, dispatchName, 0, scrutineeReads: true))
                 ? source.Name
                 : null;
 

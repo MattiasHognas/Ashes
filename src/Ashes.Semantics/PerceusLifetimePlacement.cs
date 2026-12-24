@@ -742,6 +742,8 @@ internal static partial class PerceusLifetimePlacement
                 return AddAliasStore(aliasStores, new AliasStore(viewStore.Slot, index, block.Start, block.End)) || newViewSlot;
             case IrInst.StoreLocal store when aliases.Contains(store.Source):
                 return AddAliasStore(aliasStores, new AliasStore(store.Slot, index, block.Start, block.End));
+            case IrInst.LoadLocal when resultIndependentCalls is ResultIndependentCallSet { OwnedTextLoads: { } owned } && owned.Contains(instruction):
+                return false;
             case IrInst.LoadLocal viewLoad when viewSlots.Contains(viewLoad.Slot) && LoadSeesAliasStore(aliasStores, viewLoad.Slot, index, block):
                 return AddViewAlias(aliases, viewAliases, viewLoad.Target);
             case IrInst.LoadLocal load when LoadSeesAliasStore(aliasStores, load.Slot, index, block):
