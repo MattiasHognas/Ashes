@@ -91,9 +91,14 @@ public sealed partial class Lowering
     // 1)(n)(a) in if i % 2 == 0 then r else st`): the let's end takes a reference for the join on every
     // way out, a retain or a copy. The return then retained a parameter it answers once more, or gave
     // the result the reference of the slot holding `r` as well, and one of the two was nobody's. Where
-    // every arm on record certainly took a reference of its own, the record is looked at first, and the
-    // result needs no other. A let's end that keeps an owned join as it is (EmitOwnedJoinClosureCopy)
-    // took none: its reference may be a slot's (GRC_NO_RETAINEDJOINARMFIRST).
+    // every arm on record is such a let's end (EmitAdmittedLetResultCopy), the record is looked at
+    // first, and the result needs no other. No other arm proves as much: a let's end that keeps an owned
+    // join as it is (EmitOwnedJoinClosureCopy) took no reference, and one an arm retained or made
+    // may be the very one a mixed join keeps in its slot (`match op(i) with | Some(x) -> x | None -> st`),
+    // which the return releases unless it is moved to the result. So may a closure a branch made, which
+    // the let's end takes as it is (GRC_NO_RETAINEDJOINARMFIRST).
+    private readonly HashSet<IrInst> _admittedCopiesOfMadeClosures = new(ReferenceEqualityComparer.Instance);
+
     private bool EveryRecordedArmOwnsItsReference(int resultTemp)
         => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDJOINARMFIRST") is null
             && RetainedJoinArmStores(resultTemp, 0) is { Count: > 0 } recorded
@@ -110,7 +115,9 @@ public sealed partial class Lowering
                     reached = only;
                     break;
                 case { } definition:
-                    return definition is IrInst.RcDup { RuntimeManaged: true } || _admittedClosureResultCopies.Contains(definition) || IsFreshOwningClosure(definition);
+                    return _admittedClosureResultCopies.Contains(definition)
+                        && (!_admittedCopiesOfMadeClosures.Contains(definition)
+                            || !_mixedJoinOwnedClosureSlots.Any(kept => ReferenceEquals(kept.Body, _inst)));
                 default:
                     return false;
             }
