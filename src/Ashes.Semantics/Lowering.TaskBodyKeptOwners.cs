@@ -74,14 +74,15 @@ public sealed partial class Lowering
     }
 
     // The call's result as the body reads it: its independent copy where owners came with it, their
-    // release behind the copy, and `otherwise`'s value where none did or no copy was made.
-    private (int Temp, TypeRef Type) CopyResultAheadOfTaskBodyKeptOwners((int Temp, TypeRef Type) result, Func<(int Temp, TypeRef Type)> otherwise)
+    // release behind the copy, and what a task body makes of any other call's result where none did
+    // or no copy was made.
+    private (int Temp, TypeRef Type) CopyResultAheadOfTaskBodyKeptOwners((int Temp, TypeRef Type) result, bool verifiedOwned, IReadOnlyList<ConsumedRuntimeArgument> arguments)
     {
         (List<IrInst> Body, int Slot, TypeRef Type)? received = _taskBodyKeptOwners;
         _taskBodyKeptOwners = null;
         if (received is not { } owners || !ReferenceEquals(owners.Body, _inst))
         {
-            return otherwise();
+            return CopyClosureResultIntoTaskBodyArena(result, verifiedOwned, arguments);
         }
 
         TypeRef type = Prune(result.Type);
@@ -97,9 +98,14 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(arenaLabel));
         Emit(new IrInst.StoreLocal(resultSlot, EmitIndependentTaskBodyCopy(result.Temp, type, otherwiseLabel)));
         EmitRuntimeManagedChildDrop(ownersTemp, owners.Type);
+        if (!_asyncBodyContract && Environment.GetEnvironmentVariable("GRC_NO_TASKBODYARENARESULTARGUMENTS") is null)
+        {
+            ReleaseArgumentsBehindClosureResultCopy(type, verifiedOwned, arguments);
+        }
+
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(otherwiseLabel));
-        (int otherTemp, _) = otherwise();
+        (int otherTemp, _) = CopyClosureResultIntoTaskBodyArena(result, verifiedOwned, arguments);
         Emit(new IrInst.StoreLocal(resultSlot, otherTemp));
         Emit(new IrInst.Label(doneLabel));
         int storedTemp = NewTemp();
