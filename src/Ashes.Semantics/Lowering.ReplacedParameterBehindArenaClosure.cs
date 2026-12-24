@@ -11,7 +11,9 @@ namespace Ashes.Semantics;
 /// at run time by the successor not being counted, the old value takes a reference that goes onto a
 /// list. The list is cut at the back edge where the rounds that may reach the closure are bounded,
 /// and released when the function returns or handed on with a result that holds the closure
-/// (<c>GRC_NO_REPLACEDPARAMETERBEHINDARENACLOSURE</c>). Not in a coroutine body.
+/// (<c>GRC_NO_REPLACEDPARAMETERBEHINDARENACLOSURE</c>). In a loop that suspends no closure parameter
+/// has an owned slot, so no such closure is copied and each keeps the old value; the list is a word
+/// of the frame, released with a task dropped while it waits.
 /// </summary>
 public sealed partial class Lowering
 {
@@ -24,7 +26,6 @@ public sealed partial class Lowering
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_REPLACEDPARAMETERBEHINDARENACLOSURE") is not null
             || !GeneralRcEnabled
-            || _inCoroutineBody
             || successorTemps.Length != tco.ParamSlots.Count)
         {
             return [];
