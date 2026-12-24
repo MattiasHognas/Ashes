@@ -70,6 +70,7 @@ public sealed partial class Lowering
 
             if (!ReferenceEquals(body, matchCase.Body))
             {
+                SettleHolderCaptureTypes(match, matchCase.Body, binders);
                 (cases ??= [.. match.Cases])[index] = matchCase with { Body = body };
             }
         }
@@ -331,6 +332,20 @@ public sealed partial class Lowering
             resourceCaptures.Add((environmentOffset, ResolveOwnershipAlias(capture), type));
         }
     }
+
+    // Whether a counted copy of a closure owns this capture through a keeper: the keeper itself, which
+    // the copy retains, or the resource, a word the copy shares while it holds the keeper captured
+    // beside it. A program whose closures over resources all have keepers is then no reason to refuse
+    // their function types to counted data, and such a closure is released wherever one reading a text
+    // is (`loop(3)(reader(path))(0)`). One that captures evidence has no copier
+    // (ClassifyClosureNormalizerCapture) and stays refused (GRC_NO_KEEPERCOVEREDCLOSURE).
+    private bool IsCaptureCoveredByKeeper(string name, IReadOnlyList<string> captures)
+        => (IsResourceKeeperCapture(name)
+                || (IsKeptResource(name) && captures.Contains(ResourceKeeperName(name), StringComparer.Ordinal)))
+            && Environment.GetEnvironmentVariable("GRC_NO_KEEPERCOVEREDCLOSURE") is null
+            && !captures.Any(capture => _borrowedTraitDictionaryBindings.Contains(capture)
+                || _traitDictionaryParameterMetadata.ContainsKey(capture)
+                || _selectedTraitMethodBindings.Contains(capture));
 
     // A kept resource in an environment is a word that is only read: the keeper captured beside it
     // owns the resource. The keeper's reference is the environment's own, which only a counted

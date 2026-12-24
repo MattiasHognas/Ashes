@@ -1047,6 +1047,7 @@ public sealed partial class Lowering
     private IrProgram LowerProgramOnce(Program program)
     {
         program = DesugarShortCircuitOperators(program, RewriteInferredTraitBindingItem);
+        program = Ashes.Frontend.CompilePhaseTiming.Measure("lower.literal-element-order", () => OrderLiteralElements(program));
         if (_enableInferredTraitElaboration)
         {
             program = ElaborateInferredTraitBindings(program);
@@ -1265,7 +1266,7 @@ public sealed partial class Lowering
     /// </summary>
     public IrProgram Lower(Expr expr)
     {
-        expr = DesugarShortCircuitExpression(expr);
+        expr = OrderLiteralElements(DesugarShortCircuitExpression(expr));
         IrFunctionOrigin entryOrigin = PrepareFunctionOrigins(expr);
 
         // Async syntax may occur after a pure helper in source order. Establish the program-wide
@@ -7940,6 +7941,7 @@ public sealed partial class Lowering
         {
             _tcoCtx = CreateRecursiveTcoContext(letRecursive, tcoParamNames, paramCount);
             _tcoCtx.Body = innermostBody;
+            (_tcoCtx.EnclosingLoop, _tcoCtx.EnclosingDepth) = (savedTcoCtx, _lambdaDepth);
             RecomputeTcoParameterFlow(_tcoCtx, routed: false);
             _tcoCtx.TmcShapePresent = hasTmcConsSelfCalls;
         }
@@ -9055,6 +9057,14 @@ public sealed partial class Lowering
             _ => false,
         };
 
+    private void NoteOwnedParameterResult(string label, int argumentSlot, int bodyTemp)
+    {
+        if (OwnedParameterResultRuleEnabled && ReturnsNormalizedAlwaysReturnedParameter(label, argumentSlot, bodyTemp))
+        {
+            _generalRcOwnedParameterResultTemp = bodyTemp;
+        }
+    }
+
     // A function whose entry normalizes its always-returned parameter owns that parameter, and a
     // result other than the parameter itself only borrows what it reaches of it: a record update
     // shares the parameter's unchanged children, a cons shares its list. Nothing else releases the
@@ -9072,12 +9082,10 @@ public sealed partial class Lowering
         bool plainFunction)
     {
         TypeRef resultType = Prune(bodyType);
-        if (plainFunction
-            && !_inCoroutineBody
-            && OwnedParameterResultRuleEnabled
-            && ReturnsNormalizedAlwaysReturnedParameter(label, argumentSlot, bodyTemp))
+        if (plainFunction && !_inCoroutineBody)
         {
-            _generalRcOwnedParameterResultTemp = bodyTemp;
+            ReturnParameterInsteadOfScopeCopy(lambda, label, argumentSlot, parameterType, bodyTemp);
+            NoteOwnedParameterResult(label, argumentSlot, bodyTemp);
         }
 
         if (!plainFunction
@@ -9113,7 +9121,7 @@ public sealed partial class Lowering
 
         if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
             || ParameterReadsAreAllIndependentCopies(argumentSlot, parameterType, bodyTemp)
-            || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
+            || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, resultType, bodyTemp)))
         {
             _clonedStringParameterLabels.Add(label);
             EmitNormalizedParameterRelease(argumentSlot, parameterType);
@@ -15909,7 +15917,7 @@ public sealed partial class Lowering
             normalizesRuntimeManagedResult, GetKnownFunctionBytesProvenance(rootExpr, collectedArgs.Count));
         RecordScalarResultCallBorrowsArgument(currentTemp, callResultType);
         NoteCallClosureBorrows(rootExpr, collectedArgs, currentTemp, callResultType);
-
+        GiveBackWindowOfHandedOverClosure(collectedArgs, callResultType, !(runtimeManagedResult || stableReuseResult || resultNormalized || resultDeepCopied), callWmCursorSlot, callWmEndSlot);
         return (currentTemp, currentType);
     }
 
@@ -20132,7 +20140,7 @@ public sealed partial class Lowering
         SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (loopResult, copiedSuccessor));
         DeferArenaCopiesOfLetBoundLiteralTupleParts(tuple, duplicates, runtimeManaged, copiedSuccessor);
         KeepMatchedPartsOfBranchTupleOwned(tuple, duplicates, runtimeManaged);
-        HandMatchedLetTupleMarkersToOwnedSlots(tuple, elements, runtimeManaged);
+        HandMatchedLetTupleMarkersToOwnedSlots(tuple, elements, elementTemps, runtimeManaged);
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
         return (

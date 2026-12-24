@@ -223,6 +223,10 @@ public sealed partial class Lowering
         public int? SelfSlot { get; set; }
         public FuncKey? OwnershipFunction { get; init; }
         public string BodyLabel { get; set; } = "";
+
+        // The loop, and the lambda depth, the recursive function was bound in.
+        public TcoContext? EnclosingLoop { get; set; }
+        public int EnclosingDepth { get; set; } = -1;
         public int ParamCount { get; init; }
         public List<string> ParamNames { get; init; }
         public Dictionary<int, string> ParamLabels { get; } = [];

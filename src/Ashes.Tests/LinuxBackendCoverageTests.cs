@@ -2887,6 +2887,50 @@ public sealed class LinuxBackendCoverageTests
     }
 
     [Test]
+    public async Task Linux_backend_records_of_one_text_and_a_closure_over_it_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // Each record holds the same 48 KB text twice, as a field and as its closure's capture. Two
+        // references a record, no text of its own.
+        int[] recordCounts = [500, 1_000, 2_000];
+        List<MemoryExecutionResult> samples = new(recordCounts.Length);
+        foreach (int records in recordCounts)
+        {
+            IrProgram ir = LowerProgram(BuildRecordsOfOneTextProgram(records));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe($"{records * 2}\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("records of one text and a closure over it", samples, maxRssKb: 16_000);
+    }
+
+    [Test]
+    public async Task Linux_backend_closure_a_recursive_call_hands_over_should_keep_one_text_a_level()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // Each of the levels captures a 48 KB text of its own: about 48 MB at 1,000 levels. The
+        // window of the recursive call, with the text the closure was copied from, is given back.
+        int[] levelCounts = [250, 500, 1_000];
+        List<MemoryExecutionResult> samples = new(levelCounts.Length);
+        foreach (int levels in levelCounts)
+        {
+            IrProgram ir = LowerProgramWithStandardTraits(BuildClosureHandedOverByRecursiveCallProgram(levels));
+            samples.Add(await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false));
+        }
+
+        AssertMemorySamplesBelowCeiling("closure a recursive call hands over", samples, maxRssKb: 76_000);
+    }
+
+    [Test]
     public async Task Linux_backend_empty_list_field_under_cons_pattern_handed_to_curried_call_should_run()
     {
         if (!OperatingSystem.IsLinux())
@@ -14986,6 +15030,57 @@ public sealed class LinuxBackendCoverageTests
                         | _ -> loop(i + 1)(n)(st)
 
             Ashes.IO.print(Ashes.Text.fromInt(Ashes.Text.byteLength(showAll(loop(0)({{rounds}})(mk(900))))))
+            """;
+
+    private static string BuildRecordsOfOneTextProgram(int records)
+        => $$"""
+            type Box =
+                | name: Str
+                | run: Int -> Int
+
+            let size (text: Str) = Ashes.Text.byteLength(text)
+
+            let box h = Box(name = h, run = (given (n) -> n + (if n == 1 then 1 else size(h))))
+
+            let recursive grow (n: Int) (acc: Str) =
+                if n == 0
+                then acc
+                else grow(n - 1)(acc + acc)
+
+            let long = grow(12)("0123456789" + Ashes.Text.fromInt(12))
+
+            let recursive keeps (n: Int) (s: Str) acc =
+                if n == 0
+                then acc
+                else keeps(n - 1)(s)(box(s) :: acc)
+
+            let recursive total xs (n: Int) =
+                match xs with
+                    | [] -> n
+                    | b :: rest -> total(rest)(n + b.run(1))
+
+            Ashes.IO.print(total(keeps({{records}})(long)([]))(0))
+            """;
+
+    private static string BuildClosureHandedOverByRecursiveCallProgram(int levels)
+        => $$"""
+            let recursive grow (n: Int) (s: Str) =
+                if n == 0
+                then s
+                else grow(n - 1)(s + s)
+
+            let base = grow(12)("0123456789" + Ashes.Text.fromInt(12))
+
+            let recursive deep (n: Int) =
+                if n == 0
+                then given (x: Int) -> x
+                else
+                    let prev = deep(n - 1)
+                    in
+                        let text = base + Ashes.Text.fromInt(n)
+                        in given (x: Int) -> prev(x) + Ashes.Text.byteLength(text) - 49000
+
+            Ashes.IO.print(deep({{levels}})(1))
             """;
 
     private static string BuildLoopRotatingClosuresUnderWrappingClosureProgram(int rounds)

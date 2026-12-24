@@ -1714,7 +1714,8 @@ public sealed partial class Lowering
         // The copy returns a string on the reference-counted heap unless asked for an arena copy,
         // and this call takes the result as an arena value.
         List<int> stageTemps = [];
-        int applied = ApplyOperatorCopyArguments(label, loweredArguments.Temps, requestsArenaResult: arenaStringResult || arenaValueResult, stageTemps);
+        bool asksArenaResult = (arenaStringResult || arenaValueResult) && loweredArguments.Temps.Count > 0;
+        int applied = ApplyOperatorCopyArguments(label, loweredArguments.Temps, asksArenaResult, stageTemps);
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
         if (takesOwnedResult)
         {
@@ -1724,7 +1725,7 @@ public sealed partial class Lowering
         }
 
         ReleaseOperatorCopyStages(label, stageTemps, applied, resultType, takesOwnedResult: false, arenaStringResult);
-        RecordTraitOperatorCopyRuntimeManagedResult(label, arguments.Count, applied, resultType, arenaValueResult && loweredArguments.Temps.Count > 0);
+        RecordTraitOperatorCopyRuntimeManagedResult(label, arguments.Count, applied, resultType, OperatorCopyArenaStringAnswerEnabled ? asksArenaResult : arenaValueResult && asksArenaResult);
         return (NormalizeStaticEvidenceResult(applied, resultType), resultType);
     }
 
@@ -1733,6 +1734,13 @@ public sealed partial class Lowering
 
     private static bool ArenaRequestedOperatorCopyResultRuleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_ARENAREQUESTEDOPERATORCOPYRESULT") is null;
+
+    // A call that asked for its text in the arena got an arena text, whatever the copy's body returns
+    // unasked. Recorded as counted, `join([given (x) -> a])("")` in a function's `let` was returned
+    // without a copy across the reset of the arena it lies in, and the next call wrote over it
+    // (GRC_NO_OPERATORCOPYARENASTRINGANSWER).
+    private static bool OperatorCopyArenaStringAnswerEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_OPERATORCOPYARENASTRINGANSWER") is null;
 
     // A copy lowered at concrete types whose compiled body returns its result on the
     // reference-counted heap (a string built by its loop) hands the caller a fresh value no slot

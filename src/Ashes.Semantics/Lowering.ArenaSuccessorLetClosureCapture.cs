@@ -24,6 +24,7 @@ public sealed partial class Lowering
             || _collectInferredTraitElaboration
             || request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             || _tcoCtx is null
+            || FillsCapturesOfUnenteredLoop
             || _tcoArgumentDestination is null
             || LookupOwnedValue(capture) is not
             {
@@ -46,6 +47,22 @@ public sealed partial class Lowering
         NoteSuccessorClosureCaptureNotBare(lambda, capture);
         return true;
     }
+
+    // A local recursive function's loop context is set before the function's own closure is built, so
+    // while that closure's captures are read the current context is a loop whose body has not begun,
+    // and the code goes into the enclosing function. A slot noted for the loop there (`let round v =
+    // let g = hold(v) in let recursive go n acc = .. g(1) ..`, spliced into a loop's successor)
+    // was released at the local function's back edge, out of a frame that has no such slot
+    // (GRC_NO_UNENTEREDLOOPCAPTURE).
+    private bool FillsCapturesOfUnenteredLoop
+        => _tcoCtx is { BodyLabel.Length: 0 }
+            && Environment.GetEnvironmentVariable("GRC_NO_UNENTEREDLOOPCAPTURE") is null;
+
+    // The loop whose body the code being emitted belongs to.
+    private TcoContext? LoopOfCurrentFrame()
+        => _tcoCtx is { BodyLabel.Length: 0 } unentered
+            ? unentered.EnclosingDepth == _lambdaDepth ? unentered.EnclosingLoop : null
+            : _tcoCtx;
 
     // No arena copy is taken: the let's closure may be built over the loop's closure parameters
     // (`let next = both(f)(g)`), and copying such a chain on every iteration copies all of it again.

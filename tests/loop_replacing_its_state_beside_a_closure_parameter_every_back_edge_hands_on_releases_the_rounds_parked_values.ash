@@ -9,9 +9,17 @@ let sf f = f(Unit)
 let mk i =
     if i % 4 == 3
     then []
-    else [cl(tx(i)), cl(tx(i + 9))]
+    else
+        [i
+        |> tx
+        |> cl, i + 9
+        |> tx
+        |> cl]
 
-let show v = Ashes.Text.join(";")(Ashes.Collection.List.map(sf)(v))
+let show v =
+    v
+    |> Ashes.Collection.List.map(sf)
+    |> Ashes.Text.join(";")
 
 let mks i =
     if i % 4 == 3
@@ -29,7 +37,19 @@ let recursive loop i n (k: Unit -> Str) st =
     then [st, [k]]
     else
         match mks(i) with
-            | _ :: x :: _ -> loop(i + 1)(n)(k)(part(x))
+            | _ :: x :: _ ->
+                x
+                |> part
+                |> loop(i + 1)(n)(k)
             | _ -> loop(i + 1)(n)(k)([k])
 
-Ashes.IO.print(Ashes.Text.fromInt(Ashes.Text.byteLength(Ashes.Text.join("#")(Ashes.Collection.List.map(show)(loop(0)(2000)(cl(tx(5)))(mk(900)))))))
+900
+|> mk
+|> loop(0)(2000)(5
+|> tx
+|> cl)
+|> Ashes.Collection.List.map(show)
+|> Ashes.Text.join("#")
+|> Ashes.Text.byteLength
+|> Ashes.Text.fromInt
+|> Ashes.IO.print

@@ -169,9 +169,10 @@ public sealed partial class Lowering
     // An arm that borrows gives the resources it takes out no owner: the value's owner closes them.
     // An arm over a value nothing here owns, or over one that is used again and whose arms the walk
     // could not read, gives them none either, unless a function of the arm captures the binder and
-    // so holds the resource from then on.
+    // so holds the resource from then on; over a parameter only where each call hands its value over
+    // for good (Lowering.HandedOverResourceValue.cs).
     private bool IsBorrowedResourceBinder(Expr matchValue, string binder, TypeRef binderType, Expr armBody)
         => (GetResourceTypeName(binderType) is not null || IsResourceBearing(binderType))
             && (_borrowedResourceScrutinees.Contains(matchValue)
-                || (_unclosedResourceScrutinees.Contains(matchValue) && !SomeLambdaMentions(armBody, binder, 0)));
+                || (_unclosedResourceScrutinees.Contains(matchValue) && !(SomeLambdaMentions(armBody, binder, 0) && ArmFunctionsMayHoldResources(matchValue))));
 }
