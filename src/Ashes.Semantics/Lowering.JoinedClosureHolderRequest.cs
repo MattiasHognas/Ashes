@@ -75,10 +75,11 @@ public sealed partial class Lowering
     // function's caller's cell and this function's contract, which the callee does not answer, and
     // the cell the call reads afterwards was passed to nobody, so a loop behind `f` kept the owners
     // of its last turn's parameter for a caller that never took them
-    // (GRC_NO_KEPTOWNERREQUESTNOTFORWARDED).
+    // (GRC_NO_KEPTOWNERREQUESTNOTFORWARDED). A constructor over a closure whose type leaves a
+    // parameter open is asked for its owners the same way (IsOpenConstructorOverClosure).
     private bool AsksKeptOwnersInItsOwnCell(IrInst.CallClosure call, TypeRef resultType)
         => Environment.GetEnvironmentVariable("GRC_NO_KEPTOWNERREQUESTNOTFORWARDED") is null
-            && !IsGenericResultForwardedAsIs(resultType)
+            && (!IsGenericResultForwardedAsIs(resultType) || IsOpenConstructorOverClosure(resultType))
             && _keptOwnerRequestCallTargets.TryGetValue(_inst, out HashSet<int>? targets)
             && targets.Contains(call.Target);
 }
