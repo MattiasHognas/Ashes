@@ -87,6 +87,17 @@ internal static partial class LlvmCodegen
             LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ult, index, LlvmApi.ConstInt(state.I64, CountedFileNumbers(state), 0), "file_number_in_table"),
             LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, table, LlvmApi.ConstInt(state.I64, 0, 0), "file_counts_are_mapped"),
             "file_number_is_counted");
+        if (IsWindowsFlavor(state.Flavor))
+        {
+            // A layered socket provider may hand out numbers of its own, which would share a count.
+            LlvmValueHandle low = LlvmApi.BuildAnd(builder, number, LlvmApi.ConstInt(state.I64, 3, 0), "file_number_low_bits");
+            isCounted = LlvmApi.BuildAnd(
+                builder,
+                isCounted,
+                LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, low, LlvmApi.ConstInt(state.I64, 0, 0), "file_number_is_kernel_handle"),
+                "file_number_has_own_count");
+        }
+
         LlvmValueHandle offset = LlvmApi.BuildShl(builder, index, LlvmApi.ConstInt(state.I64, 3, 0), "file_number_count_offset");
         LlvmValueHandle address = LlvmApi.BuildSelect(
             builder,
@@ -139,6 +150,20 @@ internal static partial class LlvmCodegen
             "file_handle_is_open");
         return LlvmApi.BuildSelect(builder, isOpen, number, LlvmApi.ConstInt(state.I64, ulong.MaxValue, 1), "file_open_number");
     }
+
+    // A socket's number comes from where a file's does, on Linux and, with the system's own provider, on
+    // Windows: a socket closed twice closed the next file or connection. A `Socket` is a handle like a
+    // file's, made where a socket is connected, accepted or listened on, and shares the table of counts.
+    // The word a task waits with is the bare number, and a TLS session holds its socket's handle
+    // (GRC_NO_SOCKETNUMBERCOUNT).
+    private static bool SocketNumberCountEnabled
+        => FileNumberCountEnabled && Environment.GetEnvironmentVariable("GRC_NO_SOCKETNUMBERCOUNT") is null;
+
+    private static LlvmValueHandle EmitSocketHandleOfNumber(LlvmCodegenState state, LlvmValueHandle number)
+        => SocketNumberCountEnabled ? EmitFileHandleOfNumber(state, number) : number;
+
+    private static LlvmValueHandle EmitOpenSocketNumber(LlvmCodegenState state, LlvmValueHandle handle)
+        => SocketNumberCountEnabled ? EmitOpenFileNumber(state, handle) : handle;
 
     // Closes the file a handle stands for, if it is still open, and answers the number it had, or a
     // negative one. The count goes up in front of the close: behind it the number may be somebody else's.
