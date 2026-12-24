@@ -1772,6 +1772,11 @@ operation gives no bound and the list is kept. With a bound, a counted closure a
 arena closure of the round captures is kept by a reference on such a list
 instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`).
 
+An arena closure handed to the next round that may name a part of a counted
+parameter the same back edge replaces is copied onto the counted heap before the
+old value is released, so its environment owns what it captured
+(`GRC_NO_SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER=1`).
+
 One body stays with the older rules: one that completes without suspending. It
 is lowered inside the function creating the task, keeps every value in the
 arena and owns no counted one, while the functions it calls follow the contract.

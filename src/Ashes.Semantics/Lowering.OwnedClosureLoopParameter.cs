@@ -132,7 +132,8 @@ public sealed partial class Lowering
             // A reference the successor brings belongs to the position's counted closure slot
             // where it has one.
             bool onlySlot = !BackEdgeHasCountedClosureSlot(info, parameters[index].Ordinal);
-            bool bringsReference = onlySlot && SuccessorBringsItsOwnClosureReference(info.ArgTemps[parameters[index].Ordinal]);
+            bool bringsReference = onlySlot
+                && SuccessorBringsItsOwnClosureReference(SuccessorBeforeItsCopyOverReplacedParameter(info.ArgTemps[parameters[index].Ordinal]));
             EmitTakeSuccessorClosureReference(info.ArgTemps[parameters[index].Ordinal], sources, takenSlots[index], zeroTemp, bringsReference, onlySlot);
         }
 
@@ -195,6 +196,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(takenSlot, zeroTemp));
         string doneLabel = NewLabel("owned_closure_parameter_taken");
         EmitSkipUnlessReferenceCounted(successorTemp, doneLabel);
+        EmitTakeCopyOfSuccessorClosureOverReplacedParameter(successorTemp, takenSlot, doneLabel);
         foreach (int source in sources)
         {
             string nextLabel = NewLabel("owned_closure_parameter_other_slot");
