@@ -43,7 +43,16 @@ public sealed partial class Lowering
             && arms.All(arm => !IsOwnershipNeutralArm(arm)
                 && arm.Store is { } store
                 && (IsSlotRead(store.Source) || !ValueIsBorrowedParameterEnabled)
+                && !JoinsArenaValueBesideParameter(store.Source)
                 && BorrowsLoopParameter(arm));
+
+    // An arm that is a join itself, of the parameter beside an arena cell (`match x with | Fn(s, _)
+    // -> Plain(s) | Plain(_) -> st`), borrows from the parameter on some paths only: retained as a
+    // counted value, the arena cell was handed to the next round with a count it does not have
+    // (GRC_NO_NESTEDMIXEDJOINNOTRETAINED).
+    private bool JoinsArenaValueBesideParameter(int temp)
+        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDMIXEDJOINNOTRETAINED") is null
+            && IsMixedParameterJoin(temp);
 
     // The same join where its type gives no copy to normalize an arm with, or is not yet known: a
     // counted parameter's value is counted whatever its type, so each arm is retained as it is.
