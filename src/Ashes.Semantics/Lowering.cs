@@ -2744,6 +2744,7 @@ public sealed partial class Lowering
         if (releaseSourceChildren)
         {
             NoteBorrowedLetSuccessorCopy(sourceTemp, named, sourceExpression);
+            NoteBorrowedLetNamedSuccessorCopy(sourceTemp, named, sourceExpression);
         }
 
         return copiedTemp;
