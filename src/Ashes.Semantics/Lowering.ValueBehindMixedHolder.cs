@@ -27,7 +27,7 @@ public sealed partial class Lowering
     // (Lowering.ViewedOwnerInOwnedSlot.cs). At the return the mark has done its work, and the slot is
     // offered like any other.
     private List<GeneralRcOwnedSlot> OfferViewedValuesBehindMixedHolder(List<GeneralRcOwnedSlot> kept, TypeRef resultType)
-        => [.. kept.Select(owned => owned.AliasTemp >= 0 && (IsValueBehindMixedHolder(owned with { AliasTemp = -1 }, resultType) || IsIterationViewedOwnerLeftToResult(owned))
+        => [.. kept.Select(owned => owned.AliasTemp >= 0 && (IsValueBehindMixedHolder(owned with { AliasTemp = -1 }, resultType) || IsIterationViewedOwnerLeftToResult(owned) || IsAliasOwnerBehindDeclinedResult(owned, resultType))
             ? owned with { AliasTemp = -1 }
             : owned)];
 

@@ -152,14 +152,20 @@ public sealed partial class Lowering
     private TypeRef? EnterSuccessorCallArgument(TypeRef.TFun function, int remainingArguments)
     {
         TypeRef? outer = _successorCallResultType;
+        _successorCallResultType = CallResultType(function, remainingArguments);
+        return outer;
+    }
+
+    // What the call answers once the remaining arguments are applied.
+    private TypeRef CallResultType(TypeRef.TFun function, int remainingArguments)
+    {
         TypeRef result = Prune(function.Ret);
         for (int stage = 1; stage < remainingArguments && result is TypeRef.TFun next; stage++)
         {
             result = Prune(next.Ret);
         }
 
-        _successorCallResultType = result;
-        return outer;
+        return result;
     }
 
     // Whether the call may answer a part of the field: the list, or one of its texts. The field of a
