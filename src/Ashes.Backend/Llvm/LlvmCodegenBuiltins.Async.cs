@@ -1642,23 +1642,31 @@ internal static partial class LlvmCodegen
         return clientFd;
     }
 
+    // The errors accept answers for a connection that failed while it waited to be accepted, not for
+    // the listener. Linux: EPROTO, ENONET, ENOPROTOOPT, EOPNOTSUPP, ENETDOWN, ENETUNREACH,
+    // ECONNABORTED, EHOSTDOWN, EHOSTUNREACH, negated. Windows: WSAECONNABORTED, WSAECONNRESET.
+    private static readonly long[] LinuxAcceptErrorsOfTheConnection = [-71, -64, -92, -95, -100, -101, -103, -112, -113];
+    private static readonly long[] WindowsAcceptErrorsOfTheConnection = [WindowsWsaErrorConnectionAborted, WindowsWsaErrorConnectionReset];
+
     // Pending/fail check for accept: park on WaitSocketRead of the listener when the accept would
-    // block, otherwise complete with an error.
+    // block, or when the connection was gone before it was accepted (the next one waiting makes the
+    // listener ready at once), so a client that gives up does not end a server's accept loop.
+    // Otherwise complete with an error.
     private static void EmitStepTcpAcceptPending(LlvmCodegenState state, bool linux, LlvmValueHandle listener, LlvmValueHandle taskPtr, LlvmValueHandle statusSlot, LlvmValueHandle clientFd, LlvmBasicBlockHandle pendingCheckBlock, LlvmBasicBlockHandle pendingBlock, LlvmBasicBlockHandle failBlock, LlvmBasicBlockHandle finishBlock)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmApi.PositionBuilderAtEnd(builder, pendingCheckBlock);
-        LlvmValueHandle wouldBlock;
-        if (linux)
+        LlvmValueHandle error = linux
+            ? clientFd
+            : LlvmApi.BuildSExt(builder, EmitWindowsWsaGetLastError(state, "step_tcp_accept_error"), state.I64, "step_tcp_accept_error_i64");
+        LlvmValueHandle Is(long number, string name) => LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, error, LlvmApi.ConstInt(state.I64, unchecked((ulong)number), 1), name);
+        LlvmValueHandle waitsAgain = Is(linux ? LinuxErrWouldBlock : WindowsWsaErrorWouldBlock, "step_tcp_accept_would_block");
+        foreach (long number in linux ? LinuxAcceptErrorsOfTheConnection : WindowsAcceptErrorsOfTheConnection)
         {
-            wouldBlock = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, clientFd, LlvmApi.ConstInt(state.I64, unchecked((ulong)LinuxErrWouldBlock), 1), "step_tcp_accept_would_block");
+            waitsAgain = LlvmApi.BuildOr(builder, waitsAgain, Is(number, "step_tcp_accept_connection_gone"), "step_tcp_accept_waits_again");
         }
-        else
-        {
-            LlvmValueHandle wsaError = LlvmApi.BuildSExt(builder, EmitWindowsWsaGetLastError(state, "step_tcp_accept_error"), state.I64, "step_tcp_accept_error_i64");
-            wouldBlock = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, wsaError, LlvmApi.ConstInt(state.I64, WindowsWsaErrorWouldBlock, 0), "step_tcp_accept_would_block");
-        }
-        LlvmApi.BuildCondBr(builder, wouldBlock, pendingBlock, failBlock);
+
+        LlvmApi.BuildCondBr(builder, waitsAgain, pendingBlock, failBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, pendingBlock);
         LlvmApi.BuildStore(builder,
