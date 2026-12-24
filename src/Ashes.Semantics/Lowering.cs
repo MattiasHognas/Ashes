@@ -3712,8 +3712,8 @@ public sealed partial class Lowering
             Expr.BoolLit b => LowerBool(b),
             Expr.Var v when Lookup(v.Name) is { CoroutineHelperArity: > 0 } helper =>
                 LowerCoroutineHelperReference(v, helper.CoroutineHelperArity, request),
-            Expr.Var v => LowerVar(v, request),
-            Expr.QualifiedVar qv => LowerQualifiedVar(qv, request),
+            Expr.Var v => MovingReturnedResource(v, v.Name, LowerVar(v, request)),
+            Expr.QualifiedVar qv => MovingReturnedResource(qv, qv.Module, LowerQualifiedVar(qv, request)),
             Expr.Add add => LowerAdd(add, request),
             Expr.Subtract sub => LowerSubtract(sub),
             Expr.Multiply mul => LowerMultiply(mul),
@@ -3744,7 +3744,7 @@ public sealed partial class Lowering
             Expr.Lambda lam => LowerLambdaOrCountedExitLiteral(lam, request),
             Expr.Call call => NoteTakenOverCallResult(call, LowerCallOrRunTimeCountedArmCall(call, request)),
             Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(tuple, request)),
-            Expr.ListLit list => SettleEvidenceThunkLiteral(list, LowerListLit(list, request)),
+            Expr.ListLit list => SettleEvidenceThunkLiteral(list, MovingListedResources(list, LowerListLit(list, request))),
             Expr.Cons cons => LowerCons(cons, request),
             Expr.Match match => LowerMatchOrPerformScrutineeBinding(match, request),
             Expr.Await awaitExpr => LowerAwait(awaitExpr),
@@ -7181,7 +7181,7 @@ public sealed partial class Lowering
             {
                 TrackLetOwnershipAlias(let.Name, aliasSource.Name, aliasedOwner);
             }
-            else if (!NoteClosureParameterRename(let, slot, prunedValueType))
+            else if (!TakesResourceFieldLeavingItOpen(let.Value) && !NoteClosureParameterRename(let, slot, prunedValueType))
             {
                 var isResource = GetResourceTypeName(prunedValueType) is not null;
                 bool runtimeManaged = IsRuntimeManagedResultTemp(valueTemp) && !IsBorrowedOwnershipTemp(valueTemp);
@@ -8305,7 +8305,7 @@ public sealed partial class Lowering
         var elseLabel = NewLabel("else");
         var endLabel = NewLabel("endif");
 
-        Emit(new IrInst.JumpIfFalse(cTemp, elseLabel));
+        ResourceBranches resources = EmitBranchChoice(iff, cTemp, elseLabel);
 
         // Both branches ARE in tail position (if the if itself is)
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
@@ -8317,13 +8317,13 @@ public sealed partial class Lowering
         request = WithReconcilableFreshStringJoinRequest(iff, request);
         bool normalizeStaticStringBranches = ShouldNormalizeStaticStringIfBranches(iff, request);
 
-        var (releaseKindsAtIf, resources) = (SnapshotForClosureBranches(iff, request), BeginResourceBranches());
+        var releaseKindsAtIf = SnapshotForClosureBranches(iff, request);
         int slot = NewLocal();
         EnterGeneralRcBranch(endLabel, 0, settlesMoves: releaseKindsAtIf is not null);
         var (tTemp, thenType) = LowerIfBranchIntoSlot(iff.Then, iff.Else, request, null, normalizeStaticStringBranches, slot, out IrInst.StoreLocal thenStore);
         LeaveGeneralRcBranch();
 
-        EmitArmEnd(thenStore, new IrInst.Jump(endLabel));
+        EmitArmEnd(thenStore, new IrInst.Jump(endLabel), resources);
         Emit(new IrInst.Label(elseLabel));
 
         _reuseTokens.Clear();
@@ -14018,6 +14018,11 @@ public sealed partial class Lowering
     {
         for (int index = 0; index < collectedArgs.Count; index++)
         {
+            if (collectedArgs[index] is Expr.Var laterReleased)
+            {
+                NoteLaterRelease(LookupOwnedValue(laterReleased.Name));
+            }
+
             if (collectedArgs[index] is Expr.Var argVar
                 && LookupOwnedValue(argVar.Name) is
                 { IsDropped: false, PerceusPatternOwner: false } movedOwned
@@ -16658,6 +16663,7 @@ public sealed partial class Lowering
         TypeRef.TFun funType)
     {
         SettleArgumentOfClosingParameter(rootExpr, collectedArgs, i);
+        NoteResourceListOfReadingCallee(rootExpr, collectedArgs[i], i);
         LoweredValueRequest argumentRequest =
             LoweredValueRequest.None.WithCallerReportedExpectedType(funType.Arg);
         if (CalleeResultMayReachArgument(rootExpr, SummaryParameterIndex(collectedArgs, i)))

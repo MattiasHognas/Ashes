@@ -1058,12 +1058,34 @@ public sealed partial class Lowering
             {
                 bool handedOn = _releaseKind == ResourceReleaseKind.None && value == ResourceReleaseKind.Moved;
                 _releaseKind = value;
+                ReleasedOnSomePaths &= value != ResourceReleaseKind.None;
                 if (handedOn)
                 {
                     HandedOn?.Invoke();
                 }
             }
         }
+
+        /// <summary>
+        /// Puts a release back that a branch made and that was undone for its siblings. Nothing is
+        /// handed on here: that happened in the branch.
+        /// </summary>
+        public void PutBackRelease(ResourceReleaseKind releaseKind, bool onSomePaths)
+        {
+            _releaseKind = releaseKind;
+            ReleasedOnSomePaths = onSomePaths;
+        }
+
+        /// <summary>
+        /// True for a released resource that some branch did not release: <see cref="OwnedFlagSlot"/>
+        /// holds one where it is still the scope's to close.
+        /// </summary>
+        public bool ReleasedOnSomePaths { get; private set; }
+
+        /// <summary>
+        /// The local telling whether this scope still owns the resource, or -1.
+        /// </summary>
+        public int OwnedFlagSlot { get; set; } = -1;
 
         private ResourceReleaseKind _releaseKind;
 

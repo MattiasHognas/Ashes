@@ -177,9 +177,19 @@ public sealed partial class Lowering
     /// </summary>
     private void MarkResourceArgMoved(Expr arg)
     {
-        if (arg is Expr.Var v
-            && LookupOwnedValue(v.Name) is { IsDropped: false } info
-            && (info.IsResource || info.IsResourceBearing))
+        if (MarkResourceFieldMoved(arg)
+            || arg is not Expr.Var v
+            || LookupOwnedValue(v.Name) is not { } info
+            || !(info.IsResource || info.IsResourceBearing))
+        {
+            return;
+        }
+
+        if (info.IsDropped)
+        {
+            NoteLaterRelease(info);
+        }
+        else
         {
             info.ReleaseKind = ResourceReleaseKind.Moved;
         }
@@ -1200,6 +1210,7 @@ public sealed partial class Lowering
 
         if (info.IsDropped)
         {
+            NoteLaterRelease(info);
             return false; // already dropped — double-drop
         }
 
@@ -1284,6 +1295,8 @@ public sealed partial class Lowering
 
             foreach (var (_, info) in scope)
             {
+                EmitDropWhereStillOwned(info);
+
                 // A coroutine loop's turn owners are released by their scope-end releases, which
                 // lifetime placement moves in front of the back edge. The release of a value the
                 // scope's result may view is not placed, so only that one is the back edge's.
@@ -1757,6 +1770,11 @@ public sealed partial class Lowering
                 break;
             case TypeRef.TList list:
                 EmitRuntimeManagedListDrop(valueTemp, list.Element);
+                break;
+            case TypeRef.TNamedType { Symbol.Constructors.Count: 0 } when Environment.GetEnvironmentVariable("GRC_NO_OPAQUECHILDDROP") is null:
+                // An opaque handle (a file, a socket) is no counted cell. Whoever owns the resource
+                // closes it; releasing the cell around it (`Error(shut(file))` beside `Ok(file)`)
+                // leaves it alone.
                 break;
             case TypeRef.TNamedType adt:
                 EmitRuntimeManagedAdtDrop(valueTemp, adt);
@@ -2326,6 +2344,18 @@ public sealed partial class Lowering
         }
     }
 
+    // A type whose field is a parameter (`type Rec(a) = | name: Str | file: a`) is laid out without a
+    // tag, whatever the parameter stands for: read with one, the field was the word behind the cell
+    // (GRC_NO_TAGLESSRESOURCEFIELD).
+    private bool EmitResourceHolderTag(int tagTemp, int valueTemp, TypeRef.TNamedType named)
+    {
+        bool tagless = IsTaglessAdt(named) && Environment.GetEnvironmentVariable("GRC_NO_TAGLESSRESOURCEFIELD") is null;
+        Emit(tagless
+            ? new IrInst.LoadConstInt(tagTemp, GetConstructorTag(named.Symbol.Constructors[0]))
+            : new IrInst.GetAdtTag(tagTemp, valueTemp));
+        return tagless;
+    }
+
     private void EmitAdtResourceDrop(int temp, TypeRef.TNamedType named, HashSet<string> visiting)
     {
         if (named.Symbol.IsZeroCost)
@@ -2364,7 +2394,7 @@ public sealed partial class Lowering
         }
 
         int tagTemp = NewTemp();
-        Emit(new IrInst.GetAdtTag(tagTemp, temp));
+        bool tagless = EmitResourceHolderTag(tagTemp, temp, named);
         Emit(new IrInst.SwitchTag(tagTemp, cases, endLabel));
         foreach (var (label, ctor) in blocks)
         {
@@ -2375,7 +2405,7 @@ public sealed partial class Lowering
                 if (IsResourceBearing(fieldType))
                 {
                     int fieldTemp = NewTemp();
-                    Emit(new IrInst.GetAdtField(fieldTemp, temp, j));
+                    Emit(new IrInst.GetAdtField(fieldTemp, temp, j, tagless));
                     EmitResourceBearingDrop(fieldTemp, fieldType, visiting);
                 }
             }
@@ -2592,7 +2622,7 @@ public sealed partial class Lowering
         int selfTemp = NewTemp();
         Emit(new IrInst.LoadEnv(selfTemp, 0));
         int tagTemp = NewTemp();
-        Emit(new IrInst.GetAdtTag(tagTemp, argTemp));
+        bool tagless = EmitResourceHolderTag(tagTemp, argTemp, named);
 
         var (cases, blocks) = CollectAdtResourceDropCases(named, out var typeParamMap);
         string endLabel = NewLabel("rdrop_end");
@@ -2609,7 +2639,7 @@ public sealed partial class Lowering
                 }
 
                 int fieldTemp = NewTemp();
-                Emit(new IrInst.GetAdtField(fieldTemp, argTemp, j));
+                Emit(new IrInst.GetAdtField(fieldTemp, argTemp, j, tagless));
                 if (string.Equals(Pretty(Prune(fieldType)), rootKey, StringComparison.Ordinal))
                 {
                     int r = NewTemp();
@@ -2673,6 +2703,7 @@ public sealed partial class Lowering
         {
             if (info.IsDropped)
             {
+                EmitDropWhereStillOwned(info);
                 continue;
             }
 

@@ -373,6 +373,7 @@ public sealed partial class Lowering
             TryMarkDropped(varExpr.Name);
         }
 
+        MarkResourceFieldMoved(handleArg);
         var target = NewTemp();
         Emit(new IrInst.FileClose(target, handleTemp));
         return (target, CreateStringResultType(_resolvedTypes["Unit"]));
@@ -2259,6 +2260,7 @@ public sealed partial class Lowering
             TryMarkDropped(varExpr.Name);
         }
 
+        MarkResourceFieldMoved(socketArg);
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateTcpCloseTask(taskTemp, socketTemp));
         return (taskTemp, CreateStringTaskType(_resolvedTypes["Unit"]));
@@ -2287,6 +2289,7 @@ public sealed partial class Lowering
             TryMarkDropped(varExpr.Name);
         }
 
+        MarkResourceFieldMoved(socketArg);
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateTlsCloseTask(taskTemp, socketTemp));
         return (taskTemp, CreateStringTaskType(_resolvedTypes["Unit"]));
@@ -4249,6 +4252,7 @@ public sealed partial class Lowering
         // handler owns its connection and closes it itself. Mirrors the aggregate/closure move rules.
         foreach (var freeName in FreeVars(taskArg, []))
         {
+            NoteLaterRelease(LookupOwnedValue(freeName));
             if (LookupOwnedValue(freeName) is { IsDropped: false } moved
                 && (moved.IsResource || moved.IsResourceBearing))
             {
