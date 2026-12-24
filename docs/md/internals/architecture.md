@@ -2293,7 +2293,10 @@ into the arena first. A scope whose result is itself the viewing builtin's call 
 (`let s = trim(text) in Ashes.Byte.fromText(s)`, and the anonymous binding of a text produced in
 place: `Ashes.Byte.fromText(build(n))` as a function result, a field, or the value of a `let`
 behind another one) is such a scope (`GRC_NO_VIEWINGCALLRESULT`); before, the view left the scope
-naming the text the scope had just released. When the result is a join that owns its reference
+naming the text the scope had just released. `Ashes.Byte.fromText(s)` is the cell of `s` itself, so
+a branch, a cell or a loop's next state holding it takes a reference to `s` as one holding `s` does
+(`GRC_NO_TEXTREADASBYTES`), and a view of a value the round releases is copied into a counted text
+before it becomes the next round's parameter (`GRC_NO_SUCCESSORVIEWOFROUNDOWNER`). When the result is a join that owns its reference
 (normalized, or every arm handing over one of its own: nil, a value it just produced, a retain it
 took, or another such join), the join is released behind the copy (`GRC_NO_VIEWCOPYRELEASE`);
 before, a path function returning its parts this way leaked the tuple, its strings and the parts

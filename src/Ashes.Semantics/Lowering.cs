@@ -14208,7 +14208,7 @@ public sealed partial class Lowering
             lowered.Temp = CopySuccessorIntoArenaSlot(tco, index, argument, CountSuccessorStageClosureResult(argument, lowered.Temp, lowered.Type), lowered.Type);
             lowered.Temp = DuplicatePatternOwnerForSuccessor(tco, index, argument, lowered.Temp);
             int borrowedTemp = lowered.Temp;
-            lowered.Temp = DuplicateRuntimeManagedOwnedValueForTransfer(argument, lowered.Temp, lowered.Type);
+            lowered.Temp = CopySuccessorViewOfRoundOwner(tco, DuplicateRuntimeManagedOwnedValueForTransfer(argument, lowered.Temp, lowered.Type), lowered.Type);
             RecordTransferRetainedSuccessor(borrowedTemp, lowered.Temp);
             return lowered;
         }

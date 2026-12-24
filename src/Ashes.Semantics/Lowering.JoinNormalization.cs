@@ -28,7 +28,7 @@ public sealed partial class Lowering
         TypeRef pruned = ResolveJoinPhantomLayout(Prune(resultType));
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
         if (!GeneralRcEnabled
-            || (reaching.Count < 2 && !IsSoleConsBesideTailCalls(arms, reaching, pruned))
+            || (reaching.Count < 2 && !IsSoleConsBesideTailCalls(arms, reaching, pruned) && !JoinsOnlyBorrowedParameters(arms))
             || !reaching.Any(arm => IsReferenceCountedJoinArm(arm) || ConsesOntoOwnedSelfResult(arm, pruned))
             || reaching.All(IsReferenceCountedJoinArm) && !OwnedArmBesideBorrowedParameter(reaching) && !JoinsOnlyBorrowedParameters(arms)
             || reaching.Any(arm => arm.Store is null)
