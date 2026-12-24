@@ -27,7 +27,7 @@ public sealed partial class Lowering
             || !GeneralRcEnabled
             || _inCoroutineBody
             || headCopiedIntoArena
-            || (_tcoArgumentDestination is not null && !IsCallArgumentConsOfTcoArgument(cons))
+            || (_tcoArgumentDestination is not null && !IsCallArgumentConsOfTcoArgument(cons) && !KeepsClosureHeadOfSuccessorPartCell(cons, head.Type))
             || IsBackEdgeCopiedCell(cons)
             || cons.Head is Expr.Var or Expr.QualifiedVar
             || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)

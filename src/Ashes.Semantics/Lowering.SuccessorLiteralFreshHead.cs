@@ -90,6 +90,11 @@ public sealed partial class Lowering
                 CollectSuccessorPlaces(let.Body, armPlace);
                 return;
             case Expr.Cons cons:
+                if (place == SuccessorPlace.Part)
+                {
+                    _successorPartLiterals[cons] = place;
+                }
+
                 CollectSuccessorPlaces(cons.Head, partPlace);
                 CollectSuccessorPlaces(cons.Tail, place);
                 return;
@@ -145,6 +150,16 @@ public sealed partial class Lowering
             && !(place == SuccessorPlace.Part
                 && Prune(elementType) is TypeRef.TFun
                 && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORPARTLITERALCLOSUREHEAD") is null);
+
+    // The same list written with cells (`if c then st else Box(made(i) :: [])`): the copy passes the
+    // closure by as well, and nothing kept it (GRC_NO_SUCCESSORPARTCONSCLOSUREHEAD).
+    private bool KeepsClosureHeadOfSuccessorPartCell(Expr.Cons cons, TypeRef headType)
+        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORPARTCONSCLOSUREHEAD") is null
+            && Prune(headType) is TypeRef.TFun
+            && _successorPartLiterals.ContainsKey(cons)
+            && _tcoArgumentDestination is { } destination
+            && ReferenceEquals(destination.Loop, _tcoCtx)
+            && destination.Loop.IsRuntimeManagedSlot(destination.Slot);
 
     // A literal placed on the reference-counted heap owns its heads itself, and one that is a call's
     // argument keeps them in owned slots of its own.
