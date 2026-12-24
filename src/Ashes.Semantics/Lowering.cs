@@ -1277,11 +1277,10 @@ public sealed partial class Lowering
         AnalyzeDirectCalleeOnlyUses(expr);
         // Entry function lowering (no env/arg params)
         PushTraitConstraintScope();
-        var (resultTemp, resultType) = Ashes.Frontend.CompilePhaseTiming.Measure("lower.body", () => LowerExpr(expr));
+        var (resultTemp, resultType) = Ashes.Frontend.CompilePhaseTiming.Measure("lower.body", () => LowerProgramExpression(expr));
         LastTraitConstraints = SimplifyAndResolveTraitConstraints(
             PopTraitConstraintScope(),
             GetSpan(expr));
-        ReleaseEntryGeneralRcOwnedSlots(resultType);
         Emit(new IrInst.Return(resultTemp));
 
         Ashes.Frontend.CompilePhaseTiming.Measure("lower.entry-inference", () => FinishEntryInference(resultType));
