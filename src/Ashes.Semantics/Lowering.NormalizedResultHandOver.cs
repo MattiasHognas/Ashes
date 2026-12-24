@@ -80,6 +80,13 @@ public sealed partial class Lowering
     // The calls whose own request was taken back.
     private readonly HashSet<IrInst> _callsAskingNothing = new(ReferenceEqualityComparer.Instance);
 
+    // The same for a constructor the callee answers for (AnswersForOwnedCell), as in
+    // `raw |> (given (image) -> n |> appendTail(image) |> Ok)`: the lambda's result is owned on every
+    // path, and the function returning it released the cell out of the slot and handed it to its own
+    // caller as well (GRC_NO_STATICOWNEDCELLUNKEPT).
+    private static bool StaticOwnedCellUnkeptEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_STATICOWNEDCELLUNKEPT") is null;
+
     // The request a slot is still to be filled by when the caller knows the callee returns its
     // result owned: none, for the one reference the callee hands over is the one the caller owns
     // already (`let own n = viaCapture(n)`, which forwards the request, in `let x = own(i) in ..`).
@@ -96,7 +103,9 @@ public sealed partial class Lowering
         }
 
         if (request is null || !StaticOwnedResultUnkeptEnabled || !runtimeManagedResult
-            || !(RequestsClosureHolderResult(resultType) || ReferenceEquals(request.Parts, FreshClosureTupleParts)))
+            || !(RequestsClosureHolderResult(resultType)
+                || (StaticOwnedCellUnkeptEnabled && TakesWrappedOwnFieldResult(resultType))
+                || ReferenceEquals(request.Parts, FreshClosureTupleParts)))
         {
             return request;
         }

@@ -84,7 +84,10 @@ public sealed partial class Lowering
         EmitJumpUnlessTuplePartsRequested(keepLabel);
         EmitResultHandOverMask(WholeResultHandedOverBit);
         Emit(new IrInst.Label(keepLabel));
-        PushOwnedResultToUnknownCaller(resultTemp, resultType);
+        if (!NoteAnsweredCellWithArenaCopy(resultTemp, resultType))
+        {
+            PushOwnedResultToUnknownCaller(resultTemp, resultType);
+        }
     }
 
     // A loop answers for such a result as any other function does (`let recursive lp i n = if i == n
