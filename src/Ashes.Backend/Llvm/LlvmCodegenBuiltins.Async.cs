@@ -1306,8 +1306,8 @@ internal static partial class LlvmCodegen
             [LlvmApi.BuildBitCast(builder, ctrlHandler, state.I8Ptr, p + "_handler_ptr"), LlvmApi.ConstInt(state.I32, 1, 0)], p + "_scc_call");
         LlvmValueHandle getEnvFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "GetEnvironmentVariableA"), p + "_getenv_sym"), p + "_getenv");
         LlvmValueHandle setEnvFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "SetEnvironmentVariableA"), p + "_setenv_sym"), p + "_setenv");
-        LlvmValueHandle getModFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "GetModuleFileNameA"), p + "_getmod_sym"), p + "_getmod");
-        LlvmValueHandle createProcFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "CreateProcessA"), p + "_cp_sym"), p + "_cp");
+        LlvmValueHandle getModFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "GetModuleFileNameW"), p + "_getmod_sym"), p + "_getmod");
+        LlvmValueHandle createProcFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "CreateProcessW"), p + "_cp_sym"), p + "_cp");
         LlvmValueHandle getSysInfoFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "GetSystemInfo"), p + "_gsi_sym"), p + "_gsi");
         LlvmValueHandle createJobFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "CreateJobObjectA"), p + "_cj_sym"), p + "_cj");
         LlvmValueHandle setJobInfoFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "SetInformationJobObject"), p + "_sij_sym"), p + "_sij");
@@ -1358,7 +1358,7 @@ internal static partial class LlvmCodegen
     }
 
     // Parent: compute the worker count, publish the listener handle into the child env, and lay out
-    // the exe path + STARTUPINFOA/PROCESS_INFORMATION buffers for the relaunch loop.
+    // the exe path + STARTUPINFOW/PROCESS_INFORMATION buffers for the relaunch loop.
     private static (LlvmValueHandle ExeBufPtr, LlvmValueHandle SuPtr, LlvmValueHandle PiPtr, LlvmValueHandle Count) EmitStepForkWorkersWinParentPrepare(LlvmCodegenState state, string p, StepForkWorkersWinFns fns, LlvmValueHandle listener, LlvmValueHandle requested)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
@@ -1383,13 +1383,13 @@ internal static partial class LlvmCodegen
         EmitI64ToCString(state, listener, handleStrPtr, p + "_itoa");
         EmitCallFunctionAddress(state, fns.SetEnvFn, LlvmApi.FunctionType(state.I32, [state.I8Ptr, state.I8Ptr]), [fns.EnvName, handleStrPtr], p + "_setenv_call");
 
-        // exe path for the relaunch command line.
-        LlvmTypeHandle exeType = LlvmApi.ArrayType2(state.I8, 520);
+        // exe path for the relaunch command line: 520 UTF-16 code units.
+        LlvmTypeHandle exeType = LlvmApi.ArrayType2(LlvmApi.Int16TypeInContext(state.Target.Context), 520);
         LlvmValueHandle exeBuf = EmitEntryScratchSlot(state, exeType, p + "_exe");
         LlvmValueHandle exeBufPtr = GetArrayElementPointer(state, exeType, exeBuf, LlvmApi.ConstInt(state.I64, 0, 0), p + "_exe_ptr");
         EmitCallFunctionAddress(state, fns.GetModFn, LlvmApi.FunctionType(state.I32, [state.I8Ptr, state.I8Ptr, state.I32]), [LlvmApi.ConstNull(state.I8Ptr), exeBufPtr, LlvmApi.ConstInt(state.I32, 520, 0)], p + "_getmod_call");
 
-        // STARTUPINFOA (104 bytes, cb at 0) and PROCESS_INFORMATION (24 bytes), zeroed.
+        // STARTUPINFOW (104 bytes, cb at 0) and PROCESS_INFORMATION (24 bytes), zeroed.
         LlvmTypeHandle suType = LlvmApi.ArrayType2(state.I8, 104);
         LlvmValueHandle suBuf = EmitEntryScratchSlot(state, suType, p + "_startupinfo");
         LlvmValueHandle suPtr = GetArrayElementPointer(state, suType, suBuf, LlvmApi.ConstInt(state.I64, 0, 0), p + "_startupinfo_ptr");
@@ -1405,11 +1405,11 @@ internal static partial class LlvmCodegen
         return (exeBufPtr, suPtr, piPtr, count);
     }
 
-    // Parent: relaunch (count - 1) worker processes via CreateProcessA, then complete with Ok(0).
+    // Parent: relaunch (count - 1) worker processes via CreateProcessW, then complete with Ok(0).
     private static void EmitStepForkWorkersWinParentSpawn(LlvmCodegenState state, string p, StepForkWorkersWinFns fns, LlvmValueHandle taskPtr, LlvmValueHandle resultSlot, LlvmValueHandle exeBufPtr, LlvmValueHandle suPtr, LlvmValueHandle piPtr, LlvmValueHandle count, LlvmBasicBlockHandle finishBlock)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        // CreateProcessA(NULL, exe, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi) for i in 1..count-1.
+        // CreateProcessW(NULL, exe, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi) for i in 1..count-1.
         LlvmTypeHandle cpType = LlvmApi.FunctionType(state.I32, [state.I8Ptr, state.I8Ptr, state.I8Ptr, state.I8Ptr, state.I32, state.I32, state.I8Ptr, state.I8Ptr, state.I8Ptr, state.I8Ptr]);
         LlvmValueHandle iSlot = EmitEntryScratchSlot(state, state.I64, p + "_i");
         LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 1, 0), iSlot);

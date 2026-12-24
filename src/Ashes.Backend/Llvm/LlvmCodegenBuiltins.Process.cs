@@ -406,65 +406,21 @@ internal static partial class LlvmCodegen
         return (stdinReadHandle, stdinWriteHandle, stdoutReadHandle, stdoutWriteHandle, stderrReadHandle, stderrWriteHandle);
     }
 
-    private static LlvmValueHandle EmitWindowsSpawnProcessBuildCommandLine(LlvmCodegenState state, LlvmValueHandle exeRef, LlvmValueHandle argsRef)
-    {
-        LlvmBuilderHandle builder = state.Target.Builder;
-        const int CmdBufSize = 4096;
-
-        // Build command line: "exe arg1 arg2 ..." into a stack buffer
-        LlvmTypeHandle cmdBufType = LlvmApi.ArrayType2(state.I8, CmdBufSize);
-        LlvmValueHandle cmdBuf = LlvmApi.BuildAlloca(builder, cmdBufType, "spawn_w_cmd_buf");
-        LlvmValueHandle cmdPtr = GetArrayElementPointer(state, cmdBufType, cmdBuf, LlvmApi.ConstInt(state.I64, 0, 0), "spawn_w_cmd_ptr");
-        LlvmValueHandle cmdLenSlot = LlvmApi.BuildAlloca(builder, state.I64, "spawn_w_cmd_len");
-        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), cmdLenSlot);
-        EmitAppendToCmdBuf(state, cmdPtr, cmdLenSlot, exeRef, CmdBufSize);
-
-        LlvmValueHandle argCursorSlot = LlvmApi.BuildAlloca(builder, state.I64, "spawn_w_arg_cursor");
-        LlvmApi.BuildStore(builder, argsRef, argCursorSlot);
-        var argLoopBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "spawn_w_arg_loop");
-        var argBodyBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "spawn_w_arg_body");
-        var argDoneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "spawn_w_arg_done");
-        LlvmApi.BuildBr(builder, argLoopBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, argLoopBlock);
-        LlvmValueHandle argCursor = LlvmApi.BuildLoad2(builder, state.I64, argCursorSlot, "spawn_w_arg_cursor_val");
-        // List Nil = pointer 0; Cons cell = {head:i64@0, tail:i64@8}
-        LlvmValueHandle argIsNil = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, argCursor, LlvmApi.ConstInt(state.I64, 0, 0), "spawn_w_arg_nil");
-        LlvmApi.BuildCondBr(builder, argIsNil, argDoneBlock, argBodyBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, argBodyBlock);
-        LlvmValueHandle argCmdLen = LlvmApi.BuildLoad2(builder, state.I64, cmdLenSlot, "spawn_w_arg_cmd_len");
-        LlvmValueHandle spaceDestPtr = LlvmApi.BuildGEP2(builder, state.I8, cmdPtr, [argCmdLen], "spawn_w_space_ptr");
-        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I8, (byte)' ', 0), spaceDestPtr);
-        LlvmApi.BuildStore(builder, LlvmApi.BuildAdd(builder, argCmdLen, LlvmApi.ConstInt(state.I64, 1, 0), "spawn_w_cmd_len_space"), cmdLenSlot);
-        LlvmValueHandle argHead = LoadMemory(state, argCursor, 0, "spawn_w_arg_head");
-        EmitAppendToCmdBuf(state, cmdPtr, cmdLenSlot, argHead, CmdBufSize);
-        LlvmValueHandle argTail = LoadMemory(state, argCursor, 8, "spawn_w_arg_tail");
-        LlvmApi.BuildStore(builder, argTail, argCursorSlot);
-        LlvmApi.BuildBr(builder, argLoopBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, argDoneBlock);
-        LlvmValueHandle finalCmdLen = LlvmApi.BuildLoad2(builder, state.I64, cmdLenSlot, "spawn_w_final_cmd_len");
-        LlvmValueHandle nullTermPtr = LlvmApi.BuildGEP2(builder, state.I8, cmdPtr, [finalCmdLen], "spawn_w_null_term_ptr");
-        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I8, 0, 0), nullTermPtr);
-        return cmdPtr;
-    }
-
     private static LlvmValueHandle EmitWindowsSpawnProcessStartupInfo(
         LlvmCodegenState state, LlvmValueHandle stdinReadHandle, LlvmValueHandle stdoutWriteHandle, LlvmValueHandle stderrWriteHandle)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        const int StartupInfoASize = 104;
+        const int StartupInfoSize = 104;
         const uint StartfUsestdhandles = 0x100;
 
-        // STARTUPINFOA (104 bytes, zero-initialized)
-        LlvmTypeHandle siType = LlvmApi.ArrayType2(state.I8, StartupInfoASize);
+        // STARTUPINFOW (104 bytes, zero-initialized)
+        LlvmTypeHandle siType = LlvmApi.ArrayType2(state.I8, StartupInfoSize);
         LlvmValueHandle siBuf = LlvmApi.BuildAlloca(builder, siType, "spawn_w_si");
         LlvmValueHandle siPtr = GetArrayElementPointer(state, siType, siBuf, LlvmApi.ConstInt(state.I64, 0, 0), "spawn_w_si_ptr");
-        for (int zi = 0; zi < StartupInfoASize / 8; zi++)
+        for (int zi = 0; zi < StartupInfoSize / 8; zi++)
             LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), LlvmApi.BuildBitCast(builder, LlvmApi.BuildGEP2(builder, state.I8, siPtr, [LlvmApi.ConstInt(state.I64, (ulong)(zi * 8), 0)], $"spawn_w_si_z{zi}"), state.I64Ptr, $"spawn_w_si_z{zi}p"));
         // cb = 104 at offset 0 (i32)
-        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I32, StartupInfoASize, 0), LlvmApi.BuildBitCast(builder, siPtr, state.I32Ptr, "spawn_w_si_cb"));
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I32, StartupInfoSize, 0), LlvmApi.BuildBitCast(builder, siPtr, state.I32Ptr, "spawn_w_si_cb"));
         // dwFlags = STARTF_USESTDHANDLES at offset 60 (i32)
         LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I32, StartfUsestdhandles, 0), LlvmApi.BuildBitCast(builder, LlvmApi.BuildGEP2(builder, state.I8, siPtr, [LlvmApi.ConstInt(state.I64, 60, 0)], "spawn_w_si_flags_off"), state.I32Ptr, "spawn_w_si_flags"));
         // hStdInput at offset 80 (i64)
@@ -497,19 +453,23 @@ internal static partial class LlvmCodegen
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle nullPtr = LlvmApi.ConstNull(state.I8Ptr);
 
-        // exe as cstring for lpApplicationName
-        LlvmValueHandle exeCstr = EmitStringToCString(state, exeRef, "spawn_w_exe");
+        // exe for lpApplicationName. A command line that was not UTF-8 is empty here, and would start
+        // the program without its arguments, so the program's name is emptied with it.
+        LlvmTypeHandle i16 = LlvmApi.Int16TypeInContext(state.Target.Context);
+        LlvmValueHandle writtenExe = EmitStringToWindowsWideCString(state, exeRef, "spawn_w_exe");
+        LlvmValueHandle noLine = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, LlvmApi.BuildLoad2(builder, i16, cmdPtr, "spawn_w_cmd_first"), LlvmApi.ConstInt(i16, 0, 0), "spawn_w_no_cmd");
+        LlvmValueHandle wideExe = LlvmApi.BuildSelect(builder, noLine, cmdPtr, writtenExe, "spawn_w_exe_name");
 
-        // CreateProcessA(lpApplicationName, lpCommandLine, procAttr, threadAttr,
+        // CreateProcessW(lpApplicationName, lpCommandLine, procAttr, threadAttr,
         //                bInheritHandles, dwCreationFlags, lpEnv, lpCurDir,
         //                lpStartupInfo, lpProcessInfo)
         LlvmTypeHandle createProcessType = LlvmApi.FunctionType(state.I32, [
             state.I8Ptr, state.I8Ptr, state.I8Ptr, state.I8Ptr,
             state.I32, state.I32, state.I8Ptr, state.I8Ptr,
             state.I8Ptr, state.I8Ptr]);
-        LlvmValueHandle createProcessFn = LlvmApi.BuildLoad2(builder, LlvmApi.PointerTypeInContext(state.Target.Context, 0), state.WindowsCreateProcessAImport, "spawn_w_cp_fn");
+        LlvmValueHandle createProcessFn = LlvmApi.BuildLoad2(builder, LlvmApi.PointerTypeInContext(state.Target.Context, 0), state.WindowsCreateProcessImport, "spawn_w_cp_fn");
         LlvmValueHandle createResult = LlvmApi.BuildCall2(builder, createProcessType, createProcessFn, [
-            LlvmApi.BuildBitCast(builder, exeCstr, state.I8Ptr, "spawn_w_exe_p"),
+            wideExe,
             cmdPtr,
             nullPtr, nullPtr,
             LlvmApi.ConstInt(state.I32, 1, 0),
@@ -524,7 +484,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, createFailed, spawnFailedBlock, spawnOkBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, spawnFailedBlock);
-        LlvmApi.BuildStore(builder, EmitResultError(state, EmitHeapStringLiteral(state, "Process.spawn: CreateProcessA failed")), resultSlot);
+        LlvmApi.BuildStore(builder, EmitResultError(state, EmitHeapStringLiteral(state, "Process.spawn: CreateProcessW failed")), resultSlot);
         LlvmApi.BuildBr(builder, spawnDoneBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, spawnOkBlock);
@@ -547,18 +507,6 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, spawnDoneBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, spawnDoneBlock);
-    }
-
-    // Appends the bytes of strRef to cmdBufPtr[*cmdLenSlot..], advancing cmdLenSlot.
-    private static void EmitAppendToCmdBuf(LlvmCodegenState state, LlvmValueHandle cmdBufPtr, LlvmValueHandle cmdLenSlot, LlvmValueHandle strRef, int bufSize)
-    {
-        LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle strLen = LoadStringLength(state, strRef, "acb_str_len");
-        LlvmValueHandle strBytes = GetStringBytesPointer(state, strRef, "acb_str_bytes");
-        LlvmValueHandle cmdLen = LlvmApi.BuildLoad2(builder, state.I64, cmdLenSlot, "acb_cmd_len");
-        LlvmValueHandle destPtr = LlvmApi.BuildGEP2(builder, state.I8, cmdBufPtr, [cmdLen], "acb_dest_ptr");
-        EmitCopyBytes(state, destPtr, strBytes, strLen, "acb_copy");
-        LlvmApi.BuildStore(builder, LlvmApi.BuildAdd(builder, cmdLen, strLen, "acb_new_len"), cmdLenSlot);
     }
 
     // Ashes.IO.Process.writeStdin(proc)(text): Unit
