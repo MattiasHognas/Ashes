@@ -174,10 +174,12 @@ analysis is not repeated.
   | Shape | Today |
   |---|---|
   | a resource bound inside an `async` body | stays open (no keeper is bound there) |
-  | a `Result` holding a resource that is a parameter (`let use r = match r with \| Ok(fh) -> ...`) | stays open: the arm borrows the payload of a value it does not own |
+  | a function over a resource taken out of a parameter (`let hold r = match r with \| Ok(fh) -> given (n) -> ...`) | closed with the function's last holder where every use of `hold` is a complete call that hands a value just opened over (`GRC_NO_HANDEDOVERRESOURCEVALUE`); open where one call's value is named again, where `hold` is used as a value, where the parameter is not the last, and where the value comes out of another function (`hold(reopen(path))`) |
+  | the literal also captures a parameter whose type is settled only behind it (`let hold k r = ... given (n) -> read(fh)(n) + k`, `k` not annotated) | stays open and leaves the 16-byte keeper: a capture of an open type has no counted copy, so the literal stays a region closure. The discovery pass knows the type and could give it to the binding, as it does for the scrutinee |
+  | a caller lowered before `hold` (`let recursive go n = ... hold(open(p)) ... and hold r = ...`) | stays open and leaves the closure, its environment and the keeper |
   | a resource bound by a `let` or a parameter | as before the keeper: closed by its scope or moved into the closure, never counted |
   | a list literal of such closures built in a loop's own body | closed when the loop function returns, not per iteration: the loop holds the counted closures until then, so a long loop runs out of descriptors |
-  | the closure passed to a loop as the call that makes it (`loop(3)(hold(1))(0)`) | stays open; the closure, its environment and the keeper stay live at exit (3 cells per call) |
+  | the closure passed to a loop as the call that makes it (`loop(3)(hold(1))(0)`), and one stored in a list twice behind another local function (`let w x = g(x) in sum([w, w])(0)`), in a program whose other closures decline the function type | stays open; the closure, its environment and the keeper stay live (3 cells per call). In a program that admits the type to counted data both are closed (`GRC_NO_KEEPERCOVEREDCLOSURE`) |
 
   A `let?` whose payload type holds a resource is lowered as the match it abbreviates
   (`GRC_NO_RESOURCELETRESULTMATCH`), so its binder is owned and kept like an arm's; before, it had no
@@ -185,19 +187,18 @@ analysis is not repeated.
   discovers types before the emitting one; a program that pass does not run over (one with
   inferred-trait elaboration off) keeps the old lowering. The loop
   row is the existing accumulation of owners behind a region value in a loop frame; releasing them at
-  the back edge closes it for every counted value. The last row: a closure result is never taken as
-  counted from the callee's static summary (`IsConcretelyRuntimeManageableResultType` answers no for
-  a function type), and the summary is computed before the keeper exists, so the argument is not a
-  fresh counted argument and nobody releases it; a closure over a text made by a call is one, through
-  a path the keeper closure does not take. A `let` of the call asks the callee for the closure owned
-  and is released.
+  the back edge closes it for every counted value. The last row: the argument of a loop is released
+  behind the call only for a function type admitted to counted data, and one closure of the type
+  without a complete copy anywhere in the program declines it. A `let` of the call asks the callee
+  for the closure owned and is released whatever the type.
   A parallel worker handed such a closure borrows it from the scope that started the workers, also
   when the worker's callback is the function's only holder (`map(callback(hold(v)))(xs)`): the
   callback is released by the thread that made it. A worker cannot apply the function or open a
   resource of its own (`ASH018`), so no keeper is ever allocated on a worker.
   A reference a top-level region closure takes to a counted closure without an arena copy
   (`let g = hold(1)` then `let pick v = g`) is owned by a slot of the program entry and released at
-  its normal end (`GRC_NO_ENTRYKEPTCLOSURECAPTURE`); inside a function it still has no owner.
+  its normal end (`GRC_NO_ENTRYKEPTCLOSURECAPTURE`), inside a function by a slot of the function
+  (`GRC_NO_FUNCTIONKEPTCLOSURECAPTURE`).
 - **A resource inside a value is owned across a call only for callees proven to read, and a value
   handed to a consuming function can be used again.** The language reference §16.3.1 gives a value
   holding a resource one owner (its binding,
@@ -211,7 +212,6 @@ analysis is not repeated.
   | Shape | Today | By the reference |
   |---|---|---|
   | a callee whose arm does more than read a name it binds while its parameter's type is still a variable (`\| Error(e) -> Ashes.IO.print(e)` beside `\| Ok(fh) -> read(fh)`), a callee that reads through a second function of its own (`use2 r = use(r)`), a parameter that is not the last, a function called before it is lowered (recursion), a callee reached through a value (`apply(use)`) | stays open: not proven to only read | closed once by the caller |
-  | `hold(open(..))`, where `hold` returns a function over the file | stays open: the callee's parameter has no known type where its arm is lowered, so no keeper is bound | closed with the function's last holder |
   | the value passed to a function that is not proven to only read, then matched or passed again | compiles; the file stays open | `ASH008` when the callee consumes |
   | a value named more than once in its scope, matched through a list cell or a binder whose type is still a variable, by an arm that does more than read a name it binds (`\| Ok(fh) :: rest -> read(fh) + length(rest)`) | stays open (`GRC_NO_REUSEDRESOURCEVALUEARM`): the walk cannot tell whether the arm consumed the resource, and "named more than once" is a count, not liveness, so the last match does not close either | borrowed, closed once by the value |
   | the same with a function of the arm capturing a binder | as before: the arm hands the resource to the keeper, and a later match binds it again | `ASH008` at the later match |
