@@ -7242,7 +7242,7 @@ public sealed partial class Lowering
                 {
                     arenaOwner.BorrowedRuntimeOwners = CollectBorrowedRuntimeOwnersOfLetValue(let, valueTemp);
                     NoteScalarBuiltLetOwner(let, arenaOwner);
-                    HandArenaCellRetainsToLetOwner(valueTemp, arenaOwner);
+                    HandArenaCellRetainsToLetOwner(let, prunedValueType, valueTemp, arenaOwner);
                 }
             }
         }
