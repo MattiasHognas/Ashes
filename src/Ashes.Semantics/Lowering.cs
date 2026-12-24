@@ -3838,14 +3838,7 @@ public sealed partial class Lowering
         var result = LowerVarBound(v, b, request);
         RecordCallbackReference(v, result.Type);
 
-        if (b.DefinitionSpan is { } definition && _recursiveHoverSignatures.TryGetValue(definition, out TypeScheme? signature))
-        {
-            RecordHoverScheme(GetSpan(v), v.Name, signature, GetHoverParameterNames(b), isDefinition: false);
-        }
-        else
-        {
-            RecordHoverType(GetSpan(v), v.Name, result.Type, GetHoverParameterNames(b), GetHoverIsParameter(b));
-        }
+        RecordVariableReadHover(v, b, result.Type);
 
         // Compiler-inferred borrowing.
         // When an owned binding is accessed, emit a Borrow instruction.
@@ -3873,6 +3866,19 @@ public sealed partial class Lowering
         }
 
         return result;
+    }
+
+    // A recursive function read in its own body shows its signature, any other name the type read here.
+    private void RecordVariableReadHover(Expr.Var variable, Binding binding, TypeRef readType)
+    {
+        if (binding.DefinitionSpan is { } definition && _recursiveHoverSignatures.TryGetValue(definition, out TypeScheme? signature))
+        {
+            RecordHoverScheme(GetSpan(variable), variable.Name, signature, GetHoverParameterNames(binding), isDefinition: false);
+        }
+        else
+        {
+            RecordHoverType(GetSpan(variable), variable.Name, readType, GetHoverParameterNames(binding), GetHoverIsParameter(binding));
+        }
     }
 
     // A read of a closure's own environment borrows from it, whatever became of the owner in the

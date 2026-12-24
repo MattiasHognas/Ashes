@@ -39,6 +39,10 @@ public sealed partial class Lowering
             return null;
         }
 
+        // The stage's own name is no hover target: the call shows the function the source names.
+        Binding written = Lookup(function.Name)!;
+        RecordVariableReadHover(function, written, written.Type);
+
         string name = $"__own_evidence_stage_{running.Label}";
         Expr applied = new Expr.Var(name);
         AstSpans.Set(applied, GetSpan(rootExpression));
