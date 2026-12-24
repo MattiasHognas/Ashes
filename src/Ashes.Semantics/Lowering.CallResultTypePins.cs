@@ -203,6 +203,7 @@ public sealed partial class Lowering
         CopyResourceLetResultSites(discovery);
         CopyResourceReadingMatchSites(discovery);
         CopyHolderCaptureTypes(discovery);
+        CopyResourceHolderMatches(discovery);
         CopySingleInstanceLocalFunctions(discovery);
         foreach ((string key, TypeRef type) in discovery.ResolveProvenCallResultTypes())
         {

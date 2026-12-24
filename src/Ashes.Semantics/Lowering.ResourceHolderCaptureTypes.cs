@@ -27,9 +27,9 @@ public sealed partial class Lowering
 
     // Called for every match before its arms are lowered. The discovery pass often does not know yet
     // that the scrutinee holds a resource, so it records every match of the shape.
-    private void NoteHolderCaptureTypes(Expr.Match match)
+    private void NoteHolderCaptureTypes(Expr.Match match, TypeRef valueType)
     {
-        if (!_collectInferredTraitElaboration || !ResourceHolderCaptureTypesEnabled || GetSpan(match.Value).Length == 0)
+        if (!_collectInferredTraitElaboration || GetSpan(match.Value).Length == 0)
         {
             return;
         }
@@ -43,6 +43,7 @@ public sealed partial class Lowering
                 continue;
             }
 
+            _pendingHolderMatches.Add((HolderMatchKey(match), valueType));
             foreach ((string name, TypeRef type) in ValuesReadBeside(matchCase.Body, binders))
             {
                 _pendingHolderCaptureTypes.Add((HolderCaptureKey(match, name), type));
@@ -52,7 +53,7 @@ public sealed partial class Lowering
 
     private void SettleHolderCaptureTypes(Expr.Match match, Expr armBody, HashSet<string> binders)
     {
-        if (_provenHolderCaptureTypes.Count == 0)
+        if (_provenHolderCaptureTypes.Count == 0 || !ResourceHolderCaptureTypesEnabled)
         {
             return;
         }
