@@ -49,6 +49,21 @@ public sealed partial class Lowering
     private static bool ReturnsItsNextStage(Expr callee, List<Expr> arguments)
         => callee is Expr.Lambda { Body: Expr.Lambda } && arguments.Count > 1;
 
+    private const string AppliedLambdaPrefix = "__applied_lambda_";
+
+    private static bool NamesAppliedLambda(Expr.Let binding)
+        => binding.Name.StartsWith(AppliedLambdaPrefix, StringComparison.Ordinal);
+
+    // The name is read once, by the application, and the source has no binding: the lambda's type is
+    // the application's own, not one for every use, and its arguments fix what the body leaves open
+    // (`(given (left) -> given (right) -> left >= right)("b")("a")`). So nothing is generalized, and
+    // the requirements are the enclosing binding's.
+    private TypeScheme AppliedLambdaScheme(TypeRef type, IReadOnlyList<TraitConstraint> requirements)
+    {
+        RequireTraitConstraints(requirements);
+        return new TypeScheme([], Prune(type));
+    }
+
     // `let g = given (u) -> s in g` names the lambda first; the call then goes through the name.
     private static bool EndsInOwnLambda(Expr.Let outermost)
     {
@@ -85,7 +100,7 @@ public sealed partial class Lowering
             return ApplyAsWritten(callee, call);
         }
 
-        Expr stage = new Expr.Var($"__applied_lambda_{span.Start}");
+        Expr stage = new Expr.Var($"{AppliedLambdaPrefix}{span.Start}");
         AstSpans.Set(stage, GetSpan(callee));
         Expr named = new Expr.Let(((Expr.Var)stage).Name, callee, ApplyAsWritten(stage, call));
         AstSpans.Set(named, span);
