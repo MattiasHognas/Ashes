@@ -62,7 +62,18 @@ public sealed partial class Lowering
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_LITERALHEADLEFTTOSUCCESSOR") is null)
         {
+            int registered = _generalRcOwnedSlots.Count;
             KeepFreshFieldLeftToSuccessor(ownedSlot, -1, headType, headTemp);
+
+            // The list of what earlier turns left goes to a caller that asks for the owners behind a
+            // result of closure and counted fields: `let t = join("-")([f(Unit), "r"]) in
+            // loop(i - 1)(Bx(wrapOf(i))([t]))`, the loop returning its arena state, released it nowhere
+            // (GRC_NO_LEFTLITERALHEADLISTHANDED).
+            if (_generalRcOwnedSlots.Count > registered
+                && Environment.GetEnvironmentVariable("GRC_NO_LEFTLITERALHEADLISTHANDED") is null)
+            {
+                _ = _parkedSuccessorLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
+            }
         }
     }
 

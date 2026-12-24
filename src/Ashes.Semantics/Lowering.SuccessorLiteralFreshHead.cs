@@ -195,9 +195,18 @@ public sealed partial class Lowering
     // For a parameter left in the arena the literal may be the parameter's value for any number of
     // rounds, so no back edge can release the head: the cell holds an arena copy and the head is
     // released behind it, as in the literal of a successor's join.
-    private LoweredValue CopyFreshHeadIntoArenaSuccessorLiteral(Expr.ListLit list, LoweredValue head, LoweredValueRequest request)
+    private LoweredValue CopyFreshHeadIntoArenaSuccessorLiteral(Expr.ListLit list, Expr element, LoweredValue head, LoweredValueRequest request)
     {
         TypeRef type = Prune(head.Type);
+        if (KeepsLetHeadBesideLoop(list, element, head, request))
+        {
+            ForgetCallArgumentArenaRetain(head.Temp);
+            KeepOwnerBehindArenaValue(head.Temp, type, head.Temp);
+            _ = _parkedSuccessorLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
+            NoteFreshHeadOwnedBySlot(head.Temp);
+            return head;
+        }
+
         if (KeepsClosureHeadBesideLoop(list, head, request))
         {
             KeepOwnerBehindArenaValue(head.Temp, type, head.Temp);
@@ -218,6 +227,21 @@ public sealed partial class Lowering
                 ? CreateLoweredValue(EmitArenaCopyOfReferenceCounted(head.Temp, type, releasesSource: true), head.Type)
                 : head;
     }
+
+    // A counted value a let of the round owns, named in such a literal (`let t = f(Unit) in
+    // loop(i - 1)(Bx(wrapOf(i))([t, t]))`): the let releases its own reference at the back edge and
+    // the one the arena cell took was nobody's. It goes onto a list beside the loop, released when
+    // the loop returns or handed on with a result that reaches it; the value is not copied, since the
+    // let may name one that earlier rounds hold as well (GRC_NO_SUCCESSORLITERALLETHEAD).
+    private bool KeepsLetHeadBesideLoop(Expr.ListLit list, Expr element, LoweredValue head, LoweredValueRequest request)
+        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLITERALLETHEAD") is null
+            && Prune(head.Type) is not TypeRef.TFun
+            && IsSuccessorArenaLiteral(list, head.Type, request, countedParameter: false)
+            && !_inCoroutineBody
+            && IsCellReferenceOfCountedLet(element, head.Temp)
+            && !CanArenaReset(Prune(head.Type))
+            && !ContainsUnresolvedLayoutType(Prune(head.Type), [])
+            && !ReachesNonRegularType(Prune(head.Type));
 
     // A closure has no arena copy that leaves its environment behind, so for such a parameter it goes
     // onto a list beside the loop (`loop(i + 1)(match Registry(names = [cell(i)]) with | Registry(xs)
