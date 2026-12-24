@@ -2444,7 +2444,12 @@ in tail position) left a variant with no fixed copy-out, a `Maybe(Str)`, in the 
 window, where nothing released the reference-counted value the callee turned out to return. Such
 a call now reads the returns bit for any ADT the runtime can copy into an owned value: it takes a
 reference-counted result over and copies an arena one, so it owns the result on both paths
-(`GRC_NO_LOOPSELFADTRESULT`).
+(`GRC_NO_LOOPSELFADTRESULT`). A closure result the callee says at run time it handed over (`let
+prev = deep(n - 1)` inside `deep`) owns all it captured when its type is admitted to
+reference-counted data, so the call's window is given back on that path; without it every level's
+captures stayed in the arena beside the closure's own. Only for a call whose arguments are scalars
+computed without a call, so nothing the caller made in the window is read later
+(`GRC_NO_HANDEDOVERCLOSUREWINDOW`).
 
 A curried call applies every argument but the last to the closure the previous one returned. When
 the callee is a local `let recursive` whose environment holds a reference-counted capture (`find`

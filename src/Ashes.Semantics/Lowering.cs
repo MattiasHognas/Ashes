@@ -15898,7 +15898,7 @@ public sealed partial class Lowering
             normalizesRuntimeManagedResult, GetKnownFunctionBytesProvenance(rootExpr, collectedArgs.Count));
         RecordScalarResultCallBorrowsArgument(currentTemp, callResultType);
         NoteCallClosureBorrows(rootExpr, collectedArgs, currentTemp, callResultType);
-
+        GiveBackWindowOfHandedOverClosure(collectedArgs, callResultType, !(runtimeManagedResult || stableReuseResult || resultNormalized || resultDeepCopied), callWmCursorSlot, callWmEndSlot);
         return (currentTemp, currentType);
     }
 
