@@ -2247,6 +2247,7 @@ public sealed partial class Lowering
         }
 
         _sourceChildReleaseNeedsRetain = saved;
+        ReleaseJoinedElementsOfCopiedTuple(sourceTemp, tuple, literal);
         return copiedTemp;
     }
 
