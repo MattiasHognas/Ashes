@@ -3211,6 +3211,11 @@ type only that body settles takes the type the discovery pass found for it when 
 keeper (`Lowering.ResourceHolderCaptureTypes.cs`, `GRC_NO_RESOURCEHOLDERCAPTURETYPES`). A member of a
 recursive group that calls such a function before it is lowered asks for the closure the way a call
 of an unknown callee does (`Lowering.CallBeforeHolderFunction.cs`, `GRC_NO_CALLBEFOREHOLDERFUNCTION`).
+Such a literal has an owner in its caller only when its function type is admitted to counted data. The
+curry stage of a reader it calls, which captures the resource itself, does not count against the type
+when it is proven to be only called (`Lowering.ResourceStageLabels.cs`, `GRC_NO_CALLEEHELDBYVALUE`),
+and the name of its own function or group is a captured closure like any other
+(`Lowering.KeeperBesideOwnName.cs`, `GRC_NO_KEEPERBESIDEOWNNAME`).
 
 Across a call the same borrow needs a fact about the callee (`Lowering.ResourceReadingParameter.cs`,
 `GRC_NO_RESOURCEREADINGPARAMETER`). The ownership summaries are computed before types are known, so

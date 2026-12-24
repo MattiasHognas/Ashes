@@ -17,6 +17,13 @@ public sealed partial class Lowering
     private static bool JoinedClosureHolderRequestEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_JOINEDCLOSUREHOLDERREQUEST") is null;
 
+    // A generic function choosing between two calls it cannot name (`if c then f(x) else g(x)`) passes
+    // on what its caller asks for in the same way: forwarded only for a result that is one call's on
+    // every path, the request reached neither, and a constructor or a tuple's part the callee owned
+    // was handed over by nobody (GRC_NO_JOINEDGENERICREQUEST).
+    private static bool JoinedGenericRequestEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_JOINEDGENERICREQUEST") is null;
+
     private void ForwardClosureHolderRequestIntoJoinedCalls(string label, int resultTemp, TypeRef resultType)
     {
         if (!JoinedClosureHolderRequestEnabled
@@ -24,7 +31,7 @@ public sealed partial class Lowering
             || !TupleResultPartsSignalEnabled
             || !WholeResultHandOverEnabled
             || _inCoroutineBody
-            || !ForwardsClosureHolderRequest(resultType)
+            || !(ForwardsClosureHolderRequest(resultType) || (JoinedGenericRequestEnabled && IsGenericResultForwardedAsIs(resultType)))
             || IsRuntimeManagedResultTemp(resultTemp)
             || (SoleCallThroughLocals(resultTemp) ?? CallThroughScratchAggregate(resultTemp)) is not null)
         {
