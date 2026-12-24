@@ -12444,7 +12444,7 @@ public sealed partial class Lowering
             transferSelectedSlot = NewLocal();
             zeroTemp = NewTemp();
             Emit(new IrInst.LoadConstInt(zeroTemp, 0));
-            Emit(new IrInst.StoreLocal(transferSelectedSlot, zeroTemp));
+            EmitTransferSelectedStart(transferSelectedSlot, zeroTemp);
         }
 
         foreach (int slot in tco.RuntimeManagedSlotsInOrder)
