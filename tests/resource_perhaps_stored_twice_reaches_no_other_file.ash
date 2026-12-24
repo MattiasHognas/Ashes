@@ -1,4 +1,4 @@
-// expect: 21000 open
+// expect: 24000 open
 import Ashes.IO
 import Ashes.IO.File
 let path = "/dev/null"
@@ -97,9 +97,23 @@ let storedBehindChoice n =
                         let pair = (second, n)
                         in readPair(pair) - readPair(pair) + one * state(third))
 
+// Nothing was given away here: the function closes the very file.
+let shutOnce n =
+    match Ashes.IO.File.open(path) with
+        | Error(_) -> 0
+        | Ok(first) ->
+            let pick k = first
+            in
+                let read k = state(first)
+                in
+                    let file = pick(n)
+                    in
+                        let closed = shut(file)
+                        in closed - read(n)
+
 let recursive rounds n count =
     if n == 0
     then count
-    else rounds(n - 1)(count + choiceStoredBehindClose(n) + choiceShutBehindStore(n) + storedOnOneBranch(n) + storedBehindChoice(n))
+    else rounds(n - 1)(count + shutOnce(n) + choiceStoredBehindClose(n) + choiceShutBehindStore(n) + storedOnOneBranch(n) + storedBehindChoice(n))
 
 Ashes.IO.print(Ashes.Text.fromInt(rounds(3000)(0)) + " open")

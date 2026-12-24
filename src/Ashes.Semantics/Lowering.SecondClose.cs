@@ -231,6 +231,7 @@ public sealed partial class Lowering
         if (arguments[argumentIndex] is Expr.Var passed && PassesResourceToClosingParameter(rootExpr, arguments, argumentIndex))
         {
             CheckSecondClose(passed, acceptsUnprovenMove: true);
+            _readsHandedToNewOwner[passed] = GivenAwayBefore(passed);
             NoteCertainRelease(passed.Name, ResourceReleaseKind.Moved);
         }
     }

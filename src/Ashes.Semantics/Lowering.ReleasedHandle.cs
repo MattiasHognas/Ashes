@@ -13,24 +13,34 @@ namespace Ashes.Semantics;
 // process are read through their handle, and closing a socket looks its number up in a table.
 public sealed partial class Lowering
 {
-    // The reads of a name whose value gets an owner that certainly closes it.
-    private readonly HashSet<Expr> _readsHandedToNewOwner = new(ReferenceEqualityComparer.Instance);
+    // What the file of a name may have been given away through: owners it may be the file of, and its own
+    // owner when only some branches did.
+    private sealed record GivenAway(List<OwnershipInfo> Released, OwnershipInfo? Partly);
 
-    private int HandleUnlessReleased(Expr read, string name, int handleTemp, TypeRef type)
+    // The reads of a name whose value gets an owner that certainly closes it. A call notes its own
+    // release in front of its argument's read, so what was given away before the call is kept with it.
+    private readonly Dictionary<Expr, GivenAway?> _readsHandedToNewOwner = new(ReferenceEqualityComparer.Instance);
+
+    private GivenAway GivenAwayBefore(Expr.Var read)
+        => new(
+            ReleasedOwnersBehindChoice(read),
+            LookupOwnedValue(read.Name) is { ReleasedOnSomePaths: true, ReleasedUnproven: false } owner
+                && owner.FrameDepth == _lambdaDepth
+                && ReferenceEquals(owner.CertainlyReleasedIn, TempNoteScopeKey)
+                    ? owner
+                    : null);
+
+    private int HandleUnlessReleased(Expr read, GivenAway? noted, int handleTemp, TypeRef type)
     {
-        if (_collectInferredTraitElaboration
+        if (read is not Expr.Var variable
+            || _collectInferredTraitElaboration
             || Environment.GetEnvironmentVariable("GRC_NO_RELEASEDHANDLE") is not null
             || !string.Equals(GetResourceTypeName(Prune(type)), "FileHandle", StringComparison.Ordinal))
         {
             return handleTemp;
         }
 
-        List<OwnershipInfo> released = ReleasedOwnersBehindChoice(read);
-        OwnershipInfo? partly = LookupOwnedValue(name) is { ReleasedOnSomePaths: true, ReleasedUnproven: false } owner
-            && owner.FrameDepth == _lambdaDepth
-            && ReferenceEquals(owner.CertainlyReleasedIn, TempNoteScopeKey)
-                ? owner
-                : null;
+        (List<OwnershipInfo> released, OwnershipInfo? partly) = noted ?? GivenAwayBefore(variable);
         if (released.Count == 0 && partly is null)
         {
             return handleTemp;

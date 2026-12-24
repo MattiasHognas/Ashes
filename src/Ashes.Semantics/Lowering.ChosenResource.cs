@@ -48,7 +48,7 @@ public sealed partial class Lowering
     {
         if (certainly && value is Expr.Var)
         {
-            _readsHandedToNewOwner.Add(value);
+            _readsHandedToNewOwner.TryAdd(value, null);
         }
 
         if (ResourcesChosenBy(value) is not { } choice)
