@@ -9,9 +9,9 @@ namespace Ashes.Semantics;
 /// (<c>loop(i + 1)(cells(i))</c>). The back edge takes references of its own for whatever of the
 /// literal the successor holds, so a head produced right there was released by nobody. It goes to an
 /// owned slot the back edge releases behind the copy, as the head of a literal written as the whole
-/// argument does (<c>GRC_NO_SUCCESSORLITERALFRESHHEAD</c>). A literal that is a field of a constructor
-/// or a record, or a part of a value the successor is built as (<c>loop(Registry(names = [s]))</c>), is
-/// left out: the back edge's copy of that value releases what its cells hold.
+/// argument does (<c>GRC_NO_SUCCESSORLITERALFRESHHEAD</c>). A literal that is a part of a value the
+/// successor is built as (<c>loop(Registry(names = [s]))</c>) is left out: the back edge's copy of that
+/// value releases what its cells hold.
 /// </summary>
 public sealed partial class Lowering
 {
@@ -28,7 +28,7 @@ public sealed partial class Lowering
         // The successor itself, or an arm of it.
         Result,
 
-        // Inside a value the successor is built as, or a constructor's or a record's field.
+        // Inside a value the successor is built as.
         Part,
     }
 
@@ -129,7 +129,12 @@ public sealed partial class Lowering
     }
 
     private static SuccessorPlace FieldPlace(SuccessorPlace holder)
-        => holder is SuccessorPlace.Result or SuccessorPlace.Part ? SuccessorPlace.Part : SuccessorPlace.ArgumentField;
+        => holder switch
+        {
+            SuccessorPlace.Elsewhere => SuccessorPlace.Elsewhere,
+            SuccessorPlace.Result or SuccessorPlace.Part => SuccessorPlace.Part,
+            _ => SuccessorPlace.ArgumentField,
+        };
 
     // The copy's release of what a copied value's cells hold passes a closure by unless the literal
     // is a field of the argument's own constructor (`if c then st else Box([made(i)])`, `[[made(i)]]`,
