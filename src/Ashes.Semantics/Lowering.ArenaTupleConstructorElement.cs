@@ -67,6 +67,10 @@ public sealed partial class Lowering
     // stored into: a cell a let names is released for the let.
     private bool IsConstructorCellOfOneHolder(int temp)
         => DefinitionOf(temp) is IrInst.AllocAdt { RuntimeManaged: false }
-            && _inst.Count(instruction => StateMachineTransform.GetUsedTemps(instruction).Contains(temp)
-                && !(instruction is IrInst.SetAdtField field && field.Ptr == temp && field.Source != temp)) == 1;
+            && IsCellOfOneHolder(temp);
+
+    private bool IsCellOfOneHolder(int cellTemp)
+        => _inst.Count(instruction => StateMachineTransform.GetUsedTemps(instruction).Contains(cellTemp)
+            && !(instruction is IrInst.SetAdtField field && field.Ptr == cellTemp)
+            && !(instruction is IrInst.StoreMemOffset store && store.BasePtr == cellTemp)) == 1;
 }
