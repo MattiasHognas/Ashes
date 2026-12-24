@@ -3184,6 +3184,13 @@ nowhere else, since two calls with one value would bind two keepers of one resou
 discovery pass also hands over the scrutinee's type, which is given to the parameter before the arms
 are lowered. A binding named once keeps the hand-over to the arm.
 
+A function literal that captures a keeper has to be a counted closure, which is decided from the
+types of its captures before its body is lowered. A parameter captured beside the resource whose
+type only that body settles takes the type the discovery pass found for it when the arm binds the
+keeper (`Lowering.ResourceHolderCaptureTypes.cs`, `GRC_NO_RESOURCEHOLDERCAPTURETYPES`). A member of a
+recursive group that calls such a function before it is lowered asks for the closure the way a call
+of an unknown callee does (`Lowering.CallBeforeHolderFunction.cs`, `GRC_NO_CALLBEFOREHOLDERFUNCTION`).
+
 Across a call the same borrow needs a fact about the callee (`Lowering.ResourceReadingParameter.cs`,
 `GRC_NO_RESOURCEREADINGPARAMETER`). The ownership summaries are computed before types are known, so
 the fact is put together during lowering: the discovery pass records every match over a name its
