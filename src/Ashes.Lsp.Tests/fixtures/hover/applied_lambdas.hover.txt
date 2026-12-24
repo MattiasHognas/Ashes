@@ -1,0 +1,137 @@
+1:0 type -> -
+1:5 Point -> `Point` type Point =     | x: Int     | y: Int | *record type*
+2:6 x -> `x` x: Int | *field of record `Point`*
+2:9 Int -> `Int` Int | *built-in type*
+3:6 y -> `y` y: Int | *field of record `Point`*
+3:9 Int -> `Int` Int | *built-in type*
+5:0 let -> -
+5:4 shadowed -> `shadowed` shadowed : Str -> Str | *function* | **Parameters** | - `s` : `Str` | **Returns:** `Str`
+5:14 s -> `s` s : Str | *parameter*
+5:17 Str -> `Str` Str | *built-in type*
+6:6 let -> `let s = s + "."     in         given (u:...` Str | *expression*
+6:10 s -> `s` s : Str | *value*
+6:14 s -> `s` s : Str | *parameter*
+7:4 in -> `let s = s + "."     in         given (u:...` Str | *expression*
+8:8 given -> `given (u: Str) -> s + u` Str -> Str | *function*
+8:15 u -> `u` u : Str | *parameter*
+8:18 Str -> `Str` Str | *built-in type*
+8:26 s -> `s` s : Str | *value*
+8:30 u -> `u` u : Str | *parameter*
+8:34 s -> `s` s : Str | *parameter*
+10:0 let -> -
+10:4 generic -> `generic` generic : (Int -> a) -> (a, Str) | *function* | **Parameters** | - `k` : `Int -> a` | **Returns:** `(a, Str)`
+10:12 k -> `k` k : Int -> a | *parameter*
+11:6 let -> `let k =         given (z) -> z     in   ...` (a, Str) | *expression*
+11:10 k -> `k` k : a -> a | *function* | **Parameters** | - `z` : `a` | **Returns:** `a`
+12:8 given -> `given (z) -> z` a -> a | *function*
+12:15 z -> `z` z : a | *parameter*
+12:21 z -> `z` z : a | *parameter*
+13:4 in -> `let k =         given (z) -> z     in   ...` (a, Str) | *expression*
+14:8 given -> `given (u) -> (k(u), k("t"))` a -> (a, Str) | *function*
+14:15 u -> `u` u : a | *parameter*
+14:22 k -> `k` k : a -> a | *function* | **Parameters** | - `z` : `a` | **Returns:** `a`
+14:24 u -> `u` u : a | *parameter*
+14:28 k -> `k` k : Str -> Str | *function* | **Parameters** | - `z` : `Str` | **Returns:** `Str`
+14:31 t -> `"t"` Str | *expression*
+14:38 k -> `k` k : Int -> a | *parameter*
+14:40 1 -> `1` Int | *expression*
+16:0 let -> -
+16:4 record -> `record` record : Point -> Int | *function* | **Parameters** | - `p` : `Point` | **Returns:** `Int`
+16:12 p -> `p` p : Point | *parameter*
+16:15 Point -> `Point` type Point =     | x: Int     | y: Int | *record type*
+17:6 let -> `let p = Point(x = 1, y = 2)     in      ...` Int | *expression*
+17:10 p -> `p` p : Point | *value*
+17:14 Point -> `Point` type Point =     | x: Int     | y: Int | *record type*
+17:20 x -> `x` x: Int | *field of record `Point`*
+17:24 1 -> `1` Int | *expression*
+17:27 y -> `y` y: Int | *field of record `Point`*
+17:31 2 -> `2` Int | *expression*
+18:4 in -> `let p = Point(x = 1, y = 2)     in      ...` Int | *expression*
+19:8 given -> `given (n: Int) -> p.x + n` Int -> Int | *function*
+19:15 n -> `n` n : Int | *parameter*
+19:18 Int -> `Int` Int | *built-in type*
+19:26 p -> `p.x` p.x : Int | *value*
+19:28 x -> `p.x` p.x : Int | *value*
+19:32 n -> `n` n : Int | *parameter*
+19:36 p -> `p.y` p.y : Int | *value*
+19:38 y -> `p.y` p.y : Int | *value*
+21:0 let -> -
+21:4 named -> `named` named : Str -> Str | *function* | **Parameters** | - `s` : `Str` | **Returns:** `Str`
+21:11 s -> `s` s : Str | *parameter*
+21:14 Str -> `Str` Str | *built-in type*
+22:6 let -> `let s = s + "?"     in         let g =  ...` Str | *expression*
+22:10 s -> `s` s : Str | *value*
+22:14 s -> `s` s : Str | *parameter*
+23:4 in -> `let s = s + "?"     in         let g =  ...` Str | *expression*
+24:8 let -> `let s = s + "?"     in         let g =  ...` Str | *expression*
+24:12 g -> `g` g : Str -> Str | *function* | **Parameters** | - `u` : `Str` | **Returns:** `Str`
+25:12 given -> `given (u) -> u + s` Str -> Str | *function*
+25:19 u -> `u` u : Str | *parameter*
+25:25 u -> `u` u : Str | *parameter*
+25:29 s -> `s` s : Str | *value*
+26:8 in -> `let s = s + "?"     in         let g =  ...` Str | *expression*
+26:11 g -> `g` g : Str -> Str | *function* | **Parameters** | - `u` : `Str` | **Returns:** `Str`
+26:15 s -> `s` s : Str | *parameter*
+28:0 let -> -
+28:4 unshadowed -> `unshadowed` unshadowed : Str -> Str | *function* | **Parameters** | - `s` : `Str` | **Returns:** `Str`
+28:16 s -> `s` s : Str | *parameter*
+28:19 Str -> `Str` Str | *built-in type*
+29:6 let -> `let t = s + "."     in         given (u)...` Str | *expression*
+29:10 t -> `t` t : Str | *value*
+29:14 s -> `s` s : Str | *parameter*
+30:4 in -> `let t = s + "."     in         given (u)...` Str | *expression*
+31:8 given -> `given (u) -> t + u` Str -> Str | *function*
+31:15 u -> `u` u : Str | *parameter*
+31:21 t -> `t` t : Str | *value*
+31:25 u -> `u` u : Str | *parameter*
+31:29 s -> `s` s : Str | *parameter*
+33:0 let -> -
+33:4 stages -> `stages` stages : Str -> Str | *function* | **Parameters** | - `s` : `Str` | **Returns:** `Str`
+33:12 s -> `s` s : Str | *parameter*
+33:15 Str -> `Str` Str | *built-in type*
+34:6 given -> `given (a) ->         given (b) -> a + b ...` Str -> Str -> Str | *function*
+34:13 a -> `a` a : Str | *parameter*
+35:8 given -> `given (b) -> a + b + s` Str -> Str | *function*
+35:15 b -> `b` b : Str | *parameter*
+35:21 a -> `a` a : Str | *parameter*
+35:25 b -> `b` b : Str | *parameter*
+35:29 s -> `s` s : Str | *parameter*
+35:33 s -> `s` s : Str | *parameter*
+35:37 b -> `"b"` Str | *expression*
+37:0 let -> -
+37:4 letStages -> `letStages` letStages : Str -> (Int, Str, Str) | *function* | **Parameters** | - `s` : `Str` | **Returns:** `(Int, Str, Str)`
+37:15 s -> `s` s : Str | *parameter*
+37:18 Str -> `Str` Str | *built-in type*
+38:6 let -> `let s = s + "."     in         given (a)...` (Int, Str, Str) | *expression*
+38:10 s -> `s` s : Str | *value*
+38:14 s -> `s` s : Str | *parameter*
+39:4 in -> `let s = s + "."     in         given (a)...` (Int, Str, Str) | *expression*
+40:8 given -> `given (a) ->             given (b) -> (a...` Int -> Str -> (Int, Str, Str) | *function*
+40:15 a -> `a` a : Int | *parameter*
+41:12 given -> `given (b) -> (a, s, b)` Str -> (Int, Str, Str) | *function*
+41:19 b -> `b` b : Str | *parameter*
+41:26 a -> `a` a : Int | *parameter*
+41:29 s -> `s` s : Str | *value*
+41:32 b -> `b` b : Str | *parameter*
+41:37 1 -> `1` Int | *expression*
+41:40 s -> `s` s : Str | *parameter*
+43:0 Ashes -> `Ashes.IO.print` Ashes.IO.print : a -> Unit needs {ConsoleIO} | *function*
+43:6 IO -> `Ashes.IO.print` Ashes.IO.print : a -> Unit needs {ConsoleIO} | *function*
+43:9 print -> `Ashes.IO.print` Ashes.IO.print : a -> Unit needs {ConsoleIO} | *function*
+43:15 shadowed -> `shadowed` shadowed : Str -> Str | *function* | **Parameters** | - `s` : `Str` | **Returns:** `Str`
+43:25 a -> `"a"` Str | *expression*
+43:31 named -> `named` named : Str -> Str | *function* | **Parameters** | - `s` : `Str` | **Returns:** `Str`
+43:38 b -> `"b"` Str | *expression*
+43:44 unshadowed -> `unshadowed` unshadowed : Str -> Str | *function* | **Parameters** | - `s` : `Str` | **Returns:** `Str`
+43:56 c -> `"c"` Str | *expression*
+43:62 stages -> `stages` stages : Str -> Str | *function* | **Parameters** | - `s` : `Str` | **Returns:** `Str`
+43:70 d -> `"d"` Str | *expression*
+43:76 Ashes -> `Ashes.Text.fromInt` Ashes.Text.fromInt : Int -> Str | *function*
+43:82 Text -> `Ashes.Text.fromInt` Ashes.Text.fromInt : Int -> Str | *function*
+43:87 fromInt -> `Ashes.Text.fromInt` Ashes.Text.fromInt : Int -> Str | *function*
+43:95 record -> `record` record : Point -> Int | *function* | **Parameters** | - `p` : `Point` | **Returns:** `Int`
+43:102 Point -> `Point` type Point =     | x: Int     | y: Int | *record type*
+43:108 x -> `x` x: Int | *field of record `Point`*
+43:112 3 -> `3` Int | *expression*
+43:115 y -> `y` y: Int | *field of record `Point`*
+43:119 4 -> `4` Int | *expression*

@@ -38,7 +38,7 @@ public sealed partial class Lowering
     // Beside an arm whose cell is counted from the start (`| 1 -> Held(tag)(("w", 2)) | _ ->
     // Held("x")((tag, 2))`) an arena value is copied on its own arm: the references its cell took, or
     // the cells a choice inside the arm built, are released there, behind the copy.
-    private void ReleaseRetainsBehindArmCopy(int storeIndex, List<(int Slot, TypeRef Type)> retains)
+    private void ReleaseRetainsBehindArmCopy(int storeIndex, List<CopiedCellRetain> retains)
     {
         if (storeIndex < 0 || retains.Count == 0)
         {
@@ -53,9 +53,25 @@ public sealed partial class Lowering
         ShiftRecordedInstructionIndices(storeIndex, emitted.Count);
     }
 
+    // A reference a copied cell took: in a slot of its own, empty where the cell was not built, or,
+    // where the copy is made on the arm that builds the cell, the temp itself.
+    private readonly record struct CopiedCellRetain(int Slot, TypeRef Type, int ArmTemp = -1, CopiedCellPart Part = CopiedCellPart.Reference, IReadOnlyList<ReferenceField>? Fields = null);
+
+    private enum CopiedCellPart
+    {
+        // A reference the cell took, or a counted value only it holds.
+        Reference,
+
+        // A pattern owner's duplicate, which is a reference once its owner is placed.
+        Marker,
+
+        // An arena list each head of which is a reference, or a constructor whose Fields are.
+        ListOfReferences,
+    }
+
     // The slots keeping the references the cells among the joined values took. One read from a loop's
     // parameter is the loop's to withdraw.
-    private List<(int Slot, TypeRef Type)> KeepRetainsOfJoinedArenaCells(int joinedTemp)
+    private List<CopiedCellRetain> KeepRetainsOfJoinedArenaCells(int joinedTemp)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_JOINEDARENACELLRETAINS") is not null)
         {
@@ -63,7 +79,7 @@ public sealed partial class Lowering
         }
 
         HashSet<int> parameterSlots = _tcoCtx is { } tco ? [.. tco.ParamSlots] : [];
-        List<(int Slot, TypeRef Type)> kept = [];
+        List<CopiedCellRetain> kept = [];
         foreach (int cell in ArenaCellsJoinedInto(joinedTemp).Where(cell => IsHeldByJoinAlone(cell) && !HoldsFieldAnOwnedSlotReleases(cell)))
         {
             foreach (int source in _inst.OfType<IrInst.SetAdtField>().Where(field => field.Ptr == cell).Select(field => field.Source).ToList())
@@ -72,9 +88,11 @@ public sealed partial class Lowering
                     && !(DefinitionOf(source) is IrInst.RcDup retain && ReadsLoopParameter(retain.SourceTemp, parameterSlots)))
                 {
                     ConstructorTransferDuplicates.Remove(source);
-                    kept.Add((KeepRetainInSlot(source), type));
+                    kept.Add(new CopiedCellRetain(KeepRetainInSlot(source), type));
                 }
             }
+
+            KeepRetainsOfListsInArenaCell(cell, cell == joinedTemp, parameterSlots, kept);
         }
 
         return kept;
@@ -89,10 +107,16 @@ public sealed partial class Lowering
         return retainSlot;
     }
 
-    private void EmitReleaseOfKeptRetains(List<(int Slot, TypeRef Type)> retains)
+    private void EmitReleaseOfKeptRetains(List<CopiedCellRetain> retains)
     {
-        foreach ((int slot, TypeRef type) in retains)
+        foreach ((int slot, TypeRef type, int armTemp, CopiedCellPart part, IReadOnlyList<ReferenceField>? fields) in retains)
         {
+            if (armTemp >= 0)
+            {
+                EmitReleaseOfPartBuiltOnTheArm(armTemp, type, part, fields);
+                continue;
+            }
+
             string absentLabel = NewLabel("joined_cell_retain_absent");
             int heldTemp = NewTemp();
             Emit(new IrInst.LoadLocal(heldTemp, slot));
@@ -102,6 +126,22 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadConstInt(zeroTemp, 0));
             Emit(new IrInst.StoreLocal(slot, zeroTemp));
             Emit(new IrInst.Label(absentLabel));
+        }
+    }
+
+    private void EmitReleaseOfPartBuiltOnTheArm(int temp, TypeRef type, CopiedCellPart part, IReadOnlyList<ReferenceField>? fields)
+    {
+        switch (part)
+        {
+            case CopiedCellPart.ListOfReferences:
+                EmitReleaseOfArenaListHeads(temp, type, fields);
+                break;
+            case CopiedCellPart.Marker:
+                ReleaseNormalizedPatternOwnerDuplicate(temp, type);
+                break;
+            default:
+                EmitRuntimeManagedChildDrop(temp, type);
+                break;
         }
     }
 

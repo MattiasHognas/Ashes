@@ -127,6 +127,31 @@ public sealed partial class Lowering
             && DefinitionOf(successorTemp) is IrInst.MakeClosure { RuntimeManaged: true }
             && !StoredIntoOwnedSlot(successorTemp);
 
+    // A closure literal under a `let` or in one arm of the successor (`go(i - 1)(let x = f(i) in let
+    // s = f(x) in given (k) -> s)(f)`) waits in a slot of its own (KeepClosuresBroughtBySuccessorArms)
+    // with the reference it was made with. A parameter with a counted slot takes it here: retained
+    // instead, the closure was left behind, one a round (GRC_NO_BROUGHTCLOSUREINCOUNTEDSLOT).
+    private void EmitTakeClosureBroughtBySuccessorArm(TcoContext tco, int successorTemp, int zeroTemp, string doneLabel)
+    {
+        int broughtSlot = Environment.GetEnvironmentVariable("GRC_NO_BROUGHTCLOSUREINCOUNTEDSLOT") is null
+            ? ClosureBroughtBySuccessorArms(tco, SuccessorBeforeItsCopyOverReplacedParameter(successorTemp))
+            : -1;
+        if (broughtSlot < 0)
+        {
+            return;
+        }
+
+        string notBroughtLabel = NewLabel("closure_slot_successor_not_brought");
+        int broughtTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(broughtTemp, broughtSlot));
+        int sameTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(sameTemp, broughtTemp, successorTemp));
+        Emit(new IrInst.JumpIfFalse(sameTemp, notBroughtLabel));
+        Emit(new IrInst.StoreLocal(broughtSlot, zeroTemp));
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(notBroughtLabel));
+    }
+
     // A slot holding whether the successor of `index` owns a reference. A counted successor not
     // lowered with a retain takes the reference of a stored slot holding the same closure, whose
     // flag is cleared so that it is not released as an old one, or a retain of its own.
@@ -155,6 +180,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(ownsSlot, zeroTemp));
         EmitSkipUnlessReferenceCounted(successorTemp, doneLabel);
         Emit(new IrInst.StoreLocal(ownsSlot, oneTemp));
+        EmitTakeClosureBroughtBySuccessorArm(info.Tco, successorTemp, zeroTemp, doneLabel);
         foreach (int source in stored)
         {
             string nextLabel = NewLabel("closure_slot_successor_other_slot");

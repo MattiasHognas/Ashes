@@ -1,4 +1,4 @@
-// expect: N|t3/t4|t8/t9|w#N|t3|t8|w#N|t3,t3|t8,t8|w#N|k/t2+t3,m/t2+t3|k/t7+t8,m/t7+t8|w#N|So|So|w#N|t2/t3|t7/t8|w#t1|N|q#500
+// expect: N|t3/t4|t8/t9|w#N|t3|t8|w#N|t3,t3|t8,t8|w#N|k/t2+t3,m/t2+t3|k/t7+t8,m/t7+t8|w#N|So|So|w#N|t2/t3|t7/t8|w#N|t2/t3,t2/,t2/t3,t2/t3,t2/t3,t2/t3|So,So,So,So,So,So|w#N|t2/t3,t2/t3,t2/t3,t2/t3,t2/t3|So,So,So,So,So,No|w#N|So,So,So,So,So|t7,t7,t8|w#t1|N|q#500
 // `Box([(s, js)])`, `Names([s])` and the like in an arm beside the old state: the parts are matched out of
 // a list of the round, bound by a let of it, or read out of the state.
 type Box =
@@ -106,6 +106,48 @@ let recursive kept i n st =
                     | s :: js -> Box([(s, js)])
                     | [] -> st)
 
+// Longer literals of each kind, and a choice inside the arm.
+let recursive long i n st =
+    if i == n
+    then st
+    else
+        match ls(i) with
+            | s :: js ->
+                long(i + 1)(n)(if i % 4 == 0
+                then st
+                else
+                    if i % 4 == 1
+                    then Names([s, s, s, s, s, s])
+                    else
+                        if i % 4 == 2
+                        then Box([(s, js), (s, []), (s, js), (s, js), (s, js), (s, js)])
+                        else Maybes([Some(s), Some(s), Some(s), Some(s), Some(s), Some(s)]))
+            | [] -> long(i + 1)(n)(st)
+
+let recursive longPairs i n st =
+    if i == n
+    then st
+    else
+        match ls(i) with
+            | s :: js ->
+                longPairs(i + 1)(n)(match i % 3 with
+                    | 0 -> st
+                    | 1 -> Maybes([Some(s), Some(s), Some(s), Some(s), Some(s), None])
+                    | _ -> Box([(s, js), (s, js), (s, js), (s, js), (s, js)]))
+            | [] -> longPairs(i + 1)(n)(st)
+
+let recursive longWrapped i n st =
+    if i == n
+    then st
+    else
+        match ls(i) with
+            | s :: js ->
+                longWrapped(i + 1)(n)(match i % 3 with
+                    | 0 -> st
+                    | 1 -> Names(s :: s :: js)
+                    | _ -> Maybes([Some(s), Some(s), Some(s), Some(s), Some(s)]))
+            | [] -> longWrapped(i + 1)(n)(st)
+
 let once i st =
     match ls(i) with
         | s :: _ ->
@@ -120,7 +162,7 @@ let row run =
     |> Ashes.Text.join("|")
 
 let rows =
-    [pairs, heads, twice, shared, wrapped, kept]
+    [pairs, heads, twice, shared, wrapped, kept, long, longPairs, longWrapped]
     |> Ashes.Collection.List.map(row)
     |> Ashes.Text.join("#")
 

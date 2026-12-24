@@ -65,11 +65,9 @@ public sealed partial class Lowering
             else if (!IsOwnedJoinArm(arm) && !(consingOnly && arm.Body is { } nil && IsEmptyListLiteral(nil)))
             {
                 IrInst.StoreLocal store = arm.Store!;
-                List<(int Slot, TypeRef Type)> cellRetains = KeepRetainsOfJoinedArenaCells(store.Source);
-                List<(int Cell, TypeRef.TList Type)> listFields = ListLiteralsOfJoinedConstructor(store.Source, pruned);
+                List<CopiedCellRetain> cellRetains = KeepRetainsOfJoinedArenaCells(store.Source);
                 int storeIndex = NormalizeJoinArmStore(store, pruned, Environment.GetEnvironmentVariable("GRC_NO_FRESHARM") is null && arm.Body is { } body && ConstructsFreshCell(body));
                 ReleaseRetainsBehindArmCopy(storeIndex, cellRetains);
-                ReleaseListLiteralsBehindArmCopy(storeIndex, listFields);
                 RecordJoinCopiedArenaCell(store.Source);
                 NoteJoinCopiedCellsReachedThroughLet(store.Source);
                 NoteClosureEnvironmentsOfJoinArm(store.Source, pruned);

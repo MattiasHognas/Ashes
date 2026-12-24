@@ -70,22 +70,20 @@ public sealed partial class Lowering
     // cell written as the tail of the copied cell (`a :: b :: acc`), allocated here in the arena
     // and stored into nothing but that tail, is dead too: its own head and tail retains are
     // released the same way (GRC_NO_COPIEDCONSCHAINRELEASE).
-    // With `joinedField`, the chain is a field of a constructor a join copied: a head built for the cell
-    // goes with it, and a retain read from a loop's parameter is the loop's to withdraw.
-    private void ReleaseCopiedConsChainRetains(int cellTemp, TypeRef.TList list, bool joinedField = false)
+    private void ReleaseCopiedConsChainRetains(int cellTemp, TypeRef.TList list)
     {
         int cell = cellTemp;
         for (int depth = 0; depth < 64; depth++)
         {
             NoteCopiedConsCellWithReleasedRetains(cell);
-            ReleaseCopiedConsCellRetain(cell, HeapLayouts.ListHeadIndex, list.Element, joinedField);
+            ReleaseCopiedConsCellRetain(cell, HeapLayouts.ListHeadIndex, list.Element);
             int tailOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex);
             if (!CopiedConsChainReleaseRuleEnabled
                 || ConstructionWordSource(cell, tailOffset) is not int tail
                 || !IsArenaListCellAllocation(tail)
                 || !IsStoredOnlyAsTailOf(tail, cell, tailOffset))
             {
-                ReleaseCopiedConsCellRetain(cell, HeapLayouts.ListTailIndex, list, joinedField);
+                ReleaseCopiedConsCellRetain(cell, HeapLayouts.ListTailIndex, list);
                 return;
             }
 
@@ -135,7 +133,7 @@ public sealed partial class Lowering
             && _inst[allocation] is IrInst.Alloc { RuntimeManaged: false };
     }
 
-    private void ReleaseCopiedConsCellRetain(int cellTemp, int wordIndex, TypeRef wordType, bool joinedField)
+    private void ReleaseCopiedConsCellRetain(int cellTemp, int wordIndex, TypeRef wordType)
     {
         if (CanArenaReset(Prune(wordType))
             || Prune(wordType) is TypeRef.TFun or TypeRef.TVar
@@ -145,13 +143,6 @@ public sealed partial class Lowering
         }
 
         int retain = FindLastInstruction(instruction => StateMachineTransform.GetDefinedTemps(instruction).Contains(stored));
-        if (joinedField && retain >= 0
-            && (_inst[retain] is not IrInst.RcDup taken || (_tcoCtx is { } loop && ReadsLoopParameter(taken.SourceTemp, [.. loop.ParamSlots]))))
-        {
-            ReleaseHeadBuiltForCopiedCell(stored, wordType);
-            return;
-        }
-
         if (retain < 0
             || _inst[retain] is not IrInst.RcDup duplicate
             || TempUseCount(stored, retain) != 1

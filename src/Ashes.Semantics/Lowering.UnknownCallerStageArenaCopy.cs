@@ -13,6 +13,8 @@ namespace Ashes.Semantics;
 // lives as any arena value of the call does. Only a closure whose captures are scalars, strings and
 // constructors or tuples of those is copied: the copy's cost is then bounded by the captured cells,
 // where a captured list or map would be copied whole on every call (GRC_NO_UNKNOWNCALLERSTAGECOPY).
+// A task body reads the functions it calls out of its frame and can name none of them, so
+// `mk(i)(Unit)` there is such a call (GRC_NO_TASKBODYARENASTAGE).
 public sealed partial class Lowering
 {
     private static bool UnknownCallerStageCopyEnabled
@@ -22,7 +24,7 @@ public sealed partial class Lowering
     private bool RequestsArenaStageOfUnknownCallee(Expr rootExpr, int argumentCount, int index, TypeRef stageResultType)
         => UnknownCallerStageCopyEnabled
             && GeneralRcEnabled
-            && !_inCoroutineBody
+            && !(_inCoroutineBody && Environment.GetEnvironmentVariable("GRC_NO_TASKBODYARENASTAGE") is not null)
             && index < argumentCount - 1
             && Prune(stageResultType) is TypeRef.TFun
             && CallRoot(rootExpr) is Expr.Var

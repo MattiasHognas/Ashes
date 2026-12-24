@@ -141,16 +141,19 @@ public sealed partial class Lowering
     private TypeRef ReopenValueStandIns(TypeRef type, Dictionary<TypeRef, TypeRef> opened)
     {
         TypeRef pruned = Prune(type);
+        if (_valueStandIns.Contains(pruned))
+        {
+            if (!opened.TryGetValue(pruned, out TypeRef? variable))
+            {
+                variable = NewTypeVar();
+                opened[pruned] = variable;
+            }
+
+            return variable;
+        }
+
         switch (pruned)
         {
-            case TypeRef.TInt when _valueStandIns.Contains(pruned):
-                if (!opened.TryGetValue(pruned, out TypeRef? variable))
-                {
-                    variable = NewTypeVar();
-                    opened[pruned] = variable;
-                }
-
-                return variable;
             case TypeRef.TList list:
                 return new TypeRef.TList(ReopenValueStandIns(list.Element, opened));
             case TypeRef.TTuple tuple:

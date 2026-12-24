@@ -686,7 +686,8 @@ public sealed partial class Lowering
         _inliningInProgress.Remove(fnName);
         _scopes.Pop();
         HashSet<int> released = ReleaseMaterializedInlinedArguments(trackedSlots, argTemps, argTypes);
-        ReleaseInlinedFreshArguments(fnName, args, argTemps, argTypes, result.Temp, released);
+        ReleaseInlinedFreshArguments(fnName, args, argTemps, argTypes, result.Temp, released,
+            index => IsAppliedClosureBehindOwnResult(body, paramNames[index], argTypes[index], result));
         NoteInlinedCallResult(result.Temp);
         return result.AsPair();
     }
@@ -813,7 +814,8 @@ public sealed partial class Lowering
         int[] argTemps,
         TypeRef[] argTypes,
         int resultTemp,
-        HashSet<int> released)
+        HashSet<int> released,
+        Func<int, bool> resultHoldsNothingOf)
     {
         FunctionOwnershipSummary? summary = GetOwnershipSummaryForCallRoot(new Expr.Var(fnName));
         for (int i = 0; i < args.Count; i++)
@@ -823,10 +825,11 @@ public sealed partial class Lowering
                 || argTemps[i] == resultTemp
                 || !IsRuntimeManagedResultTemp(argTemps[i])
                 || IsBorrowedOwnershipTemp(argTemps[i])
-                || summary is null
-                || summary.ResultPoisoned
-                || i >= summary.Parameters.Count
-                || summary.ResultReaches(summary.Parameters[i]))
+                || ((summary is null
+                        || summary.ResultPoisoned
+                        || i >= summary.Parameters.Count
+                        || summary.ResultReaches(summary.Parameters[i]))
+                    && !resultHoldsNothingOf(i)))
             {
                 continue;
             }

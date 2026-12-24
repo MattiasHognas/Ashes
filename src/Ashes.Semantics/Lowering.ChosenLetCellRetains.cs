@@ -47,7 +47,7 @@ public sealed partial class Lowering
         foreach (int successorTemp in owner.Info.ArgTemps.Distinct())
         {
             if (TryCollectSuccessorCells(successorTemp, [.. owner.Info.ParamSlots], out List<int> cells, [], countedCallResults: true)
-                && cells.Exists(cell => IsStoredInSlot(cell, owner.Owned.Slot)
+                && cells.Exists(cell => ReachesSlot(cell, owner.Owned.Slot)
                     && _childrenReleasedBySuccessorCopy.Any(child => ReferenceEquals(child.Function, TempNoteScopeKey)
                         && child.Successor == successorTemp
                         && ConstructionFieldSource(cell, child.Field) == retainTemp)))
