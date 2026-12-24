@@ -5664,6 +5664,10 @@ public sealed partial class Lowering
             {
                 ReportResourceUseAfterRelease(GetSpan(expr), v.Name, info);
             }
+            else if (info is null && IsUnownedResourceClosed(v.Name))
+            {
+                ReportUseOfClosedResource(GetSpan(expr), v.Name);
+            }
         }
     }
 
@@ -5681,11 +5685,14 @@ public sealed partial class Lowering
         }
         else
         {
-            ReportDiagnostic(span,
-                $"Resource '{name}' has already been closed. Using a resource after it has been closed is not allowed.",
-                DiagnosticCodes.UseAfterDrop);
+            ReportUseOfClosedResource(span, name);
         }
     }
+
+    private void ReportUseOfClosedResource(TextSpan span, string name)
+        => ReportDiagnostic(span,
+            $"Resource '{name}' has already been closed. Using a resource after it has been closed is not allowed.",
+            DiagnosticCodes.UseAfterDrop);
 
     /// <summary>
     /// A closure literal applied in place (<c>x |> (given (_) -> body)</c>) has its body lowered

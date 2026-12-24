@@ -48,6 +48,16 @@ public sealed partial class Lowering
         }
     }
 
+    // Whether a name this function has no owner for (`let f (x: FileHandle) = let a = File.close(x) in
+    // File.readLine(x)`) was closed by an operation in front of this point: a use of it is refused as
+    // one of a closed binding is. What a store or a call took is no close (GRC_NO_UNOWNEDUSEAFTERCLOSE).
+    private bool IsUnownedResourceClosed(string name)
+        => CertainSecondCloseEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_UNOWNEDUSEAFTERCLOSE") is null
+            && UnownedResourcePlace(name) is { } place
+            && _releasedUnownedResources.TryGetValue(place, out ResourceReleaseKind releaseKind)
+            && releaseKind == ResourceReleaseKind.Closed;
+
     // The check in front of a close. A closing operation that refuses every close behind a move
     // passes `acceptsUnprovenMove` false.
     private void CheckSecondClose(Expr argument, bool acceptsUnprovenMove)
