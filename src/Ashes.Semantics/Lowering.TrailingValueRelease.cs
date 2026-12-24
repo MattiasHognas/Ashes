@@ -8,7 +8,8 @@ namespace Ashes.Semantics;
 /// <c>"a" + Ashes.Text.fromInt(1)</c> as a program's last line left its text at exit, a list or a tree
 /// all its cells. The value is released as the value of a <c>let</c> no one names is, at the end of the
 /// entry: a binding read as the last line keeps the one reference its own scope releases, and a value
-/// holding a resource closes it there (<c>GRC_NO_TRAILINGVALUERELEASE</c>).
+/// holding a resource closes it there (<c>GRC_NO_TRAILINGVALUERELEASE</c>). A program ending in an
+/// effect (<c>Ashes.IO.print(x)</c>) answers <c>Unit</c>, which has no cell to release.
 /// </summary>
 public sealed partial class Lowering
 {
@@ -22,6 +23,7 @@ public sealed partial class Lowering
         if (_collectInferredTraitElaboration
             || _diag.StructuredErrors.Count > 0
             || CanArenaReset(type)
+            || type is TypeRef.TNamedType { Symbol.Name: "Unit" }
             || GetOwnedTypeName(type) is null
             || Environment.GetEnvironmentVariable("GRC_NO_TRAILINGVALUERELEASE") is not null)
         {
