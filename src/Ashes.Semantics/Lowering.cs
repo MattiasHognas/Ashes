@@ -9948,6 +9948,7 @@ public sealed partial class Lowering
         LowerLambdaCoreRefreshRuntimeManagedTcoParams(tco);
         RecordKeptOwnerExitResult(tco, bodyTemp);
         FinalizePerceusPatternBindingOwners(tco);
+        RaiseTaskJoinFlagsOfRetains();
         SettleLateCopiedHeadTupleDuplicates(tco);
         FinalizeTcoParameterAggregateRetains(tco);
         FinalizeAccessorResultRetains(tco);

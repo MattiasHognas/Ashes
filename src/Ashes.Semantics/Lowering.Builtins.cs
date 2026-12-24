@@ -2473,7 +2473,7 @@ public sealed partial class Lowering
 
         // A path reaching the join through no recorded arm (a match's fallthrough) owns nothing.
         int clearedTemp = NewTemp();
-        _inst.InsertRange(0, [new IrInst.LoadConstInt(clearedTemp, 0), new IrInst.StoreLocal(flagSlot, clearedTemp)]);
+        InsertBehindRecorded(TaskJoinFlagClearingIndex(), [new IrInst.LoadConstInt(clearedTemp, 0), new IrInst.StoreLocal(flagSlot, clearedTemp)]);
         foreach (JoinArm arm in arms)
         {
             if (arm.Store is not { } store)
@@ -2491,7 +2491,8 @@ public sealed partial class Lowering
             IrInst flagValue = _resultJoinOwnedFlagSlots.TryGetValue(store.Source, out int innerFlagSlot)
                 ? new IrInst.LoadLocal(flagTemp, innerFlagSlot)
                 : new IrInst.LoadConstInt(flagTemp, !IsOwnershipNeutralArm(arm) && IsReferenceCountedJoinArm(arm) && IsOwnedJoinArm(arm) && IsOwnedScopeResultArm(arm) ? 1 : 0);
-            _inst.InsertRange(index, [flagValue, new IrInst.StoreLocal(flagSlot, flagTemp)]);
+            InsertBehindRecorded(index - 1, [flagValue, new IrInst.StoreLocal(flagSlot, flagTemp)]);
+            NoteTaskJoinFlagOfMarker(flagTemp, store.Source);
         }
 
         _resultJoinOwnedFlagSlots[resultTemp] = flagSlot;
