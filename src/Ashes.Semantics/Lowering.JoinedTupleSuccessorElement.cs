@@ -32,14 +32,11 @@ public sealed partial class Lowering
             {
                 foreach (TypeRef part in TuplePartsApart(type))
                 {
-                    if (SuccessorLetCellsOwnTheirChildren(stored, part, loop))
-                    {
-                        int elementTemp = NewTemp();
-                        Emit(new IrInst.LoadMemOffset(elementTemp, sourceTemp, index * 8));
-                        _releasedElementRead = (elementTemp, [stored]);
-                        EmitSuccessorLetCellRelease(elementTemp, Prune(part), loop, [], flagTemp: null);
-                        _releasedElementRead = null;
-                    }
+                    int elementTemp = NewTemp();
+                    Emit(new IrInst.LoadMemOffset(elementTemp, sourceTemp, index * 8));
+                    _releasedElementRead = (elementTemp, [stored]);
+                    ReleaseOwnedPartsOfCell(stored, elementTemp, part, loop, []);
+                    _releasedElementRead = null;
                 }
             }
         }

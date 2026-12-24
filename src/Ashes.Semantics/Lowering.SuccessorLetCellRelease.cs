@@ -351,11 +351,7 @@ public sealed partial class Lowering
 
             foreach (OrdinaryHeapLayoutChild child in GetOwnedOrdinaryHeapChildren(named, constructor))
             {
-                if (ConstructionFieldSource(cell, child.Index) is not int stored
-                    || IsUnrealizedConstructionRetain(stored)
-                    || IsBareFieldRead(stored)
-                    || IsHeldByOwnedSlot(stored, loop)
-                    || (IsDefinedBy<IrInst.Borrow>(stored) && !IsOwnedLetBoundArenaTupleChild(stored, child.Type, [.. loop.ParamSlots])))
+                if (!CellOwnsChild(cell, child, loop))
                 {
                     return false;
                 }
@@ -363,6 +359,66 @@ public sealed partial class Lowering
         }
 
         return true;
+    }
+
+    private bool CellOwnsChild(int cell, OrdinaryHeapLayoutChild child, TcoContext loop)
+        => ConstructionFieldSource(cell, child.Index) is int stored
+            && !IsUnrealizedConstructionRetain(stored)
+            && !IsBareFieldRead(stored)
+            && !IsHeldByOwnedSlot(stored, loop)
+            && (!IsDefinedBy<IrInst.Borrow>(stored) || IsOwnedLetBoundArenaTupleChild(stored, child.Type, [.. loop.ParamSlots]));
+
+    // The cell a back edge is releasing, and the children of its constructors it only borrows.
+    private (int Cell, HashSet<(int Tag, int Index)> Children)? _borrowedCellChildren;
+
+    // The constructors of a chosen cell hold their children apart from each other: `| Ok(js) ->
+    // Ok("r" :: js) | Error(e) -> Error(e)` takes a reference to the list and only reads the text, and
+    // judged as one the text kept the list from being released. At a back edge, where the retains are
+    // settled, each child is judged by itself and a borrowed one is passed by
+    // (GRC_NO_CELLCHILDRENAPART).
+    private bool SomeCellChildIsOwned(int cellTemp, TypeRef type, TcoContext loop, out HashSet<(int Tag, int Index)> borrowed)
+    {
+        borrowed = [];
+        if (Environment.GetEnvironmentVariable("GRC_NO_CELLCHILDRENAPART") is not null
+            || Prune(type) is not TypeRef.TNamedType named
+            || !TryCollectSuccessorCells(cellTemp, [.. loop.ParamSlots], out List<int> cells))
+        {
+            return false;
+        }
+
+        HashSet<(int Tag, int Index)> owned = [];
+        foreach (int cell in cells)
+        {
+            int allocation = FindLastInstruction(instruction => instruction is IrInst.AllocAdt { RuntimeManaged: false } adt && adt.Target == cell);
+            if (allocation < 0
+                || named.Symbol.Constructors.FirstOrDefault(candidate => GetConstructorTag(candidate) == ((IrInst.AllocAdt)_inst[allocation]).Tag) is not { } constructor)
+            {
+                return false;
+            }
+
+            foreach (OrdinaryHeapLayoutChild child in GetOwnedOrdinaryHeapChildren(named, constructor))
+            {
+                _ = (CellOwnsChild(cell, child, loop) ? owned : borrowed).Add((GetConstructorTag(constructor), child.Index));
+            }
+        }
+
+        owned.ExceptWith(borrowed);
+        return owned.Count > 0;
+    }
+
+    // Releases what the cell a back edge leaves behind owns, all of its children or some.
+    private void ReleaseOwnedPartsOfCell(int valueTemp, int cellTemp, TypeRef type, TcoContext loop, List<int> consumed)
+    {
+        if (SuccessorLetCellsOwnTheirChildren(valueTemp, type, loop))
+        {
+            EmitSuccessorLetCellRelease(cellTemp, Prune(type), loop, consumed, flagTemp: null);
+        }
+        else if (SomeCellChildIsOwned(valueTemp, type, loop, out HashSet<(int Tag, int Index)> borrowed))
+        {
+            _borrowedCellChildren = (cellTemp, borrowed);
+            EmitSuccessorLetCellRelease(cellTemp, Prune(type), loop, consumed, flagTemp: null);
+            _borrowedCellChildren = null;
+        }
     }
 
     // At a back edge, once its successors are copied: the cells of the `let`s the call sits in.
@@ -394,10 +450,7 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadLocal(cellTemp, cell.Slot));
             foreach (TypeRef type in TuplePartsApart(cell.Type))
             {
-                if (SuccessorLetCellsOwnTheirChildren(cellTemp, type, info.Tco))
-                {
-                    EmitSuccessorLetCellRelease(cellTemp, Prune(type), info.Tco, consumed, flagTemp: null);
-                }
+                ReleaseOwnedPartsOfCell(cellTemp, cellTemp, type, info.Tco, consumed);
             }
         }
 
@@ -467,7 +520,8 @@ public sealed partial class Lowering
     {
         foreach (OrdinaryHeapLayoutChild child in GetOwnedOrdinaryHeapChildren(named, constructor))
         {
-            if (IsCellChildReleasedByOwner(cellTemp, child.Index))
+            if (IsCellChildReleasedByOwner(cellTemp, child.Index)
+                || (_borrowedCellChildren is { } partial && partial.Cell == cellTemp && partial.Children.Contains((GetConstructorTag(constructor), child.Index))))
             {
                 continue;
             }
