@@ -11,6 +11,17 @@ namespace Ashes.Semantics;
 // (GRC_NO_FRESHCALLRESULTFORARENAPARAMETER).
 public sealed partial class Lowering
 {
+    private readonly HashSet<(List<IrInst> Body, int Slot)> _parkedSuccessorLists = [];
+
+    // `let more = grow(prev)(i) in viewOnly(i + 1)(n)(more)(Cell(more))`: the loop returns the arena cell
+    // over the let the parameter before it was given as well, and the parked references could not be
+    // told apart from what the result reaches. They were left out of what stands behind a value of a
+    // closure and counted fields, and nobody got them. Each is one the list took for itself, so they
+    // go to the caller that asks with the other owners (GRC_NO_PARKEDSUCCESSORLISTHANDED).
+    private bool IsParkedSuccessorList(GeneralRcOwnedSlot owned)
+        => Environment.GetEnvironmentVariable("GRC_NO_PARKEDSUCCESSORLISTHANDED") is null
+            && _parkedSuccessorLists.Contains((_inst, owned.Slot));
+
     // Parks the call results among a self call's successors; true for each one parked.
     private bool[] ParkFreshCallResultSuccessors(TcoContext tco, int[] successorTemps, TypeRef[] types)
     {
@@ -37,6 +48,7 @@ public sealed partial class Lowering
             EmitSkipUnlessReferenceCounted(successorTemps[i], doneLabel);
             Emit(new IrInst.RcDup(NewTemp(), successorTemps[i], RuntimeManaged: true));
             KeepOwnerBehindArenaValue(successorTemps[i], type, successorTemps[i]);
+            _ = _parkedSuccessorLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
             Emit(new IrInst.Label(doneLabel));
             parked[i] = true;
         }

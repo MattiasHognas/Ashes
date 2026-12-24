@@ -118,68 +118,6 @@ internal static partial class LlvmCodegen
         return LlvmApi.BuildSelect(builder, succeeded, LlvmApi.ConstInt(state.I32, 0, 0), LlvmApi.ConstInt(state.I32, unchecked((uint)-1), 1), prefix + "_status");
     }
 
-    private static LlvmValueHandle EmitWindowsDirectoryRemoveTreeCore(LlvmCodegenState state, LlvmValueHandle pathRef)
-    {
-        LlvmBuilderHandle builder = state.Target.Builder;
-        (LlvmValueHandle path, LlvmValueHandle count) = EmitWindowsWidePath(state, pathRef, "dir_remove_path");
-        LlvmValueHandle resultSlot = LlvmApi.BuildAlloca(builder, state.I64, "dir_remove_result");
-        LlvmBasicBlockHandle probeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "dir_remove_probe");
-        LlvmBasicBlockHandle okBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "dir_remove_missing_ok");
-        LlvmBasicBlockHandle removeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "dir_remove_operation");
-        LlvmBasicBlockHandle errorBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "dir_remove_invalid_path");
-        LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "dir_remove_done");
-        LlvmValueHandle valid = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sgt, count, LlvmApi.ConstInt(state.I32, 1, 0), "dir_remove_valid");
-        LlvmApi.BuildCondBr(builder, valid, probeBlock, errorBlock);
-        LlvmApi.PositionBuilderAtEnd(builder, probeBlock);
-        EmitWindowsRemoveTreeProbe(state, path, okBlock, removeBlock, errorBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, errorBlock);
-        LlvmApi.BuildStore(builder, EmitResultError(state, EmitHeapStringLiteral(state, DirectoryRemoveFailedMessage)), resultSlot);
-        LlvmApi.BuildBr(builder, doneBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, okBlock);
-        LlvmApi.BuildStore(builder, EmitResultOk(state, EmitUnitValue(state)), resultSlot);
-        LlvmApi.BuildBr(builder, doneBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, removeBlock);
-        EmitWindowsRemoveTreeOperation(state, path, count, resultSlot, doneBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
-        return LlvmApi.BuildLoad2(builder, state.I64, resultSlot, "dir_remove_result_value");
-    }
-
-    private static void EmitWindowsRemoveTreeOperation(
-        LlvmCodegenState state,
-        LlvmValueHandle path,
-        LlvmValueHandle count,
-        LlvmValueHandle resultSlot,
-        LlvmBasicBlockHandle doneBlock)
-    {
-        LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmTypeHandle i16 = LlvmApi.Int16TypeInContext(state.Target.Context);
-        LlvmValueHandle secondTerminatorIndex = LlvmApi.BuildZExt(builder, count, state.I64, "dir_remove_second_nul_index");
-        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(i16, 0, 0), LlvmApi.BuildGEP2(builder, i16, path, [secondTerminatorIndex], "dir_remove_second_nul"));
-        LlvmTypeHandle operationType = LlvmApi.ArrayType2(state.I8, 64);
-        LlvmValueHandle operation = LlvmApi.BuildAlloca(builder, operationType, "dir_remove_operation_data");
-        for (ulong offset = 0; offset < 64; offset += 8)
-        {
-            LlvmValueHandle word = LlvmApi.BuildBitCast(builder, LlvmApi.BuildGEP2(builder, state.I8, operation, [LlvmApi.ConstInt(state.I64, offset, 0)], "dir_remove_zero_offset"), state.I64Ptr, "dir_remove_zero_word");
-            LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), word);
-        }
-        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I32, 3, 0), LlvmApi.BuildBitCast(builder, LlvmApi.BuildGEP2(builder, state.I8, operation, [LlvmApi.ConstInt(state.I64, 8, 0)], "dir_remove_func_offset"), state.I32Ptr, "dir_remove_func_ptr"));
-        LlvmApi.BuildStore(builder, path, LlvmApi.BuildBitCast(builder, LlvmApi.BuildGEP2(builder, state.I8, operation, [LlvmApi.ConstInt(state.I64, 16, 0)], "dir_remove_from_offset"), LlvmApi.PointerTypeInContext(state.Target.Context, 0), "dir_remove_from_ptr"));
-        LlvmTypeHandle i16Ptr = LlvmApi.PointerTypeInContext(state.Target.Context, 0);
-        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(i16, 0x414, 0), LlvmApi.BuildBitCast(builder, LlvmApi.BuildGEP2(builder, state.I8, operation, [LlvmApi.ConstInt(state.I64, 32, 0)], "dir_remove_flags_offset"), i16Ptr, "dir_remove_flags_ptr"));
-        LlvmTypeHandle shellType = LlvmApi.FunctionType(state.I32, [state.I8Ptr]);
-        LlvmValueHandle shell = EmitOrDeclareExternalFunction(state, "SHFileOperationW", shellType);
-        LlvmValueHandle status = LlvmApi.BuildCall2(builder, shellType, shell, [LlvmApi.BuildBitCast(builder, operation, state.I8Ptr, "dir_remove_operation_ptr")], "dir_remove_call");
-        LlvmValueHandle aborted = LlvmApi.BuildLoad2(builder, state.I32, LlvmApi.BuildBitCast(builder, LlvmApi.BuildGEP2(builder, state.I8, operation, [LlvmApi.ConstInt(state.I64, 36, 0)], "dir_remove_aborted_offset"), state.I32Ptr, "dir_remove_aborted_ptr"), "dir_remove_aborted");
-        LlvmValueHandle completed = LlvmApi.BuildAnd(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, status, LlvmApi.ConstInt(state.I32, 0, 0), "dir_remove_status_ok"), LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, aborted, LlvmApi.ConstInt(state.I32, 0, 0), "dir_remove_not_aborted"), "dir_remove_completed");
-        LlvmValueHandle normalized = LlvmApi.BuildSelect(builder, completed, LlvmApi.ConstInt(state.I32, 0, 0), LlvmApi.ConstInt(state.I32, unchecked((uint)-1), 1), "dir_remove_normalized");
-        LlvmApi.BuildStore(builder, EmitFilesystemStatusResult(state, normalized, DirectoryRemoveFailedMessage, "dir_remove_operation_result"), resultSlot);
-        LlvmApi.BuildBr(builder, doneBlock);
-    }
-
     private static void EmitWindowsRemoveTreeProbe(
         LlvmCodegenState state,
         LlvmValueHandle path,

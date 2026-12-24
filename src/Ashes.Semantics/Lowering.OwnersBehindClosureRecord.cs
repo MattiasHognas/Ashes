@@ -76,6 +76,11 @@ public sealed partial class Lowering
             return;
         }
 
+        if (ReturnsCountedCopyOfStringRecord(parameterType, resultType, bodyTemp))
+        {
+            ShareStringParameterWithRecordClosures(argumentSlot, bodyTemp);
+        }
+
         int ownedTemp = NewTemp();
         Emit(new IrInst.LoadLocal(ownedTemp, argumentSlot));
         KeepOwnerBehindArenaValue(ownedTemp, Prune(parameterType), bodyTemp);

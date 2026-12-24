@@ -1548,6 +1548,7 @@ public sealed partial class Lowering
     private void EmitTcoBackEdgeArenaBlock(PendingTcoReset info)
     {
         info = TcoBackEdgeRefreshRuntimeManagedParams(info);
+        info = CopySuccessorClosuresOverReplacedParameters(info);
         EmitOwnedClosureParameterBackEdge(info);
         EmitKeptOwnerSlotBackEdge(info);
         ReleaseParkedBeyondReach(info);
@@ -9107,7 +9108,7 @@ public sealed partial class Lowering
 
         if (ReachesResultOnlyAsClonedTupleElement(lambda, label, parameterType)
             || ParameterReadsAreAllIndependentCopies(argumentSlot, parameterType, bodyTemp)
-            || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, bodyTemp)))
+            || (!CanOwnResultBehindNormalizedParameter(resultType) && TryStoreStringParameterCopies(argumentSlot, parameterType, resultType, bodyTemp)))
         {
             _clonedStringParameterLabels.Add(label);
             EmitNormalizedParameterRelease(argumentSlot, parameterType);
@@ -14789,6 +14790,7 @@ public sealed partial class Lowering
         }
 
         Expr.Cons? outerLetBoundExitCell = _letBoundExitCell;
+        Expr.Let? outerMatchedTupleLet = EnterMatchedTupleLet(let);
         Expr.ListLit? outerLetBoundLiteral = EnterLetBoundLiteral(let);
         LetBoundLiteralHeldRetains? outerHeldRetains = EnterLetBoundLiteralHeldRetains(let);
         _letBoundExitCell = LetBoundExitCellOf(let, inTailPosition);
@@ -14799,6 +14801,7 @@ public sealed partial class Lowering
         LeaveLetBoundLiteralHeldRetains(outerHeldRetains, value.Temp);
         _letBoundExitCell = outerLetBoundExitCell;
         _letBoundLiteral = outerLetBoundLiteral;
+        _matchedTupleLet = outerMatchedTupleLet;
         _affineAppendCtx = savedAffineCtx;
         return value;
     }
@@ -14989,7 +14992,7 @@ public sealed partial class Lowering
         _transferredRootDrops.Clear();
         int pendingId = _nextTcoResetId++;
         _pendingTcoResets[pendingId] = resetInfo = resetInfo with { SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes), OwnedCopyOfCallResultArgs = newArgTemps.Select(IsOwnedCopyOfCallResult).ToArray() };
-        RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps);
+        RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps, newArgTypes);
         PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
         Emit(new IrInst.TcoResetPending(
@@ -15899,7 +15902,7 @@ public sealed partial class Lowering
             normalizesRuntimeManagedResult, GetKnownFunctionBytesProvenance(rootExpr, collectedArgs.Count));
         RecordScalarResultCallBorrowsArgument(currentTemp, callResultType);
         NoteCallClosureBorrows(rootExpr, collectedArgs, currentTemp, callResultType);
-
+        GiveBackWindowOfHandedOverClosure(collectedArgs, callResultType, !(runtimeManagedResult || stableReuseResult || resultNormalized || resultDeepCopied), callWmCursorSlot, callWmEndSlot);
         return (currentTemp, currentType);
     }
 
@@ -20122,6 +20125,7 @@ public sealed partial class Lowering
         SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (loopResult, copiedSuccessor));
         DeferArenaCopiesOfLetBoundLiteralTupleParts(tuple, duplicates, runtimeManaged, copiedSuccessor);
         KeepMatchedPartsOfBranchTupleOwned(tuple, duplicates, runtimeManaged);
+        HandMatchedLetTupleMarkersToOwnedSlots(tuple, elements, elementTemps, runtimeManaged);
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
         return (

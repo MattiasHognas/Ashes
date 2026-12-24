@@ -73,9 +73,20 @@ public sealed partial class Lowering
             else if (IsHandedOnLetOwnerReference(arguments[index], argumentTemps[index]))
             {
                 KeepOwnerBehindArenaValue(argumentTemps[index], fieldType, argumentTemps[index]);
+                _ = _parkedSuccessorLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
+                NoteFunctionTemp(_accumulatedFieldOwners, argumentTemps[index]);
             }
         }
     }
+
+    // The references such a list holds: a cell that both replaces its parameter and is written beside
+    // it (`loop(more)(match view with | Cell(x :: _) -> Cell(more) | _ -> view)`) has them owned here,
+    // and gets no owned slot for the same reference (GRC_NO_ACCUMULATEDFIELDOWNEDONCE).
+    private readonly Dictionary<object, HashSet<int>> _accumulatedFieldOwners = NewFunctionTempNotes();
+
+    private bool IsAccumulatedFieldOwner(int temp)
+        => Environment.GetEnvironmentVariable("GRC_NO_ACCUMULATEDFIELDOWNEDONCE") is null
+            && IsNotedFunctionTemp(_accumulatedFieldOwners, temp);
 
     // A counted let of this iteration that the loop hands on as well (`let more = grow(prev)(i) in
     // loop(more)(Cell(more) :: acc)`) is not copied for the cell, and the reference the cell took

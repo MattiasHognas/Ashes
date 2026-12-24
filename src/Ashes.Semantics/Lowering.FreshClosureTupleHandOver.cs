@@ -66,7 +66,17 @@ public sealed partial class Lowering
     private bool IsFreshClosureTupleResult(string label, int resultTemp, TypeRef resultType)
         => TakesFreshClosureTuple(resultType)
             && !_keptOwnerContracts.ContainsKey(label)
-            && (IsFreshRuntimeManagedCell(resultTemp, 0) || IsOwnedCallResult(resultTemp, 0) || IsClosureTupleMadeOwnAtReturn(resultTemp));
+            && (IsFreshRuntimeManagedCell(resultTemp, 0) || IsOwnedCallResult(resultTemp, 0) || IsClosureTupleMadeOwnAtReturn(resultTemp) || IsNormalizedCallTuple(resultTemp));
+
+    // A call of a function that cannot say whether it made its result (`given (n) -> run(make)`,
+    // `run f = f(3)`): the tuple is taken over, or copied, and owned on either path. The closure's
+    // header says so, which a caller reaching it through `run` does not see: nobody answered in its
+    // mask, and it copied the tuple and left this one. Bound by a let first, or one arm of a branch whose
+    // other arms own theirs, it is as much the function's, and so is a captured tuple retained for the
+    // caller (`given (n) -> r`) (GRC_NO_NORMALIZEDCALLTUPLEANSWER).
+    private bool IsNormalizedCallTuple(int resultTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDCALLTUPLEANSWER") is null
+            && (IsReturnedNormalizedCallResult(resultTemp) || IsOwnedJoinOfCallResults(resultTemp) || IsRetainedCaptureResult(resultTemp));
 
     // A tuple the return itself made the function's own (a join of an arena tuple with a counted one,
     // `if c then (given (x) -> .., "s") else (counter(n), "s")`, copied or retained there) is owned

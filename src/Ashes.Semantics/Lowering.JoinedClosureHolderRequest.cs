@@ -35,7 +35,9 @@ public sealed partial class Lowering
         CollectCallsReturnedThroughJoins(resultTemp, calls, 0);
         foreach (IrInst.CallClosure call in calls)
         {
-            if (_tupleResultPartsRequests.ContainsKey(call) || _withdrawnTupleResultPartsRequests.ContainsKey(call))
+            if (_tupleResultPartsRequests.ContainsKey(call)
+                || _withdrawnTupleResultPartsRequests.ContainsKey(call)
+                || (JoinedOwnerRequestKeptEnabled && AsksKeptOwnersInItsOwnCell(call, resultType)))
             {
                 continue;
             }
@@ -47,6 +49,13 @@ public sealed partial class Lowering
             }
         }
     }
+
+    // A call on one branch asks as one on every path does (AsksKeptOwnersInItsOwnCell). With this
+    // function's caller's request joined to its word (`if n == 1 then Cell([7]) else mid(n)`), the word
+    // held two cell addresses or'ed into one, which is no cell's: the callee answered nobody and
+    // left the owners of its loop where they were (GRC_NO_JOINEDOWNERREQUESTKEPT).
+    private static bool JoinedOwnerRequestKeptEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_JOINEDOWNERREQUESTKEPT") is null;
 
     // The targets of the calls of a function that ask for their callee's kept owners in a cell of
     // their own.
