@@ -184,7 +184,7 @@ public sealed partial class Lowering
             || (joinArms is not null && ReachingArmsAllNewlyProduced(joinArms))
             || (uniform && OwnedUniformJoinIsFresh(resultTemp, joinArms))
             || (normalized && NormalizedArmsAllOwnTheirReference(joinArms!))
-            || (uniform && joinArms is not null && TryTakeOverNilBesideFreshCells(joinArms))
+            || (uniform && joinArms is not null && (TryTakeOverNilBesideFreshCells(joinArms) || NullaryBesideNewlyProducedArms(joinArms)))
             || (uniform && runtimeManagedResultArms is not null && NilBesideNewlyProducedArms(cases, runtimeManagedResultArms));
         RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged, allNewlyProduced);
         if (!runtimeManaged && joinArms is not null)

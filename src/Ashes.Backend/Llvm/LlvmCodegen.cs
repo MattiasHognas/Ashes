@@ -162,6 +162,7 @@ internal static partial class LlvmCodegen
     private const int TlsErrorZeroReturn = 6;
     private const string FileReadFailedMessage = "Ashes.IO.File.readText() failed";
     private const string FileWriteFailedMessage = "Ashes.IO.File.writeText() failed";
+    private const string FileClosedAlreadyMessage = "the resource is closed already";
     private const string FileReadInvalidUtf8Message = "Ashes.IO.File.readText() encountered invalid UTF-8";
     private const string TextParseIntInvalidMessage = "Ashes.Text.parseInt() invalid input";
     private const string TextParseIntOverflowMessage = "Ashes.Text.parseInt() overflow";

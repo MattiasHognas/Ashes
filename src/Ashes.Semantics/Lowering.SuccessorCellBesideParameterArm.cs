@@ -92,4 +92,39 @@ public sealed partial class Lowering
             && FindLastInstruction(instruction => instruction is IrInst.RcDup { RuntimeManaged: true } retain && retain.Target == temp) is int index and >= 0
                 ? ((IrInst.RcDup)_inst[index]).SourceTemp
                 : null;
+
+    // The same arm over a name bound to a part of another value (`match mks(i) with | x :: _ -> (match
+    // x with | Fn(s, _) -> (match st with | Fn(_, f) -> Fn(s, f) | ..) | o -> o)`, `o` an element of
+    // the list a call returned): the value it was taken of is a word read out of a cell, where the
+    // walk ends. The retain is of a counted value, which the back edge retains and does not copy, so
+    // nothing is released as its children, as behind a call's counted result
+    // (GRC_NO_SUCCESSORCELLBESIDEPARTARM).
+    private bool IsRetainedPartArm(int temp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCELLBESIDEPARTARM") is not null
+            || RetainedSuccessorArmSource(temp) is not int source)
+        {
+            return false;
+        }
+
+        HashSet<int> visited = [];
+        while (visited.Add(source))
+        {
+            switch (DefinitionOf(source))
+            {
+                case IrInst.LoadMemOffset or IrInst.GetAdtField:
+                    return true;
+                case IrInst.Borrow borrow:
+                    source = borrow.SourceTemp;
+                    break;
+                case IrInst.LoadLocal load when _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == load.Slot).ToList() is [IrInst.StoreLocal only]:
+                    source = only.Source;
+                    break;
+                default:
+                    return false;
+            }
+        }
+
+        return false;
+    }
 }

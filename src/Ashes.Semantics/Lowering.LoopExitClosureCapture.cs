@@ -192,10 +192,6 @@ public sealed partial class Lowering
             SettleReferencesOfCopiedExitCells(bodyTemp, tco);
             NoteCopiedClosureEnvironments(bodyTemp, resultType, tco);
         }
-        else
-        {
-            NoteCopiedClosureResult(bodyTemp, tco);
-        }
 
         return EmitAdmittedClosureResultCopy(bodyTemp, resultType);
     }

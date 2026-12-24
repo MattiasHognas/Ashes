@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Ashes.Frontend;
 
 namespace Ashes.Semantics;
@@ -37,6 +38,21 @@ public sealed partial class Lowering
 
         private Dictionary<(object Function, int Place), ResourceReleaseKind> _unownedBefore = new(lowering._releasedUnownedResources);
 
+        // Owners that a chosen binding may have released in front of the branches. Their flag holds
+        // whatever a branch does; what is known of them is the same for each branch.
+        private readonly List<(OwnershipInfo Owner, Release Release)> _releasedThroughChoice =
+            [.. lowering._ownershipScopes
+                .SelectMany(scope => scope.Values)
+                .Where(lowering.MayBeUsedBehindClosedChoice)
+                .Distinct<OwnershipInfo>(ReferenceEqualityComparer.Instance)
+                .Select(owner => (owner, new Release(owner.ReleaseKind, owner.CertainlyReleasedIn)))];
+
+        private readonly ImmutableDictionary<(object Function, int Place), ImmutableList<OwnershipInfo>> _parameterOwnersBefore =
+            lowering._ownersOfChosenParameters;
+
+        // Those of the owners released by a branch other than through such a binding.
+        private readonly HashSet<OwnershipInfo> _releasedOutright = new(ReferenceEqualityComparer.Instance);
+
         private int _branches;
 
         // At the start of an arm's body, behind its pattern and guard. A guard may fail after it ran
@@ -44,6 +60,7 @@ public sealed partial class Lowering
         public void BeginArmBody()
         {
             live.RemoveAll(info => info.ReleaseKind != ResourceReleaseKind.None);
+            _releasedThroughChoice.RemoveAll(known => !known.Owner.ReleasedThroughChoice);
             _unownedBefore = new(lowering._releasedUnownedResources);
         }
 
@@ -78,9 +95,26 @@ public sealed partial class Lowering
                     _releasedPerhaps.Add(info);
                 }
 
+                if (!info.ReleasedThroughChoice)
+                {
+                    _releasedOutright.Add(info);
+                }
+
                 info.ReleaseKind = ResourceReleaseKind.None;
                 info.CertainlyReleasedIn = null;
                 info.ReleasedPerhaps = false;
+                info.ReleasedThroughChoice = false;
+            }
+
+            foreach ((OwnershipInfo owner, Release release) in _releasedThroughChoice)
+            {
+                if (!owner.ReleasedThroughChoice)
+                {
+                    _releasedOutright.Add(owner);
+                }
+
+                PutBack(owner, release);
+                owner.ReleasedThroughChoice = true;
             }
 
             foreach (((object, int) place, ResourceReleaseKind releaseKind) in lowering._releasedUnownedResources)
@@ -90,6 +124,14 @@ public sealed partial class Lowering
             }
 
             lowering._releasedUnownedResources = new(_unownedBefore);
+            lowering._ownersOfChosenParameters = _parameterOwnersBefore;
+        }
+
+        private static void PutBack(OwnershipInfo owner, Release release)
+        {
+            owner.PutBackRelease(release.Kind, onSomePaths: true);
+            owner.CertainlyReleasedIn = release.CertainIn;
+            owner.ReleasedPerhaps = true;
         }
 
         public void Join()
@@ -101,6 +143,12 @@ public sealed partial class Lowering
                 info.PutBackRelease(release.Kind, onSomePaths);
                 info.CertainlyReleasedIn = release.CertainIn;
                 info.ReleasedPerhaps = _releasedPerhaps.Contains(info) || _wholeReleases.GetValueOrDefault(info) < _branches;
+                info.ReleasedThroughChoice = info.ReleasedOnSomePaths && !_releasedOutright.Contains(info);
+            }
+
+            foreach ((OwnershipInfo owner, _) in _releasedThroughChoice)
+            {
+                owner.ReleasedThroughChoice = !_releasedOutright.Contains(owner);
             }
 
             lowering._releasedUnownedResources = _releasedUnowned;
@@ -175,6 +223,7 @@ public sealed partial class Lowering
         if (info is { ReleasedOnSomePaths: true } && info.FrameDepth == _lambdaDepth)
         {
             EmitOwnedFlag(info, 0);
+            info.ReleasedThroughChoice = false;
         }
     }
 
