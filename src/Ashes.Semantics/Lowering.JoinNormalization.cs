@@ -1399,6 +1399,7 @@ public sealed partial class Lowering
                 _sharedNormalizerEnv = savedSharedEnv;
                 ReleaseNormalizedPatternOwnerDuplicate(elements[i].Temp, elements[i].Type);
                 NoteNormalizedElementCells(elements[i].Temp);
+                NoteCopiedClosureEnvironments(elements[i].Temp, Prune(elements[i].Type), _tcoCtx);
                 ReleaseOwnedJoinsBehindElementCopy(elements[i].Temp);
                 MarkRuntimeManagedTemp(normalizedTemp);
                 elements[i] = CreateLoweredValue(normalizedTemp, elements[i].Type);

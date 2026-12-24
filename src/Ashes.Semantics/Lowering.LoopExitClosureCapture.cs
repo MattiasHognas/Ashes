@@ -139,6 +139,12 @@ public sealed partial class Lowering
         HashSet<int> independentTemps = [];
         foreach (LoopExitClosureCapture capture in captures)
         {
+            if (IsRetainedByCopiedClosure(capture))
+            {
+                _ = independentTemps.Add(capture.CaptureTemp);
+                continue;
+            }
+
             HashSet<int> reached = LocalSlotsReachingTemp(capture.CaptureTemp);
             List<int> sources = parameters.FindAll(reached.Contains);
             if (sources.Count > 0)
@@ -184,6 +190,7 @@ public sealed partial class Lowering
         if (Prune(resultType) is not TypeRef.TFun)
         {
             SettleReferencesOfCopiedExitCells(bodyTemp, tco);
+            NoteCopiedClosureEnvironments(bodyTemp, resultType, tco);
         }
 
         return EmitAdmittedClosureResultCopy(bodyTemp, resultType);
