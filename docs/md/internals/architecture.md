@@ -2191,6 +2191,11 @@ RC copy of a closure (`CopyOutClosure`) runs the closure's environment
 normalizer, which copies each capture into an owned value and attaches the
 dropper to the copy; an arena copy of a reference-counted closure shares the
 captures the original still owns and carries no dropper.
+Within one outermost copy each source environment is copied once: a normalizer that can copy
+several closures keeps a table from environments to copies, handed down through the third argument
+of `$env_normalize` and `__rcnorm_*`, and an environment met again gives a reference to its copy. So
+a captured closure of a fresh copy may have a count above 1; only the closure the copy answers is
+solely owned (`GRC_NO_SHAREDCLOSURECOPIES`).
 A closure that outlives the scope of a reference-counted `let` owner it captures (the result of
 its function or `let` chain, or an operation arm's post) is an RC closure whatever its body returns:
 its environment takes the owner over and an arena-owned capture beside it is copied in, both released
