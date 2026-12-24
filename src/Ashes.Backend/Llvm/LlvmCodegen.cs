@@ -1284,6 +1284,7 @@ internal static partial class LlvmCodegen
             }
         }
 
+        target.SharingClosureNormalizers = SharingClosureNormalizers(program);
         if (target.Partition is null || target.Partition.EmitsEntry)
         {
             EmitProgramModuleEmitEntry(target, program, entryFunction, flavor, flags, arena, imports, i32, i32Ptr, stringLiterals, liftedFunctions, dbg);
@@ -1686,6 +1687,9 @@ internal static partial class LlvmCodegen
             RcArenaEndSlot = LlvmApi.GetNamedGlobal(target.Module, "__ashes_rc_arena_end"),
             UseRunQueueScheduler = useRunQueueScheduler,
             UsesStructuredConcurrency = usesStructuredConcurrency,
+            ClosureCopyTable = target.SharingClosureNormalizers.Count > 0 && IsClosureCopierLabel(function.Label)
+                ? LlvmApi.GetParam(llvmFunction, 2)
+                : default,
         };
 
         state = EmitFunctionBodyLinuxArenaSetup(state, flavor, isEntry);
@@ -2552,6 +2556,12 @@ internal static partial class LlvmCodegen
             ? LlvmApi.ConstInt(state.I64, 0, 0)
             : LoadTemp(state, flagTemp);
 
+    // The ownership word, or what a copier of closures hands to another.
+    private static LlvmValueHandle LoadKnownCallThirdArgument(LlvmCodegenState state, IrInst.CallKnown call)
+        => call.RuntimeManagedArgumentFlagTemp < 0
+            ? ClosureCopyTableFor(state, call.FuncLabel)
+            : LoadTemp(state, call.RuntimeManagedArgumentFlagTemp);
+
     private static bool CanEmitNativeTailCall(
         IrInst.CallKnown call,
         int index,
@@ -2631,7 +2641,7 @@ internal static partial class LlvmCodegen
             callKnown.FuncLabel,
             LoadTemp(state, callKnown.EnvTemp),
             LoadTemp(state, callKnown.ArgTemp),
-            LoadRuntimeManagedArgumentFlag(state, callKnown.RuntimeManagedArgumentFlagTemp),
+            LoadKnownCallThirdArgument(state, callKnown),
             LlvmTailCallKind.MustTail);
         LlvmApi.BuildRet(state.Target.Builder, callResult);
         return true;
@@ -2825,6 +2835,10 @@ internal static partial class LlvmCodegen
         public LlvmValueHandle RcFreeListSlot { get; init; }
         public LlvmValueHandle RcArenaCursorSlot { get; init; }
         public LlvmValueHandle RcArenaEndSlot { get; init; }
+
+        // The table a copier of closures looks environments up in: its own third argument, null in
+        // every other function (LlvmCodegenMemory.SharedClosureCopies.cs).
+        public LlvmValueHandle ClosureCopyTable { get; init; }
 
         // When true, RunTask drives the top-level task through the run-queue scheduler
         // (ashes_scheduler_run) instead of the legacy recursive driver. Set for every async program
