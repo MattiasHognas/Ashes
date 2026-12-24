@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 /// </summary>
 public sealed partial class Lowering
 {
-    private void KeepFreshFieldLeftToSuccessor(int ownedSlot, int predecessorSlot, TypeRef fieldType, int valueTemp)
+    private void KeepFreshFieldLeftToSuccessor(int ownedSlot, int predecessorSlot, TypeRef fieldType, int valueTemp, TypeRef? cellType = null)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_FRESHFIELDLEFTTOSUCCESSOR") is not null
             || !GeneralRcEnabled
@@ -30,6 +30,17 @@ public sealed partial class Lowering
         int heldTemp = NewTemp();
         Emit(new IrInst.LoadLocal(heldTemp, ownedSlot));
         KeepOwnerBehindArenaValue(heldTemp, fieldType, valueTemp);
+        // Of a cell of closure and counted fields the slot goes to a caller that asks, with the result
+        // that may be the cell (NoteLoopExitCellFieldSlot), and the list of what earlier turns left
+        // stayed behind (`let q = Run(name = tx(i), go = st.go, jobs = []) in let recursive inner j a = ..
+        // q .. in loop(i + 1)(n)(inner(0)(st))` beside a declining thunk): the list goes with it
+        // (GRC_NO_LEFTFIELDLISTHANDED).
+        if (cellType is not null
+            && RequestsClosureHolderResult(cellType)
+            && Environment.GetEnvironmentVariable("GRC_NO_LEFTFIELDLISTHANDED") is null)
+        {
+            _ = _parkedSuccessorLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
+        }
     }
 
     // A fresh value written as an element of an arena list literal (<c>match [Name(tx(i)), Other(i)]
