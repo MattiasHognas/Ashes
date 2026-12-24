@@ -2216,7 +2216,10 @@ inside a function) would be such a generic function by generalization alone; whe
 it settles on one closed type it is lowered at that type instead, with no dictionary parameter,
 and its closures decline nothing (`GRC_NO_SINGLEINSTANCELOCALFUNCTION`; the first pass over the
 program records the reads, and a function read at two types, at an open type or handed on
-uninstantiated stays generalized). The labels are known only after lowering, so a program whose lowering asked
+uninstantiated stays generalized). A local loop is settled the same way
+(`GRC_NO_SINGLEINSTANCELOCALRECURSION`), a variable no read fixes taken as any other such variable
+is, so the list of partly open values it collects has a layout and is counted.
+The labels are known only after lowering, so a program whose lowering asked
 about a function type for data is lowered a second time with the admissions its labels allow; the
 second lowering checks its own labels against what it admitted and the first lowering's program is
 kept when they differ (`GRC_NO_CLOSUREDATA` admits nothing; `ASHES_CLOSURE_DATA_TRACE=1` prints the
