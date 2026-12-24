@@ -61,7 +61,7 @@ public sealed partial class Lowering
     // (GRC_NO_READLETTUPLE).
     private void NoteReadLetTuple(Expr.Let let, int slot, TypeRef type)
     {
-        if ((let.Value is Expr.TupleLit || IsReadLetOfChosenCell(let.Value)) && Environment.GetEnvironmentVariable("GRC_NO_READLETTUPLE") is null)
+        if ((let.Value is Expr.TupleLit || (IsReadLetOfChosenCell(let.Value) && !IsAnswerOfLet(let))) && Environment.GetEnvironmentVariable("GRC_NO_READLETTUPLE") is null)
         {
             NoteSuccessorLetCell(let, slot, type);
         }
@@ -88,6 +88,36 @@ public sealed partial class Lowering
         }
 
         return answer is Expr.Match or Expr.If || (answer is Expr.TupleLit && !ReferenceEquals(answer, value));
+    }
+
+    // Whether the `let` answers the cell it binds, under its name or another (`(let p = match st with
+    // | (s, js) -> (s, js) in p, given (j) -> show(st))` as a loop's successor): the cell is handed on
+    // with the `let`'s value, no end of the `let` releases it, and the copy of what it is part of may
+    // borrow its children (GRC_NO_READLETANSWERSCELL).
+    private static bool IsAnswerOfLet(Expr.Let let)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_READLETANSWERSCELL") is not null)
+        {
+            return false;
+        }
+
+        string name = let.Name;
+        Expr answer = let.Body;
+        while (answer is Expr.Let inner)
+        {
+            if (inner.Value is Expr.Var renamed && string.Equals(renamed.Name, name, StringComparison.Ordinal))
+            {
+                name = inner.Name;
+            }
+            else if (string.Equals(inner.Name, name, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            answer = inner.Body;
+        }
+
+        return answer is Expr.Var answered && string.Equals(answered.Name, name, StringComparison.Ordinal);
     }
 
     // A list cell a loop puts in front of a list matched out of its parameter (`| e :: rest -> let y =
