@@ -34,7 +34,7 @@ public sealed partial class Lowering
         for (int i = 0; i < successorTemps.Length && i < types.Length && i < tco.ParamSlots.Count; i++)
         {
             TypeRef type = Prune(types[i]);
-            if (!(IsFreshCallResultOfIteration(successorTemps[i]) || IsOwnedCopyOfCallResult(successorTemps[i]) || IsRetainedOwnerWithoutBoundedCopy(successorTemps[i], type))
+            if (!(IsFreshCallResultOfIteration(successorTemps[i]) || IsOwnedJoinOfIteration(successorTemps[i]) ||IsOwnedCopyOfCallResult(successorTemps[i]) || IsRetainedOwnerWithoutBoundedCopy(successorTemps[i], type))
                 || tco.ParamPlacements[tco.ParamSlots[i]].Current?.Representation == TcoPlacementRepresentation.RuntimeRc
                 || CanArenaReset(type)
                 || type is TypeRef.TFun
@@ -136,6 +136,16 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDOWNERFORARENAPARAMETER") is null
             && IsTransferRetainedSuccessor(temp)
             && !HasBoundedCopy(type, []);
+
+    // A successor joined from arms that each hand over a reference of their own (`loop(i + 1)(match x
+    // with | _ :: t -> t | [] -> [])` retains the tail `t` of a value the round matched): nothing but
+    // the parameter holds that reference, as with a call's result (GRC_NO_OWNEDJOINFORARENAPARAMETER).
+    private bool IsOwnedJoinOfIteration(int temp)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDJOINFORARENAPARAMETER") is null
+            && _tempOwnershipFacts.TryGetValue(temp, out LoweredTempOwnershipFact? fact)
+            && fact is { Representation: LoweredTempRepresentation.RuntimeRc, Producer: LoweredTempProducerKind.ControlFlowJoin }
+            && (fact.Ownership == LoweredTempOwnershipKind.NewlyProduced || IsOwnedScopeJoinTemp(temp))
+            && !StoredIntoOwnedSlot(temp);
 
     private bool IsSettledCallResult(int temp, int depth = 0)
     {
