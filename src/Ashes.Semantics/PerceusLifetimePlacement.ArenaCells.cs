@@ -41,7 +41,7 @@ internal static partial class PerceusLifetimePlacement
                     return ArenaCellRetain.Retain;
                 }
 
-                ownValueCopy = true;
+                ownValueCopy |= !CopiesTextOfACall(instructions, copy, ownerSlot);
             }
         }
 
@@ -71,6 +71,15 @@ internal static partial class PerceusLifetimePlacement
     private static bool CopiesBytesOnly(IrInst.CopyOutArena copy)
         => copy is { StaticSizeBytes: -1 or IrInst.CopyOutArena.BigIntSize, DeferredElementType: null }
             && Environment.GetEnvironmentVariable("GRC_NO_BYTESCOPYRELEASESNOCELL") is null;
+
+    // Such a copy of anything but the owner itself says nothing of the function's cells: `go(i - 1)(sum
+    // + k(i))(st)(given (j) -> match r with ..)`, `r` an arena cell over the owner that only the next
+    // round's closure reads. The round's copy of `k(i)` made the store into `r` retain, though no copy
+    // of `r` takes that reference over (GRC_NO_CALLTEXTCOPYNOOWNVALUE).
+    private static bool CopiesTextOfACall(List<IrInst> instructions, IrInst.CopyOutArena copy, int ownerSlot)
+        => CopiesBytesOnly(copy)
+            && Environment.GetEnvironmentVariable("GRC_NO_CALLTEXTCOPYNOOWNVALUE") is null
+            && !IsOwnOwnerValue(instructions, copy.SrcTemp, ownerSlot);
 
     // A borrowing arena cell holds the owner's own reference, so a field read back out of it is
     // the owner (or a part of it) as surely as the stored alias: a copy that reads the cell and
