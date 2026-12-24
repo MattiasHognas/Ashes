@@ -561,7 +561,7 @@ public sealed partial class Lowering
     /// </summary>
     private HashSet<int> LocalSlotsReachingTemp(int temp) => LocalSlotsReachingTemps([temp]);
 
-    private HashSet<int> LocalSlotsReachingTemps(IEnumerable<int> temps, HashSet<int>? independentSlots = null, HashSet<int>? independentTemps = null, HashSet<int>? visitedTemps = null)
+    private HashSet<int> LocalSlotsReachingTemps(IEnumerable<int> temps, HashSet<int>? independentSlots = null, HashSet<int>? independentTemps = null, HashSet<int>? visitedTemps = null, bool throughDemotedSlots = false)
     {
         var definitions = new Dictionary<int, List<IrInst>>();
         var slotStores = new Dictionary<int, List<int>>();
@@ -572,7 +572,7 @@ public sealed partial class Lowering
         }
 
         HashSet<int> frameWords = RemoveCoroutineFrameReads(definitions);
-        HashSet<int> demoted = ArenaDemotedSlots();
+        HashSet<int> demoted = throughDemotedSlots ? [] : ArenaDemotedSlots();
         foreach (int slot in demoted)
         {
             slotStores.Remove(slot);
