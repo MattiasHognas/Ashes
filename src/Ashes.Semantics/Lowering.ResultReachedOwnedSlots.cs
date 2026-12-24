@@ -571,6 +571,7 @@ public sealed partial class Lowering
             IndexValueFlow(instruction, definitions, slotStores, cellStores);
         }
 
+        HashSet<int> frameWords = RemoveCoroutineFrameReads(definitions);
         HashSet<int> demoted = ArenaDemotedSlots();
         foreach (int slot in demoted)
         {
@@ -607,8 +608,41 @@ public sealed partial class Lowering
             }
         }
 
-        visitedTemps?.UnionWith(visited);
+        visitedTemps?.UnionWith(visited.Where(temp => !frameWords.Contains(temp)));
         return slots;
+    }
+
+    /// <summary>
+    /// In a coroutine every capture, and every local saved across an await, is a word read out of
+    /// the frame. Followed to the frame's pointer, any two of them were made from one value (the
+    /// closure of a call and the function another closure captured), so an owned result was taken
+    /// for a part of every successor and never released. A word is what was stored into it: a saved
+    /// local is reached through the stores of its slot, and a capture is older than every round, so
+    /// two values made with the same captured function have nothing of a round in common. Answers
+    /// the temps that are such words and nothing else; an awaited task's result, one value however
+    /// often it is read, is none of them (GRC_NO_FRAMEWORDISITSOWNVALUE).
+    /// </summary>
+    private HashSet<int> RemoveCoroutineFrameReads(Dictionary<int, List<IrInst>> definitions)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_FRAMEWORDISITSOWNVALUE") is not null)
+        {
+            return [];
+        }
+
+        List<IrInst.Resume> resumes = [.. _inst.OfType<IrInst.Resume>()];
+        HashSet<int> frames = [.. resumes.Select(resume => resume.StateStructTemp)];
+        if (frames.Count == 0)
+        {
+            return [];
+        }
+
+        foreach (List<IrInst> defining in definitions.Values)
+        {
+            defining.RemoveAll(definition => definition is IrInst.LoadMemOffset load && frames.Contains(load.BasePtr));
+        }
+
+        List<int> results = [.. resumes.Select(resume => resume.ResultTemp)];
+        return [.. definitions.Where(defined => defined.Value.Count == 0 && !results.Contains(defined.Key)).Select(defined => defined.Key)];
     }
 
     private static bool ArenaDemotedSlotsEnabled =>
