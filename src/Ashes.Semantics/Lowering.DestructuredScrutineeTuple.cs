@@ -65,11 +65,12 @@ public sealed partial class Lowering
     {
         Expr.TupleLit? enclosingScrutineeTuple = _destructuredScrutineeTuple;
         _destructuredScrutineeTuple = DestructuredScrutineeTupleOf(match);
-        (int, TypeRef) lowered = ShouldStackAllocateImmediateMatchScrutinee(match)
+        (int Temp, TypeRef Type) lowered = ShouldStackAllocateImmediateMatchScrutinee(match)
             && TryLowerConstructorExpression(match.Value, stackAllocate: true, out (int, TypeRef) loweredMatchValue)
                 ? loweredMatchValue
                 : LowerExpr(match.Value).AsPair();
         _destructuredScrutineeTuple = enclosingScrutineeTuple;
+        KeepMatchedOwnerOfCompletedTask(match.Value, lowered.Temp, lowered.Type);
         return lowered;
     }
 }

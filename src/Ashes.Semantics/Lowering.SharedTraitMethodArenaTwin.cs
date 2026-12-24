@@ -12,13 +12,28 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     // Whether the label's lambda is excluded from having a twin, and the name its twin binds to itself.
+    // While the twin of a label is lowered: the closures inside a twin have none of their own.
+    private bool _inArenaClosureTwin;
+
+    // A closure built by the copy of a generic function for known types (`cl(tx(i))` with `let cl s =
+    // given (u: Unit) -> s`) is an ordinary closure of those types, defined in the copy's own scope. It
+    // had no twin, so a counted one could not be copied into the arena, and what asked for the copy
+    // kept the closure instead (GRC_NO_SPECIALIZEDCLOSURETWIN). The copy itself, named by its label,
+    // and a function that names itself are left out.
+    private bool IsClosureOfSpecialization(string? selfName, IReadOnlyList<string>? selfAliases)
+        => _elementSpecializationDepth > 0
+            && !_inArenaClosureTwin
+            && selfName is null
+            && selfAliases is not { Count: > 0 }
+            && Environment.GetEnvironmentVariable("GRC_NO_SPECIALIZEDCLOSURETWIN") is null;
+
     private (string? SelfName, bool Excluded) ArenaTwinSelfReference(
         Expr.Lambda lambda,
         string? selfName,
         IReadOnlyList<string>? selfAliases,
         bool inRecursiveGroup)
     {
-        if (inRecursiveGroup || _elementSpecializationDepth > 0)
+        if (inRecursiveGroup || (_elementSpecializationDepth > 0 && !IsClosureOfSpecialization(selfName, selfAliases)))
         {
             return (null, true);
         }

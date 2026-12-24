@@ -54,7 +54,7 @@ public sealed partial class Lowering
             return outer;
         }
 
-        int index = arguments.FindIndex(argument => StripOrSelf(argument) is Expr.Var passed && string.Equals(passed.Name, let.Name, StringComparison.Ordinal));
+        int index = arguments.FindIndex(argument => HandsNameOn(argument, let.Name));
         if (index < 0 || arguments.FindLastIndex(argument => MentionsName(argument, let.Name)) != index
             || arguments.FindIndex(argument => MentionsName(argument, let.Name)) != index)
         {
@@ -63,6 +63,13 @@ public sealed partial class Lowering
 
         return new SuccessorLetCellDestination(loop, loop.ParamSlots[index], let.Value);
     }
+
+    // The argument is the name, or is built with it (`loop(i + 1)(n)(st)((part, f))`): the let's value
+    // becomes a part of the same parameter (GRC_NO_ARENASUCCESSORNESTEDBORROW).
+    private bool HandsNameOn(Expr argument, string name)
+        => IsVariableNamed(StripOrSelf(argument), name)
+            || (Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORNESTEDBORROW") is null
+                && PartsWrittenInto(argument).Any(part => IsVariableNamed(part, name)));
 
     private static bool MentionsName(Expr expression, string name) => ExprMentionsName(expression, name, 0);
 

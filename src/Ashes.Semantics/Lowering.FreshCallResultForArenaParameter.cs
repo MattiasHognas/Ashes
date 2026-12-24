@@ -34,7 +34,10 @@ public sealed partial class Lowering
         for (int i = 0; i < successorTemps.Length && i < types.Length && i < tco.ParamSlots.Count; i++)
         {
             TypeRef type = Prune(types[i]);
-            if (!(IsFreshCallResultOfIteration(successorTemps[i]) || IsOwnedCopyOfCallResult(successorTemps[i]) || IsRetainedOwnerWithoutBoundedCopy(successorTemps[i], type))
+            if (!(IsFreshCallResultOfIteration(successorTemps[i])
+                    || IsOwnedJoinOfIteration(successorTemps[i])
+                    || IsOwnedCopyOfCallResult(successorTemps[i])
+                    || IsRetainedOwnerWithoutBoundedCopy(successorTemps[i], type))
                 || tco.ParamPlacements[tco.ParamSlots[i]].Current?.Representation == TcoPlacementRepresentation.RuntimeRc
                 || CanArenaReset(type)
                 || type is TypeRef.TFun
@@ -136,6 +139,32 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDOWNERFORARENAPARAMETER") is null
             && IsTransferRetainedSuccessor(temp)
             && !HasBoundedCopy(type, []);
+
+    // A successor joined from arms that each hand over a reference of their own (`loop(i + 1)(match x
+    // with | _ :: t -> t | [] -> [])` retains the tail `t` of a value the round matched): nothing but
+    // the parameter holds that reference, as with a call's result (GRC_NO_OWNEDJOINFORARENAPARAMETER).
+    // A let around the join (`let x = mk(i) in match x with ..`) settles it into a slot of its own.
+    private bool IsOwnedJoinOfIteration(int temp, int depth = 0)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_OWNEDJOINFORARENAPARAMETER") is not null || StoredIntoOwnedSlot(temp))
+        {
+            return false;
+        }
+
+        if (_tempOwnershipFacts.TryGetValue(temp, out LoweredTempOwnershipFact? fact)
+            && fact is { Representation: LoweredTempRepresentation.RuntimeRc, Producer: LoweredTempProducerKind.ControlFlowJoin }
+            && (fact.Ownership == LoweredTempOwnershipKind.NewlyProduced || IsOwnedScopeJoinTemp(temp)))
+        {
+            return true;
+        }
+
+        return depth < 4
+            && DefinitionOf(temp) is IrInst.LoadLocal load
+            && IsReadOnce(load.Slot)
+            && !_generalRcOwnedSlots.Any(owned => owned.Slot == load.Slot)
+            && _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == load.Slot).ToList() is [var settled]
+            && IsOwnedJoinOfIteration(settled.Source, depth + 1);
+    }
 
     private bool IsSettledCallResult(int temp, int depth = 0)
     {

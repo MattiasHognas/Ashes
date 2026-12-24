@@ -21,7 +21,7 @@ public sealed partial class Lowering
             || reaching.Any(arm => arm.Store is null)
             || !reaching.All(IsReferenceCountedJoinArm)
             || !OwnedArmBesideBorrowedParameter(reaching)
-            || !RequestsClosureHolderResult(resultType))
+            || !(RequestsClosureHolderResult(resultType) || IsClosureHolderThroughAggregate(resultType)))
         {
             return false;
         }
@@ -41,4 +41,17 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // The functions may stand in a list or a tuple in the type (`Box(List(Unit -> Str))`, `loop(i +
+    // 1)(if c then st else Box([made(i)]))`): no result of the type is asked for whole, but the arms
+    // are as counted. The arm answering the parameter took no reference, and the back edge released
+    // the parameter's old value, which was the new one (GRC_NO_BORROWEDARMOFAGGREGATEHOLDERJOIN).
+    private bool IsClosureHolderThroughAggregate(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_BORROWEDARMOFAGGREGATEHOLDERJOIN") is null
+            && GeneralRcEnabled
+            && !_inCoroutineBody
+            && Prune(type) is TypeRef.TNamedType named
+            && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
+            && !IsGeneralRcValueType(named)
+            && !ContainsUnresolvedLayoutType(named, []);
 }
