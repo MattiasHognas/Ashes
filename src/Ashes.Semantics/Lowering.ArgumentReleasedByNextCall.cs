@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Ashes.Frontend;
 
 namespace Ashes.Semantics;
@@ -15,7 +16,7 @@ public sealed partial class Lowering
     private static bool ArgumentReleasedByNextCallEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTRELEASEDBYNEXTCALL") is null;
 
-    private static readonly IReadOnlyDictionary<string, FuncKey> NoFunctionScope = new Dictionary<string, FuncKey>(StringComparer.Ordinal);
+    private static readonly ImmutableDictionary<string, FuncKey> NoFunctionScope = ImmutableDictionary.Create<string, FuncKey>(StringComparer.Ordinal);
 
     private bool TryKeepArgumentUntilNextCall(int temp, TypeRef valueType)
     {

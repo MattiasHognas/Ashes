@@ -7967,6 +7967,7 @@ public sealed partial class Lowering
         (List<string> tcoParamNames, Expr innermostBody) = DescribeTcoLambdaChain(lam2);
         var paramCount = tcoParamNames.Count;
         NoteSelfFunction(lam2, letRecursive.Name, innermostBody, paramCount);
+        _recursiveBinders[lam2] = letRecursive;
         var hasTailSelfCalls = HasTailSelfCalls(innermostBody, letRecursive.Name, paramCount);
         // A `head :: self(...)` producer has no tail self-call, but its recursive result is consumed by
         // exactly one constructor field, so the same loop can build the spine iteratively and fill that
@@ -13551,6 +13552,7 @@ public sealed partial class Lowering
             // a loop.
             if (_inlinableFunctions.TryGetValue(reference, out var nested)
                 && InlinesHelperCallHere(new Expr.Var(reference))
+                && InlinesEveryUseOf(reference, body)
                 && (!visited.Add(reference)
                     || InlinedBodyReferencesResolveHere(reference, nested.Params, nested.Body, visited)))
             {
@@ -19348,7 +19350,10 @@ public sealed partial class Lowering
             LowerExternalArguments(externalFunction, sourceFunctionType, args);
 
         int nativeResult = NewTemp();
-        Emit(new IrInst.CallExternal(nativeResult, externalFunction.SymbolName, externalFunction.LibraryName, loweredArgTemps, externalFunction.ParameterTypes, externalFunction.ReturnType));
+        Emit(new IrInst.CallExternal(nativeResult, externalFunction.SymbolName, externalFunction.LibraryName, loweredArgTemps, externalFunction.ParameterTypes, externalFunction.ReturnType)
+        {
+            DestroysResource = externalFunction.DestructorForResource is not null,
+        });
         int target = MaterializeExternalOutResult(
             nativeResult,
             externalFunction.ReturnType,
@@ -19720,7 +19725,10 @@ public sealed partial class Lowering
         }
 
         int callResultTemp = NewTemp();
-        Emit(new IrInst.CallExternal(callResultTemp, externalFunc.SymbolName, externalFunc.LibraryName, callArgTemps, externalFunc.ParameterTypes, externalFunc.ReturnType));
+        Emit(new IrInst.CallExternal(callResultTemp, externalFunc.SymbolName, externalFunc.LibraryName, callArgTemps, externalFunc.ParameterTypes, externalFunc.ReturnType)
+        {
+            DestroysResource = externalFunc.DestructorForResource is not null,
+        });
 
         int retTemp;
         if (externalFunc.ReturnType is FfiType.Void)
@@ -20310,7 +20318,8 @@ public sealed partial class Lowering
             int retainedTemp = RetainRuntimeManagedAggregateChild(
                 tuple.Elements[i],
                 elements[i].Temp,
-                elements[i].Type);
+                elements[i].Type,
+                strictlyHeld: true);
             if (runtimeManaged && retainedTemp == elements[i].Temp && Prune(elements[i].Type) is TypeRef.TFun)
             {
                 // The counted tuple takes a call's closure result as it is: the reference the

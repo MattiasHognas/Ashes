@@ -2156,7 +2156,7 @@ program has to be recompiled with the variable set:
 
 | Variable | Effect on the compiled program |
 |---|---|
-| `ASHES_RC_POISON=1` | On final release, a cached RC cell’s payload is overwritten with `0xDD` before the allocator links the cell into its free list. The self-hosted backend applies this to its own small-block cache. Shared references and cells taken for immediate reuse keep their payloads. A reference taken or released on a freed cell ends the program: `freed cell used` on standard error and exit code 134 on Linux, a panic with the same text on Windows. A freed cell’s count word holds its free-list link, which without the check reads as a large count, so a second release went unnoticed and left the live-cell count right. A closure copied onto the counted heap word for word, because its label has no environment normalizer, ends the program the same way with `closure copied without its captures` when a capture points into a region: the capture would go with that region while the copy lives on. Stage 0 only. |
+| `ASHES_RC_POISON=1` | On final release, a cached RC cell’s payload is overwritten with `0xDD` before the allocator links the cell into its free list. The self-hosted backend applies this to its own small-block cache. Shared references and cells taken for immediate reuse keep their payloads. A reference taken or released on a freed cell ends the program: `freed cell used` on standard error and exit code 134 on Linux, a panic with the same text on Windows. A freed cell’s count word holds its free-list link, which without the check reads as a large count, so a second release went unnoticed and left the live-cell count right. A closure copied onto the counted heap word for word, because its label has no environment normalizer, ends the program the same way with `closure copied without its captures` when a capture points into a region: the capture would go with that region while the copy lives on. Copies whose holders all keep that region are left out: those of a constrained function's closure result, and those a caller asks for whole of a closure type kept out of counted data. Stage 0 only. |
 | `ASHES_RC_POISON=2` | The same, and freed cells of up to 1 KB are never handed out again, so a second release is found even where the cell would already have a new owner. Memory grows with every release. Stage 0 only. |
 | `ASHES_ARENA_POISON=1` | Every region release overwrites the bytes it gives back with `0xA5`: `RestoreArenaState` records the cursor it abandons, and the `ReclaimArenaChunks` that follows it, behind the copy-outs that still read the abandoned range, fills from the cursor those copy-outs left up to the recorded one (to the end of the saved chunk when the released range ran on into later chunks, which the reclaim unmaps). A value read after its region was reset then shows an invalid pointer, an implausible length or an unknown tag instead of the bytes that happened to survive until a later allocation. Stage 0 only, all four targets. The fill costs one pass over the bytes released, so a loop that resets its region every iteration pays for what the iteration allocated. |
 | `ASHES_ARENA_POISON=2` | Released region memory is never handed out again. With `=1` the poison lasts until the next allocation, and a loop allocates the same shapes at the same addresses each round, so a stale read finds a valid value of the current round. Here a restore leaves the cursor in place, and the reclaim behind it releases everything from the saved cursor to the abandoned one: whole pages become inaccessible, which also gives their memory back, and the rest is filled with a poison word. Every load of a cell's word, a tag, a captured variable or a string's length that finds the poison ends the program with `released region read` on standard error and exit code 134 on Linux (a panic with the same text on Windows); a read of an inaccessible page faults. The chunks of a finished worker or task become inaccessible too. With `ASHES_RC_LEAKCHECK=1` the live count is reported in either case but a fault. Memory stays near the normal build's; time grows with what is released. Stage 0 only, all four targets. |
@@ -3170,6 +3170,20 @@ released (`GRC_NO_FULLDERIVATION` limits the trace to the last 256 instructions,
 A cell built as a call's argument inside a successor (`loop(wrap(Call(current, x)))`) is not one of
 the successor's cells, the call's result is: the retain it takes of a loop parameter read is
 released after the call with the other call-argument retains (`GRC_NO_CTORARGRETAIN`).
+
+### File handles
+
+A `FileHandle` is one word: the number the operating system gave the file (a descriptor, or a Windows
+`HANDLE`) in the lower half, and in the upper half how often that number had been closed when the file was
+opened. The counts are a table the program maps with its first file
+(`LlvmCodegenBuiltins.FileNumber.cs`, `GRC_NO_FILENUMBERCOUNT`). Reads and closes compare the two: behind a
+close they differ, the handle stands for no file, a read answers an error and a close does nothing and
+answers `Error`. A close the compiler could not prove to be the second one therefore never reaches the file
+that got the same number in between. A close moves the count on with one compare-and-exchange from the
+count in its handle, and only the thread that succeeds calls the system. The pipes of a `Process` are kept
+the same way; its id is a bare number. Every operation that takes a `FileHandle` or a pipe decodes it
+(`EmitOpenFileNumber`), and an external function cannot take one, as neither type is allowed in an
+external declaration.
 
 ### Resource keepers
 

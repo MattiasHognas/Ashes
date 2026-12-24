@@ -69,7 +69,7 @@ public sealed partial class Lowering
                 ? SettleQuantifiedVariable(PruneConstraintType(type), settled)
                 : PruneConstraintType(type);
             resolved = generalized is null || resolved is TypeRef.TVar ? resolved : FixNeverFixedVariables(resolved, generalized);
-            if (!IsPinnableType(resolved))
+            if (!IsPinnableType(resolved) && !(IsOpenResultCopySite(key) && IsPinnableWithClosures(resolved)))
             {
                 conflicting.Add(key);
                 continue;
@@ -206,6 +206,7 @@ public sealed partial class Lowering
     // Carries the call-site types the discovery pass settled over to this, the emitting, pass.
     private void CopyProvenCallSiteTypes(Lowering discovery)
     {
+        discovery.MakeOpenResultCopiesSettledLater();
         CopyBytelessLetBoundViewArguments(discovery);
         CopyResourceLetResultSites(discovery);
         CopyResourceReadingMatchSites(discovery);
@@ -309,6 +310,10 @@ public sealed partial class Lowering
         {
             case TypeRef.TList list:
                 return TranslateProvenType(list.Element) is { } listElement ? new TypeRef.TList(listElement) : null;
+            case TypeRef.TFun function:
+                return TranslateProvenType(function.Arg) is { } parameter && TranslateProvenType(function.Ret) is { } answer
+                    ? new TypeRef.TFun(parameter, answer) { Row = NewTypeVar() }
+                    : null;
             case TypeRef.TPtr pointer:
                 return TranslateProvenType(pointer.Pointee) is { } pointee ? new TypeRef.TPtr(pointee) : null;
             case TypeRef.TTuple tuple:

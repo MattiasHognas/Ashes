@@ -1832,7 +1832,7 @@ public sealed partial class Lowering
             if (!IsRuntimeManagedTcoParamSlot(local))
             {
                 int pendingSourceTemp = argumentTemps[index];
-                argumentTemps[index] = EmitPendingRuntimeManagedConstructorFieldRetain(pendingSourceTemp, local.Slot, out int pendingRetainTemp, LoopParameterClosureOfArenaCell(argumentTypes[index], runtimeManagedCandidate));
+                argumentTemps[index] = EmitPendingRuntimeManagedConstructorFieldRetain(pendingSourceTemp, local.Slot, out int pendingRetainTemp, LoopParameterClosureOfArenaCell(argumentTypes[index], runtimeManagedCandidate), runtimeManagedCandidate ? null : argumentTypes[index]);
                 if (!runtimeManagedCandidate)
                 {
                     DeferArenaCopyOfPendingLoopResultParameter(arguments[index], argumentTypes[index], pendingSourceTemp, pendingRetainTemp);
@@ -1840,7 +1840,9 @@ public sealed partial class Lowering
 
                 NoteOwnFieldParameterRetain(arguments[index], retained: false);
             }
-            else if (!runtimeManagedCandidate && TryGetArenaSuccessorDestination(out int destinationSlot))
+            else if (!runtimeManagedCandidate
+                && !(KeepsCallCellParameterRetain(argumentTypes[index]) && !EmitDeepCopyIsComplete(argumentTypes[index]))
+                && TryGetArenaSuccessorDestination(out int destinationSlot))
             {
                 argumentTemps[index] = EmitRetainOrArenaCopyForDestination(argumentTemps[index], argumentTypes[index], destinationSlot);
             }
@@ -1862,7 +1864,8 @@ public sealed partial class Lowering
                 {
                     NoteOwnFieldParameterRetain(arguments[index], retained: true);
                     if (!runtimeManagedCandidate
-                        && !KeepLoopResultConstructorFieldRetainOwned(argumentTemps[index], argumentTypes[index]))
+                        && !KeepLoopResultConstructorFieldRetainOwned(argumentTemps[index], argumentTypes[index])
+                        && !KeepCallCellParameterRetain(argumentTemps[index], argumentTypes[index]))
                     {
                         NoteUnbalancedArenaCellRetain(readTemp, argumentTemps[index], argumentTypes[index]);
                     }
@@ -1925,7 +1928,7 @@ public sealed partial class Lowering
         return retainedTemp;
     }
 
-    private int EmitPendingRuntimeManagedConstructorFieldRetain(int sourceTemp, int parameterSlot, out int retainedTemp, TypeRef.TFun? keptClosure)
+    private int EmitPendingRuntimeManagedConstructorFieldRetain(int sourceTemp, int parameterSlot, out int retainedTemp, TypeRef.TFun? keptClosure, TypeRef? arenaCellFieldType)
     {
         int runtimeManagedFlagTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(runtimeManagedFlagTemp, 1));
@@ -1940,6 +1943,10 @@ public sealed partial class Lowering
         if (keptClosure is not null)
         {
             KeepLoopParameterClosureForTheRound(retainedTemp, keptClosure);
+        }
+        else if (arenaCellFieldType is not null)
+        {
+            _ = KeepCallCellParameterRetain(retainedTemp, arenaCellFieldType);
         }
 
         Emit(new IrInst.Label(doneLabel));

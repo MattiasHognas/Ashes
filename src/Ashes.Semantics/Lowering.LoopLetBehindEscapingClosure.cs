@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopLetBehindEscapingClosureEnabled =>
-        System.Environment.GetEnvironmentVariable("GRC_NO_LOOPLETBEHINDESCAPINGCLOSURE") is null;
+        Environment.GetEnvironmentVariable("GRC_NO_LOOPLETBEHINDESCAPINGCLOSURE") is null;
 
     private bool KeepsLoopLetBehindEscapingClosure(OwnershipInfo owner)
         => LoopLetBehindEscapingClosureEnabled

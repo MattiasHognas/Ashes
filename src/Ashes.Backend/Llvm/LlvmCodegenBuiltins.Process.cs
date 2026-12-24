@@ -6,7 +6,8 @@ namespace Ashes.Backend.Llvm;
 internal static partial class LlvmCodegen
 {
 
-    // Process struct layout: {stdin_fd:i64@0, stdout_fd:i64@8, stderr_fd:i64@16, pid:i64@24}
+    // Process struct layout: {stdin:i64@0, stdout:i64@8, stderr:i64@16, pid:i64@24}. The pipes are kept
+    // as handles of open files are, so dropping a process twice closes nobody else's file.
     private static LlvmValueHandle LoadProcessField(LlvmCodegenState state, LlvmValueHandle processRef, int offset, string name)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
@@ -318,9 +319,9 @@ internal static partial class LlvmCodegen
         EmitLinuxSyscall(state, SyscallClose, stderrWriteFd, LlvmApi.ConstInt(state.I64, 0, 0), LlvmApi.ConstInt(state.I64, 0, 0), "spawn_parent_close_stderr_w");
         // Build process struct {stdinWriteFd, stdoutReadFd, stderrReadFd, pid}
         LlvmValueHandle procRef = EmitAllocProcessStruct(state);
-        StoreMemory(state, procRef, 0, stdinWriteFd, "spawn_proc_stdin");
-        StoreMemory(state, procRef, 8, stdoutReadFd, "spawn_proc_stdout");
-        StoreMemory(state, procRef, 16, stderrReadFd, "spawn_proc_stderr");
+        StoreMemory(state, procRef, 0, EmitFileHandleOfNumber(state, stdinWriteFd), "spawn_proc_stdin");
+        StoreMemory(state, procRef, 8, EmitFileHandleOfNumber(state, stdoutReadFd), "spawn_proc_stdout");
+        StoreMemory(state, procRef, 16, EmitFileHandleOfNumber(state, stderrReadFd), "spawn_proc_stderr");
         StoreMemory(state, procRef, 24, pid, "spawn_proc_pid");
         LlvmApi.BuildStore(builder, EmitResultOk(state, procRef), resultSlot);
         LlvmApi.BuildBr(builder, spawnDoneBlock);
@@ -517,9 +518,9 @@ internal static partial class LlvmCodegen
         EmitWindowsCloseHandle(state, stderrWriteHandle, "spawn_w_close_stderr_w");
         // Build Process struct: {stdinWrite, stdoutRead, stderrRead, hProcess}
         LlvmValueHandle procRef = EmitAllocProcessStruct(state);
-        StoreMemory(state, procRef, 0, stdinWriteHandle, "spawn_w_proc_stdin");
-        StoreMemory(state, procRef, 8, stdoutReadHandle, "spawn_w_proc_stdout");
-        StoreMemory(state, procRef, 16, stderrReadHandle, "spawn_w_proc_stderr");
+        StoreMemory(state, procRef, 0, EmitFileHandleOfNumber(state, stdinWriteHandle), "spawn_w_proc_stdin");
+        StoreMemory(state, procRef, 8, EmitFileHandleOfNumber(state, stdoutReadHandle), "spawn_w_proc_stdout");
+        StoreMemory(state, procRef, 16, EmitFileHandleOfNumber(state, stderrReadHandle), "spawn_w_proc_stderr");
         StoreMemory(state, procRef, 24, hProcess, "spawn_w_proc_pid");
         LlvmApi.BuildStore(builder, EmitResultOk(state, procRef), resultSlot);
         LlvmApi.BuildBr(builder, spawnDoneBlock);
@@ -531,7 +532,7 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitProcessWriteStdin(LlvmCodegenState state, LlvmValueHandle processRef, LlvmValueHandle textRef)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle stdinFd = LoadProcessField(state, processRef, 0, "proc_stdin_fd");
+        LlvmValueHandle stdinFd = EmitOpenFileNumber(state, LoadProcessField(state, processRef, 0, "proc_stdin_fd"));
         LlvmValueHandle textLen = LoadStringLength(state, textRef, "proc_write_len");
         LlvmValueHandle textPtr = GetStringBytesPointer(state, textRef, "proc_write_ptr");
         LlvmValueHandle writtenSlot = LlvmApi.BuildAlloca(builder, state.I64, "proc_write_written");
@@ -597,7 +598,7 @@ internal static partial class LlvmCodegen
         // stdout_fd @ offset 8, stderr_fd @ offset 16
         int fieldOffset = stdoutFd ? 8 : 16;
         string prefix = stdoutFd ? "proc_rdout" : "proc_rderr";
-        LlvmValueHandle fd = LoadProcessField(state, processRef, fieldOffset, prefix + "_fd");
+        LlvmValueHandle fd = EmitOpenFileNumber(state, LoadProcessField(state, processRef, fieldOffset, prefix + "_fd"));
 
         LlvmTypeHandle inputBufType = LlvmApi.ArrayType2(state.I8, InputBufSize);
         LlvmValueHandle inputBuf = LlvmApi.BuildAlloca(builder, inputBufType, prefix + "_buf");

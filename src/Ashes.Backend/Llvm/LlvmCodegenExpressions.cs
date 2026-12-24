@@ -300,6 +300,35 @@ internal static partial class LlvmCodegen
             returnType);
     }
 
+    // Calls the declared destructor of a resource type, which returns nothing, unless the resource was
+    // given away already.
+    private static LlvmValueHandle EmitCallResourceDestructor(
+        LlvmCodegenState state,
+        string symbolName,
+        string? libraryName,
+        LlvmValueHandle resource,
+        IReadOnlyList<FfiType> parameterTypes,
+        FfiType returnType)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmBasicBlockHandle destroyBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "resource_destroy");
+        LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "resource_destroy_done");
+        LlvmValueHandle isOwned = LlvmApi.BuildICmp(
+            builder,
+            LlvmIntPredicate.Ne,
+            resource,
+            LlvmApi.ConstInt(state.I64, unchecked((ulong)IrInst.CallExternal.GivenAwayResource), 0),
+            "resource_is_owned");
+        LlvmApi.BuildCondBr(builder, isOwned, destroyBlock, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, destroyBlock);
+        _ = EmitCallExternalValues(state, symbolName, libraryName, [resource], parameterTypes, returnType);
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
+        return LlvmApi.ConstInt(state.I64, 0, 0);
+    }
+
     private static LlvmValueHandle EmitCallExternalValues(
         LlvmCodegenState state,
         string symbolName,

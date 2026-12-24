@@ -41,11 +41,7 @@ public sealed partial class Lowering
         // Owners that a chosen binding may have released in front of the branches. Their flag holds
         // whatever a branch does; what is known of them is the same for each branch.
         private readonly List<(OwnershipInfo Owner, Release Release)> _releasedThroughChoice =
-            [.. lowering._ownershipScopes
-                .SelectMany(scope => scope.Values)
-                .Where(lowering.MayBeUsedBehindClosedChoice)
-                .Distinct<OwnershipInfo>(ReferenceEqualityComparer.Instance)
-                .Select(owner => (owner, new Release(owner.ReleaseKind, owner.CertainlyReleasedIn)))];
+            OwnersReleasedThroughChoice(lowering);
 
         private readonly ImmutableDictionary<(object Function, int Place), ImmutableList<OwnershipInfo>> _parameterOwnersBefore =
             lowering._ownersOfChosenParameters;
@@ -54,6 +50,26 @@ public sealed partial class Lowering
         private readonly HashSet<OwnershipInfo> _releasedOutright = new(ReferenceEqualityComparer.Instance);
 
         private int _branches;
+
+        // Every branch construct walks all the owners in scope, and hardly any was released this way.
+        private static List<(OwnershipInfo Owner, Release Release)> OwnersReleasedThroughChoice(Lowering lowering)
+        {
+            List<(OwnershipInfo Owner, Release Release)> known = [];
+            foreach (Dictionary<string, OwnershipInfo> scope in lowering._ownershipScopes)
+            {
+                foreach (OwnershipInfo owner in scope.Values)
+                {
+                    if (owner.ReleasedThroughChoice
+                        && lowering.MayBeUsedBehindClosedChoice(owner)
+                        && !known.Exists(other => ReferenceEquals(other.Owner, owner)))
+                    {
+                        known.Add((owner, new Release(owner.ReleaseKind, owner.CertainlyReleasedIn)));
+                    }
+                }
+            }
+
+            return known;
+        }
 
         // At the start of an arm's body, behind its pattern and guard. A guard may fail after it ran
         // and the next arm run then, so what it released stays released for the arms behind it.
@@ -182,7 +198,13 @@ public sealed partial class Lowering
         {
             foreach (Dictionary<string, OwnershipInfo> scope in _ownershipScopes)
             {
-                live.AddRange(scope.Values.Where(info => info.ReleaseKind == ResourceReleaseKind.None && (info.IsResource || info.IsResourceBearing)));
+                foreach (OwnershipInfo info in scope.Values)
+                {
+                    if ((info.IsResource || info.IsResourceBearing) && info.ReleaseKind == ResourceReleaseKind.None)
+                    {
+                        live.Add(info);
+                    }
+                }
             }
         }
 

@@ -730,7 +730,7 @@ public static class ProjectSupport
     {
         var xdg = Environment.GetEnvironmentVariable("XDG_CACHE_HOME");
         var baseDir = string.IsNullOrEmpty(xdg)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache")
+            ? Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), ".cache")
             : xdg;
         return Path.Combine(baseDir, "ashes");
     }

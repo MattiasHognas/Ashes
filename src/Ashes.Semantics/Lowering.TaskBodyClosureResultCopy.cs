@@ -103,7 +103,7 @@ public sealed partial class Lowering
         return storedTemp;
     }
 
-    private (int Temp, TypeRef Type) CopyClosureResultIntoTaskBodyArena((int Temp, TypeRef Type) result, bool verifiedOwned, IReadOnlyList<ConsumedRuntimeArgument> arguments)
+    private (int Temp, TypeRef Type) CopyClosureResultIntoTaskBodyArena((int Temp, TypeRef Type) result, bool verifiedOwned, IReadOnlyList<ConsumedRuntimeArgument> arguments, int handedOverTemp = -1)
     {
         TypeRef type = Prune(result.Type);
         if (CopyHandedOverClosureInContractBody(result.Temp, type) is int handedTemp && handedTemp != result.Temp)
@@ -128,7 +128,7 @@ public sealed partial class Lowering
             return result;
         }
 
-        int ownedFlagTemp = CallResultOwnedFlag(result.Temp, verifiedOwned);
+        int ownedFlagTemp = EitherFlag(CallResultOwnedFlag(result.Temp, verifiedOwned), handedOverTemp);
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, result.Temp));
         string doneLabel = NewLabel("task_body_closure_result_done");
@@ -160,6 +160,19 @@ public sealed partial class Lowering
         int storedTemp = NewTemp();
         Emit(new IrInst.LoadLocal(storedTemp, resultSlot));
         return (storedTemp, result.Type);
+    }
+
+    // Set where one of two flags is; -1 stands for a flag there is none of.
+    private int EitherFlag(int leftTemp, int rightTemp)
+    {
+        if (leftTemp < 0 || rightTemp < 0)
+        {
+            return Math.Max(leftTemp, rightTemp);
+        }
+
+        int eitherTemp = NewTemp();
+        Emit(new IrInst.OrInt(eitherTemp, leftTemp, rightTemp));
+        return eitherTemp;
     }
 
     // The references the call was handed for its result to keep, where the callee did not take them

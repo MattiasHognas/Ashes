@@ -26,7 +26,9 @@ public sealed partial class Lowering
         _captureFillLambda = lambda;
         try
         {
-            return LowerVar(new Expr.Var(capture));
+            Expr.Var read = new(capture);
+            (int temp, TypeRef type) = LowerVar(read);
+            return (HandleUnlessGivenAwayBeforeCapture(read, temp, type), type);
         }
         finally
         {

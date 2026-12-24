@@ -154,13 +154,13 @@ public sealed partial class Lowering
         List<GeneralRcOwnedSlot> handedOn = places.Count > 0 ? [] : ClosuresHandedOnBehindDeclinedCopy(label, closureCandidates);
         if (places.Count == 0 && handedOn.Count == 0)
         {
-            EmitClosureResultCopyHandOver(resultTemp, resultSlot, releasable, closureCandidates, keepLabel, doneLabel);
+            EmitClosureResultCopyHandOver(resultTemp, resultSlot, resultType, releasable, closureCandidates, keepLabel, doneLabel);
             return;
         }
 
         string declinedLabel = NewLabel("whole_result_closure_copy_declined");
         EmitJumpIfCallerAcceptsOwners(declinedLabel);
-        EmitClosureResultCopyHandOver(resultTemp, resultSlot, releasable, closureCandidates, declinedLabel, doneLabel);
+        EmitClosureResultCopyHandOver(resultTemp, resultSlot, resultType, releasable, closureCandidates, declinedLabel, doneLabel);
         Emit(new IrInst.Label(declinedLabel));
         if (places.Count > 0)
         {

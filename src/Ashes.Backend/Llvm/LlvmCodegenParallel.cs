@@ -757,6 +757,20 @@ internal static partial class LlvmCodegen
             [delta, addr], name);
     }
 
+    /// <summary>Atomic <c>old = *addr; if (old == expected) *addr = replacement; return old</c>.</summary>
+    private static LlvmValueHandle EmitAtomicCompareExchange(LlvmCodegenState state, LlvmValueHandle addr, LlvmValueHandle expected, LlvmValueHandle replacement, string name)
+    {
+        LlvmTypeHandle fnType = LlvmApi.FunctionType(state.I64, [state.I64, state.I64, state.I64]);
+        LlvmValueHandle asm = IsArm64Flavor(state.Flavor)
+            // $0 = old (result), $1 = expected, $2 = replacement, $3 = address; w10 holds the store status.
+            ? LlvmApi.GetInlineAsm(fnType,
+                "1:\n\tldaxr $0, [$3]\n\tcmp $0, $1\n\tb.ne 2f\n\tstlxr w10, $2, [$3]\n\tcbnz w10, 1b\n2:",
+                "=&r,r,r,r,~{x10},~{memory},~{cc}", true, false)
+            // $0 = old in rax, $1 = expected in the same register, $2 = replacement, $3 = address.
+            : LlvmApi.GetInlineAsm(fnType, "lock cmpxchgq $2, ($3)", "={rax},{rax},r,r,~{memory},~{cc}", true, false);
+        return LlvmApi.BuildCall2(state.Target.Builder, fnType, asm, [expected, replacement, addr], name);
+    }
+
     /// <summary>
     /// Spawns a worker via raw <c>clone(2)</c> (musl-style): pushes the descriptor onto the child
     /// stack, keeps the trampoline pointer in r9 (preserved across the syscall), and in the child
