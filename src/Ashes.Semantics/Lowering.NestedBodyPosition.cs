@@ -7,7 +7,9 @@ namespace Ashes.Semantics;
 // the middle of that expression stands in none of these places: a copy of `called` made for the call
 // in `rep(i - 1)(acc + sum(called(0)(f)(g)))` took its own exit (`if n <= 0 then (f, g) else ..`) for
 // a part of that argument, and the references the exit's cells hold were left to a back edge that
-// never sees them. Whether a function leaked depended on the place of its first use
+// never sees them. The retains a call's argument takes are collected for a release behind the call,
+// and a function written in the argument (`f(let recursive walk .. in ..)`) has none of its cells'
+// retains in that collection either. Whether a function leaked depended on the place of its first use
 // (GRC_NO_NESTEDBODYPOSITION).
 public sealed partial class Lowering
 {
@@ -29,7 +31,8 @@ public sealed partial class Lowering
         Expr? ConstructorFieldArgument,
         Expr? LoopResultConstructorField,
         Expr? LoopResultLiteralElement,
-        Expr? LoopResultNestedCell);
+        Expr? LoopResultNestedCell,
+        Expr? ConstrainedCallArgument);
 
     private ExpressionPosition CurrentExpressionPosition()
         => new(
@@ -47,10 +50,11 @@ public sealed partial class Lowering
             _constructorFieldArgument,
             _loopResultConstructorField,
             _loopResultLiteralElement,
-            _loopResultNestedCell);
+            _loopResultNestedCell,
+            _constrainedCallArgument);
 
     private static readonly ExpressionPosition NoExpressionPosition =
-        new(false, null, null, null, null, null, null, null, false, null, null, null, null, null, null);
+        new(false, null, null, null, null, null, null, null, false, null, null, null, null, null, null, null);
 
     private ExpressionPosition EnterNestedBodyPosition()
     {
@@ -80,5 +84,6 @@ public sealed partial class Lowering
         _loopResultConstructorField = position.LoopResultConstructorField;
         _loopResultLiteralElement = position.LoopResultLiteralElement;
         _loopResultNestedCell = position.LoopResultNestedCell;
+        _constrainedCallArgument = position.ConstrainedCallArgument;
     }
 }
