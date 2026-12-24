@@ -177,10 +177,18 @@ public sealed partial class Lowering
     /// </summary>
     private void MarkResourceArgMoved(Expr arg)
     {
-        if (MarkResourceFieldMoved(arg)
-            || arg is not Expr.Var v
-            || LookupOwnedValue(v.Name) is not { } info
-            || !(info.IsResource || info.IsResourceBearing))
+        if (MarkResourceFieldMoved(arg) || arg is not Expr.Var v)
+        {
+            return;
+        }
+
+        if (LookupOwnedValue(v.Name) is not { } info)
+        {
+            ReleaseOwnersBehindChoice(v.Name);
+            return;
+        }
+
+        if (!(info.IsResource || info.IsResourceBearing))
         {
             return;
         }
@@ -1205,6 +1213,7 @@ public sealed partial class Lowering
         var info = LookupOwnedValue(name); // already resolves aliases
         if (info is null)
         {
+            ReleaseOwnersBehindChoice(name);
             return true; // not a tracked owned value — no action needed, returns true to indicate no error
         }
 
@@ -5626,7 +5635,7 @@ public sealed partial class Lowering
             }
             var prunedType = Prune(type);
             var ownedTypeName = GetOwnedTypeName(prunedType);
-            if (ownedTypeName is not null && !IsBorrowedResourceBinder(matchValue, name, prunedType, armBody))
+            if (ownedTypeName is not null && !NotesBorrowedResourceBinder(name, IsBorrowedResourceBinder(matchValue, name, prunedType, armBody)))
             {
                 // Look up the slot from the current scope
                 if (Lookup(name) is Binding.Local local)

@@ -3742,9 +3742,9 @@ public sealed partial class Lowering
             Expr.If iff => LowerIf(iff, request),
             Expr.Lambda lam => LowerLambdaOrCountedExitLiteral(lam, request),
             Expr.Call call => NoteTakenOverCallResult(call, LowerCallOrRunTimeCountedArmCall(call, request)),
-            Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(tuple, request)),
-            Expr.ListLit list => SettleEvidenceThunkLiteral(list, MovingListedResources(list, LowerListLit(list, request))),
-            Expr.Cons cons => LowerCons(cons, request),
+            Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(StoringChosenResources(tuple, tuple.Elements), request)),
+            Expr.ListLit list => SettleEvidenceThunkLiteral(list, MovingListedResources(list, LowerListLit(StoringListedChoices(list), request))),
+            Expr.Cons cons => LowerCons(StoringChosenResources(cons, [cons.Head, cons.Tail]), request),
             Expr.Match match => LowerMatchOrPerformScrutineeBinding(match, request),
             Expr.Await awaitExpr => LowerAwait(awaitExpr),
             Expr.RecordLit rl => LowerRecordLit(rl, request),
@@ -4298,7 +4298,7 @@ public sealed partial class Lowering
             if (current is Expr.Let binding)
             {
                 frames.Add(PushChainLet(binding, request) with { Binding = binding });
-                current = binding.Body;
+                current = BodyKeepingChosenResource(binding);
             }
             else if (current is Expr.LetRecursive recursive)
             {
@@ -5027,9 +5027,12 @@ public sealed partial class Lowering
     private (int Temp, TypeRef Type) LowerLetValue(
         Expr.Let let,
         LoweredValueRequest request)
-        => SingleInstanceLocalFunctionType(let) is { } type
+    {
+        TakeChosenResources(let.Value);
+        return SingleInstanceLocalFunctionType(let) is { } type
             ? LowerSingleInstanceLocalFunction(let, request, type)
             : LowerGeneralizableLetValue(let, request);
+    }
 
     private (int Temp, TypeRef Type) LowerGeneralizableLetValue(
         Expr.Let let,
@@ -7180,7 +7183,7 @@ public sealed partial class Lowering
             {
                 TrackLetOwnershipAlias(let.Name, aliasSource.Name, aliasedOwner);
             }
-            else if (!TakesResourceFieldLeavingItOpen(let.Value) && !NoteClosureParameterRename(let, slot, prunedValueType))
+            else if (!BorrowsChosenResource(let, slot) && !TakesResourceFieldLeavingItOpen(let.Value) && !NoteClosureParameterRename(let, slot, prunedValueType))
             {
                 var isResource = GetResourceTypeName(prunedValueType) is not null;
                 bool runtimeManaged = IsRuntimeManagedResultTemp(valueTemp) && !IsBorrowedOwnershipTemp(valueTemp);
@@ -13545,7 +13548,7 @@ public sealed partial class Lowering
         List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)> releaseSnapshot =
             SnapshotOwnershipReleaseKinds();
         (int[] newArgTemps, TypeRef[] newArgTypes) =
-            LowerCallTcoEvalBackEdgeArgs(tco, rootExpression, collectedArgs);
+            LowerCallTcoEvalBackEdgeArgs(tco, rootExpression, StoringChosenResources(collectedArgs, collectedArgs));
         LowerCallTcoPromoteResolvedRuntimeParams(tco, newArgTypes);
         LowerCallTcoTransferPatternBindings(tco, collectedArgs, newArgTemps);
         int[] oldRuntimeParamTemps = LowerCallTcoLoadOldRuntimeParams(tco);
@@ -16663,6 +16666,7 @@ public sealed partial class Lowering
     {
         SettleArgumentOfClosingParameter(rootExpr, collectedArgs, i);
         NoteResourceListOfReadingCallee(rootExpr, collectedArgs[i], i);
+        HandOverChoiceToConsumingCallee(rootExpr, collectedArgs[i], i);
         LoweredValueRequest argumentRequest =
             LoweredValueRequest.None.WithCallerReportedExpectedType(funType.Arg);
         if (CalleeResultMayReachArgument(rootExpr, SummaryParameterIndex(collectedArgs, i)))

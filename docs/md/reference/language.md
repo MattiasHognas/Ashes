@@ -2618,6 +2618,11 @@ branch closes or moves is accepted, in whatever order they do it. After the `if`
 that any branch closed or moved counts as closed or moved. Where a branch that did neither ran, the
 resource is still closed when its binding goes out of scope.
 
+A binding whose value is chosen by a branch (`let chosen = if c then first else second`, or a `match`
+answering one of them) takes over the resource it was given: `chosen` closes that one, and the other is
+closed by its own binding. `first` and `second` count as moved from there on. When a function captured
+one of them, or somebody else owns one, nothing is taken over and each stays with its owner.
+
 **Resources inside values.** A value that holds a resource (the `Result` an `open` returns, a tuple,
 a list, a constructor) is owned like a resource: by the binding of the value, or, for a value written
 as a call's argument without a name, by the caller for the length of the call. The owner closes the

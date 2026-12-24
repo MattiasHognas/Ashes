@@ -363,6 +363,7 @@ public sealed partial class Lowering
     {
         using var diagnosticSpan = PushDiagnosticSpan(handleArg);
         CheckSecondClose(handleArg, acceptsUnprovenMove: true);
+        HandOverChosenResource(handleArg);
         var (handleTemp, handleType) = LowerExpr(handleArg);
         Unify(Prune(handleType), _resolvedTypes["FileHandle"]);
 

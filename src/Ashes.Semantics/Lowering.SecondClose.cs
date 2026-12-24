@@ -26,6 +26,7 @@ public sealed partial class Lowering
         => Lookup(ResolveOwnershipAlias(name)) switch
         {
             Binding.Local local => (TempNoteScopeKey, local.Slot),
+            Binding.Scheme bound => (TempNoteScopeKey, bound.Slot),
             Binding.Env captured => (TempNoteScopeKey, -1 - captured.Index),
             _ => null,
         };

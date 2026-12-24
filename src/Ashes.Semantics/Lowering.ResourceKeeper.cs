@@ -155,7 +155,13 @@ public sealed partial class Lowering
         }
 
         int keeperTemp = NewTemp();
-        if (Lookup(resource.Name) is not Binding.Local local
+        int resourceSlot = Lookup(resource.Name) switch
+        {
+            Binding.Local local => local.Slot,
+            Binding.Scheme bound => bound.Slot,
+            _ => -1,
+        };
+        if (resourceSlot < 0
             || !_ownershipScopes.Peek().TryGetValue(resource.Name, out OwnershipInfo? info)
             || info is not { IsResource: true, IsDropped: false, KeeperName: null })
         {
@@ -164,7 +170,7 @@ public sealed partial class Lowering
         }
 
         int resourceTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(resourceTemp, local.Slot));
+        Emit(new IrInst.LoadLocal(resourceTemp, resourceSlot));
         Emit(new IrInst.Alloc(keeperTemp, 16, RuntimeManaged: true));
         Emit(new IrInst.StoreMemOffset(keeperTemp, 0, resourceTemp));
         int armedTemp = NewTemp();
