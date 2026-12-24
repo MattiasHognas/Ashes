@@ -48,6 +48,11 @@ public sealed partial class Lowering
         IReadOnlyDictionary<string, ProvenanceLetBinding> LetBindings,
         IReadOnlyDictionary<string, FuncKey> FunctionScope);
 
+    private sealed class ProvenanceArms : List<ProvenanceArm>
+    {
+        public HashSet<Expr> WalkedValues { get; } = new(ReferenceEqualityComparer.Instance);
+    }
+
     private sealed record ProvenanceArm(
         Expr Expression,
         IReadOnlyDictionary<string, ProvenanceLetBinding> LetBindings,
@@ -393,7 +398,7 @@ public sealed partial class Lowering
         }
 
         var letBindings = new Dictionary<string, ProvenanceLetBinding>(StringComparer.Ordinal);
-        var arms = new List<ProvenanceArm>();
+        var arms = new ProvenanceArms();
         IReadOnlyDictionary<string, FuncKey> scope = _maFunctionScopes.GetValueOrDefault(function)
             ?? new Dictionary<string, FuncKey>(StringComparer.Ordinal);
         CollectResultProvenanceTerminalArms(body, arms, letBindings, scope);
@@ -477,7 +482,7 @@ public sealed partial class Lowering
     /// </summary>
     private void CollectResultProvenanceTerminalArms(
         Expr body,
-        List<ProvenanceArm> arms,
+        ProvenanceArms arms,
         IReadOnlyDictionary<string, ProvenanceLetBinding> letBindings,
         IReadOnlyDictionary<string, FuncKey> scope)
     {
@@ -522,8 +527,15 @@ public sealed partial class Lowering
                     ExtendFuncScope(scope, letRecursive, letRecursive.Name));
                 break;
             case Expr.Var v when letBindings.TryGetValue(v.Name, out ProvenanceLetBinding? binding):
-                CollectResultProvenanceTerminalArms(
-                    binding.Value, arms, binding.LetBindings, binding.FunctionScope);
+                // A value's arms are the same whoever names it, and only whether an arm of a kind
+                // exists is asked: walked once, a chain of choices between a name and itself stays
+                // linear.
+                if (arms.WalkedValues.Add(binding.Value))
+                {
+                    CollectResultProvenanceTerminalArms(
+                        binding.Value, arms, binding.LetBindings, binding.FunctionScope);
+                }
+
                 break;
             default:
                 arms.Add(new ProvenanceArm(body, letBindings, scope));

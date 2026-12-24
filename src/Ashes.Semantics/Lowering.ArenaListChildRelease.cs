@@ -81,13 +81,43 @@ public sealed partial class Lowering
         return true;
     }
 
+    // A tail chosen by a match or an if (`"c" :: (match js with | _ :: t -> t | [] -> [])`), every arm
+    // of which hands the join a reference of its own: the cell is the join's one reader, and holds
+    // that reference (GRC_NO_ARENACONSJOINTAIL).
+    private bool IsOwnedJoinTail(int tail)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENACONSJOINTAIL") is null
+            && FindLastInstruction(instruction => instruction is IrInst.LoadLocal load && load.Target == tail) is int read and >= 0
+            && _inst[read] is IrInst.LoadLocal { Slot: int slot }
+            && TempUseCount(tail, read) == 1
+            && _inst.Count(instruction => instruction is IrInst.LoadLocal load && load.Slot == slot) == 1
+            && (IsNormalizedJoinTemp(tail) || EveryArmStoresItsOwnReference(tail, settledRetains: true))
+            && !((_resolvingBackEdgeLoop ?? _emittingSuccessorLetCellRelease?.Tco ?? _tcoCtx) is { } loop && IsHeldByOwnedSlot(tail, loop));
+
+    // What the arena cells of a list hold: nothing the caller may release, a reference to every head
+    // and to the tail, or one to every head while an owned slot of the loop holds the chosen tail and
+    // releases it.
+    private enum ArenaConsWords
+    {
+        Borrowed,
+        Owned,
+        TailHeldBySlot,
+    }
+
     private bool ArenaConsStoresOwnedWords(int consTemp, TypeRef.TList list, HashSet<int> parameterSlots)
+        => ArenaConsWordsOf(consTemp, list, parameterSlots) == ArenaConsWords.Owned;
+
+    private bool IsJoinTailHeldBySlot(int tail)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENACONSJOINTAIL") is null
+            && (_resolvingBackEdgeLoop ?? _emittingSuccessorLetCellRelease?.Tco ?? _tcoCtx) is { } loop
+            && IsHeldByOwnedSlot(tail, loop);
+
+    private ArenaConsWords ArenaConsWordsOf(int consTemp, TypeRef.TList list, HashSet<int> parameterSlots)
     {
         TypeRef element = Prune(list.Element);
         bool heapHead = !CanArenaReset(element);
         if (heapHead && element is not TypeRef.TStr)
         {
-            return false;
+            return ArenaConsWords.Borrowed;
         }
 
         int current = consTemp;
@@ -98,12 +128,12 @@ public sealed partial class Lowering
                 || ConstructionWordSource(current, HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex)) is not int tail
                 || ConstructionWordSource(current, HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListHeadIndex)) is not int head)
             {
-                return false;
+                return ArenaConsWords.Borrowed;
             }
 
             if (heapHead && HeadRetainIsHeldByOwnedSlot(head))
             {
-                return false;
+                return ArenaConsWords.Borrowed;
             }
 
             if (heapHead
@@ -111,20 +141,27 @@ public sealed partial class Lowering
                 && FindLastInstruction(instruction => instruction is IrInst.ConcatStr concat && concat.Target == head
                     || instruction is IrInst.LoadConstStr literal && literal.Target == head) < 0)
             {
-                return false;
+                return ArenaConsWords.Borrowed;
             }
 
             if (IsOwnedRetainOfParameterData(tail, parameterSlots)
+                || IsOwnedJoinTail(tail)
                 || FindLastInstruction(instruction => instruction is IrInst.LoadConstInt { Value: 0 } nil && nil.Target == tail) >= 0)
             {
-                NoteExitReleaseList(consTemp, list);
-                return true;
+                NoteExitReleaseList(consTemp, list, ArenaConsWords.Owned);
+                return ArenaConsWords.Owned;
+            }
+
+            if (IsJoinTailHeldBySlot(tail))
+            {
+                NoteExitReleaseList(consTemp, list, ArenaConsWords.TailHeldBySlot);
+                return ArenaConsWords.TailHeldBySlot;
             }
 
             current = tail;
         }
 
-        return false;
+        return ArenaConsWords.Borrowed;
     }
 
     private bool ArenaListChildOwnsWords(int successorTemp, ConstructorSymbol constructor, int fieldIndex, TypeRef childType)
@@ -187,9 +224,61 @@ public sealed partial class Lowering
         return true;
     }
 
+    // An arena cons written as an element of an arena tuple (`match a with | (k, s, js) -> (k + 1, s,
+    // s :: js)`) holds its words as a constructor's list field does. The release of the tuple's
+    // elements tests whether each is reference counted and passed the cons by, so the counted tail
+    // and head it retained were left behind on every round. Emitted behind the release of a counted
+    // element, with the label the arena form jumps to (GRC_NO_ARENATUPLELISTELEMENT).
+    private bool TryEmitArenaListElementRelease(int tupleTemp, int index, int elementTemp, TypeRef elementType, string arenaLabel)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLELISTELEMENT") is not null
+            || Prune(elementType) is not TypeRef.TList list
+            || (_emittingSuccessorLetCellRelease?.Tco ?? _resolvingBackEdgeLoop) is not { } loop
+            || !TryCollectSuccessorCells(tupleTemp, [.. loop.ParamSlots], out List<int> tuples, countedCallResults: true))
+        {
+            return false;
+        }
+
+        HashSet<int> parameterSlots = [.. loop.ParamSlots];
+        ArenaConsWords? held = null;
+        foreach (int tuple in tuples)
+        {
+            if (ConstructionWordSource(tuple, index * 8) is not int stored)
+            {
+                return false;
+            }
+
+            if (!IsArenaListCellAllocation(stored))
+            {
+                continue;
+            }
+
+            ArenaConsWords words = IsCellOfOneHolder(stored) ? ArenaConsWordsOf(stored, list, parameterSlots) : ArenaConsWords.Borrowed;
+            if (words == ArenaConsWords.Borrowed || (held is { } other && other != words))
+            {
+                return false;
+            }
+
+            held = words;
+        }
+
+        if (held is null)
+        {
+            return false;
+        }
+
+        string doneLabel = NewLabel("rc_tuple_list_element_done");
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(arenaLabel));
+        EmitArenaListWordsRelease(elementTemp, list, releasesTail: held == ArenaConsWords.Owned);
+        Emit(new IrInst.Label(doneLabel));
+        return true;
+    }
+
     // Walks a list from an arena cons: each arena cell's string head is released and its tail
-    // followed; the first reference-counted cell is released whole and ends the walk.
-    private void EmitArenaListWordsRelease(int listTemp, TypeRef.TList list)
+    // followed; the first reference-counted cell is released whole, unless an owned slot holds it,
+    // and ends the walk.
+    private void EmitArenaListWordsRelease(int listTemp, TypeRef.TList list, bool releasesTail = true)
     {
         int currentSlot = NewLocal();
         Emit(new IrInst.StoreLocal(currentSlot, listTemp));
@@ -207,7 +296,11 @@ public sealed partial class Lowering
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, currentTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, arenaLabel));
-        EmitRuntimeManagedTcoSourceChildDrop(currentTemp, list);
+        if (releasesTail)
+        {
+            EmitRuntimeManagedTcoSourceChildDrop(currentTemp, list);
+        }
+
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(arenaLabel));
         if (Prune(list.Element) is TypeRef.TStr)

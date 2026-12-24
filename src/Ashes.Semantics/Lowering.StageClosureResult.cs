@@ -339,7 +339,7 @@ public sealed partial class Lowering
                 return true;
             case IrInst.RcDup { RuntimeManaged: true }:
                 return (depth > 0 || RetainedClosureResultAnswerEnabled) && !StoredIntoOwnedSlot(temp);
-            case IrInst.CallClosure call when call.RuntimeManagedArgumentFlagTemp < 0 || _callsAskingNothing.Contains(call):
+            case IrInst.CallClosure call when call.RuntimeManagedArgumentFlagTemp < 0 || _callsAskingNothing.Contains(call) || PassesArgumentBitAlone(call.RuntimeManagedArgumentFlagTemp):
                 return IsRuntimeManagedResultTemp(temp) && !StoredIntoOwnedSlot(temp);
             case IrInst.LoadLocal { Slot: int slot } when depth < 8:
                 List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
@@ -348,6 +348,15 @@ public sealed partial class Lowering
                 return false;
         }
     }
+
+    // A call handing over a reference to its argument when the callee takes it (`step(i)(st)` with `st`
+    // a counted capture) says nothing else in its word: the lowest bit of the callee's header. It
+    // asks for no answer, and the function returning its result has one to give
+    // (GRC_NO_ARGUMENTBITASKSNOTHING).
+    private bool PassesArgumentBitAlone(int ownershipWordTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTBITASKSNOTHING") is null
+            && DefinitionOf(ownershipWordTemp) is IrInst.AndInt bit
+            && DefinitionOf(bit.Right) is IrInst.LoadConstInt { Value: 1 };
 
     // A closure built by a call recorded above, directly or, when its type is admitted to
     // reference-counted data, through the slot a `match` or `if` joins its arms in, every arm storing

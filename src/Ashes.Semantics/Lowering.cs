@@ -12444,7 +12444,7 @@ public sealed partial class Lowering
             transferSelectedSlot = NewLocal();
             zeroTemp = NewTemp();
             Emit(new IrInst.LoadConstInt(zeroTemp, 0));
-            Emit(new IrInst.StoreLocal(transferSelectedSlot, zeroTemp));
+            EmitTransferSelectedStart(transferSelectedSlot, zeroTemp);
         }
 
         foreach (int slot in tco.RuntimeManagedSlotsInOrder)
@@ -13474,7 +13474,8 @@ public sealed partial class Lowering
                     capGenInlinable.Params,
                     capGenInlinable.Body,
                     collectedArgs,
-                    request);
+                    request,
+                    rootExpr);
             }
         }
 
@@ -13584,7 +13585,8 @@ public sealed partial class Lowering
                 inlinable.Params,
                 inlinable.Body,
                 collectedArgs,
-                request);
+                request,
+                rootExpr);
         }
 
         return null;
@@ -13896,6 +13898,7 @@ public sealed partial class Lowering
         PlaceOwnedClosureLoopParameters(tco, successors.Types);
         LowerCallTcoMarkMovedArgs(tco, collectedArgs);
         List<OwnershipInfo> drops = CollectTcoBackEdgeOwnedDrops(tco);
+        KeepClosuresBroughtBySuccessorArms(tco, successors.Temps, drops);
         KeepOwnersCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps, drops);
         KeepTextsOfTuplesCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps);
         KeepConsedTextsOfArenaSuccessorCells(tco, successors);
@@ -14657,6 +14660,7 @@ public sealed partial class Lowering
         HashSet<Expr> savedCallLiterals = _tcoArgumentCallLiterals;
         _tcoArgumentDestination = index < tco.ParamSlots.Count ? (tco, tco.ParamSlots[index]) : null;
         _tcoArgumentCallLiterals = TcoArgumentCallLiterals(argument);
+        (Dictionary<Expr, SuccessorPlace>, Dictionary<Expr, SuccessorPlace>) outerPlaces = EnterSuccessorPlaces(argument);
         Expr? savedArgumentExpression = _tcoArgumentExpression;
         _tcoArgumentExpression = argument;
         Expr? outerSuccessorJoin = _arenaSuccessorJoin;
@@ -14676,6 +14680,7 @@ public sealed partial class Lowering
         {
             _tcoArgumentDestination = savedDestination;
             _tcoArgumentCallLiterals = savedCallLiterals;
+            LeaveSuccessorPlaces(outerPlaces);
             _tcoArgumentExpression = savedArgumentExpression;
             _arenaSuccessorJoin = outerSuccessorJoin;
             _loweringCallArgumentInsideSuccessor = outerCallArgumentInsideSuccessor;
@@ -15720,7 +15725,7 @@ public sealed partial class Lowering
                 runtimeManagedResultFlagTemp,
                 _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call))));
             FinishCallStageClosures(rootExpr, stageClosures, (collectedArgs.Count, rootType), ReceiveKeptOwners(result.Value));
-            return result.Value;
+            return CopyClosureResultIntoTaskBodyArena(result.Value, CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count), consumedRuntimeArguments);
         }
         finally
         {
@@ -19776,7 +19781,7 @@ public sealed partial class Lowering
         for (int i = list.Elements.Count - 1; i >= 0; i--)
         {
             LoweredValue head = LowerLoopResultLiteralElement(list, i, savedTailPos, request, () => LowerElementReadingEvidence(list.Elements[i], () => LowerRuntimeManagedListElement(list.Elements[i], elementRequest, elemType), list, i, arenaCell: true));
-            if (IsBackEdgeCopiedCell(list) || IsSuccessorArenaLiteral(list, request, countedParameter: true))
+            if (IsBackEdgeCopiedCell(list) || IsSuccessorArenaLiteral(list, head.Type, request, countedParameter: true))
             {
                 KeepCopiedCellFreshHeadOwned(list.Elements[i], head);
             }

@@ -758,7 +758,7 @@ public sealed partial class Lowering
             && (Prune(candidateType) is TypeRef.TList { Element: var element } && IsUnblockedListAccumulatorElement(element)
                 || (tco.SelfCallParameterFlow is not null && IsGeneralRcValueType(Prune(candidateType)))
                 || (tco.SelfCallParameterFlow is not null && ScalarFieldAccumulatorUnblockEnabled && IsScalarFieldVariant(Prune(candidateType)))
-                || (Prune(candidateType) is TypeRef.TStr && SelfCallPassesCallResultAt(tco, parameterTypes, requestedRuntime, candidateOrdinal)))
+                || (IsCountedStringPositionType(Prune(candidateType)) && SelfCallPassesCallResultAt(tco, parameterTypes, requestedRuntime, candidateOrdinal)))
                 ? Prune(candidateType)
                 : null;
         Dictionary<int, HashSet<int>>? variantFlow = unblockedAccumulator is null
@@ -860,10 +860,10 @@ public sealed partial class Lowering
         for (int ordinal = 0; ordinal < count; ordinal++)
         {
             if (parameterTypes[ordinal] is { } type
-                && Prune(type) is TypeRef.TStr
+                && IsCountedStringPositionType(Prune(type))
                 && requestedRuntime[ordinal]
                 && !LambdaMayCaptureParameter(tco, body, ordinal)
-                && !HasStringBlockingSibling(tco, parameterTypes, requestedRuntime, ordinal, count))
+                && !HasStringBlockingSibling(tco, parameterTypes, requestedRuntime, ordinal, Prune(type), count))
             {
                 members.Add(ordinal);
             }
@@ -894,13 +894,20 @@ public sealed partial class Lowering
         return counted;
     }
 
-    private bool HasStringBlockingSibling(TcoContext tco, TypeRef?[] parameterTypes, bool[] requestedRuntime, int ordinal, int count)
+    // Bytes are one counted cell without parts, as a string is: `gwalk(rest)(f(1))` over a list of
+    // functions left in the arena overwrote the bytes `f` answered at each back edge.
+    private static bool IsCountedStringPositionType(TypeRef type)
+        => type is TypeRef.TStr
+            || (type is TypeRef.TBytes
+                && Environment.GetEnvironmentVariable("GRC_NO_BYTESCALLRESULTACCUMULATOR") is null);
+
+    private bool HasStringBlockingSibling(TcoContext tco, TypeRef?[] parameterTypes, bool[] requestedRuntime, int ordinal, TypeRef stringType, int count)
     {
         for (int sibling = 0; sibling < count; sibling++)
         {
             if (sibling != ordinal
                 && IsPermanentlyBlockingTcoParam(tco, parameterTypes, requestedRuntime, sibling)
-                && SiblingMayReceiveAccumulator(tco, parameterTypes[sibling]!, sibling, ordinal, new TypeRef.TStr()))
+                && SiblingMayReceiveAccumulator(tco, parameterTypes[sibling]!, sibling, ordinal, stringType))
             {
                 return true;
             }
