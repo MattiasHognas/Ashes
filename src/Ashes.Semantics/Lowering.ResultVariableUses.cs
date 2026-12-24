@@ -47,7 +47,9 @@ public sealed partial class Lowering
         }
 
         Dictionary<int, TypeRef?> settled = SettledClasses(classes, uses);
-        foreach (int variable in classes.Members.Concat(settled.Keys).ToList())
+        List<int> members = [.. classes.Members, .. settled.Keys];
+        NoteUniformlyUsedVariables(classes, uses, members);
+        foreach (int variable in members)
         {
             if (settled.TryGetValue(classes.RootOf(variable), out TypeRef? type) && type is not null)
             {
@@ -88,6 +90,52 @@ public sealed partial class Lowering
         }
 
         return settled;
+    }
+
+    // `let q = (k, s, []) in let recursive inner j (a: (Int, Str, List(Str))) = .. q ..`: the value is
+    // built as its one use takes it, a counted tuple with an owner. Generalized again, the name had a
+    // type without a layout, and the owner's release released nothing. A variable of a value every
+    // use of whose class is of one type keeps that type in the binding too
+    // (GRC_NO_UNIFORMVALUEVARIABLE); a function's variable is generalized again as before.
+    private readonly HashSet<int> _uniformlyUsedVariables = [];
+
+    private bool StandsForItsOnlyUse(int variable)
+        => _uniformlyUsedVariables.Contains(variable)
+            && Environment.GetEnvironmentVariable("GRC_NO_UNIFORMVALUEVARIABLE") is null;
+
+    private void NoteUniformlyUsedVariables(VariableClasses classes, List<(int Variable, TypeRef? Type)> uses, IEnumerable<int> variables)
+    {
+        _uniformlyUsedVariables.Clear();
+        HashSet<int> uniform = UniformlyUsedClasses(classes, uses);
+        _uniformlyUsedVariables.UnionWith(variables.Where(variable => uniform.Contains(classes.RootOf(variable))));
+        foreach (int quantified in _resultQuantifiedVariables)
+        {
+            if (Prune(new TypeRef.TVar(quantified)) is TypeRef.TVar { Id: var variable })
+            {
+                _ = _uniformlyUsedVariables.Remove(variable);
+            }
+        }
+    }
+
+    private HashSet<int> UniformlyUsedClasses(VariableClasses classes, List<(int Variable, TypeRef? Type)> uses)
+    {
+        Dictionary<int, TypeRef> types = [];
+        HashSet<int> uniform = [];
+        foreach ((int variable, TypeRef? type) in uses)
+        {
+            int root = classes.RootOf(variable);
+            if (type is null || (types.TryGetValue(root, out TypeRef? earlier) && !TypesStructurallyEqual(earlier, type)))
+            {
+                _ = uniform.Remove(root);
+                types[root] = new TypeRef.TNever();
+            }
+            else if (types.TryAdd(root, type))
+            {
+                _ = uniform.Add(root);
+            }
+        }
+
+        return uniform;
     }
 
     private bool IsTypeOfPlainData(TypeRef type)
