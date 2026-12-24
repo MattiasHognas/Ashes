@@ -2,11 +2,17 @@ namespace Ashes.Semantics;
 
 internal static partial class PerceusLifetimePlacement
 {
-    private static HashSet<int> BorrowingArenaCells(List<IrInst> instructions, ArenaCellRetain retain, HashSet<int> arenaAdtCells, HashSet<int> ownerAliases, IReadOnlySet<IrInst>? hints)
+    private static HashSet<int> BorrowingArenaCells(
+        List<IrInst> instructions,
+        ArenaCellRetain retain,
+        HashSet<int> arenaAdtCells,
+        HashSet<int> ownerAliases,
+        IReadOnlySet<IrInst>? hints,
+        IReadOnlySet<IrInst>? callResultCopies)
         => retain switch
         {
             ArenaCellRetain.Borrow => arenaAdtCells,
-            ArenaCellRetain.RetainUnlessClosureHeld => WithClosureHeldCells(instructions, SuccessorCellsCopiedWithoutRelease(instructions, hints), arenaAdtCells, ownerAliases, hints),
+            ArenaCellRetain.RetainUnlessClosureHeld => WithClosureHeldCells(instructions, SuccessorCellsCopiedWithoutRelease(instructions, hints), arenaAdtCells, ownerAliases, hints, callResultCopies),
             _ => SuccessorCellsCopiedWithoutRelease(instructions, hints),
         };
 
@@ -22,7 +28,8 @@ internal static partial class PerceusLifetimePlacement
         HashSet<int> borrowing,
         HashSet<int> arenaAdtCells,
         HashSet<int> ownerAliases,
-        IReadOnlySet<IrInst>? childRetainingCopies)
+        IReadOnlySet<IrInst>? childRetainingCopies,
+        IReadOnlySet<IrInst>? callResultCopies)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHELDCELLBORROWS") is not null
             || !instructions.Exists(instruction => instruction is IrInst.SetAdtField store && arenaAdtCells.Contains(store.Ptr) && ownerAliases.Contains(store.Source))
@@ -31,14 +38,14 @@ internal static partial class PerceusLifetimePlacement
             return borrowing;
         }
 
-        var graph = new ValueSources(instructions);
+        var graph = new ValueSources(instructions, callResultCopies);
         var pending = new Stack<(int Temp, bool Opened)>();
         foreach (IrInst instruction in instructions)
         {
             switch (instruction)
             {
                 case IrInst.CopyOutArena { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization } copy
-                    when !CopiesBytesOnly(copy) && childRetainingCopies?.Contains(copy) != true:
+                    when !CopiesBytesOnly(copy) && childRetainingCopies?.Contains(copy) != true && callResultCopies?.Contains(copy) != true:
                     pending.Push((copy.SrcTemp, false));
                     break;
                 case IrInst.Return ret:
@@ -74,8 +81,12 @@ internal static partial class PerceusLifetimePlacement
         private readonly Dictionary<int, List<int>> _slotStores = [];
         private readonly Dictionary<int, List<int>> _cellStores = [];
 
-        public ValueSources(List<IrInst> instructions)
+        // The reads of a call's result behind its copy: a counted value with references of its own.
+        private readonly IReadOnlySet<IrInst>? _ownedResults;
+
+        public ValueSources(List<IrInst> instructions, IReadOnlySet<IrInst>? ownedResults)
         {
+            _ownedResults = ownedResults;
             foreach (IrInst instruction in instructions)
             {
                 switch (instruction)
@@ -121,6 +132,8 @@ internal static partial class PerceusLifetimePlacement
             {
                 switch (definition)
                 {
+                    case IrInst.LoadLocal when _ownedResults?.Contains(definition) == true:
+                        break;
                     case IrInst.LoadLocal load:
                         if (_slotStores.TryGetValue(load.Slot, out List<int>? values))
                         {

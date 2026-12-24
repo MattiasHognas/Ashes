@@ -186,13 +186,14 @@ internal static partial class PerceusLifetimePlacement
         // carries the cell to a tail-call back edge: the back edge's copy of a by-name arena
         // successor releases the dying successor's children as owned references, so such a store
         // retains one for it exactly as a runtime-managed cell's store does.
+        IReadOnlySet<IrInst>? callResultCopies = (resultIndependentCalls as ResultIndependentCallSet)?.CallResultCopies;
         ArenaCellRetain retain = ClassifyArenaCells(instructions, blocks, region, ownerSlot, ownerAliases, borrowedArgumentCalls, out int escapeLoad);
-        HashSet<int> borrowingArenaCells = BorrowingArenaCells(instructions, retain, arenaAdtCells, ownerAliases, borrowedArgumentCalls);
+        HashSet<int> borrowingArenaCells = BorrowingArenaCells(instructions, retain, arenaAdtCells, ownerAliases, borrowedArgumentCalls, callResultCopies);
         HashSet<int> readBackCells = retain == ArenaCellRetain.Borrow
             ? arenaAdtCells
             : WithCellsReachingTheOwner(instructions, blocks, region, ownerSlot, ownerAliases, arenaAdtCells, borrowingArenaCells);
         HashSet<int> liveAliases = readBackCells.Count > 0
-            ? WithBorrowingCellFieldReads(instructions, blocks, region, ownerAliases, readBackCells)
+            ? WithBorrowingCellFieldReads(instructions, blocks, region, ownerAliases, readBackCells, callResultCopies)
             : ownerAliases;
         foreach (int blockIndex in region)
         {

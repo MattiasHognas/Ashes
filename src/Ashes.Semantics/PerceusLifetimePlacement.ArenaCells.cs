@@ -96,11 +96,19 @@ internal static partial class PerceusLifetimePlacement
         List<Block> blocks,
         HashSet<int> region,
         HashSet<int> ownerAliases,
-        HashSet<int> arenaAdtCells)
+        HashSet<int> arenaAdtCells,
+        IReadOnlySet<IrInst>? callResultCopies)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_BORROWINGCELLFIELDREAD") is not null)
         {
             return ownerAliases;
+        }
+
+        // A call may answer such a cell out of a closure's captures: the copy of what it answered
+        // reads the owner as the copy of the cell itself does.
+        if (callResultCopies is { Count: > 0 })
+        {
+            arenaAdtCells = [.. arenaAdtCells, .. instructions.OfType<IrInst.CopyOutArena>().Where(callResultCopies.Contains).Select(copy => copy.SrcTemp)];
         }
 
         var aliases = new HashSet<int>(ownerAliases);

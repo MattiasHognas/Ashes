@@ -2140,6 +2140,36 @@ public sealed partial class Lowering
         }
     }
 
+    // `let r = Hold(t)(..) in let pick = (given (j) -> if j > 2 then r else st) in pick(i)`: a closure
+    // answers the arena cell it captured, and the caller copies it with references of its own. The
+    // copy releases nothing of `r`, but placement took it for the back edge's releasing copy and made
+    // the store of `t` into `r` retain. A cell only closures hold is not in the way of such a copy
+    // (GRC_NO_CALLRESULTCOPYRETAINS).
+    private void NoteCallResultCopies(int start)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CALLRESULTCOPYRETAINS") is not null)
+        {
+            return;
+        }
+
+        for (int index = start; index < _inst.Count; index++)
+        {
+            if (_inst[index] is IrInst.CopyOutArena { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization } copy)
+            {
+                _resultIndependentArgumentCalls.CallResultCopies.Add(copy);
+            }
+        }
+    }
+
+    // The read just emitted gives a call's result behind that copy: owned on every path.
+    private void NoteOwnedCallResultRead()
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CALLRESULTCOPYRETAINS") is null)
+        {
+            _resultIndependentArgumentCalls.CallResultCopies.Add(_inst[^1]);
+        }
+    }
+
     /// <summary>
     /// A copy of a result in the arena by its fixed copy-out, detached from the owned values the
     /// function releases after it; -1 when the type has none.
