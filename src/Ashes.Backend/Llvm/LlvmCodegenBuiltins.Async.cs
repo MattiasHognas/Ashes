@@ -7,9 +7,11 @@ internal static partial class LlvmCodegen
 {
 
     /// <summary>
-    /// The shared listener handle for the Windows fork-based multi-reactor (0 = none). The parent sets
-    /// it to the socket it bound; a relaunched worker sets it to the inherited handle. When non-zero,
-    /// <c>listen</c> returns it instead of binding, so every worker accepts on the one shared listener.
+    /// The listener `forkWorkers` leaves to the `listen` behind it (0 = none). On Windows the parent sets
+    /// it to the socket it bound and a relaunched worker to the inherited handle; `listen` returns it
+    /// instead of binding, so every worker accepts on the one shared listener. On Linux it is the number of
+    /// the socket the parent bound before the first fork, plus one, taken by the parent's `listen`; a
+    /// worker binds a socket of its own and finds <see cref="WorkerMustListen"/> here.
     /// </summary>
     private static LlvmValueHandle WorkerListenerGlobal(LlvmCodegenState state) =>
         state.Target.GetOrAddNamedGlobal("__ashes_worker_listener", () =>
@@ -19,6 +21,20 @@ internal static partial class LlvmCodegen
             LlvmApi.SetLinkage(global, LlvmLinkage.Internal);
             return global;
         });
+
+    // The number of the socket a Linux worker bound for the server it was forked for; -1 before.
+    private static LlvmValueHandle WorkerServedListenerGlobal(LlvmCodegenState state) =>
+        state.Target.GetOrAddNamedGlobal("__ashes_worker_served_listener", () =>
+        {
+            LlvmValueHandle global = LlvmApi.AddGlobal(state.Target.Module, state.I64, "__ashes_worker_served_listener");
+            LlvmApi.SetInitializer(global, LlvmApi.ConstInt(state.I64, unchecked((ulong)-1L), 1));
+            LlvmApi.SetLinkage(global, LlvmLinkage.Internal);
+            return global;
+        });
+
+    // In a Linux worker until its first `listen`: when that fails, the worker ends without a word. The
+    // server runs in the parent, which holds the port, and the program behind `serve` is the parent's.
+    private const long WorkerMustListen = -1;
 
     private static LlvmValueHandle EpollFdGlobal(LlvmCodegenState state) =>
         state.Target.GetOrAddNamedGlobal("__ashes_epoll_fd", () =>
@@ -1042,32 +1058,98 @@ internal static partial class LlvmCodegen
         LlvmBasicBlockHandle failBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_fail");
         LlvmBasicBlockHandle finishBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_finish");
 
-        // Windows fork-based multi-reactor: if a shared listener handle has been published (by
-        // forkWorkers, in the parent that bound it or a worker that inherited it), reuse it instead of
-        // binding a second socket to the same port — Windows has no SO_REUSEPORT, so all reactors must
-        // accept on the one shared listener.
-        if (!linux)
-        {
-            LlvmBasicBlockHandle bindNormallyBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_bind_normally");
-            LlvmBasicBlockHandle reuseSharedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_reuse_shared");
-            LlvmValueHandle sharedListener = LlvmApi.BuildLoad2(builder, state.I64, WorkerListenerGlobal(state), "step_tcp_listen_shared");
-            LlvmApi.BuildCondBr(builder,
-                LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, sharedListener, LlvmApi.ConstInt(state.I64, 0, 0), "step_tcp_listen_have_shared"),
-                reuseSharedBlock, bindNormallyBlock);
-            LlvmApi.PositionBuilderAtEnd(builder, reuseSharedBlock);
-            LlvmApi.BuildStore(builder,
-                EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, EmitSocketHandleOfNumber(state, sharedListener)), "step_tcp_listen_reuse_complete"),
-                statusSlot);
-            LlvmApi.BuildBr(builder, finishBlock);
-            LlvmApi.PositionBuilderAtEnd(builder, bindNormallyBlock);
-        }
-
+        LlvmValueHandle leftListener = EmitStepTcpListenTakeLeftListener(state, linux, taskPtr, statusSlot, finishBlock);
         (LlvmValueHandle socketFd, LlvmValueHandle socketSlot) = EmitStepTcpListenOpenSocket(state, linux, afterSocketBlock, failBlock);
         EmitStepTcpListenAfterSocket(state, linux, socketFd, port, afterSocketBlock, afterBindBlock, failBlock);
-        EmitStepTcpListenAfterBind(state, linux, taskPtr, socketFd, socketSlot, statusSlot, afterBindBlock, successBlock, failBlock, finishBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, afterBindBlock);
+        EmitListenOnBoundSocket(state, linux, socketFd, successBlock, failBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, successBlock);
+        LlvmValueHandle listener = LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_tcp_listen_socket_ok_value");
+        if (linux)
+        {
+            LlvmApi.BuildStore(builder,
+                LlvmApi.BuildSelect(builder,
+                    LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, leftListener, LlvmApi.ConstInt(state.I64, unchecked((ulong)WorkerMustListen), 1), "step_tcp_listen_serves"),
+                    listener,
+                    LlvmApi.BuildLoad2(builder, state.I64, WorkerServedListenerGlobal(state), "step_tcp_listen_served_before"),
+                    "step_tcp_listen_served"),
+                WorkerServedListenerGlobal(state));
+        }
+
+        LlvmApi.BuildStore(builder,
+            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, EmitSocketHandleOfNumber(state, listener)), "step_tcp_listen_complete"),
+            statusSlot);
+        LlvmApi.BuildBr(builder, finishBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, failBlock);
+        EmitCloseUnusedListener(state, linux, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_tcp_listen_failed_socket"));
+        if (linux)
+        {
+            EmitExitOfWorkerWithoutListener(state, leftListener);
+        }
+
+        LlvmApi.BuildStore(builder,
+            EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, EmitHeapStringLiteral(state, TcpListenFailedMessage)), "step_tcp_listen_fail_complete"),
+            statusSlot);
+        LlvmApi.BuildBr(builder, finishBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, finishBlock);
         return LlvmApi.BuildLoad2(builder, state.I64, statusSlot, "step_tcp_listen_status");
+    }
+
+    // Completes the task with the listener forkWorkers left, if there is one, and goes on behind it
+    // otherwise. On Windows every reactor accepts on the one shared listener, since there is no
+    // SO_REUSEPORT. On Linux the parent takes the socket it bound before the first fork, once.
+    private static LlvmValueHandle EmitStepTcpListenTakeLeftListener(LlvmCodegenState state, bool linux, LlvmValueHandle taskPtr, LlvmValueHandle statusSlot, LlvmBasicBlockHandle finishBlock)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmBasicBlockHandle bindBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_bind_normally");
+        LlvmBasicBlockHandle takeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_reuse_shared");
+        LlvmValueHandle left = LlvmApi.BuildLoad2(builder, state.I64, WorkerListenerGlobal(state), "step_tcp_listen_shared");
+        LlvmValueHandle socket = left;
+        if (linux)
+        {
+            LlvmApi.BuildStore(builder, zero, WorkerListenerGlobal(state));
+            socket = LlvmApi.BuildSub(builder, left, LlvmApi.ConstInt(state.I64, 1, 0), "step_tcp_listen_left_socket");
+        }
+
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, linux ? LlvmIntPredicate.Sgt : LlvmIntPredicate.Ne, left, zero, "step_tcp_listen_have_shared"),
+            takeBlock, bindBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, takeBlock);
+        LlvmApi.BuildStore(builder,
+            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, EmitSocketHandleOfNumber(state, socket)), "step_tcp_listen_reuse_complete"),
+            statusSlot);
+        LlvmApi.BuildBr(builder, finishBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, bindBlock);
+        return left;
+    }
+
+    private static void EmitExitOfWorkerWithoutListener(LlvmCodegenState state, LlvmValueHandle leftListener)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmBasicBlockHandle exitBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_worker_exit");
+        LlvmBasicBlockHandle goOnBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_no_worker");
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, leftListener, LlvmApi.ConstInt(state.I64, unchecked((ulong)WorkerMustListen), 1), "step_tcp_listen_is_worker"),
+            exitBlock, goOnBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, exitBlock);
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        _ = EmitLinuxSyscall(state, SyscallExitGroup, LlvmApi.ConstInt(state.I64, 1, 0), zero, zero, "step_tcp_listen_worker_exit_call");
+        LlvmApi.BuildUnreachable(builder);
+        LlvmApi.PositionBuilderAtEnd(builder, goOnBlock);
+    }
+
+    // The number of a socket that could not be bound, or what a failed `socket` answered, which a close
+    // refuses.
+    private static void EmitCloseUnusedListener(LlvmCodegenState state, bool linux, LlvmValueHandle socket)
+    {
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        _ = linux
+            ? EmitLinuxSyscall(state, SyscallClose, socket, zero, zero, "close_unused_listener")
+            : EmitWindowsCloseSocket(state, socket, "close_unused_listener");
     }
 
     private static (LlvmValueHandle SocketFd, LlvmValueHandle SocketSlot) EmitStepTcpListenOpenSocket(LlvmCodegenState state, bool linux, LlvmBasicBlockHandle afterSocketBlock, LlvmBasicBlockHandle failBlock)
@@ -1176,10 +1258,11 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, bindOk, afterBindBlock, failBlock);
     }
 
-    private static void EmitStepTcpListenAfterBind(LlvmCodegenState state, bool linux, LlvmValueHandle taskPtr, LlvmValueHandle socketFd, LlvmValueHandle socketSlot, LlvmValueHandle statusSlot, LlvmBasicBlockHandle afterBindBlock, LlvmBasicBlockHandle successBlock, LlvmBasicBlockHandle failBlock, LlvmBasicBlockHandle finishBlock)
+    // Leaves a listening, non-blocking socket at <paramref name="successBlock"/>.
+    private static void EmitListenOnBoundSocket(LlvmCodegenState state, bool linux, LlvmValueHandle socketFd, LlvmBasicBlockHandle successBlock, LlvmBasicBlockHandle failBlock)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmApi.PositionBuilderAtEnd(builder, afterBindBlock);
+        LlvmBasicBlockHandle listeningBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_listening");
         LlvmValueHandle listenOk;
         if (linux)
         {
@@ -1197,20 +1280,11 @@ internal static partial class LlvmCodegen
             LlvmValueHandle listenResult = EmitWindowsListen(state, socketFd, 128, "step_tcp_listen_listen_call");
             listenOk = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, listenResult, LlvmApi.ConstInt(state.I32, 0, 0), "step_tcp_listen_listen_ok");
         }
-        LlvmApi.BuildCondBr(builder, listenOk, successBlock, failBlock);
+        LlvmApi.BuildCondBr(builder, listenOk, listeningBlock, failBlock);
 
-        LlvmApi.PositionBuilderAtEnd(builder, successBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, listeningBlock);
         EmitSetSocketNonBlocking(state, socketFd, "step_tcp_listen_nonblocking");
-        LlvmApi.BuildStore(builder,
-            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, EmitSocketHandleOfNumber(state, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_tcp_listen_socket_ok_value"))), "step_tcp_listen_complete"),
-            statusSlot);
-        LlvmApi.BuildBr(builder, finishBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, failBlock);
-        LlvmApi.BuildStore(builder,
-            EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, EmitHeapStringLiteral(state, TcpListenFailedMessage)), "step_tcp_listen_fail_complete"),
-            statusSlot);
-        LlvmApi.BuildBr(builder, finishBlock);
+        LlvmApi.BuildBr(builder, successBlock);
     }
 
     /// <summary>
@@ -1235,17 +1309,44 @@ internal static partial class LlvmCodegen
             return EmitStepForkWorkersTaskWindows(state, taskPtr, port, requested);
         }
 
+        EmitStepForkWorkersBindFirst(state, taskPtr, port);
+
         // Install SIGINT/SIGTERM handlers before forking so every reactor inherits them (graceful
         // shutdown: the signal interrupts the parked accept, which then stops and returns Ok(())).
         EmitInstallShutdownHandlers(state);
 
-        if (IsLinuxFlavor(state.Flavor))
-        {
-            EmitStepForkWorkersLoop(state, requested, idxSlot);
-        }
+        // A worker would write what the parent has buffered once more.
+        EmitFlushStdout(state);
+        EmitStepForkWorkersLoop(state, requested, idxSlot);
 
         LlvmValueHandle idx = LlvmApi.BuildLoad2(builder, state.I64, idxSlot, "step_fork_workers_idx_val");
         return EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, idx), "step_fork_workers_complete");
+    }
+
+    // Binds the port and listens on it while there is one process: a port that is taken ends the server
+    // with one error, before anything is forked. The parent's `listen` takes the socket over.
+    private static void EmitStepForkWorkersBindFirst(LlvmCodegenState state, LlvmValueHandle taskPtr, LlvmValueHandle port)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmBasicBlockHandle Block(string name) => LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_fork_workers_" + name);
+        LlvmBasicBlockHandle openedBlock = Block("opened");
+        LlvmBasicBlockHandle boundBlock = Block("bound");
+        LlvmBasicBlockHandle listensBlock = Block("listens");
+        LlvmBasicBlockHandle failBlock = Block("bind_failed");
+        (LlvmValueHandle socket, LlvmValueHandle socketSlot) = EmitStepTcpListenOpenSocket(state, linux: true, openedBlock, failBlock);
+        EmitStepTcpListenAfterSocket(state, linux: true, socket, port, openedBlock, boundBlock, failBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, boundBlock);
+        EmitListenOnBoundSocket(state, linux: true, socket, listensBlock, failBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, failBlock);
+        EmitCloseUnusedListener(state, linux: true, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_fork_workers_failed_socket"));
+        LlvmApi.BuildRet(builder,
+            EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, EmitHeapStringLiteral(state, TcpListenFailedMessage)), "step_fork_workers_bind_fail_complete"));
+
+        LlvmApi.PositionBuilderAtEnd(builder, listensBlock);
+        LlvmApi.BuildStore(builder,
+            LlvmApi.BuildAdd(builder, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_fork_workers_socket"), LlvmApi.ConstInt(state.I64, 1, 0), "step_fork_workers_left_listener"),
+            WorkerListenerGlobal(state));
     }
 
     // Linux fork loop for forkWorkers: spawns workers 1..count-1, each child setting its worker index
@@ -1296,6 +1397,10 @@ internal static partial class LlvmCodegen
         // count; it has no children of its own to forward to or reap, so zero it.
         LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), ChildCountGlobal(state));
         LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 1, 0), IsWorkerGlobal(state));
+        LlvmValueHandle parentListener = LlvmApi.BuildSub(builder,
+            LlvmApi.BuildLoad2(builder, state.I64, WorkerListenerGlobal(state), "step_fork_workers_parent_listener"), LlvmApi.ConstInt(state.I64, 1, 0), "step_fork_workers_inherited_listener");
+        EmitCloseUnusedListener(state, linux: true, parentListener);
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, unchecked((ulong)WorkerMustListen), 1), WorkerListenerGlobal(state));
         LlvmApi.BuildStore(builder, i, idxSlot);
         LlvmApi.BuildBr(builder, doneBlock);
 
@@ -1672,7 +1777,7 @@ internal static partial class LlvmCodegen
 
         EmitStepTcpAcceptDrainArm(state, linux, nowMs, drainArmBlock, drainCheckBlock);
         EmitStepTcpAcceptDrainCheck(state, linux, nowMs, drainCheckBlock, shutdownDoneBlock, drainWaitBlock);
-        EmitStepTcpAcceptShutdownComplete(state, taskPtr, statusSlot, drainWaitBlock, shutdownDoneBlock, finishBlock);
+        EmitStepTcpAcceptShutdownComplete(state, listener, taskPtr, statusSlot, drainWaitBlock, shutdownDoneBlock, finishBlock);
         LlvmValueHandle clientFd = EmitStepTcpAcceptGo(state, linux, listener, taskPtr, statusSlot, acceptGoBlock, successBlock, pendingCheckBlock, finishBlock);
         EmitStepTcpAcceptPending(state, linux, listener, taskPtr, statusSlot, clientFd, pendingCheckBlock, pendingBlock, failBlock, finishBlock);
 
@@ -1774,8 +1879,42 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, drained, shutdownDoneBlock, drainWaitBlock);
     }
 
+    /// <summary>
+    /// Ends the process of a multi-reactor worker where its server ends: `serve` returns in the parent
+    /// alone, and what the program does behind it happens once. Another listener a handler of the worker
+    /// accepts on is none of this.
+    /// </summary>
+    private static void EmitEndWorkerWithItsServer(LlvmCodegenState state, LlvmValueHandle listener, ulong exitCode)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        bool linux = IsLinuxFlavor(state.Flavor);
+        LlvmBasicBlockHandle endBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_accept_worker_ends");
+        LlvmBasicBlockHandle goOnBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_accept_no_worker");
+        LlvmValueHandle served = LlvmApi.BuildLoad2(builder, state.I64, linux ? WorkerServedListenerGlobal(state) : WorkerListenerGlobal(state), "step_tcp_accept_served_listener");
+        LlvmValueHandle isWorker = LlvmApi.BuildLoad2(builder, state.I64, IsWorkerGlobal(state), "step_tcp_accept_worker_flag");
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildAnd(builder,
+                LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, isWorker, LlvmApi.ConstInt(state.I64, 0, 0), "step_tcp_accept_is_worker"),
+                LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, served, listener, "step_tcp_accept_is_served"),
+                "step_tcp_accept_worker_is_done"),
+            endBlock, goOnBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, endBlock);
+        EmitFlushStdout(state);
+        if (linux)
+        {
+            EmitExit(state, LlvmApi.ConstInt(state.I64, exitCode, 0));
+        }
+        else
+        {
+            EmitWindowsExitProcess(state, LlvmApi.ConstInt(state.I32, exitCode, 0));
+        }
+
+        LlvmApi.PositionBuilderAtEnd(builder, goOnBlock);
+    }
+
     // Emits the drain-wait park (short timer re-check) and the shutdown-done sentinel completion.
-    private static void EmitStepTcpAcceptShutdownComplete(LlvmCodegenState state, LlvmValueHandle taskPtr, LlvmValueHandle statusSlot, LlvmBasicBlockHandle drainWaitBlock, LlvmBasicBlockHandle shutdownDoneBlock, LlvmBasicBlockHandle finishBlock)
+    private static void EmitStepTcpAcceptShutdownComplete(LlvmCodegenState state, LlvmValueHandle listener, LlvmValueHandle taskPtr, LlvmValueHandle statusSlot, LlvmBasicBlockHandle drainWaitBlock, LlvmBasicBlockHandle shutdownDoneBlock, LlvmBasicBlockHandle finishBlock)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         // Still draining: park as a short timer so the counter is re-checked promptly even with no
@@ -1787,6 +1926,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, finishBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, shutdownDoneBlock);
+        EmitEndWorkerWithItsServer(state, listener, exitCode: 0);
         LlvmApi.BuildStore(builder,
             EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, EmitHeapStringLiteral(state, ServerShutdownSentinel)), "step_tcp_accept_shutdown_complete"),
             statusSlot);
@@ -1867,6 +2007,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, finishBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, failBlock);
+        EmitEndWorkerWithItsServer(state, listener, exitCode: 1);
         LlvmApi.BuildStore(builder,
             EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, EmitHeapStringLiteral(state, TcpAcceptFailedMessage)), "step_tcp_accept_fail_complete"),
             statusSlot);

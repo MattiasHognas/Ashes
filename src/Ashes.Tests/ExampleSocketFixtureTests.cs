@@ -595,6 +595,34 @@ ended("http")(Ashes.Task.run(Ashes.Net.Http.Server.serveParallel({port})(1)(page
         stdout.ShouldBe("tcp Ashes.Net.Tcp.Server.listen() failed\nhttp Ashes.Net.Tcp.Server.listen() failed\n", stderr);
     }
 
+    /// <summary>
+    /// The port is bound before the workers are forked, so a taken one fails in one process. Every worker
+    /// failed for itself and went on with the program, which wrote its output once for each.
+    /// </summary>
+    [Test]
+    public async Task Server_with_several_workers_whose_port_is_taken_should_fail_once()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        using TcpListener listener = LoopbackPortLease.StartListener();
+        string port = ((IPEndPoint)listener.LocalEndpoint).Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string source = $"""
+let _served =
+    match Ashes.Task.run(Ashes.Net.Tcp.Server.serveParallel({port})(4)(given (client) -> Ashes.Net.Tcp.close(client))) with
+        | Ok(_) -> Ashes.IO.print("stopped")
+        | Error(err) -> Ashes.IO.print("failed " + err)
+
+Ashes.IO.print("the program goes on")
+""";
+
+        (int exitCode, string stdout, string stderr) = await CompileAndRunWithDefaultSignalsAsync(source, static _ => { }).ConfigureAwait(false);
+        exitCode.ShouldBe(0, stderr);
+        stdout.ShouldBe("failed Ashes.Net.Tcp.Server.listen() failed\nthe program goes on\n", stderr);
+    }
+
     private static async Task<(int ExitCode, string Stdout, string Stderr)> CompileAndRunWithDefaultSignalsAsync(string source, Action<ProcessStartInfo> beforeRun)
     {
         string sourcePath = Path.Combine(Path.GetTempPath(), "ashes-tests", Guid.NewGuid().ToString("N") + ".ash");

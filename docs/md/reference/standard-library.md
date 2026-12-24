@@ -346,7 +346,8 @@ TCP server support. `listen`/`accept` are the primitives; `serve` is the combina
   graceful-shutdown drain bound. On the first `SIGINT`/`SIGTERM` (console-ctrl on Windows) the
   server stops accepting and lets in-flight handlers finish for up to `drainMs` milliseconds
   (default 10000 for `serve`), then returns `Ok(())`; a second signal exits immediately. A
-  multi-reactor parent forwards the signal to its workers and reaps them before returning.
+  multi-reactor parent forwards the signal to its workers and reaps them before returning. A worker's
+  process ends where its `serve` would return: the program behind `serve` runs once, in the parent.
 - `setDrainTimeout(ms)` returning `Unit` — sets the drain bound for this process (the primitive
   under `serveWithDrainTimeout`; call before `serve` so forked workers inherit it).
 
@@ -363,7 +364,8 @@ stays bounded under sustained load). Because the workers are separate processes 
 connections are genuinely independent — there is no shared mutable state, and equally no cross-worker
 aggregation. The worker count defaults to the online-CPU count and honors the `--parallel-workers`
 compile cap. Multi-core on all three targets: Linux (x64/arm64) forks the workers with a
-`SO_REUSEPORT` listener each; Windows relaunches itself with `CreateProcessW` sharing one inherited
+`SO_REUSEPORT` listener each, the first of them bound before anything is forked, so a port that is
+taken is one `Error` in one process; Windows relaunches itself with `CreateProcessW` sharing one inherited
 listener. `send` / `receive` / `close` from `Ashes.Net.Tcp` operate on the accepted client socket.
 Supported on Linux x64, Linux arm64, and
 Windows x64 (the accept path uses `WSAPoll` on Windows, matching the client).

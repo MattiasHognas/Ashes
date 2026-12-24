@@ -661,8 +661,11 @@ is a clean stop, `Error(...)` a bind/listener failure.
 no shared connection state and no cross-worker scheduler. The two per-target mechanisms
 sit behind one `forkWorkers` intrinsic:
 
-- **Linux (x64 / arm64):** the parent `fork`s the workers up front; each binds the port
-  with `SO_REUSEPORT` so the kernel load-balances new connections. Children set
+- **Linux (x64 / arm64):** the parent binds the port and listens, so that a taken port
+  fails in one process, then `fork`s the workers up front; each closes the socket it
+  inherited and binds the port itself with `SO_REUSEPORT` so the kernel load-balances new
+  connections. The parent's `listen` takes the socket bound first (`__ashes_worker_listener`);
+  a worker that cannot bind ends without a word. Children set
   `PR_SET_PDEATHSIG` so they die with the parent (the crash backstop).
 - **Windows:** no `fork` / `SO_REUSEPORT`, so the parent creates one inheritable listener,
   publishes it (a `__ashes_worker_listener` global + `ASHES_WORKER_FD` env var) and
@@ -678,7 +681,8 @@ cap (`serveParallel` overrides it).
 console-ctrl event (Windows, via `SetConsoleCtrlHandler`) sets a shutdown flag; the accept
 step stops accepting and holds the shutdown sentinel until the live spawned-handler count
 reaches zero or a drain bound (default 10 s, configurable through `serveWithDrainTimeout`)
-elapses, then `serve` returns `Ok(())`. A second signal exits immediately. A multi-reactor
+elapses, then `serve` returns `Ok(())`; in a worker the process ends there, since the rest of
+the program is the parent's. A second signal exits immediately. A multi-reactor
 parent forwards the signal to its workers and reaps them (`wait4(WNOHANG)`) before exiting,
 so no worker is cut mid-request. The signal interrupts the parked `epoll_wait` via `EINTR`
 on Linux; on Windows another thread cannot interrupt a parked `WSAPoll`, so the aggregate
