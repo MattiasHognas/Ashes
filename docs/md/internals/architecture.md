@@ -3013,7 +3013,9 @@ both arms; a value an earlier iteration left there is released at that arm's own
 loop's exit. A join takes its ownership from the arms that reach it: when every one of them hands
 over a value it just produced (a loop exit building its result while the other arms jump back), the
 join's value is fresh and the function's return takes it over rather than retaining it again, and a
-`let` passing a join's value on keeps that fact.
+`let` passing a join's value on keeps that fact. An arena value a loop answers whose cells borrow a
+part of a counted parameter is copied before the exit releases that parameter
+(`GRC_NO_EXITCELLSOVERMATCHEDPARTS`).
 A value the iteration itself stored is released at a back edge whose successors may hold a part of
 it by type when none of them names anything bound from it. A loop matching `Some((definition,
 through))` that conses a value built from `definition` onto one accumulator and, behind `if
