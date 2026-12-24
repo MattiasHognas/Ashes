@@ -244,7 +244,9 @@ public sealed partial class Lowering
     // one that needs nothing of the loop: the exit released every owned slot, and with them the
     // closure returned or what it captured. Known before the owned slots are released, the result
     // is handed over as that of a loop keeping all its closures in the arena
-    // (GRC_NO_MIXEDCLOSURELOOPRESULT).
+    // (GRC_NO_MIXEDCLOSURELOOPRESULT). Where every self-call brings a counted closure for each
+    // counted slot (`go(i - 1)(g)(mk(xs))`), no slot holds an arena closure, and the result is the
+    // counted one its caller releases.
     private void ForgetCountedResultOfMixedClosureLoop(TcoContext? tco, int bodyTemp, TypeRef bodyType)
     {
         if (tco is not null
@@ -252,9 +254,35 @@ public sealed partial class Lowering
             && GeneralRcEnabled
             && Prune(bodyType) is TypeRef.TFun
             && _ownedClosureLoopParameters.ContainsKey(tco)
-            && tco.RuntimeManagedSlotsInOrder.Any(tco.IsRuntimeManagedClosureSlot))
+            && CountedClosureSlotMayHoldArenaClosure(tco))
         {
             _ = _tempOwnershipFacts.Remove(bodyTemp);
         }
+    }
+
+    private bool CountedClosureSlotMayHoldArenaClosure(TcoContext tco)
+    {
+        for (int ordinal = 0; ordinal < tco.ParamSlots.Count; ordinal++)
+        {
+            if (!tco.IsRuntimeManagedClosureSlot(tco.ParamSlots[ordinal]))
+            {
+                continue;
+            }
+
+            foreach (PendingTcoReset reset in _pendingTcoResets.Values)
+            {
+                if (ReferenceEquals(reset.Tco, tco)
+                    && (ordinal >= reset.ArgTemps.Length
+                        || (BackEdgeHasCountedClosureSlot(reset, ordinal)
+                            && !reset.PassThrough[ordinal]
+                            && !reset.RuntimeManagedArgResults[ordinal]
+                            && DefinitionOf(reset.ArgTemps[ordinal]) is not (IrInst.RcDup { RuntimeManaged: true } or IrInst.MakeClosure { RuntimeManaged: true }))))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

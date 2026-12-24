@@ -46,7 +46,7 @@ public sealed partial class Lowering
 
             if (takesReference && CountNameOccurrences(body, name) > CountCalledOrReturnedOccurrences(body, name, tail: true))
             {
-                EmitStoredClosureLoopParameterEntryReference(slot, activeSlot);
+                EmitStoredClosureLoopParameterEntryReference(slot, activeSlot, tco.ParamTypes[ordinal]);
             }
 
             List<IrInst> generated = _inst.GetRange(generatedStart, _inst.Count - generatedStart);
@@ -94,14 +94,19 @@ public sealed partial class Lowering
         }
     }
 
-    private int EmitCountedClosureCopy(int sourceTemp)
+    // The copy of a closure whose type is kept out of counted data may read captures in the region the
+    // caller made the closure in. The caller keeps that region for as long as this call and its result,
+    // which it takes for the arena closure it passed. The loop's own reset goes back to the mark it took
+    // behind the copy, and it resets only where each back edge hands on the entry closures: one made in
+    // a round keeps every round's region.
+    private int EmitCountedClosureCopy(int sourceTemp, TypeRef closureType)
     {
         int copyTemp = NewTemp();
-        Emit(new IrInst.CopyOutClosure(copyTemp, sourceTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        Emit(ClosureResultCopy(copyTemp, sourceTemp, closureType));
         return copyTemp;
     }
 
-    private void EmitStoredClosureLoopParameterEntryReference(int slot, int activeSlot)
+    private void EmitStoredClosureLoopParameterEntryReference(int slot, int activeSlot, TypeRef closureType)
     {
         int activeTemp = NewTemp();
         Emit(new IrInst.LoadLocal(activeTemp, activeSlot));
@@ -114,8 +119,8 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(sourceTemp, slot));
         // A parallel worker takes no reference to a closure another thread may own.
         int ownedTemp = CanTestRepresentation
-            ? EmitReferenceOrCopy(sourceTemp, () => EmitCountedClosureCopy(sourceTemp))
-            : EmitCountedClosureCopy(sourceTemp);
+            ? EmitReferenceOrCopy(sourceTemp, () => EmitCountedClosureCopy(sourceTemp, closureType))
+            : EmitCountedClosureCopy(sourceTemp, closureType);
         Emit(new IrInst.StoreLocal(slot, ownedTemp));
         int oneTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(oneTemp, 1));

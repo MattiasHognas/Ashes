@@ -60,9 +60,22 @@ public sealed partial class Lowering
             if (pendingSlot < 0 && !ContainsUnresolvedLayoutType(Prune(type), []) && !StoredIntoOwnedSlot(temp))
             {
                 KeepOwnerBehindArenaValue(temp, Prune(type), result.Temp);
+                _ = _argumentRetainLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
             }
         }
     }
+
+    private readonly HashSet<(List<IrInst> Body, int Slot)> _argumentRetainLists = [];
+
+    // Behind a record of a closure and counted fields a slot goes to the asking caller only for what it
+    // is known to hold, since it may hold the returned record itself. The references a call's
+    // argument took (`inner(0)(m)(let x = Run(name = "n", go = f, jobs = js) in Run(name = "p", go = g,
+    // jobs = x.jobs))`, `js` the tail of a list the round owns) were left out of that, and the caller
+    // got the round's other owners only. Each is a reference the argument's cell took for itself
+    // (GRC_NO_ARGUMENTRETAINLISTHANDED).
+    private bool IsArgumentRetainList(GeneralRcOwnedSlot owned)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTRETAINLISTHANDED") is null
+            && _argumentRetainLists.Contains((_inst, owned.Slot));
 
     // A call returning a bare closure that is not its own owner (`let o = mk(xs) in pick([o])`, the
     // function type declined by the closure data gate, `pick` answering the head as it found it)
