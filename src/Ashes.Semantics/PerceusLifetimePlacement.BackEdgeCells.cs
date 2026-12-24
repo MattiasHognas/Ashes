@@ -139,6 +139,7 @@ internal static partial class PerceusLifetimePlacement
         var allocated = new HashSet<int>(instructions
             .Where(instruction => instruction is IrInst.Alloc or IrInst.AllocStack or IrInst.AllocAdt or IrInst.AllocAdtStack)
             .SelectMany(StateMachineTransform.GetDefinedTemps));
+        bool countedValuesHoldNoCell = CountedValuesHoldNoCell(instructions, reaching);
         bool changed = true;
         while (changed)
         {
@@ -151,7 +152,7 @@ internal static partial class PerceusLifetimePlacement
                     continue;
                 }
 
-                if (HoldsNoPointerToOperand(instruction) || !StateMachineTransform.GetUsedTemps(instruction).Any(reaching.Contains))
+                if (HoldsNoPointerToOperand(instruction) || (countedValuesHoldNoCell && MakesCountedValue(instruction)) || !StateMachineTransform.GetUsedTemps(instruction).Any(reaching.Contains))
                 {
                     continue;
                 }
@@ -185,6 +186,53 @@ internal static partial class PerceusLifetimePlacement
         }
 
         return reaching;
+    }
+
+    // A value a normalizer copied onto the reference-counted heap, or a reference taken to one there:
+    // it never points at arena memory, so it reaches no cell, whatever cell it was copied from.
+    private static bool MakesCountedValue(IrInst instruction)
+        => instruction is IrInst.RcDup { RuntimeManaged: true }
+            || (instruction is IrInst.CallKnown { FuncLabel: var label } && label.StartsWith("__rcnorm_", StringComparison.Ordinal));
+
+    // A successor normalized out of a cell (`let a = match bx(i) with | Box(t, s) -> Rec(names = t, label =
+    // s) | .. in go(i + 1)(n)(a)`) took references of its own to the cell's fields: the cell's stay with
+    // the function and are released at the back edge. Not where the function releases a field it reads
+    // out of the cell itself, as a copy that takes the cell's references over does
+    // (GRC_NO_NORMALIZEDSUCCESSORHOLDSNOCELL).
+    private static bool CountedValuesHoldNoCell(List<IrInst> instructions, HashSet<int> cells)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDSUCCESSORHOLDSNOCELL") is not null)
+        {
+            return false;
+        }
+
+        var held = new HashSet<int>(cells);
+        var slots = new HashSet<int>();
+        var fields = new HashSet<int>();
+        bool changed = true;
+        while (changed)
+        {
+            changed = false;
+            foreach (IrInst instruction in instructions)
+            {
+                changed |= instruction switch
+                {
+                    IrInst.StoreLocal store => held.Contains(store.Source) && slots.Add(store.Slot),
+                    IrInst.LoadLocal load => slots.Contains(load.Slot) && held.Add(load.Target),
+                    IrInst.Borrow borrow => (held.Contains(borrow.SourceTemp) && held.Add(borrow.Target))
+                        || (fields.Contains(borrow.SourceTemp) && fields.Add(borrow.Target)),
+                    IrInst.GetAdtField field => held.Contains(field.Ptr) && fields.Add(field.Target),
+                    _ => false,
+                };
+            }
+        }
+
+        return !instructions.Exists(instruction => instruction switch
+        {
+            IrInst.RcDrop { RuntimeManaged: true } drop => fields.Contains(drop.SourceTemp),
+            IrInst.CallKnown call => IsReleaseCall(call) && fields.Contains(call.ArgTemp),
+            _ => false,
+        });
     }
 
     // An instruction whose result is a number, a truth value or a string of its own, or which only

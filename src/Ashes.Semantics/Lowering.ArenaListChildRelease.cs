@@ -133,7 +133,7 @@ public sealed partial class Lowering
             || _successorCopyParameterSlots is not { } parameterSlots
             || !ReferenceEquals(_successorCopyBody, _inst)
             || Prune(childType) is not TypeRef.TList list
-            || !TryCollectSuccessorCells(successorTemp, parameterSlots, out List<int> cells))
+            || !TryCollectSuccessorCells(successorTemp, parameterSlots, out List<int> cells, countedCallResults: true))
         {
             return false;
         }
