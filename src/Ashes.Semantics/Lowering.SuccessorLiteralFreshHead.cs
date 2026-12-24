@@ -174,6 +174,12 @@ public sealed partial class Lowering
             && ReferenceEquals(destination.Loop, _tcoCtx)
             && destination.Loop.IsRuntimeManagedSlot(destination.Slot);
 
+    // A parameter left in the arena takes the successor as it is: no copy at the back edge reads the
+    // literal in a field of its constructor (`loop(i - 1)(Bx(made(i))([f(Unit)]))`), so nothing
+    // released the text that head is (GRC_NO_UNCOPIEDSUCCESSORFIELDLITERAL).
+    private static bool UncopiedSuccessorFieldLiteralRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_UNCOPIEDSUCCESSORFIELDLITERAL") is null;
+
     // A literal placed on the reference-counted heap owns its heads itself, and one that is a call's
     // argument keeps them in owned slots of its own.
     private bool IsSuccessorArenaLiteral(Expr.ListLit list, TypeRef elementType, LoweredValueRequest request, bool countedParameter)
@@ -183,7 +189,7 @@ public sealed partial class Lowering
             && ReferenceEquals(destination.Loop, _tcoCtx)
             && destination.Loop.IsRuntimeManagedSlot(destination.Slot) == countedParameter
             && !_tcoArgumentCallLiterals.Contains(list)
-            && !CopyReleasesHeadOfSuccessorPart(list, elementType)
+            && ((!countedParameter && UncopiedSuccessorFieldLiteralRuleEnabled) || !CopyReleasesHeadOfSuccessorPart(list, elementType))
             && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.List);
 
     // For a parameter left in the arena the literal may be the parameter's value for any number of
