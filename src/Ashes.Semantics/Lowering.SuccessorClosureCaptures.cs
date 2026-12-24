@@ -20,10 +20,13 @@ public sealed partial class Lowering
     // body is lowered. A literal left in the arena for such a position would sit in a counted slot,
     // so the later decision is made here from the types known by now: nothing restricts the
     // position, and no sibling that stays in the arena blocks it. A sibling of a type still open
-    // blocks nothing yet (GRC_NO_UNSETTLEDCLOSUREPOSITION).
+    // blocks nothing yet (GRC_NO_UNSETTLEDCLOSUREPOSITION). A loop that suspends never counts a
+    // closure position, whatever its siblings are: a literal built counted for one was released by
+    // nobody, a closure and its environment each round (GRC_NO_SUSPENDINGLOOPARENACLOSURE).
     private bool ClosurePositionPromotedAfterBody(TcoContext tco, int index)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_UNSETTLEDCLOSUREPOSITION") is not null)
+        if (Environment.GetEnvironmentVariable("GRC_NO_UNSETTLEDCLOSUREPOSITION") is not null
+            || (tco.CoroutineLoopFollowsContract && Environment.GetEnvironmentVariable("GRC_NO_SUSPENDINGLOOPARENACLOSURE") is null))
         {
             return false;
         }
