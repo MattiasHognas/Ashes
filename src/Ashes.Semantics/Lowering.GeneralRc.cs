@@ -2206,7 +2206,7 @@ public sealed partial class Lowering
             }
             else
             {
-                EmitOwnedClosureDropBehindCountedAnswers(info, owned, parameterParts, successorsNormalized);
+                EmitOwnedSlotDropBehindSuccessorClosures(info, owned, parameterParts, successorsNormalized);
             }
 
             EmitStoreZero(owned.FreshSlot);

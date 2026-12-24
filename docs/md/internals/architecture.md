@@ -1784,7 +1784,11 @@ instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`).
 An arena closure handed to the next round that may name a part of a counted
 parameter the same back edge replaces is copied onto the counted heap before the
 old value is released, so its environment owns what it captured
-(`GRC_NO_SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER=1`).
+(`GRC_NO_SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER=1`). The same holds for one that
+may name a part of a value the round itself owns: the round's reference to the
+value is then released at that back edge, where every successor able to hold a
+part of it is found at run time to own its captures
+(`GRC_NO_SUCCESSORCLOSUREOVERROUNDVALUE=1`).
 
 One body stays with the older rules: one that completes without suspending. It
 is lowered inside the function creating the task, keeps every value in the
