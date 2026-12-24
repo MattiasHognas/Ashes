@@ -737,6 +737,7 @@ public sealed partial class Lowering
         }
 
         HashSet<int> results = CurriedChainEnabled ? [.. targets.Select(CurriedChainResult)] : targets;
+        results.UnionWith(ResultsOfStagesKeptInSlots(results));
         foreach (IrInst inst in _inst)
         {
             if (inst is IrInst.StoreLocal store
