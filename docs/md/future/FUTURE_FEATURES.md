@@ -473,9 +473,6 @@ analysis is not repeated.
 
   - a closure parameter of such a loop, which stays an arena value: the closures of one of the
     fourteen bodies above, 43 cells;
-  - a record a loop binds before an await and hands on or drops after it: 24 cells in one body, where
-    the older rules left 7 and the same loop outside a task leaves none;
-  - 7 cells in one more of the fourteen bodies (texts held across awaits);
   - a body that completes without suspending is not under the contract: it asks its callees for
     arena results (`GRC_NO_OLDERRULEBODYARENARESULT`), one copy of each call result, where a body
     under the contract would take the counted result as it is;
