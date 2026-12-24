@@ -4498,6 +4498,12 @@ public sealed partial class Lowering
         bool needsLateTraitTypeHint,
         int firstDemand)
     {
+        if (NamesAppliedLambda(binding))
+        {
+            RecordGenericAdoptionBindingType(GetRegisteredFunctionKey(binding), valueType);
+            return AppliedLambdaScheme(valueType, inferredRequirements);
+        }
+
         bool hasInferredElaboration = _inferredTraitBindingElaborations.ContainsKey(
             TraitBindingKey(binding));
         IReadOnlyList<TraitConstraint> schemeRequirements = SelectBindingConstraints(
@@ -7236,7 +7242,7 @@ public sealed partial class Lowering
                 {
                     arenaOwner.BorrowedRuntimeOwners = CollectBorrowedRuntimeOwnersOfLetValue(let, valueTemp);
                     NoteScalarBuiltLetOwner(let, arenaOwner);
-                    HandArenaCellRetainsToLetOwner(valueTemp, arenaOwner);
+                    HandArenaCellRetainsToLetOwner(let, prunedValueType, valueTemp, arenaOwner);
                 }
             }
         }
@@ -15736,7 +15742,7 @@ public sealed partial class Lowering
                 runtimeManagedResultFlagTemp,
                 _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call))));
             FinishCallStageClosures(rootExpr, stageClosures, (collectedArgs.Count, rootType), ReceiveKeptOwners(result.Value));
-            return CopyClosureResultIntoTaskBodyArena(result.Value, CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count), consumedRuntimeArguments);
+            return CopyResultAheadOfTaskBodyKeptOwners(result.Value, CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count), consumedRuntimeArguments);
         }
         finally
         {
@@ -18240,7 +18246,7 @@ public sealed partial class Lowering
     private void KeepHandedOverArgumentInOwnedSlot(int temp, TypeRef valueType, int adoptionFlagTemp, bool handedOverParts = false)
     {
         int ownedSlot = NewLocal();
-        int predecessorSlot = HandedOverClosurePredecessorSlot(ownedSlot, valueType);
+        int predecessorSlot = HandedOverArgumentPredecessorSlot(ownedSlot, valueType);
         Emit(new IrInst.StoreLocal(ownedSlot, temp));
         string keptLabel = NewLabel("rc_handed_over_kept");
         Emit(new IrInst.JumpIfFalse(adoptionFlagTemp, keptLabel));
@@ -18254,7 +18260,7 @@ public sealed partial class Lowering
             _generalRcOwnedSlots[_generalRcOwnedSlots.IndexOf(owned)] = owned with { HandedOverParts = true };
         }
 
-        RegisterHandedOverClosurePredecessor(predecessorSlot, valueType, owned);
+        RegisterHandedOverArgumentPredecessor(predecessorSlot, valueType, owned);
     }
 
     // A reference handed over for the callee's result to keep, where the result's type has no place
@@ -19201,6 +19207,8 @@ public sealed partial class Lowering
 
             CarryTakenOverAnchors(raw, renames);
         }
+
+        SwitchKeepGuardsOn();
     }
 
     // A deferred copy-out is resolved after its consumers were lowered for a value of unknown type,

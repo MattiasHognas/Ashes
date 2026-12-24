@@ -375,7 +375,8 @@ internal static partial class PerceusLifetimePlacement
     }
 
     // A branch to a label defined at or before it (a tail-call loop's back edge), or an await. The
-    // loop of an inline list drop (`rcdrop_list`) only releases, so its back edge does not count.
+    // loop of an inline list drop (`rcdrop_list`) only releases, and the one copying a list into the
+    // arena (`counted_list_arena_copy`) only reads it, so their back edges do not count.
     private static bool HasBackEdgeOrAwait(List<IrInst> instructions)
     {
         HashSet<string> defined = new(StringComparer.Ordinal);
@@ -383,7 +384,8 @@ internal static partial class PerceusLifetimePlacement
         {
             switch (instruction)
             {
-                case IrInst.Label label when !label.Name.StartsWith("rcdrop_list_", StringComparison.Ordinal):
+                case IrInst.Label label when !label.Name.StartsWith("rcdrop_list_", StringComparison.Ordinal)
+                    && !label.Name.StartsWith("counted_list_arena_copy_", StringComparison.Ordinal):
                     defined.Add(label.Name);
                     break;
                 case IrInst.Jump jump when defined.Contains(jump.Target):

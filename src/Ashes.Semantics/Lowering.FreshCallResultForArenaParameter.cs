@@ -35,6 +35,7 @@ public sealed partial class Lowering
         {
             TypeRef type = Prune(types[i]);
             if (!(IsFreshCallResultOfIteration(successorTemps[i])
+                    || IsCountedConstructorCellOfIteration(successorTemps[i])
                     || IsOwnedJoinOfIteration(successorTemps[i])
                     || IsOwnedCopyOfCallResult(successorTemps[i])
                     || IsRetainedOwnerWithoutBoundedCopy(successorTemps[i], type))
@@ -129,6 +130,16 @@ public sealed partial class Lowering
         => IsNewlyProducedRcTemp(temp)
             && !StoredIntoOwnedSlot(temp)
             && (DefinitionOf(temp) is IrInst.CallKnown or IrInst.CallClosure || IsSettledCallResult(temp));
+
+    // A constructor cell the self call's argument builds on the counted heap while the parameter's
+    // placement is open (`let w = ls(i) in loop(i + 1)(n)(Jobs(w))((r, given (j) -> show(st)))`). A
+    // parameter a declined closure captures stays in the arena, and the cell, which only the
+    // parameter reads, had no owner with everything in it (GRC_NO_COUNTEDCELLFORARENAPARAMETER).
+    private bool IsCountedConstructorCellOfIteration(int temp)
+        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDCELLFORARENAPARAMETER") is null
+            && IsNewlyProducedRcTemp(temp)
+            && !StoredIntoOwnedSlot(temp)
+            && DefinitionOf(temp) is IrInst.AllocAdt { RuntimeManaged: true };
 
     // A successor that took a reference of its own out of an owner the iteration releases (a `let`
     // naming the value: `let more = grow(prev)(i) in loop(..)(more)(Cell(prev))`). A bounded value is

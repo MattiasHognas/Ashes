@@ -91,7 +91,9 @@ internal static partial class PerceusLifetimePlacement
             foreach (int header in blocks[blockIndex].Successors.Where(successor => successor <= blockIndex))
             {
                 if (instructions[blocks[header].Start] is IrInst.Label { Name: var name }
-                    && (name.StartsWith("rcdrop_list_", StringComparison.Ordinal) || name.StartsWith("rc_normalize_list_", StringComparison.Ordinal)))
+                    && (name.StartsWith("rcdrop_list_", StringComparison.Ordinal)
+                        || name.StartsWith("rc_normalize_list_", StringComparison.Ordinal)
+                        || name.StartsWith("counted_list_arena_copy_", StringComparison.Ordinal)))
                 {
                     continue;
                 }
