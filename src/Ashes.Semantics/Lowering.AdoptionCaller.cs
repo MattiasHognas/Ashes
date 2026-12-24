@@ -207,9 +207,34 @@ public sealed partial class Lowering
                 && _knownFunctionLabelsByEnvIndex.TryGetValue(load.Index, out string? captured):
                 labels.Add(captured);
                 return true;
+            case IrInst.CallClosure call when BoundPartialApplicationRouteEnabled && depth > 0:
+                List<string> applied = [];
+                return CollectTempClosureLabels(call.ClosureTemp, applied, depth - 1) && AddReturnedClosureLabels(applied, labels);
+            case IrInst.CallKnown call when BoundPartialApplicationRouteEnabled:
+                return AddReturnedClosureLabels([call.FuncLabel], labels);
             default:
                 return false;
         }
+    }
+
+    // A partial application a `let` binds (`let step = mark(prefix)`) is the closure the applied
+    // function returns.
+    private static bool BoundPartialApplicationRouteEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_BOUNDPARTIALAPPLICATIONROUTE") is null;
+
+    private bool AddReturnedClosureLabels(List<string> applied, List<string> labels)
+    {
+        foreach (string label in applied)
+        {
+            if (!_functionReturnedClosureLabels.TryGetValue(label, out string? returned))
+            {
+                return false;
+            }
+
+            labels.Add(returned);
+        }
+
+        return true;
     }
 
     // The mode word gating the final application's arena request, or -1.
