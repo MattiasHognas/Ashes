@@ -28,7 +28,8 @@ public sealed partial class Lowering
         if (!BorrowedResourceArmEnabled
             || _inCoroutineBody
             || match.Value is not Expr.Var scrutinee
-            || LookupOwnedValue(scrutinee.Name) is not { IsDropped: false, IsResourceBearing: true, CapturedByClosure: false } owner
+            || LookupOwnedValue(scrutinee.Name) is not { IsResourceBearing: true, CapturedByClosure: false } owner
+            || (owner.IsDropped && !owner.ReleasedOnSomePaths)
             || owner.FrameDepth != _lambdaDepth)
         {
             return false;

@@ -98,6 +98,10 @@ public sealed partial class Lowering
         {
             scrutineeInfo.ReleaseKind = ResourceReleaseKind.Moved;
         }
+        else if (scrutinee is Expr.Var releasedVar)
+        {
+            NoteLaterRelease(LookupOwnedValue(releasedVar.Name));
+        }
     }
 
     private (int Temp, TypeRef Type) CompleteMatchResult(
@@ -229,7 +233,7 @@ public sealed partial class Lowering
     {
         List<MatchArmResultOwnership>? runtimeManagedResultArms = [];
         _runtimeManagedMatchResultArms.Push(runtimeManagedResultArms);
-        _matchArmResources.Push(BeginResourceBranches());
+        _matchArmResources.Push(BeginResourceBranches(match));
         if (TryPlanTagSwitch(match.Cases, out var switchPlan))
         {
             LowerMatchArmsViaTagSwitch(match.Value, match.Cases, switchPlan, valueTemp, valueType, resultType, resultSlot, endLabel, noMatchLabel, savedTailPos, reuseScrutineeName, runtimeReuseType, normalizeStaticStringArms, request);
@@ -1024,7 +1028,7 @@ public sealed partial class Lowering
                 armStore,
                 bodyType));
         }
-        EmitArmEnd(armStore, new IrInst.Jump(endLabel));
+        EmitArmEnd(armStore, new IrInst.Jump(endLabel), resources);
         resources.EndBranch();
     }
 

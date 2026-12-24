@@ -4249,6 +4249,7 @@ public sealed partial class Lowering
         // handler owns its connection and closes it itself. Mirrors the aggregate/closure move rules.
         foreach (var freeName in FreeVars(taskArg, []))
         {
+            NoteLaterRelease(LookupOwnedValue(freeName));
             if (LookupOwnedValue(freeName) is { IsDropped: false } moved
                 && (moved.IsResource || moved.IsResourceBearing))
             {

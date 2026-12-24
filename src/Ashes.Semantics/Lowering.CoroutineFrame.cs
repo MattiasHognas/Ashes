@@ -67,6 +67,7 @@ public sealed partial class Lowering
             return captureTemp;
         }
 
+        NoteLaterRelease(owner);
         if (owner is not { RuntimeManaged: true, IsDropped: false })
         {
             return captureTemp;

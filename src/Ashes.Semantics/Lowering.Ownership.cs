@@ -177,9 +177,18 @@ public sealed partial class Lowering
     /// </summary>
     private void MarkResourceArgMoved(Expr arg)
     {
-        if (arg is Expr.Var v
-            && LookupOwnedValue(v.Name) is { IsDropped: false } info
-            && (info.IsResource || info.IsResourceBearing))
+        if (arg is not Expr.Var v
+            || LookupOwnedValue(v.Name) is not { } info
+            || !(info.IsResource || info.IsResourceBearing))
+        {
+            return;
+        }
+
+        if (info.IsDropped)
+        {
+            NoteLaterRelease(info);
+        }
+        else
         {
             info.ReleaseKind = ResourceReleaseKind.Moved;
         }
@@ -1198,6 +1207,7 @@ public sealed partial class Lowering
 
         if (info.IsDropped)
         {
+            NoteLaterRelease(info);
             return false; // already dropped — double-drop
         }
 
@@ -1282,6 +1292,8 @@ public sealed partial class Lowering
 
             foreach (var (_, info) in scope)
             {
+                EmitDropWhereStillOwned(info);
+
                 // A coroutine loop's turn owners are released by their scope-end releases, which
                 // lifetime placement moves in front of the back edge. The release of a value the
                 // scope's result may view is not placed, so only that one is the back edge's.
@@ -2676,6 +2688,7 @@ public sealed partial class Lowering
         {
             if (info.IsDropped)
             {
+                EmitDropWhereStillOwned(info);
                 continue;
             }
 
