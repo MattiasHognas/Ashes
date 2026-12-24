@@ -133,6 +133,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(resultSlot, result.Temp));
         string doneLabel = NewLabel("task_body_closure_result_done");
         string keptLabel = NewLabel("task_body_closure_result_kept");
+        EmitArenaResultCopyAheadOfArguments(result, verifiedOwned, arguments, resultSlot, doneLabel);
         EmitSkipUnlessReferenceCounted(result.Temp, doneLabel);
         int copyTemp = WithCountedCells(() => EmitReturnedAggregateCopy(result.Temp, type, 0, keptLabel));
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
@@ -170,17 +171,49 @@ public sealed partial class Lowering
         HashSet<int> released = [];
         foreach (ConsumedRuntimeArgument argument in arguments)
         {
-            TypeRef type = Prune(argument.Type);
-            if ((resultType is TypeRef.TFun
-                    || (!verifiedOwned && CallResultMayContainArgumentType(resultType, type, new HashSet<string>(StringComparer.Ordinal))))
-                && argument.AdoptionFlagTemp >= 0
-                && !CanArenaReset(type)
-                && !ContainsUnresolvedLayoutType(type, [])
-                && released.Add(argument.Temp))
+            if (IsReleasedBehindClosureResultCopy(argument, resultType, verifiedOwned) && released.Add(argument.Temp))
             {
-                EmitHandedOverArgumentRelease(argument.Temp, type, argument.AdoptionFlagTemp, -1);
+                EmitHandedOverArgumentRelease(argument.Temp, Prune(argument.Type), argument.AdoptionFlagTemp, -1);
             }
         }
+    }
+
+    private bool IsReleasedBehindClosureResultCopy(ConsumedRuntimeArgument argument, TypeRef resultType, bool verifiedOwned)
+    {
+        TypeRef type = Prune(argument.Type);
+        return (resultType is TypeRef.TFun
+                || (!verifiedOwned && CallResultMayContainArgumentType(resultType, type, new HashSet<string>(StringComparer.Ordinal))))
+            && argument.AdoptionFlagTemp >= 0
+            && !CanArenaReset(type)
+            && !ContainsUnresolvedLayoutType(type, []);
+    }
+
+    // A callee storing its arguments as they came (`consOn(st)(xs)` with `let consOn f xs = f :: xs`)
+    // answers an arena cell borrowing the references the call was handed. The body reads the
+    // result's independent copy instead, which shares nothing with it, and the references are
+    // released behind the copy. With no copy to make both stay as they were. Nothing is copied
+    // for a call that was handed no such reference. The empty list takes this path too, so a callee
+    // known to hand its list over, behind which the references are released already, declines
+    // (GRC_NO_TASKBODYARENARESULTARGUMENTS).
+    private void EmitArenaResultCopyAheadOfArguments((int Temp, TypeRef Type) result, bool verifiedOwned, IReadOnlyList<ConsumedRuntimeArgument> arguments, int resultSlot, string doneLabel)
+    {
+        TypeRef type = Prune(result.Type);
+        if (Environment.GetEnvironmentVariable("GRC_NO_TASKBODYARENARESULTARGUMENTS") is not null
+            || _asyncBodyContract
+            || !arguments.Any(argument => IsReleasedBehindClosureResultCopy(argument, type, verifiedOwned)))
+        {
+            return;
+        }
+
+        string arenaLabel = NewLabel("task_body_arena_result");
+        string countedLabel = NewLabel("task_body_counted_result");
+        EmitSkipUnlessReferenceCounted(result.Temp, arenaLabel);
+        Emit(new IrInst.Jump(countedLabel));
+        Emit(new IrInst.Label(arenaLabel));
+        Emit(new IrInst.StoreLocal(resultSlot, EmitIndependentTaskBodyCopy(result.Temp, type, doneLabel)));
+        ReleaseArgumentsBehindClosureResultCopy(type, verifiedOwned, arguments);
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(countedLabel));
     }
 
     // A list, tuple or constructor without a closure in it, which the arena deep copy covers whole.
