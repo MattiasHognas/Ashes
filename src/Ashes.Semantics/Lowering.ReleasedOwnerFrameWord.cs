@@ -21,7 +21,8 @@ public sealed partial class Lowering
         LifetimePlacementResult placed = PerceusLifetimePlacement.Place(
             _inst, _nextTempSlot, coroutineLabel, _borrowedArgumentCalls, resultIndependentCalls: _resultIndependentArgumentCalls);
         _nextTempSlot = placed.TempCount;
-        return WithReleasedOwnerSlotsCleared(placed.Instructions);
+        TypeOwnedTextTempsByTheirReleases(placed.Instructions);
+        return WithDeadOwnedSlotsClearedAtAwaits(WithReleasedOwnerSlotsCleared(placed.Instructions));
     }
 
     private List<IrInst> WithReleasedOwnerSlotsCleared(List<IrInst> placed)
