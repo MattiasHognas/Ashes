@@ -8243,6 +8243,7 @@ public sealed partial class Lowering
         if (_lambdaDepth == 0 && _lastLoweredLambdaEmptyEnv && letRecursive.Value is Expr.Lambda)
         {
             var helperScheme = FreshenScheme(recursiveScheme);
+            NoteFreshenedVariablesLeftOpen(recursiveScheme, helperScheme);
             CopyTraitDictionarySchemeRegistration(recursiveScheme, helperScheme);
             _topLevelFunctionRefs[letRecursive.Name] = (_lastLoweredLambdaLabel, helperScheme);
             _knownFunctionLabelsBySlot[slot] = _lastLoweredLambdaLabel;
