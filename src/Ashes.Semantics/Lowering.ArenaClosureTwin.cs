@@ -134,23 +134,29 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(keptLabel));
         int keptTemp = NewTemp();
         Emit(new IrInst.RcDup(keptTemp, closureTemp, RuntimeManaged: true));
-        OwnKeptClosureCaptureAtProgramEntry(keptTemp, type);
+        // The environment is seen to hold the reference its owned slot releases, so a result that
+        // reaches the environment keeps the slot.
+        Emit(new IrInst.StoreLocal(resultSlot, keptTemp));
+        OwnKeptClosureCapture(keptTemp, type);
         Emit(new IrInst.Label(doneLabel));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         return resultTemp;
     }
 
-    // The reference a top-level region closure takes to a counted closure that has no arena copy
-    // (`let g = hold(1)` over a file, then `let pick v = g`) had no owner. In the program entry,
-    // outside a loop, it gets an owned slot of the entry, released at the program's normal end,
-    // behind every read of the closure over it (GRC_NO_ENTRYKEPTCLOSURECAPTURE).
-    private void OwnKeptClosureCaptureAtProgramEntry(int keptTemp, TypeRef type)
+    // The reference a region closure takes to a counted closure that has no arena copy (`let g =
+    // hold(1)` over a file, then `let pick v = g`) had no owner. In the program entry, outside a
+    // loop, it gets an owned slot of the entry, released at the program's normal end, behind every
+    // read of the closure over it (GRC_NO_ENTRYKEPTCLOSURECAPTURE). In a function it gets an owned
+    // slot of the function, released as any call result's is: at the return where the result cannot
+    // reach it, at the back edge of the round that took it where no successor can
+    // (GRC_NO_FUNCTIONKEPTCLOSURECAPTURE).
+    private void OwnKeptClosureCapture(int keptTemp, TypeRef type)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ENTRYKEPTCLOSURECAPTURE") is not null
-            || _lambdaDepth != 0
-            || _activeFunctionOrigin is not { Kind: IrFunctionOriginKind.ProgramEntry }
-            || (_tcoCtx ?? _generalRcBackEdgeLoop) is not null
+        bool atProgramEntry = _lambdaDepth == 0
+            && _activeFunctionOrigin is { Kind: IrFunctionOriginKind.ProgramEntry }
+            && (_tcoCtx ?? _generalRcBackEdgeLoop) is null;
+        if (Environment.GetEnvironmentVariable(atProgramEntry ? "GRC_NO_ENTRYKEPTCLOSURECAPTURE" : "GRC_NO_FUNCTIONKEPTCLOSURECAPTURE") is not null
             || _inCoroutineBody
             || ContainsUnresolvedLayoutType(type, []))
         {
@@ -159,7 +165,10 @@ public sealed partial class Lowering
 
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, keptTemp));
+        TcoContext? context = _tcoCtx;
+        _tcoCtx = LoopOfCurrentFrame();
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(type));
+        _tcoCtx = context;
     }
 
     private string ArenaClosureCopyDispatcherLabel(TypeRef type)
