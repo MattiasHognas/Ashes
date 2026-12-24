@@ -49,7 +49,7 @@ public sealed partial class Lowering
             && _tcoArgumentExpression is not null
             && IsArenaSuccessorCell(StripOrSelf(_tcoArgumentExpression), cons)
                 ? argumentDestination
-                : SuccessorLetCellDestinationOf(cons);
+                : SuccessorLetCellDestinationOf(cons) ?? SuccessorDestinationHolding(cons);
         if (headDuplicate < 0
             || !ArenaSuccessorCellBorrowEnabled
             || !GeneralRcEnabled
@@ -97,10 +97,8 @@ public sealed partial class Lowering
             || !ArenaSuccessorTupleElementBorrowEnabled
             || !ArenaSuccessorCellBorrowEnabled
             || !GeneralRcEnabled
-            || _tcoArgumentDestination is not (TcoContext loop, int slot)
+            || (ArenaSuccessorItself(tuple) ?? SuccessorDestinationHolding(tuple)) is not (TcoContext loop, int slot)
             || !ReferenceEquals(_tcoCtx, loop)
-            || _tcoArgumentExpression is null
-            || !ReferenceEquals(StripOrSelf(_tcoArgumentExpression), tuple)
             || _callArgumentRetainFrame is not null
             || IsRuntimeManagedResultTemp(tupleTemp)
             || DefinitionOf(tupleTemp) is not IrInst.Alloc { RuntimeManaged: false })
@@ -115,6 +113,47 @@ public sealed partial class Lowering
             {
                 ArenaSuccessorCellDuplicates[temp] = slot;
             }
+        }
+    }
+
+    private (TcoContext Loop, int Slot)? ArenaSuccessorItself(Expr.TupleLit tuple)
+        => _tcoArgumentExpression is { } argument && ReferenceEquals(StripOrSelf(argument), tuple) ? _tcoArgumentDestination : null;
+
+    // The parameter a cell written anywhere in a successor becomes a part of: in an arm of a match or
+    // an if, inside another tuple, list or constructor, or in the value of the `let` the successor
+    // names (`loop(i + 1)(n)(st)((match st with | (s, js) -> (s, [s]), f))`). The part becomes the
+    // same arena parameter as a cell that is the whole successor, and the proof does not depend on
+    // how deep it is written (GRC_NO_ARENASUCCESSORNESTEDBORROW).
+    private (TcoContext Loop, int Slot)? SuccessorDestinationHolding(Expr part)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORNESTEDBORROW") is not null)
+        {
+            return null;
+        }
+
+        if (_tcoArgumentExpression is { } argument
+            && _tcoArgumentDestination is { } destination
+            && HoldsPart(argument, part, behindBranch: false))
+        {
+            return destination;
+        }
+
+        return _successorLetCells is { } bound && HoldsPart(bound.Value, part, behindBranch: false)
+            ? (bound.Loop, bound.Slot)
+            : null;
+    }
+
+    // The same for a constructor's field.
+    private void RecordArenaSuccessorFieldDuplicate(Expr argument, int duplicateTemp)
+    {
+        if (ArenaSuccessorCellBorrowEnabled
+            && GeneralRcEnabled
+            && _callArgumentRetainFrame is null
+            && DefinitionOf(duplicateTemp) is IrInst.RcDup { RuntimeManaged: false }
+            && SuccessorDestinationHolding(StripOrSelf(argument)) is (TcoContext loop, int slot)
+            && ReferenceEquals(_tcoCtx, loop))
+        {
+            ArenaSuccessorCellDuplicates[duplicateTemp] = slot;
         }
     }
 
