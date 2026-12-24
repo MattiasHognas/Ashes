@@ -692,6 +692,11 @@ internal static partial class PerceusLifetimePlacement
         return aliases.Add(temp) || newView;
     }
 
+    // Whether the capture groups of a regular expression match are treated as views of its subject,
+    // here and where lowering binds a viewing builtin's new argument.
+    internal static bool CapturesViewSubjectEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CAPTURESVIEWSUBJECT") is null;
+
     // Records a store of an alias into a slot; the store's index and block are what a later load
     // of the slot is checked against.
     private static bool AddAliasStore(Dictionary<int, List<AliasStore>> aliasStores, AliasStore store)
@@ -766,20 +771,17 @@ internal static partial class PerceusLifetimePlacement
             // alias): a field read of an ordinary aggregate holding the owner is a value of its
             // own, and lengthening its liveness would keep whole graphs alive for a scope longer.
             case IrInst.TextUncons uncons when !uncons.RuntimeManaged && aliases.Contains(uncons.TextTemp):
-                viewAliases.Add(uncons.Target);
-                return aliases.Add(uncons.Target);
+                return AddViewAlias(aliases, viewAliases, uncons.Target);
             case IrInst.TextUnconsText unconsText when !unconsText.RuntimeManaged && aliases.Contains(unconsText.TextTemp):
-                viewAliases.Add(unconsText.Target);
-                return aliases.Add(unconsText.Target);
+                return AddViewAlias(aliases, viewAliases, unconsText.Target);
             case IrInst.BytesSubView subView when aliases.Contains(subView.BytesTemp):
-                viewAliases.Add(subView.Target);
-                return aliases.Add(subView.Target);
+                return AddViewAlias(aliases, viewAliases, subView.Target);
+            case IrInst.RegexCaptures captures when CapturesViewSubjectEnabled && aliases.Contains(captures.Subject):
+                return AddViewAlias(aliases, viewAliases, captures.Target);
             case IrInst.GetAdtField field when viewAliases.Contains(field.Ptr):
-                viewAliases.Add(field.Target);
-                return aliases.Add(field.Target);
+                return AddViewAlias(aliases, viewAliases, field.Target);
             case IrInst.LoadMemOffset read when viewAliases.Contains(read.BasePtr):
-                viewAliases.Add(read.Target);
-                return aliases.Add(read.Target);
+                return AddViewAlias(aliases, viewAliases, read.Target);
             default:
                 return PropagateOperationTaskAlias(instruction, aliases);
         }

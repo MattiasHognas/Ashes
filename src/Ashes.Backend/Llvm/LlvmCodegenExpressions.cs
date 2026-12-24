@@ -890,11 +890,9 @@ internal static partial class LlvmCodegen
 
     private static bool EmitWriteErrorStringFromTemp(LlvmCodegenState state, LlvmValueHandle stringRef, bool appendNewline)
     {
-        LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle basePtr = LlvmApi.BuildIntToPtr(builder, stringRef, state.I64Ptr, "stderr_str_len_ptr");
-        LlvmValueHandle len = LlvmApi.BuildLoad2(builder, state.I64, basePtr, "stderr_str_len");
-        LlvmValueHandle byteAddress = LlvmApi.BuildAdd(builder, stringRef, LlvmApi.ConstInt(state.I64, 8, 0), "stderr_str_bytes_addr");
-        LlvmValueHandle bytePtr = LlvmApi.BuildIntToPtr(builder, byteAddress, state.I8Ptr, "stderr_str_bytes_ptr");
+        // A view string carries the view flag in its length word and its bytes behind a pointer.
+        LlvmValueHandle len = LoadStringLength(state, stringRef, "stderr_str_len");
+        LlvmValueHandle bytePtr = GetStringBytesPointer(state, stringRef, "stderr_str_bytes_ptr");
         EmitWriteErrorBytes(state, bytePtr, len);
         if (appendNewline)
         {
