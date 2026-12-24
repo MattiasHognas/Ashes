@@ -432,7 +432,8 @@ public sealed partial class Lowering
         List<int> consumed = [];
         for (int index = 0; index < info.ArgTemps.Length; index++)
         {
-            if (Prune(info.ArgTypes[index]) is TypeRef.TNamedType or TypeRef.TTuple)
+            if (Prune(info.ArgTypes[index]) is TypeRef.TNamedType or TypeRef.TTuple
+                && !IsTupleAnsweredByCall(info.ArgTemps[index], info.ArgTypes[index]))
             {
                 consumed.Add(info.ArgTemps[index]);
             }
