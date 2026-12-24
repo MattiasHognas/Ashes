@@ -171,6 +171,16 @@ public sealed partial class Lowering
 
         TypeRef copyType = NewTypeVar();
         SeedTypeCopySelfType(candidate, copyType, settlingTypes);
+
+        // A function of two parameters (`let last i j = let ys = mks(i) in Ok(ys)`) answers from the
+        // innermost one, which the request for the whole did not reach: the error's type was still open
+        // at the return, whose bounded arena copy declined a longer list and left it to nobody
+        // (GRC_NO_CURRIEDOPENRESULTREQUEST).
+        if (candidate.Lambda.Body is Expr.Lambda && Environment.GetEnvironmentVariable("GRC_NO_CURRIEDOPENRESULTREQUEST") is null)
+        {
+            _openResultCopyChain = candidate.Lambda;
+        }
+
         return default(LoweredValueRequest).WithExpectedType(copyType);
     }
 

@@ -165,6 +165,11 @@ public sealed partial class Lowering
     // the list the closure still borrowed. The copy takes its own reference first.
     private (int Temp, TypeRef Type) OwnStageClosureLetResult(string name, (int Temp, TypeRef Type) result)
     {
+        if (OwnPartOfLetOwner(name, result) is { } ownPart)
+        {
+            return ownPart;
+        }
+
         if (Prune(result.Type) is TypeRef.TTuple && IsAdmittedClosureLetResult(name, result))
         {
             return (EmitAdmittedLetResultCopy(result.Temp, Prune(result.Type)), result.Type);
@@ -572,6 +577,7 @@ public sealed partial class Lowering
 
         // Behind the arms that took a reference of their own: a part one of them retained needs no second.
         RetainMatchedPartResult(bodyTemp, answersCaller, doneLabel);
+        RetainUnansweredClosureResult(bodyTemp, answersCaller, doneLabel);
         RetainBorrowedClosureStageResult(bodyTemp, answersCaller);
         MoveParkedClosureSlotsHeldByResult(bodyTemp, answersCaller);
         if (!armFirst)

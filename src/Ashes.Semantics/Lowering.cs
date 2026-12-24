@@ -13578,7 +13578,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        return true;
+        return QualifiedHelpersResolveHere(body, visited);
     }
 
     // In-place reuse: inside a reuse arm (a dead-cell token is live), a saturated call to a
@@ -18909,7 +18909,9 @@ public sealed partial class Lowering
         TupleResultPartsRequest? handedParts = TakePendingClosureTupleExitParts(currentTemp)
             ?? (_closurePartsCopyRequest is null ? HandedOverPartsBehindNormalization(askedForWhole, callResultType) : null);
         (int MaskTemp, int[] PartTemps) handedPartTemps = LoadHandedOverTupleParts(currentTemp, handedParts);
+        int copyStart = _inst.Count;
         int copiedTemp = CopyReleasingHandedOverClosureParts(currentTemp, callResultType, () => EmitRuntimeManagedTcoParamCopyByCopy(currentTemp, Prune(callResultType)));
+        NoteCallResultCopies(copyStart);
         Emit(new IrInst.StoreLocal(resultSlot, copiedTemp));
         ReleaseHandedOverTupleParts(callResultType, handedParts, handedPartTemps);
         Emit(new IrInst.Label(ownedLabel));
@@ -18921,6 +18923,7 @@ public sealed partial class Lowering
 
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        NoteOwnedCallResultRead();
         MarkRuntimeManagedTemp(resultTemp);
         _normalizedOwnedCallResult = (TempNoteScopeKey, resultTemp);
         NoteNormalizedOwnedCallResult(resultTemp);
@@ -20353,7 +20356,8 @@ public sealed partial class Lowering
                 tuple.Elements[i],
                 elements[i].Temp,
                 elements[i].Type,
-                strictlyHeld: true);
+                strictlyHeld: true,
+                inCountedTuple: runtimeManaged);
             if (runtimeManaged && retainedTemp == elements[i].Temp && Prune(elements[i].Type) is TypeRef.TFun)
             {
                 // The counted tuple takes a call's closure result as it is: the reference the

@@ -213,6 +213,7 @@ public sealed partial class Lowering
             return;
         }
 
+        CollectLabelsWithoutArenaTwin();
         HashSet<string> synthesized = new(StringComparer.Ordinal);
         while (true)
         {
@@ -560,6 +561,11 @@ public sealed partial class Lowering
         if (_arenaClosureTwinLabels.TryGetValue(closureLabel, out string? existing))
         {
             return existing;
+        }
+
+        if (_labelsWithoutArenaTwin.Contains(closureLabel))
+        {
+            return null;
         }
 
         bool savedInTwin = _inArenaClosureTwin;

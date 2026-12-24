@@ -694,7 +694,7 @@ public sealed partial class Lowering
     // as a successor, when every other read of it is the argument of a call whose result is kept in
     // an owned slot; null when it is read any other way. Those parameters are the only names that
     // can hold it, or a part of it, without a reference of their own.
-    private HashSet<int>? UnnamedPredecessorParameterPositions(PendingTcoReset info, GeneralRcOwnedSlot predecessor)
+    private HashSet<int>? UnnamedPredecessorParameterPositions(PendingTcoReset info, GeneralRcOwnedSlot predecessor, bool successorsNormalized)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_UNNAMEDPREDECESSORFLOW") is not null
             || predecessor.Origin < 0
@@ -713,6 +713,7 @@ public sealed partial class Lowering
 
         AddCallResultSuccessorPositions(predecessor.Origin, callTargets, info.ParamSlots, positions);
         AddKeptResultSuccessorPositions(predecessor, predecessor.Origin, info, positions);
+        AddPositionsMadeFromSlot(info, predecessor.Origin, successorsNormalized, positions);
         return positions;
     }
 
@@ -1512,6 +1513,7 @@ public sealed partial class Lowering
         AnswerCallerWithLetStageCopy(returnedTemp, resultType, inLoop);
         int answeredTemp = ReturnStageToUnknownCaller(returnedTemp, resultType, inLoop);
         PushOwnedCopyToUnknownCaller(returnedTemp, answeredTemp, resultType);
+        ReleaseStagesOwnedHere(answeredTemp, resultType, resultIndependent, inLoop);
         return answeredTemp;
     }
 
@@ -1988,8 +1990,34 @@ public sealed partial class Lowering
         phantoms.ExceptWith(held);
         return phantoms.Count == 0
             ? callResultType
-            : ContractLayoutOrSelf(SubstituteInstantiatedPhantoms(cursor, callResultType, phantoms), callResultType);
+            : ContractOrCopiedTupleLayout(SubstituteInstantiatedPhantoms(cursor, callResultType, phantoms), callResultType);
     }
+
+    // A tuple outside the contract's types (`part x = match x with (k, s, _) -> (k, s, [])`, an
+    // `(Int, Str, List(a))`) is taken as a call resolving the variable takes it. With the variable
+    // open the caller had no copy of the result, so it gave up the outer cell of a consumed argument
+    // alone and left the argument's other parts behind (GRC_NO_PHANTOMTUPLECALL).
+    private TypeRef ContractOrCopiedTupleLayout(TypeRef substituted, TypeRef callResultType)
+    {
+        TypeRef layout = ContractLayoutOrSelf(substituted, callResultType);
+        if (!ReferenceEquals(layout, callResultType)
+            || Environment.GetEnvironmentVariable("GRC_NO_PHANTOMTUPLECALL") is not null
+            || Prune(substituted) is not TypeRef.TTuple tuple
+            || ContainsUnresolvedLayoutType(tuple, []))
+        {
+            return layout;
+        }
+
+        TypeRef copied = new TypeRef.TTuple([.. tuple.Elements.Select(EmptyListOfNoValueLayout)]);
+        return CanNormalizeRuntimeManagedResultIntoArena(copied) ? copied : layout;
+    }
+
+    // A list of a type no value has is empty: any element layout describes it, and a list of
+    // integers has every copy.
+    private TypeRef EmptyListOfNoValueLayout(TypeRef type)
+        => Prune(type) is TypeRef.TList list && Prune(list.Element) is TypeRef.TNever
+            ? new TypeRef.TList(new TypeRef.TInt())
+            : type;
 
     // The instantiated type is walked beside the scheme's: where the scheme has a phantom and the
     // instantiation still a variable, the variable reads as `Never`; a variable the call resolved
@@ -2109,6 +2137,36 @@ public sealed partial class Lowering
             {
                 _borrowedArgumentCalls.Add(copy);
             }
+        }
+    }
+
+    // `let r = Hold(t)(..) in let pick = (given (j) -> if j > 2 then r else st) in pick(i)`: a closure
+    // answers the arena cell it captured, and the caller copies it with references of its own. The
+    // copy releases nothing of `r`, but placement took it for the back edge's releasing copy and made
+    // the store of `t` into `r` retain. A cell only closures hold is not in the way of such a copy
+    // (GRC_NO_CALLRESULTCOPYRETAINS).
+    private void NoteCallResultCopies(int start)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CALLRESULTCOPYRETAINS") is not null)
+        {
+            return;
+        }
+
+        for (int index = start; index < _inst.Count; index++)
+        {
+            if (_inst[index] is IrInst.CopyOutArena { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization } copy)
+            {
+                _resultIndependentArgumentCalls.CallResultCopies.Add(copy);
+            }
+        }
+    }
+
+    // The read just emitted gives a call's result behind that copy: owned on every path.
+    private void NoteOwnedCallResultRead()
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CALLRESULTCOPYRETAINS") is null)
+        {
+            _resultIndependentArgumentCalls.CallResultCopies.Add(_inst[^1]);
         }
     }
 
@@ -2450,7 +2508,7 @@ public sealed partial class Lowering
             holders = CollectSelfCallPositionsMentioning(info.Tco.SelfName, parameters, body, named, policy);
             holders.ExceptWith(ownReferences);
         }
-        else if (UnnamedPredecessorParameterPositions(info, predecessor) is { } handedTo)
+        else if (UnnamedPredecessorParameterPositions(info, predecessor, successorsNormalized) is { } handedTo)
         {
             named = [];
             holders = handedTo;

@@ -15,6 +15,10 @@ internal sealed class ResultIndependentCallSet : HashSet<IrInst>
 
     // The reads of a call's text or big integer behind its copy out of the call's region.
     public HashSet<IrInst> OwnedTextLoads { get; } = new(ReferenceEqualityComparer.Instance);
+
+    // The copies of a call's arena result, each child given a reference of its own and none released,
+    // and the reads of the result behind them.
+    public HashSet<IrInst> CallResultCopies { get; } = new(ReferenceEqualityComparer.Instance);
 }
 
 public sealed partial class Lowering

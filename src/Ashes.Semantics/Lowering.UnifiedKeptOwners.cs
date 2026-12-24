@@ -257,11 +257,26 @@ public sealed partial class Lowering
             return;
         }
 
+        // Two of the hand-overs' slots are compared once: the first is empty wherever they were equal.
         HashSet<int> resultSlots = [.. _handedOverClosureResultSlots.Where(entry => ReferenceEquals(entry.Key.Body, _inst)).Select(entry => entry.Value)];
+        HashSet<int> compared = [];
+        Dictionary<int, HashSet<int>>? madeFrom = resultSlots.Count > 0
+            ? ClosureResultsMadeFromEachOther([.. handed.Where(owned => Prune(owned.Type) is TypeRef.TFun).Select(owned => owned.Slot)])
+            : null;
         foreach (GeneralRcOwnedSlot shared in handed.Where(owned => resultSlots.Contains(owned.Slot) && Prune(owned.Type) is TypeRef.TFun))
         {
-            foreach (GeneralRcOwnedSlot other in handed.Where(owned => owned.Slot != shared.Slot && Prune(owned.Type) is TypeRef.TFun && IsPlainSlotBehindArenaResult(owned)))
+            if (IsPlainSlotBehindArenaResult(shared))
             {
+                compared.Add(shared.Slot);
+            }
+
+            foreach (GeneralRcOwnedSlot other in handed.Where(owned => !compared.Contains(owned.Slot) && owned.Slot != shared.Slot && Prune(owned.Type) is TypeRef.TFun && IsPlainSlotBehindArenaResult(owned)))
+            {
+                if (!AreMadeFromEachOther(madeFrom, shared.Slot, other.Slot))
+                {
+                    continue;
+                }
+
                 string distinctLabel = NewLabel("closure_result_slots_distinct");
                 int sharedTemp = NewTemp();
                 Emit(new IrInst.LoadLocal(sharedTemp, shared.Slot));

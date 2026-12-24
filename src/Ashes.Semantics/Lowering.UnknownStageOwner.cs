@@ -66,7 +66,7 @@ public sealed partial class Lowering
     private bool HandsNoStageOver(Expr rootExpr, List<Expr> arguments)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_SILENTSTAGESUNASKED") is not null
-            || !TryResolveKnownFunctionLabel(rootExpr, out string callee)
+            || !TryResolveStageApplyingLabel(rootExpr, out string callee)
             || _keptOwnerPushingLabels.Contains(callee)
             || SchemeResultType(rootExpr, 0) is not { Type: var calleeType })
         {
@@ -234,9 +234,18 @@ public sealed partial class Lowering
     private bool IsListALoopCopiesOut(TypeRef resultType)
         => Prune(resultType) is TypeRef.TList && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.List;
 
+    // A library function called by its qualified name (`Ashes.Collection.List.map(make)(xs)`) hands
+    // its caller's list on as it does called through an import (GRC_NO_LIBRARYSTAGEOWNERS).
+    private bool TryResolveStageApplyingLabel(Expr rootExpr, out string label)
+        => TryResolveKnownFunctionLabel(rootExpr, out label)
+            || (rootExpr is Expr.QualifiedVar qualified
+                && Environment.GetEnvironmentVariable("GRC_NO_LIBRARYSTAGEOWNERS") is null
+                && TryGetLibraryBindingName(qualified, out string bindingName)
+                && TryResolveKnownFunctionLabel(bindingName, out label));
+
     private bool CalleeMayApplyUnknownStages(Expr rootExpr, int argumentCount)
     {
-        if (!TryResolveKnownFunctionLabel(rootExpr, out string label))
+        if (!TryResolveStageApplyingLabel(rootExpr, out string label))
         {
             return false;
         }
@@ -415,6 +424,14 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         int askedTemp = NewTemp();
         Emit(new IrInst.CmpIntNe(askedTemp, requestedTemp, zeroTemp));
+        int askedByCallerTemp = askedTemp;
+        StageOwnedHere? ownedHere = ReserveStageOwnedHere();
+        if (ownedHere is { } reserved)
+        {
+            askedTemp = NewTemp();
+            Emit(new IrInst.OrInt(askedTemp, askedByCallerTemp, reserved.RequestTemp));
+        }
+
         int maskCellTemp = NewTemp();
         Emit(new IrInst.Alloc(maskCellTemp, 8));
         Emit(new IrInst.StoreMemOffset(maskCellTemp, 0, zeroTemp));
@@ -436,7 +453,7 @@ public sealed partial class Lowering
         }
 
         EmitClosureCall(target, closureTemp, argumentTemp, borrowsArgument, wordTemp);
-        EmitUnknownStagePush(target, maskCellTemp);
+        EmitUnknownStagePush(target, maskCellTemp, askedByCallerTemp, ownedHere);
         return true;
     }
 
@@ -463,13 +480,28 @@ public sealed partial class Lowering
     }
 
     // A stage handed over, pushed onto the list in the caller's cell: the caller owns it. It is
-    // handed over only when it was asked for whole, so the caller's word holds the cell.
-    private void EmitUnknownStagePush(int stageTemp, int maskCellTemp)
+    // handed over only when it was asked for whole, so the caller's word holds the cell, or this
+    // function asked for itself and keeps the stage in its slot.
+    private void EmitUnknownStagePush(int stageTemp, int maskCellTemp, int askedByCallerTemp, StageOwnedHere? ownedHere)
     {
         string doneLabel = NewLabel("unknown_stage_owner_none");
         EmitJumpUnlessMaskBit(EmitHandOverMaskLoad(maskCellTemp), WholeResultHandedOverBit, doneLabel);
         EmitSkipUnlessReferenceCounted(stageTemp, doneLabel);
+        if (ownedHere is { } owned)
+        {
+            string callersLabel = NewLabel("unknown_stage_owner_caller");
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            int unaskedTemp = NewTemp();
+            Emit(new IrInst.CmpIntEq(unaskedTemp, askedByCallerTemp, zeroTemp));
+            Emit(new IrInst.JumpIfFalse(unaskedTemp, callersLabel));
+            Emit(new IrInst.StoreLocal(owned.Slot, stageTemp));
+            Emit(new IrInst.Jump(doneLabel));
+            Emit(new IrInst.Label(callersLabel));
+        }
+
         EmitUnknownOwnerPush(stageTemp);
+        NoteStageOwnedHere(ownedHere, stageTemp);
         Emit(new IrInst.Label(doneLabel));
     }
 
