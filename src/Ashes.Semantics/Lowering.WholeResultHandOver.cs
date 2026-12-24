@@ -147,13 +147,14 @@ public sealed partial class Lowering
     private void EmitClosureResultCopyHandOver(
         int resultTemp,
         int resultSlot,
+        TypeRef resultType,
         List<GeneralRcOwnedSlot> releasable,
         List<GeneralRcOwnedSlot> closureCandidates,
         string keepLabel,
         string doneLabel)
     {
         int copyTemp = NewTemp();
-        Emit(new IrInst.CopyOutClosure(copyTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        Emit(ClosureResultCopy(copyTemp, resultTemp, resultType));
         EmitSharedCaptureCopyDecline(copyTemp, keepLabel);
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
         EmitResultHandOverMask(WholeResultHandedOverBit);

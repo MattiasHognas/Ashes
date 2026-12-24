@@ -31,6 +31,8 @@ public sealed partial class Lowering
 
         HashSet<int> holdingTemps = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == ownedSlot && !IsNoMatchPlaceholder(store.Source)).Select(store => store.Source)];
         HashSet<int> holdingSlots = [];
+        HashSet<int> unprovenResults = ResultsKeptOnlyWhenHandedOver();
+        HashSet<int> stages = [];
         bool changed = holdingTemps.Count > 0;
         while (changed)
         {
@@ -46,9 +48,44 @@ public sealed partial class Lowering
                 {
                     changed |= holdingTemps.Add(holding);
                 }
+                else if (unprovenResults.Count > 0 && CallHandedPartOf(instruction, holdingTemps, stages) is { } result)
+                {
+                    changed |= unprovenResults.Contains(result) ? holdingTemps.Add(result) : stages.Add(result);
+                }
             }
         }
     }
+
+    // `collect(i + 1)(n)(keepArg(own(i))(k) :: acc)`, `keepArg r n = r`: a call's result of a type
+    // with a function field goes to its owned slot only when the callee says it handed it over.
+    // Otherwise it is an arena value that may be the argument itself, so the slot does not prove
+    // that the result holds references of its own, and the parameters the result reaches hold the
+    // argument (GRC_NO_UNPROVENRESULTSUCCESSORPOSITIONS).
+    private HashSet<int> ResultsKeptOnlyWhenHandedOver()
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_UNPROVENRESULTSUCCESSORPOSITIONS") is not null
+            || !_generalRcBackEdgeSlots.TryGetValue(_generalRcBackEdgeId, out List<GeneralRcOwnedSlot>? loopSlots))
+        {
+            return [];
+        }
+
+        HashSet<int> slots = [.. loopSlots
+            .Where(owned => !owned.Predecessor && (RequestsClosureHolderResult(owned.Type) || IsKeptClosureTuple(owned.Type)))
+            .Select(owned => owned.Slot)];
+        return slots.Count == 0
+            ? []
+            : [.. _inst.OfType<IrInst.StoreLocal>().Where(store => slots.Contains(store.Slot)).Select(store => store.Source)];
+    }
+
+    // The result of a call given a value holding a part of the kept one, or of a later stage of
+    // the same curried call; null for any other instruction.
+    private static int? CallHandedPartOf(IrInst instruction, HashSet<int> holdingTemps, HashSet<int> stages)
+        => instruction switch
+        {
+            IrInst.CallClosure call when holdingTemps.Contains(call.ArgTemp) || stages.Contains(call.ClosureTemp) => call.Target,
+            IrInst.CallKnown call when holdingTemps.Contains(call.ArgTemp) || stages.Contains(call.EnvTemp) => call.Target,
+            _ => null,
+        };
 
     // A tuple with a closure in it, kept as the owned arm of a join (`loop(i + 1)(n)(if c then (next, i)
     // else p)`): the back edge of a round handing `p` on released the tuple `p` still was
@@ -72,7 +109,7 @@ public sealed partial class Lowering
             : named;
 
     // The temp the instruction makes hold the value, a cell it is stored in or a part read out of
-    // either; null for any other instruction. A call's result is not followed.
+    // either; null for any other instruction. A call's result is followed by CallHandedPartOf alone.
     private static int? TempHoldingPartOf(IrInst instruction, HashSet<int> holdingTemps, HashSet<int> holdingSlots)
         => instruction switch
         {
