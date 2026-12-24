@@ -27,17 +27,43 @@ public sealed partial class Lowering
         }
 
         bool insideAnotherValue = HandsOnIterationClosureValue(tco, arguments, types, insideAnotherValue: true);
+        List<int> borrowingParameters = ParametersHandedABorrowingClosure(tco, arguments, types);
         foreach (OwnershipInfo owned in iterationOwnedDrops)
         {
             if (owned.BorrowedByArenaClosure
                 && _arenaClosureBorrowers.TryGetValue(owned, out List<Expr.Lambda>? borrowers)
                 && borrowers is null)
             {
-                borrowed[owned] = TryParkOwnerBorrowedByCallClosure(owned, insideAnotherValue);
+                borrowed[owned] = TryParkOwnerBorrowedByCallClosure(owned, insideAnotherValue || LiteralArgumentBorrows(arguments, types, owned), borrowingParameters);
             }
         }
 
         return borrowed;
+    }
+
+    // `go(i - 1)(wrap(given (u) -> joinAll("")(xs)))`, `joinAll` a local function with a trait
+    // requirement: the closure `wrap` answers holds the literal, whose captures have no counted copy,
+    // so the closure stays an arena value to the loop's end and is returned as it is, borrowing `xs`
+    // as one inside another value does (GRC_NO_LITERALARGUMENTBORROWREACHEDBYSLOT).
+    private bool LiteralArgumentBorrows(List<Expr> arguments, TypeRef[] types, OwnershipInfo owned)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LITERALARGUMENTBORROWREACHEDBYSLOT") is not null
+            || NameOfLocalSlot(owned.Slot) is not { } name)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < arguments.Count && i < types.Length; i++)
+        {
+            if (Prune(types[i]) is TypeRef.TFun function
+                && !IsClosureTypeAdmitted(function)
+                && AllNodesOf(arguments[i]).OfType<Expr.Lambda>().Any(literal => MentionsVar(literal, name)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Under the general contract the owner is not left to nobody: at the self call a second
@@ -51,7 +77,13 @@ public sealed partial class Lowering
     // list is tied to the owner's slot there, so a result reaching the slot keeps the list, and the
     // caller that asks for the owners behind the result is handed it
     // (GRC_NO_PARKEDBORROWREACHEDBYSLOT).
-    private bool TryParkOwnerBorrowedByCallClosure(OwnershipInfo owned, bool insideAnotherValue)
+    //
+    // A closure handed on as the parameter itself, of a function type whose closures borrow what
+    // they capture wherever they are copied, is returned borrowing the owner as well. The result is
+    // read from the parameter then, not from the owner's slot, so there the list is tied to the
+    // parameter's, one list for each parameter handed such a closure
+    // (GRC_NO_PARKEDBORROWREACHEDBYPARAMETER).
+    private bool TryParkOwnerBorrowedByCallClosure(OwnershipInfo owned, bool insideAnotherValue, List<int> borrowingParameters)
     {
         if (!GeneralRcEnabled
             || owned is not { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, Type: { } type }
@@ -74,10 +106,39 @@ public sealed partial class Lowering
             _generalRcOwnedSlots[^1] = _generalRcOwnedSlots[^1] with { KeptOf = owned.Slot, HandedOwnersOf = -1 };
             _parkedOwnersTiedToTheirSlot.Add(owned);
         }
+        else if (!insideAnotherValue)
+        {
+            TieParkedOwnerToParameters(ownerTemp, Prune(type), borrowingParameters);
+        }
 
         Emit(new IrInst.Label(doneLabel));
         return true;
     }
+
+    private void TieParkedOwnerToParameters(int ownerTemp, TypeRef type, List<int> parameterSlots)
+    {
+        for (int index = 0; index < parameterSlots.Count; index++)
+        {
+            if (index > 0)
+            {
+                Emit(new IrInst.RcDup(NewTemp(), ownerTemp, RuntimeManaged: true));
+                KeepOwnerBehindArenaValue(ownerTemp, type, ownerTemp);
+            }
+
+            _generalRcOwnedSlots[^1] = _generalRcOwnedSlots[^1] with { KeptOf = parameterSlots[index] };
+        }
+    }
+
+    // The slots of the closure parameters this self call hands a closure value of the iteration
+    // whose copies own nothing of what it captured: the type is not admitted to counted data.
+    private List<int> ParametersHandedABorrowingClosure(TcoContext tco, List<Expr> arguments, TypeRef[] types)
+        => Environment.GetEnvironmentVariable("GRC_NO_PARKEDBORROWREACHEDBYPARAMETER") is not null
+            ? []
+            : [.. Enumerable.Range(0, Math.Min(Math.Min(arguments.Count, types.Length), tco.ParamSlots.Count))
+                .Where(index => Prune(types[index]) is TypeRef.TFun function
+                    && !IsClosureDataAdmissible(function)
+                    && NamesIterationArenaClosureValue(tco, arguments[index]))
+                .Select(index => tco.ParamSlots[index])];
 
     private bool HandsOnIterationClosureValue(TcoContext tco, List<Expr> arguments, TypeRef[] types, bool insideAnotherValue)
     {

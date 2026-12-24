@@ -110,6 +110,51 @@ internal static partial class PerceusLifetimePlacement
         return aliases;
     }
 
+    // The borrowing cells and the arena cells holding the owner through another value: a closure over
+    // it (`Some(mk(t))`), or a slot of its own. Only a store of the owner itself gets a retain, so
+    // where the function's cells retain, such a cell still borrows, and a copy reading its field
+    // needs the owner until it has copied the field. The owner's release stood in front of
+    // that copy, which then retained a freed capture (GRC_NO_CELLREACHINGOWNERREADBACK).
+    private static HashSet<int> WithCellsReachingTheOwner(
+        List<IrInst> instructions,
+        List<Block> blocks,
+        HashSet<int> region,
+        int ownerSlot,
+        HashSet<int> ownerAliases,
+        HashSet<int> arenaAdtCells,
+        HashSet<int> borrowingArenaCells)
+    {
+        if (arenaAdtCells.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_CELLREACHINGOWNERREADBACK") is not null)
+        {
+            return borrowingArenaCells;
+        }
+
+        var own = new HashSet<int>();
+        var cells = new HashSet<int>(borrowingArenaCells);
+        foreach (int blockIndex in region.Order())
+        {
+            for (int i = blocks[blockIndex].Start; i < blocks[blockIndex].End; i++)
+            {
+                switch (instructions[i])
+                {
+                    case IrInst.LoadLocal load when load.Slot == ownerSlot:
+                        own.Add(load.Target);
+                        break;
+                    case IrInst.Borrow borrow when own.Contains(borrow.SourceTemp):
+                        own.Add(borrow.Target);
+                        break;
+                    case IrInst.SetAdtField store when arenaAdtCells.Contains(store.Ptr)
+                        && ownerAliases.Contains(store.Source)
+                        && !own.Contains(store.Source):
+                        cells.Add(store.Ptr);
+                        break;
+                }
+            }
+        }
+
+        return cells;
+    }
+
     // A copy of the owner's own value: its slot read, or a borrow of that read
     // (`GRC_NO_OWNVALUECOPY` turns the distinction off).
     private static bool IsOwnOwnerValue(List<IrInst> instructions, int temp, int ownerSlot)

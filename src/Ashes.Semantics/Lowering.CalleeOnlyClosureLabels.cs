@@ -25,6 +25,7 @@ public sealed partial class Lowering
         public List<Dictionary<int, List<int>>> UsesByTemp { get; } = [];
         public List<Dictionary<int, List<int>>> ReadsBySlot { get; } = [];
         public List<Dictionary<int, List<int>>> EnvironmentReads { get; } = [];
+        public List<HashSet<int>> FreshEnvironments { get; } = [];
         public Dictionary<string, int> FunctionByLabel { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, List<(int Function, int Temp)>> Made { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, List<(int Function, int Temp)>> KnownCalls { get; } = new(StringComparer.Ordinal);
@@ -60,6 +61,9 @@ public sealed partial class Lowering
     // or captured by a closure, is callee-only only while that function's or closure's label is, and
     // the call results grow as the labels returning into them are followed.
     private static HashSet<string> CollectCalleeOnlyClosureLabels(IrProgram program, bool followsValueHolders = false)
+        => Ashes.Frontend.CompilePhaseTiming.Measure("lower.callee-only-labels", () => FindCalleeOnlyClosureLabels(program, followsValueHolders));
+
+    private static HashSet<string> FindCalleeOnlyClosureLabels(IrProgram program, bool followsValueHolders)
     {
         HashSet<string> none = new(StringComparer.Ordinal);
         if (!CalleeOnlyClosureLabelsEnabled)
@@ -148,6 +152,7 @@ public sealed partial class Lowering
             index.UsesByTemp.Add(uses);
             index.ReadsBySlot.Add(reads);
             index.EnvironmentReads.Add(environment);
+            index.FreshEnvironments.Add([.. instructions.Select(FreshEnvironmentOf).OfType<int>()]);
             IndexLoadedEnvironments(index, instructions, uses);
         }
 
@@ -390,12 +395,12 @@ public sealed partial class Lowering
     // pointer itself.
     private static bool FollowCalleeOnlyCapture(CalleeOnlyState state, int function, int environment, int offset)
     {
-        List<IrInst> instructions = state.Index.Functions[function].Instructions;
-        if (offset % 8 != 0 || !instructions.Any(instruction => IsFreshEnvironmentAllocation(instruction, environment)))
+        if (offset % 8 != 0 || !state.Index.FreshEnvironments[function].Contains(environment))
         {
             return false;
         }
 
+        List<IrInst> instructions = state.Index.Functions[function].Instructions;
         List<int> holders = [];
         foreach (int at in state.Index.UsesByTemp[function].GetValueOrDefault(environment) ?? [])
         {
@@ -426,13 +431,12 @@ public sealed partial class Lowering
     // A stack-allocated environment (a top-level function's closure made over the program's lets
     // and called in place) is as fresh as a heap one: its word is read only by the bodies of the
     // closures made over it, and it dies with the frame (GRC_NO_CALLEEONLYSTACKENVIRONMENT).
-    private static bool IsFreshEnvironmentAllocation(IrInst instruction, int environment)
+    private static int? FreshEnvironmentOf(IrInst instruction)
         => instruction switch
         {
-            IrInst.Alloc alloc => alloc.Target == environment,
-            IrInst.AllocStack stack => stack.Target == environment
-                && Environment.GetEnvironmentVariable("GRC_NO_CALLEEONLYSTACKENVIRONMENT") is null,
-            _ => false,
+            IrInst.Alloc alloc => alloc.Target,
+            IrInst.AllocStack stack when Environment.GetEnvironmentVariable("GRC_NO_CALLEEONLYSTACKENVIRONMENT") is null => stack.Target,
+            _ => null,
         };
 
     //

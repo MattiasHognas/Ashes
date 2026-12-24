@@ -20,6 +20,8 @@ public sealed partial class Lowering
         {
             KeepOwnedArms(resultTemp, arms, resultType);
         }
+
+        BorrowCapturedArmsOfMixedJoin(resultTemp, arms, resultType);
     }
 
     // A tuple with a closure in it mixes too (`if c then run(make) else make(2)`): the tuple a named

@@ -737,6 +737,7 @@ public sealed partial class Lowering
         }
 
         HashSet<int> results = CurriedChainEnabled ? [.. targets.Select(CurriedChainResult)] : targets;
+        results.UnionWith(ResultsOfStagesKeptInSlots(results));
         foreach (IrInst inst in _inst)
         {
             if (inst is IrInst.StoreLocal store
@@ -1475,7 +1476,9 @@ public sealed partial class Lowering
             && ((_generalRcOwnedSlots.Count > 0 && !KeepsUnreachedResultInPlace(bodyTemp, resultType))
                 || (CanNormalizeIntoOwnedRuntimeValue(resultType)
                     && (!HasFixedArenaCopyOut(resultType) || CopiesFixedResultOverLoopParameters(resultType))
-                    && CopiesExitCellsOverLoopParameters(bodyTemp, loopTco)));
+                    && CopiesExitCellsOverLoopParameters(bodyTemp, loopTco))
+                || (CanNormalizeIntoOwnedRuntimeValue(resultType)
+                    && CallResultBorrowsCountedLoopParameter(bodyTemp, resultType, loopTco)));
 
     // The functions returning a scalar, for lifetime placement (IrFunction.ReturnsScalar).
     private readonly HashSet<string> _scalarResultLabels = new(StringComparer.Ordinal);

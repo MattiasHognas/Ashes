@@ -126,6 +126,15 @@ public sealed partial class Lowering
             && Environment.GetEnvironmentVariable("GRC_NO_CALLCLOSUREALIASOWNERKEPT") is null
             && DeclinedClosedFunctionType(callResultType) is not null;
 
+    // Nothing is known of what a callee without a summary (a local function another one captured) does
+    // with its argument. One answering a closure that stays in the arena may have built it over the
+    // argument: with `o` naming a cell over a text, the text was released with its let while the
+    // closure in the loop's list still read it (GRC_NO_UNKNOWNCALLEECLOSUREOVERALIAS).
+    private bool UnknownCalleeAnswersDeclinedClosure(Expr rootExpr, TypeRef.TFun funType, int remainingArguments)
+        => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNCALLEECLOSUREOVERALIAS") is null
+            && GetOwnershipSummaryForCallRoot(rootExpr) is null
+            && CallAnswersDeclinedClosure(CallResultType(funType, remainingArguments));
+
     // The name is the closure a pattern bound out of such a cell (`match ls(i) with | s :: js -> let a =
     // (let x = Ls(js, given (k) -> s) in match x with | Ls(_, g) -> Ls([], g) | o -> o) in loop(i +
     // 1)(n)(a)(a :: acc)`): the new cell holds the closure as the old one did, and the value the closure

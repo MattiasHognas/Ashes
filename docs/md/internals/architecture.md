@@ -2207,7 +2207,11 @@ so a reference-counted value never holds an arena pointer; data of a type that i
 stays in the arena as before. A label capturing a value of a type variable (a generic function's
 closure over its argument) has no such normalizer and keeps its type out, which is the static
 decline: no loop accumulator is ever promoted to the reference-counted heap and then met by a
-closure it cannot own. A local function without annotations (`let f n = given (acc) -> acc + n`
+closure it cannot own. A local function that reads nothing of the functions around it is lowered
+as a top-level one, declared in front of the item that holds it (`GRC_NO_CLOSEDLOCALFUNCTIONLIFT`;
+the compiler's own tables call it `name$localN`, reports and debug information by its name). What
+follows concerns the others, and among the lifted ones those with a trait requirement or a closure
+result of an open type. A local function without annotations (`let f n = given (acc) -> acc + n`
 inside a function) would be such a generic function by generalization alone; when every read of
 it settles on one closed type it is lowered at that type instead, with no dictionary parameter,
 and its closures decline nothing (`GRC_NO_SINGLEINSTANCELOCALFUNCTION`; the first pass over the

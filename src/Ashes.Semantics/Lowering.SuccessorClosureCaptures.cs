@@ -236,4 +236,25 @@ public sealed partial class Lowering
         _ = _tempOwnershipFacts.Remove(bodyTemp);
         return true;
     }
+
+    // A loop with a counted closure slot beside a closure parameter kept in the arena
+    // (`go(i - 1)(given (k) -> own(k) + t)(f)`): its back edge resets nothing and copies no
+    // successor, so the counted slot may hold an arena closure and the parameter beside it a
+    // closure an owned slot of the loop holds. A result read out of either was taken for a counted
+    // one that needs nothing of the loop: the exit released every owned slot, and with them the
+    // closure returned or what it captured. Known before the owned slots are released, the result
+    // is handed over as that of a loop keeping all its closures in the arena
+    // (GRC_NO_MIXEDCLOSURELOOPRESULT).
+    private void ForgetCountedResultOfMixedClosureLoop(TcoContext? tco, int bodyTemp, TypeRef bodyType)
+    {
+        if (tco is not null
+            && Environment.GetEnvironmentVariable("GRC_NO_MIXEDCLOSURELOOPRESULT") is null
+            && GeneralRcEnabled
+            && Prune(bodyType) is TypeRef.TFun
+            && _ownedClosureLoopParameters.ContainsKey(tco)
+            && tco.RuntimeManagedSlotsInOrder.Any(tco.IsRuntimeManagedClosureSlot))
+        {
+            _ = _tempOwnershipFacts.Remove(bodyTemp);
+        }
+    }
 }

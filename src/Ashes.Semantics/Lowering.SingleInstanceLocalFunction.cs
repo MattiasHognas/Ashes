@@ -40,21 +40,48 @@ public sealed partial class Lowering
     private string? LocalFunctionKey(Expr.Let let)
     {
         if (!SingleInstanceLocalFunctionEnabled
-            || _lambdaDepth == 0
+            || (_lambdaDepth == 0 && !IsLiftedLocalFunction(let.Name))
             || let.Value is not Expr.Lambda
             || let.TypeAnnotation is not null)
         {
             return null;
         }
 
+        // A declaration's extent is not kept by every rewrite of the top level; the name of a lifted
+        // function is one of a kind.
+        if (IsLiftedLocalFunction(let.Name))
+        {
+            return let.Name;
+        }
+
         TextSpan span = AstSpans.GetOrDefault(let);
         return span.Length == 0 || _derivedSpans.Contains(span) ? null : $"{span.Start}:{span.End}";
+    }
+
+    // A function lifted to the top level is lowered as a top-level one, generic where it is: its calls
+    // make copies of it for their types. It is settled where being generic costs what it does not cost
+    // a local one: a dictionary parameter, or a closure result of an open type.
+    private bool SettlesAsLocalFunction(Expr.Let let, TypeScheme scheme)
+    {
+        if (!IsLiftedLocalFunction(let.Name) || scheme.Constraints.Count > 0)
+        {
+            return true;
+        }
+
+        TypeRef result = Prune(scheme.Body);
+        for (int stage = CountSourceLambdaParameters(let.Value); stage > 0 && result is TypeRef.TFun function; stage--)
+        {
+            result = Prune(function.Ret);
+        }
+
+        return HasFreeTypeVariables(result) && IsOrHoldsClosureInSight(result);
     }
 
     private void NoteGeneralizedLocalFunction(Expr.Let let, TypeScheme scheme)
     {
         if (_collectInferredTraitElaboration
             && scheme.Quantified.Count > 0
+            && SettlesAsLocalFunction(let, scheme)
             && LocalFunctionKey(let) is { } key)
         {
             _generalizedLocalFunctionKeys[scheme] = key;
@@ -211,8 +238,13 @@ public sealed partial class Lowering
     // The function lowered with its parameters seeded from the type every read takes it at.
     private (int Temp, TypeRef Type) LowerSingleInstanceLocalFunction(Expr.Let let, LoweredValueRequest request, TypeRef discovered)
     {
+        // The discovery pass's types name that pass's own declarations. With those in the parameters, a
+        // derived method comparing a part of its type (`SemList(x) == SemList(y)`) did not know the
+        // part's type for the one it was made for, and was lowered inside itself without end.
+        TypeRef own = TranslateProvenType(discovered) ?? discovered;
+
         // The discovery pass's capability rows are its own variables; this pass infers them again.
-        TypeRef type = OpenInferredTraitHintFunctionRows(discovered);
+        TypeRef type = OpenInferredTraitHintFunctionRows(own);
         _settledLocalFunctionNames.Add(let.Name);
         var savedAnnotationSeed = (_annotationParamTypes, _annotationParamCursor, _annotationTargetLambda);
         SeedLetAnnotationParameterTypes(type, let.Value, CountSourceLambdaParameters(let.Value), hiddenParameterCount: 0);

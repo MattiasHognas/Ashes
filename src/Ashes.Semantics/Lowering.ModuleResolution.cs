@@ -641,6 +641,11 @@ public sealed partial class Lowering
         Expr value,
         Action<Expr, Expr>? recordRebuiltBinder = null)
     {
+        if (value is not Expr.Let { Value: Expr.Var })
+        {
+            return value;
+        }
+
         var renames = new Dictionary<string, string>(StringComparer.Ordinal);
         Expr body = value;
         while (body is Expr.Let { Value: Expr.Var aliasTarget } aliasLet)

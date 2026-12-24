@@ -19,11 +19,7 @@ public sealed partial class Lowering
 
         foreach (OwnershipInfo owned in info.IterationOwnedDrops)
         {
-            if (owned is { RuntimeManaged: false, PerceusPatternOwner: false, PlacedPatternOwnerRelease: null }
-                && IsFunctionOwnership(owned)
-                && !IsParkedArenaCellRetainOwner(owned)
-                && !IsArenaCellRetainOwner(owned)
-                && !KeptForHandedOnArenaClosure(info, owned))
+            if (IsBorrowedClosureOfTheRound(info, owned) && !CleanedAtThisBackEdge(owned))
             {
                 EmitIterationOwnedDropBesideKeepingBackEdge(info, owned);
                 _ = cleaned.Add(owned);
@@ -31,5 +27,44 @@ public sealed partial class Lowering
         }
 
         return cleaned;
+    }
+
+    private bool IsBorrowedClosureOfTheRound(PendingTcoReset info, OwnershipInfo owned)
+        => owned is { RuntimeManaged: false, PerceusPatternOwner: false, PlacedPatternOwnerRelease: null }
+            && IsFunctionOwnership(owned)
+            && !IsParkedArenaCellRetainOwner(owned)
+            && !IsArenaCellRetainOwner(owned)
+            && !KeptForHandedOnArenaClosure(info, owned);
+
+    // The closures cleaned up already at the back edge of this number.
+    private (int BackEdge, HashSet<OwnershipInfo> Owners) _closuresCleanedAtBackEdge = (-1, new(ReferenceEqualityComparer.Instance));
+
+    private bool CleanedAtThisBackEdge(OwnershipInfo owned)
+        => _closuresCleanedAtBackEdge.BackEdge == _generalRcBackEdgeId && _closuresCleanedAtBackEdge.Owners.Contains(owned);
+
+    // `match (wrap(2), mk(2)) with | (a, b) -> loop(i - 1)(acc + byteLength(a(Unit) + b(Unit)))`: a
+    // counted closure a call handed over that has no arena copy waits on a list of the loop, and the
+    // list's release at the back edge ran ahead of the clean-up of `a`, which then read the freed
+    // closure as above (GRC_NO_CLOSURECLEANUPBEFOREPARKEDRELEASE).
+    private void CleanClosuresBeforeParkedRelease(PendingTcoReset info, TypeRef parkedType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSURECLEANUPBEFOREPARKEDRELEASE") is not null
+            || !TypeMayHoldClosure(parkedType))
+        {
+            return;
+        }
+
+        if (_closuresCleanedAtBackEdge.BackEdge != _generalRcBackEdgeId)
+        {
+            _closuresCleanedAtBackEdge = (_generalRcBackEdgeId, new HashSet<OwnershipInfo>(ReferenceEqualityComparer.Instance));
+        }
+
+        foreach (OwnershipInfo owned in info.IterationOwnedDrops)
+        {
+            if (IsBorrowedClosureOfTheRound(info, owned) && _closuresCleanedAtBackEdge.Owners.Add(owned))
+            {
+                EmitIterationOwnedDropBesideKeepingBackEdge(info, owned);
+            }
+        }
     }
 }
