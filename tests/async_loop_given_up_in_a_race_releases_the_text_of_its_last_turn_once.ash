@@ -1,5 +1,5 @@
 // The loop of an async helper lost a race: the frame's words for texts a turn had released already are not released again, and neither is a text two awaits of one turn read.
-// expect: text1|text2text1|text5text5text5text5text5|state3text3state2text2state1text1.
+// expect: text1|text2text1|text5text5text5text5text5|text3state2text3text2state1text2text1state1text1text1state0text1
 import Ashes.Task
 type Hold =
     | Hold(Str, Int -> Str)
@@ -45,7 +45,9 @@ let twice (n: Int) =
 let holding (n: Int) =
     async(let recursive go (i: Int) (sum: Str) (st: Hold) (next: Int -> Str) =
         if i == 0
-        then sum + next(0)
+        then
+            match st with
+                | Hold(s, f) -> sum + s + f(1) + next(0)
         else
             match await Ashes.Task.sleep(0) with
                 | Ok(_) ->
@@ -54,10 +56,9 @@ let holding (n: Int) =
                         let r =
                             Hold(t)(given (j: Int) -> "state" + Ashes.Text.fromInt(j) + t)
                         in
-                            go(i - 1)(sum + (match r with
-                                | Hold(_, f) -> f(i)))(r)(given (j: Int) ->
+                            go(i - 1)(sum + next(i))(r)(given (j: Int) ->
                                 match r with
-                                    | Hold(_, _) -> ".")
+                                    | Hold(s, f) -> s + f(j))
                 | Error(_) -> "error"
     in
         go(n)("")(Hold("")(given (j: Int) -> ""))(given (j: Int) -> ""))
