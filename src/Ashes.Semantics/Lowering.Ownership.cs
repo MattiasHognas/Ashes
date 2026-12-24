@@ -2341,6 +2341,18 @@ public sealed partial class Lowering
         }
     }
 
+    // A type whose field is a parameter (`type Rec(a) = | name: Str | file: a`) is laid out without a
+    // tag, whatever the parameter stands for: read with one, the field was the word behind the cell
+    // (GRC_NO_TAGLESSRESOURCEFIELD).
+    private bool EmitResourceHolderTag(int tagTemp, int valueTemp, TypeRef.TNamedType named)
+    {
+        bool tagless = IsTaglessAdt(named) && Environment.GetEnvironmentVariable("GRC_NO_TAGLESSRESOURCEFIELD") is null;
+        Emit(tagless
+            ? new IrInst.LoadConstInt(tagTemp, GetConstructorTag(named.Symbol.Constructors[0]))
+            : new IrInst.GetAdtTag(tagTemp, valueTemp));
+        return tagless;
+    }
+
     private void EmitAdtResourceDrop(int temp, TypeRef.TNamedType named, HashSet<string> visiting)
     {
         if (named.Symbol.IsZeroCost)
@@ -2379,7 +2391,7 @@ public sealed partial class Lowering
         }
 
         int tagTemp = NewTemp();
-        Emit(new IrInst.GetAdtTag(tagTemp, temp));
+        bool tagless = EmitResourceHolderTag(tagTemp, temp, named);
         Emit(new IrInst.SwitchTag(tagTemp, cases, endLabel));
         foreach (var (label, ctor) in blocks)
         {
@@ -2390,7 +2402,7 @@ public sealed partial class Lowering
                 if (IsResourceBearing(fieldType))
                 {
                     int fieldTemp = NewTemp();
-                    Emit(new IrInst.GetAdtField(fieldTemp, temp, j));
+                    Emit(new IrInst.GetAdtField(fieldTemp, temp, j, tagless));
                     EmitResourceBearingDrop(fieldTemp, fieldType, visiting);
                 }
             }
@@ -2607,7 +2619,7 @@ public sealed partial class Lowering
         int selfTemp = NewTemp();
         Emit(new IrInst.LoadEnv(selfTemp, 0));
         int tagTemp = NewTemp();
-        Emit(new IrInst.GetAdtTag(tagTemp, argTemp));
+        bool tagless = EmitResourceHolderTag(tagTemp, argTemp, named);
 
         var (cases, blocks) = CollectAdtResourceDropCases(named, out var typeParamMap);
         string endLabel = NewLabel("rdrop_end");
@@ -2624,7 +2636,7 @@ public sealed partial class Lowering
                 }
 
                 int fieldTemp = NewTemp();
-                Emit(new IrInst.GetAdtField(fieldTemp, argTemp, j));
+                Emit(new IrInst.GetAdtField(fieldTemp, argTemp, j, tagless));
                 if (string.Equals(Pretty(Prune(fieldType)), rootKey, StringComparison.Ordinal))
                 {
                     int r = NewTemp();
