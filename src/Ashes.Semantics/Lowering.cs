@@ -1776,7 +1776,7 @@ public sealed partial class Lowering
         HashSet<int>? reachedSlots = null;
         foreach (OwnershipInfo owned in info.IterationOwnedDrops)
         {
-            if (cleaned?.Contains(owned) == true)
+            if (cleaned?.Contains(owned) == true || CleanedAtThisBackEdge(owned))
             {
                 continue;
             }
@@ -6148,7 +6148,7 @@ public sealed partial class Lowering
                 CollectArenaElementClosures(child, closures);
             }
         }
-        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element))
+        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element) || CapturesOwnersWithArenaCopies(element))
         {
             CollectTerminalLambdas(element, closures);
         }
@@ -19186,7 +19186,7 @@ public sealed partial class Lowering
                 int backEdgeBlockStart = _inst.Count;
                 _resolvingBackEdgeLoop = info.Tco;
                 ReleaseExitOnlyRetains(info.Tco);
-                ReleaseKeptResultsNoParameterHolds(info.Tco);
+                ReleaseKeptResultsNoParameterHolds(info);
                 EmitTcoBackEdgeArenaBlock(info);
                 _resolvingBackEdgeLoop = null;
                 FlushSharedNormalizerTableBehindBackEdge(info, backEdgeBlockStart);

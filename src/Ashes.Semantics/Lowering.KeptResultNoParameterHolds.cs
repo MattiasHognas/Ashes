@@ -28,15 +28,21 @@ public sealed partial class Lowering
         lists.Add(kept);
     }
 
-    private void ReleaseKeptResultsNoParameterHolds(TcoContext tco)
+    private void ReleaseKeptResultsNoParameterHolds(PendingTcoReset info)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_KEPTRESULTNOPARAMETERHOLDS") is not null
-            || !_keptResultLists.TryGetValue(tco, out List<GeneralRcOwnedSlot>? lists))
+            || !_keptResultLists.TryGetValue(info.Tco, out List<GeneralRcOwnedSlot>? lists))
         {
             return;
         }
 
-        EmitGeneralRcOwnedSlotDrops([.. lists.Where(kept => kept.Type is TypeRef.TList list && !AnyLoopParameterMayHoldPartOf(tco, list.Element))]);
+        List<GeneralRcOwnedSlot> released = [.. lists.Where(kept => kept.Type is TypeRef.TList list && !AnyLoopParameterMayHoldPartOf(info.Tco, list.Element))];
+        foreach (GeneralRcOwnedSlot kept in released)
+        {
+            CleanClosuresBeforeParkedRelease(info, kept.Type);
+        }
+
+        EmitGeneralRcOwnedSlotDrops(released);
     }
 
     private bool AnyLoopParameterMayHoldPartOf(TcoContext tco, TypeRef resultType)
