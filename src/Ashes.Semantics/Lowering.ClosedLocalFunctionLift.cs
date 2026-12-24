@@ -19,6 +19,11 @@ namespace Ashes.Semantics;
 /// (<c>GRC_NO_SINGLEINSTANCELOCALFUNCTION</c>).
 /// </para>
 /// <para>
+/// The functions of the standard library stay as well. Several rules read the results of its loops by
+/// the closure they are captured as: with <c>foldLeft</c>'s loop lifted, <c>Map.toList</c> kept a second
+/// reference to its list at every call (<c>GRC_NO_LIBRARYFUNCTIONSUNLIFTED</c>).
+/// </para>
+/// <para>
 /// Hovers are recorded from the tree as written, and a program that reports an error is lowered
 /// again as written, so names and messages are the source's.
 /// </para>
@@ -128,6 +133,7 @@ public sealed partial class Lowering
         {
             TopLevelItem rewritten = item switch
             {
+                _ when IsOfStandardLibrary(item) => item,
                 TopLevelItem.LetDecl declaration when Liftable(declaration.Value) => LiftIn(declaration),
                 TopLevelItem.RecursiveGroup group when group.Bindings.All(member => Liftable(member.Value)) => LiftIn(group),
                 _ => item,
@@ -139,6 +145,11 @@ public sealed partial class Lowering
 
             return rewritten;
         }
+
+        // A module's declarations carry its path in front of their names (`Ashes_Collection_List_map`).
+        private static bool IsOfStandardLibrary(TopLevelItem item)
+            => Environment.GetEnvironmentVariable("GRC_NO_LIBRARYFUNCTIONSUNLIFTED") is null
+                && NamesOf(item).Any(name => name.StartsWith("Ashes_", StringComparison.Ordinal));
 
         private static IEnumerable<string> NamesOf(TopLevelItem item)
             => item switch
