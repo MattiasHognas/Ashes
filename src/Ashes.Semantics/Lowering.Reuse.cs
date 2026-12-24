@@ -629,7 +629,8 @@ public sealed partial class Lowering
         IReadOnlyList<string> paramNames,
         Expr body,
         List<Expr> args,
-        LoweredValueRequest request = default)
+        LoweredValueRequest request = default,
+        Expr? rootExpression = null)
     {
         MoveResourceFieldsIntoInlinedBody(paramNames, body, args);
         var argSlots = new int[paramNames.Count];
@@ -679,7 +680,7 @@ public sealed partial class Lowering
         _inliningInProgress.Add(fnName);
         foreach (var p in linearParams) _linearReuseNames.Add(p);
         if (_specFreshInputNames is not null) foreach (var p in freshParams) _specFreshInputNames.Add(p);
-        LoweredValue result = LowerExpr(body, request);
+        LoweredValue result = LowerInlinedBody(rootExpression, body, request);
         if (_specFreshInputNames is not null) foreach (var p in freshParams) _specFreshInputNames.Remove(p);
         foreach (var p in linearParams) _linearReuseNames.Remove(p);
         _inliningInProgress.Remove(fnName);
