@@ -9,7 +9,8 @@ public sealed partial class Lowering
     // is evaluated first either way. As the callee of the call the lambda left its `let`, so it was
     // made on the reference-counted heap with a reference to the bound value, and nothing released it
     // behind the call; inside the `let` it is a lambda applied in place, whose closure is on the
-    // stack, and the `let` releases its value at its end (GRC_NO_APPLIEDLETCLOSURE).
+    // stack, and the `let` releases its value at its end (GRC_NO_APPLIEDLETCLOSURE). A `let` whose
+    // name an argument reads of the scope around it is given a name of its own.
     private static bool AppliedLetClosureRuleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_APPLIEDLETCLOSURE") is null;
 
@@ -19,65 +20,127 @@ public sealed partial class Lowering
         List<Expr> collectedArgs,
         LoweredValueRequest request)
     {
-        if (rootExpr is not Expr.Let || !AppliedLetClosureRuleEnabled)
-        {
-            return null;
-        }
-
-        List<Expr.Let> bindings = [];
-        Expr closure = rootExpr;
-        while (closure is Expr.Let { IsAwaitBinding: false } binding)
-        {
-            bindings.Add(binding);
-            closure = binding.Body;
-        }
-
-        // `let g = given (u) -> s in g` names the lambda first; the call then goes through the name.
-        if (closure is not Expr.Lambda && !(closure is Expr.Var named && NamesLambdaBinding(bindings, named.Name)))
-        {
-            return null;
-        }
-
-        TextSpan span = GetSpan(call);
-        List<Expr.Let> aliases = [];
-        Expr lowered = closure;
-        for (int i = 0; i < collectedArgs.Count; i++)
-        {
-            Expr argument = collectedArgs[i];
-            if (bindings.Exists(binding => ExprMentionsName(argument, binding.Name, 0)))
-            {
-                // The argument reads an outer variable one of the bindings shadows. A plain read can
-                // be named in front of them; anything else would change the order of evaluation.
-                if (argument is not Expr.Var)
-                {
-                    return null;
-                }
-
-                Expr.Let alias = new($"__applied_argument_{span.Start}_{i}", argument, argument);
-                aliases.Add(alias);
-                argument = new Expr.Var(alias.Name);
-                AstSpans.Set(argument, span);
-            }
-
-            lowered = new Expr.Call(lowered, argument);
-            AstSpans.Set(lowered, span);
-        }
-
-        for (int i = bindings.Count - 1; i >= 0; i--)
-        {
-            lowered = bindings[i] with { Body = lowered };
-            AstSpans.Set(lowered, GetSpan(bindings[i]));
-        }
-
-        for (int i = aliases.Count - 1; i >= 0; i--)
-        {
-            lowered = aliases[i] with { Body = lowered };
-            AstSpans.Set(lowered, span);
-        }
-
-        return LowerExpr(lowered, request).AsPair();
+        bool applies = AppliedLetClosureRuleEnabled
+            && (rootExpr is Expr.Let binding ? EndsInOwnLambda(binding) : ReturnsItsNextStage(rootExpr, collectedArgs));
+        return applies
+            ? LowerExpr(ApplyInsideLets(rootExpr, collectedArgs, GetSpan(call), 0), request).AsPair()
+            : null;
     }
 
-    private static bool NamesLambdaBinding(List<Expr.Let> bindings, string name)
-        => bindings.FindLast(binding => string.Equals(binding.Name, name, StringComparison.Ordinal)) is { Value: Expr.Lambda };
+    // `(given (u) -> given (v) -> s + u + v)(x)(y)`: the first application answers a closure that owns
+    // what it captured. A call through a name releases such a stage behind the result, so the lambda is
+    // named by a `let` around the application.
+    private static bool ReturnsItsNextStage(Expr callee, List<Expr> arguments)
+        => callee is Expr.Lambda { Body: Expr.Lambda } && arguments.Count > 1;
+
+    // `let g = given (u) -> s in g` names the lambda first; the call then goes through the name.
+    private static bool EndsInOwnLambda(Expr.Let outermost)
+    {
+        var lambdaByName = new Dictionary<string, bool>(StringComparer.Ordinal);
+        Expr body = outermost;
+        while (body is Expr.Let { IsAwaitBinding: false } binding)
+        {
+            lambdaByName[binding.Name] = binding.Value is Expr.Lambda;
+            body = binding.Body;
+        }
+
+        return body is Expr.Lambda || (body is Expr.Var named && lambdaByName.GetValueOrDefault(named.Name));
+    }
+
+    private static Expr ApplyInsideLets(Expr callee, List<Expr> arguments, TextSpan span, int depth)
+    {
+        if (callee is Expr.Let binding)
+        {
+            string name = binding.Name;
+            Expr body = binding.Body;
+            if (arguments.Exists(argument => ExprMentionsName(argument, binding.Name, 0)))
+            {
+                name = $"__applied_{binding.Name}_{span.Start}_{depth}";
+                body = RenameVariable(body, binding.Name, name);
+            }
+
+            return CopyLetSpans(binding, binding with { Name = name, Body = ApplyInsideLets(body, arguments, span, depth + 1) });
+        }
+
+        Expr applied = callee;
+        string stageName = $"__applied_lambda_{span.Start}";
+        if (ReturnsItsNextStage(callee, arguments))
+        {
+            applied = new Expr.Var(stageName);
+            AstSpans.Set(applied, span);
+        }
+
+        bool named = !ReferenceEquals(applied, callee);
+        foreach (Expr argument in arguments)
+        {
+            applied = new Expr.Call(applied, argument);
+            AstSpans.Set(applied, span);
+        }
+
+        if (named)
+        {
+            applied = new Expr.Let(stageName, callee, applied);
+            AstSpans.Set(applied, span);
+        }
+
+        return applied;
+    }
+
+    // The expression with every read of one variable naming another instead, which no binding of the
+    // expression may have as its name. A part without such a read stays the same node.
+    private static Expr RenameVariable(Expr expression, string from, string to)
+    {
+        if (!ExprMentionsName(expression, from, 0))
+        {
+            return expression;
+        }
+
+        Expr Rename(Expr part) => RenameVariable(part, from, to);
+        Expr renamed;
+        switch (expression)
+        {
+            case Expr.Var:
+                renamed = IsVariableNamed(expression, from) ? new Expr.Var(to) : expression;
+                break;
+            case Expr.QualifiedVar field:
+                renamed = string.Equals(field.Module, from, StringComparison.Ordinal) ? new Expr.QualifiedVar(to, field.Name) : expression;
+                break;
+            case Expr.Lambda lambda when string.Equals(lambda.ParamName, from, StringComparison.Ordinal):
+            case Expr.LetRecursive recursive when string.Equals(recursive.Name, from, StringComparison.Ordinal):
+            case RecursiveGroupExpr shadowing when shadowing.Bindings.Any(member => string.Equals(member.Name, from, StringComparison.Ordinal)):
+                return expression;
+            case Expr.Let let when string.Equals(let.Name, from, StringComparison.Ordinal):
+                return CopyLetSpans(let, let with { Value = Rename(let.Value) });
+            case Expr.LetResult let when string.Equals(let.Name, from, StringComparison.Ordinal):
+                return CopyLetResultSpans(let, let with { Value = Rename(let.Value) });
+            case RecursiveGroupExpr group:
+                renamed = group with
+                {
+                    Bindings = [.. group.Bindings.Select(member => (member.Name, Rename(member.Value)))],
+                    Body = Rename(group.Body),
+                };
+                break;
+            case Expr.Match match:
+                renamed = new Expr.Match(
+                    Rename(match.Value),
+                    [.. match.Cases.Select(arm => PatternBinderNames(arm.Pattern).Contains(from)
+                        ? arm
+                        : new MatchCase(arm.Pattern, Rename(arm.Body), arm.Guard is null ? null : Rename(arm.Guard)))],
+                    match.Pos);
+                break;
+            case Expr.Handle handle:
+                renamed = new Expr.Handle(
+                    Rename(handle.Body),
+                    [.. handle.Arms.Select(arm => string.Equals(from, "resume", StringComparison.Ordinal)
+                            || arm.Parameters.Any(parameter => PatternBinderNames(parameter).Contains(from))
+                        ? arm
+                        : arm with { Body = Rename(arm.Body) })]);
+                break;
+            default:
+                return MapChildExpressions(expression, Rename);
+        }
+
+        AstSpans.Set(renamed, AstSpans.GetOrDefault(expression));
+        return renamed;
+    }
 }
