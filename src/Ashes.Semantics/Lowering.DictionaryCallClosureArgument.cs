@@ -24,4 +24,18 @@ public sealed partial class Lowering
         => argumentType is TypeRef.TFun
             ? (Prune(resultType) is TypeRef.TFun || IsKnownClosureFreeType(resultType)) && OwnsDictionaryCallClosureArgument(argumentType)
             : !CanArenaReset(argumentType) && !ContainsUnresolvedLayoutType(argumentType, []);
+
+    // A call's counted closure passed straight to a constrained function whose result holds no
+    // closure (`loop(0)(4)(start(9))(k)` answering a text, `start` a chain of helpers around one that
+    // captures a text). The callee borrows it and the result cannot keep it, so the reference is
+    // the caller's whether the type is admitted to counted data or not: the release looks whether
+    // the cell is counted, and its own dropper knows what it captured
+    // (GRC_NO_FRESHCLOSUREBEHINDCLOSUREFREERESULT).
+    private bool KeepsFreshClosureBehindClosureFreeResult(TypeRef argumentType, TypeRef resultType)
+        => GeneralRcEnabled
+            && !_inCoroutineBody
+            && Environment.GetEnvironmentVariable("GRC_NO_FRESHCLOSUREBEHINDCLOSUREFREERESULT") is null
+            && argumentType is TypeRef.TFun
+            && !ContainsUnresolvedLayoutType(argumentType, [])
+            && IsKnownClosureFreeType(resultType);
 }
