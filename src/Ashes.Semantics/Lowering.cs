@@ -19840,7 +19840,7 @@ public sealed partial class Lowering
             {
                 Unify(head.Type, elemType);
             }
-            head = CopyFreshHeadIntoArenaSuccessorLiteral(list, CopyFreshScalarListHeadIntoLiteralCell(list, head, request), request);
+            head = CopyFreshHeadIntoArenaSuccessorLiteral(list, list.Elements[i], CopyFreshScalarListHeadIntoLiteralCell(list, head, request), request);
             head = tailIsFreshCell ? head : CopyFreshClosureHeadIntoArenaCell(list, list.Elements[i], head, request, lateDuplicate: false);
             int headTemp = tailIsFreshCell
                 ? CopyArenaHeadOverReferenceCountedTail(head.Temp, elemType, request)
