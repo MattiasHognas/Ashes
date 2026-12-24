@@ -37,9 +37,4 @@ public sealed partial class Lowering
 
     private bool IsDemotedCountedJoinArm(int temp)
         => IsNotedFunctionTemp(_demotedCountedJoinArms, temp);
-
-    // The back edge reading the notes is spliced in when the function ends, under the key its
-    // body was lowered with only when that key was recorded for the function.
-    private bool BodyNotedDemotedCountedJoinArms(object bodyKey)
-        => _demotedCountedJoinArms.ContainsKey(bodyKey);
 }
