@@ -33,7 +33,17 @@ public sealed partial class Lowering
 
         if (!known.TryGetValue(helper, out bool onlyCalled))
         {
-            onlyCalled = IsOnlyCalled(body, helper, inlinable.Params.Count);
+            // A node the walk does not know may hold a use it cannot see. The only one today is the
+            // recursive group, which stands at the top level and in no helper's body.
+            try
+            {
+                onlyCalled = IsOnlyCalled(body, helper, inlinable.Params.Count);
+            }
+            catch (NotSupportedException)
+            {
+                onlyCalled = false;
+            }
+
             known[helper] = onlyCalled;
         }
 
