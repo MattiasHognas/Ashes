@@ -14,7 +14,9 @@ public sealed partial class Lowering
     // The slot keeping what the arms brought, by the loop and the joined successor's temp.
     private readonly Dictionary<TcoContext, Dictionary<int, int>> _closuresBroughtBySuccessorArms = new(ReferenceEqualityComparer.Instance);
 
-    private void KeepClosuresBroughtBySuccessorArms(TcoContext tco, int[] successorTemps)
+    // `drops` are the owners the back edge releases: a let that owns its closure hands it on with a
+    // retain of its own.
+    private void KeepClosuresBroughtBySuccessorArms(TcoContext tco, int[] successorTemps, List<OwnershipInfo> drops)
     {
         if (_inCoroutineBody
             || Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORARMSBRINGCLOSURE") is not null
@@ -23,16 +25,17 @@ public sealed partial class Lowering
             return;
         }
 
+        HashSet<int> ownedElsewhere = [.. tco.ParamSlots, .. drops.Where(owner => owner.RuntimeManaged).Select(owner => owner.Slot)];
         foreach (OwnedClosureParameter parameter in parameters)
         {
-            if (parameter.Ordinal >= successorTemps.Length
-                || DefinitionOf(successorTemps[parameter.Ordinal]) is not IrInst.LoadLocal)
+            // The counted copy of a stage call written as the successor itself has a flag of its own.
+            if (parameter.Ordinal >= successorTemps.Length || StageCopyMadeFlagOfSuccessor(successorTemps[parameter.Ordinal]) >= 0)
             {
                 continue;
             }
 
             List<IrInst.StoreLocal> arms = [];
-            CollectArmsBringingClosure(successorTemps[parameter.Ordinal], [.. tco.ParamSlots], arms, 0);
+            CollectArmsBringingClosure(successorTemps[parameter.Ordinal], ownedElsewhere, arms, 0);
             if (arms.Count > 0 && KeepArmValues(arms, tco.BodyLabel) is >= 0 and int broughtSlot)
             {
                 if (!_closuresBroughtBySuccessorArms.TryGetValue(tco, out Dictionary<int, int>? slots))
@@ -47,12 +50,18 @@ public sealed partial class Lowering
     }
 
     // The stores of a join read once, or of a join inside it, whose value was made with a reference
-    // that nothing but the store hands on.
-    private void CollectArmsBringingClosure(int joinedTemp, HashSet<int> parameterSlots, List<IrInst.StoreLocal> arms, int depth)
+    // that nothing but the store hands on. A let around the join (`let r = if .. in loop(i + 1)(r)`)
+    // borrows it out of a slot of its own.
+    private void CollectArmsBringingClosure(int joinedTemp, HashSet<int> ownedElsewhere, List<IrInst.StoreLocal> arms, int depth)
     {
+        if (DefinitionOf(joinedTemp) is IrInst.Borrow borrow)
+        {
+            joinedTemp = borrow.SourceTemp;
+        }
+
         if (depth >= 16
             || DefinitionOf(joinedTemp) is not IrInst.LoadLocal load
-            || parameterSlots.Contains(load.Slot)
+            || ownedElsewhere.Contains(load.Slot)
             || StoredIntoOwnedSlot(joinedTemp)
             || !IsReadOnce(load.Slot))
         {
@@ -63,11 +72,11 @@ public sealed partial class Lowering
         {
             switch (DefinitionOf(store.Source))
             {
-                case IrInst.MakeClosure { RuntimeManaged: true } when IsStoredOnlyInOneSlot(store.Source):
+                case IrInst.MakeClosure { RuntimeManaged: true } or IrInst.CopyOutClosure { RuntimeManaged: true } when IsStoredOnlyInOneSlot(store.Source):
                     arms.Add(store);
                     break;
-                case IrInst.LoadLocal:
-                    CollectArmsBringingClosure(store.Source, parameterSlots, arms, depth + 1);
+                case IrInst.LoadLocal or IrInst.Borrow:
+                    CollectArmsBringingClosure(store.Source, ownedElsewhere, arms, depth + 1);
                     break;
             }
         }
