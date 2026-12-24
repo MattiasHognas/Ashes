@@ -1852,7 +1852,8 @@ public sealed partial class Lowering
                 // is. The retain is released after the call, as an arena tuple argument's is.
                 bool releasedAfterCall = !runtimeManagedCandidate
                     && Environment.GetEnvironmentVariable("GRC_NO_CTORARGRETAIN") is null
-                    && RecordCallArgumentArenaRetain(readTemp, argumentTemps[index], argumentTypes[index]);
+                    && (RecordCallArgumentArenaRetain(readTemp, argumentTemps[index], argumentTypes[index])
+                        || HoldBranchArgumentCellRetain(readTemp, argumentTemps[index], argumentTypes[index]));
                 if (!releasedAfterCall)
                 {
                     NoteOwnFieldParameterRetain(arguments[index], retained: true);
