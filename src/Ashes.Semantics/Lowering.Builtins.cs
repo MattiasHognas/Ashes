@@ -2395,7 +2395,7 @@ public sealed partial class Lowering
             : null;
         _inCoroutineBody = true;
         _ownershipPlacementContext = savedPlacement with { MayExecuteInsideCoroutine = true };
-        var (valueTemp, valueType) = LowerExpr(valueArg);
+        var (valueTemp, valueType) = OutsideAsyncBodyContract(() => LowerExpr(valueArg));
         _completedTaskResultJoins = savedResultJoins;
         if (ContainsStructuredScopeValue(valueType))
         {
