@@ -202,11 +202,11 @@ public sealed partial class Lowering
         {
             bindIndex = last;
         }
-        else if (arguments[0] is Expr.Call && ReadsResourceMadeInArgument(rootExpr, 0, arguments.Count))
+        else if (arguments[0] is Expr.Call first && ReadsResourceMadeInArgument(rootExpr, 0, arguments.Count) && AnswersOwnResource(first))
         {
             bindIndex = 0;
         }
-        else if (arguments[last] is Expr.Call && ReadsResourceMadeInArgument(rootExpr, last, arguments.Count))
+        else if (arguments[last] is Expr.Call lastCall && ReadsResourceMadeInArgument(rootExpr, last, arguments.Count) && AnswersOwnResource(lastCall))
         {
             bindIndex = last;
         }
@@ -222,6 +222,44 @@ public sealed partial class Lowering
         Expr.Let bound = new(name, arguments[bindIndex], WithArgument(call, last - bindIndex, argument));
         AstSpans.Set(bound, AstSpans.GetOrDefault(call));
         return bound;
+    }
+
+    // Whether the call answers a resource that is nobody else's: a built-in operation, or a function
+    // that reaches no resource from outside it (`let pick c = if c then f else g` answers one that `f`
+    // or `g` closes). A function the compiler cannot name may have captured one.
+    private bool AnswersOwnResource(Expr.Call call)
+        => ReachesNoOuterResource(CollectCallArgs(call, []), new HashSet<string>(StringComparer.Ordinal));
+
+    private bool ReachesNoOuterResource(Expr callee, HashSet<string> visited)
+    {
+        if (callee is not Expr.Var named)
+        {
+            return callee is Expr.QualifiedVar;
+        }
+
+        if (!visited.Add(named.Name))
+        {
+            return true;
+        }
+
+        return GetOwnershipSummaryForCallRoot(callee) is { } summary
+            && AnalyzedFunction(summary) is { } function
+            && FreeVars(function.Body, [.. function.Params]).All(name => Lookup(name)?.Type is not { } type
+                || (!TypeHoldsResource(type, 0)
+                    && (Prune(type) is not TypeRef.TFun reached
+                        || !TypeHoldsResource(FinalResultType(reached), 0)
+                        || ReachesNoOuterResource(new Expr.Var(name), visited))));
+    }
+
+    private TypeRef FinalResultType(TypeRef.TFun function)
+    {
+        TypeRef result = Prune(function.Ret);
+        while (result is TypeRef.TFun stage)
+        {
+            result = Prune(stage.Ret);
+        }
+
+        return result;
     }
 
     // A call, or a tuple, a list cell or a record written as the argument.
