@@ -7707,7 +7707,8 @@ public sealed partial class Lowering
         TypeRef recursiveType)
     {
         TypeRef? seedType = signature.Type
-            ?? ResolveInferredTraitBindingTypeHint(binding.Name, binding.Value);
+            ?? ResolveInferredTraitBindingTypeHint(binding.Name, binding.Value)
+            ?? SettledLocalRecursiveType(binding, usesTraitDictionary);
         if (seedType is not null && !usesTraitDictionary)
         {
             int helperArity = Lookup(binding.Name)?.CoroutineHelperArity ?? 0;
