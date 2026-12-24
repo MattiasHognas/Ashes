@@ -227,6 +227,7 @@ public sealed partial class Lowering
     {
         List<MatchArmResultOwnership>? runtimeManagedResultArms = [];
         _runtimeManagedMatchResultArms.Push(runtimeManagedResultArms);
+        _matchArmResources.Push(BeginResourceBranches());
         if (TryPlanTagSwitch(match.Cases, out var switchPlan))
         {
             LowerMatchArmsViaTagSwitch(match.Value, match.Cases, switchPlan, valueTemp, valueType, resultType, resultSlot, endLabel, noMatchLabel, savedTailPos, reuseScrutineeName, runtimeReuseType, normalizeStaticStringArms, request);
@@ -239,6 +240,7 @@ public sealed partial class Lowering
         {
             LowerMatchArmsLinear(match, valueTemp, valueType, resultType, resultSlot, endLabel, noMatchLabel, savedTailPos, reuseScrutineeName, runtimeReuseType, normalizeStaticStringArms, request);
         }
+        _matchArmResources.Pop().Join();
         _runtimeManagedMatchResultArms.Pop();
         return runtimeManagedResultArms;
     }
@@ -963,6 +965,8 @@ public sealed partial class Lowering
         bool normalizeStaticStringArms,
         LoweredValueRequest request)
     {
+        ResourceBranches resources = _matchArmResources.Peek();
+        resources.BeginArmBody();
         // Each case body IS in tail position (if the match itself is)
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
         var armCredits = BeginExclusiveBranch(cases.Where((_, j) => j != i).Select(c => c.Body));
@@ -1019,6 +1023,7 @@ public sealed partial class Lowering
                 bodyType));
         }
         EmitArmEnd(armStore, new IrInst.Jump(endLabel));
+        resources.EndBranch();
     }
 
     // An arm whose result is an arena aggregate built from parts of a reference-counted owner the

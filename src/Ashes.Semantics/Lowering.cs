@@ -8297,7 +8297,7 @@ public sealed partial class Lowering
         request = WithReconcilableFreshStringJoinRequest(iff, request);
         bool normalizeStaticStringBranches = ShouldNormalizeStaticStringIfBranches(iff, request);
 
-        List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)>? releaseKindsAtIf = SnapshotForClosureBranches(iff, request);
+        var (releaseKindsAtIf, resources) = (SnapshotForClosureBranches(iff, request), BeginResourceBranches());
         int slot = NewLocal();
         EnterGeneralRcBranch(endLabel, 0, settlesMoves: releaseKindsAtIf is not null);
         var (tTemp, thenType) = LowerIfBranchIntoSlot(iff.Then, iff.Else, request, null, normalizeStaticStringBranches, slot, out IrInst.StoreLocal thenStore);
@@ -8308,13 +8308,13 @@ public sealed partial class Lowering
 
         _reuseTokens.Clear();
         _reuseTokens.AddRange(reuseTokensAtIf);
-        ClosureBranchMoves? closureMoves = UndoClosureMovesForElse(releaseKindsAtIf, _inst.Count - 2);
+        ClosureBranchMoves? closureMoves = resources.EndBranchBefore(() => UndoClosureMovesForElse(releaseKindsAtIf, _inst.Count - 2));
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
         EnterGeneralRcBranch(endLabel, 1, settlesMoves: releaseKindsAtIf is not null);
         var (eTemp, elseType) = LowerIfBranchIntoSlot(iff.Else, iff.Then, request, thenType, normalizeStaticStringBranches, slot, out IrInst.StoreLocal elseStore);
         LeaveGeneralRcBranch();
-        SettleClosureBranchMoves(closureMoves, endLabel);
+        resources.JoinBefore(() => SettleClosureBranchMoves(closureMoves, endLabel));
 
         // if expression result: put into a temp (phi) by storing chosen into target
         int target = NewTemp();

@@ -2608,6 +2608,10 @@ transferred. Storing a resource into an aggregate that then escapes and is never
 the original binding is the intended pattern and stays valid — the error only fires when the moved-out
 binding is used again.
 
+Only one branch of an `if` and one arm of a `match` runs, so each is judged by itself: a resource every
+branch closes or moves is accepted, in whatever order they do it. After the `if` or `match` a resource
+that any branch closed or moved counts as closed or moved.
+
 **Resources inside values.** A value that holds a resource (the `Result` an `open` returns, a tuple,
 a list, a constructor) is owned like a resource: by the binding of the value, or, for a value written
 as a call's argument without a name, by the caller for the length of the call. The owner closes the
