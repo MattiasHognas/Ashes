@@ -2130,6 +2130,7 @@ public sealed partial class Lowering
         }
 
         NoteEarlierSuccessorSources(info, index);
+        _letCellsOfBackEdge = info.SuccessorLetCells;
         int normalizedTemp = TcoBackEdgeNormalizeRuntimeManagedArg(
             info.ArgTemps[index], argType, info.RuntimeManagedArgResults[index],
             info.RuntimeManagedPredecessorAliases[index], info.ConsumedListTail[index], info.ArgExpressions[index]);
