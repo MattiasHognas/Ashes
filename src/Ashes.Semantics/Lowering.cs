@@ -9049,6 +9049,14 @@ public sealed partial class Lowering
             _ => false,
         };
 
+    private void NoteOwnedParameterResult(string label, int argumentSlot, int bodyTemp)
+    {
+        if (OwnedParameterResultRuleEnabled && ReturnsNormalizedAlwaysReturnedParameter(label, argumentSlot, bodyTemp))
+        {
+            _generalRcOwnedParameterResultTemp = bodyTemp;
+        }
+    }
+
     // A function whose entry normalizes its always-returned parameter owns that parameter, and a
     // result other than the parameter itself only borrows what it reaches of it: a record update
     // shares the parameter's unchanged children, a cons shares its list. Nothing else releases the
@@ -9066,12 +9074,10 @@ public sealed partial class Lowering
         bool plainFunction)
     {
         TypeRef resultType = Prune(bodyType);
-        if (plainFunction
-            && !_inCoroutineBody
-            && OwnedParameterResultRuleEnabled
-            && ReturnsNormalizedAlwaysReturnedParameter(label, argumentSlot, bodyTemp))
+        if (plainFunction && !_inCoroutineBody)
         {
-            _generalRcOwnedParameterResultTemp = bodyTemp;
+            ReturnParameterInsteadOfScopeCopy(lambda, label, argumentSlot, parameterType, bodyTemp);
+            NoteOwnedParameterResult(label, argumentSlot, bodyTemp);
         }
 
         if (!plainFunction
