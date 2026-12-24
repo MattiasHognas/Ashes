@@ -129,7 +129,8 @@ public sealed partial class Lowering
         }
 
         bool[] holds = [.. Enumerable.Range(0, parameters)
-            .Select(ordinal => edges.Exists(edge => ParameterTypeMayReach(edge.ArgTypes[ordinal], valueType)))];
+            .Select(ordinal => !HoldsNoRoundsValue(edges, ordinal)
+                && edges.Exists(edge => ParameterTypeMayReach(edge.ArgTypes[ordinal], valueType)))];
         List<int>[] flows = [.. Enumerable.Range(0, parameters).Select(_ => new List<int>())];
         List<Expr> nodes = AllNodesOf(body);
         for (int from = 0; from < parameters; from++)
@@ -159,7 +160,18 @@ public sealed partial class Lowering
         return new ReachAnswer(longest > LongestReachCounted ? null : longest, holds);
     }
 
-    // Whether the back edge's successor for the parameter is the parameter's own name.
+    // Whether every back edge of the loop hands the parameter on as it is. Its value is then the
+    // one the loop was entered with, in every round: it points to nothing a round made, and what
+    // it points to it does not have from the loop
+    // (<c>GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE</c> takes it for a holder).
+    private static bool HoldsNoRoundsValue(List<PendingTcoReset> edges, int ordinal)
+        => Environment.GetEnvironmentVariable("GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE") is null
+            && edges.TrueForAll(edge => ordinal < edge.PassThrough.Length && edge.PassThrough[ordinal]);
+
+    // Whether the back edge's successor for the parameter is the parameter's own name. A new value
+    // bound to that name (a pattern or a let shadowing the parameter) counts as handed on as
+    // well: the flows into the parameter from what the value was bound from stay, the parameter
+    // keeps its rank, and the edge only skips the cut.
     private static bool HandsOn(PendingTcoReset edge, int ordinal)
         => edge.ArgExpressions[ordinal] is Expr.Var handed
             && string.Equals(handed.Name, edge.Tco.ParamNames[ordinal], StringComparison.Ordinal);
