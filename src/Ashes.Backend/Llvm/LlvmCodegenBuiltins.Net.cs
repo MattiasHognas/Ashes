@@ -561,7 +561,7 @@ internal static partial class LlvmCodegen
     /// separate processes relaunched from the same executable that share a single inheritable listener
     /// handle: the parent creates the listener, records it in the __ashes_worker_listener global (so
     /// its own listen() returns it) and in the ASHES_WORKER_FD environment variable, then relaunches
-    /// itself (count - 1) times with CreateProcessA(bInheritHandles=TRUE). A relaunched worker sees
+    /// itself (count - 1) times with CreateProcessW(bInheritHandles=TRUE). A relaunched worker sees
     /// ASHES_WORKER_FD set, records the inherited handle in the global (its listen() returns it), and
     /// does not spawn further. All processes accept on the one shared listener; the kernel serializes
     /// accept across them.

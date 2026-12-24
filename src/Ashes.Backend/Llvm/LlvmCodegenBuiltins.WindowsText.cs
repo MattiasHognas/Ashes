@@ -68,4 +68,41 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildStore(builder, LlvmApi.BuildSelect(builder, refused, LlvmApi.ConstInt(i16, 0, 0), first, prefix + "_wide_first_kept"), pointer);
         return (pointer, count);
     }
+
+    /// <summary>
+    /// A terminated UTF-16 text as a UTF-8 C string in the arena; units counts the terminator. A
+    /// text with a lone surrogate has no UTF-8 form and becomes the byte 0xFF, which no UTF-8 text
+    /// holds, so the caller's check of the bytes reports it.
+    /// </summary>
+    private static LlvmValueHandle EmitWindowsWideToUtf8CString(
+        LlvmCodegenState state,
+        LlvmValueHandle wide,
+        LlvmValueHandle units,
+        string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmTypeHandle i16 = LlvmApi.Int16TypeInContext(state.Target.Context);
+
+        // At most three bytes a code unit: a surrogate pair is two units and four bytes.
+        LlvmValueHandle capacity = LlvmApi.BuildMul(builder, units, LlvmApi.ConstInt(state.I64, 3, 0), prefix + "_utf8_capacity");
+        LlvmValueHandle bytes = LlvmApi.BuildIntToPtr(builder, EmitAllocDynamic(state, capacity), state.I8Ptr, prefix + "_utf8_bytes");
+        LlvmTypeHandle convertType = LlvmApi.FunctionType(state.I32, [state.I32, state.I32, state.I8Ptr, state.I32, state.I8Ptr, state.I32, state.I8Ptr, state.I8Ptr]);
+        LlvmValueHandle convert = EmitOrDeclareExternalFunction(state, "WideCharToMultiByte", convertType);
+        LlvmValueHandle count = LlvmApi.BuildCall2(builder, convertType, convert,
+            [
+                LlvmApi.ConstInt(state.I32, Utf8CodePage, 0),
+                LlvmApi.ConstInt(state.I32, WindowsRefuseInvalidUtf16, 0),
+                wide,
+                LlvmApi.ConstInt(state.I32, unchecked((ulong)(-1L)), 1),
+                bytes,
+                LlvmApi.BuildTrunc(builder, capacity, state.I32, prefix + "_utf8_capacity_i32"),
+                NullPointer(state),
+                NullPointer(state)
+            ],
+            prefix + "_to_utf8");
+        LlvmValueHandle refused = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, count, LlvmApi.ConstInt(state.I32, 0, 0), prefix + "_utf8_refused");
+        LlvmValueHandle first = LlvmApi.BuildLoad2(builder, i16, bytes, prefix + "_utf8_first");
+        LlvmApi.BuildStore(builder, LlvmApi.BuildSelect(builder, refused, LlvmApi.ConstInt(i16, 0x00FF, 0), first, prefix + "_utf8_first_kept"), bytes);
+        return bytes;
+    }
 }

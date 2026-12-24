@@ -217,7 +217,10 @@ Synchronous subprocess control with piped stdin/stdout/stderr.
 `Process` is a resource type; when it goes out of scope, Ashes closes its pipes, terminates the child
 if it is still running, and reaps the child or releases its process handle.
 
-- `spawn(exe)(args)` returning `Result(Str, Process)` — launch `exe` with argument list `args`
+- `spawn(exe)(args)` returning `Result(Str, Process)` — launch `exe` with argument list `args`. Each
+  element reaches the program as one argument, blanks and quotes included. Windows passes a program one
+  text, which it splits itself: `spawn` writes it so that a program that splits it by the rules of
+  `CommandLineToArgvW` gets the list.
 - `writeStdin(proc)(text)` returning `Unit` — write bytes to the process's stdin pipe
 - `readStdoutLine(proc)` returning `Maybe(Str)` — read one line from stdout (`None` on EOF)
 - `readStderrLine(proc)` returning `Maybe(Str)` — read one line from stderr (`None` on EOF)
@@ -353,7 +356,7 @@ stays bounded under sustained load). Because the workers are separate processes 
 connections are genuinely independent — there is no shared mutable state, and equally no cross-worker
 aggregation. The worker count defaults to the online-CPU count and honors the `--parallel-workers`
 compile cap. Multi-core on all three targets: Linux (x64/arm64) forks the workers with a
-`SO_REUSEPORT` listener each; Windows relaunches itself with `CreateProcessA` sharing one inherited
+`SO_REUSEPORT` listener each; Windows relaunches itself with `CreateProcessW` sharing one inherited
 listener. `send` / `receive` / `close` from `Ashes.Net.Tcp` operate on the accepted client socket.
 Supported on Linux x64, Linux arm64, and
 Windows x64 (the accept path uses `WSAPoll` on Windows, matching the client).
