@@ -187,7 +187,7 @@ internal static partial class PerceusLifetimePlacement
         // successor releases the dying successor's children as owned references, so such a store
         // retains one for it exactly as a runtime-managed cell's store does.
         ArenaCellRetain retain = ClassifyArenaCells(instructions, blocks, region, ownerSlot, ownerAliases, borrowedArgumentCalls, out int escapeLoad);
-        HashSet<int> borrowingArenaCells = retain == ArenaCellRetain.Borrow ? arenaAdtCells : SuccessorCellsCopiedWithoutRelease(instructions, borrowedArgumentCalls);
+        HashSet<int> borrowingArenaCells = BorrowingArenaCells(instructions, retain, arenaAdtCells, ownerAliases, borrowedArgumentCalls);
         HashSet<int> readBackCells = retain == ArenaCellRetain.Borrow
             ? arenaAdtCells
             : WithCellsReachingTheOwner(instructions, blocks, region, ownerSlot, ownerAliases, arenaAdtCells, borrowingArenaCells);

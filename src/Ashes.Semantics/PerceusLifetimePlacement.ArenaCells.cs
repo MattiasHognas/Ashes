@@ -3,13 +3,14 @@ namespace Ashes.Semantics;
 internal static partial class PerceusLifetimePlacement
 {
     // How an arena cell the owner is stored into holds the owner: borrowing its reference (the
-    // owner outlives every use of the cell), retaining one the cell's releasing copy at a back edge
-    // takes over, or retaining one that a copy-out past the owner's region reads before a release
-    // the placement adds after that copy.
+    // owner outlives every use of the cell), retaining one, retaining one the cell's releasing copy
+    // at a back edge takes over (a cell only closures hold is never copied that way), or retaining one
+    // that a copy-out past the owner's region reads before a release the placement adds after that copy.
     private enum ArenaCellRetain
     {
         Borrow,
         Retain,
+        RetainForReleasingCopy,
         RetainUntilCopiedOut,
     }
 
@@ -38,7 +39,7 @@ internal static partial class PerceusLifetimePlacement
             {
                 if (!CopiesBytesOnly(copy) && !IsOwnOwnerValue(instructions, copy.SrcTemp, ownerSlot))
                 {
-                    return ArenaCellRetain.Retain;
+                    return ArenaCellRetain.RetainForReleasingCopy;
                 }
 
                 ownValueCopy |= !CopiesTextOfACall(instructions, copy, ownerSlot);
