@@ -31,6 +31,9 @@ public sealed partial class Lowering
         // that holds zero on every path that did not take it.
         public List<(int Slot, TypeRef Type, bool ResultMayReach)> BranchPatternOwnerDuplicates { get; } = [];
 
+        // The retains a branch of the argument took for an arena cell it builds, as in Retains.
+        public List<(int Temp, TypeRef Type, int PendingSlot)> BranchRetains { get; } = [];
+
         // The unbalanced retains of each arena cell argument the frame did not collect, with whether
         // the callee's summary proves its result cannot reach that argument.
         public List<(List<(int Temp, TypeRef Type)> Retains, bool Proven)> UnreachedArgumentCellRetains { get; } = [];
@@ -183,6 +186,7 @@ public sealed partial class Lowering
             && _callArgumentRetainFrame is { } frame)
         {
             _ = frame.Retains.RemoveAll(retain => retain.Temp == retainedTemp && retain.PendingSlot < 0);
+            _ = frame.BranchRetains.RemoveAll(retain => retain.Temp == retainedTemp && retain.PendingSlot < 0);
         }
     }
 
@@ -552,7 +556,9 @@ public sealed partial class Lowering
         if (!runtimeManagedList)
         {
             NoteArenaListHeadRetain(lowered.Temp, retainedTemp, lowered.Type);
-            _ = RecordCallArgumentArenaRetain(lowered.Temp, retainedTemp, lowered.Type, PendingTcoParameterRetainSlot(retainedTemp, lowered.Type));
+            int pendingSlot = PendingTcoParameterRetainSlot(retainedTemp, lowered.Type);
+            _ = RecordCallArgumentArenaRetain(lowered.Temp, retainedTemp, lowered.Type, pendingSlot)
+                || HoldBranchArgumentCellRetain(lowered.Temp, retainedTemp, lowered.Type, pendingSlot);
         }
 
         return CreateLoweredValue(retainedTemp, lowered.Type);
@@ -597,7 +603,7 @@ public sealed partial class Lowering
 
         if (result is not { } finished
             || frame is null
-            || frame.Retains.Count == 0 && frame.PatternOwnerDuplicates.Count == 0 && frame.BranchPatternOwnerDuplicates.Count == 0
+            || frame.Retains.Count == 0 && frame.PatternOwnerDuplicates.Count == 0 && frame.BranchPatternOwnerDuplicates.Count == 0 && frame.BranchRetains.Count == 0
             || !ReferenceEquals(frame.Body, _inst))
         {
             return;
@@ -617,6 +623,7 @@ public sealed partial class Lowering
         }
 
         ReleaseBranchPatternOwnerDuplicates(frame, resultOwnsItself);
+        ReleaseBranchArgumentCellRetains(frame, resultOwnsItself);
         KeepLiteralRetainsBehindUnownedResult(frame, resultOwnsItself);
         if (!resultOwnsItself || frame.Retains.Count == 0)
         {

@@ -42,12 +42,12 @@ public sealed partial class Lowering
     // The retains owners of cells gave back where their scope ended, by function.
     private readonly Dictionary<object, HashSet<int>> _cellRetainsReleasedAtScopeEnd = NewFunctionTempNotes();
 
-    private static HashSet<int> CellRetainsReleasedByOwners(PendingTcoReset info, Func<OwnershipInfo, bool> releasesItsRetains)
+    private HashSet<int> CellRetainsReleasedByOwners(PendingTcoReset info, Func<OwnershipInfo, bool> releasesItsRetains)
         => SuccessorLetCellRetainsOfOwnerEnabled
             ? [.. info.IterationOwnedDrops
                 .Where(releasesItsRetains)
                 .SelectMany(owned => owned.ArenaCellRetains!)
-                .Select(retain => retain.Temp)]
+                .Select(retain => CellRetainOf(retain.Temp))]
             : [];
 
     private void NoteCellRetainsReleasedAtScopeEnd(OwnershipInfo info)
@@ -56,7 +56,7 @@ public sealed partial class Lowering
         {
             foreach ((int temp, TypeRef _) in retains)
             {
-                NoteFunctionTemp(_cellRetainsReleasedAtScopeEnd, temp);
+                NoteFunctionTemp(_cellRetainsReleasedAtScopeEnd, CellRetainOf(temp));
             }
         }
     }
