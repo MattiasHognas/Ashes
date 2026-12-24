@@ -43,7 +43,8 @@ public sealed partial class Lowering
     }
 
     // A function in the value (`[given (u) -> "a"]`, a list of `a -> Str`) is handed an `a` by each
-    // use, so the variables of its type are a function's.
+    // use, so the variables of its parameters are a function's; one of its result alone (`[given (u)
+    // -> (1, [])]`) stands for no value.
     private void NoteFunctionVariablesOfValue(TypeRef type)
     {
         switch (Prune(type))
@@ -67,6 +68,10 @@ public sealed partial class Lowering
 
                 break;
             case TypeRef.TVar:
+                break;
+            case TypeRef.TFun function when FunctionResultVariablePinEnabled && Prune(function.Ret) is not TypeRef.TVar:
+                NoteFunctionParameterVariables(function);
+                NoteFunctionVariablesOfValue(function.Ret);
                 break;
             case TypeRef other:
                 FtvType(other, _quantifiedVariables);
@@ -127,6 +132,8 @@ public sealed partial class Lowering
                 TypeRef.TList list => new TypeRef.TList(FixValueVariables(list.Element)),
                 TypeRef.TTuple tuple => new TypeRef.TTuple([.. tuple.Elements.Select(FixValueVariables)]),
                 TypeRef.TNamedType named => new TypeRef.TNamedType(named.Symbol, [.. named.TypeArgs.Select(FixValueVariables)]),
+                TypeRef.TFun function when FunctionResultVariablePinEnabled
+                    => function with { Arg = FixValueVariables(function.Arg), Ret = FixValueVariables(function.Ret) },
                 _ => resolved,
             };
 
@@ -150,6 +157,8 @@ public sealed partial class Lowering
                 return new TypeRef.TTuple([.. tuple.Elements.Select(element => ReopenValueStandIns(element, opened))]);
             case TypeRef.TNamedType named:
                 return new TypeRef.TNamedType(named.Symbol, [.. named.TypeArgs.Select(argument => ReopenValueStandIns(argument, opened))]);
+            case TypeRef.TFun function when FunctionResultVariablePinEnabled:
+                return function with { Ret = ReopenValueStandIns(function.Ret, opened) };
             default:
                 return pruned;
         }
