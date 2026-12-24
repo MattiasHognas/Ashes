@@ -9,8 +9,26 @@ internal static partial class LlvmCodegen
     // Process struct layout: {stdin_fd:i64@0, stdout_fd:i64@8, stderr_fd:i64@16, pid:i64@24}
     private static LlvmValueHandle LoadProcessField(LlvmCodegenState state, LlvmValueHandle processRef, int offset, string name)
     {
-        return LoadMemory(state, processRef, offset, name);
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle closed = LlvmApi.BuildPtrToInt(builder, ClosedProcessGlobal(state), state.I64, "proc_closed_ref");
+        LlvmValueHandle isClosed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, processRef, LlvmApi.ConstInt(state.I64, 0, 0), "proc_is_closed");
+        return LoadMemory(state, LlvmApi.BuildSelect(builder, isClosed, closed, processRef, "proc_ref"), offset, name);
     }
+
+    // What a null process stands for, the value handed on for a process that was given away already:
+    // no pipes, and an id that no process and no handle has. Not -1, which names every process of the
+    // user on Linux and this one on Windows.
+    private static LlvmValueHandle ClosedProcessGlobal(LlvmCodegenState state) =>
+        state.Target.GetOrAddNamedGlobal("__ashes_closed_process", () =>
+        {
+            LlvmValueHandle noPipe = LlvmApi.ConstInt(state.I64, ulong.MaxValue, 0);
+            LlvmValueHandle noProcess = LlvmApi.ConstInt(state.I64, 0x7FFFFFFC, 0);
+            LlvmValueHandle global = LlvmApi.AddGlobal(state.Target.Module, LlvmApi.ArrayType2(state.I64, 4), "__ashes_closed_process");
+            LlvmApi.SetInitializer(global, LlvmApi.ConstArray2(state.I64, [noPipe, noPipe, noPipe, noProcess]));
+            LlvmApi.SetLinkage(global, LlvmLinkage.Internal);
+            LlvmApi.SetGlobalConstant(global, 1);
+            return global;
+        });
 
     /// <summary>
     /// Releases the OS resources a <c>Process</c> owns when it is dropped: closes the three pipe

@@ -2243,6 +2243,7 @@ public sealed partial class Lowering
         using var socketSpan = PushDiagnosticSpan(socketArg);
 
         CheckSecondClose(socketArg, acceptsUnprovenMove: false);
+        HandOverChosenResource(socketArg);
 
         var (socketTemp, socketType) = LowerExpr(socketArg);
         var prunedSocketType = Prune(socketType);
@@ -2273,6 +2274,7 @@ public sealed partial class Lowering
         using var socketSpan = PushDiagnosticSpan(socketArg);
 
         CheckSecondClose(socketArg, acceptsUnprovenMove: false);
+        HandOverChosenResource(socketArg);
 
         var (socketTemp, socketType) = LowerExpr(socketArg);
         var prunedSocketType = Prune(socketType);

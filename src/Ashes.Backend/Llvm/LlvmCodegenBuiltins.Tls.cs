@@ -1,4 +1,5 @@
 using Ashes.Backend.Llvm.Interop;
+using Ashes.Semantics;
 
 namespace Ashes.Backend.Llvm;
 
@@ -573,6 +574,25 @@ internal static partial class LlvmCodegen
         StoreMemory(state, session, TlsSessionLayout.Socket, socket, prefix + "_socket");
         StoreMemory(state, session, TlsSessionLayout.SslHandle, sslHandle, prefix + "_ssl");
         return session;
+    }
+
+    // At the start of a step function: a null session, the value handed on for one that was given away
+    // already, completes the task with an error. Returns the task.
+    private static LlvmValueHandle EmitFailOnClosedTlsSession(LlvmCodegenState state, LlvmValueHandle taskPtr, string message)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle session = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "tls_guard_session");
+        LlvmBasicBlockHandle closedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tls_guard_closed");
+        LlvmBasicBlockHandle openBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tls_guard_open");
+        LlvmApi.BuildCondBr(
+            builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, session, LlvmApi.ConstInt(state.I64, 0, 0), "tls_guard_is_closed"),
+            closedBlock,
+            openBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, closedBlock);
+        LlvmApi.BuildRet(builder, EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, EmitHeapStringLiteral(state, message)), "tls_guard_complete"));
+        LlvmApi.PositionBuilderAtEnd(builder, openBlock);
+        return taskPtr;
     }
 
     private static LlvmValueHandle EmitLoadTlsSessionSocket(LlvmCodegenState state, LlvmValueHandle session, string prefix)
