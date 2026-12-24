@@ -20349,7 +20349,8 @@ public sealed partial class Lowering
                 tuple.Elements[i],
                 elements[i].Temp,
                 elements[i].Type,
-                strictlyHeld: true);
+                strictlyHeld: true,
+                inCountedTuple: runtimeManaged);
             if (runtimeManaged && retainedTemp == elements[i].Temp && Prune(elements[i].Type) is TypeRef.TFun)
             {
                 // The counted tuple takes a call's closure result as it is: the reference the
