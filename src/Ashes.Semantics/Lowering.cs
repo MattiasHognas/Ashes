@@ -8567,6 +8567,15 @@ public sealed partial class Lowering
         {
             Unify(thenType, elseType);
         }
+        else if (!_elseBranchReportedError && Environment.GetEnvironmentVariable("GRC_NO_IFBRANCHTYPESUNIFIED") is null)
+        {
+            // An else branch that is a call of a built-in operation is not lowered against the then
+            // branch's type: `if n == 7 then Error("x") else Ashes.IO.File.open(path)` left the file's
+            // type out of the result, where it then passed for any other type. A mismatch the branch's
+            // own lowering reported is not reported again.
+            using var diagnosticContext = PushDiagnosticContext("in if branches");
+            Unify(thenType, elseType);
+        }
 
         return thenType;
     }
@@ -8578,8 +8587,14 @@ public sealed partial class Lowering
         bool normalizeStaticString)
     {
         using var diagnosticContext = PushDiagnosticContext("in if branches");
-        return LowerIfBranch(expression, request.WithExpectedType(expectedType), normalizeStaticString);
+        int errorsBefore = _diag.StructuredErrors.Count;
+        (int Temp, TypeRef Type) lowered = LowerIfBranch(expression, request.WithExpectedType(expectedType), normalizeStaticString);
+        _elseBranchReportedError = _diag.StructuredErrors.Count > errorsBefore;
+        return lowered;
     }
+
+    // Whether lowering the else branch that ended last reported an error.
+    private bool _elseBranchReportedError;
 
     private (int Temp, TypeRef Type) LowerIfBranch(
         Expr branch,
