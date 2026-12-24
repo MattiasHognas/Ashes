@@ -21,7 +21,7 @@ public sealed partial class Lowering
     private static bool KeptClosureSuccessorPositionsEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_KEPTCLOSURESUCCESSORPOSITIONS") is null;
 
-    private void AddKeptResultSuccessorPositions(GeneralRcOwnedSlot kept, int ownedSlot, int[] parameterSlots, HashSet<int> positions)
+    private void AddKeptResultSuccessorPositions(GeneralRcOwnedSlot kept, int ownedSlot, PendingTcoReset info, HashSet<int> positions)
     {
         if (!KeptResultSuccessorPositionsEnabled
             || !(IsKeptBesideItsValue(kept.Type) || (KeptClosureSuccessorPositionsEnabled && Prune(kept.Type) is TypeRef.TFun)))
@@ -31,7 +31,7 @@ public sealed partial class Lowering
 
         HashSet<int> holdingTemps = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == ownedSlot && !IsNoMatchPlaceholder(store.Source)).Select(store => store.Source)];
         HashSet<int> holdingSlots = [];
-        HashSet<int> unprovenResults = ResultsKeptOnlyWhenHandedOver();
+        HashSet<int> unprovenResults = [.. ResultsKeptOnlyWhenHandedOver(), .. ResultsWithoutOwner()];
         HashSet<int> stages = [];
         bool changed = holdingTemps.Count > 0;
         while (changed)
@@ -41,8 +41,10 @@ public sealed partial class Lowering
             {
                 if (instruction is IrInst.StoreLocal store && holdingTemps.Contains(store.Source))
                 {
-                    int position = Array.IndexOf(parameterSlots, store.Slot);
-                    changed |= position >= 0 ? positions.Add(position) : holdingSlots.Add(store.Slot);
+                    int position = Array.IndexOf(info.ParamSlots, store.Slot);
+                    changed |= position < 0
+                        ? holdingSlots.Add(store.Slot)
+                        : SuccessorTypeMayHold(info, position, kept.Type) && positions.Add(position);
                 }
                 else if (TempHoldingPartOf(instruction, holdingTemps, holdingSlots) is { } holding)
                 {
@@ -87,6 +89,54 @@ public sealed partial class Lowering
             ? []
             : [.. _inst.OfType<IrInst.StoreLocal>().Where(store => slots.Contains(store.Slot)).Select(store => store.Source)];
     }
+
+    // A call of a function the loop knows nothing of (`collect make .. = .. keepArg(make(i))(k) :: acc`
+    // copied for the type `make` answers, where `keepArg` is a closure of the environment) asks for no
+    // whole result, so no slot is kept for one and nothing told that the result may be the argument:
+    // the back edge released the cell of the round before while the list held it. The last result of
+    // such a call that goes to no owned slot is followed too, unlike a stage that is only applied
+    // again (GRC_NO_UNOWNEDRESULTSUCCESSORPOSITIONS).
+    private HashSet<int> ResultsWithoutOwner()
+    {
+        if (!UnownedResultSuccessorPositionsEnabled
+            || !_generalRcBackEdgeSlots.TryGetValue(_generalRcBackEdgeId, out List<GeneralRcOwnedSlot>? loopSlots))
+        {
+            return [];
+        }
+
+        HashSet<int> ownedSlots = [.. loopSlots.Where(owned => !owned.Predecessor).Select(owned => owned.Slot)];
+        HashSet<int> results = [];
+        HashSet<int> appliedOrOwned = [];
+        foreach (IrInst instruction in _inst)
+        {
+            switch (instruction)
+            {
+                case IrInst.CallClosure call:
+                    _ = results.Add(call.Target);
+                    _ = appliedOrOwned.Add(call.ClosureTemp);
+                    break;
+                case IrInst.CallKnown call:
+                    _ = results.Add(call.Target);
+                    _ = appliedOrOwned.Add(call.EnvTemp);
+                    break;
+                case IrInst.StoreLocal store when ownedSlots.Contains(store.Slot):
+                    _ = appliedOrOwned.Add(store.Source);
+                    break;
+            }
+        }
+
+        results.ExceptWith(appliedOrOwned);
+        return results;
+    }
+
+    private static bool UnownedResultSuccessorPositionsEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_UNOWNEDRESULTSUCCESSORPOSITIONS") is null;
+
+    // A result of another type (`loop(i + 1)(acc + size(own(i)))`) keeps nothing of the argument.
+    private bool SuccessorTypeMayHold(PendingTcoReset info, int position, TypeRef keptType)
+        => !UnownedResultSuccessorPositionsEnabled
+            || position >= info.ArgTypes.Length
+            || CallResultMayContainArgumentType(Prune(info.ArgTypes[position]), Prune(keptType), new HashSet<string>(StringComparer.Ordinal));
 
     // The result of a call given a value holding a part of the kept one, or of a later stage of
     // the same curried call; null for any other instruction.
