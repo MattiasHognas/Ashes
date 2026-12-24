@@ -15133,7 +15133,7 @@ public sealed partial class Lowering
         PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
         ParkOwnersBehindArenaCallSuccessors(tco, resetInfo);
-        Emit(new IrInst.TcoResetPending(pendingId, PendingTcoResetUsedTemps(resetInfo), PendingTcoResetReadLocalSlots(resetInfo)));
+        Emit(PendingBackEdgeMarker(pendingId, resetInfo));
     }
 
     private static int[] AffineReservationSlots(TcoContext tco, int count, bool start)
@@ -15141,6 +15141,12 @@ public sealed partial class Lowering
             k < tco.ParamSlots.Count && tco.AffineResvSlots.TryGetValue(tco.ParamSlots[k], out var reservation)
                 ? start ? reservation.Start : reservation.End
                 : -1)];
+
+    private static IrInst.TcoResetPending PendingBackEdgeMarker(int id, PendingTcoReset info)
+        => new(id, PendingTcoResetUsedTemps(info), PendingTcoResetReadLocalSlots(info))
+        {
+            ReleasedOwnerSlots = [.. info.IterationOwnedDrops.Where(owned => owned.RuntimeManaged).Select(owned => owned.Slot)],
+        };
 
     private static int[] PendingTcoResetUsedTemps(PendingTcoReset info)
         => [.. info.ArgTemps, .. info.OldRuntimeParamTemps,

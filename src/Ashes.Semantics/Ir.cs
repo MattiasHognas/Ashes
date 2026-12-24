@@ -1367,7 +1367,11 @@ public abstract record IrInst
     /// <param name="Id">Correlates this placeholder with the deferred decision that resolves it.</param>
     /// <param name="UsedTemps">Conservative set of temps the resolved block may read, kept live across awaits.</param>
     /// <param name="ReadLocalSlots">Conservative set of local slots the resolved block may read.</param>
-    public sealed record TcoResetPending(int Id, int[] UsedTemps, int[] ReadLocalSlots) : IrInst;
+    public sealed record TcoResetPending(int Id, int[] UsedTemps, int[] ReadLocalSlots) : IrInst
+    {
+        /// <summary>The slots of the iteration's owners the resolved block itself releases.</summary>
+        public int[] ReleasedOwnerSlots { get; init; } = [];
+    }
 
     /// <summary>Placeholder for a call result's arena copy-out whose kind could not be decided at emission
     /// time (the result type still held an unresolved inference variable, typically a list element whose
