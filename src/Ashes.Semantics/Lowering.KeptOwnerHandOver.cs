@@ -100,7 +100,7 @@ public sealed partial class Lowering
     private int NotingKeptOwnerContract(Expr rootExpr, List<Expr> arguments, int index, TypeRef resultType)
     {
         bool isLast = index == arguments.Count - 1;
-        KeptOwnerContract? asked = isLast && !OffersListToGenericFunction(rootExpr, arguments, resultType) ? KeptOwnerContractOf(rootExpr, arguments.Count, resultType) ?? UnnamedKeptOwnerContract(resultType) ?? UnnamedClosureHolderContract(rootExpr, resultType) : null;
+        KeptOwnerContract? asked = isLast && !OffersListToGenericFunction(rootExpr, arguments, resultType) ? KeptOwnerContractOf(rootExpr, arguments.Count, resultType) ?? UnnamedKeptOwnerContract(resultType) ?? UnnamedClosureHolderContract(rootExpr, resultType) ?? UnnamedArenaListContract(rootExpr, resultType) : null;
         asked ??= isLast ? TaskBodyKeptOwnerContract(rootExpr, arguments.Count, resultType) : null;
         _appliedKeptOwnerContract = (asked ?? ClosureResultKeptOwnerContract(rootExpr, index)) is { } contract
             ? (contract, resultType, isLast)
@@ -209,6 +209,7 @@ public sealed partial class Lowering
             || IsReplacedCellOwner(owned)
             || IsParkedSuccessorList(owned)
             || IsArgumentRetainList(owned)
+            || IsClosureListBehindHolder(owned)
             || IsViewedOwnerBehindMixedHolder(owned)
             || (Prune(owned.Type) is TypeRef.TFun && IsPlainSlotBehindArenaResult(owned));
 
@@ -229,7 +230,8 @@ public sealed partial class Lowering
             || ResultHandsKeptOwnersOver(resultType)
             || (!inLoop && ReturnsArenaListBehindOwners(resultType))
             || HandsOwnersOnWithClosures(resultType, kept, inLoop)
-            || HandsKeptOwnersOnWithClosure(resultType, kept);
+            || HandsKeptOwnersOnWithClosure(resultType, kept)
+            || HandsBagsOnBehindLoopsArenaList(resultType, kept, inLoop);
 
     /// <summary>
     /// At the return of a function whose arena result keeps the lists of its kept call results
@@ -238,6 +240,7 @@ public sealed partial class Lowering
     /// </summary>
     private void HandOverKeptOwners(string label, TypeRef resultType, List<GeneralRcOwnedSlot> kept, bool inLoop = false)
     {
+        kept = BagsAloneBehindLoopsArenaList(resultType, kept, inLoop);
         List<GeneralRcOwnedSlot> keptAtReturn = kept;
         if (!KeptOwnerHandOverEnabled || !GeneralRcEnabled || _inCoroutineBody || !HandsOwnersOverAtReturn(resultType, kept, inLoop))
         {

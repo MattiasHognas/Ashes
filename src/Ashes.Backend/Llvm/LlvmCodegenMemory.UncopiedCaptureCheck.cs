@@ -52,7 +52,7 @@ internal static partial class LlvmCodegen
     }
 
     private static void EmitUncopiedCaptureCheck(
-        LlvmCodegenState state, LlvmValueHandle code, LlvmValueHandle environment, LlvmValueHandle dropper, bool declinedWhenShared)
+        LlvmCodegenState state, LlvmValueHandle closure, bool declinedWhenShared)
     {
         if (!RcPoisonEnabled || state.Target.UncopiedClosurePointerCaptures.Count == 0)
         {
@@ -60,6 +60,9 @@ internal static partial class LlvmCodegen
         }
 
         LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle code = LoadMemory(state, closure, 0, "uncopied_capture_closure_code");
+        LlvmValueHandle environment = LoadMemory(state, closure, 8, "uncopied_capture_closure_env");
+        LlvmValueHandle dropper = LoadMemory(state, closure, 24, "uncopied_capture_closure_dropper");
         LlvmTypeHandle checkType = LlvmApi.FunctionType(state.I64, [state.I64, state.I64]);
         LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
         // A copy without a dropper is dropped again by the lowering where it says so.

@@ -243,6 +243,7 @@ public sealed partial class Lowering
         if (restore >= 0)
         {
             EmitSuccessorLetCellExitReleasesAt(restore, cells);
+            _letCellsReleasedAtScopeEnd.UnionWith(cells);
         }
     }
 

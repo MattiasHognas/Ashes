@@ -309,7 +309,18 @@ public sealed partial class Lowering
         }
 
         KeepOwnerBehindArenaValue(closureTemp, function, storedTemp);
+        _ = _closureListsBehindHolder.Add((_inst, _generalRcOwnedSlots[^1].Slot));
     }
+
+    private readonly HashSet<(List<IrInst> Body, int Slot)> _closureListsBehindHolder = [];
+
+    // Such a list was left out of what stands behind a user type of a closure beside counted fields
+    // (`loop(i - 1)(Bx(wrapOf(i))([f(Unit)]))`, the loop returning its arena state), since a slot may
+    // hold the returned value itself. This one holds nothing but references to closures that it took
+    // over, so it goes to the caller that asks (GRC_NO_CLOSURELISTBEHINDMIXEDHOLDER).
+    private bool IsClosureListBehindHolder(GeneralRcOwnedSlot owned)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTBEHINDMIXEDHOLDER") is null
+            && _closureListsBehindHolder.Contains((_inst, owned.Slot));
 
     // The owned slot a call's closure result was kept in when the callee handed it over whole
     // (KeepHandedOverClosureResult), by the body and the result's temp. A rule that releases such a

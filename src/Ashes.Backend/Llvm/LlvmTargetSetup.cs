@@ -239,6 +239,12 @@ internal sealed record LlvmTargetContext(
     public IReadOnlySet<string> DroppersReachingAClosure { get; set; } = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>
+    /// The environment normalizers that can copy more than one closure and so copy each environment
+    /// once, set before the program's functions are emitted.
+    /// </summary>
+    public IReadOnlySet<string> SharingClosureNormalizers { get; set; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>
     /// The program's <see cref="Ashes.Semantics.IrProgram.UncopiedClosurePointerCaptures"/>, set when
     /// the program's module is emitted.
     /// </summary>
