@@ -84,7 +84,11 @@ public sealed partial class Lowering
         NoteHolderCaptureTypes(match, valueType);
         Expr scrutinee = match.Value;
         ReportMatchOfConsumedResourceValue(scrutinee);
-        if (ArmsBorrowOwnedResourceValue(match, valueType))
+        if (TakesResourceFieldLeavingItOpen(scrutinee))
+        {
+            _unclosedResourceScrutinees.Add(scrutinee);
+        }
+        else if (ArmsBorrowOwnedResourceValue(match, valueType))
         {
             _borrowedResourceScrutinees.Add(scrutinee);
         }

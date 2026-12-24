@@ -29,7 +29,7 @@ public sealed partial class Lowering
     {
         switch (expression)
         {
-            case Expr.Var:
+            case Expr.Var or Expr.QualifiedVar:
                 if (!_resourceScopeResults.TryGetValue(expression, out List<OwnershipInfo>? owners))
                 {
                     owners = [];
@@ -61,10 +61,11 @@ public sealed partial class Lowering
         }
     }
 
-    private (int, TypeRef) MovingReturnedResource(Expr.Var read, (int, TypeRef) lowered)
+    // The name of the read value, or of the record whose field is read.
+    private (int, TypeRef) MovingReturnedResource(Expr read, string name, (int, TypeRef) lowered)
     {
         if (_resourceScopeResults.TryGetValue(read, out List<OwnershipInfo>? owners)
-            && LookupOwnedValue(read.Name) is { } owner
+            && LookupOwnedValue(name) is { } owner
             && owners.Contains(owner))
         {
             MarkResourceArgMoved(read);

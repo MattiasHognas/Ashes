@@ -177,7 +177,8 @@ public sealed partial class Lowering
     /// </summary>
     private void MarkResourceArgMoved(Expr arg)
     {
-        if (arg is not Expr.Var v
+        if (MarkResourceFieldMoved(arg)
+            || arg is not Expr.Var v
             || LookupOwnedValue(v.Name) is not { } info
             || !(info.IsResource || info.IsResourceBearing))
         {

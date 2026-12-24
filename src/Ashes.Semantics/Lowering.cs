@@ -3693,8 +3693,8 @@ public sealed partial class Lowering
             Expr.BoolLit b => LowerBool(b),
             Expr.Var v when Lookup(v.Name) is { CoroutineHelperArity: > 0 } helper =>
                 LowerCoroutineHelperReference(v, helper.CoroutineHelperArity, request),
-            Expr.Var v => MovingReturnedResource(v, LowerVar(v, request)),
-            Expr.QualifiedVar qv => LowerQualifiedVar(qv, request),
+            Expr.Var v => MovingReturnedResource(v, v.Name, LowerVar(v, request)),
+            Expr.QualifiedVar qv => MovingReturnedResource(qv, qv.Module, LowerQualifiedVar(qv, request)),
             Expr.Add add => LowerAdd(add, request),
             Expr.Subtract sub => LowerSubtract(sub),
             Expr.Multiply mul => LowerMultiply(mul),
@@ -7162,7 +7162,7 @@ public sealed partial class Lowering
             {
                 TrackLetOwnershipAlias(let.Name, aliasSource.Name, aliasedOwner);
             }
-            else if (!NoteClosureParameterRename(let, slot, prunedValueType))
+            else if (!TakesResourceFieldLeavingItOpen(let.Value) && !NoteClosureParameterRename(let, slot, prunedValueType))
             {
                 var isResource = GetResourceTypeName(prunedValueType) is not null;
                 bool runtimeManaged = IsRuntimeManagedResultTemp(valueTemp) && !IsBorrowedOwnershipTemp(valueTemp);
