@@ -432,6 +432,7 @@ public sealed partial class Lowering
             TypeRef listType = new TypeRef.TList(element);
             if (rounds == 0)
             {
+                CleanClosuresBeforeParkedRelease(info, element);
                 EmitGeneralRcOwnedSlotDrops([new GeneralRcOwnedSlot(slot, listType, Loop: null, Branches: [])]);
                 continue;
             }

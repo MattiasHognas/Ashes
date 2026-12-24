@@ -235,9 +235,14 @@ public sealed partial class Lowering
                 FtvType(argument, typeFtv);
             }
         }
-        var envFtv = new HashSet<int>();
-        FtvEnv(envFtv);
-        typeFtv.ExceptWith(envFtv);
+        // Most bindings have a closed type, and the environment is every name in scope.
+        if (typeFtv.Count > 0)
+        {
+            var envFtv = new HashSet<int>();
+            FtvEnv(envFtv);
+            typeFtv.ExceptWith(envFtv);
+        }
+
         var quantified = typeFtv
             .OrderBy(id => id)
             .Select(id => new TypeVar(id, $"t{id}"))

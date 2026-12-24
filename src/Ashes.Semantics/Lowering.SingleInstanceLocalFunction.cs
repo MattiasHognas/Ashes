@@ -211,8 +211,13 @@ public sealed partial class Lowering
     // The function lowered with its parameters seeded from the type every read takes it at.
     private (int Temp, TypeRef Type) LowerSingleInstanceLocalFunction(Expr.Let let, LoweredValueRequest request, TypeRef discovered)
     {
+        // The discovery pass's types name that pass's own declarations. With those in the parameters, a
+        // derived method comparing a part of its type (`SemList(x) == SemList(y)`) did not know the
+        // part's type for the one it was made for, and was lowered inside itself without end.
+        TypeRef own = TranslateProvenType(discovered) ?? discovered;
+
         // The discovery pass's capability rows are its own variables; this pass infers them again.
-        TypeRef type = OpenInferredTraitHintFunctionRows(discovered);
+        TypeRef type = OpenInferredTraitHintFunctionRows(own);
         _settledLocalFunctionNames.Add(let.Name);
         var savedAnnotationSeed = (_annotationParamTypes, _annotationParamCursor, _annotationTargetLambda);
         SeedLetAnnotationParameterTypes(type, let.Value, CountSourceLambdaParameters(let.Value), hiddenParameterCount: 0);

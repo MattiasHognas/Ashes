@@ -87,7 +87,40 @@ public sealed partial class Lowering
             && DefinitionOf(store.Source) is IrInst.RcDup { RuntimeManaged: true }
             && !StoredIntoOwnedSlot(store.Source);
 
-    private void AnswerCallerWithRetainedJoinArm(int resultTemp, bool answersCaller)
+    // The function of a loop called with a closure a let made (`let a = mk(i) in let r = loop(i +
+    // 1)(n)(a) in if i % 2 == 0 then r else st`): the let's end takes a reference for the join on every
+    // way out, a retain or a copy. The return then retained a parameter it answers once more, or gave
+    // the result the reference of the slot holding `r` as well, and one of the two was nobody's. Where
+    // every arm on record certainly took a reference of its own, the record is looked at first, and the
+    // result needs no other. A let's end that keeps an owned join as it is (EmitOwnedJoinClosureCopy)
+    // took none: its reference may be a slot's (GRC_NO_RETAINEDJOINARMFIRST).
+    private bool EveryRecordedArmOwnsItsReference(int resultTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDJOINARMFIRST") is null
+            && RetainedJoinArmStores(resultTemp, 0) is { Count: > 0 } recorded
+            && recorded.TrueForAll(OwnsReferenceOnEveryWay);
+
+    private bool OwnsReferenceOnEveryWay(IrInst.StoreLocal store)
+    {
+        IrInst.StoreLocal reached = store;
+        for (int depth = 0; depth < 8; depth++)
+        {
+            switch (DefinitionOf(reached.Source))
+            {
+                case IrInst.LoadLocal { Slot: int slot } load when !_admittedClosureResultCopies.Contains(load) && SoleStoreReadOnce(slot) is { } only:
+                    reached = only;
+                    break;
+                case { } definition:
+                    return definition is IrInst.RcDup { RuntimeManaged: true } || _admittedClosureResultCopies.Contains(definition) || IsFreshOwningClosure(definition);
+                default:
+                    return false;
+            }
+        }
+
+        return false;
+    }
+
+    // Goes on at `answeredLabel`, when given, where the result is the reference an arm took.
+    private void AnswerCallerWithRetainedJoinArm(int resultTemp, bool answersCaller, string? answeredLabel = null)
     {
         if (!answersCaller
             || !RetainedJoinArmAnswerEnabled
@@ -115,6 +148,11 @@ public sealed partial class Lowering
         Emit(new IrInst.CmpIntEq(sameTemp, armTemp, resultTemp));
         Emit(new IrInst.JumpIfFalse(sameTemp, skipLabel));
         AnswerCallerWithClosureCopy();
+        if (answeredLabel is not null)
+        {
+            Emit(new IrInst.Jump(answeredLabel));
+        }
+
         Emit(new IrInst.Label(skipLabel));
     }
 

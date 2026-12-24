@@ -105,6 +105,7 @@ public sealed partial class Lowering
                 && closures.All(closure => IsSuccessorOnlyArenaClosure(closure.ClosureTemp, closure.Body, newArgTemps, tco)
                     || IsLetBoundSuccessorArenaClosure(closure.ClosureTemp, closure.Body, newArgTemps, tco)
                     || NoteCellClosureSettledInBody(closure.Label, closure.ClosureTemp, closure.Body)
+                    || NoteStageOfCallOnlyClosure(closure.Label, closure.ClosureTemp, closure.Body, closures)
                     || SettleNestedCellClosure(closure.ClosureTemp, closure.Body, closures, newArgTemps, tco)
                     || NoteHostedCellClosure(closure.Label, closure.ClosureTemp, closure.Body, newArgTemps, tco)))
             {

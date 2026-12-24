@@ -623,7 +623,7 @@ public sealed partial class Lowering
         }
 
         ReleaseBranchPatternOwnerDuplicates(frame, resultOwnsItself);
-        ReleaseBranchArgumentCellRetains(frame, resultOwnsItself);
+        ReleaseBranchArgumentCellRetains(frame, resultOwnsItself, finished);
         KeepLiteralRetainsBehindUnownedResult(frame, resultOwnsItself);
         if (!resultOwnsItself || frame.Retains.Count == 0)
         {

@@ -732,7 +732,7 @@ public sealed partial class Lowering
     private Dictionary<int, string> _knownFunctionLabelsByEnvIndex = new();
     // The label each lambda expression was last lowered to, so a lambda applied where it is written
     // (a pipe stage) is a callee whose compiled result the call can read.
-    private readonly Dictionary<Expr.Lambda, string> _appliedLambdaLabels = new(ReferenceEqualityComparer.Instance);
+    private Dictionary<Expr.Lambda, string> _appliedLambdaLabels = new(ReferenceEqualityComparer.Instance);
     private string _lastLoweredLambdaLabel = "";
     private bool _lastLoweredLambdaEmptyEnv;
     private int _depth0LambdaCount;
@@ -1433,6 +1433,9 @@ public sealed partial class Lowering
         // an iteration-local owner, per argument: the field and the retained reference.
         public IReadOnlyList<(int FieldIndex, int Temp, TypeRef Type)>[] TransferDuplicatedChildren { get; init; } = [];
 
+        // Those of them a second reference of which waits on a list of the loop's.
+        public IReadOnlySet<int> ParkedTransferChildren { get; init; } = new HashSet<int>();
+
         // Successors consed onto their own parameter, one cell (SingleFreshCons) or a chain of them:
         // a reference-counted one took the predecessor over as its last cell's tail.
         public bool[] ConsChainOverParameter { get; init; } = [];
@@ -1776,7 +1779,7 @@ public sealed partial class Lowering
         HashSet<int>? reachedSlots = null;
         foreach (OwnershipInfo owned in info.IterationOwnedDrops)
         {
-            if (cleaned?.Contains(owned) == true)
+            if (cleaned?.Contains(owned) == true || CleanedAtThisBackEdge(owned))
             {
                 continue;
             }
@@ -6148,7 +6151,7 @@ public sealed partial class Lowering
                 CollectArenaElementClosures(child, closures);
             }
         }
-        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element))
+        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element) || CapturesOwnersWithArenaCopies(element))
         {
             CollectTerminalLambdas(element, closures);
         }
@@ -7635,11 +7638,11 @@ public sealed partial class Lowering
         int abstractElementTmcDeclinesBefore = _abstractElementTmcDeclines, unroutedTypeCopyCallsBefore = _unroutedAbstractTypeCopyCalls;
         int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount, abstractCallResultArgumentsBefore = AbstractCallResultArgumentCount;
         PushTraitConstraintScope();
-        (int valTemp, TypeRef valType) valueAndType = LowerLetRecursiveValue(
+        (int valTemp, TypeRef valType) valueAndType = LowerSeeingEveryCall(letRecursive, () => LowerLetRecursiveValue(
             runtimeBinding,
             innerLambda,
             recursiveType,
-            request.WithoutExpectedType(), usesTraitDictionary ? signature : null);
+            request.WithoutExpectedType(), usesTraitDictionary ? signature : null));
         IReadOnlyList<TraitConstraint> inferredRequirements = PopTraitConstraintScope(
             out bool needsLateTraitTypeHint);
         (inferredRequirements, needsLateTraitTypeHint) = NormalizeRecursiveTraitRequirements(
@@ -13550,6 +13553,7 @@ public sealed partial class Lowering
             if (_inlinableFunctions.TryGetValue(reference, out var nested)
                 && InlinesHelperCallHere(new Expr.Var(reference))
                 && InlinesEveryUseOf(reference, body)
+                && !LeavesNestedUseOf(reference, body)
                 && (!visited.Add(reference)
                     || InlinedBodyReferencesResolveHere(reference, nested.Params, nested.Body, visited)))
             {
@@ -15109,7 +15113,7 @@ public sealed partial class Lowering
         // more parameters to runtime RC, and an earlier emit would freeze an incomplete ownership set across its reset.
         _transferredRootDrops.Clear();
         int pendingId = _nextTcoResetId++;
-        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { OwnersKeptForSuccessorClosures = TakeOwnersKeptForSuccessorClosures(), SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes), OwnedCopyOfCallResultArgs = newArgTemps.Select(IsOwnedCopyOfCallResult).ToArray(), ReplacedParameterKeeps = PlaceReplacedParameterKeeps(tco, newArgTemps, newArgTypes) };
+        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { OwnersKeptForSuccessorClosures = TakeOwnersKeptForSuccessorClosures(), SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes), ParkedTransferChildren = ParkTransferChildrenOfSuccessors(tco, newArgTemps), OwnedCopyOfCallResultArgs = newArgTemps.Select(IsOwnedCopyOfCallResult).ToArray(), ReplacedParameterKeeps = PlaceReplacedParameterKeeps(tco, newArgTemps, newArgTypes) };
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps, newArgTypes);
         PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
@@ -15733,7 +15737,7 @@ public sealed partial class Lowering
                 return earlyResult;
             }
             tailPosition.Restore();
-            result = WithFinishingCall(call, () => LowerCallFinish(
+            result = OwnAnswerOfCapturedValue(rootExpr, WithFinishingCall(call, () => LowerCallFinish(
                 rootExpr,
                 collectedArgs,
                 request,
@@ -15743,7 +15747,7 @@ public sealed partial class Lowering
                 currentType,
                 consumedRuntimeArguments,
                 runtimeManagedResultFlagTemp,
-                _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call))));
+                _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call)))));
             FinishCallStageClosures(rootExpr, stageClosures, (collectedArgs.Count, rootType), ReceiveKeptOwners(result.Value));
             return CopyResultAheadOfTaskBodyKeptOwners(result.Value, CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count), consumedRuntimeArguments);
         }
@@ -19185,7 +19189,7 @@ public sealed partial class Lowering
                 int backEdgeBlockStart = _inst.Count;
                 _resolvingBackEdgeLoop = info.Tco;
                 ReleaseExitOnlyRetains(info.Tco);
-                ReleaseKeptResultsNoParameterHolds(info.Tco);
+                ReleaseKeptResultsNoParameterHolds(info);
                 EmitTcoBackEdgeArenaBlock(info);
                 _resolvingBackEdgeLoop = null;
                 FlushSharedNormalizerTableBehindBackEdge(info, backEdgeBlockStart);

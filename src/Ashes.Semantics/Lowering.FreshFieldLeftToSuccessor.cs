@@ -14,11 +14,22 @@ namespace Ashes.Semantics;
 /// </summary>
 public sealed partial class Lowering
 {
-    private void KeepFreshFieldLeftToSuccessor(int ownedSlot, int predecessorSlot, TypeRef fieldType, int valueTemp)
+    // The body of a task has no list to keep the value on, unless it is the loop of an async
+    // `let recursive` helper under the contract (`match await sleep(0) with | Ok(_) -> let r =
+    // Rec(tx(i))([]) in go(i - 1)(r)(given (j) -> j + size(r))`): the list is an owned slot of the
+    // coroutine, saved across the await as a word of its frame, released behind the loop's result
+    // or by the frame's dropper (GRC_NO_SUSPENDINGLOOPFIELDKEPT).
+    private bool TaskBodyKeepsNoOwnerList
+        => _inCoroutineBody
+            && !(_asyncBodyContract
+                && _tcoCtx is { CoroutineLoopFollowsContract: true }
+                && Environment.GetEnvironmentVariable("GRC_NO_SUSPENDINGLOOPFIELDKEPT") is null);
+
+    private void KeepFreshFieldLeftToSuccessor(int ownedSlot, int predecessorSlot, TypeRef fieldType, int valueTemp, TypeRef? cellType = null)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_FRESHFIELDLEFTTOSUCCESSOR") is not null
             || !GeneralRcEnabled
-            || _inCoroutineBody
+            || TaskBodyKeepsNoOwnerList
             || predecessorSlot >= 0
             || (_tcoCtx ?? _generalRcBackEdgeLoop) is null
             || fieldType is TypeRef.TFun
@@ -30,6 +41,17 @@ public sealed partial class Lowering
         int heldTemp = NewTemp();
         Emit(new IrInst.LoadLocal(heldTemp, ownedSlot));
         KeepOwnerBehindArenaValue(heldTemp, fieldType, valueTemp);
+        // Of a cell of closure and counted fields the slot goes to a caller that asks, with the result
+        // that may be the cell (NoteLoopExitCellFieldSlot), and the list of what earlier turns left
+        // stayed behind (`let q = Run(name = tx(i), go = st.go, jobs = []) in let recursive inner j a = ..
+        // q .. in loop(i + 1)(n)(inner(0)(st))` beside a declining thunk): the list goes with it
+        // (GRC_NO_LEFTFIELDLISTHANDED).
+        if (cellType is not null
+            && RequestsClosureHolderResult(cellType)
+            && Environment.GetEnvironmentVariable("GRC_NO_LEFTFIELDLISTHANDED") is null)
+        {
+            _ = _parkedSuccessorLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
+        }
     }
 
     // A fresh value written as an element of an arena list literal (<c>match [Name(tx(i)), Other(i)]

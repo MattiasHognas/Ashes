@@ -65,6 +65,12 @@ public sealed partial class Lowering
     // closure's copy may still borrow its captures, so a type that can hold one (or a type not known
     // yet) does not qualify.
     private bool ResultCopyHoldsNoClosure(TypeRef type, HashSet<string> visiting)
+        => visiting.Count == 0
+            ? RememberedTypeAnswer(TypeQuestion.ResultCopyHoldsNoClosure, type, static (lowering, asked) =>
+                lowering.WalkResultCopyHoldsNoClosure(asked, new HashSet<string>(StringComparer.Ordinal)))
+            : WalkResultCopyHoldsNoClosure(type, visiting);
+
+    private bool WalkResultCopyHoldsNoClosure(TypeRef type, HashSet<string> visiting)
     {
         return Prune(type) switch
         {

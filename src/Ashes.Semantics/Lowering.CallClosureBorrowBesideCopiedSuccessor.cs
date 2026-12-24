@@ -34,11 +34,36 @@ public sealed partial class Lowering
                 && _arenaClosureBorrowers.TryGetValue(owned, out List<Expr.Lambda>? borrowers)
                 && borrowers is null)
             {
-                borrowed[owned] = TryParkOwnerBorrowedByCallClosure(owned, insideAnotherValue, borrowingParameters);
+                borrowed[owned] = TryParkOwnerBorrowedByCallClosure(owned, insideAnotherValue || LiteralArgumentBorrows(arguments, types, owned), borrowingParameters);
             }
         }
 
         return borrowed;
+    }
+
+    // `go(i - 1)(wrap(given (u) -> joinAll("")(xs)))`, `joinAll` a local function with a trait
+    // requirement: the closure `wrap` answers holds the literal, whose captures have no counted copy,
+    // so the closure stays an arena value to the loop's end and is returned as it is, borrowing `xs`
+    // as one inside another value does (GRC_NO_LITERALARGUMENTBORROWREACHEDBYSLOT).
+    private bool LiteralArgumentBorrows(List<Expr> arguments, TypeRef[] types, OwnershipInfo owned)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LITERALARGUMENTBORROWREACHEDBYSLOT") is not null
+            || NameOfLocalSlot(owned.Slot) is not { } name)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < arguments.Count && i < types.Length; i++)
+        {
+            if (Prune(types[i]) is TypeRef.TFun function
+                && !IsClosureTypeAdmitted(function)
+                && AllNodesOf(arguments[i]).OfType<Expr.Lambda>().Any(literal => MentionsVar(literal, name)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Under the general contract the owner is not left to nobody: at the self call a second
