@@ -162,7 +162,7 @@ public sealed partial class Lowering
             _ => -1,
         };
         if (resourceSlot < 0
-            || !_ownershipScopes.Peek().TryGetValue(resource.Name, out OwnershipInfo? info)
+            || !ScopeOfKeptResources().TryGetValue(resource.Name, out OwnershipInfo? info)
             || info is not { IsResource: true, IsDropped: false, KeeperName: null })
         {
             Emit(new IrInst.LoadConstInt(keeperTemp, 0));
@@ -184,6 +184,15 @@ public sealed partial class Lowering
         info.HandedOn = () => EmitResourceKeeperDisarm(keeperName);
         return (keeperTemp, keeperType);
     }
+
+    // The scope that binds the resource a keeper is made for: the innermost one behind the keepers bound
+    // in front of it. An arm with two captured resources (`| (Ok(f), Ok(g)) -> given (n) -> ..`) binds
+    // two, and the second was looked up in the scope of the first, so its resource stayed open
+    // (GRC_NO_SECONDKEEPER).
+    private Dictionary<string, OwnershipInfo> ScopeOfKeptResources()
+        => Environment.GetEnvironmentVariable("GRC_NO_SECONDKEEPER") is not null
+            ? _ownershipScopes.Peek()
+            : _ownershipScopes.FirstOrDefault(scope => scope.Count == 0 || !scope.Keys.All(IsResourceKeeperName)) ?? _ownershipScopes.Peek();
 
     // An explicit close of a kept resource, under whatever name and in whichever function reads it:
     // the closure that closes the resource it captured disarms the keeper it captured beside it.
