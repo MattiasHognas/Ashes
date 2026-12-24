@@ -21,7 +21,16 @@ public sealed partial class Lowering
         Dictionary<int, TypeRef> ElementEvidenceClosureResults,
         Dictionary<int, TypeRef> UnaskedEvidenceThunkElements,
         bool ElementEvidenceArenaCell,
-        int BackEdgeArgumentSlot);
+        int BackEdgeArgumentSlot,
+        (TcoContext Loop, int Slot)? TcoArgumentDestination);
+
+    // The parameter a tail self call's argument becomes, likewise: a trait's method lowered at its first
+    // use (`go(n - 1)(acc + length(say([..])))`) or a function literal in the argument builds nothing
+    // the back edge copies. With the destination left standing, a list literal in its body
+    // (`join("")(["q", names(xs)("")])`) left its fresh text to that copy, and nobody released it
+    // (GRC_NO_NESTEDBODYDESTINATION).
+    private static bool NestedBodyDestinationCleared
+        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDBODYDESTINATION") is null;
 
     private FunctionScopedState? EnterFunctionScopedState()
     {
@@ -37,7 +46,9 @@ public sealed partial class Lowering
             _elementEvidenceClosureResults,
             _unaskedEvidenceThunkElements,
             _elementEvidenceArenaCell,
-            _loweringTcoBackEdgeArgumentSlot);
+            _loweringTcoBackEdgeArgumentSlot,
+            _tcoArgumentDestination);
+        _tcoArgumentDestination = NestedBodyDestinationCleared ? null : _tcoArgumentDestination;
         _reuseTokenFieldBindings = [];
         _reuseBindingSeenBySlot = [];
         _reuseTrackedSlotNames = [];
@@ -62,6 +73,7 @@ public sealed partial class Lowering
         _unaskedEvidenceThunkElements = saved.UnaskedEvidenceThunkElements;
         _elementEvidenceArenaCell = saved.ElementEvidenceArenaCell;
         _loweringTcoBackEdgeArgumentSlot = saved.BackEdgeArgumentSlot;
+        _tcoArgumentDestination = saved.TcoArgumentDestination;
     }
 
     // Sets the instruction list and the temp ownership table aside for a body emitted in isolation.
