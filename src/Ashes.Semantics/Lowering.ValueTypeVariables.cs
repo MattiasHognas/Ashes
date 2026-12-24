@@ -114,7 +114,7 @@ public sealed partial class Lowering
 
     private void NoteValueStandIn(int variable, TypeRef standIn)
     {
-        if (_valueGeneralizedVariables.Contains(variable))
+        if (_valueGeneralizedVariables.Contains(variable) && !StandsForItsOnlyUse(variable))
         {
             _valueStandIns.Add(standIn);
         }
