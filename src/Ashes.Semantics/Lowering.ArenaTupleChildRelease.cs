@@ -282,7 +282,11 @@ public sealed partial class Lowering
             string skipLabel = NewLabel("rc_source_tuple_element_in_arena");
             Emit(new IrInst.JumpIfFalse(elementCountedTemp, skipLabel));
             EmitRuntimeManagedTcoSourceChildDrop(elementTemp, Prune(tuple.Elements[index]));
-            Emit(new IrInst.Label(skipLabel));
+            if (!TryEmitArenaListElementRelease(childTemp, index, elementTemp, tuple.Elements[index], skipLabel))
+            {
+                Emit(new IrInst.Label(skipLabel));
+            }
+
             EmitArenaConstructorElementRelease(childTemp, index, elementTemp, tuple.Elements[index]);
         }
     }

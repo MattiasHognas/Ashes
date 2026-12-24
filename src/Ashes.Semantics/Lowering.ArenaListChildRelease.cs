@@ -81,6 +81,18 @@ public sealed partial class Lowering
         return true;
     }
 
+    // A tail chosen by a match or an if (`"c" :: (match js with | _ :: t -> t | [] -> [])`), every arm
+    // of which hands the join a reference of its own: the cell is the join's one reader, and holds
+    // that reference (GRC_NO_ARENACONSJOINTAIL).
+    private bool IsOwnedJoinTail(int tail)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARENACONSJOINTAIL") is null
+            && FindLastInstruction(instruction => instruction is IrInst.LoadLocal load && load.Target == tail) is int read and >= 0
+            && _inst[read] is IrInst.LoadLocal { Slot: int slot }
+            && TempUseCount(tail, read) == 1
+            && _inst.Count(instruction => instruction is IrInst.LoadLocal load && load.Slot == slot) == 1
+            && (IsNormalizedJoinTemp(tail) || EveryArmStoresItsOwnReference(tail, settledRetains: true))
+            && !((_resolvingBackEdgeLoop ?? _emittingSuccessorLetCellRelease?.Tco ?? _tcoCtx) is { } loop && IsHeldByOwnedSlot(tail, loop));
+
     private bool ArenaConsStoresOwnedWords(int consTemp, TypeRef.TList list, HashSet<int> parameterSlots)
     {
         TypeRef element = Prune(list.Element);
@@ -115,6 +127,7 @@ public sealed partial class Lowering
             }
 
             if (IsOwnedRetainOfParameterData(tail, parameterSlots)
+                || IsOwnedJoinTail(tail)
                 || FindLastInstruction(instruction => instruction is IrInst.LoadConstInt { Value: 0 } nil && nil.Target == tail) >= 0)
             {
                 NoteExitReleaseList(consTemp, list);
@@ -184,6 +197,56 @@ public sealed partial class Lowering
         }
 
         EmitArenaListWordsRelease(childTemp, (TypeRef.TList)Prune(childType));
+        return true;
+    }
+
+    // An arena cons written as an element of an arena tuple (`match a with | (k, s, js) -> (k + 1, s,
+    // s :: js)`) holds its words as a constructor's list field does. The release of the tuple's
+    // elements tests whether each is reference counted and passed the cons by, so the counted tail
+    // and head it retained were left behind on every round. Emitted behind the release of a counted
+    // element, with the label the arena form jumps to (GRC_NO_ARENATUPLELISTELEMENT).
+    private bool TryEmitArenaListElementRelease(int tupleTemp, int index, int elementTemp, TypeRef elementType, string arenaLabel)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLELISTELEMENT") is not null
+            || Prune(elementType) is not TypeRef.TList list
+            || (_emittingSuccessorLetCellRelease?.Tco ?? _resolvingBackEdgeLoop) is not { } loop
+            || !TryCollectSuccessorCells(tupleTemp, [.. loop.ParamSlots], out List<int> tuples, countedCallResults: true))
+        {
+            return false;
+        }
+
+        HashSet<int> parameterSlots = [.. loop.ParamSlots];
+        bool found = false;
+        foreach (int tuple in tuples)
+        {
+            if (ConstructionWordSource(tuple, index * 8) is not int stored)
+            {
+                return false;
+            }
+
+            if (!IsArenaListCellAllocation(stored))
+            {
+                continue;
+            }
+
+            if (!IsCellOfOneHolder(stored) || !ArenaConsStoresOwnedWords(stored, list, parameterSlots))
+            {
+                return false;
+            }
+
+            found = true;
+        }
+
+        if (!found)
+        {
+            return false;
+        }
+
+        string doneLabel = NewLabel("rc_tuple_list_element_done");
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(arenaLabel));
+        EmitArenaListWordsRelease(elementTemp, list);
+        Emit(new IrInst.Label(doneLabel));
         return true;
     }
 
