@@ -109,10 +109,7 @@ public sealed partial class Lowering
             return true;
         }
 
-        _functionKeysBySummary ??= _ownershipSummaries.ToDictionary(
-            entry => entry.Value, entry => entry.Key, ReferenceEqualityComparer.Instance as IEqualityComparer<FunctionOwnershipSummary>);
-        bool reads = _functionKeysBySummary.TryGetValue(summary, out FuncKey key)
-            && _maFuncs.TryGetValue(key, out (List<string> Params, Expr Body) function)
+        bool reads = AnalyzedFunction(summary) is { } function
             && function.Params.Count == summary.Parameters.Count
             && !ExprContainsAwait(function.Body)
             && CountNameOccurrences(function.Body, function.Params[argumentIndex]) is > 0 and int mentions

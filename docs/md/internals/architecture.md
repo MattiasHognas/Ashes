@@ -638,7 +638,7 @@ sit behind one `forkWorkers` intrinsic:
   `PR_SET_PDEATHSIG` so they die with the parent (the crash backstop).
 - **Windows:** no `fork` / `SO_REUSEPORT`, so the parent creates one inheritable listener,
   publishes it (a `__ashes_worker_listener` global + `ASHES_WORKER_FD` env var) and
-  relaunches itself with `CreateProcessA(bInheritHandles=TRUE)`; each worker accepts on
+  relaunches itself with `CreateProcessW(bInheritHandles=TRUE)`; each worker accepts on
   the shared inherited handle, and a Job Object with `KILL_ON_JOB_CLOSE` ties their
   lifetime to the parent.
 
@@ -4248,8 +4248,8 @@ executable images.
 3. Data sections (`.rdata`, `.data`) are packed into a single PE `.rdata`
    section; `.bss` becomes a separate zero-filled PE section.
 4. Import tables are constructed for **KERNEL32.DLL** (`ExitProcess`,
-   `GetStdHandle`, `WriteFile`, `ReadFile`, `CreateFileA`, `CloseHandle`,
-   `VirtualAlloc`, `VirtualFree`, `Sleep`, `CreatePipe`, `CreateProcessA`,
+   `GetStdHandle`, `WriteFile`, `ReadFile`, `CreateFileW`, `CloseHandle`,
+   `VirtualAlloc`, `VirtualFree`, `Sleep`, `CreatePipe`, `CreateProcessW`,
    `TerminateProcess`, `WaitForSingleObject`, etc.), **SHELL32.DLL**
    (`CommandLineToArgvW`), **WS2_32.DLL** (socket APIs), and **CRYPT32.DLL**
    (certificate store APIs).
@@ -4263,6 +4263,9 @@ executable images.
 Import-table slots are positional: KERNEL32 entries are declared in a fixed hint array, each slot's
 IAT address is computed from its index, and the `__imp_<Name>` symbol map points at that address.
 Adding an import changes all three together; skipping one leaves a symbol unresolved at link time.
+A function that takes or returns text is called in its wide form (`...W`): `Str` is UTF-8, and the
+`...A` form reads it in the system's code page. `EmitWindowsWidePath` converts an argument; text that
+is not UTF-8 becomes the empty string, so the call fails instead of naming another file.
 On the codegen side a Windows `HANDLE` is an `i64` throughout — the `ReadFile`/`WriteFile` wrappers
 take it as `i64`, so a pipe or process handle is never converted to a pointer first. On a Linux host
 a win-x64 executable runs under Wine with `WINEDEBUG=-all` and `WINEDLLOVERRIDES="mscoree,mshtml=d"`:

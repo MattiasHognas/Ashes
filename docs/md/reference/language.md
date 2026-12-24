@@ -2575,9 +2575,11 @@ Resources may be closed explicitly using the appropriate API:
 
 - `Ashes.Net.Tcp.close(socket)` — closes a socket
 - `Ashes.Net.Tls.close(socket)` — closes a TLS session
+- `Ashes.IO.File.close(file)` — closes a file
 
 When a resource is closed explicitly, the automatic cleanup for that
-resource is skipped (no double close).
+resource is skipped (no double close). A second close of the same binding is an `ASH007`, also when the
+binding is a function's parameter.
 
 ### 16.3.1 Move on Transfer
 
@@ -2606,7 +2608,14 @@ Using or closing a resource *after* its ownership has moved is a compile-time er
 distinct from use-after-close (`ASH006`): the resource was not closed here, its ownership was
 transferred. Storing a resource into an aggregate that then escapes and is never referenced again by
 the original binding is the intended pattern and stays valid — the error only fires when the moved-out
-binding is used again.
+binding is used again. `Ashes.IO.File.close(file)` has one exception: behind a call of a function that is
+not proven to read the file, close it or keep it, the close is accepted, because nothing else closes the
+file when the function only read it. Behind a function that closes its parameter on every path it is an
+`ASH008`.
+
+Only one branch of an `if` and one arm of a `match` runs, so each is judged by itself: a resource every
+branch closes or moves is accepted, in whatever order they do it. After the `if` or `match` a resource
+that any branch closed or moved counts as closed or moved.
 
 **Resources inside values.** A value that holds a resource (the `Result` an `open` returns, a tuple,
 a list, a constructor) is owned like a resource: by the binding of the value, or, for a value written

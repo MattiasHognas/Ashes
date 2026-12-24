@@ -1068,6 +1068,13 @@ public sealed partial class Lowering
         private ResourceReleaseKind _releaseKind;
 
         /// <summary>
+        /// The function whose code closed this resource, or gave it to something that closes it, so
+        /// that another close in that function is certainly a second one. Null for a move into a call
+        /// that is not proven to close it.
+        /// </summary>
+        public object? CertainlyReleasedIn { get; set; }
+
+        /// <summary>
         /// The name of the keeper bound beside a resource that a function literal captures: a
         /// reference-counted cell whose last release closes the resource.
         /// </summary>

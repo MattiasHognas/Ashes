@@ -185,6 +185,17 @@ public sealed partial class Lowering
         }
     }
 
+    // The same for a value stored into an aggregate, whose owner closes the resource from then on.
+    private void MarkResourceStored(Expr stored)
+    {
+        if (stored is Expr.Var variable && Lookup(variable.Name) is { } binding && GetResourceTypeName(Prune(binding.Type)) is not null)
+        {
+            NoteCertainRelease(variable.Name, ResourceReleaseKind.Moved);
+        }
+
+        MarkResourceArgMoved(stored);
+    }
+
     private int DuplicatePerceusPatternOwnerForAggregate(Expr argument, int argumentTemp)
     {
         // A head the element lowering copied out of its pattern owner into an owned
@@ -1179,6 +1190,7 @@ public sealed partial class Lowering
     private bool TryMarkDropped(string name)
     {
         DisarmResourceKeeperOf(name);
+        NoteCertainRelease(name, ResourceReleaseKind.Closed);
         var info = LookupOwnedValue(name); // already resolves aliases
         if (info is null)
         {

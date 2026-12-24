@@ -8316,7 +8316,7 @@ public sealed partial class Lowering
         request = WithReconcilableFreshStringJoinRequest(iff, request);
         bool normalizeStaticStringBranches = ShouldNormalizeStaticStringIfBranches(iff, request);
 
-        List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)>? releaseKindsAtIf = SnapshotForClosureBranches(iff, request);
+        var (releaseKindsAtIf, resources) = (SnapshotForClosureBranches(iff, request), BeginResourceBranches());
         int slot = NewLocal();
         EnterGeneralRcBranch(endLabel, 0, settlesMoves: releaseKindsAtIf is not null);
         var (tTemp, thenType) = LowerIfBranchIntoSlot(iff.Then, iff.Else, request, null, normalizeStaticStringBranches, slot, out IrInst.StoreLocal thenStore);
@@ -8327,13 +8327,13 @@ public sealed partial class Lowering
 
         _reuseTokens.Clear();
         _reuseTokens.AddRange(reuseTokensAtIf);
-        ClosureBranchMoves? closureMoves = UndoClosureMovesForElse(releaseKindsAtIf, _inst.Count - 2);
+        ClosureBranchMoves? closureMoves = resources.EndBranchBefore(() => UndoClosureMovesForElse(releaseKindsAtIf, _inst.Count - 2));
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
         EnterGeneralRcBranch(endLabel, 1, settlesMoves: releaseKindsAtIf is not null);
         var (eTemp, elseType) = LowerIfBranchIntoSlot(iff.Else, iff.Then, request, thenType, normalizeStaticStringBranches, slot, out IrInst.StoreLocal elseStore);
         LeaveGeneralRcBranch();
-        SettleClosureBranchMoves(closureMoves, endLabel);
+        resources.JoinBefore(() => SettleClosureBranchMoves(closureMoves, endLabel));
 
         // if expression result: put into a temp (phi) by storing chosen into target
         int target = NewTemp();
@@ -16656,6 +16656,7 @@ public sealed partial class Lowering
         int i,
         TypeRef.TFun funType)
     {
+        SettleArgumentOfClosingParameter(rootExpr, collectedArgs, i);
         LoweredValueRequest argumentRequest =
             LoweredValueRequest.None.WithCallerReportedExpectedType(funType.Arg);
         if (CalleeResultMayReachArgument(rootExpr, SummaryParameterIndex(collectedArgs, i)))
@@ -19434,7 +19435,7 @@ public sealed partial class Lowering
     {
         if (explicitDestructor)
         {
-            CheckExplicitExternalResourceClose(argument);
+            CheckSecondClose(argument, acceptsUnprovenMove: false);
         }
         else if (ownership is FfiParameterOwnership.Borrow or FfiParameterOwnership.Consume)
         {
@@ -19458,30 +19459,6 @@ public sealed partial class Lowering
         else
         {
             MarkResourceArgMoved(argument);
-        }
-    }
-
-    private void CheckExplicitExternalResourceClose(Expr argument)
-    {
-        if (argument is not Expr.Var variable
-            || LookupOwnedValue(variable.Name) is not { IsDropped: true } info)
-        {
-            return;
-        }
-
-        if (info.ReleaseKind == ResourceReleaseKind.Moved)
-        {
-            ReportDiagnostic(
-                GetSpan(argument),
-                $"Resource '{variable.Name}' has been moved and can no longer be closed here. Ownership was transferred when it was passed to a function or stored in a data structure.",
-                DiagnosticCodes.UseAfterMove);
-        }
-        else
-        {
-            ReportDiagnostic(
-                GetSpan(argument),
-                $"Resource '{variable.Name}' has already been closed. Closing a resource twice is not allowed.",
-                DiagnosticCodes.DoubleDrop);
         }
     }
 
@@ -20191,7 +20168,7 @@ public sealed partial class Lowering
                 duplicates.Add((ownedTemp, materialized.Type));
             }
             elements.Add(CreateLoweredValue(ownedTemp, materialized.Type));
-            MarkResourceArgMoved(tuple.Elements[i]);
+            MarkResourceStored(tuple.Elements[i]);
         }
 
         return elements;
@@ -20756,7 +20733,7 @@ public sealed partial class Lowering
         {
             tailTemp = KeepArenaCellPartsOwned(cons, head, CopyFreshConstructorListTailIntoArenaCell(cons, tailTemp, tailType), tailType, transfersChildren, CopiesFreshConstructorHeadIntoLoopCell(cons, head, request, lateHeadDuplicate >= 0) || CopiesFreshHeadIntoSuccessorJoinCell(cons, head, request, lateHeadDuplicate >= 0));
         }
-        MarkResourceArgMoved(cons.Head);
+        MarkResourceStored(cons.Head);
         MarkResourceArgMoved(cons.Tail);
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
@@ -21435,7 +21412,7 @@ public sealed partial class Lowering
         }
 
         int headTemp = DuplicatePerceusPatternOwnerForAggregate(cons.Head, head.Temp);
-        MarkResourceArgMoved(cons.Head);
+        MarkResourceStored(cons.Head);
         // A head copied out of its pattern owner leaves the owner's own reference behind: the cell
         // owns the copy, and the owner still releases at its scope's exit. So does a head retained
         // out of an owned binding for the transfer into the cell (a let-bound call result): the

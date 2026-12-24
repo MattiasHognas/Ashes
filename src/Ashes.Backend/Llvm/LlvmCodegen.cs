@@ -690,7 +690,7 @@ internal static partial class LlvmCodegen
         public LlvmValueHandle WindowsVirtualAllocImport { get; set; }
         public LlvmValueHandle WindowsVirtualFreeImport { get; set; }
         public LlvmValueHandle WindowsCreatePipeImport { get; set; }
-        public LlvmValueHandle WindowsCreateProcessAImport { get; set; }
+        public LlvmValueHandle WindowsCreateProcessImport { get; set; }
         public LlvmValueHandle WindowsTerminateProcessImport { get; set; }
         public LlvmValueHandle WindowsWaitForSingleObjectImport { get; set; }
         public LlvmValueHandle WindowsGetExitCodeProcessImport { get; set; }
@@ -937,9 +937,9 @@ internal static partial class LlvmCodegen
         {
             LlvmTypeHandle createFileType = LlvmApi.FunctionType(i64, [i8Ptr, i32, i32, i8Ptr, i32, i32, i64]);
             LlvmTypeHandle getFileAttributesType = LlvmApi.FunctionType(i32, [i8Ptr]);
-            imports.WindowsCreateFileImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_CreateFileA");
+            imports.WindowsCreateFileImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_CreateFileW");
             LlvmApi.SetLinkage(imports.WindowsCreateFileImport, LlvmLinkage.External);
-            imports.WindowsGetFileAttributesImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_GetFileAttributesA");
+            imports.WindowsGetFileAttributesImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_GetFileAttributesW");
             LlvmApi.SetLinkage(imports.WindowsGetFileAttributesImport, LlvmLinkage.External);
         }
     }
@@ -1075,8 +1075,8 @@ internal static partial class LlvmCodegen
         {
             imports.WindowsCreatePipeImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_CreatePipe");
             LlvmApi.SetLinkage(imports.WindowsCreatePipeImport, LlvmLinkage.External);
-            imports.WindowsCreateProcessAImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_CreateProcessA");
-            LlvmApi.SetLinkage(imports.WindowsCreateProcessAImport, LlvmLinkage.External);
+            imports.WindowsCreateProcessImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_CreateProcessW");
+            LlvmApi.SetLinkage(imports.WindowsCreateProcessImport, LlvmLinkage.External);
             imports.WindowsTerminateProcessImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_TerminateProcess");
             LlvmApi.SetLinkage(imports.WindowsTerminateProcessImport, LlvmLinkage.External);
             imports.WindowsGetExitCodeProcessImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_GetExitCodeProcess");
@@ -1317,7 +1317,7 @@ internal static partial class LlvmCodegen
             imports.WindowsExitProcessImport, imports.WindowsGetCommandLineImport, imports.WindowsWideCharToMultiByteImport,
             imports.WindowsLocalFreeImport, imports.WindowsCommandLineToArgvImport, imports.WindowsSleepImport,
             imports.WindowsVirtualAllocImport, imports.WindowsVirtualFreeImport, imports.WindowsCreatePipeImport,
-            imports.WindowsCreateProcessAImport, imports.WindowsTerminateProcessImport, imports.WindowsWaitForSingleObjectImport,
+            imports.WindowsCreateProcessImport, imports.WindowsTerminateProcessImport, imports.WindowsWaitForSingleObjectImport,
             imports.WindowsGetExitCodeProcessImport,
             isEntry: true, arm64UsesTlsArena: flags.Arm64UsesTlsArena, debugContext: dbg);
     }
@@ -1355,7 +1355,7 @@ internal static partial class LlvmCodegen
                 imports.WindowsExitProcessImport, imports.WindowsGetCommandLineImport, imports.WindowsWideCharToMultiByteImport,
                 imports.WindowsLocalFreeImport, imports.WindowsCommandLineToArgvImport, imports.WindowsSleepImport,
                 imports.WindowsVirtualAllocImport, imports.WindowsVirtualFreeImport, imports.WindowsCreatePipeImport,
-                imports.WindowsCreateProcessAImport, imports.WindowsTerminateProcessImport, imports.WindowsWaitForSingleObjectImport,
+                imports.WindowsCreateProcessImport, imports.WindowsTerminateProcessImport, imports.WindowsWaitForSingleObjectImport,
                 imports.WindowsGetExitCodeProcessImport,
                 isEntry: false, debugContext: dbg);
         }
@@ -1644,7 +1644,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle windowsVirtualAllocImport,
         LlvmValueHandle windowsVirtualFreeImport,
         LlvmValueHandle windowsCreatePipeImport,
-        LlvmValueHandle windowsCreateProcessAImport,
+        LlvmValueHandle windowsCreateProcessImport,
         LlvmValueHandle windowsTerminateProcessImport,
         LlvmValueHandle windowsWaitForSingleObjectImport,
         LlvmValueHandle windowsGetExitCodeProcessImport,
@@ -1669,7 +1669,7 @@ internal static partial class LlvmCodegen
             windowsGetQueuedCompletionStatusImport, windowsIocpPortGlobal, windowsExitProcessImport,
             windowsGetCommandLineImport, windowsWideCharToMultiByteImport, windowsLocalFreeImport,
             windowsCommandLineToArgvImport, windowsSleepImport, windowsVirtualAllocImport, windowsVirtualFreeImport,
-            windowsCreatePipeImport, windowsCreateProcessAImport, windowsTerminateProcessImport,
+            windowsCreatePipeImport, windowsCreateProcessImport, windowsTerminateProcessImport,
             windowsWaitForSingleObjectImport, windowsGetExitCodeProcessImport,
             new Dictionary<string, LlvmValueHandle>(StringComparer.Ordinal), flavor, usesProgramArgs, isEntry) with
         {
@@ -2803,7 +2803,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle WindowsVirtualAllocImport,
         LlvmValueHandle WindowsVirtualFreeImport,
         LlvmValueHandle WindowsCreatePipeImport,
-        LlvmValueHandle WindowsCreateProcessAImport,
+        LlvmValueHandle WindowsCreateProcessImport,
         LlvmValueHandle WindowsTerminateProcessImport,
         LlvmValueHandle WindowsWaitForSingleObjectImport,
         LlvmValueHandle WindowsGetExitCodeProcessImport,
