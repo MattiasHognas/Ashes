@@ -28,14 +28,7 @@ public sealed partial class Lowering
             || _inCoroutineBody
             || argumentTemps.Original != argumentTemps.Passed
             || StripOrSelf(argument) is Expr.Var or Expr.QualifiedVar
-            || type is not TypeRef.TNamedType
-            || IsGeneralRcValueType(type)
-            || GetCallCopyOutKind(type, out _, out _) != CopyOutKind.None
-            || ContainsUnresolvedLayoutType(type, [])
-            || IsResourceBearing(type)
-            || _appliedCallFinalResultType is not { } finalResultType
-            || Prune(finalResultType) is TypeRef.TFun or TypeRef.TVar
-            || !IsNewlyProducedArgumentTemp(argumentTemps.Original)
+            || !(IsOwnedJoinArgumentOfContract(argument, argumentTemps.Original, type) || IsFreshArgumentOutsideContract(argumentTemps.Original, type))
             || consumedRuntimeArguments.Exists(consumed => consumed.Temp == argumentTemps.Original))
         {
             return;
@@ -46,6 +39,40 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(ownedSlot, argumentTemps.Original));
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, type);
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, type, owned.Binders, ownedSlot);
+    }
+
+    private bool IsFreshArgumentOutsideContract(int argumentTemp, TypeRef type)
+        => type is TypeRef.TNamedType
+            && !IsGeneralRcValueType(type)
+            && GetCallCopyOutKind(type, out _, out _) == CopyOutKind.None
+            && !ContainsUnresolvedLayoutType(type, [])
+            && !IsResourceBearing(type)
+            && _appliedCallFinalResultType is { } finalResultType
+            && Prune(finalResultType) is not (TypeRef.TFun or TypeRef.TVar)
+            && IsNewlyProducedArgumentTemp(argumentTemp);
+
+    // A value of the general contract is always passed borrowed, and a call's result of it has its
+    // owned slot already. A value chosen between branches (`inner(0)(n)(if i == 3 then st else
+    // mk(i))`) has none: the join took a reference on every arm, and the argument is its only
+    // reader (GRC_NO_JOINEDARGUMENTSLOT).
+    private bool IsOwnedJoinArgumentOfContract(Expr argument, int argumentTemp, TypeRef type)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_JOINEDARGUMENTSLOT") is not null
+            || !IsGeneralRcValueType(type)
+            || IsResourceBearing(type))
+        {
+            return false;
+        }
+
+        Expr chosen = StripOrSelf(argument);
+        while (chosen is Expr.Let let)
+        {
+            chosen = StripOrSelf(let.Body);
+        }
+
+        return chosen is Expr.If or Expr.Match
+            && IsRuntimeManagedResultTemp(argumentTemp)
+            && (IsNormalizedJoinTemp(argumentTemp) || EveryArmStoresItsOwnReference(argumentTemp));
     }
 
     private bool IsNewlyProducedArgumentTemp(int argumentTemp)
