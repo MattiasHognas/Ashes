@@ -16,6 +16,39 @@ namespace Ashes.Semantics;
 /// </summary>
 public sealed partial class Lowering
 {
+    // A let a returned closure may read, by name or as a view (`let big = .. in let w = mk(big) in
+    // wrapOut(n)(..)(w)(big)`): a closure of a type the data gate declines stays an arena value, and
+    // the let kept for it had no owner at all. It is settled at the return as an owner an arena
+    // closure borrows is: released behind a copy of the result, or handed to the caller that asks
+    // (GRC_NO_VIEWEDOWNERBEHINDCLOSURE).
+    private bool KeepsViewedOwnerBehindDeclinedClosure(OwnershipInfo owner, TypeRef resultType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNERBEHINDCLOSURE") is not null
+            || !GeneralRcEnabled
+            || _inCoroutineBody
+            || !ReturnsDeclinedClosure(resultType))
+        {
+            return false;
+        }
+
+        NoteKeptOwnerAwaitingResultCopy(owner);
+        if (_keptOwnersAwaitingResultCopy.Count > 0 && ReferenceEquals(_keptOwnersAwaitingResultCopy[^1].Owner, owner))
+        {
+            _ = _viewedOwnersBehindClosure.Add(owner);
+        }
+
+        return true;
+    }
+
+    private readonly HashSet<OwnershipInfo> _viewedOwnersBehindClosure = new(ReferenceEqualityComparer.Instance);
+
+    // The closure returned is a counted one a call handed over (`in spin(n)(word(name)(big))(name)(big)`):
+    // it owns what it captured, and the function's other owned slots are released behind it.
+    private bool IsViewedOwnerBehindCountedClosure(KeptOwnerAwaitingResultCopy entry, int returnedTemp, TypeRef resultType)
+        => Prune(resultType) is TypeRef.TFun
+            && _viewedOwnersBehindClosure.Contains(entry.Owner)
+            && IsRuntimeManagedResultTemp(returnedTemp);
+
     private void ParkViewedOwner(OwnershipInfo owner, int resultTemp, TypeRef resultType)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_VIEWEDOWNERSLOT") is not null
