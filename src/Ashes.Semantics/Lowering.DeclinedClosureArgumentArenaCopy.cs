@@ -225,6 +225,12 @@ public sealed partial class Lowering
             || ArenaDeepCopyCoversValue(element) && (element is TypeRef.TStr || IsDeepCopyOutSafeType(element));
 
     private bool ContainsFunctionOrBigInt(TypeRef type, HashSet<string> visiting)
+        => visiting.Count == 0
+            ? RememberedTypeAnswer(TypeQuestion.ContainsFunctionOrBigInt, type, static (lowering, asked) =>
+                lowering.WalkContainsFunctionOrBigInt(asked, new HashSet<string>(StringComparer.Ordinal)))
+            : WalkContainsFunctionOrBigInt(type, visiting);
+
+    private bool WalkContainsFunctionOrBigInt(TypeRef type, HashSet<string> visiting)
         => Prune(type) switch
         {
             TypeRef.TFun or TypeRef.TBigInt or TypeRef.TVar or TypeRef.TTypeParam => true,

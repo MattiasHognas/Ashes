@@ -264,6 +264,12 @@ public sealed partial class Lowering
     // A type whose values may hold a reference their type does not name: a closure's captures, a
     // resource or a task.
     private bool MayHoldHiddenReference(TypeRef type, HashSet<string> visiting)
+        => visiting.Count == 0
+            ? RememberedTypeAnswer(TypeQuestion.MayHoldHiddenReference, type, static (lowering, asked) =>
+                lowering.WalkMayHoldHiddenReference(asked, new HashSet<string>(StringComparer.Ordinal)))
+            : WalkMayHoldHiddenReference(type, visiting);
+
+    private bool WalkMayHoldHiddenReference(TypeRef type, HashSet<string> visiting)
         => Prune(type) switch
         {
             TypeRef.TFun or TypeRef.TOpaque or TypeRef.TPtr => true,

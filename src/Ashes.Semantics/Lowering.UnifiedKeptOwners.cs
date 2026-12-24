@@ -71,6 +71,11 @@ public sealed partial class Lowering
     // A user type with a declined closure beside counted fields, as the type itself or inside a
     // list or a pair of it (`[J(name = "d", run = mk(xs))]`, GRC_NO_MIXEDHOLDERINAGGREGATE).
     private bool HoldsMixedHolder(TypeRef type, int depth)
+        => depth == 0
+            ? RememberedTypeAnswer(TypeQuestion.HoldsMixedHolder, type, static (lowering, asked) => lowering.WalkHoldsMixedHolder(asked, 0))
+            : WalkHoldsMixedHolder(type, depth);
+
+    private bool WalkHoldsMixedHolder(TypeRef type, int depth)
         => Prune(type) switch
         {
             TypeRef.TNamedType named => Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREINFIELD") is null
@@ -95,7 +100,8 @@ public sealed partial class Lowering
         => depth < 4 && Environment.GetEnvironmentVariable("GRC_NO_MIXEDHOLDERINAGGREGATE") is null;
 
     private bool HoldsDeclinedClosure(TypeRef type)
-        => HoldsDeclinedClosure(type, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance));
+        => RememberedTypeAnswer(TypeQuestion.HoldsDeclinedClosure, type, static (lowering, asked) =>
+            lowering.HoldsDeclinedClosure(asked, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance)));
 
     // A user type holds one in a constructor's or record's field too (`Holder(mk(xs), 2)`): its
     // arena value stores a counted closure whose copy was declined as a pair does, and before this

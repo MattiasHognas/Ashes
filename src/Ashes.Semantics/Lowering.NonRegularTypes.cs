@@ -53,7 +53,8 @@ public sealed partial class Lowering
     /// element specialization storing a counted parameter into it) refuses it.
     /// </summary>
     private bool ReachesNonRegularType(TypeRef type) =>
-        ReachesNonRegularType(type, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance));
+        RememberedTypeAnswer(TypeQuestion.ReachesNonRegularType, type, static (lowering, asked) =>
+            lowering.ReachesNonRegularType(asked, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance)));
 
     // Non-regularity belongs to the declaration, so each declaration is read once, generically; its
     // instantiation adds only what its type arguments hold.
