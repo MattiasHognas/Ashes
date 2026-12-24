@@ -1,4 +1,4 @@
-// expect: used! 44 3652
+// expect: used! 14 1332
 let thunk f x =
     given (_u) -> f(x)
 
