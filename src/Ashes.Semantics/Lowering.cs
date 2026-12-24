@@ -7376,14 +7376,14 @@ public sealed partial class Lowering
 
     // Whether a value of this type can hold bytes another value owns: only a string or a bytes value
     // is ever a view, so only a type that reaches one can carry a released backing out. A recursive
-    // type reaches itself, so each type name is answered once.
+    // type reaches itself, so each instance is answered once.
     private bool TypeCarriesTextBytes(TypeRef type, HashSet<string> visited)
         => Prune(type) switch
         {
             TypeRef.TStr or TypeRef.TBytes => true,
             TypeRef.TTuple tuple => tuple.Elements.Any(element => TypeCarriesTextBytes(element, visited)),
             TypeRef.TList list => TypeCarriesTextBytes(list.Element, visited),
-            TypeRef.TNamedType named => visited.Add(named.Symbol.Name)
+            TypeRef.TNamedType named => visited.Add(ExpandedInstanceName(named))
                 && (named.TypeArgs.Any(argument => TypeCarriesTextBytes(argument, visited))
                     || named.Symbol.Constructors.Any(constructor =>
                         constructor.ParameterTypes.Any(parameter => TypeCarriesTextBytes(parameter, visited)))),
@@ -18492,10 +18492,10 @@ public sealed partial class Lowering
         }
 
         // A named type's fields are not visible in its type arguments, so expand its constructors —
-        // once per type name on this walk, which is what stops a recursive type unfolding forever.
+        // once per instance on this walk, which is what stops a recursive type unfolding forever.
         // Its type arguments are walked above every time regardless, so the same generic type at two
         // different instantiations still has both of them compared.
-        if (pruned is not TypeRef.TNamedType named || !expandedTypeNames.Add(named.Symbol.Name))
+        if (pruned is not TypeRef.TNamedType named || !expandedTypeNames.Add(ExpandedInstanceName(named)))
         {
             return false;
         }
