@@ -49,6 +49,11 @@ public sealed partial class Lowering
         _closureLabelLetLiteralCaptures.Remove(closureLabel);
         foreach (string name in captures)
         {
+            if (IsCaptureCoveredByKeeper(name, captures))
+            {
+                continue;
+            }
+
             if (Lookup(name) is not { } binding
                 || binding is Binding.Self
                 || LookupOwnedValue(name) is { IsResource: true } or { IsResourceBearing: true }

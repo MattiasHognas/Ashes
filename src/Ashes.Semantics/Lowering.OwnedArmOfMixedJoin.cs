@@ -76,7 +76,7 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
-        int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot, RequestsClosureHolderResult(resultType) ? resultType : null);
+        int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot, RequestsClosureHolderResult(resultType) || IsKeptClosureTuple(resultType) ? resultType : null);
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));

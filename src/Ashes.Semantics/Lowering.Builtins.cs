@@ -362,6 +362,7 @@ public sealed partial class Lowering
     private (int, TypeRef) LowerFileClose(Expr handleArg)
     {
         using var diagnosticSpan = PushDiagnosticSpan(handleArg);
+        CheckSecondClose(handleArg, acceptsUnprovenMove: true);
         var (handleTemp, handleType) = LowerExpr(handleArg);
         Unify(Prune(handleType), _resolvedTypes["FileHandle"]);
 
@@ -1079,6 +1080,7 @@ public sealed partial class Lowering
         int patternTemp = LowerRegexScalarArg(patternArg, new TypeRef.TStr(), "Ashes.Text.Regex.Native.compile()");
         var target = NewTemp();
         Emit(new IrInst.RegexCompile(target, patternTemp));
+        ReleaseConsumedRegexTexts(patternTemp);
         return (target, new TypeRef.TBytes());
     }
 
@@ -1088,6 +1090,7 @@ public sealed partial class Lowering
         int patternTemp = LowerRegexScalarArg(patternArg, new TypeRef.TStr(), "Ashes.Text.Regex.Native.compileError()");
         var target = NewTemp();
         Emit(new IrInst.RegexCompileError(target, patternTemp));
+        ReleaseConsumedRegexTexts(patternTemp);
         return (target, new TypeRef.TStr());
     }
 
@@ -1098,6 +1101,7 @@ public sealed partial class Lowering
         int startTemp = LowerRegexScalarArg(startArg, new TypeRef.TInt(), "Ashes.Text.Regex.Native.find()");
         var target = NewTemp();
         Emit(new IrInst.RegexFind(target, codeTemp, subjectTemp, startTemp));
+        ReleaseConsumedRegexTexts(subjectTemp);
         return (target, CreateMaybeType(new TypeRef.TTuple([new TypeRef.TInt(), new TypeRef.TInt()])));
     }
 
@@ -1118,7 +1122,26 @@ public sealed partial class Lowering
         int replacementTemp = LowerRegexScalarArg(replacementArg, new TypeRef.TStr(), "Ashes.Text.Regex.Native.substitute()");
         var target = NewTemp();
         Emit(new IrInst.RegexSubstitute(target, codeTemp, subjectTemp, replacementTemp));
+        ReleaseConsumedRegexTexts(subjectTemp, replacementTemp);
         return (target, new TypeRef.TStr());
+    }
+
+    // Compiling a pattern, finding a match and substituting read their texts and keep none of them:
+    // the compiled code, the positions and the substituted text are values of their own. A text
+    // built in place for the call is released behind it (GRC_NO_REGEXTEXTRELEASE). The groups a
+    // capture answers do view their subject, which a let of its own owns instead
+    // (Lowering.ViewedBuiltinArgument.cs).
+    private void ReleaseConsumedRegexTexts(params int[] textTemps)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_REGEXTEXTRELEASE") is not null)
+        {
+            return;
+        }
+
+        foreach (int textTemp in textTemps)
+        {
+            ReleaseConsumedOwnedOperand(textTemp);
+        }
     }
 
     private (int, TypeRef) LowerTextParseInt(
@@ -2216,26 +2239,7 @@ public sealed partial class Lowering
     {
         using var socketSpan = PushDiagnosticSpan(socketArg);
 
-        // Check for double-drop before lowering the argument
-        if (socketArg is Expr.Var v)
-        {
-            var info = LookupOwnedValue(v.Name);
-            if (info is not null && info.IsDropped)
-            {
-                if (info.ReleaseKind == ResourceReleaseKind.Moved)
-                {
-                    ReportDiagnostic(GetSpan(socketArg),
-                        $"Resource '{v.Name}' has been moved and can no longer be closed here. Ownership was transferred when it was passed to a function or stored in a data structure.",
-                        DiagnosticCodes.UseAfterMove);
-                }
-                else
-                {
-                    ReportDiagnostic(GetSpan(socketArg),
-                        $"Resource '{v.Name}' has already been closed. Closing a resource twice is not allowed.",
-                        DiagnosticCodes.DoubleDrop);
-                }
-            }
-        }
+        CheckSecondClose(socketArg, acceptsUnprovenMove: false);
 
         var (socketTemp, socketType) = LowerExpr(socketArg);
         var prunedSocketType = Prune(socketType);
@@ -2264,25 +2268,7 @@ public sealed partial class Lowering
     {
         using var socketSpan = PushDiagnosticSpan(socketArg);
 
-        if (socketArg is Expr.Var v)
-        {
-            var info = LookupOwnedValue(v.Name);
-            if (info is not null && info.IsDropped)
-            {
-                if (info.ReleaseKind == ResourceReleaseKind.Moved)
-                {
-                    ReportDiagnostic(GetSpan(socketArg),
-                        $"Resource '{v.Name}' has been moved and can no longer be closed here. Ownership was transferred when it was passed to a function or stored in a data structure.",
-                        DiagnosticCodes.UseAfterMove);
-                }
-                else
-                {
-                    ReportDiagnostic(GetSpan(socketArg),
-                        $"Resource '{v.Name}' has already been closed. Closing a resource twice is not allowed.",
-                        DiagnosticCodes.DoubleDrop);
-                }
-            }
-        }
+        CheckSecondClose(socketArg, acceptsUnprovenMove: false);
 
         var (socketTemp, socketType) = LowerExpr(socketArg);
         var prunedSocketType = Prune(socketType);
@@ -2373,7 +2359,7 @@ public sealed partial class Lowering
             : null;
         _inCoroutineBody = true;
         _ownershipPlacementContext = savedPlacement with { MayExecuteInsideCoroutine = true };
-        var (valueTemp, valueType) = LowerExpr(valueArg);
+        var (valueTemp, valueType) = OutsideAsyncBodyContract(() => LowerExpr(valueArg));
         _completedTaskResultJoins = savedResultJoins;
         if (ContainsStructuredScopeValue(valueType))
         {

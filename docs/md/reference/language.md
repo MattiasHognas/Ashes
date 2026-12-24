@@ -2487,6 +2487,13 @@ Ashes is:
 
 Iteration is expressed using recursion and pattern matching.
 
+**Evaluation order.** The parts of an expression are evaluated from left to right in the order they
+are written: a function before its arguments, the elements of a list or tuple literal, the head of
+`::` before its tail, the operands of an operator, the fields of a record literal in the order they
+are written there (not the order the type declares them), and the target of a record update before
+its new field values. `x |> f` is `f(x)`, so `f` is evaluated before `x`; `&&`, `||`, `if` and
+`match` evaluate only the operand or branch they need (§3, §8, §11).
+
 **Purity contract.** Every standard library and user-defined function
 is pure in the following sense:
 
@@ -2568,9 +2575,11 @@ Resources may be closed explicitly using the appropriate API:
 
 - `Ashes.Net.Tcp.close(socket)` — closes a socket
 - `Ashes.Net.Tls.close(socket)` — closes a TLS session
+- `Ashes.IO.File.close(file)` — closes a file
 
 When a resource is closed explicitly, the automatic cleanup for that
-resource is skipped (no double close).
+resource is skipped (no double close). A second close of the same binding is an `ASH007`, also when the
+binding is a function's parameter.
 
 ### 16.3.1 Move on Transfer
 
@@ -2599,7 +2608,14 @@ Using or closing a resource *after* its ownership has moved is a compile-time er
 distinct from use-after-close (`ASH006`): the resource was not closed here, its ownership was
 transferred. Storing a resource into an aggregate that then escapes and is never referenced again by
 the original binding is the intended pattern and stays valid — the error only fires when the moved-out
-binding is used again.
+binding is used again. `Ashes.IO.File.close(file)` has one exception: behind a call of a function that is
+not proven to read the file, close it or keep it, the close is accepted, because nothing else closes the
+file when the function only read it. Behind a function that closes its parameter on every path it is an
+`ASH008`.
+
+Only one branch of an `if` and one arm of a `match` runs, so each is judged by itself: a resource every
+branch closes or moves is accepted, in whatever order they do it. After the `if` or `match` a resource
+that any branch closed or moved counts as closed or moved.
 
 **Resources inside values.** A value that holds a resource (the `Result` an `open` returns, a tuple,
 a list, a constructor) is owned like a resource: by the binding of the value, or, for a value written
@@ -2629,6 +2645,11 @@ in size(opened) + size(opened)
   error: whether the function closed the resource cannot always be known, and a program that only
   reads must not be rejected. The caller does not close the resource then. If the function closed it,
   a later read answers `Error`; if it did not, the resource stays open until the program ends.
+- An arm over a parameter that lets a function capture the resource
+  (`let hold r = match r with | Ok(file) -> given (n) -> ...`) makes that function the resource's
+  holder (§16.6) only when every call of `hold` in the program hands over a value just opened, which
+  nothing names again. When one call's value may be used again, the resource stays open for all of
+  them: two such functions over one resource would otherwise close it under each other.
 - An arm over a value nothing else owns or uses again (the result of a call matched where it is
   made, a binding matched as its last use) owns the resource and closes it at its end, as before.
 - The same holds for a value handed to a function the compiler cannot name: the resource stays open
@@ -2719,7 +2740,9 @@ another function that captured it. The rule is the same for every resource type 
   - a resource bound inside an `async` body;
   - a resource bound in any other way than by a `match` arm or a `let?`;
   - a function holding a resource that is passed to a loop as the call that makes it
-    (`loop(3)(reader(path))(0)`) rather than through a `let`.
+    (`loop(3)(reader(path))(0)`) rather than through a `let`, in a program that also stores
+    functions of the same type the compiler cannot copy; in any other program the resource is closed
+    behind the loop.
 
   A list of such functions built in the body of a loop is held by the loop: its resources are closed
   when the loop ends, not at each step.

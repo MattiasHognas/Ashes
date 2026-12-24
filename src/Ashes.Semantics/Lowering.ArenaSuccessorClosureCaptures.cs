@@ -31,10 +31,24 @@ public sealed partial class Lowering
                     && !_arenaSuccessorCopiedOwners.Contains(owner))
                 {
                     NoteOwnerKeptAtBackEdge(owner);
-                    _ = drops.Remove(owner);
+                    if (drops.Remove(owner))
+                    {
+                        _ownersKeptForSuccessorClosures.Add(owner);
+                    }
                 }
             }
         }
+    }
+
+    // The owners the self call being lowered keeps so, for its back edge to release when the closure
+    // turned out to be copied there (Lowering.SuccessorClosureOverRoundValue.cs).
+    private readonly List<OwnershipInfo> _ownersKeptForSuccessorClosures = [];
+
+    private OwnershipInfo[] TakeOwnersKeptForSuccessorClosures()
+    {
+        OwnershipInfo[] kept = [.. _ownersKeptForSuccessorClosures];
+        _ownersKeptForSuccessorClosures.Clear();
+        return kept;
     }
 
     // An owner one back edge keeps and another releases

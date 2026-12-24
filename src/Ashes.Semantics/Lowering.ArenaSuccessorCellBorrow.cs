@@ -33,10 +33,10 @@ public sealed partial class Lowering
     {
         get
         {
-            if (!_arenaSuccessorCellDuplicatesByFunction.TryGetValue(_tempOwnershipFacts, out Dictionary<int, int>? duplicates))
+            if (!_arenaSuccessorCellDuplicatesByFunction.TryGetValue(PatternOwnerDuplicateScopeKey, out Dictionary<int, int>? duplicates))
             {
                 duplicates = [];
-                _arenaSuccessorCellDuplicatesByFunction[_tempOwnershipFacts] = duplicates;
+                _arenaSuccessorCellDuplicatesByFunction[PatternOwnerDuplicateScopeKey] = duplicates;
             }
 
             return duplicates;

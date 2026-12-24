@@ -638,7 +638,7 @@ sit behind one `forkWorkers` intrinsic:
   `PR_SET_PDEATHSIG` so they die with the parent (the crash backstop).
 - **Windows:** no `fork` / `SO_REUSEPORT`, so the parent creates one inheritable listener,
   publishes it (a `__ashes_worker_listener` global + `ASHES_WORKER_FD` env var) and
-  relaunches itself with `CreateProcessA(bInheritHandles=TRUE)`; each worker accepts on
+  relaunches itself with `CreateProcessW(bInheritHandles=TRUE)`; each worker accepts on
   the shared inherited handle, and a Job Object with `KILL_ON_JOB_CLOSE` ties their
   lifetime to the parent.
 
@@ -1291,7 +1291,11 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   no reference, and the binding stays live until the copy has read the field
   (`loop(Some(more))(more)`, where the second argument makes `more` counted after the cell was
   built; a constructor written in a field of such a cell is judged on its own;
-  `GRC_NO_BORROWEDLETSUCCESSORCOPY`).
+  `GRC_NO_BORROWEDLETSUCCESSORCOPY`). A constructor written as an element of a counted tuple,
+  which the tuple copies the same way, borrows them too (`GRC_NO_COUNTEDTUPLECELLBORROW`). In an
+  arena tuple a loop's `let` only takes apart again, the constructor borrows its pattern owners and
+  an owned slot holds a reference of each until the next turn's tuple replaces it
+  (`GRC_NO_MATCHEDLETTUPLECELL`).
 - A reference-counted cell owns a reference of its tail, whatever names the tail
   (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
   (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
@@ -1796,6 +1800,11 @@ is handed out (`GRC_NO_CAPTUREDCLOSUREKEPTONCE=1`).
 An arena closure handed to the next round that may name a part of a counted
 parameter the same back edge replaces is copied onto the counted heap before the
 old value is released, so its environment owns what it captured
+(`GRC_NO_SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER=1`). The same holds for one that
+may name a part of a value the round itself owns: the round's reference to the
+value is then released at that back edge, where every successor able to hold a
+part of it is found at run time to own its captures
+(`GRC_NO_SUCCESSORCLOSUREOVERROUNDVALUE=1`).
 (`GRC_NO_SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER=1`). A closure whose copy would
 not own its environment stays in the arena, and the old value it reads is kept by
 a reference on a list of the kind described above
@@ -2704,7 +2713,8 @@ owned value (`GRC_NO_OWNEDSCRUTINEEPART`).
 A result that stays in the arena owns nothing, and may still read values its function owns: a
 closure of a type declined for counted data borrows its captures, and so does a value of a
 non-regular type or an aggregate holding such a closure. The owned values such a result reads are
-its owners: call results the function kept, lists and strings bound by a `let`, counted closures.
+its owners: call results the function kept, lists and strings bound by a `let` (in a loop, each
+round's on a list beside it, `GRC_NO_LOOPLETBEHINDESCAPINGCLOSURE`), counted closures.
 The function cannot release them behind the result, so it hands them to its caller
 (`GRC_NO_KEPTOWNERHANDOVER`):
 
@@ -3024,7 +3034,9 @@ both arms; a value an earlier iteration left there is released at that arm's own
 loop's exit. A join takes its ownership from the arms that reach it: when every one of them hands
 over a value it just produced (a loop exit building its result while the other arms jump back), the
 join's value is fresh and the function's return takes it over rather than retaining it again, and a
-`let` passing a join's value on keeps that fact.
+`let` passing a join's value on keeps that fact. An arena value a loop answers whose cells borrow a
+part of a counted parameter is copied before the exit releases that parameter
+(`GRC_NO_EXITCELLSOVERMATCHEDPARTS`).
 A value the iteration itself stored is released at a back edge whose successors may hold a part of
 it by type when none of them names anything bound from it. A loop matching `Some((definition,
 through))` that conses a value built from `definition` onto one accumulator and, behind `if
@@ -3185,8 +3197,20 @@ its function has no owner for, a parameter, gives the resources it takes out no 
 belongs to the caller (`GRC_NO_UNOWNEDRESOURCEVALUEARM`). And when the walk cannot tell what the
 arms do and the binding is named more than once in its scope, the binders get no owner and the
 binding is marked moved, so the resource stays open instead of being closed by one match and read by
-the next (`GRC_NO_REUSEDRESOURCEVALUEARM`). In both, a binder a function of the arm captures keeps
-its owner, because the keeper is what closes it. A binding named once keeps the hand-over to the arm.
+the next (`GRC_NO_REUSEDRESOURCEVALUEARM`). A binder a function of the arm captures keeps its owner,
+because the keeper is what closes it; over a parameter only when the call census proves that every
+call of the function hands over, as its last argument, a value just opened or a `let` of one named
+nowhere else, since two calls with one value would bind two keepers of one resource
+(`Lowering.HandedOverResourceValue.cs`, `GRC_NO_HANDEDOVERRESOURCEVALUE`). For such a match the
+discovery pass also hands over the scrutinee's type, which is given to the parameter before the arms
+are lowered. A binding named once keeps the hand-over to the arm.
+
+A function literal that captures a keeper has to be a counted closure, which is decided from the
+types of its captures before its body is lowered. A parameter captured beside the resource whose
+type only that body settles takes the type the discovery pass found for it when the arm binds the
+keeper (`Lowering.ResourceHolderCaptureTypes.cs`, `GRC_NO_RESOURCEHOLDERCAPTURETYPES`). A member of a
+recursive group that calls such a function before it is lowered asks for the closure the way a call
+of an unknown callee does (`Lowering.CallBeforeHolderFunction.cs`, `GRC_NO_CALLBEFOREHOLDERFUNCTION`).
 
 Across a call the same borrow needs a fact about the callee (`Lowering.ResourceReadingParameter.cs`,
 `GRC_NO_RESOURCEREADINGPARAMETER`). The ownership summaries are computed before types are known, so
@@ -4227,8 +4251,8 @@ executable images.
 3. Data sections (`.rdata`, `.data`) are packed into a single PE `.rdata`
    section; `.bss` becomes a separate zero-filled PE section.
 4. Import tables are constructed for **KERNEL32.DLL** (`ExitProcess`,
-   `GetStdHandle`, `WriteFile`, `ReadFile`, `CreateFileA`, `CloseHandle`,
-   `VirtualAlloc`, `VirtualFree`, `Sleep`, `CreatePipe`, `CreateProcessA`,
+   `GetStdHandle`, `WriteFile`, `ReadFile`, `CreateFileW`, `CloseHandle`,
+   `VirtualAlloc`, `VirtualFree`, `Sleep`, `CreatePipe`, `CreateProcessW`,
    `TerminateProcess`, `WaitForSingleObject`, etc.), **SHELL32.DLL**
    (`CommandLineToArgvW`), **WS2_32.DLL** (socket APIs), and **CRYPT32.DLL**
    (certificate store APIs).
@@ -4242,6 +4266,9 @@ executable images.
 Import-table slots are positional: KERNEL32 entries are declared in a fixed hint array, each slot's
 IAT address is computed from its index, and the `__imp_<Name>` symbol map points at that address.
 Adding an import changes all three together; skipping one leaves a symbol unresolved at link time.
+A function that takes or returns text is called in its wide form (`...W`): `Str` is UTF-8, and the
+`...A` form reads it in the system's code page. `EmitWindowsWidePath` converts an argument; text that
+is not UTF-8 becomes the empty string, so the call fails instead of naming another file.
 On the codegen side a Windows `HANDLE` is an `i64` throughout — the `ReadFile`/`WriteFile` wrappers
 take it as `i64`, so a pipe or process handle is never converted to a pointer first. On a Linux host
 a win-x64 executable runs under Wine with `WINEDEBUG=-all` and `WINEDLLOVERRIDES="mscoree,mshtml=d"`:

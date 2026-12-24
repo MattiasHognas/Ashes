@@ -1047,6 +1047,7 @@ public sealed partial class Lowering
     private IrProgram LowerProgramOnce(Program program)
     {
         program = DesugarShortCircuitOperators(program, RewriteInferredTraitBindingItem);
+        program = Ashes.Frontend.CompilePhaseTiming.Measure("lower.literal-element-order", () => OrderLiteralElements(program));
         if (_enableInferredTraitElaboration)
         {
             program = ElaborateInferredTraitBindings(program);
@@ -1265,7 +1266,7 @@ public sealed partial class Lowering
     /// </summary>
     public IrProgram Lower(Expr expr)
     {
-        expr = DesugarShortCircuitExpression(expr);
+        expr = OrderLiteralElements(DesugarShortCircuitExpression(expr));
         IrFunctionOrigin entryOrigin = PrepareFunctionOrigins(expr);
 
         // Async syntax may occur after a pure helper in source order. Establish the program-wide
@@ -1413,6 +1414,8 @@ public sealed partial class Lowering
         // Owners a call's closure borrowed, at a back edge handing a closure value of the iteration
         // on: true for one parked at the self call (Lowering.CallClosureBorrowBesideCopiedSuccessor.cs).
         public Dictionary<OwnershipInfo, bool> BorrowedByCallClosureHandedOn { get; init; } = [];
+
+        public IReadOnlyList<OwnershipInfo> OwnersKeptForSuccessorClosures { get; init; } = [];
 
         // Per parameter with a kept-owner slot, per successor: whether the successor names a value
         // derived from the parameter; and the owners a closure borrows that no successor handing on
@@ -1781,17 +1784,21 @@ public sealed partial class Lowering
 
             if (KeptForHandedOnArenaClosure(info, owned))
             {
+                EmitScopeOwnerDropBehindSuccessorClosures(info, owned, successorsNormalized);
                 continue;
             }
 
             if (!IsParkedBehindHandedOnCallClosure(info, owned) && ArenaSuccessorMayHoldPartOf(info, owned, successorsNormalized, ref reachedSlots))
             {
                 EmitScopeOwnerDropBehindCountedAnswers(info, owned);
+                EmitScopeOwnerDropBehindSuccessorClosures(info, owned, successorsNormalized);
                 continue;
             }
 
             EmitIterationOwnedDropBesideKeepingBackEdge(info, owned);
         }
+
+        EmitCapturedOwnerDropsBehindSuccessorClosures(info, successorsNormalized);
     }
 
     private bool ArenaSuccessorMayHoldPartOf(PendingTcoReset info, OwnershipInfo owned, bool successorsNormalized, ref HashSet<int>? reachedSlots)
@@ -7946,6 +7953,7 @@ public sealed partial class Lowering
         {
             _tcoCtx = CreateRecursiveTcoContext(letRecursive, tcoParamNames, paramCount);
             _tcoCtx.Body = innermostBody;
+            (_tcoCtx.EnclosingLoop, _tcoCtx.EnclosingDepth) = (savedTcoCtx, _lambdaDepth);
             RecomputeTcoParameterFlow(_tcoCtx, routed: false);
             _tcoCtx.TmcShapePresent = hasTmcConsSelfCalls;
         }
@@ -8308,7 +8316,7 @@ public sealed partial class Lowering
         request = WithReconcilableFreshStringJoinRequest(iff, request);
         bool normalizeStaticStringBranches = ShouldNormalizeStaticStringIfBranches(iff, request);
 
-        List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)>? releaseKindsAtIf = SnapshotForClosureBranches(iff, request);
+        var (releaseKindsAtIf, resources) = (SnapshotForClosureBranches(iff, request), BeginResourceBranches());
         int slot = NewLocal();
         EnterGeneralRcBranch(endLabel, 0, settlesMoves: releaseKindsAtIf is not null);
         var (tTemp, thenType) = LowerIfBranchIntoSlot(iff.Then, iff.Else, request, null, normalizeStaticStringBranches, slot, out IrInst.StoreLocal thenStore);
@@ -8319,13 +8327,13 @@ public sealed partial class Lowering
 
         _reuseTokens.Clear();
         _reuseTokens.AddRange(reuseTokensAtIf);
-        ClosureBranchMoves? closureMoves = UndoClosureMovesForElse(releaseKindsAtIf, _inst.Count - 2);
+        ClosureBranchMoves? closureMoves = resources.EndBranchBefore(() => UndoClosureMovesForElse(releaseKindsAtIf, _inst.Count - 2));
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
         EnterGeneralRcBranch(endLabel, 1, settlesMoves: releaseKindsAtIf is not null);
         var (eTemp, elseType) = LowerIfBranchIntoSlot(iff.Else, iff.Then, request, thenType, normalizeStaticStringBranches, slot, out IrInst.StoreLocal elseStore);
         LeaveGeneralRcBranch();
-        SettleClosureBranchMoves(closureMoves, endLabel);
+        resources.JoinBefore(() => SettleClosureBranchMoves(closureMoves, endLabel));
 
         // if expression result: put into a temp (phi) by storing chosen into target
         int target = NewTemp();
@@ -9061,6 +9069,14 @@ public sealed partial class Lowering
             _ => false,
         };
 
+    private void NoteOwnedParameterResult(string label, int argumentSlot, int bodyTemp)
+    {
+        if (OwnedParameterResultRuleEnabled && ReturnsNormalizedAlwaysReturnedParameter(label, argumentSlot, bodyTemp))
+        {
+            _generalRcOwnedParameterResultTemp = bodyTemp;
+        }
+    }
+
     // A function whose entry normalizes its always-returned parameter owns that parameter, and a
     // result other than the parameter itself only borrows what it reaches of it: a record update
     // shares the parameter's unchanged children, a cons shares its list. Nothing else releases the
@@ -9078,12 +9094,10 @@ public sealed partial class Lowering
         bool plainFunction)
     {
         TypeRef resultType = Prune(bodyType);
-        if (plainFunction
-            && !_inCoroutineBody
-            && OwnedParameterResultRuleEnabled
-            && ReturnsNormalizedAlwaysReturnedParameter(label, argumentSlot, bodyTemp))
+        if (plainFunction && !_inCoroutineBody)
         {
-            _generalRcOwnedParameterResultTemp = bodyTemp;
+            ReturnParameterInsteadOfScopeCopy(lambda, label, argumentSlot, parameterType, bodyTemp);
+            NoteOwnedParameterResult(label, argumentSlot, bodyTemp);
         }
 
         if (!plainFunction
@@ -13591,6 +13605,7 @@ public sealed partial class Lowering
         IReadOnlyList<OwnershipInfo> iterationOwnedDrops)
     {
         NoteBackEdgeJump(tco);
+        KeepCountedTuplesOfArenaKeptPositions(tco, newArgTemps, newArgTypes);
         if (tco.ArenaCursorSlot >= 0)
         {
             var facts = LowerCallTcoGatherResetFacts(tco, collectedArgs, newArgTypes);
@@ -13820,6 +13835,7 @@ public sealed partial class Lowering
 
     private List<OwnershipInfo> LowerCallTcoPrepareOwnedDrops(TcoContext tco, List<Expr> collectedArgs, (int[] Temps, TypeRef[] Types) successors)
     {
+        _ownersKeptForSuccessorClosures.Clear();
         PlaceOwnedClosureLoopParameters(tco, successors.Types);
         LowerCallTcoMarkMovedArgs(tco, collectedArgs);
         List<OwnershipInfo> drops = CollectTcoBackEdgeOwnedDrops(tco);
@@ -15003,7 +15019,7 @@ public sealed partial class Lowering
         // more parameters to runtime RC, and an earlier emit would freeze an incomplete ownership set across its reset.
         _transferredRootDrops.Clear();
         int pendingId = _nextTcoResetId++;
-        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes), OwnedCopyOfCallResultArgs = newArgTemps.Select(IsOwnedCopyOfCallResult).ToArray(), ReplacedParameterKeeps = PlaceReplacedParameterKeeps(tco, newArgTemps, newArgTypes) };
+        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { OwnersKeptForSuccessorClosures = TakeOwnersKeptForSuccessorClosures(), SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes), OwnedCopyOfCallResultArgs = newArgTemps.Select(IsOwnedCopyOfCallResult).ToArray(), ReplacedParameterKeeps = PlaceReplacedParameterKeeps(tco, newArgTemps, newArgTypes) };
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps, newArgTypes);
         PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
@@ -16640,6 +16656,7 @@ public sealed partial class Lowering
         int i,
         TypeRef.TFun funType)
     {
+        SettleArgumentOfClosingParameter(rootExpr, collectedArgs, i);
         LoweredValueRequest argumentRequest =
             LoweredValueRequest.None.WithCallerReportedExpectedType(funType.Arg);
         if (CalleeResultMayReachArgument(rootExpr, SummaryParameterIndex(collectedArgs, i)))
@@ -19418,7 +19435,7 @@ public sealed partial class Lowering
     {
         if (explicitDestructor)
         {
-            CheckExplicitExternalResourceClose(argument);
+            CheckSecondClose(argument, acceptsUnprovenMove: false);
         }
         else if (ownership is FfiParameterOwnership.Borrow or FfiParameterOwnership.Consume)
         {
@@ -19442,30 +19459,6 @@ public sealed partial class Lowering
         else
         {
             MarkResourceArgMoved(argument);
-        }
-    }
-
-    private void CheckExplicitExternalResourceClose(Expr argument)
-    {
-        if (argument is not Expr.Var variable
-            || LookupOwnedValue(variable.Name) is not { IsDropped: true } info)
-        {
-            return;
-        }
-
-        if (info.ReleaseKind == ResourceReleaseKind.Moved)
-        {
-            ReportDiagnostic(
-                GetSpan(argument),
-                $"Resource '{variable.Name}' has been moved and can no longer be closed here. Ownership was transferred when it was passed to a function or stored in a data structure.",
-                DiagnosticCodes.UseAfterMove);
-        }
-        else
-        {
-            ReportDiagnostic(
-                GetSpan(argument),
-                $"Resource '{variable.Name}' has already been closed. Closing a resource twice is not allowed.",
-                DiagnosticCodes.DoubleDrop);
         }
     }
 
@@ -20134,7 +20127,7 @@ public sealed partial class Lowering
         SettleArenaTupleOwnerDuplicates(tupleTemp, (tuple, elements), duplicates, elementTemps, runtimeManaged, (loopResult, copiedSuccessor));
         DeferArenaCopiesOfLetBoundLiteralTupleParts(tuple, duplicates, runtimeManaged, copiedSuccessor);
         KeepMatchedPartsOfBranchTupleOwned(tuple, duplicates, runtimeManaged);
-        HandMatchedLetTupleMarkersToOwnedSlots(tuple, elements, runtimeManaged);
+        HandMatchedLetTupleMarkersToOwnedSlots(tuple, elements, elementTemps, runtimeManaged);
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
         return (
@@ -20175,7 +20168,7 @@ public sealed partial class Lowering
                 duplicates.Add((ownedTemp, materialized.Type));
             }
             elements.Add(CreateLoweredValue(ownedTemp, materialized.Type));
-            MarkResourceArgMoved(tuple.Elements[i]);
+            MarkResourceStored(tuple.Elements[i]);
         }
 
         return elements;
@@ -20740,7 +20733,7 @@ public sealed partial class Lowering
         {
             tailTemp = KeepArenaCellPartsOwned(cons, head, CopyFreshConstructorListTailIntoArenaCell(cons, tailTemp, tailType), tailType, transfersChildren, CopiesFreshConstructorHeadIntoLoopCell(cons, head, request, lateHeadDuplicate >= 0) || CopiesFreshHeadIntoSuccessorJoinCell(cons, head, request, lateHeadDuplicate >= 0));
         }
-        MarkResourceArgMoved(cons.Head);
+        MarkResourceStored(cons.Head);
         MarkResourceArgMoved(cons.Tail);
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 
@@ -21419,7 +21412,7 @@ public sealed partial class Lowering
         }
 
         int headTemp = DuplicatePerceusPatternOwnerForAggregate(cons.Head, head.Temp);
-        MarkResourceArgMoved(cons.Head);
+        MarkResourceStored(cons.Head);
         // A head copied out of its pattern owner leaves the owner's own reference behind: the cell
         // owns the copy, and the owner still releases at its scope's exit. So does a head retained
         // out of an owned binding for the transfer into the cell (a let-bound call result): the

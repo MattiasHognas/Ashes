@@ -223,6 +223,10 @@ public sealed partial class Lowering
         public int? SelfSlot { get; set; }
         public FuncKey? OwnershipFunction { get; init; }
         public string BodyLabel { get; set; } = "";
+
+        // The loop, and the lambda depth, the recursive function was bound in.
+        public TcoContext? EnclosingLoop { get; set; }
+        public int EnclosingDepth { get; set; } = -1;
         public int ParamCount { get; init; }
         public List<string> ParamNames { get; init; }
         public Dictionary<int, string> ParamLabels { get; } = [];
@@ -1062,6 +1066,13 @@ public sealed partial class Lowering
         }
 
         private ResourceReleaseKind _releaseKind;
+
+        /// <summary>
+        /// The function whose code closed this resource, or gave it to something that closes it, so
+        /// that another close in that function is certainly a second one. Null for a move into a call
+        /// that is not proven to close it.
+        /// </summary>
+        public object? CertainlyReleasedIn { get; set; }
 
         /// <summary>
         /// The name of the keeper bound beside a resource that a function literal captures: a

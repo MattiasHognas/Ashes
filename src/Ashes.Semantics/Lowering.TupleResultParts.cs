@@ -83,7 +83,9 @@ public sealed partial class Lowering
             return null;
         }
 
-        if ((IsClosureListSelfCall(rootExpr, resultType) ? [] : UnsettledClosureSelfCallParts(rootExpr, argumentCount, resultType)) is { } selfParts)
+        if ((IsClosureListSelfCall(rootExpr, resultType)
+            ? []
+            : UnsettledClosureSelfCallParts(rootExpr, argumentCount, resultType) ?? AwaitedHolderMemberParts(rootExpr, argumentCount, resultType)) is { } selfParts)
         {
             return selfParts;
         }

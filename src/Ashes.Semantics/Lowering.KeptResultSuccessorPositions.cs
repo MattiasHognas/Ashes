@@ -24,7 +24,7 @@ public sealed partial class Lowering
     private void AddKeptResultSuccessorPositions(GeneralRcOwnedSlot kept, int ownedSlot, int[] parameterSlots, HashSet<int> positions)
     {
         if (!KeptResultSuccessorPositionsEnabled
-            || !(RequestsClosureHolderResult(kept.Type) || (KeptClosureSuccessorPositionsEnabled && Prune(kept.Type) is TypeRef.TFun)))
+            || !(RequestsClosureHolderResult(kept.Type) || IsKeptClosureTuple(kept.Type) || (KeptClosureSuccessorPositionsEnabled && Prune(kept.Type) is TypeRef.TFun)))
         {
             return;
         }
@@ -50,6 +50,14 @@ public sealed partial class Lowering
         }
     }
 
+    // A tuple with a closure in it, kept as the owned arm of a join (`loop(i + 1)(n)(if c then (next, i)
+    // else p)`): the back edge of a round handing `p` on released the tuple `p` still was
+    // (GRC_NO_KEPTCLOSURETUPLESUCCESSORPOSITIONS).
+    private bool IsKeptClosureTuple(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_KEPTCLOSURETUPLESUCCESSORPOSITIONS") is null
+            && Prune(type) is TypeRef.TTuple tuple
+            && HoldsClosurePart(tuple, 0);
+
     private static bool HoldingParameterPartsEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_HOLDINGPARAMETERPARTS") is null;
 
@@ -59,7 +67,7 @@ public sealed partial class Lowering
     // naming the parameter, and the back edge released the value while the tuple built from that
     // name still held it (<c>GRC_NO_HOLDINGPARAMETERPARTS</c>).
     private HashSet<string> WithPartsOfHoldingParameters(GeneralRcOwnedSlot predecessor, HashSet<string> named, Expr body, List<string> parameters, FlowCallPolicy policy)
-        => HoldingParameterPartsEnabled && RequestsClosureHolderResult(predecessor.Type)
+        => HoldingParameterPartsEnabled && (RequestsClosureHolderResult(predecessor.Type) || IsKeptClosureTuple(predecessor.Type))
             ? CollectDerivedNames(body, named, parameters, policy)
             : named;
 

@@ -20,10 +20,10 @@ public sealed partial class Lowering
     {
         get
         {
-            if (!_constructorTransferDuplicatesByFunction.TryGetValue(_tempOwnershipFacts, out Dictionary<int, TypeRef>? temps))
+            if (!_constructorTransferDuplicatesByFunction.TryGetValue(PatternOwnerDuplicateScopeKey, out Dictionary<int, TypeRef>? temps))
             {
                 temps = [];
-                _constructorTransferDuplicatesByFunction[_tempOwnershipFacts] = temps;
+                _constructorTransferDuplicatesByFunction[PatternOwnerDuplicateScopeKey] = temps;
             }
 
             return temps;
