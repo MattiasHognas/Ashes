@@ -39,12 +39,18 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_JOINOFBORROWEDPARAMETERS") is null
             && GeneralRcEnabled
             && !_joinIsLoopAnswer
-            && arms.Count >= 2
+            && arms.Count >= (SoleArmOfBorrowedParameterEnabled ? 1 : 2)
             && arms.All(arm => !IsOwnershipNeutralArm(arm)
                 && arm.Store is { } store
                 && (IsSlotRead(store.Source) || !ValueIsBorrowedParameterEnabled)
                 && !JoinsArenaValueBesideParameter(store.Source)
                 && BorrowsLoopParameter(arm));
+
+    // A match with one arm (`let a = match (mk(i), tx(i)) with | (x, _) -> st in loop(i + 1)(n)(a)`)
+    // is such a join as well: the let took the state's reference for its own and released it at the
+    // back edge (GRC_NO_SOLEARMOFBORROWEDPARAMETER).
+    private static bool SoleArmOfBorrowedParameterEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_SOLEARMOFBORROWEDPARAMETER") is null;
 
     // An arm that is a join itself, of the parameter beside an arena cell (`match x with | Fn(s, _)
     // -> Plain(s) | Plain(_) -> st`), borrows from the parameter on some paths only: retained as a
