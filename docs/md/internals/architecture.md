@@ -2679,7 +2679,8 @@ owned value (`GRC_NO_OWNEDSCRUTINEEPART`).
 A result that stays in the arena owns nothing, and may still read values its function owns: a
 closure of a type declined for counted data borrows its captures, and so does a value of a
 non-regular type or an aggregate holding such a closure. The owned values such a result reads are
-its owners: call results the function kept, lists and strings bound by a `let`, counted closures.
+its owners: call results the function kept, lists and strings bound by a `let` (in a loop, each
+round's on a list beside it, `GRC_NO_LOOPLETBEHINDESCAPINGCLOSURE`), counted closures.
 The function cannot release them behind the result, so it hands them to its caller
 (`GRC_NO_KEPTOWNERHANDOVER`):
 

@@ -98,6 +98,7 @@ public sealed partial class Lowering
             || (IsRuntimeManagedResultTemp(result.Temp)
                 && (Prune(result.Type) is TypeRef.TFun || CountedResultOwnsItsClosures(result.Type, new HashSet<string>(StringComparer.Ordinal))))
             || HoldsNoArenaClosure(result.Type, new HashSet<string>(StringComparer.Ordinal))
+            || LeavesLoopOwnerToOuterScope(owner)
             || ProgramEntryPlacesOwnerRelease(owner)
             || ResultIsRetainingClosureOfLocalCall(result.Temp, result.Type)
             || ResultIsRetainingClosureJoin(result.Temp, result.Type)
@@ -112,6 +113,7 @@ public sealed partial class Lowering
 
         _keptOwnerScopeResultType = result.Type;
         NoteKeptOwnerAwaitingResultCopy(owner);
+        KeepLoopLetBehindEscapingClosure(owner, result.Temp);
         owner.ReleaseKind = ResourceReleaseKind.Moved;
         NoteEscapingArenaClosureKeptOwner(owner);
     }
