@@ -134,7 +134,19 @@ public sealed partial class Lowering
     // An arm whose value the function owns and only the join reads; one read elsewhere may already
     // have another owner.
     private bool IsOwnedArmReadByJoinOnly(IrInst.StoreLocal store)
-        => EveryJoinedStoreIsAnOwnedCallResult(store.Source, 1)
-            && UseCountOfTemp(store.Source) == 1
+        => ((EveryJoinedStoreIsAnOwnedCallResult(store.Source, 1) && UseCountOfTemp(store.Source) == 1)
+                || IsBuiltClosureArmReadByJoinOnly(store.Source))
             && _inst.Exists(instruction => ReferenceEquals(instruction, store));
+
+    // A closure an arm makes on the counted heap over a let of its own (`if c then st else (let s =
+    // tx(i) in given (u) -> s)`) is the function's as a call's counted closure is: the next round took
+    // a reference of its own to the join's value and the closure's first one was nobody's
+    // (GRC_NO_BUILTCLOSUREARMOFMIXEDJOIN).
+    private bool IsBuiltClosureArmReadByJoinOnly(int temp)
+        => Environment.GetEnvironmentVariable("GRC_NO_BUILTCLOSUREARMOFMIXEDJOIN") is null
+            && DefinitionOf(temp) is IrInst.MakeClosure { RuntimeManaged: true } definition
+            && IsFreshOwningClosure(definition)
+            && _inst.Count(instruction => instruction is not IrInst.CallResultCopyOutPending
+                && !(instruction is IrInst.StoreMemOffset field && field.BasePtr == temp && field.Source != temp)
+                && StateMachineTransform.GetUsedTemps(instruction).Contains(temp)) == 1;
 }
