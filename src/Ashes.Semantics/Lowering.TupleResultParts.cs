@@ -122,7 +122,7 @@ public sealed partial class Lowering
 
         if (!_tupleResultPartLabels.TryGetValue(label, out int[]? calleeParts))
         {
-            return PartsThroughUnknownStageFunction(label, candidates);
+            return PartsThroughUnknownStageFunction(label, candidates) ?? ClosureListThroughUnknownStageRequest(label, resultType);
         }
 
         int[] parts = candidates.Length > 0 ? WithCalleeClosureParts(candidates, calleeParts, resultType) : calleeParts;

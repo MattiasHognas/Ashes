@@ -19,6 +19,18 @@ public sealed partial class Lowering
             && TupleResultPartsSignalEnabled
             && IsCountedListHandOverType(resultType)
                 ? []
+                : ClosureListThroughUnknownStageRequest(label, resultType);
+
+    // A list of closures likewise (`let answered run = let a = run(1)(4)([]) in a`): the closure's
+    // function answers the request a call that applies it itself makes, and `answered` hands that
+    // request on with its caller's word. Its caller offered a list of owners alone, which a function
+    // returning a counted list pushes nothing onto for a caller that knows the type
+    // (GRC_NO_CLOSURELISTTHROUGHUNKNOWN).
+    private int[]? ClosureListThroughUnknownStageRequest(string label, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTTHROUGHUNKNOWN") is null
+            && UnknownStageOwnerEnabled
+            && _unknownStageFunctionLabels.Contains(label)
+                ? UnknownCalleeClosureListRequest(resultType)
                 : null;
 
     // The function body whose return answered such a request.
