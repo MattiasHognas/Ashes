@@ -1047,6 +1047,7 @@ public sealed partial class Lowering
     private IrProgram LowerProgramOnce(Program program)
     {
         program = DesugarShortCircuitOperators(program, RewriteInferredTraitBindingItem);
+        program = Ashes.Frontend.CompilePhaseTiming.Measure("lower.literal-element-order", () => OrderLiteralElements(program));
         if (_enableInferredTraitElaboration)
         {
             program = ElaborateInferredTraitBindings(program);
@@ -1265,7 +1266,7 @@ public sealed partial class Lowering
     /// </summary>
     public IrProgram Lower(Expr expr)
     {
-        expr = DesugarShortCircuitExpression(expr);
+        expr = OrderLiteralElements(DesugarShortCircuitExpression(expr));
         IrFunctionOrigin entryOrigin = PrepareFunctionOrigins(expr);
 
         // Async syntax may occur after a pure helper in source order. Establish the program-wide

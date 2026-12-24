@@ -2487,6 +2487,13 @@ Ashes is:
 
 Iteration is expressed using recursion and pattern matching.
 
+**Evaluation order.** The parts of an expression are evaluated from left to right in the order they
+are written: a function before its arguments, the elements of a list or tuple literal, the head of
+`::` before its tail, the operands of an operator, the fields of a record literal in the order they
+are written there (not the order the type declares them), and the target of a record update before
+its new field values. `x |> f` is `f(x)`, so `f` is evaluated before `x`; `&&`, `||`, `if` and
+`match` evaluate only the operand or branch they need (§3, §8, §11).
+
 **Purity contract.** Every standard library and user-defined function
 is pure in the following sense:
 
