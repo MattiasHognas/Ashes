@@ -6130,7 +6130,7 @@ public sealed partial class Lowering
                 CollectArenaElementClosures(child, closures);
             }
         }
-        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element) || CapturesViewOfCountedOwners(element))
+        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element))
         {
             CollectTerminalLambdas(element, closures);
         }
@@ -9987,6 +9987,7 @@ public sealed partial class Lowering
         LowerLambdaCoreRefreshRuntimeManagedTcoParams(tco);
         RecordKeptOwnerExitResult(tco, bodyTemp);
         FinalizePerceusPatternBindingOwners(tco);
+        RaiseTaskJoinFlagsOfRetains();
         SettleLateCopiedHeadTupleDuplicates(tco);
         FinalizeTcoParameterAggregateRetains(tco);
         FinalizeAccessorResultRetains(tco);
