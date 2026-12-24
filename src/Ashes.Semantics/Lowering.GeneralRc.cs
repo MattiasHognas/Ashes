@@ -502,9 +502,9 @@ public sealed partial class Lowering
             {
                 instructions[i] = MarkStageTakeOver(MarkClosureAdoption(instructions[i] switch
                 {
-                    IrInst.MakeClosure closure when _generalRcOwnedResultLabels.Contains(closure.FuncLabel) =>
+                    IrInst.MakeClosure closure when _generalRcOwnedResultLabels.Contains(closure.FuncLabel) || _retainedResultLabels.Contains(closure.FuncLabel) =>
                         closure with { ReturnsGeneralRcOwned = true },
-                    IrInst.MakeClosureStack closure when _generalRcOwnedResultLabels.Contains(closure.FuncLabel) =>
+                    IrInst.MakeClosureStack closure when _generalRcOwnedResultLabels.Contains(closure.FuncLabel) || _retainedResultLabels.Contains(closure.FuncLabel) =>
                         closure with { ReturnsGeneralRcOwned = true },
                     IrInst other => other,
                 }));
@@ -1455,6 +1455,7 @@ public sealed partial class Lowering
         else if (contractResult || (normalizesOwnedResult && !IsRuntimeManagedResultTemp(bodyTemp)))
         {
             resultTemp = EmitGeneralRcOwnedFunctionResult(bodyTemp, pruned, contractResult, closesProducerChain || bodyTemp == ownedParameterTemp, loopTco);
+            NoteRetainedResultTemp(resultTemp);
             _generalRcIndependentResultTemp = resultTemp;
         }
         else if (!handsStringTuple && OwnedCopyOfReachingResult(bodyTemp, pruned, loopTco) is int ownedCopyTemp and >= 0)
