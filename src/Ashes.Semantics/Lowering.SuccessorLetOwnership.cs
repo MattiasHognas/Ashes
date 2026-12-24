@@ -61,7 +61,7 @@ public sealed partial class Lowering
     // (GRC_NO_READLETTUPLE).
     private void NoteReadLetTuple(Expr.Let let, int slot, TypeRef type)
     {
-        if (let.Value is Expr.TupleLit && Environment.GetEnvironmentVariable("GRC_NO_READLETTUPLE") is null)
+        if ((let.Value is Expr.TupleLit || IsReadLetOfChosenCell(let.Value)) && Environment.GetEnvironmentVariable("GRC_NO_READLETTUPLE") is null)
         {
             NoteSuccessorLetCell(let, slot, type);
         }
@@ -69,6 +69,25 @@ public sealed partial class Lowering
         {
             NoteReadLetListCells(let, slot, new TypeRef.TTuple([list.Element, list]));
         }
+    }
+
+    // The same for a cell a match or an if answers (`let q = match st with | (s, js) -> ("p", js) in let
+    // recursive inner j a = .. q ..`): whether each cell reaching the `let` holds references of its
+    // own is asked where it is released (GRC_NO_READLETCHOSENCELL).
+    private static bool IsReadLetOfChosenCell(Expr value)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_READLETCHOSENCELL") is not null)
+        {
+            return false;
+        }
+
+        Expr answer = value;
+        while (answer is Expr.Let let)
+        {
+            answer = let.Body;
+        }
+
+        return answer is Expr.Match or Expr.If || (answer is Expr.TupleLit && !ReferenceEquals(answer, value));
     }
 
     // A list cell a loop puts in front of a list matched out of its parameter (`| e :: rest -> let y =

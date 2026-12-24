@@ -138,6 +138,7 @@ public sealed partial class Lowering
 
             if (heapHead
                 && !IsOwnedWordRetain(head)
+                && !IsArenaSettledText(head)
                 && FindLastInstruction(instruction => instruction is IrInst.ConcatStr concat && concat.Target == head
                     || instruction is IrInst.LoadConstStr literal && literal.Target == head) < 0)
             {

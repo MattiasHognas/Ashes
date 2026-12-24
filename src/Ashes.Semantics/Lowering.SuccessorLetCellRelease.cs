@@ -101,6 +101,12 @@ public sealed partial class Lowering
             case Expr.Let inner when !string.Equals(inner.Name, loop.SelfName, StringComparison.Ordinal):
                 NoteTailSelfCallsOfSuccessorLet(inner.Body, cell, loop);
                 break;
+            // A function the round defines (`let recursive inner j a = .. q .. in loop(i + 1)(n)(inner(0)(st))`)
+            // stands between the `let` and the call (GRC_NO_SUCCESSORLETBEHINDLOCALFUNCTION).
+            case Expr.LetRecursive function when !string.Equals(function.Name, loop.SelfName, StringComparison.Ordinal)
+                && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETBEHINDLOCALFUNCTION") is null:
+                NoteTailSelfCallsOfSuccessorLet(function.Body, cell, loop);
+                break;
             case Expr.Call call:
                 List<Expr> arguments = [];
                 if (CollectCallArgs(call, arguments) is Expr.Var root
