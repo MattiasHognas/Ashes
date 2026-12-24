@@ -206,6 +206,9 @@ public sealed partial class Lowering
     private void MoveParkedClosureSlotsHeldByResult(int resultTemp, bool answersCaller = false)
     {
         bool everyClosureSlot = Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURESLOTMOVEDTORESULT") is null;
+        // Two slots may hold the closure, each by a reference of its own: the first gives the result
+        // its one, and the other is released with its slot.
+        string? movedLabel = answersCaller && BorrowedClosureResultAnswerEnabled ? NewLabel("rc_parked_closure_moved") : null;
         foreach (GeneralRcOwnedSlot owned in _generalRcOwnedSlots)
         {
             if (!_parkedClosureArgumentSlots.Contains(owned) && !(everyClosureSlot && Prune(owned.Type) is TypeRef.TFun))
@@ -229,7 +232,17 @@ public sealed partial class Lowering
                 NoteClosureParameterSlotMovedToResult(owned.Slot);
             }
 
+            if (movedLabel is not null)
+            {
+                Emit(new IrInst.Jump(movedLabel));
+            }
+
             Emit(new IrInst.Label(keptLabel));
+        }
+
+        if (movedLabel is not null)
+        {
+            Emit(new IrInst.Label(movedLabel));
         }
     }
 
