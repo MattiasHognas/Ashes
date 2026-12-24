@@ -19,8 +19,7 @@ let step (i: Int) (st: Int -> Str) =
 let recursive direct (i: Int) (st: Int -> Str) (acc: Str) =
     if i == 0
     then acc
-    else
-        direct(i - 1)(st)(acc + show(step(i)(st)) + " ")
+    else direct(i - 1)(st)(acc + show(step(i)(st)) + " ")
 
 let recursive named (i: Int) (st: Int -> Str) (acc: Str) =
     if i == 0
@@ -32,8 +31,7 @@ let recursive named (i: Int) (st: Int -> Str) (acc: Str) =
 let recursive applied (i: Int) (st: Int -> Str) (acc: Str) =
     if i == 0
     then acc
-    else
-        applied(i - 1)(st)(acc + sh(step(i)(st)(0)) + " ")
+    else applied(i - 1)(st)(acc + sh(step(i)(st)(0)) + " ")
 
 let recursive bound (i: Int) (st: Int -> Str) (acc: Str) =
     if i == 0

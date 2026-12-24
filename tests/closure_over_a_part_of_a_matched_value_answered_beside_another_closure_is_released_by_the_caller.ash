@@ -121,68 +121,57 @@ let someParam (i: Int) (st: Int -> Str) =
 let recursive run step (i: Int) (st: Int -> Str) (acc: Str) =
     if i == 0
     then acc
-    else
-        run(step)(i - 1)(st)(acc + show(step(i)(st)) + " ")
+    else run(step)(i - 1)(st)(acc + show(step(i)(st)) + " ")
 
 let recursive runAll step (i: Int) (st: Int -> List(Str)) (acc: Str) =
     if i == 0
     then acc
-    else
-        runAll(step)(i - 1)(st)(acc + showAll(step(i)(st)) + " ")
+    else runAll(step)(i - 1)(st)(acc + showAll(step(i)(st)) + " ")
 
 let recursive tupleOwnedRun (i: Int) (st: Int -> Str) (acc: Str) =
     if i == 0
     then acc
-    else
-        tupleOwnedRun(i - 1)(st)(acc + show(tupleOwned(i)(st)) + " ")
+    else tupleOwnedRun(i - 1)(st)(acc + show(tupleOwned(i)(st)) + " ")
 
 let recursive tupleParamRun (i: Int) (st: Int -> Str) (acc: Str) =
     if i == 0
     then acc
-    else
-        tupleParamRun(i - 1)(st)(acc + show(tupleParam(i)(st)) + " ")
+    else tupleParamRun(i - 1)(st)(acc + show(tupleParam(i)(st)) + " ")
 
 let recursive tupleRenamedRun (i: Int) (st: Int -> Str) (acc: Str) =
     if i == 0
     then acc
-    else
-        tupleRenamedRun(i - 1)(st)(acc + show(tupleRenamed(i)(st)) + " ")
+    else tupleRenamedRun(i - 1)(st)(acc + show(tupleRenamed(i)(st)) + " ")
 
 let recursive headOwnedRun (i: Int) (st: Int -> Str) (acc: Str) =
     if i == 0
     then acc
-    else
-        headOwnedRun(i - 1)(st)(acc + show(headOwned(i)(st)) + " ")
+    else headOwnedRun(i - 1)(st)(acc + show(headOwned(i)(st)) + " ")
 
 let recursive headParamRun (i: Int) (st: Int -> Str) (acc: Str) =
     if i == 0
     then acc
-    else
-        headParamRun(i - 1)(st)(acc + show(headParam(i)(st)) + " ")
+    else headParamRun(i - 1)(st)(acc + show(headParam(i)(st)) + " ")
 
 let recursive tailOwnedRun (i: Int) (st: Int -> List(Str)) (acc: Str) =
     if i == 0
     then acc
-    else
-        tailOwnedRun(i - 1)(st)(acc + showAll(tailOwned(i)(st)) + " ")
+    else tailOwnedRun(i - 1)(st)(acc + showAll(tailOwned(i)(st)) + " ")
 
 let recursive tailParamRun (i: Int) (st: Int -> List(Str)) (acc: Str) =
     if i == 0
     then acc
-    else
-        tailParamRun(i - 1)(st)(acc + showAll(tailParam(i)(st)) + " ")
+    else tailParamRun(i - 1)(st)(acc + showAll(tailParam(i)(st)) + " ")
 
 let recursive boxOwnedRun (i: Int) (st: Int -> Str) (acc: Str) =
     if i == 0
     then acc
-    else
-        boxOwnedRun(i - 1)(st)(acc + show(boxOwned(i)(st)) + " ")
+    else boxOwnedRun(i - 1)(st)(acc + show(boxOwned(i)(st)) + " ")
 
 let recursive someParamRun (i: Int) (st: Int -> Str) (acc: Str) =
     if i == 0
     then acc
-    else
-        someParamRun(i - 1)(st)(acc + show(someParam(i)(st)) + " ")
+    else someParamRun(i - 1)(st)(acc + show(someParam(i)(st)) + " ")
 
 let seed (i: Int) =
     given (u: Int) -> tx(i + 7)
