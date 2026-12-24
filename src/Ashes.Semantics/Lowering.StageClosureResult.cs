@@ -571,6 +571,7 @@ public sealed partial class Lowering
 
         // Behind the arms that took a reference of their own: a part one of them retained needs no second.
         RetainMatchedPartResult(bodyTemp, answersCaller, doneLabel);
+        RetainUnansweredClosureResult(bodyTemp, answersCaller, doneLabel);
         RetainBorrowedClosureStageResult(bodyTemp, answersCaller);
         MoveParkedClosureSlotsHeldByResult(bodyTemp, answersCaller);
         if (!armFirst)
