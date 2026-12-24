@@ -6,7 +6,7 @@ internal static partial class PerceusLifetimePlacement
         => retain switch
         {
             ArenaCellRetain.Borrow => arenaAdtCells,
-            ArenaCellRetain.RetainForReleasingCopy => WithClosureHeldCells(instructions, SuccessorCellsCopiedWithoutRelease(instructions, hints), arenaAdtCells, ownerAliases, hints),
+            ArenaCellRetain.RetainUnlessClosureHeld => WithClosureHeldCells(instructions, SuccessorCellsCopiedWithoutRelease(instructions, hints), arenaAdtCells, ownerAliases, hints),
             _ => SuccessorCellsCopiedWithoutRelease(instructions, hints),
         };
 
