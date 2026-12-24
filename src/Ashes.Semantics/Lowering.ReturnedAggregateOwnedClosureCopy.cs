@@ -95,7 +95,10 @@ public sealed partial class Lowering
             : result is TypeRef.TTuple tuple && SoleClosurePart(tuple) >= 0 && ArenaLiteralTemp(resultTemp, 0) is null;
 
     private bool HoldsClosurePart(TypeRef type, int depth)
-        => HoldsClosurePart(type, depth, new Dictionary<string, int>(StringComparer.Ordinal));
+        => depth == 0
+            ? RememberedTypeAnswer(TypeQuestion.HoldsClosurePart, type, static (lowering, asked) =>
+                lowering.HoldsClosurePart(asked, 0, new Dictionary<string, int>(StringComparer.Ordinal)))
+            : HoldsClosurePart(type, depth, new Dictionary<string, int>(StringComparer.Ordinal));
 
     // A type without a closure is walked to the full depth along every field. A syntax tree's
     // expression type names itself in dozens of fields, so each named type is walked once per

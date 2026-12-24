@@ -29,6 +29,12 @@ public sealed partial class Lowering
             : type;
 
     private bool HoldsClosureInField(TypeRef type, HashSet<TypeSymbol> visited)
+        => visited.Count == 0
+            ? RememberedTypeAnswer(TypeQuestion.HoldsClosureInField, type, static (lowering, asked) =>
+                lowering.WalkHoldsClosureInField(asked, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance)))
+            : WalkHoldsClosureInField(type, visited);
+
+    private bool WalkHoldsClosureInField(TypeRef type, HashSet<TypeSymbol> visited)
         => Prune(type) switch
         {
             TypeRef.TFun => true,
