@@ -113,6 +113,17 @@ public sealed partial class Lowering
                 CoroutineFrameSlotKind.Capture,
                 i,
                 enclosingTempFacts.GetValueOrDefault(captureTemps[i]));
+            if (BorrowsCapture(described, enclosingTempFacts.GetValueOrDefault(captureTemps[i])))
+            {
+                slots.Add(described with
+                {
+                    Ownership = CoroutineFrameSlotOwnership.NotOwned,
+                    DropKind = OrdinaryHeapChildDropKind.None,
+                    Reason = CoroutineFrameSlotReason.NoOwnershipFact,
+                });
+                continue;
+            }
+
             slots.Add(CaptureSharedWithResult(described, i, resultType, capturesSharedWithResult)
                 ? described with
                 {
@@ -151,6 +162,14 @@ public sealed partial class Lowering
 
         return slots;
     }
+
+    // A capture is the frame's own only by the reference RetainCoroutineCapture took. The parameter of a
+    // loop around the task is counted as well, and an `async` written in the loop captures it as it is:
+    // its frame released the loop's reference when the task ended (GRC_NO_BORROWEDCAPTURE).
+    private static bool BorrowsCapture(CoroutineFrameSlot slot, LoweredTempOwnershipFact? fact)
+        => slot.Ownership == CoroutineFrameSlotOwnership.FrameOwnedRuntimeRc
+            && fact is { Reason: not LoweredTempOwnershipReason.OwnershipTransfer }
+            && Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCAPTURE") is null;
 
     /// <summary>
     /// True when the frame's reference to a capture can be what the task's result holds. Teardown
