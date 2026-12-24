@@ -594,6 +594,7 @@ public sealed partial class Lowering
     {
         if (runtimeManagedResult || normalizedRuntimeManagedResult)
         {
+            NoteCountedCallResult(temp, runtimeManagedResult);
             MarkRuntimeManagedTemp(
                 temp,
                 runtimeManagedResult

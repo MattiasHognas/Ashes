@@ -1,0 +1,59 @@
+namespace Ashes.Semantics;
+
+/// <summary>
+/// A let's value an arena closure in the let's result reads, in a function with loop scaffolding
+/// (<c>(let ts = make(2) in Some(mkList(ts))) :: built(n - 1)</c>, the closure's type declined for
+/// counted data). Outside a loop such an owner is moved into an owned slot at the return and handed
+/// to the caller with the result (Lowering.UnifiedKeptOwners.cs); a slot of a loop would hold one
+/// turn's value, so here the owner stayed unreleased for the rest of the program. It is pushed onto
+/// a list beside the loop when the let ends: released at the return, or handed on with a result
+/// that reaches the let's value (<c>GRC_NO_LOOPLETBEHINDESCAPINGCLOSURE</c>).
+/// </summary>
+public sealed partial class Lowering
+{
+    private static bool LoopLetBehindEscapingClosureEnabled =>
+        System.Environment.GetEnvironmentVariable("GRC_NO_LOOPLETBEHINDESCAPINGCLOSURE") is null;
+
+    private bool KeepsLoopLetBehindEscapingClosure(OwnershipInfo owner)
+        => LoopLetBehindEscapingClosureEnabled
+            && UnifiedKeptOwnersEnabled
+            && GeneralRcEnabled
+            && !_inCoroutineBody
+            && (_tcoCtx ?? _generalRcBackEdgeLoop) is not null
+            && _lambdaDepth > 0
+            && owner.FrameDepth == _lambdaDepth
+            && owner is
+            {
+                RuntimeManaged: true,
+                IsResource: false,
+                IsResourceBearing: false,
+                PerceusPatternOwner: false,
+                PlacedPatternOwnerRelease: null,
+                ArenaCellRetains: null,
+                ParkedArenaCellRetains: null,
+                Type: { } type,
+            }
+            && IsKeptOwnerReleasableType(type)
+            && !ReachesNonRegularType(type)
+            && !_generalRcOwnedSlots.Exists(owned => owned.Slot == owner.Slot);
+
+    private void KeepLoopLetBehindEscapingClosure(OwnershipInfo owner, int resultTemp)
+    {
+        if (!KeepsLoopLetBehindEscapingClosure(owner))
+        {
+            return;
+        }
+
+        int valueTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(valueTemp, owner.Slot));
+        KeepOwnerBehindArenaValue(valueTemp, Prune(owner.Type!), resultTemp);
+    }
+
+    // An arm of a match on the let's value names the same owner (`| x :: rest -> (Some(mk(x)), x,
+    // rest)`). Kept at the arm's exit it counted as handed on in every other arm as well, and an arm
+    // beside it whose closure read the let left it to nobody. The let's own end keeps it for all.
+    private bool LeavesLoopOwnerToOuterScope(OwnershipInfo owner)
+        => _keepingMatchArmOwners
+            && KeepsLoopLetBehindEscapingClosure(owner)
+            && _ownershipScopes.Skip(1).Any(scope => scope.Values.Any(outer => ReferenceEquals(outer, owner)));
+}

@@ -1415,6 +1415,8 @@ public sealed partial class Lowering
         // on: true for one parked at the self call (Lowering.CallClosureBorrowBesideCopiedSuccessor.cs).
         public Dictionary<OwnershipInfo, bool> BorrowedByCallClosureHandedOn { get; init; } = [];
 
+        public IReadOnlyList<OwnershipInfo> OwnersKeptForSuccessorClosures { get; init; } = [];
+
         // Per parameter with a kept-owner slot, per successor: whether the successor names a value
         // derived from the parameter; and the owners a closure borrows that no successor handing on
         // an arena closure reaches (Lowering.LoopKeptStageClosureOwnerSlot.cs).
@@ -1431,6 +1433,13 @@ public sealed partial class Lowering
         // Successors consed onto their own parameter, one cell (SingleFreshCons) or a chain of them:
         // a reference-counted one took the predecessor over as its last cell's tail.
         public bool[] ConsChainOverParameter { get; init; } = [];
+
+        // Successors named like the parameter they replace that are another value: a match or a let
+        // of the iteration bound the name again.
+        public bool[] ReboundParameterName { get; init; } = [];
+
+        // The lists for old values of replaced parameters an arena closure successor may name.
+        public ReplacedParameterKeep[] ReplacedParameterKeeps { get; init; } = [];
 
         // Successors that are let-bound loop exit cells, whose tail took a reference of its own.
         public bool[] TailOwnedByExitCell { get; init; } = [];
@@ -1550,6 +1559,7 @@ public sealed partial class Lowering
     {
         info = TcoBackEdgeRefreshRuntimeManagedParams(info);
         info = CopySuccessorClosuresOverReplacedParameters(info);
+        KeepReplacedParametersBehindArenaClosures(info);
         EmitOwnedClosureParameterBackEdge(info);
         EmitKeptOwnerSlotBackEdge(info);
         ReleaseParkedBeyondReach(info);
@@ -1625,19 +1635,23 @@ public sealed partial class Lowering
                 .ToArray()
         };
 
+    // Whether the back edge normalizes its reference-counted successors and resets the arena.
+    private bool TcoBackEdgeTakesRuntimeManagedReset(PendingTcoReset info)
+        => (!info.CoroutineLoop || info.Tco.CoroutineLoopFollowsContract)
+            && info.ParamPlacements.Any(decision =>
+                decision?.Representation == TcoPlacementRepresentation.RuntimeRc)
+            && Enumerable.Range(0, info.ArgTypes.Length).All(i =>
+                CanArenaReset(info.ArgTypes[i])
+                || IsResourceHandleType(info.ArgTypes[i])
+                || info.PassThrough[i]
+                || TcoBackEdgeConsumedInlineListTailCanReset(info, i)
+                || TcoBackEdgeRuntimeManagedArgCanReset(info, i));
+
     private bool TcoBackEdgeTryEmitRuntimeManagedReset(
         PendingTcoReset info,
         int tcoPreRestoreEndSlot)
     {
-        if (info.CoroutineLoop && !info.Tco.CoroutineLoopFollowsContract
-            || !info.ParamPlacements.Any(decision =>
-                decision?.Representation == TcoPlacementRepresentation.RuntimeRc)
-            || Enumerable.Range(0, info.ArgTypes.Length).Any(i =>
-                !CanArenaReset(info.ArgTypes[i])
-                && !IsResourceHandleType(info.ArgTypes[i])
-                && !info.PassThrough[i]
-                && !TcoBackEdgeConsumedInlineListTailCanReset(info, i)
-                && !TcoBackEdgeRuntimeManagedArgCanReset(info, i)))
+        if (!TcoBackEdgeTakesRuntimeManagedReset(info))
         {
             return false;
         }
@@ -1770,17 +1784,21 @@ public sealed partial class Lowering
 
             if (KeptForHandedOnArenaClosure(info, owned))
             {
+                EmitScopeOwnerDropBehindSuccessorClosures(info, owned, successorsNormalized);
                 continue;
             }
 
             if (!IsParkedBehindHandedOnCallClosure(info, owned) && ArenaSuccessorMayHoldPartOf(info, owned, successorsNormalized, ref reachedSlots))
             {
                 EmitScopeOwnerDropBehindCountedAnswers(info, owned);
+                EmitScopeOwnerDropBehindSuccessorClosures(info, owned, successorsNormalized);
                 continue;
             }
 
             EmitIterationOwnedDropBesideKeepingBackEdge(info, owned);
         }
+
+        EmitCapturedOwnerDropsBehindSuccessorClosures(info, successorsNormalized);
     }
 
     private bool ArenaSuccessorMayHoldPartOf(PendingTcoReset info, OwnershipInfo owned, bool successorsNormalized, ref HashSet<int>? reachedSlots)
@@ -13587,6 +13605,7 @@ public sealed partial class Lowering
         IReadOnlyList<OwnershipInfo> iterationOwnedDrops)
     {
         NoteBackEdgeJump(tco);
+        KeepCountedTuplesOfArenaKeptPositions(tco, newArgTemps, newArgTypes);
         if (tco.ArenaCursorSlot >= 0)
         {
             var facts = LowerCallTcoGatherResetFacts(tco, collectedArgs, newArgTypes);
@@ -13816,6 +13835,7 @@ public sealed partial class Lowering
 
     private List<OwnershipInfo> LowerCallTcoPrepareOwnedDrops(TcoContext tco, List<Expr> collectedArgs, (int[] Temps, TypeRef[] Types) successors)
     {
+        _ownersKeptForSuccessorClosures.Clear();
         PlaceOwnedClosureLoopParameters(tco, successors.Types);
         LowerCallTcoMarkMovedArgs(tco, collectedArgs);
         List<OwnershipInfo> drops = CollectTcoBackEdgeOwnedDrops(tco);
@@ -14986,6 +15006,7 @@ public sealed partial class Lowering
                 .Select((argument, index) => ConsChainsGrowAccumulators && index < tco.ParamSlots.Count
                     && tco.ParamFacts[tco.ParamSlots[index]].AffineConsList && IsConsChainOverParameter(tco, argument, index))
                 .ToArray(),
+            ReboundParameterName = collectedArgs.Select((argument, index) => IsReboundParameterName(tco, argument, index)).ToArray(),
             TailOwnedByExitCell = LetBoundExitCellArguments(collectedArgs),
             TransferredRootDrops = [.. _transferredRootDrops],
             LateCopiedHeadTupleDuplicates = TakeLateCopiedHeadTupleDuplicates(tco),
@@ -15003,14 +15024,11 @@ public sealed partial class Lowering
         // more parameters to runtime RC, and an earlier emit would freeze an incomplete ownership set across its reset.
         _transferredRootDrops.Clear();
         int pendingId = _nextTcoResetId++;
-        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes), OwnedCopyOfCallResultArgs = newArgTemps.Select(IsOwnedCopyOfCallResult).ToArray() };
+        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { OwnersKeptForSuccessorClosures = TakeOwnersKeptForSuccessorClosures(), SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes), OwnedCopyOfCallResultArgs = newArgTemps.Select(IsOwnedCopyOfCallResult).ToArray(), ReplacedParameterKeeps = PlaceReplacedParameterKeeps(tco, newArgTemps, newArgTypes) };
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps, newArgTypes);
         PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
-        Emit(new IrInst.TcoResetPending(
-            pendingId,
-            PendingTcoResetUsedTemps(resetInfo),
-            PendingTcoResetReadLocalSlots(resetInfo)));
+        Emit(new IrInst.TcoResetPending(pendingId, PendingTcoResetUsedTemps(resetInfo), PendingTcoResetReadLocalSlots(resetInfo)));
     }
 
     private static int[] AffineReservationSlots(TcoContext tco, int count, bool start)
@@ -16684,7 +16702,7 @@ public sealed partial class Lowering
             // The reference an arena alias passed to the call takes of each owner it borrows is
             // kept for the call, or in an owned slot released once nothing the function keeps
             // reaches the alias; the arena alias itself never releases it (GRC_NO_CALLALIASOWNERSLOT).
-            RetainBorrowedRuntimeOwnersOfAlias(collectedArgs[i], argTemp, keepOwned: Environment.GetEnvironmentVariable("GRC_NO_CALLALIASOWNERSLOT") is null);
+            RetainBorrowedRuntimeOwnersOfAlias(collectedArgs[i], argTemp, keepOwned: Environment.GetEnvironmentVariable("GRC_NO_CALLALIASOWNERSLOT") is null, callResultType: CallResultType(funType, collectedArgs.Count - i));
         }
 
         var calleeName = TryGetCalleeDisplayName(rootExpr);

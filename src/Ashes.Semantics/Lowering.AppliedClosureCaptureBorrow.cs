@@ -79,6 +79,13 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(closureTemp, closureSlot));
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, closureTemp));
+        KeepSlotForTheIteration(ownedSlot, closureSlot, function, resultTemp);
+    }
+
+    // An owned slot of the iteration, emptied by each back edge: `closureSlot` is the local the
+    // value is read out of besides, `resultTemp` what a result reaching the list was built from.
+    private void KeepSlotForTheIteration(int ownedSlot, int closureSlot, TypeRef function, int resultTemp)
+    {
         RegisterGeneralRcOwnedSlot(ownedSlot, function);
         int keptSlot = NewLocal();
         _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(

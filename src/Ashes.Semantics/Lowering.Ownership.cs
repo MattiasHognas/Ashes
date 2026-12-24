@@ -457,7 +457,7 @@ public sealed partial class Lowering
     // nothing is retained for it: an owner reference taken there has no release anywhere. The
     // owner's graph is shared with the copy either way, so its release no longer assumes it
     // is unique.
-    private void RetainBorrowedRuntimeOwnersOfAlias(Expr argument, int storedTemp, bool keepOwned = false)
+    private void RetainBorrowedRuntimeOwnersOfAlias(Expr argument, int storedTemp, bool keepOwned = false, TypeRef? callResultType = null)
     {
         if (AliasOrItsFieldRead(argument, storedTemp) is not { } variable
             || LookupOwnedValue(variable.Name) is not
@@ -496,7 +496,7 @@ public sealed partial class Lowering
 
             if (keepOwned)
             {
-                KeepAliasOwnerRetainOwned(ownerTemp, duplicatedTemp, owner.Type, storedTemp, variable.Name);
+                KeepAliasOwnerRetainOwned(ownerTemp, duplicatedTemp, owner.Type, storedTemp, variable.Name, callResultType);
             }
         }
     }
@@ -506,7 +506,7 @@ public sealed partial class Lowering
     // again. It is recorded for the call it is an argument of, or goes to an owned slot released
     // once the function's result holds references of its own. The slot remembers the alias it keeps
     // the owner alive for: a result reaching the alias reaches the slot.
-    private void KeepAliasOwnerRetainOwned(int ownerTemp, int retainedTemp, TypeRef? ownerType, int aliasTemp, string aliasName)
+    private void KeepAliasOwnerRetainOwned(int ownerTemp, int retainedTemp, TypeRef? ownerType, int aliasTemp, string aliasName, TypeRef? callResultType)
     {
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERSLOT") is not null
@@ -523,7 +523,7 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
-        bool keepsEveryRound = KeepsAliasOwnerOfEveryRound(aliasName, ownerType);
+        bool keepsEveryRound = KeepsAliasOwnerOfEveryRound(aliasName, ownerType, callResultType);
         int predecessorSlot = AliasOwnerPredecessorEnabled ? SaveGeneralRcOwnedPredecessor(ownedSlot, ownerType, replacedFieldType: keepsEveryRound ? ownerType : null) : -1;
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(ownerType));
@@ -531,6 +531,7 @@ public sealed partial class Lowering
         {
             owned = owned with { AliasTemp = aliasTemp };
             _generalRcOwnedSlots[^1] = owned;
+            _ = _aliasOwnerSlots.Add((_inst, ownedSlot));
         }
 
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(ownerType), owned.Binders, ownedSlot);
@@ -635,7 +636,8 @@ public sealed partial class Lowering
     // structural walk, so a borrowed child would be freed twice.
     private int DuplicateRuntimeManagedTcoParameterForAggregate(Expr element, int elementTemp, TypeRef elementType)
     {
-        if (TryResolveTcoParameterRead(element, elementType, out bool isFieldRead, throughLetChain: true) is not { } local
+        bool isFieldRead = false;
+        if ((RenamedClosureLoopParameter(element, elementType) ?? TryResolveTcoParameterRead(element, elementType, out isFieldRead, throughLetChain: true)) is not { } local
             || !isFieldRead && _loweringTcoBackEdgeArguments && local.Slot == _loweringTcoBackEdgeArgumentSlot
             || IsParameterReadNormalizationCopy(elementTemp))
         {
@@ -4261,7 +4263,7 @@ public sealed partial class Lowering
             return;
         }
 
-        bool capturesSelf = CopiesCapturedSelfClosure && bindings.Any(binding => binding is Binding.Self);
+        bool capturesSelf = CopiesCapturedSelfClosure && bindings.Any(binding => binding is Binding.Self) && !OwnsCapturedOwnNames(captures, bindings);
         bool capturesEvidence = captures.Any(name => _borrowedTraitDictionaryBindings.Contains(name)
             || _traitDictionaryParameterMetadata.ContainsKey(name)
             || _selectedTraitMethodBindings.Contains(name));
@@ -4277,8 +4279,8 @@ public sealed partial class Lowering
             switch (ClassifyClosureNormalizerCapture(captures[index], bindings[index], type, capturesSelf, capturesEvidence))
             {
                 case ClosureNormalizerCapture.Rejected:
-                    NoteHolderClosurePlan(closureLabel, captures, bindings, capturesSelf || capturesEvidence);
-                    NoteCapturedClosureOfDeclinedTypePlan(closureLabel, captures, bindings, capturesSelf || capturesEvidence);
+                    TraceRejectedNormalizerCapture(closureLabel, captures[index], type);
+                    NotePlansWithoutNormalizer(closureLabel, captures, bindings, capturesSelf || capturesEvidence);
                     return;
                 case ClosureNormalizerCapture.Shared:
                     sharedCaptureOffsets.Add(index * 8);
@@ -4291,8 +4293,8 @@ public sealed partial class Lowering
                     coversEveryCapture = false;
                     break;
                 case ClosureNormalizerCapture.NewlyNormalizedClosure:
-                    newlyNormalizedFunctionTypes.Add(type);
-                    capturedFunctionTypes.Add(type);
+                    newlyNormalizedFunctionTypes.Add(CapturedFunctionType(type));
+                    capturedFunctionTypes.Add(CapturedFunctionType(type));
                     break;
                 case ClosureNormalizerCapture.NormalizedClosure:
                     capturedFunctionTypes.Add(type);
@@ -4312,6 +4314,24 @@ public sealed partial class Lowering
         {
             SynthesizeRuntimeManagedClosureNormalizer(closureLabel, normalizableCaptures, sharedCaptureOffsets);
             RecordClosureNormalizerCoverage(closureLabel, coversEveryCapture, capturedFunctionTypes, newlyNormalizedFunctionTypes);
+        }
+    }
+
+    private void NotePlansWithoutNormalizer(string closureLabel, IReadOnlyList<string> captures, List<Binding> bindings, bool capturesSelfOrEvidence)
+    {
+        NoteHolderClosurePlan(closureLabel, captures, bindings, capturesSelfOrEvidence);
+        NoteCapturedClosureOfDeclinedTypePlan(closureLabel, captures, bindings, capturesSelfOrEvidence);
+    }
+
+    // The capture a label the coverage promised a copier for was refused one for, in a lowering that
+    // relies on the admissions.
+    private void TraceRejectedNormalizerCapture(string closureLabel, string capture, TypeRef type)
+    {
+        if (_closureLabelFacts is not null
+            && _closureLabelCoverage[closureLabel] is not null
+            && Environment.GetEnvironmentVariable("ASHES_CLOSURE_DATA_TRACE") is not null)
+        {
+            Console.Error.WriteLine($"closure-data no copier: {closureLabel} captures {capture}: {Pretty(type)}");
         }
     }
 
@@ -4352,10 +4372,11 @@ public sealed partial class Lowering
         // judges it: refused here, the label lacked the bit its coverage promised, and every
         // admission of the program was given up for it (GRC_NO_OPENCAPTUREDCLOSURENORMALIZE).
         if (!capturesSelf
-            && type is TypeRef.TFun
             && CapturedClosureNormalizeEnabled
-            && (IsClosureTypeAdmitted(type)
-                || (!_refusesOpenCaptures && Environment.GetEnvironmentVariable("GRC_NO_OPENCAPTUREDCLOSURENORMALIZE") is null && IsCapturedClosureTypeAdmitted(type))))
+            && (type is TypeRef.TFun
+                ? IsClosureTypeAdmitted(type)
+                    || (!_refusesOpenCaptures && Environment.GetEnvironmentVariable("GRC_NO_OPENCAPTUREDCLOSURENORMALIZE") is null && IsCapturedClosureTypeAdmitted(type))
+                : IsListOfOpenAdmittedClosures(type)))
         {
             return ClosureNormalizerCapture.NewlyNormalizedClosure;
         }
