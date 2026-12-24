@@ -443,7 +443,7 @@ internal static partial class LlvmCodegen
         {
             EmitCancelStructuredScopeChildren(state, taskPtr, stateIdx);
         }
-        LlvmApi.BuildCondBr(builder, noChild, afterAwaitedBlock, cancelAwaitedBlock);
+        EmitUnlinkParkedLeaf(state, taskPtr, noChild, cancelAwaitedBlock, afterAwaitedBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, cancelAwaitedBlock);
         _ = EmitNetworkingRuntimeCall(state, "ashes_cancel_task", [awaited], "cancel_recurse");
@@ -462,6 +462,63 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
         return LlvmApi.ConstInt(state.I64, 0, 0);
+    }
+
+    /// <summary>
+    /// Takes a cancelled task that awaits no other out of the list of parked leaves, if it is there,
+    /// and goes on at <paramref name="doneBlock"/>; one that awaits a task goes on at
+    /// <paramref name="parentBlock"/>. The leaf's frame lies in the
+    /// arena of the code that made it, which may give that memory back as soon as the race is decided;
+    /// the end of the outermost run walks the list, and read the word that names the frame's teardown
+    /// out of reclaimed memory.
+    /// </summary>
+    private static void EmitUnlinkParkedLeaf(
+        LlvmCodegenState state, LlvmValueHandle taskPtr, LlvmValueHandle isLeaf, LlvmBasicBlockHandle parentBlock, LlvmBasicBlockHandle doneBlock)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmValueHandle headGlobal = ParkedLeavesHeadGlobal(state);
+        LlvmValueHandle previousSlot = EmitEntryScratchSlot(state, state.I64, "unlink_previous");
+        LlvmValueHandle leafSlot = EmitEntryScratchSlot(state, state.I64, "unlink_leaf");
+        LlvmBasicBlockHandle Block(string name) => LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "unlink_" + name);
+        LlvmBasicBlockHandle checkBlock = Block("check");
+        LlvmBasicBlockHandle bodyBlock = Block("body");
+        LlvmBasicBlockHandle advanceBlock = Block("advance");
+        LlvmBasicBlockHandle foundBlock = Block("found");
+        LlvmBasicBlockHandle firstBlock = Block("first");
+        LlvmBasicBlockHandle laterBlock = Block("later");
+        LlvmBasicBlockHandle startBlock = Block("start");
+        LlvmApi.BuildCondBr(builder, isLeaf, startBlock, parentBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, startBlock);
+        LlvmApi.BuildStore(builder, zero, previousSlot);
+        LlvmApi.BuildStore(builder, LlvmApi.BuildLoad2(builder, state.I64, headGlobal, "unlink_head"), leafSlot);
+        LlvmApi.BuildBr(builder, checkBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, checkBlock);
+        LlvmValueHandle leaf = LlvmApi.BuildLoad2(builder, state.I64, leafSlot, "unlink_leaf_value");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, leaf, zero, "unlink_is_absent"), doneBlock, bodyBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, bodyBlock);
+        LlvmValueHandle next = LoadMemory(state, leaf, TaskStructLayout.ReadyNext, "unlink_next");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, leaf, taskPtr, "unlink_is_task"), foundBlock, advanceBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, advanceBlock);
+        LlvmApi.BuildStore(builder, leaf, previousSlot);
+        LlvmApi.BuildStore(builder, next, leafSlot);
+        LlvmApi.BuildBr(builder, checkBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, foundBlock);
+        LlvmValueHandle previous = LlvmApi.BuildLoad2(builder, state.I64, previousSlot, "unlink_previous_value");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, previous, zero, "unlink_is_first"), firstBlock, laterBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, firstBlock);
+        LlvmApi.BuildStore(builder, next, headGlobal);
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, laterBlock);
+        StoreMemory(state, previous, TaskStructLayout.ReadyNext, next, "unlink_store_next");
+        LlvmApi.BuildBr(builder, doneBlock);
     }
 
     private static LlvmValueHandle EmitHasSocketWait(LlvmCodegenState state, LlvmValueHandle task)
