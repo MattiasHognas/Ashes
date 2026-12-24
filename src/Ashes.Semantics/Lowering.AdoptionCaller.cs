@@ -181,7 +181,7 @@ public sealed partial class Lowering
     }
 
     private static bool MatchedClosureRouteEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_MATCHEDCLOSUREROUTE") is null;
+        RuleSwitches.MATCHEDCLOSUREROUTE;
 
     // Behind its last arm a match stores 0 into the slot its arms join in. The checker lets no value
     // through to there, so the store stands for no closure.
@@ -220,7 +220,7 @@ public sealed partial class Lowering
     // A partial application a `let` binds (`let step = mark(prefix)`) is the closure the applied
     // function returns.
     private static bool BoundPartialApplicationRouteEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_BOUNDPARTIALAPPLICATIONROUTE") is null;
+        RuleSwitches.BOUNDPARTIALAPPLICATIONROUTE;
 
     private bool AddReturnedClosureLabels(List<string> applied, List<string> labels)
     {

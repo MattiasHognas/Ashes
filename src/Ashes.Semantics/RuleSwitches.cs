@@ -234,6 +234,7 @@ internal static class RuleSwitches
     internal static readonly bool BORROWINGCELLFIELDREAD = IsOn("GRC_NO_BORROWINGCELLFIELDREAD");
     internal static readonly bool BOUNDEDOWNEROVERARENACOPY = IsOn("GRC_NO_BOUNDEDOWNEROVERARENACOPY");
     internal static readonly bool BOUNDGENERICCALLTYPES = IsOn("GRC_NO_BOUNDGENERICCALLTYPES");
+    internal static readonly bool BOUNDPARTIALAPPLICATIONROUTE = IsOn("GRC_NO_BOUNDPARTIALAPPLICATIONROUTE");
     internal static readonly bool BRANCHACCUMULATOR = IsOn("GRC_NO_BRANCHACCUMULATOR");
     internal static readonly bool BRANCHARGUMENTCELLRETAIN = IsOn("GRC_NO_BRANCHARGUMENTCELLRETAIN");
     internal static readonly bool BRANCHEDTUPLEHEAD = IsOn("GRC_NO_BRANCHEDTUPLEHEAD");
@@ -1074,6 +1075,7 @@ internal static class RuleSwitches
     internal static readonly bool MATCHEDCLOSUREBINDING = IsOn("GRC_NO_MATCHEDCLOSUREBINDING");
     internal static readonly bool MATCHEDCLOSURELOOPPARAM = IsOn("GRC_NO_MATCHEDCLOSURELOOPPARAM");
     internal static readonly bool MATCHEDCLOSUREPARTCLEANUP = IsOn("GRC_NO_MATCHEDCLOSUREPARTCLEANUP");
+    internal static readonly bool MATCHEDCLOSUREROUTE = IsOn("GRC_NO_MATCHEDCLOSUREROUTE");
     internal static readonly bool MATCHEDFIELDSOFRELEASEDWRAPPER = IsOn("GRC_NO_MATCHEDFIELDSOFRELEASEDWRAPPER");
     internal static readonly bool MATCHEDLETTUPLECELL = IsOn("GRC_NO_MATCHEDLETTUPLECELL");
     internal static readonly bool MATCHEDLETTUPLEMARKER = IsOn("GRC_NO_MATCHEDLETTUPLEMARKER");
@@ -1754,6 +1756,7 @@ internal static class RuleSwitches
     internal static readonly bool TUPLESCRUTINEELINEAGE = IsOn("GRC_NO_TUPLESCRUTINEELINEAGE");
     internal static readonly bool TUPLESTRINGPARTS = IsOn("GRC_NO_TUPLESTRINGPARTS");
     internal static readonly bool TUPLESUBPATTERNHANDON = IsOn("GRC_NO_TUPLESUBPATTERNHANDON");
+    internal static readonly bool TUPLESUCCESSORCELLBORROW = IsOn("GRC_NO_TUPLESUCCESSORCELLBORROW");
     internal static readonly bool TUPLESUCCESSORLITERALS = IsOn("GRC_NO_TUPLESUCCESSORLITERALS");
     internal static readonly bool TUPLETAILOWNER = IsOn("GRC_NO_TUPLETAILOWNER");
     internal static readonly bool TYPECOPYCONSTRAINEDCALLTYPES = IsOn("GRC_NO_TYPECOPYCONSTRAINEDCALLTYPES");

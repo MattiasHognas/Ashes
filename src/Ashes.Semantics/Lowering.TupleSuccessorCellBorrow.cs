@@ -16,7 +16,7 @@ public sealed partial class Lowering
 {
     private void NameCellsBorrowingInTupleSuccessor(int sourceTemp, TypeRef.TTuple tuple, Expr.TupleLit? literal)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_TUPLESUCCESSORCELLBORROW") is not null
+        if (!RuleSwitches.TUPLESUCCESSORCELLBORROW
             || _resolvingBackEdgeLoop is not { } loop)
         {
             return;
