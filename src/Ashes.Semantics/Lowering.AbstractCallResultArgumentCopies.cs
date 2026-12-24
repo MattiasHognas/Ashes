@@ -41,7 +41,7 @@ public sealed partial class Lowering
     {
         if (!AbstractCallResultArgumentCopiesEnabled
             || _abstractCallResultArguments.Count <= countBefore
-            || !_abstractCallResultArguments.Skip(countBefore).Any(type => Prune(type) is TypeRef.TVar))
+            || !_abstractCallResultArguments.Skip(countBefore).Any(type => Prune(type) is TypeRef.TVar || IsUnresolvedLoopState(type)))
         {
             return false;
         }
@@ -61,6 +61,6 @@ public sealed partial class Lowering
 
         HashSet<int> resultVariables = [];
         FtvType(stage, resultVariables);
-        return parameterVariables.Count > 0 && resultVariables.IsSubsetOf(parameterVariables);
+        return parameterVariables.Count > 0 && ResultVariablesSettleWithParameters(stage, resultVariables, parameterVariables);
     }
 }

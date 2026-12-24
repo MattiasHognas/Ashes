@@ -125,7 +125,7 @@ public sealed partial class Lowering
             || _inCoroutineBody
             || tco.ParamSlots.IndexOf(parameterSlot) is not (>= 0 and int index)
             || !tco.ParamTypes.TryGetValue(index, out TypeRef? type)
-            || !(RequestsClosureHolderResult(type) || AnswersForOwnedCell(type)))
+            || !(RequestsClosureHolderResult(type) || AnswersForOwnedCell(type) || AnswersForTransferredClosure(type)))
         {
             return;
         }
@@ -135,6 +135,13 @@ public sealed partial class Lowering
         EmitResultHandOverMask(WholeResultHandedOverBit);
         Emit(new IrInst.Label(keepLabel));
     }
+
+    // The same for a counted closure parameter (`if i == 1 then st else cl(st(Unit))` with the closures'
+    // type declined: the join is an arena value to its reader, who took the parameter's reference for
+    // no one's, GRC_NO_TRANSFERREDCLOSUREANSWER).
+    private bool AnswersForTransferredClosure(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_TRANSFERREDCLOSUREANSWER") is null
+            && Prune(type) is TypeRef.TFun;
 
     // A constructor cell allocated on the reference-counted heap by this function: allocated here,
     // or stored once into the slot it is loaded from, or a join every arm of which stores such a

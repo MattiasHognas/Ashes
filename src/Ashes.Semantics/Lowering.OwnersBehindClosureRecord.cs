@@ -44,7 +44,7 @@ public sealed partial class Lowering
     // used to be kept for good.
     private void KeepArgumentRetainsBehindClosureRecord(CallArgumentRetainFrame frame, (int Temp, TypeRef Type) result)
     {
-        if (!GeneralRcEnabled || _inCoroutineBody || !(IsRecordHoldingClosure(result.Type) || IsClosureReadingArgumentRetains(result)))
+        if (!GeneralRcEnabled || _inCoroutineBody || !(IsRecordHoldingClosure(result.Type) || IsClosureReadingArgumentRetains(result) || IsBytesHolderReadingArgumentRetains(result.Type)))
         {
             return;
         }
@@ -67,6 +67,15 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTRETAINSBEHINDCLOSURERESULT") is null
             && Prune(result.Type) is TypeRef.TFun function
             && !ContainsUnresolvedLayoutType(function, []);
+
+    // A pair or list with Bytes in it stays in the arena where the bytes are a text read under
+    // another type (`let w = fromText(s) in keep((w, "m"))`, `keep` answering its argument): the
+    // reference the argument's cell took of the text was left to nobody behind such a result as well
+    // (GRC_NO_ARGUMENTRETAINSBEHINDBYTESRESULT).
+    private bool IsBytesHolderReadingArgumentRetains(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTRETAINSBEHINDBYTESRESULT") is null
+            && !ContainsUnresolvedLayoutType(resultType, [])
+            && ContainsBytesLayout(resultType, new HashSet<TypeSymbol>());
 
     // At the return, an owned string parameter the record may hold or view.
     private void KeepStringParameterBehindClosureRecord(int argumentSlot, TypeRef parameterType, int bodyTemp, TypeRef resultType)

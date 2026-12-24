@@ -9,19 +9,148 @@ namespace Ashes.Semantics;
 /// (<c>loop(i + 1)(cells(i))</c>). The back edge takes references of its own for whatever of the
 /// literal the successor holds, so a head produced right there was released by nobody. It goes to an
 /// owned slot the back edge releases behind the copy, as the head of a literal written as the whole
-/// argument does (<c>GRC_NO_SUCCESSORLITERALFRESHHEAD</c>).
+/// argument does (<c>GRC_NO_SUCCESSORLITERALFRESHHEAD</c>). A literal that is a field of a constructor
+/// or a record, or a part of a value the successor is built as (<c>loop(Registry(names = [s]))</c>), is
+/// left out: the back edge's copy of that value releases what its cells hold.
 /// </summary>
 public sealed partial class Lowering
 {
+    private enum SuccessorPlace
+    {
+        // The argument as written, and the fields of the constructor or the record it is: the back
+        // edge's copy releases a closure standing in a literal there.
+        Argument,
+        ArgumentField,
+
+        // Read on the way to the successor: a scrutinee, a let's value, an operand.
+        Elsewhere,
+
+        // The successor itself, or an arm of it.
+        Result,
+
+        // Inside a value the successor is built as, or a constructor's or a record's field.
+        Part,
+    }
+
+    // The literals of the argument being lowered that are such parts, and the place of each call in
+    // it, whose body is searched in turn when the call is inlined.
+    private Dictionary<Expr, SuccessorPlace> _successorPartLiterals = new(ReferenceEqualityComparer.Instance);
+    private Dictionary<Expr, SuccessorPlace> _successorCallPlaces = new(ReferenceEqualityComparer.Instance);
+
+    private (Dictionary<Expr, SuccessorPlace> Literals, Dictionary<Expr, SuccessorPlace> Calls) EnterSuccessorPlaces(Expr argument)
+    {
+        (Dictionary<Expr, SuccessorPlace>, Dictionary<Expr, SuccessorPlace>) outer = (_successorPartLiterals, _successorCallPlaces);
+        _successorPartLiterals = new(ReferenceEqualityComparer.Instance);
+        _successorCallPlaces = new(ReferenceEqualityComparer.Instance);
+        CollectSuccessorPlaces(argument, SuccessorPlace.Argument);
+        return outer;
+    }
+
+    private void LeaveSuccessorPlaces((Dictionary<Expr, SuccessorPlace> Literals, Dictionary<Expr, SuccessorPlace> Calls) outer)
+        => (_successorPartLiterals, _successorCallPlaces) = outer;
+
+    private LoweredValue LowerInlinedBody(Expr? rootExpression, Expr body, LoweredValueRequest request)
+    {
+        if (_tcoArgumentDestination is not null)
+        {
+            CollectSuccessorPlaces(
+                body,
+                rootExpression is not null ? _successorCallPlaces.GetValueOrDefault(rootExpression, SuccessorPlace.Elsewhere) : SuccessorPlace.Elsewhere);
+        }
+
+        return LowerExpr(body, request);
+    }
+
+    private void CollectSuccessorPlaces(Expr expression, SuccessorPlace place)
+    {
+        SuccessorPlace partPlace = place is SuccessorPlace.Elsewhere or SuccessorPlace.ArgumentField ? place : SuccessorPlace.Part;
+        SuccessorPlace armPlace = place == SuccessorPlace.Argument ? SuccessorPlace.Result : place;
+        switch (expression)
+        {
+            case Expr.Lambda:
+                return;
+            case Expr.If conditional:
+                CollectSuccessorPlaces(conditional.Cond, SuccessorPlace.Elsewhere);
+                CollectSuccessorPlaces(conditional.Then, armPlace);
+                CollectSuccessorPlaces(conditional.Else, armPlace);
+                return;
+            case Expr.Match match:
+                CollectSuccessorPlaces(match.Value, SuccessorPlace.Elsewhere);
+                foreach (MatchCase matchCase in match.Cases)
+                {
+                    CollectSuccessorPlaces(matchCase.Body, armPlace);
+                }
+
+                return;
+            case Expr.Let let:
+                CollectSuccessorPlaces(let.Value, SuccessorPlace.Elsewhere);
+                CollectSuccessorPlaces(let.Body, armPlace);
+                return;
+            case Expr.LetRecursive let:
+                CollectSuccessorPlaces(let.Body, armPlace);
+                return;
+            case Expr.Cons cons:
+                CollectSuccessorPlaces(cons.Head, partPlace);
+                CollectSuccessorPlaces(cons.Tail, place);
+                return;
+            case Expr.ListLit when place is SuccessorPlace.Part or SuccessorPlace.ArgumentField:
+                _successorPartLiterals[expression] = place;
+                break;
+            case Expr.RecordLit or Expr.RecordUpdate:
+                partPlace = FieldPlace(place);
+                break;
+            case Expr.Call call:
+                CollectSuccessorCallPlaces(call, place);
+                return;
+        }
+
+        SuccessorPlace childPlace = expression is Expr.ListLit or Expr.TupleLit or Expr.RecordLit or Expr.RecordUpdate ? partPlace : SuccessorPlace.Elsewhere;
+        foreach (Expr child in EnumerateChildren(expression))
+        {
+            CollectSuccessorPlaces(child, childPlace);
+        }
+    }
+
+    private void CollectSuccessorCallPlaces(Expr.Call call, SuccessorPlace place)
+    {
+        List<Expr> arguments = [];
+        Expr root = CollectCallArgs(call, arguments);
+        bool constructor = IsConstructorExpression(call);
+        if (!constructor)
+        {
+            _successorCallPlaces[root] = place;
+            CollectSuccessorPlaces(root, SuccessorPlace.Elsewhere);
+        }
+
+        foreach (Expr argument in arguments)
+        {
+            CollectSuccessorPlaces(argument, constructor ? FieldPlace(place) : SuccessorPlace.Elsewhere);
+        }
+    }
+
+    private static SuccessorPlace FieldPlace(SuccessorPlace holder)
+        => holder is SuccessorPlace.Result or SuccessorPlace.Part ? SuccessorPlace.Part : SuccessorPlace.ArgumentField;
+
+    // The copy's release of what a copied value's cells hold passes a closure by unless the literal
+    // is a field of the argument's own constructor (`if c then st else Box([made(i)])`, `[[made(i)]]`,
+    // `([made(i)], i)` all kept it): such a head goes to an owned slot like that of a literal which
+    // is no part (GRC_NO_SUCCESSORPARTLITERALCLOSUREHEAD).
+    private bool CopyReleasesHeadOfSuccessorPart(Expr.ListLit list, TypeRef elementType)
+        => _successorPartLiterals.TryGetValue(list, out SuccessorPlace place)
+            && !(place == SuccessorPlace.Part
+                && Prune(elementType) is TypeRef.TFun
+                && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORPARTLITERALCLOSUREHEAD") is null);
+
     // A literal placed on the reference-counted heap owns its heads itself, and one that is a call's
     // argument keeps them in owned slots of its own.
-    private bool IsSuccessorArenaLiteral(Expr.ListLit list, LoweredValueRequest request, bool countedParameter)
+    private bool IsSuccessorArenaLiteral(Expr.ListLit list, TypeRef elementType, LoweredValueRequest request, bool countedParameter)
         => GeneralRcEnabled
             && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLITERALFRESHHEAD") is null
             && _tcoArgumentDestination is { } destination
             && ReferenceEquals(destination.Loop, _tcoCtx)
             && destination.Loop.IsRuntimeManagedSlot(destination.Slot) == countedParameter
             && !_tcoArgumentCallLiterals.Contains(list)
+            && !CopyReleasesHeadOfSuccessorPart(list, elementType)
             && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.List);
 
     // For a parameter left in the arena the literal may be the parameter's value for any number of
@@ -30,7 +159,7 @@ public sealed partial class Lowering
     private LoweredValue CopyFreshHeadIntoArenaSuccessorLiteral(Expr.ListLit list, LoweredValue head, LoweredValueRequest request)
     {
         TypeRef type = Prune(head.Type);
-        return IsSuccessorArenaLiteral(list, request, countedParameter: false)
+        return IsSuccessorArenaLiteral(list, head.Type, request, countedParameter: false)
             && !_inCoroutineBody
             && IsNewlyProducedRcTemp(head.Temp)
             && !IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)

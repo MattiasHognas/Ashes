@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Ashes.Semantics;
 
 public sealed partial class Lowering
@@ -224,9 +226,47 @@ public sealed partial class Lowering
             {
                 // The slot's reference is the result's now: a caller that asks is told so.
                 AnswerCallerWithClosureCopy();
+                NoteClosureParameterSlotMovedToResult(owned.Slot);
             }
 
             Emit(new IrInst.Label(keptLabel));
         }
+    }
+
+    // A slot of its own, set when the reference kept beside a loop's closure parameter went to the
+    // loop's result, by function body.
+    private readonly ConditionalWeakTable<List<IrInst>, StrongBox<int>> _closureParameterMovedToResultSlots = [];
+
+    // A closure parameter with an owned slot beside it that is placed counted once the body is lowered
+    // (`loop(i + 1)(n)(cl(tx(i)))`) has two references: the slot's and the parameter's. A loop
+    // answering the parameter in one of its exits (`if i == 1 then st else cl(st(Unit))`) handed the
+    // slot's reference over with the result and the parameter's as well. The result takes one: with
+    // the slot's gone, the exit releases the parameter's (GRC_NO_ONECLOSUREREFERENCEPERRESULT).
+    private void NoteClosureParameterSlotMovedToResult(int ownedSlot)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_ONECLOSUREREFERENCEPERRESULT") is not null
+            || !_ownedClosureLoopParameters.Values.Any(placed => placed.Exists(parameter => parameter.OwnedSlot == ownedSlot)))
+        {
+            return;
+        }
+
+        int movedSlot = _closureParameterMovedToResultSlots.GetValue(_inst, _ => new StrongBox<int>(NewLocal())).Value;
+        int oneTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(oneTemp, 1));
+        Emit(new IrInst.StoreLocal(movedSlot, oneTemp));
+    }
+
+    // Whether a parameter's reference already left with the result, as the exit's drops begin: set
+    // when the reference beside it did. A local is empty until it is stored.
+    private void EmitTransferSelectedStart(int transferSelectedSlot, int zeroTemp)
+    {
+        int startTemp = zeroTemp;
+        if (_closureParameterMovedToResultSlots.TryGetValue(_inst, out StrongBox<int>? movedSlot))
+        {
+            startTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(startTemp, movedSlot.Value));
+        }
+
+        Emit(new IrInst.StoreLocal(transferSelectedSlot, startTemp));
     }
 }

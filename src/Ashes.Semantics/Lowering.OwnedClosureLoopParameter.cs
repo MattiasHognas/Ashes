@@ -136,7 +136,9 @@ public sealed partial class Lowering
                 && SuccessorBringsItsOwnClosureReference(SuccessorBeforeItsCopyOverReplacedParameter(info.ArgTemps[parameters[index].Ordinal]))
                 && !SuccessorMayBeClosureOfReplacedParameter(info.ArgTemps[parameters[index].Ordinal]);
             int handedBackSlot = bringsReference ? EmitCallHandedClosureBack(info, parameters[index], placed) : -1;
-            EmitTakeSuccessorClosureReference(info.ArgTemps[parameters[index].Ordinal], sources, takenSlots[index], zeroTemp, bringsReference, onlySlot, handedBackSlot);
+            int broughtSlot = onlySlot ? ClosureBroughtBySuccessorArms(info.Tco, SuccessorBeforeItsCopyOverReplacedParameter(info.ArgTemps[parameters[index].Ordinal])) : -1;
+            List<int> heldBy = broughtSlot >= 0 ? [.. sources, broughtSlot] : sources;
+            EmitTakeSuccessorClosureReference(info.ArgTemps[parameters[index].Ordinal], heldBy, takenSlots[index], zeroTemp, bringsReference, onlySlot, handedBackSlot);
         }
 
         int safeSlot = NewLocal();
