@@ -736,6 +736,7 @@ public sealed partial class Lowering
 
         int retainedTemp = DuplicateTcoParameterReadForAggregate(targetParameter, loadedTemp, fieldType);
         bool collected = RecordCallArgumentArenaRetain(loadedTemp, retainedTemp, fieldType, targetParameter.Slot);
+        collected = collected || KeepCallCellUpdateFieldRetain(loadedTemp, retainedTemp, fieldType);
         KeepLoopResultUpdateFieldDuplicateOwned(loadedTemp, retainedTemp, fieldType);
         KeepIterationUpdateFieldDuplicateOwned(loadedTemp, retainedTemp, fieldType, collected);
         return retainedTemp;
