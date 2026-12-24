@@ -110,7 +110,7 @@ public sealed partial class Lowering
             _appliedKeptOwnerContract = (ErasedKeptOwnerContract, resultType, isLast);
         }
 
-        NoteUnknownStageOwnersOfCall(rootExpr, arguments, isLast, resultType);
+        NoteUnknownStageOwnersOfCall(rootExpr, arguments, index, resultType);
         return SummaryParameterIndex(arguments, index);
     }
 

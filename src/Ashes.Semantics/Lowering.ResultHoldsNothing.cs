@@ -281,7 +281,9 @@ public sealed partial class Lowering
             _keptOwnerRequestCallTargets.GetOrCreateValue(_inst).Add(target);
         }
 
+        SettleStageOwnersRequest(requestsArenaResult, tupleResultParts);
         EmitClosureCall(target, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp, requestsArenaResult, tupleResultParts);
+        KeepStageOwnersForTheCall();
         if (asksForClosureToo && keptOwners is var (closureContract, closureType, _))
         {
             NoteOwnersRequestBesideClosure(target, closureContract, closureType);
