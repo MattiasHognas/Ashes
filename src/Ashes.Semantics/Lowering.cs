@@ -15719,7 +15719,7 @@ public sealed partial class Lowering
                 runtimeManagedResultFlagTemp,
                 _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call))));
             FinishCallStageClosures(rootExpr, stageClosures, (collectedArgs.Count, rootType), ReceiveKeptOwners(result.Value));
-            return CopyClosureResultIntoTaskBodyArena(result.Value);
+            return CopyClosureResultIntoTaskBodyArena(result.Value, CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count), consumedRuntimeArguments);
         }
         finally
         {
