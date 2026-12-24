@@ -227,6 +227,10 @@ public sealed partial class Lowering
         if (resultType is TypeRef.TFun)
         {
             _admittedClosureResultCopies.Add(_inst[^1]);
+            if (madeSlot >= 0)
+            {
+                _admittedCopiesOfMadeClosures.Add(_inst[^1]);
+            }
         }
 
         return resultTemp;
