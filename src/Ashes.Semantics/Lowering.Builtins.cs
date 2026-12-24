@@ -373,6 +373,7 @@ public sealed partial class Lowering
             TryMarkDropped(varExpr.Name);
         }
 
+        MarkResourceFieldMoved(handleArg);
         var target = NewTemp();
         Emit(new IrInst.FileClose(target, handleTemp));
         return (target, CreateStringResultType(_resolvedTypes["Unit"]));
@@ -541,7 +542,7 @@ public sealed partial class Lowering
         var aType = Prune(leftType) is TypeRef.TFun leftFn ? Prune(leftFn.Ret) : NewTypeVar();
         var bType = Prune(rightType) is TypeRef.TFun rightFn ? Prune(rightFn.Ret) : NewTypeVar();
 
-        if ((!CanRunRightOnWorker(bType) || ThunkClosureResultEscapesArenaPair(aType) || ThunkClosureListResultEscapesArenaPair(aType) || ThunkUnresolvedResultEscapesArenaPair(aType)) && SequentialBothAsTupleLiteral(aType, bType))
+        if ((!CanRunRightOnWorker(bType) || ThunkClosureResultEscapesArenaPair(aType) || ThunkClosureListResultEscapesArenaPair(aType) || ThunkUnresolvedResultEscapesArenaPair(aType) || ThunkUncopiableResultEscapesArenaPair(aType)) && SequentialBothAsTupleLiteral(aType, bType))
         {
             if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
             return LowerSequentialBothAsTupleLiteral((leftTemp, leftType, leftThunk), (rightTemp, rightType, rightThunk));
@@ -635,6 +636,7 @@ public sealed partial class Lowering
         => ThunkClosureResultEscapesArenaPair(resultType)
             || ThunkClosureListResultEscapesArenaPair(resultType)
             || ThunkUnresolvedResultEscapesArenaPair(resultType)
+            || ThunkUncopiableResultEscapesArenaPair(resultType)
             || (!CanArenaReset(Prune(resultType))
             && !ContainsUnresolvedLayoutType(resultType, [])
             && IsGeneralRcValueType(resultType)
@@ -2259,6 +2261,7 @@ public sealed partial class Lowering
             TryMarkDropped(varExpr.Name);
         }
 
+        MarkResourceFieldMoved(socketArg);
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateTcpCloseTask(taskTemp, socketTemp));
         return (taskTemp, CreateStringTaskType(_resolvedTypes["Unit"]));
@@ -2287,6 +2290,7 @@ public sealed partial class Lowering
             TryMarkDropped(varExpr.Name);
         }
 
+        MarkResourceFieldMoved(socketArg);
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateTlsCloseTask(taskTemp, socketTemp));
         return (taskTemp, CreateStringTaskType(_resolvedTypes["Unit"]));
@@ -4249,6 +4253,7 @@ public sealed partial class Lowering
         // handler owns its connection and closes it itself. Mirrors the aggregate/closure move rules.
         foreach (var freeName in FreeVars(taskArg, []))
         {
+            NoteLaterRelease(LookupOwnedValue(freeName));
             if (LookupOwnedValue(freeName) is { IsDropped: false } moved
                 && (moved.IsResource || moved.IsResourceBearing))
             {

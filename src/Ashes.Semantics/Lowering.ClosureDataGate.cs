@@ -47,6 +47,7 @@ public sealed partial class Lowering
     {
         List<TypeRef> dependencies = [];
         _closureLabelLetLiteralCaptures.Remove(closureLabel);
+        RecordClosureCaptureTypes(closureLabel, captures);
         foreach (string name in captures)
         {
             if (IsCaptureCoveredByKeeper(name, captures))
@@ -55,7 +56,7 @@ public sealed partial class Lowering
             }
 
             if (Lookup(name) is not { } binding
-                || binding is Binding.Self
+                || (binding is Binding.Self && !IsOwnNameBesideKeeper(binding, captures))
                 || LookupOwnedValue(name) is { IsResource: true } or { IsResourceBearing: true }
                 || _traitDictionaryParameterMetadata.ContainsKey(name) && Prune(binding.Type) is TypeRef.TTuple)
             {
@@ -202,6 +203,7 @@ public sealed partial class Lowering
         List<ClosureLabelFact> facts = [];
         HashSet<string> seen = CollectNeverAppliedGenericLabels(program);
         seen.UnionWith(CollectCalleeOnlyClosureLabels(program));
+        seen.UnionWith(CollectResourceStageLabels(program));
         foreach (IrFunction function in FunctionsThatCanRun(program))
         {
             foreach (IrInst instruction in function.Instructions)

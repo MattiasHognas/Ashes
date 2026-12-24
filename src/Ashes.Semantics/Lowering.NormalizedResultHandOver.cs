@@ -56,12 +56,15 @@ public sealed partial class Lowering
     // owners on. Asked without one it has none to answer with, so that request is taken back: a
     // function returning the closure as it is (`let strcap xs = strcap2("ab")(xs)`) then tells its
     // own caller of it, as behind a call that asked nothing. The answer to a request that stands went
-    // to this function alone, and the caller was not told (GRC_NO_UNANSWEREDOWNERSREQUEST).
+    // to this function alone, and the caller was not told (GRC_NO_UNANSWEREDOWNERSREQUEST). So is a
+    // request whose cell has no word for owners: a group member's wrapper asks the group's loop with
+    // one (GRC_NO_UNANSWEREDCLOSUREREQUEST).
     private void WithdrawUnansweredOwnersRequest(int resultTemp, TupleResultPartsRequest request)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_UNANSWEREDOWNERSREQUEST") is not null
-            || _keptOwnerRequest is not { } owners
-            || !ReferenceEquals(owners.Contract, ErasedKeptOwnerContract))
+            || (_keptOwnerRequest is { } owners
+                ? !ReferenceEquals(owners.Contract, ErasedKeptOwnerContract)
+                : Environment.GetEnvironmentVariable("GRC_NO_UNANSWEREDCLOSUREREQUEST") is not null))
         {
             return;
         }

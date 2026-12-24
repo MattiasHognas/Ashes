@@ -184,8 +184,9 @@ public sealed partial class Lowering
     // label for a branch falling into it), by the store of the arm's value.
     private readonly Dictionary<IrInst.StoreLocal, IrInst> _armEndByStore = new(ReferenceEqualityComparer.Instance);
 
-    private void EmitArmEnd(IrInst.StoreLocal armStore, IrInst end)
+    private void EmitArmEnd(IrInst.StoreLocal armStore, IrInst end, ResourceBranches? branches = null)
     {
+        branches?.EmitReleases();
         Emit(end);
         _armEndByStore[armStore] = _inst[^1];
     }

@@ -182,7 +182,11 @@ public sealed partial class Lowering
         int CellTemp,
         TypeRef Type,
         List<(int Temp, TypeRef.TTuple Type)> Tuples,
-        List<(int Temp, TypeRef.TList Type)> Lists);
+        List<(int Temp, TypeRef.TList Type)> Lists)
+    {
+        // The further cells the released value may be (Lowering.ArenaTupleConstructorElement.cs).
+        public int[] OtherCells { get; init; } = [];
+    }
 
     private readonly List<PendingSuccessorLetCellRelease> _pendingSuccessorLetCellReleases = [];
 
@@ -283,7 +287,7 @@ public sealed partial class Lowering
             if (WithParameterFieldRetains(pending.Tco, () =>
                 pending.Tuples.TrueForAll(tuple => ArenaTupleStoresOwnedElements(tuple.Temp, tuple.Type))
                 && pending.Lists.TrueForAll(list => ArenaConsStoresOwnedWords(list.Temp, list.Type, [.. pending.Tco.ParamSlots]))
-                && SuccessorLetCellsOwnTheirChildren(pending.CellTemp, pending.Type, pending.Tco)))
+                && pending.OtherCells.Prepend(pending.CellTemp).All(cell => SuccessorLetCellsOwnTheirChildren(cell, pending.Type, pending.Tco))))
             {
                 continue;
             }

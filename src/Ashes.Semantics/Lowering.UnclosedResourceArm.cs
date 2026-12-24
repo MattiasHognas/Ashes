@@ -37,7 +37,14 @@ public sealed partial class Lowering
 
     private void NoteReusedResourceValue(string name, Expr scope)
     {
-        if (LookupOwnedValue(name) is { IsResourceBearing: true } owner && CountNameOccurrences(scope, name) > 1)
+        NoteResultsOfResourceScope(name, scope);
+        if (LookupOwnedValue(name) is not { IsResourceBearing: true } owner)
+        {
+            return;
+        }
+
+        NoteReusedResourceRecord(owner, name, scope);
+        if (CountNameOccurrences(scope, name) > 1)
         {
             _reusedResourceValues.Add(owner);
         }

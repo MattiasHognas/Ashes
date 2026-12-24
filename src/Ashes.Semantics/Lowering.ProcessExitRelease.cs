@@ -26,6 +26,7 @@ public sealed partial class Lowering
         {
             foreach (OwnershipInfo info in scope.Values)
             {
+                EmitDropWhereStillOwned(info);
                 if (ReleasedBeforeProcessExit(info))
                 {
                     EmitOwnedValueDrop(info);

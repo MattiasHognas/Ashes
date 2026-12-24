@@ -65,7 +65,7 @@ public sealed partial class Lowering
     private void HandOverFreshClosureHolderResult(string label, int resultTemp, TypeRef resultType)
     {
         if (!IsFreshClosureTupleResult(label, resultTemp, resultType)
-            && (!RequestsClosureHolderResult(resultType)
+            && (!(RequestsClosureHolderResult(resultType) || AnswersForOwnedCell(resultType))
                 || !(IsFreshRuntimeManagedCell(resultTemp, 0)
                     || IsOwnedClosureHolderResultCopy(resultTemp)
                     || IsRetainedCaptureResult(resultTemp)
@@ -101,7 +101,7 @@ public sealed partial class Lowering
             return;
         }
 
-        if (RequestsClosureHolderResult(resultType) && IsRuntimeManagedResultTemp(resultTemp) && IsNormalizedJoinTemp(resultTemp))
+        if ((RequestsClosureHolderResult(resultType) || AnswersForOwnedCell(resultType)) && IsRuntimeManagedResultTemp(resultTemp) && IsNormalizedJoinTemp(resultTemp))
         {
             AnswerWholeHolderResult(resultTemp, resultType);
         }
@@ -122,7 +122,7 @@ public sealed partial class Lowering
             || _inCoroutineBody
             || tco.ParamSlots.IndexOf(parameterSlot) is not (>= 0 and int index)
             || !tco.ParamTypes.TryGetValue(index, out TypeRef? type)
-            || !RequestsClosureHolderResult(type))
+            || !(RequestsClosureHolderResult(type) || AnswersForOwnedCell(type)))
         {
             return;
         }

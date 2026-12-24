@@ -3212,6 +3212,11 @@ type only that body settles takes the type the discovery pass found for it when 
 keeper (`Lowering.ResourceHolderCaptureTypes.cs`, `GRC_NO_RESOURCEHOLDERCAPTURETYPES`). A member of a
 recursive group that calls such a function before it is lowered asks for the closure the way a call
 of an unknown callee does (`Lowering.CallBeforeHolderFunction.cs`, `GRC_NO_CALLBEFOREHOLDERFUNCTION`).
+Such a literal has an owner in its caller only when its function type is admitted to counted data. The
+curry stage of a reader it calls, which captures the resource itself, does not count against the type
+when it is proven to be only called (`Lowering.ResourceStageLabels.cs`, `GRC_NO_CALLEEHELDBYVALUE`),
+and the name of its own function or group is a captured closure like any other
+(`Lowering.KeeperBesideOwnName.cs`, `GRC_NO_KEEPERBESIDEOWNNAME`).
 
 Across a call the same borrow needs a fact about the callee (`Lowering.ResourceReadingParameter.cs`,
 `GRC_NO_RESOURCEREADINGPARAMETER`). The ownership summaries are computed before types are known, so
@@ -3369,7 +3374,8 @@ A closure never crosses a fork. A `both` whose thunks yield a function value, ba
 constructor or a tuple, is lowered sequentially: both thunks run on the forking thread and in its
 arena, and no thread is created (measured as `clone` calls of a program running
 `Ashes.Task.Parallel.map` over 60 and then 40 elements: 0 when the mapped function returns a
-closure, 73 when it returns an `Int`). Closures a worker
+closure, 73 when it returns an `Int`). The same holds for a list or tuple without an arena copy, such as
+a list of lists of strings, on either side: the pair owns both counted results. Closures a worker
 builds, keeps and applies stay inside the worker and end with its arena and RC region. A closure
 copied onto the counted heap may therefore keep pointing into the arena it was made in.
 

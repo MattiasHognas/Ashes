@@ -29,11 +29,20 @@ public sealed partial class Lowering
         public Dictionary<string, List<(int Function, int Temp)>> Made { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, List<(int Function, int Temp)>> KnownCalls { get; } = new(StringComparer.Ordinal);
         public HashSet<string> Addressed { get; } = new(StringComparer.Ordinal);
+
+        // The labels a closure is made of over an environment read out of another closure (a function's
+        // copy at one type): their bodies read the other closure's words.
+        public HashSet<string> OverLoadedEnvironment { get; } = new(StringComparer.Ordinal);
+
+        // Whether a capture is followed into the environment of a closure that is a value itself.
+        public bool FollowsValueHolders { get; init; }
     }
 
-    // A label's trace: the call results of its closures, and whether some use read their environment
-    // pointer (which keeps the label from holding a followed capture).
-    private sealed record CalleeOnlyTrace(HashSet<(int Function, int Temp)> CallResults, bool ReadsEnvironment);
+    // A label's trace: the call results of its closures, whether some use read their environment
+    // pointer (which keeps the label from holding a followed capture), and whether a closure that is
+    // a value itself holds one. Such a label is copied with that closure: its calls are all known,
+    // but it stays in the facts.
+    private sealed record CalleeOnlyTrace(HashSet<(int Function, int Temp)> CallResults, bool ReadsEnvironment, bool HeldByValue);
 
     private sealed class CalleeOnlyState(CalleeOnlyIndex index, HashSet<string> candidates, Dictionary<string, CalleeOnlyTrace> traces)
     {
@@ -44,12 +53,13 @@ public sealed partial class Lowering
         public HashSet<(int Function, int Slot)> Slots { get; } = [];
         public Stack<(int Function, int Temp)> Pending { get; } = new();
         public bool ReadsEnvironment { get; set; }
+        public bool HeldByValue { get; set; }
     }
 
     // The labels whose closures are callee-only, a greatest fixpoint: a label returned by a function,
     // or captured by a closure, is callee-only only while that function's or closure's label is, and
     // the call results grow as the labels returning into them are followed.
-    private static HashSet<string> CollectCalleeOnlyClosureLabels(IrProgram program)
+    private static HashSet<string> CollectCalleeOnlyClosureLabels(IrProgram program, bool followsValueHolders = false)
     {
         HashSet<string> none = new(StringComparer.Ordinal);
         if (!CalleeOnlyClosureLabelsEnabled)
@@ -57,7 +67,7 @@ public sealed partial class Lowering
             return none;
         }
 
-        CalleeOnlyIndex index = IndexCalleeOnlyUses([program.EntryFunction, .. program.Functions]);
+        CalleeOnlyIndex index = IndexCalleeOnlyUses([program.EntryFunction, .. program.Functions], followsValueHolders);
         HashSet<string> candidates = new(index.Made.Keys.Where(label => !index.Addressed.Contains(label)), StringComparer.Ordinal);
         Dictionary<string, CalleeOnlyTrace> traces = new(StringComparer.Ordinal);
         for (int round = 0; round < MaxCalleeOnlyClosureRounds; round++)
@@ -74,7 +84,8 @@ public sealed partial class Lowering
                 }
                 else if (!traces.TryGetValue(label, out CalleeOnlyTrace? previous)
                     || previous.CallResults.Count != trace.CallResults.Count
-                    || previous.ReadsEnvironment != trace.ReadsEnvironment)
+                    || previous.ReadsEnvironment != trace.ReadsEnvironment
+                    || previous.HeldByValue != trace.HeldByValue)
                 {
                     traces[label] = trace;
                     changed = true;
@@ -83,6 +94,7 @@ public sealed partial class Lowering
 
             if (!changed)
             {
+                candidates.RemoveWhere(label => traces[label].HeldByValue);
                 TraceCalleeOnlyLabels(candidates);
                 return candidates;
             }
@@ -99,9 +111,9 @@ public sealed partial class Lowering
         }
     }
 
-    private static CalleeOnlyIndex IndexCalleeOnlyUses(List<IrFunction> functions)
+    private static CalleeOnlyIndex IndexCalleeOnlyUses(List<IrFunction> functions, bool followsValueHolders)
     {
-        CalleeOnlyIndex index = new(functions);
+        CalleeOnlyIndex index = new(functions) { FollowsValueHolders = followsValueHolders };
         HashSet<int> used = [];
         for (int f = 0; f < functions.Count; f++)
         {
@@ -136,9 +148,29 @@ public sealed partial class Lowering
             index.UsesByTemp.Add(uses);
             index.ReadsBySlot.Add(reads);
             index.EnvironmentReads.Add(environment);
+            IndexLoadedEnvironments(index, instructions, uses);
         }
 
         return index;
+    }
+
+    private static void IndexLoadedEnvironments(CalleeOnlyIndex index, List<IrInst> instructions, Dictionary<int, List<int>> uses)
+    {
+        foreach (int environment in instructions.OfType<IrInst.LoadMemOffset>().Where(load => load.OffsetBytes == 8).Select(load => load.Target))
+        {
+            foreach (int at in uses.GetValueOrDefault(environment) ?? [])
+            {
+                switch (instructions[at])
+                {
+                    case IrInst.MakeClosure make when make.EnvPtrTemp == environment:
+                        index.OverLoadedEnvironment.Add(make.FuncLabel);
+                        break;
+                    case IrInst.MakeClosureStack stack when stack.EnvPtrTemp == environment:
+                        index.OverLoadedEnvironment.Add(stack.FuncLabel);
+                        break;
+                }
+            }
+        }
     }
 
     private static void IndexCalleeOnlyLabelReference(CalleeOnlyIndex index, int function, IrInst instruction)
@@ -213,7 +245,7 @@ public sealed partial class Lowering
             }
         }
 
-        return new CalleeOnlyTrace(state.Results, state.ReadsEnvironment);
+        return new CalleeOnlyTrace(state.Results, state.ReadsEnvironment, state.HeldByValue);
     }
 
     private static bool FollowCalleeOnlyUse(CalleeOnlyState state, (int Function, int Temp) value, IrInst use)
@@ -396,17 +428,67 @@ public sealed partial class Lowering
             _ => false,
         };
 
+    //
+    // A holder that is a value itself is followed only when asked for (CollectResourceStageLabels). It
+    // is copied and dropped with its environment, and those only retain, copy and release the words in
+    // it: the copy's word is read by the same body. Any closure made over an environment read out of a
+    // closure may be made over that holder's, so its body is followed too. A body that makes a closure
+    // over its own environment (its own name, or a member of its recursive group) shares its words
+    // with that closure's body, which is followed as one more holder.
     private static bool IsCalleeOnlyCaptureHolder(CalleeOnlyState state, string holder, List<int> holders)
     {
-        if (!state.Candidates.Contains(holder)
-            || state.Traces.GetValueOrDefault(holder) is { ReadsEnvironment: true }
-            || !state.Index.FunctionByLabel.TryGetValue(holder, out int body)
-            || state.Index.ReadsBySlot[body].ContainsKey(0))
+        bool value = !state.Candidates.Contains(holder)
+            || state.Traces.GetValueOrDefault(holder) is { HeldByValue: true };
+        if (value && (!state.Index.FollowsValueHolders || state.Index.Addressed.Contains(holder))
+            || !value && state.Traces.GetValueOrDefault(holder) is { ReadsEnvironment: true }
+            || !state.Index.FunctionByLabel.TryGetValue(holder, out int body))
         {
             return false;
         }
 
+        if (holders.Contains(body))
+        {
+            return true;
+        }
+
         holders.Add(body);
+        if (value)
+        {
+            state.HeldByValue = true;
+            if (!state.Index.OverLoadedEnvironment.All(copy => IsCalleeOnlyCaptureHolder(state, copy, holders)))
+            {
+                return false;
+            }
+        }
+
+        return AreOwnEnvironmentReadersHolders(state, body, holders);
+    }
+
+    private static bool AreOwnEnvironmentReadersHolders(CalleeOnlyState state, int body, List<int> holders)
+    {
+        List<IrInst> instructions = state.Index.Functions[body].Instructions;
+        foreach (int read in state.Index.ReadsBySlot[body].GetValueOrDefault(0) ?? [])
+        {
+            if (!state.Index.FollowsValueHolders || instructions[read] is not IrInst.LoadLocal { Target: int environment })
+            {
+                return false;
+            }
+
+            foreach (int at in state.Index.UsesByTemp[body].GetValueOrDefault(environment) ?? [])
+            {
+                string? holder = instructions[at] switch
+                {
+                    IrInst.MakeClosure make when make.EnvPtrTemp == environment => make.FuncLabel,
+                    IrInst.MakeClosureStack stack when stack.EnvPtrTemp == environment => stack.FuncLabel,
+                    _ => null,
+                };
+                if (holder is null || !IsCalleeOnlyCaptureHolder(state, holder, holders))
+                {
+                    return false;
+                }
+            }
+        }
+
         return true;
     }
 }
