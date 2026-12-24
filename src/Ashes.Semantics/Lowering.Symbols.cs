@@ -111,7 +111,8 @@ public sealed partial class Lowering
             constructor,
             fieldNames.Select(fieldName => fields[fieldName]).ToList(),
             location: ResolveSourceLocation(AstSpans.GetOrDefault(recordLit)),
-            request: request);
+            request: request,
+            written: recordLit);
 
     /// <summary>
     /// Lowers a record update expression:
@@ -1381,9 +1382,10 @@ public sealed partial class Lowering
         ConstructorSymbol ctor,
         bool stackAllocate = false,
         SourceLocation? location = null,
-        LoweredValueRequest request = default)
+        LoweredValueRequest request = default,
+        Expr? written = null)
     {
-        var resultType = InstantiateAdtType(ctor);
+        var resultType = InstantiateWrittenAdtType(ctor, written);
         int tag = GetConstructorTag(ctor);
         bool runtimeReuseRequest = RuntimeReuseAllocationMatches(resultType, request);
         bool runtimeManagedCandidate =
@@ -1558,12 +1560,13 @@ public sealed partial class Lowering
         List<Expr> args,
         bool stackAllocate = false,
         SourceLocation? location = null,
-        LoweredValueRequest request = default)
+        LoweredValueRequest request = default,
+        Expr? written = null)
     {
         int savedMoveNest = EnterNormalizedParameterMoveNest();
         try
         {
-            return LowerConstructorApplicationCore(ctor, args, stackAllocate, location, request);
+            return LowerConstructorApplicationCore(ctor, args, stackAllocate, location, request, written);
         }
         finally
         {
@@ -1576,14 +1579,15 @@ public sealed partial class Lowering
         List<Expr> args,
         bool stackAllocate,
         SourceLocation? location,
-        LoweredValueRequest request)
+        LoweredValueRequest request,
+        Expr? written)
     {
         if (args.Count != ctor.Arity)
         {
             return ReportConstructorArityMismatch(ctor, args);
         }
 
-        var resultType = InstantiateAdtType(ctor);
+        var resultType = InstantiateWrittenAdtType(ctor, written);
         bool runtimeReuseRequest = resultType is TypeRef.TNamedType reuseNamed
             && RuntimeReuseAllocationMatches(reuseNamed, request);
         bool runtimeManagedCandidate = resultType is TypeRef.TNamedType named

@@ -45,7 +45,7 @@ public sealed partial class Lowering
             _pendingCallResultTypes.Add((key, callResultType));
         }
         else if (_provenCallResultTypes.TryGetValue(key, out TypeRef? proven)
-            && TakesProvenType(argumentCount, proven)
+            && TakesProvenType(key, argumentCount, proven)
             && TranslateProvenType(proven) is { } translated)
         {
             Unify(callResultType, translated);
@@ -75,9 +75,15 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (proven.TryGetValue(key, out TypeRef? earlier) && !TypesStructurallyEqual(earlier, resolved))
+            if (proven.TryGetValue(key, out TypeRef? earlier))
             {
-                conflicting.Add(key);
+                if (CommonProvenType(earlier, resolved) is not { } common)
+                {
+                    conflicting.Add(key);
+                    continue;
+                }
+
+                resolved = common;
             }
 
             proven[key] = resolved;
@@ -290,6 +296,9 @@ public sealed partial class Lowering
     // The discovery pass's type rebuilt over this pass's own type symbols, or null when one of its
     // named types is unknown here.
     private TypeRef? TranslateProvenType(TypeRef type)
+        => _shownVariables.ContainsKey(type) ? TranslateStandIn(type) : TranslateProvenParts(type);
+
+    private TypeRef? TranslateProvenParts(TypeRef type)
     {
         switch (type)
         {

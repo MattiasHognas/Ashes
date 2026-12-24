@@ -551,6 +551,7 @@ public sealed partial class Lowering
         int retainedTemp = RetainRuntimeManagedAggregateChild(element, lowered.Temp, lowered.Type);
         if (!runtimeManagedList)
         {
+            NoteArenaListHeadRetain(lowered.Temp, retainedTemp, lowered.Type);
             _ = RecordCallArgumentArenaRetain(lowered.Temp, retainedTemp, lowered.Type, PendingTcoParameterRetainSlot(retainedTemp, lowered.Type));
         }
 

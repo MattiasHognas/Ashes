@@ -1019,9 +1019,12 @@ public sealed partial class Lowering
     {
         int errorsBefore = _diag.StructuredErrors.Count;
         IrProgram lowered = LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, CreateRelowering), CreateRelowering);
-        return SettledLocalFunctionsFailed(errorsBefore)
-            ? LowerAgainWithoutSettledLocalFunctions(program, errorsBefore, CreateRelowering)
-            : lowered;
+        if (SettledLocalFunctionsFailed(errorsBefore))
+        {
+            return LowerAgainWithoutSettledLocalFunctions(program, errorsBefore, CreateRelowering);
+        }
+
+        return StandInsFailed(errorsBefore) ? LowerAgainWithoutStandIns(program, errorsBefore, CreateRelowering) : lowered;
     }
 
     private Lowering CreateRelowering()
@@ -1041,6 +1044,7 @@ public sealed partial class Lowering
         CopySourceContextTo(relowering);
         relowering._ownedPostsLowering = _ownedPostsLowering;
         relowering._settlesNoLocalFunctions = _settlesNoLocalFunctions;
+        relowering._takesNoStandIns = _takesNoStandIns;
         return relowering;
     }
 
@@ -3939,10 +3943,7 @@ public sealed partial class Lowering
 
         if (TryResolveConstructorSymbol(v.Name, GetSpan(v), out var ctorSym))
         {
-            return LowerConstructorReference(
-                ctorSym,
-                ResolveSourceLocation(AstSpans.GetOrDefault(v)),
-                request);
+            return LowerConstructorReference(ctorSym, ResolveSourceLocation(AstSpans.GetOrDefault(v)), request, v);
         }
 
         if (_topLevelBindingNames.Contains(v.Name))
@@ -3978,10 +3979,11 @@ public sealed partial class Lowering
     private (int, TypeRef) LowerConstructorReference(
         ConstructorSymbol ctorSym,
         SourceLocation? location = null,
-        LoweredValueRequest request = default)
+        LoweredValueRequest request = default,
+        Expr? written = null)
     {
         return ctorSym.Arity == 0
-            ? LowerNullaryConstructor(ctorSym, location: location, request: request)
+            ? LowerNullaryConstructor(ctorSym, location: location, request: request, written: written)
             : LowerExpr(BuildConstructorLambda(ctorSym)).AsPair();
     }
 
@@ -13330,7 +13332,8 @@ public sealed partial class Lowering
             constructor,
             arguments,
             location: ResolveSourceLocation(AstSpans.GetOrDefault(call)),
-            request: request.WithoutExpectedType());
+            request: request.WithoutExpectedType(),
+            written: call);
         if (request.ExpectedType is not null)
         {
             Unify(result.Type, request.ExpectedType);
@@ -22480,7 +22483,8 @@ public sealed partial class Lowering
             lowered = LowerNullaryConstructor(
                 nullaryCtor,
                 stackAllocate,
-                ResolveSourceLocation(AstSpans.GetOrDefault(expr)));
+                ResolveSourceLocation(AstSpans.GetOrDefault(expr)),
+                written: expr);
             return true;
         }
 
@@ -22492,7 +22496,8 @@ public sealed partial class Lowering
                 ctor,
                 args,
                 stackAllocate,
-                ResolveSourceLocation(AstSpans.GetOrDefault(expr)));
+                ResolveSourceLocation(AstSpans.GetOrDefault(expr)),
+                written: expr);
             return true;
         }
 
