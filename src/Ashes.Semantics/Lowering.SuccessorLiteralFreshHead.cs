@@ -179,6 +179,13 @@ public sealed partial class Lowering
     private LoweredValue CopyFreshHeadIntoArenaSuccessorLiteral(Expr.ListLit list, LoweredValue head, LoweredValueRequest request)
     {
         TypeRef type = Prune(head.Type);
+        if (KeepsClosureHeadBesideLoop(list, head, request))
+        {
+            KeepOwnerBehindArenaValue(head.Temp, type, head.Temp);
+            NoteFreshHeadOwnedBySlot(head.Temp);
+            return head;
+        }
+
         return IsSuccessorArenaLiteral(list, head.Type, request, countedParameter: false)
             && !_inCoroutineBody
             && IsNewlyProducedRcTemp(head.Temp)
@@ -191,4 +198,19 @@ public sealed partial class Lowering
                 ? CreateLoweredValue(EmitArenaCopyOfReferenceCounted(head.Temp, type, releasesSource: true), head.Type)
                 : head;
     }
+
+    // A closure has no arena copy that leaves its environment behind, so for such a parameter it goes
+    // onto a list beside the loop (`loop(i + 1)(match Registry(names = [cell(i)]) with | Registry(xs)
+    // -> xs)`), released when the loop returns or handed on with a result that reaches it. The cells
+    // holding it stay in the arena as long (GRC_NO_SUCCESSORLITERALCLOSUREBESIDELOOP).
+    private bool KeepsClosureHeadBesideLoop(Expr.ListLit list, LoweredValue head, LoweredValueRequest request)
+        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLITERALCLOSUREBESIDELOOP") is null
+            && Prune(head.Type) is TypeRef.TFun function
+            && IsSuccessorArenaLiteral(list, function, request, countedParameter: false)
+            && !_inCoroutineBody
+            && IsNewlyProducedRcTemp(head.Temp)
+            && !IsFreshHeadOwnedBySlot(head.Temp)
+            && !CollectsCallArgumentRetain(head.Temp)
+            && !ContainsUnresolvedLayoutType(function, [])
+            && !HasFreeTypeVariables(function);
 }
