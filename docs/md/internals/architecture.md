@@ -1322,7 +1322,9 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   (`loop(Some(more))(more)`, where the second argument makes `more` counted after the cell was
   built; a constructor written in a field of such a cell is judged on its own;
   `GRC_NO_BORROWEDLETSUCCESSORCOPY`). A constructor written as an element of a counted tuple,
-  which the tuple copies the same way, borrows them too (`GRC_NO_COUNTEDTUPLECELLBORROW`). In an
+  which the tuple copies the same way, borrows them too (`GRC_NO_COUNTEDTUPLECELLBORROW`), and so
+  does a cell that goes only into a tuple successor and stores parts of a loop parameter's value,
+  which lives until the back edge's copies are done (`GRC_NO_TUPLESUCCESSORCELLBORROW`). In an
   arena tuple a loop's `let` only takes apart again, the constructor borrows its pattern owners and
   an owned slot holds a reference of each until the next turn's tuple replaces it
   (`GRC_NO_MATCHEDLETTUPLECELL`). An arena cell only closures hold borrows its bindings whatever is
