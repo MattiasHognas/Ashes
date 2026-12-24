@@ -498,11 +498,47 @@ public sealed partial class Lowering
             return false;
         }
 
+        if (OwnersRequestSharesCell(call, request))
+        {
+            _withdrawnTupleResultPartsRequests[call] = request;
+            return false;
+        }
+
         IrInst[] forwarded = ForwardedTupleResultPartsRequest(request.WordTemp);
         _inst.RemoveAt(index);
         _inst.InsertRange(index, forwarded);
         ShiftRecordedInstructionIndices(index, forwarded.Length - 1);
         return true;
+    }
+
+    // The owners of the stages the call applies are asked for in the same cell
+    // (EmitUnknownStageOwnersRequest): the call's word holds its address a second time, and the
+    // caller's joined to it is an address no cell has. Such a call keeps its own
+    // (GRC_NO_SHAREDCELLNOTFORWARDED).
+    private bool OwnersRequestSharesCell(IrInst.CallClosure call, TupleResultPartsRequest request)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_SHAREDCELLNOTFORWARDED") is not null)
+        {
+            return false;
+        }
+
+        Stack<int> pending = new([call.RuntimeManagedArgumentFlagTemp]);
+        while (pending.Count > 0)
+        {
+            int temp = pending.Pop();
+            if (temp == request.MaskCellTemp)
+            {
+                return true;
+            }
+
+            if (temp != request.WordTemp && DefinitionOf(temp) is IrInst.OrInt word)
+            {
+                pending.Push(word.Left);
+                pending.Push(word.Right);
+            }
+        }
+
+        return false;
     }
 
     // This function's own caller's request and mask address, read out of its ownership word.

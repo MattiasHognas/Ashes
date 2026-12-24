@@ -558,8 +558,9 @@ public sealed partial class Lowering
     private readonly Dictionary<int, List<GeneralRcOwnedSlot>> _generalRcBackEdgeSlots = [];
     private int _generalRcBackEdgeId = -1;
 
-    private void RecordGeneralRcBackEdgeSlots(int pendingId, TcoContext tco, IReadOnlyList<Expr> arguments, IReadOnlyList<int> argumentTemps)
+    private void RecordGeneralRcBackEdgeSlots(int pendingId, TcoContext tco, IReadOnlyList<Expr> arguments, IReadOnlyList<int> argumentTemps, IReadOnlyList<TypeRef> argumentTypes)
     {
+        NoteSuccessorsOfKeptParts(pendingId, tco, argumentTemps, argumentTypes);
         List<GeneralRcOwnedSlot> loopSlots = _generalRcOwnedSlots
             .Where(owned => ReferenceEquals(owned.Loop, tco) && SharesIterationWith(owned.Branches))
             .ToList();
@@ -2193,7 +2194,8 @@ public sealed partial class Lowering
             if (NoSuccessorCanHoldPartOf(info, owned.Type, parameterParts, successorsNormalized, useParameterParts: true)
                 || NoSuccessorNamesPartOf(info, owned, successorsNormalized)
                 || UnnamedValueReachesNoSuccessor(info, owned, successorsNormalized)
-                || UnnamedValueReachesNoArenaSuccessor(info, owned, successorsNormalized))
+                || UnnamedValueReachesNoArenaSuccessor(info, owned, successorsNormalized)
+                || SuccessorsHoldOnlyKeptParts(info, parameterParts, successorsNormalized))
             {
                 int freshTemp = NewTemp();
                 Emit(new IrInst.LoadLocal(freshTemp, owned.FreshSlot));

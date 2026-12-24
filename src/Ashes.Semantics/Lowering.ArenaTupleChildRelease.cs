@@ -71,6 +71,11 @@ public sealed partial class Lowering
                 continue;
             }
 
+            if (ConstructionWordSource(tupleTemp, index * 8) is int held && IsSlotHeldLetTupleElement(held))
+            {
+                return false;
+            }
+
             if (Prune(tuple.Elements[index]) is not TypeRef.TStr
                 && IsReleasableTupleElement(tuple.Elements[index])
                 && ConstructionWordSource(tupleTemp, index * 8) is int word
@@ -213,6 +218,9 @@ public sealed partial class Lowering
                     parameterReads.Add(load.Slot);
                     break;
                 case null when FindLastInstruction(instruction => instruction is IrInst.LoadConstInt { Value: 0 } zero && zero.Target == temp) >= 0:
+                    break;
+                case null when RetainedSuccessorArmSource(temp) is int retained:
+                    pending.Push(retained);
                     break;
                 default:
                     return false;
