@@ -579,9 +579,11 @@ internal static partial class LlvmCodegen
 
     private static LlvmValueHandle EmitStepTcpConnectTask(LlvmCodegenState state, LlvmValueHandle taskPtr)
     {
+        // Mbed TLS and HTTP connect through this step as well.
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle hostRef = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_connect_host");
         LlvmValueHandle port = LoadMemory(state, taskPtr, TaskStructLayout.IoArg1, "step_tcp_connect_port");
+        EmitRefusePortOutsideRange(state, taskPtr, port, lowest: 1, TcpConnectInvalidPortMessage, "step_tcp_connect");
         LlvmValueHandle socketSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_connect_socket_slot");
         LlvmValueHandle addrSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_connect_addr_slot");
         LlvmValueHandle statusSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_connect_status_slot");
@@ -608,6 +610,28 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
         return LlvmApi.BuildLoad2(builder, state.I64, statusSlot, "step_tcp_connect_status");
+    }
+
+    /// <summary>
+    /// At the start of a step function: completes the task with an error for a port a socket address
+    /// cannot hold. Its field has 16 bits, which cut 70000 to 4464 and -1 to 65535. Port 0 asks a
+    /// listener for any free port; nothing can be reached at it.
+    /// </summary>
+    private static void EmitRefusePortOutsideRange(LlvmCodegenState state, LlvmValueHandle taskPtr, LlvmValueHandle port, ulong lowest, string message, string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmBasicBlockHandle refusedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_port_refused");
+        LlvmBasicBlockHandle acceptedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_port_accepted");
+        LlvmValueHandle inRange = LlvmApi.BuildAnd(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sge, port, LlvmApi.ConstInt(state.I64, lowest, 0), prefix + "_port_not_below"),
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sle, port, LlvmApi.ConstInt(state.I64, 65535, 0), prefix + "_port_not_above"),
+            prefix + "_port_in_range");
+        LlvmApi.BuildCondBr(builder, inRange, acceptedBlock, refusedBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, refusedBlock);
+        LlvmApi.BuildRet(builder, EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, EmitHeapStringLiteral(state, message)), prefix + "_port_refused"));
+
+        LlvmApi.PositionBuilderAtEnd(builder, acceptedBlock);
     }
 
     private static void EmitStepTcpConnectSetup(LlvmCodegenState state, LlvmValueHandle taskPtr, LlvmValueHandle hostRef, LlvmValueHandle port, LlvmValueHandle socketSlot, LlvmValueHandle addrSlot, LlvmBasicBlockHandle setupSocketBlock, LlvmBasicBlockHandle connectBlock, LlvmBasicBlockHandle failBlock)
@@ -1008,6 +1032,7 @@ internal static partial class LlvmCodegen
         LlvmBuilderHandle builder = state.Target.Builder;
         bool linux = IsLinuxFlavor(state.Flavor);
         LlvmValueHandle port = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_listen_port");
+        EmitRefusePortOutsideRange(state, taskPtr, port, lowest: 0, TcpListenInvalidPortMessage, "step_tcp_listen");
         LlvmValueHandle statusSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_listen_status_slot");
         LlvmApi.BuildStore(builder, EmitLeafTaskPendingStatus(state), statusSlot);
 
@@ -1200,6 +1225,7 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle port = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_fork_workers_port");
+        EmitRefusePortOutsideRange(state, taskPtr, port, lowest: 0, TcpListenInvalidPortMessage, "step_fork_workers");
         LlvmValueHandle requested = LoadMemory(state, taskPtr, TaskStructLayout.IoArg1, "step_fork_workers_count");
         LlvmValueHandle idxSlot = EmitEntryScratchSlot(state, state.I64, "step_fork_workers_idx");
         LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), idxSlot);

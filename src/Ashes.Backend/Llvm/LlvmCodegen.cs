@@ -179,6 +179,8 @@ internal static partial class LlvmCodegen
     private const string TcpInvalidUtf8Message = "Ashes.Net.Tcp.receive() encountered invalid UTF-8";
     private const string TcpInvalidMaxBytesMessage = "Ashes.Net.Tcp.receive() maxBytes must be positive";
     private const string TcpResolveFailedMessage = "Ashes.Net.Tcp.connect() could not resolve host";
+    private const string TcpConnectInvalidPortMessage = "Ashes.Net.Tcp.connect() port must be from 1 to 65535";
+    private const string TcpListenInvalidPortMessage = "Ashes.Net.Tcp.Server.listen() port must be from 0 to 65535";
     private const string TcpListenFailedMessage = "Ashes.Net.Tcp.Server.listen() failed";
     private const string TcpAcceptFailedMessage = "Ashes.Net.Tcp.Server.accept() failed";
     private const string HttpHttpsNotSupportedMessage = "https not supported";
