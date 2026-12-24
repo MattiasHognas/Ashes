@@ -83,7 +83,7 @@ public sealed partial class Lowering
     // a counted result the caller takes over as its own that is, at run time, a closure the function
     // only borrows (a parameter, or a closure captured from an enclosing scope, returned as it is
     // or through a generic identity) and that no owned slot of the function holds is retained first.
-    private void RetainBorrowedClosureStageResult(int resultTemp)
+    private void RetainBorrowedClosureStageResult(int resultTemp, bool answersCaller)
     {
         if (_borrowedResultFunction is not { } function
             || Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSUREEXITRETAIN") is not null)
@@ -125,8 +125,21 @@ public sealed partial class Lowering
         Emit(new IrInst.Jump(skipLabel));
         Emit(new IrInst.Label(retainLabel));
         Emit(new IrInst.RcDup(NewTemp(), resultTemp, RuntimeManaged: true));
+        if (answersCaller && BorrowedClosureResultAnswerEnabled)
+        {
+            AnswerCallerWithClosureCopy();
+        }
+
         Emit(new IrInst.Label(skipLabel));
     }
+
+    // The function's own call asks for its closure (`let r = loop(i + 1)(n)(cl(tx(i))) in r`), and the
+    // exit returning the parameter as it was given retained it for the caller without a word: the
+    // closure stayed behind with all it captures. It answers as the exits beside it do, and the
+    // caller then holds the closure twice, by the argument it passed and by the result, of which its
+    // own result takes one (GRC_NO_BORROWEDCLOSURERESULTANSWER).
+    private static bool BorrowedClosureResultAnswerEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSURERESULTANSWER") is null;
 
     private int WithBorrowedResultFunction(Expr.Lambda function, TcoContext? loop, Func<int> finish)
     {

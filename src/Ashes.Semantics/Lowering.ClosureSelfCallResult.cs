@@ -21,12 +21,19 @@ public sealed partial class Lowering
         => ClosureSelfCallAsksEnabled
             && UnknownCalleeClosureResultRequestEnabled
             && TupleResultPartsSignalEnabled
-            && RequestsWholeClosureResult(resultType)
+            && (RequestsWholeClosureResult(resultType) || (HolderSelfCallAsksEnabled && RequestsClosureHolderResult(resultType)))
             && TryResolveKnownFunctionLabel(CallRoot(rootExpr), out string label)
             && (!ContainsUnresolvedLayoutType(Prune(resultType), []) || AsksForOpenClosureResult(label))
             && _loweringFunctionLabels.Contains(label)
             && !IsPartialSelfCall(label, argumentCount)
             && CalleeResultUnsettled(label, argumentCount);
+
+    // The same for a value of a type holding a closure in a field (`let r = loop(i + 1)(n)(Fn(tx(i),
+    // cl(tx(i)))) in r`): the function copies its result onto the counted heap, or retains a counted
+    // one, and the reference its own call handed over stayed behind on every level
+    // (GRC_NO_HOLDERSELFCALLASKS).
+    private static bool HolderSelfCallAsksEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_HOLDERSELFCALLASKS") is null;
 
     // The self-call of a constrained function (`let g = levels(n - 1) in given (x) -> g(x)` with an
     // `x + x` at the last level) has a result of an open type for good: the function is lowered once
