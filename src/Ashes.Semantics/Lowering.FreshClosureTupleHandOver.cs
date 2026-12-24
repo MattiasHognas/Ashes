@@ -76,7 +76,23 @@ public sealed partial class Lowering
     // caller (`given (n) -> r`) (GRC_NO_NORMALIZEDCALLTUPLEANSWER).
     private bool IsNormalizedCallTuple(int resultTemp)
         => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDCALLTUPLEANSWER") is null
-            && (IsReturnedNormalizedCallResult(resultTemp) || IsOwnedJoinOfCallResults(resultTemp) || IsRetainedCaptureResult(resultTemp));
+            && (IsReturnedNormalizedCallResult(resultTemp) || IsOwnedJoinOfCallResults(resultTemp) || IsRetainedCaptureResult(resultTemp) || IsOwnedJoinOfBuiltTuples(resultTemp, 0));
+
+    // A counted join whose arms are each such a tuple, one the arm built on the counted heap or one
+    // retained for the join (`if n == 0 then programs else (made(n), text(i))`), is the function's on
+    // every path as a join of calls is (GRC_NO_BUILTTUPLEJOINANSWER).
+    private bool IsOwnedJoinOfBuiltTuples(int temp, int depth)
+        => Environment.GetEnvironmentVariable("GRC_NO_BUILTTUPLEJOINANSWER") is null
+            && depth < 8
+            && IsRuntimeManagedResultTemp(temp)
+            && DefinitionOf(temp) is IrInst.LoadLocal { Slot: int slot }
+            && !IsLoopParameterRead(slot)
+            && _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot).ToList() is { Count: > 0 } stores
+            && stores.Exists(store => !IsNoMatchPlaceholder(store.Source))
+            && stores.TrueForAll(store => IsNoMatchPlaceholder(store.Source)
+                || IsFreshRuntimeManagedCell(store.Source, depth + 1)
+                || EveryJoinedStoreIsAnOwnedCallResult(store.Source, depth + 1)
+                || IsOwnedJoinOfBuiltTuples(store.Source, depth + 1));
 
     // A tuple the return itself made the function's own (a join of an arena tuple with a counted one,
     // `if c then (given (x) -> .., "s") else (counter(n), "s")`, copied or retained there) is owned
