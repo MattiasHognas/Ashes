@@ -35,7 +35,7 @@ public sealed partial class Lowering
             cell = tail;
         }
 
-        return CollectBorrowedRuntimeOwners(value);
+        return CollectBorrowedOwnersOfBranches(value);
     }
 
     // `let f = mk(i) in let b = if c then No else Bx(f) in Ok(b)`: `b` borrows what the cell of either

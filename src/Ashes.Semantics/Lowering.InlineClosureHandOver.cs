@@ -33,10 +33,17 @@ public sealed partial class Lowering
         results[owned.Slot] = resultTemp;
     }
 
+    private LoweredValue SettleInlineClosureHandOver(Expr source, LoweredValue element)
+    {
+        LoweredValue stored = SettleKeptClosureResult(source, element);
+        NoteClosureBorrowedByJoinArm(source, element, stored);
+        return stored;
+    }
+
     // The value an arena cell stores for a closure that may be one an owned slot of the loop keeps.
     // Which arm of a join ran is known only at run time, so a slot is settled only when it holds the
     // value stored.
-    private LoweredValue SettleInlineClosureHandOver(Expr source, LoweredValue element)
+    private LoweredValue SettleKeptClosureResult(Expr source, LoweredValue element)
     {
         if (!InlineClosureHandOverEnabled
             || !ArenaClosureTwinEnabled
@@ -52,6 +59,7 @@ public sealed partial class Lowering
         }
 
         int elementSlot = -1;
+        int parkedSlot = -1;
         foreach (GeneralRcOwnedSlot owned in _generalRcOwnedSlots.Where(owned => !owned.Predecessor
             && owned.Binders is not { Count: > 0 }
             && results.TryGetValue(owned.Slot, out int resultTemp)
@@ -61,9 +69,10 @@ public sealed partial class Lowering
             {
                 elementSlot = NewLocal();
                 Emit(new IrInst.StoreLocal(elementSlot, element.Temp));
+                parkedSlot = NewParkedClosureSlot();
             }
 
-            EmitSettledClosureHandOver(owned.Slot, elementSlot, element.Temp, function);
+            EmitSettledClosureHandOver(owned.Slot, elementSlot, element.Temp, function, parkedSlot);
         }
 
         if (elementSlot < 0)
@@ -73,6 +82,7 @@ public sealed partial class Lowering
 
         int settledTemp = NewTemp();
         Emit(new IrInst.LoadLocal(settledTemp, elementSlot));
+        NoteParkedClosureSlot(settledTemp, parkedSlot);
         return CreateLoweredValue(settledTemp, element.Type);
     }
 
@@ -95,7 +105,7 @@ public sealed partial class Lowering
         }
     }
 
-    private void EmitSettledClosureHandOver(int ownedSlot, int elementSlot, int elementTemp, TypeRef.TFun function)
+    private void EmitSettledClosureHandOver(int ownedSlot, int elementSlot, int elementTemp, TypeRef.TFun function, int parkedSlot)
     {
         string otherLabel = NewLabel("inline_closure_not_handed_over");
         int keptTemp = NewTemp();
@@ -103,7 +113,7 @@ public sealed partial class Lowering
         int sameTemp = NewTemp();
         Emit(new IrInst.CmpIntEq(sameTemp, keptTemp, elementTemp));
         Emit(new IrInst.JumpIfFalse(sameTemp, otherLabel));
-        Emit(new IrInst.StoreLocal(elementSlot, EmitFreshClosureArenaCopy(elementTemp, function)));
+        Emit(new IrInst.StoreLocal(elementSlot, EmitFreshClosureArenaCopy(elementTemp, function, parkedSlot: parkedSlot)));
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));

@@ -290,8 +290,10 @@ public sealed partial class Lowering
     // shares with another value (Lowering.UniqueCaptureIndependentCopy.cs): the holder stores the
     // counted closure as it is, and an arena holder releases nothing. Its reference goes onto a
     // list beside the function, released at the return unless the result reaches the value the
-    // holder stores (`storedTemp`), and handed to the caller with a result that does.
-    private void KeepUncopiedClosureBehindArenaHolder(int closureTemp, TypeRef.TFun function, int storedTemp, string uncopiedLabel, string doneLabel)
+    // holder stores (`storedTemp`), and handed to the caller with a result that does. The slot
+    // `parkedSlot`, unless -1, names the closure for the release behind a back edge's copy
+    // (Lowering.ParkedClosureInSuccessorCell.cs).
+    private void KeepUncopiedClosureBehindArenaHolder(int closureTemp, TypeRef.TFun function, int storedTemp, string uncopiedLabel, string doneLabel, int parkedSlot)
     {
         if (!UnifiedKeptOwnersEnabled)
         {
@@ -301,6 +303,11 @@ public sealed partial class Lowering
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(uncopiedLabel));
         TakeClosureFromHandedOverResultSlot(closureTemp);
+        if (parkedSlot >= 0)
+        {
+            Emit(new IrInst.StoreLocal(parkedSlot, closureTemp));
+        }
+
         KeepOwnerBehindArenaValue(closureTemp, function, storedTemp);
     }
 
