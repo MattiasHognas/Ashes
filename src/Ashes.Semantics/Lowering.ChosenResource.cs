@@ -26,6 +26,7 @@ public sealed partial class Lowering
     // Called in front of the lowering of a binding's value.
     private void BindChosenResources(Expr.Let let)
     {
+        NoteBoundLiteral(let);
         if (ResourcesChosenBy(let.Value) is not { } choice)
         {
             return;
@@ -38,15 +39,21 @@ public sealed partial class Lowering
         }
 
         ReportReadsOfReleasedResources(choice.Reads, choice.Owners);
-        BorrowChosenResources(let.Value, choice.Reads, choice.Owners);
+        BorrowChosenResources(let.Value, choice.Reads, choice.Owners, choice.Reached);
     }
 
     // Called in front of the lowering of a value that something takes over for good.
-    private void HandOverChosenResource(Expr value)
+    // The taker certainly closes it when it is an aggregate or a close, and may not when it is a call.
+    private void HandOverChosenResource(Expr value, bool certainly = true)
     {
         if (ResourcesChosenBy(value) is not { } choice)
         {
             return;
+        }
+
+        if (certainly && SecondStoreEnabled && choice.Reached is not null && choice.Owners.Find(owner => CertainReleaseOf(owner) is not null) is { } released)
+        {
+            ReportReleasedResource(GetSpan(value), choice.Reached.OuterNames.Order(StringComparer.Ordinal).FirstOrDefault("the result"), released.ReleaseKind);
         }
 
         if (choice.TakesThem)
@@ -56,9 +63,13 @@ public sealed partial class Lowering
         }
 
         ReportReadsOfReleasedResources(choice.Reads, choice.Owners);
-        foreach (OwnershipInfo owner in choice.Owners.Where(owner => !owner.IsDropped))
+        foreach (OwnershipInfo owner in choice.Owners)
         {
-            owner.ReleaseKind = ResourceReleaseKind.Moved;
+            owner.ReleaseKind = owner.IsDropped ? owner.ReleaseKind : ResourceReleaseKind.Moved;
+            if (certainly && SecondStoreEnabled)
+            {
+                owner.CertainlyReleasedIn = TempNoteScopeKey;
+            }
         }
     }
 
@@ -76,11 +87,11 @@ public sealed partial class Lowering
         }
     }
 
-    private T StoringChosenResources<T>(T aggregate, IReadOnlyList<Expr> parts)
+    private T StoringChosenResources<T>(T aggregate, IReadOnlyList<Expr> parts, bool certainly = true)
     {
         foreach (Expr part in parts)
         {
-            HandOverChosenResource(part);
+            HandOverChosenResource(part, certainly);
         }
 
         return aggregate;
@@ -89,11 +100,11 @@ public sealed partial class Lowering
     private Expr.ListLit StoringListedChoices(Expr.ListLit list)
         => _readResourceLists.Contains(list) ? list : StoringChosenResources(list, list.Elements);
 
-    private void HandOverChoiceToConsumingCallee(Expr rootExpr, Expr argument, int argumentIndex)
+    private void HandOverChoiceToConsumingCallee(Expr rootExpr, List<Expr> arguments, int argumentIndex)
     {
         if (!CalleeParamBorrowsOnly(rootExpr, argumentIndex) && !CalleeOnlyReadsResourcesInside(rootExpr, argumentIndex))
         {
-            HandOverChosenResource(argument);
+            HandOverChosenResource(arguments[argumentIndex], certainly: PassesResourceToClosingParameter(rootExpr, arguments, argumentIndex));
         }
     }
 
@@ -147,11 +158,11 @@ public sealed partial class Lowering
         return bound;
     }
 
-    private (List<Expr> Reads, List<OwnershipInfo> Owners, bool TakesThem)? ResourcesChosenBy(Expr value)
+    private (List<Expr> Reads, List<OwnershipInfo> Owners, bool TakesThem, ResourceOrigin? Reached)? ResourcesChosenBy(Expr value)
     {
         if (_collectInferredTraitElaboration
             || !ChosenResourceEnabled
-            || value is not (Expr.If or Expr.Match or Expr.Let or Expr.LetRecursive))
+            || value is not (Expr.If or Expr.Match or Expr.Let or Expr.LetRecursive or Expr.Call))
         {
             return null;
         }
@@ -189,7 +200,18 @@ public sealed partial class Lowering
             takesThem &= record is { CapturedByClosure: false, IsDropped: false } && record.FrameDepth == _lambdaDepth;
         }
 
-        return found ? (reads, owners, takesThem) : null;
+        // A resource a called function answers from outside itself stays where it is.
+        ResourceOrigin? reached = OuterResourcesAnsweredBy(value);
+        if (reached is not null)
+        {
+            found = true;
+            takesThem = false;
+            owners.AddRange(reached.OuterNames
+                .SelectMany(name => LookupOwnedValue(name) is { } owner ? [owner] : OwnersBehindChoice(name))
+                .Where(owner => !owners.Contains(owner)));
+        }
+
+        return found ? (reads, owners, takesThem, reached) : null;
     }
 
     // The names whose value may be the result of the expression.

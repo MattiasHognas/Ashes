@@ -202,6 +202,7 @@ public sealed partial class Lowering
         CopyBytelessLetBoundViewArguments(discovery);
         CopyResourceLetResultSites(discovery);
         CopyResourceReadingMatchSites(discovery);
+        CopyCapturedResources(discovery);
         CopyHolderCaptureTypes(discovery);
         CopyResourceHolderMatches(discovery);
         CopySingleInstanceLocalFunctions(discovery);

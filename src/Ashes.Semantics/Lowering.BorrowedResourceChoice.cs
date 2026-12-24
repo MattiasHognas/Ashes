@@ -18,6 +18,9 @@ public sealed partial class Lowering
 {
     private sealed record BorrowedResourceChoice(List<OwnershipInfo> Owners, int OwnFlagSlot)
     {
+        // What functions called by the value reached from outside, or null.
+        public ResourceOrigin? Reached { get; init; }
+
         // Closes what a branch opened itself, or null.
         public OwnershipInfo? Own { get; set; }
     }
@@ -37,7 +40,7 @@ public sealed partial class Lowering
     // The expression each resource's owner is in scope of.
     private readonly Dictionary<OwnershipInfo, Expr> _resourceOwnerScopes = new(ReferenceEqualityComparer.Instance);
 
-    private void BorrowChosenResources(Expr value, List<Expr> reads, List<OwnershipInfo> owners)
+    private void BorrowChosenResources(Expr value, List<Expr> reads, List<OwnershipInfo> owners, ResourceOrigin? reached)
     {
         foreach (OwnershipInfo owner in owners.Where(MayTakeResourceFrom))
         {
@@ -45,7 +48,7 @@ public sealed partial class Lowering
             EmitOwnedFlag(owner, 1);
         }
 
-        BorrowedResourceChoice choice = new(owners, NewLocal());
+        BorrowedResourceChoice choice = new(owners, NewLocal()) { Reached = reached };
         EmitFlag(choice.OwnFlagSlot, 1);
         _borrowedResourceChoices[value] = choice;
         foreach (Expr read in reads)
@@ -88,6 +91,7 @@ public sealed partial class Lowering
         if (_borrowedResourceChoices.TryGetValue(let.Value, out BorrowedResourceChoice? choice))
         {
             _borrowedResourceBindings[place] = choice;
+            EmitOwnsWhatNoFunctionReached(choice, slot, type);
             NoteResultsOfBorrowedChoice(let.Name, let.Body);
             if (MayKeepInFunction(let.Body, let.Name, 0))
             {

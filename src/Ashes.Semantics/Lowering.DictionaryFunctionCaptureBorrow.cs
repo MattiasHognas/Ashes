@@ -31,8 +31,27 @@ public sealed partial class Lowering
     private static (string Path, int Offset) DictionaryFunctionDefinition(TraitDictionaryFunctionInfo info)
         => (info.SourcePath, info.SourceOffset);
 
+    // A capture that is an arena binding lending the parts of counted owners (`let s = x.name in
+    // Run(.., given (u) -> s)`) is read out of those owners, so the closure borrows from each of
+    // them: taken for no owner's value, the text was released with `x` while the closure in the
+    // record still named it (GRC_NO_PARTCAPTUREBORROWSOWNER).
+    private void NoteOwnersOfCapturedPart(OwnershipInfo? owned, Expr.Lambda borrower)
+    {
+        if (owned is not { RuntimeManaged: false, IsDropped: false, BorrowedRuntimeOwners: { Count: > 0 } lenders }
+            || Environment.GetEnvironmentVariable("GRC_NO_PARTCAPTUREBORROWSOWNER") is not null)
+        {
+            return;
+        }
+
+        foreach (OwnershipInfo lender in lenders.Where(lender => lender.FrameDepth == owned.FrameDepth))
+        {
+            NoteArenaClosureBorrowBy(lender, borrower);
+        }
+    }
+
     private void NoteArenaClosureBorrowBy(OwnershipInfo? owned, Expr.Lambda borrower)
     {
+        NoteOwnersOfCapturedPart(owned, borrower);
         NoteArenaClosureBorrow(owned);
         if (owned is not { BorrowedByArenaClosure: true })
         {
