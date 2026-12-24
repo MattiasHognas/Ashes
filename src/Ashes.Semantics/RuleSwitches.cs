@@ -213,6 +213,7 @@ internal static class RuleSwitches
     internal static readonly bool BORROWEDARMOFAGGREGATEHOLDERJOIN = IsOn("GRC_NO_BORROWEDARMOFAGGREGATEHOLDERJOIN");
     internal static readonly bool BORROWEDARMOFCOUNTEDJOIN = IsOn("GRC_NO_BORROWEDARMOFCOUNTEDJOIN");
     internal static readonly bool BORROWEDBINDINGCHILDKEEP = IsOn("GRC_NO_BORROWEDBINDINGCHILDKEEP");
+    internal static readonly bool BORROWEDCAPTURE = IsOn("GRC_NO_BORROWEDCAPTURE");
     internal static readonly bool BORROWEDCHILDKEEP = IsOn("GRC_NO_BORROWEDCHILDKEEP");
     internal static readonly bool BORROWEDCLOSUREARGUMENTARENACOPY = IsOn("GRC_NO_BORROWEDCLOSUREARGUMENTARENACOPY");
     internal static readonly bool BORROWEDCLOSUREEXITRETAIN = IsOn("GRC_NO_BORROWEDCLOSUREEXITRETAIN");
@@ -1249,6 +1250,7 @@ internal static class RuleSwitches
     internal static readonly bool OWNERSBEHINDHOLDERCOPY = IsOn("GRC_NO_OWNERSBEHINDHOLDERCOPY");
     internal static readonly bool OWNERSBESIDEOPENCONSTRUCTOR = IsOn("GRC_NO_OWNERSBESIDEOPENCONSTRUCTOR");
     internal static readonly bool OWNERSBESIDEOPENELEMENT = IsOn("GRC_NO_OWNERSBESIDEOPENELEMENT");
+    internal static readonly bool OWNERSOFOPENSTAGERESULT = IsOn("GRC_NO_OWNERSOFOPENSTAGERESULT");
     internal static readonly bool OWNERSTHROUGHLISTRESULT = IsOn("GRC_NO_OWNERSTHROUGHLISTRESULT");
     internal static readonly bool OWNEVIDENCESTAGE = IsOn("GRC_NO_OWNEVIDENCESTAGE");
     internal static readonly bool OWNFIELDFRESHRESULT = IsOn("GRC_NO_OWNFIELDFRESHRESULT");
@@ -1378,6 +1380,7 @@ internal static class RuleSwitches
     internal static readonly bool RELEASEDDECLAREDRESOURCE = IsOn("GRC_NO_RELEASEDDECLAREDRESOURCE");
     internal static readonly bool RELEASEDHANDLE = IsOn("GRC_NO_RELEASEDHANDLE");
     internal static readonly bool RELEASEDHANDLECAPTURE = IsOn("GRC_NO_RELEASEDHANDLECAPTURE");
+    internal static readonly bool RELEASEDOWNERFRAMEWORD = IsOn("GRC_NO_RELEASEDOWNERFRAMEWORD");
     internal static readonly bool RELOADEDPARAMETERBORROW = IsOn("GRC_NO_RELOADEDPARAMETERBORROW");
     internal static readonly bool RENAMEDLETOWNEROUTERSCOPE = IsOn("GRC_NO_RENAMEDLETOWNEROUTERSCOPE");
     internal static readonly bool REPEATEDNORMALIZEDPARAMMOVE = IsOn("GRC_NO_REPEATEDNORMALIZEDPARAMMOVE");
@@ -1671,6 +1674,7 @@ internal static class RuleSwitches
     internal static readonly bool TASKBODYKEPTOWNERS = IsOn("GRC_NO_TASKBODYKEPTOWNERS");
     internal static readonly bool TASKBODYVIEWCOPY = IsOn("GRC_NO_TASKBODYVIEWCOPY");
     internal static readonly bool TASKJOINFLAGINLOOP = IsOn("GRC_NO_TASKJOINFLAGINLOOP");
+    internal static readonly bool TASKLOOPREPLACEDCELLFIELD = IsOn("GRC_NO_TASKLOOPREPLACEDCELLFIELD");
     internal static readonly bool TASKOWNEDTEXT = IsOn("GRC_NO_TASKOWNEDTEXT");
     internal static readonly bool TASKRESULTLISTCELLS = IsOn("GRC_NO_TASKRESULTLISTCELLS");
     internal static readonly bool TCO = IsOn("GRC_NO_TCO");
@@ -1737,6 +1741,7 @@ internal static class RuleSwitches
     internal static readonly bool TUPLEOWNRESULT = IsOn("GRC_NO_TUPLEOWNRESULT");
     internal static readonly bool TUPLEPARTS = IsOn("GRC_NO_TUPLEPARTS");
     internal static readonly bool TUPLEPARTSAPART = IsOn("GRC_NO_TUPLEPARTSAPART");
+    internal static readonly bool TUPLEPARTSOFOPENCALL = IsOn("GRC_NO_TUPLEPARTSOFOPENCALL");
     internal static readonly bool TUPLEPARTSSIGNAL = IsOn("GRC_NO_TUPLEPARTSSIGNAL");
     internal static readonly bool TUPLEPATTERNFRESHCLOSURE = IsOn("GRC_NO_TUPLEPATTERNFRESHCLOSURE");
     internal static readonly bool TUPLEPATTERNSTAGECLOSURE = IsOn("GRC_NO_TUPLEPATTERNSTAGECLOSURE");

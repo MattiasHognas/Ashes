@@ -16,7 +16,7 @@ public sealed partial class Lowering
 {
     private static bool OwnersOfOpenStageResultEnabled
         => UnknownStageArgumentOwnerEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_OWNERSOFOPENSTAGERESULT") is null;
+            && RuleSwitches.OWNERSOFOPENSTAGERESULT;
 
     // The call whose stage asks for owners, by its argument list, until the stage is applied.
     private List<Expr>? _stageOwnersAskedBy;

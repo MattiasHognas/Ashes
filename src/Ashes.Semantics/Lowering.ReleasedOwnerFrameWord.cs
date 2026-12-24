@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ReleasedOwnerFrameWordEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RELEASEDOWNERFRAMEWORD") is null;
+        => RuleSwitches.RELEASEDOWNERFRAMEWORD;
 
     // The zeros stored into released owners' slots of the coroutine being finished: no owner's value,
     // they say nothing of what the frame word holds otherwise.

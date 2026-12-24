@@ -169,7 +169,7 @@ public sealed partial class Lowering
     private static bool BorrowsCapture(CoroutineFrameSlot slot, LoweredTempOwnershipFact? fact)
         => slot.Ownership == CoroutineFrameSlotOwnership.FrameOwnedRuntimeRc
             && fact is { Reason: not LoweredTempOwnershipReason.OwnershipTransfer }
-            && Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCAPTURE") is null;
+            && RuleSwitches.BORROWEDCAPTURE;
 
     /// <summary>
     /// True when the frame's reference to a capture can be what the task's result holds. Teardown

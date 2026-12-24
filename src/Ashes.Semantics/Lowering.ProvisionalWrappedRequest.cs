@@ -182,7 +182,7 @@ public sealed partial class Lowering
     // empty (GRC_NO_TUPLEPARTSOFOPENCALL).
     private void KeepPartsOfOpenCallTuple(ProvisionalWrappedKeep keep, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_TUPLEPARTSOFOPENCALL") is not null
+        if (!RuleSwitches.TUPLEPARTSOFOPENCALL
             || resultType is not TypeRef.TTuple tuple
             || !TakesClosureTupleOfOpenCall(resultType)
             || DefinitionOf(keep.WholeTemp) is not IrInst.AndInt { Left: int maskTemp })

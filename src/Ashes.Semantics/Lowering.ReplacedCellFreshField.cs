@@ -44,7 +44,7 @@ public sealed partial class Lowering
     // (GRC_NO_TASKLOOPREPLACEDCELLFIELD).
     private bool KeepsReplacedCellFieldsOfTaskLoop
         => !TaskBodyKeepsNoOwnerList
-            && Environment.GetEnvironmentVariable("GRC_NO_TASKLOOPREPLACEDCELLFIELD") is null;
+            && RuleSwitches.TASKLOOPREPLACEDCELLFIELD;
 
     // The constants the pushes onto such lists wait behind, each with its list's slot.
     private readonly List<(IrInst Constant, int ListSlot)> _taskLoopFieldLists = [];
