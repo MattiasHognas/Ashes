@@ -515,6 +515,18 @@ a reused arena range holding another task's flags.
 cursor as the global bump allocator and writes it back after, sub-tasks inherit
 the awaiter's owner (zero-copy awaits), and a spawned root's arena is reaped when
 it completes — a server handling many connections does not grow without bound.
+The task outlives the memory it was made in, so `spawn` makes it independent
+before it returns (`Lowering.DetachedTask.cs`, `LlvmCodegenExpressions.DetachedTask.cs`).
+With the private region installed, the frame dropper is called with the request 1
+(0 releases the frame, a pointer relinquishes a socket): every captured word the frame
+does not own is retained if counted and copied into counted form otherwise, and the
+reference lies in an extra word behind the frame that the ordinary teardown releases.
+A value the task's result can hold a part of is copied into the region instead, since
+an awaiting task reads the result behind the teardown. A task inside the task (a
+scope's parent, the children of `all` and `race`, a captured task) is copied with its
+frame, and an operation's arena text with the operation. `GRC_NO_DETACHEDCAPTURES=1`
+copies the frame alone. A detached task runs on the thread of its scheduler, so the
+counts are the ordinary ones.
 
 #### Async tail-recursive loops
 
@@ -552,7 +564,8 @@ iteration's allocations instead of growing its arena per request. Loop-invariant
 and scalar arguments take the plain reset (flat memory); fresh heap-typed
 arguments are copied out to the watermark (the loop retains only the live
 loop-carried state per iteration). The reset is gated twice for soundness: it is
-emitted only when the loop body contains no `spawn` (a detached task's captures
+off for a loop that spawns when a coroutine of the program captures a value
+`spawn` cannot make the task's own (one of an unresolved type, a TLS session: it
 could reference iteration allocations), and at runtime it runs only while the
 task is not *interleaved* (see below), where siblings could allocate above a
 stale watermark.

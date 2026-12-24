@@ -2348,7 +2348,7 @@ internal static partial class LlvmCodegen
                 state.UseRunQueueScheduler
                     ? EmitNetworkingRuntimeCall(state, "ashes_scheduler_run", [LoadTemp(state, runTask.TaskTemp)], "run_sched")
                     : EmitRunTask(state, LoadTemp(state, runTask.TaskTemp))),
-            IrInst.SpawnTask or IrInst.CreateTaskScope or IrInst.CreateScopedTask or IrInst.ForkScopedTask or IrInst.JoinScopedTask
+            IrInst.SpawnTask or IrInst.DetachTask or IrInst.CreateTaskScope or IrInst.CreateScopedTask or IrInst.ForkScopedTask or IrInst.JoinScopedTask
                 => EmitStructuredTaskInstruction(state, instruction),
             // Structured parallelism (Ashes.Task.Parallel.both).
             IrInst.ParallelFork parallelFork => StoreTemp(state, parallelFork.DescTarget,
@@ -2379,6 +2379,8 @@ internal static partial class LlvmCodegen
     {
         IrInst.SpawnTask spawnTask => StoreTemp(state, spawnTask.Target,
             EmitSpawnTask(state, LoadTemp(state, spawnTask.TaskTemp))),
+        IrInst.DetachTask detachTask => StoreTemp(state, detachTask.Target,
+            EmitDetachTask(state, LoadTemp(state, detachTask.TaskTemp))),
         IrInst.CreateTaskScope scope => StoreTemp(state, scope.Target, EmitCreateTaskScope(state, scope.IsExplicit)),
         IrInst.CreateScopedTask scoped => StoreTemp(state, scoped.Target,
             EmitCreateScopedTask(state, LoadTemp(state, scoped.ParentTaskTemp), LoadTemp(state, scoped.ScopeTemp))),

@@ -1414,7 +1414,9 @@ public sealed partial class Lowering
         Expr origin,
         Func<IReadOnlyList<int>, int> emitBody,
         bool loopResetEligible = false,
-        bool? ownsTaskGroup = null)
+        bool loopSpawns = false,
+        bool? ownsTaskGroup = null,
+        IReadOnlyList<TypeRef>? captureTypes = null)
     {
         _usesAsync = true;
 
@@ -1441,7 +1443,8 @@ public sealed partial class Lowering
             coroutineLabel,
             origin,
             saved.TempOwnershipFacts,
-            successType);
+            successType,
+            captureTypes);
 
         LowerCapturedStringTaskRestoreState(saved);
 
@@ -1458,6 +1461,7 @@ public sealed partial class Lowering
             coroutine.FrameDropperLabel)
         {
             LoopResetEligible = loopResetEligible,
+            LoopSpawns = loopSpawns,
         });
         if (!(ownsTaskGroup ?? coroutine.HasStructuredFork))
         {
@@ -1563,13 +1567,30 @@ public sealed partial class Lowering
         string? FrameDropperLabel,
         bool HasStructuredFork);
 
+    private IrFunctionOrigin CoroutineOrigin(string coroutineLabel, Expr generationExpression)
+    {
+        TextSpan generationSpan = AstSpans.GetOrDefault(generationExpression);
+        IrFunctionOrigin? parent = _activeFunctionOrigin;
+        return new IrFunctionOrigin(
+            coroutineLabel,
+            IrFunctionOriginKind.Coroutine,
+            parent?.Source,
+            parent?.GeneratedLabel,
+            parent is null
+                ? new CompilerFunctionOwner(CompilerFunctionOwnerKind.Program, "coroutine")
+                : null,
+            $"coroutine:{generationSpan.Start}:{generationSpan.Length}",
+            ResolveSourceLocation(generationSpan));
+    }
+
     private CoroutineEmission LowerCapturedStringTaskBuildCoroutine(
         IReadOnlyList<int> captureTemps,
         Func<IReadOnlyList<int>, int> emitBody,
         string coroutineLabel,
         Expr generationExpression,
         IReadOnlyDictionary<int, LoweredTempOwnershipFact> enclosingTempFacts,
-        TypeRef resultType)
+        TypeRef resultType,
+        IReadOnlyList<TypeRef>? captureTypes)
     {
         var coroutineCaptureTemps = new int[captureTemps.Count];
         for (int i = 0; i < captureTemps.Count; i++)
@@ -1605,18 +1626,7 @@ public sealed partial class Lowering
         {
             LifetimesPlaced = true,
         };
-        TextSpan generationSpan = AstSpans.GetOrDefault(generationExpression);
-        IrFunctionOrigin? parent = _activeFunctionOrigin;
-        var coroutineOrigin = new IrFunctionOrigin(
-            coroutineLabel,
-            IrFunctionOriginKind.Coroutine,
-            parent?.Source,
-            parent?.GeneratedLabel,
-            parent is null
-                ? new CompilerFunctionOwner(CompilerFunctionOwnerKind.Program, "coroutine")
-                : null,
-            $"coroutine:{generationSpan.Start}:{generationSpan.Length}",
-            ResolveSourceLocation(generationSpan));
+        IrFunctionOrigin coroutineOrigin = CoroutineOrigin(coroutineLabel, generationExpression);
         AddFunction(coroutineFunc, coroutineOrigin);
 
         List<CoroutineFrameSlot> frameSlots = OwnContractSlotsOfFrame(
@@ -1625,9 +1635,13 @@ public sealed partial class Lowering
             placementResult.Instructions,
             _generalRcOwnedSlots);
         RecordCoroutineFrameRepresentation(coroutineLabel, coroutineOrigin, frameSlots);
-        string? frameDropperLabel = SynthesizeCoroutineFrameDropper(coroutineLabel, frameSlots, coroutineOrigin);
+        // The words of a detached task's references lie behind what the coroutine itself saves.
+        int frameSizeBytes = transformResult.StateStructSize;
+        List<DetachedCapture> detachedCaptures = PlanDetachedCaptures(
+            frameSlots, captureTypes, resultType, capturesSharedWithResult, ref frameSizeBytes);
+        string? frameDropperLabel = SynthesizeCoroutineFrameDropper(coroutineLabel, frameSlots, detachedCaptures, coroutineOrigin);
         return new CoroutineEmission(
-            transformResult.StateStructSize,
+            frameSizeBytes,
             frameDropperLabel,
             placementResult.Instructions.Any(instruction => instruction is IrInst.ForkScopedTask));
     }
@@ -2623,7 +2637,8 @@ public sealed partial class Lowering
             valueArg,
             coroutineCaptureTemps => LowerAsyncTaskCoroutineEmitBody(
                 coroutineCaptureTemps, valueArg, successType, okConstructor, globalBindings, captureNames, captureTypes),
-            ownsTaskGroup: LoopForkScopeEnabled && ForksIntoActivation(valueArg) ? true : null);
+            ownsTaskGroup: LoopForkScopeEnabled && ForksIntoActivation(valueArg) ? true : null,
+            captureTypes: captureTypes);
     }
 
     /// <summary>
@@ -2894,12 +2909,14 @@ public sealed partial class Lowering
 
         var successType = NewTypeVar();
 
-        // Static safety gate for the per-iteration arena reset: no spawn in the loop body (a detached
-        // task's captures could point at iteration allocations the reset would free). The remaining
+        // Static safety gate for the per-iteration arena reset: a task the body spawns must not point at
+        // the iteration's allocations, which `spawn` sees to unless a coroutine of the program captures
+        // a value it cannot (KeepMemoryOfLoopsSpawningUndetachable). The remaining
         // hazards are covered elsewhere: escaping via the loop-carried arguments is blocked by the
         // copy-out type gate at the back-edge, and the scheduler marks a task interleaved (which vetoes the
         // reset) when a composite or forked task shares its arena (see the composite enqueue and suspend paths).
-        bool loopResetEligible = !ContainsAsyncSpawn(body);
+        bool loopSpawns = ContainsAsyncSpawn(body);
+        bool loopResetEligible = !loopSpawns || DetachedCapturesEnabled;
 
         return LowerCapturedStringTask(
             captureTemps,
@@ -2908,6 +2925,7 @@ public sealed partial class Lowering
             coroutineCaptureTemps => LowerHelperCoroutineTaskEmitLoopBody(
                 coroutineCaptureTemps, info, globalBindings, captureNames, captureTypes, successType, loopResetEligible),
             loopResetEligible,
+            loopSpawns,
             ownsTaskGroup: LoopForkScopeEnabled ? false : null);
     }
 

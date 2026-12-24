@@ -3085,7 +3085,8 @@ Desugars to:
 cooperatively whenever any `Ashes.Task.run` drive is blocked waiting (on a socket or timer), and
 its result is dropped when it completes. Ownership of any resources the task references (for
 example an accepted socket) moves into the detached task — the spawning scope no longer closes
-them, so the task must release its own resources. Detached tasks still in flight when the driving
+them, so the task must release its own resources. Every other value the task was given stays valid for
+as long as the task runs, whatever becomes of the scope that spawned it. Detached tasks still in flight when the driving
 `run` completes (and the program exits) are abandoned. This is the concurrency primitive behind
 `Ashes.Net.Tcp.Server.serve`'s concurrent connection handling.
 
