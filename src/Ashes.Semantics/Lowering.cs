@@ -2999,7 +2999,8 @@ public sealed partial class Lowering
 
         if (sourceExpression is not null
             && IsFreshAggregateLiteral(sourceExpression)
-            && TryEmitRuntimeManagedTcoLiteralChildrenRelease(childTemp, childType, sourceExpression, storedTemp))
+            && (TryReleaseCountedLiteralCell(childTemp, Prune(childType), storedTemp)
+                || TryEmitRuntimeManagedTcoLiteralChildrenRelease(childTemp, childType, sourceExpression, storedTemp)))
         {
             return;
         }
