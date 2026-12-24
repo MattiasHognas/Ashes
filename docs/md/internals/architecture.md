@@ -3189,6 +3189,15 @@ the same way; its id is a bare number. Every operation that takes a `FileHandle`
 (`EmitOpenFileNumber`), and an external function cannot take one, as neither type is allowed in an
 external declaration.
 
+A `Socket` is the same word over the same table, since a socket's number and a file's come from one place
+(`GRC_NO_SOCKETNUMBERCOUNT`): made where a socket is connected, accepted or listened on, decoded where a send,
+a receive, an accept or a close starts. A task waits with the bare number, which is what epoll and the Windows
+calls take; a cancelled operation closes its socket through the handle again. On Windows a `SOCKET` of the
+system's own provider is a kernel handle like a file's: at most 32 significant bits and a multiple of four. A
+number that is not a multiple of four (a layered provider's) has no count and is closed as it is. A TLS session
+holds its socket's handle, which the Mbed TLS callbacks decode at each read and write, and forgets its
+connection where the close frees it, so a second close neither frees the connection nor reaches the socket.
+
 ### Resource keepers
 
 A resource a match arm binds and a function literal of the arm reads is closed with the function's
