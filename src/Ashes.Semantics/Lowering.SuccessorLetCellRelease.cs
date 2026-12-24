@@ -61,7 +61,13 @@ public sealed partial class Lowering
             _successorLetCellsByLoop[loop] = cells;
         }
 
+        bool renames = RenamesSuccessorLetCell(slot, cells);
         cells.Add(cell);
+        if (renames)
+        {
+            return;
+        }
+
         if (!_successorLetCellsByLet.TryGetValue(let, out List<SuccessorLetCell>? bound))
         {
             bound = [];
@@ -370,6 +376,7 @@ public sealed partial class Lowering
             }
         }
 
+        _cellRetainsReleasedOnBackEdge = CellRetainsReleasedByOwners(info, IsArenaCellRetainOwner);
         foreach (SuccessorLetCell cell in info.SuccessorLetCells)
         {
             if (!IsSuccessorLetCellType(cell.Type))
@@ -387,6 +394,8 @@ public sealed partial class Lowering
                 }
             }
         }
+
+        _cellRetainsReleasedOnBackEdge = [];
     }
 
     private void EmitSuccessorLetCellRelease(int cellTemp, TypeRef type, TcoContext loop, List<int> consumedTemps, int? flagTemp)
@@ -452,6 +461,11 @@ public sealed partial class Lowering
     {
         foreach (OrdinaryHeapLayoutChild child in GetOwnedOrdinaryHeapChildren(named, constructor))
         {
+            if (IsCellChildReleasedByOwner(cellTemp, child.Index))
+            {
+                continue;
+            }
+
             int childTemp = NewTemp();
             Emit(new IrInst.GetAdtField(childTemp, cellTemp, child.Index, IsTaglessConstructor(constructor)));
             if (!TryEmitArenaTupleChildRelease(cellTemp, constructor, child.Index, childTemp, child.Type, namedSuccessor: true)

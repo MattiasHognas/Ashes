@@ -1778,7 +1778,7 @@ public sealed partial class Lowering
 
             if (IsParkedArenaCellRetainOwner(owned))
             {
-                EmitParkedArenaCellRetainReleases(info, owned, successorsNormalized);
+                EmitWithBackEdgeCellOwner(info, owned, () => EmitParkedArenaCellRetainReleases(info, owned, successorsNormalized));
                 continue;
             }
 
@@ -2817,7 +2817,8 @@ public sealed partial class Lowering
                 if (!TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null)
                     && !TryEmitArenaListChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null))
                 {
-                    EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index));
+                    EmitSuccessorChildRelease(sourceTemp, index, () =>
+                        EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index)));
                 }
             }
 
