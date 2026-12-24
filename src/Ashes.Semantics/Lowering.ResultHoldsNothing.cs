@@ -36,25 +36,59 @@ public sealed partial class Lowering
             }
         }
 
-        bool changed = true;
-        while (changed)
+        // An answer only changes with those of the callees the walk asked about, so a function is
+        // walked again when one of them lost a parameter. The table only shrinks, and a smaller one
+        // never answers fewer parameters away: whatever the order, the walks end at the same table.
+        Dictionary<FuncKey, HashSet<FuncKey>> askedBy = [];
+        Queue<FuncKey> pending = new(_maResultHoldsNothingOf.Keys);
+        HashSet<FuncKey> queued = [.. pending];
+        while (pending.TryDequeue(out FuncKey key))
         {
-            changed = false;
-            foreach ((FuncKey key, HashSet<string> holdsNothing) in _maResultHoldsNothingOf)
+            _ = queued.Remove(key);
+            _resultHoldsNothingAsked = [];
+            bool changed = DropParametersResultMayHold(key);
+            foreach (FuncKey callee in _resultHoldsNothingAsked)
             {
-                Expr body = _maFuncs[key].Body;
-                IReadOnlyDictionary<string, FuncKey> scope = _maFunctionScopes.GetValueOrDefault(key)
-                    ?? new Dictionary<string, FuncKey>(StringComparer.Ordinal);
-                foreach (string parameter in holdsNothing.ToList())
+                if (!askedBy.TryGetValue(callee, out HashSet<FuncKey>? callers))
                 {
-                    if (MayHold(body, new HashSet<string>(StringComparer.Ordinal) { parameter }, scope, 0))
-                    {
-                        holdsNothing.Remove(parameter);
-                        changed = true;
-                    }
+                    callers = [];
+                    askedBy.Add(callee, callers);
+                }
+
+                _ = callers.Add(key);
+            }
+
+            if (changed && askedBy.TryGetValue(key, out HashSet<FuncKey>? dependents))
+            {
+                foreach (FuncKey caller in dependents.Where(queued.Add))
+                {
+                    pending.Enqueue(caller);
                 }
             }
         }
+
+        _resultHoldsNothingAsked = null;
+    }
+
+    // The functions whose entry the walks of one function read, while the table is computed.
+    private HashSet<FuncKey>? _resultHoldsNothingAsked;
+
+    private bool DropParametersResultMayHold(FuncKey key)
+    {
+        HashSet<string> holdsNothing = _maResultHoldsNothingOf[key];
+        Expr body = _maFuncs[key].Body;
+        IReadOnlyDictionary<string, FuncKey> scope = _maFunctionScopes.GetValueOrDefault(key) ?? NoFunctionScope;
+        bool changed = false;
+        foreach (string parameter in holdsNothing.ToList())
+        {
+            if (MayHold(body, new HashSet<string>(StringComparer.Ordinal) { parameter }, scope, 0))
+            {
+                holdsNothing.Remove(parameter);
+                changed = true;
+            }
+        }
+
+        return changed;
     }
 
     // Whether the value of the expression may hold any of the tainted names' values or parts.
@@ -156,6 +190,7 @@ public sealed partial class Lowering
             return true;
         }
 
+        _ = _resultHoldsNothingAsked?.Add(key);
         for (int index = 0; index < arguments.Count; index++)
         {
             if (argumentHolds[index] && !holdsNothing.Contains(info.Params[index]))

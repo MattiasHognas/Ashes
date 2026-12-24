@@ -606,7 +606,10 @@ analysis is not repeated.
   keeps until its return (`GRC_NO_OVERWRITTENPREDECESSORKEPT`): nothing is left at exit, but one
   text and one list cell live for each such round, though only the last closure is reachable. The
   released compiler lost them outright. A proof per arm, not per loop, would release them at the
-  back edges that rebuild the closure.
+  back edges that rebuild the closure. The same list keeps the argument handed over for an arena
+  result (`let a = part(x) in loop(i + 1)(n)(if c then a else st)(given (j) -> show(st))`,
+  `GRC_NO_HANDEDOVERARGUMENTPREDECESSOR`): linear in the rounds as before, but up to 64 % more
+  memory a round than the released compiler, which lost the values without a list cell.
 - **An owned string behind a returned arena constructor.** A generic constructor returned with a
   let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
   the value (`GRC_NO_ESCAPINGCELLCHILDREN`). The let copies the cell onto the reference-counted heap

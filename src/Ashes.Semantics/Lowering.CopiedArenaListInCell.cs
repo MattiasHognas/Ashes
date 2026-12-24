@@ -5,7 +5,9 @@ namespace Ashes.Semantics;
 // constructor onto the reference-counted heap with the list, the copy taking a reference of its own,
 // and only the references of the constructor's own fields were released behind it
 // (Lowering.CopiedArenaCellRetains.cs): the one the inner cell took was left to nobody. The cells of
-// a list only the constructor holds give theirs up as well (GRC_NO_COPIEDARENALISTINCELL).
+// a list only the constructor holds give theirs up as well, and so does what else was built for them
+// and copied: a counted pair as a head (`Box([(s, js)])`), and the fields of an arena constructor or
+// tuple (`Box([Some(s)])`) (GRC_NO_COPIEDARENALISTINCELL).
 public sealed partial class Lowering
 {
     // The references heads of arena list literals took and nobody was found to release yet, by the
@@ -32,48 +34,158 @@ public sealed partial class Lowering
     // there when the copy is made, and needs neither a slot nor a test.
     private void KeepRetainsOfListsInArenaCell(int cell, bool builtOnTheArm, HashSet<int> parameterSlots, List<CopiedCellRetain> kept)
     {
-        if (!_arenaListHeadRetains.TryGetValue(_inst, out Dictionary<int, TypeRef>? noted)
-            || noted.Count == 0
-            || Environment.GetEnvironmentVariable("GRC_NO_COPIEDARENALISTINCELL") is not null)
+        if (Environment.GetEnvironmentVariable("GRC_NO_COPIEDARENALISTINCELL") is not null)
         {
             return;
         }
 
-        List<int> lists = [.. _inst.OfType<IrInst.SetAdtField>().Where(field => field.Ptr == cell).Select(field => field.Source)];
+        List<int> lists = [.. _inst.OfType<IrInst.SetAdtField>().Where(field => field.Ptr == cell).Select(field => field.Source).Where(IsArenaListCellAllocation)];
+        if (lists.Count == 0)
+        {
+            return;
+        }
+
+        Dictionary<int, TypeRef> noted = _arenaListHeadRetains.TryGetValue(_inst, out Dictionary<int, TypeRef>? retained) ? retained : [];
         ArenaListIndex index = new(_inst);
-        List<(int Temp, TypeRef Type)> retains = [];
+        List<ListWordPart> parts = [];
         foreach (int list in lists)
         {
-            int before = retains.Count;
-            bool everyHead = CollectRetainsOfArenaListCells(list, index, noted, parameterSlots, retains);
-            if (builtOnTheArm && everyHead && retains.Count - before > LongestReleasedHeadByHead)
+            int before = parts.Count;
+            bool everyHead = CollectPartsOfArenaListCells(list, index, noted, parameterSlots, parts);
+            if (!builtOnTheArm || parts.Count - before <= LongestReleasedHeadByHead)
             {
-                foreach ((int retained, TypeRef _) in retains.Skip(before))
+                continue;
+            }
+
+            List<ReferenceField>? fields = everyHead ? null : ReferenceFieldsOfEveryHead(list, index, parts.GetRange(before, parts.Count - before));
+            if (everyHead || fields is not null)
+            {
+                foreach (ListWordPart part in parts.Skip(before))
                 {
-                    _ = noted.Remove(retained);
+                    TakeListWordPart(part, noted);
                 }
 
-                kept.Add(new CopiedCellRetain(-1, retains[before].Type, list, WalksList: true));
-                retains.RemoveRange(before, retains.Count - before);
+                kept.Add(new CopiedCellRetain(-1, parts[before].Type, list, CopiedCellPart.ListOfReferences, fields));
+                parts.RemoveRange(before, parts.Count - before);
             }
         }
 
         // From the last one back, so that a store put behind a retain moves none still to be placed.
-        foreach ((int retained, TypeRef type) in retains.OrderByDescending(retain => index.PositionOf(retain.Temp)))
+        foreach (ListWordPart part in parts.OrderByDescending(part => index.PositionOf(part.Temp)))
         {
-            _ = noted.Remove(retained);
             if (builtOnTheArm)
             {
-                kept.Add(new CopiedCellRetain(-1, type, retained));
-                continue;
+                TakeListWordPart(part, noted);
+                kept.Add(new CopiedCellRetain(-1, part.Type, part.Temp, part.Part));
             }
-
-            int position = index.PositionOf(retained);
-            int retainSlot = NewLocal();
-            _inst.Insert(position + 1, new IrInst.StoreLocal(retainSlot, retained) { Location = _inst[position].Location });
-            ShiftRecordedInstructionIndices(position, 1);
-            kept.Add(new CopiedCellRetain(retainSlot, type));
+            else
+            {
+                TakeListWordPart(part, noted);
+                kept.Add(new CopiedCellRetain(KeepListWordPartInSlot(part, index.PositionOf(part.Temp)), part.Type));
+            }
         }
+    }
+
+    // What a cell of such a list was given with its head, or the last one with its tail.
+    private readonly record struct ListWordPart(int Temp, TypeRef Type, CopiedCellPart Part);
+
+    private void TakeListWordPart(ListWordPart part, Dictionary<int, TypeRef> noted)
+    {
+        if (!noted.Remove(part.Temp))
+        {
+            _ = ConstructorTransferDuplicates.Remove(part.Temp);
+            NoteFreshHeadOwnedBySlot(part.Temp);
+        }
+    }
+
+    // A marker's slot holds zero unless the marker becomes a real retain.
+    private int KeepListWordPartInSlot(ListWordPart part, int position)
+    {
+        int slot = NewLocal();
+        SourceLocation? location = _inst[position].Location;
+        if (part.Part != CopiedCellPart.Marker)
+        {
+            _inst.Insert(position + 1, new IrInst.StoreLocal(slot, part.Temp) { Location = location });
+            ShiftRecordedInstructionIndices(position, 1);
+            return slot;
+        }
+
+        int zeroTemp = NewTemp();
+        _inst.InsertRange(
+            position + 1,
+            [new IrInst.LoadConstInt(zeroTemp, 0) { Location = location }, new IrInst.StoreLocal(slot, zeroTemp) { Location = location }]);
+        ShiftRecordedInstructionIndices(position, 2);
+        _handedOverMarkerSlots.Add(new HandedOverMarkerSlot(_inst, part.Temp, slot, zeroTemp));
+        return slot;
+    }
+
+    // The part a word of a cell was filled with: a reference it took (of a value bound by a let, or out
+    // of a pattern, where it is a marker until the owner is placed), or a counted tuple built there as
+    // the head. One a loop's parameter was read for is the loop's to withdraw, and one an owned slot
+    // holds is released with that slot.
+    private ListWordPart? PartOfListWord(int stored, ArenaListIndex index, Dictionary<int, TypeRef> noted, HashSet<int> parameterSlots)
+    {
+        IrInst? definition = index.DefinitionOf(stored);
+        if (CollectsCallArgumentRetain(stored)
+            || index.LocalsHolding(stored).Any(slot => _generalRcOwnedSlots.Any(owned => owned.Slot == slot))
+            || (definition is IrInst.RcDup retain && ReadsLoopParameter(retain.SourceTemp, parameterSlots, index.DefinitionOf)))
+        {
+            return null;
+        }
+
+        if (noted.TryGetValue(stored, out TypeRef? notedType) && definition is IrInst.RcDup { RuntimeManaged: true })
+        {
+            return new ListWordPart(stored, notedType, CopiedCellPart.Reference);
+        }
+
+        if (!index.IsUsedOnce(stored)
+            || IsFreshHeadOwnedBySlot(stored)
+            || _handedOverMarkerSlots.Exists(marker => marker.MarkerTemp == stored && ReferenceEquals(marker.Body, _inst))
+            || !_tempOwnershipFacts.TryGetValue(stored, out LoweredTempOwnershipFact? fact)
+            || fact.Type is null
+            || Prune(fact.Type) is not { } type
+            || type is TypeRef.TFun
+            || CanArenaReset(type)
+            || ContainsUnresolvedLayoutType(type, []))
+        {
+            return null;
+        }
+
+        return definition switch
+        {
+            IrInst.RcDup { RuntimeManaged: true } => new ListWordPart(stored, type, CopiedCellPart.Reference),
+            IrInst.RcDup when PatternOwnerAggregateDuplicates.Contains(stored) && !ReleasedPatternOwnerDuplicates.Contains(stored)
+                => new ListWordPart(stored, type, CopiedCellPart.Marker),
+            IrInst.Alloc { RuntimeManaged: true } when type is TypeRef.TTuple => new ListWordPart(stored, type, CopiedCellPart.Reference),
+            _ => null,
+        };
+    }
+
+    // An arena constructor, tuple or list in the list (`[Some(s)]`, `[("a", [s])]`) was copied with its
+    // cell, so the parts are those of what it is filled with. Answers whether the word itself is a
+    // reference.
+    private bool CollectPartsOfListWord(int stored, ArenaListIndex index, Dictionary<int, TypeRef> noted, HashSet<int> parameterSlots, List<ListWordPart> parts)
+    {
+        bool reference = false;
+        Stack<int> pending = new([stored]);
+        while (pending.TryPop(out int word))
+        {
+            if (index.DefinitionOf(word) is IrInst.AllocAdt { RuntimeManaged: false } or IrInst.Alloc { RuntimeManaged: false }
+                && index.IsUsedOnce(word))
+            {
+                foreach (int filled in index.WordsOf(word))
+                {
+                    pending.Push(filled);
+                }
+            }
+            else if (PartOfListWord(word, index, noted, parameterSlots) is { } part)
+            {
+                parts.Add(part);
+                reference = word == stored && part.Part == CopiedCellPart.Reference;
+            }
+        }
+
+        return reference;
     }
 
     // A longer literal whose every head took a reference is walked once more when the program runs,
@@ -81,7 +193,49 @@ public sealed partial class Lowering
     // thousands costs the code generator far more than the literal itself.
     private const int LongestReleasedHeadByHead = 4;
 
-    private void EmitReleaseOfArenaListHeads(int listTemp, TypeRef headType)
+    // With `fields`, the heads are arena constructors that each took a reference for those fields.
+    private readonly record struct ReferenceField(int Index, TypeRef Type, bool Tagless);
+
+    // The same for a long literal of arena constructors (`Box([Some(s), Some(t), ..])`): the fields that
+    // took a reference, when they are the same ones in every head and nothing else in the list did.
+    private static List<ReferenceField>? ReferenceFieldsOfEveryHead(int listTemp, ArenaListIndex index, List<ListWordPart> parts)
+    {
+        if (parts.Exists(part => part.Part != CopiedCellPart.Reference))
+        {
+            return null;
+        }
+
+        Dictionary<int, TypeRef> references = parts.ToDictionary(part => part.Temp, part => part.Type);
+        List<ReferenceField>? every = null;
+        int found = 0;
+        int tag = -1;
+        int link = listTemp;
+        while (index.IsArenaListCellHeldOnce(link))
+        {
+            int head = index.WordAt(link, HeapLayouts.ListHeadIndex);
+            if (index.DefinitionOf(head) is not IrInst.AllocAdt { RuntimeManaged: false } constructor || !index.IsUsedOnce(head))
+            {
+                return null;
+            }
+
+            List<ReferenceField> fields = [.. index.FieldsOf(head)
+                .Where(field => references.ContainsKey(field.Source))
+                .Select(field => new ReferenceField(field.FieldIndex, references[field.Source], field.Tagless))];
+            if (every is not null && (tag != constructor.Tag || !fields.Select(field => field.Index).SequenceEqual(every.Select(field => field.Index))))
+            {
+                return null;
+            }
+
+            every ??= fields;
+            tag = constructor.Tag;
+            found += fields.Count;
+            link = index.WordAt(link, HeapLayouts.ListTailIndex);
+        }
+
+        return found == parts.Count && index.DefinitionOf(link) is IrInst.LoadConstInt { Value: 0 } ? every : null;
+    }
+
+    private void EmitReleaseOfArenaListHeads(int listTemp, TypeRef headType, IReadOnlyList<ReferenceField>? fields)
     {
         int linkSlot = NewLocal();
         Emit(new IrInst.StoreLocal(linkSlot, listTemp));
@@ -93,7 +247,18 @@ public sealed partial class Lowering
         EmitSkipUnlessPresent(linkTemp, endLabel);
         int headTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(headTemp, linkTemp, HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListHeadIndex)));
-        EmitRuntimeManagedChildDrop(headTemp, headType);
+        if (fields is null)
+        {
+            EmitRuntimeManagedChildDrop(headTemp, headType);
+        }
+
+        foreach (ReferenceField field in fields ?? [])
+        {
+            int fieldTemp = NewTemp();
+            Emit(new IrInst.GetAdtField(fieldTemp, headTemp, field.Index, field.Tagless));
+            EmitRuntimeManagedChildDrop(fieldTemp, field.Type);
+        }
+
         int tailTemp = NewTemp();
         Emit(new IrInst.LoadMemOffset(tailTemp, linkTemp, HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex)));
         Emit(new IrInst.StoreLocal(linkSlot, tailTemp));
@@ -101,16 +266,16 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(endLabel));
     }
 
-    // Answers whether each cell of the list, down to its empty end, gave one.
-    private bool CollectRetainsOfArenaListCells(
+    // Answers whether each cell of the list, down to its empty end, gave a reference.
+    private bool CollectPartsOfArenaListCells(
         int listTemp,
         ArenaListIndex index,
         Dictionary<int, TypeRef> noted,
         HashSet<int> parameterSlots,
-        List<(int Temp, TypeRef Type)> retains)
+        List<ListWordPart> parts)
     {
         int link = listTemp;
-        int before = retains.Count;
+        int references = 0;
         int cells = 0;
         while (index.IsArenaListCellHeldOnce(link))
         {
@@ -122,20 +287,29 @@ public sealed partial class Lowering
                 {
                     tail = store.Source;
                 }
-                else if (noted.TryGetValue(store.Source, out TypeRef? type)
-                    && index.DefinitionOf(store.Source) is IrInst.RcDup { RuntimeManaged: true } retain
-                    && !ReadsLoopParameter(retain.SourceTemp, parameterSlots, index.DefinitionOf)
-                    && !CollectsCallArgumentRetain(store.Source)
-                    && !index.LocalsHolding(store.Source).Any(slot => _generalRcOwnedSlots.Any(owned => owned.Slot == slot)))
+                else if (CollectPartsOfListWord(store.Source, index, noted, parameterSlots, parts))
                 {
-                    retains.Add((store.Source, type));
+                    references++;
                 }
             }
 
             link = tail;
         }
 
-        return index.DefinitionOf(link) is IrInst.LoadConstInt { Value: 0 } && retains.Count - before == cells;
+        if (index.DefinitionOf(link) is IrInst.LoadConstInt { Value: 0 })
+        {
+            return references == cells;
+        }
+
+        // The list the cells were put in front of (`Jobs(s :: js)`).
+        if (cells > 0
+            && index.DefinitionOf(link) is IrInst.RcDup
+            && PartOfListWord(link, index, noted, parameterSlots) is { Type: TypeRef.TList } rest)
+        {
+            parts.Add(rest);
+        }
+
+        return false;
     }
 
     // What the walk along a list asks of the function's instructions, read in one pass: a literal has
@@ -145,6 +319,7 @@ public sealed partial class Lowering
         private readonly Dictionary<int, int> _positions = [];
         private readonly Dictionary<int, int> _uses = [];
         private readonly Dictionary<int, List<IrInst.StoreMemOffset>> _stores = [];
+        private readonly Dictionary<int, List<IrInst.SetAdtField>> _fields = [];
         private readonly Dictionary<int, List<int>> _locals = [];
         private readonly Dictionary<int, IrInst> _definitions = [];
 
@@ -171,6 +346,22 @@ public sealed partial class Lowering
 
         public IReadOnlyList<int> LocalsHolding(int temp) => _locals.TryGetValue(temp, out List<int>? locals) ? locals : [];
 
+        public IReadOnlyList<IrInst.SetAdtField> FieldsOf(int constructor) => _fields.TryGetValue(constructor, out List<IrInst.SetAdtField>? fields) ? fields : [];
+
+        public int WordAt(int listCell, int wordIndex)
+        {
+            int offset = HeapLayouts.List.PayloadWordOffsetBytes(wordIndex);
+            return StoresInto(listCell).LastOrDefault(store => store.OffsetBytes == offset)?.Source ?? -1;
+        }
+
+        // What the fields of a constructor, or the words of a tuple or a list cell, were filled with.
+        public IEnumerable<int> WordsOf(int cell)
+            => StoresInto(cell).Select(store => store.Source)
+                .Concat(FieldsOf(cell).Select(field => field.Source));
+
+        // Beside the stores filling it, where it is a cell.
+        public bool IsUsedOnce(int temp) => _uses.GetValueOrDefault(temp) == 1;
+
         // An arena list cell whose only use, beside the stores filling it, is the store into its holder.
         public bool IsArenaListCellHeldOnce(int temp)
             => DefinitionOf(temp) is IrInst.Alloc { RuntimeManaged: false } cell
@@ -184,6 +375,11 @@ public sealed partial class Lowering
             {
                 filled = fill.BasePtr;
                 Add(_stores, filled, fill);
+            }
+            else if (instruction is IrInst.SetAdtField field && field.Source != field.Ptr)
+            {
+                filled = field.Ptr;
+                Add(_fields, filled, field);
             }
             else if (instruction is IrInst.StoreLocal store)
             {

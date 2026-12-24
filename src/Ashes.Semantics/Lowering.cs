@@ -2130,6 +2130,7 @@ public sealed partial class Lowering
         }
 
         NoteEarlierSuccessorSources(info, index);
+        _letCellsOfBackEdge = info.SuccessorLetCells;
         int normalizedTemp = TcoBackEdgeNormalizeRuntimeManagedArg(
             info.ArgTemps[index], argType, info.RuntimeManagedArgResults[index],
             info.RuntimeManagedPredecessorAliases[index], info.ConsumedListTail[index], info.ArgExpressions[index]);
@@ -4498,6 +4499,12 @@ public sealed partial class Lowering
         bool needsLateTraitTypeHint,
         int firstDemand)
     {
+        if (NamesAppliedLambda(binding))
+        {
+            RecordGenericAdoptionBindingType(GetRegisteredFunctionKey(binding), valueType);
+            return AppliedLambdaScheme(valueType, inferredRequirements);
+        }
+
         bool hasInferredElaboration = _inferredTraitBindingElaborations.ContainsKey(
             TraitBindingKey(binding));
         IReadOnlyList<TraitConstraint> schemeRequirements = SelectBindingConstraints(
@@ -7236,7 +7243,7 @@ public sealed partial class Lowering
                 {
                     arenaOwner.BorrowedRuntimeOwners = CollectBorrowedRuntimeOwnersOfLetValue(let, valueTemp);
                     NoteScalarBuiltLetOwner(let, arenaOwner);
-                    HandArenaCellRetainsToLetOwner(valueTemp, arenaOwner);
+                    HandArenaCellRetainsToLetOwner(let, prunedValueType, valueTemp, arenaOwner);
                 }
             }
         }
@@ -20308,7 +20315,8 @@ public sealed partial class Lowering
             int retainedTemp = RetainRuntimeManagedAggregateChild(
                 tuple.Elements[i],
                 elements[i].Temp,
-                elements[i].Type);
+                elements[i].Type,
+                strictlyHeld: true);
             if (runtimeManaged && retainedTemp == elements[i].Temp && Prune(elements[i].Type) is TypeRef.TFun)
             {
                 // The counted tuple takes a call's closure result as it is: the reference the

@@ -185,7 +185,37 @@ public sealed partial class Lowering
                 || (_tcoCtx?.Body is { } body && _tcoArgumentDestination is null && IsExitResultCell(body, cons))
                 || (_tcoCtx ?? _generalRcBackEdgeLoop) is null
                 || IsLoopCellOutsideSuccessors
-                || (_callArgumentRetainFrame is { Collecting: true } frame && ReferenceEquals(frame.Body, _inst)));
+                || IsCellHandedToCall
+                || IsCellHandedToConstrainedCall(cons));
+
+    private bool IsCellHandedToCall
+        => _callArgumentRetainFrame is { } frame
+            && ReferenceEquals(frame.Body, _inst)
+            && (frame.Collecting || CellHandedToReadingCallEnabled);
+
+    // A call whose result cannot reach its argument (`acc + total(a :: append(xs)([]))` in a loop's
+    // successor) collects no retains, and a call of a constrained function (`said(a :: append(xs)
+    // ([]))("")`, `said` adding with an operator) opens no frame at all: the cell either is handed
+    // holds the tail's only reference just the same (GRC_NO_CELLHANDEDTOREADINGCALL).
+    private static bool CellHandedToReadingCallEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CELLHANDEDTOREADINGCALL") is null;
+
+    // The argument of a constrained function's call being lowered.
+    private Expr? _constrainedCallArgument;
+
+    private bool IsCellHandedToConstrainedCall(Expr.Cons cons)
+        => _constrainedCallArgument is { } argument
+            && CellHandedToReadingCallEnabled
+            && IsOnTailChainOf(argument, cons);
+
+    private LoweredValue LowerConstrainedCallArgument(Expr argument, LoweredValueRequest request)
+    {
+        Expr? outer = _constrainedCallArgument;
+        _constrainedCallArgument = argument;
+        LoweredValue lowered = LowerExpr(argument, request);
+        _constrainedCallArgument = outer;
+        return lowered;
+    }
 
     // A cell a loop builds outside every successor (the element of the list it produces, `(t :: "m"
     // :: (if c then ts else us)) :: built(n - 1)`) is copied by whatever holds it, like a cell of a

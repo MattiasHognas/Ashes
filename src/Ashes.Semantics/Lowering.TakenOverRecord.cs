@@ -430,6 +430,11 @@ public sealed partial class Lowering
             return !settle.LetScoped || DeclineLetHolder(settle, "let-holder-function-unknown");
         }
 
+        if (SettlesInNestedFunction(settle, enclosing))
+        {
+            return DeclineLetHolder(settle, "let-holder-in-nested-function");
+        }
+
         HashSet<Expr> cut = new(ReferenceEqualityComparer.Instance) { settle.Call };
         _maOwnedCompleteCalls = OwnedCompleteCallReachRuleEnabled;
         ResultReachState? computed;
@@ -451,6 +456,43 @@ public sealed partial class Lowering
         }
 
         return true;
+    }
+
+    // Only a named top-level function has a record reach. A let inside a function of its body (`let
+    // rendererDirect cases environment = let expanded = expandCases(cases)(environment)([]) in given
+    // (prefix) -> prefix + render(expanded)`, itself local) ends with that inner function's return,
+    // and its value goes on to the enclosing function's body: that the enclosing function's own
+    // result does not reach it says nothing, and the record was released while the returned closure
+    // still read it (GRC_NO_SETTLEINNESTEDFUNCTION).
+    private bool SettlesInNestedFunction(PendingTakenOverSettle settle, FuncKey enclosing)
+        => settle.LetScoped
+            && Environment.GetEnvironmentVariable("GRC_NO_SETTLEINNESTEDFUNCTION") is null
+            && FuncKeyOfLoweringLabel(settle.EnclosingLabels[0]) is null
+            && !(_maFuncs.TryGetValue(enclosing, out var info) && EvaluatesInItsOwnBody(info.Body, settle.Call));
+
+    // Whether the body evaluates the expression itself rather than a function literal in it.
+    private static bool EvaluatesInItsOwnBody(Expr body, Expr sought)
+    {
+        Stack<Expr> pending = new([body]);
+        while (pending.TryPop(out Expr? expression))
+        {
+            if (ReferenceEquals(expression, sought))
+            {
+                return true;
+            }
+
+            if (expression is Expr.Lambda)
+            {
+                continue;
+            }
+
+            foreach (Expr child in EnumerateChildren(expression))
+            {
+                pending.Push(child);
+            }
+        }
+
+        return false;
     }
 
     // Settlements are kept out of the instruction stream, anchored to the instruction they follow, so the

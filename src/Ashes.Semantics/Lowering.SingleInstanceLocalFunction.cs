@@ -163,6 +163,33 @@ public sealed partial class Lowering
                 TraceLocalFunction("single-instance local function", key, discovery.Pretty(type));
             }
         }
+
+        SettleRecordedVariablesOfLocalFunctions(discovery, rejected);
+    }
+
+    // What the discovery pass recorded inside such a function (`let two x = let p = (given (z) ->
+    // z + z, x) in match p with | (g, d) -> g(d)`) names the function's generalized variables, for
+    // which its dictionary parameters no longer exist: the read of `p` was left without evidence and
+    // the match took the closure still waiting for its dictionary for the tuple. The variables are
+    // the settled type's parts, so every record made of them resolves to those
+    // (GRC_NO_SETTLEDFUNCTIONVARIABLES).
+    private void SettleRecordedVariablesOfLocalFunctions(Lowering discovery, HashSet<string> rejected)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_SETTLEDFUNCTIONVARIABLES") is not null)
+        {
+            return;
+        }
+
+        foreach ((TypeScheme scheme, string key) in discovery._generalizedLocalFunctionKeys)
+        {
+            if (!rejected.Contains(key) && _singleInstanceLocalFunctionTypes.TryGetValue(key, out TypeRef? type))
+            {
+                using (discovery.SuppressUnificationDiagnostics())
+                {
+                    discovery.Unify(scheme.Body, type);
+                }
+            }
+        }
     }
 
     private static void TraceLocalFunction(string what, string key, string type)
