@@ -75,6 +75,8 @@ public sealed partial class Lowering
                     kept.Add((KeepRetainInSlot(source), type));
                 }
             }
+
+            KeepRetainsOfListsInArenaCell(cell, parameterSlots, kept);
         }
 
         return kept;
