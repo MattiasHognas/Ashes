@@ -83,9 +83,24 @@ let one n =
     then 1
     else 0) + 1
 
+// A function answering a file its scope opened makes none: the scope closes it.
+let answeredFromOutside n =
+    match Ashes.IO.File.open(path) with
+        | Error(_) -> 0
+        | Ok(first) ->
+            match Ashes.IO.File.open(path) with
+                | Error(_) -> 0
+                | Ok(second) ->
+                    let pick c =
+                        if c
+                        then first
+                        else second
+                    in
+                        state(pick(n % 2 == 0)) * state(pick(true))
+
 let recursive rounds n count =
     if n == 0
     then count
-    else rounds(n - 1)(count + one(n))
+    else rounds(n - 1)(count + one(n) - 1 + answeredFromOutside(n))
 
 Ashes.IO.print(Ashes.Text.fromInt(rounds(1500)(0)) + " closed")
