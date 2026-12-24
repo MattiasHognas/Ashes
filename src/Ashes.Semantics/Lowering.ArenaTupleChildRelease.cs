@@ -191,6 +191,11 @@ public sealed partial class Lowering
                 continue;
             }
 
+            if (IsDemotedCountedJoinArm(temp))
+            {
+                continue;
+            }
+
             int index = FindLastInstruction(instruction =>
                 instruction is IrInst.Borrow borrow && borrow.Target == temp
                     || instruction is IrInst.LoadLocal load && load.Target == temp);
@@ -213,6 +218,9 @@ public sealed partial class Lowering
                     parameterReads.Add(load.Slot);
                     break;
                 case null when FindLastInstruction(instruction => instruction is IrInst.LoadConstInt { Value: 0 } zero && zero.Target == temp) >= 0:
+                    break;
+                case null when RetainedSuccessorArmSource(temp) is int retained:
+                    pending.Push(retained);
                     break;
                 default:
                     return false;

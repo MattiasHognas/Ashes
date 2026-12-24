@@ -24,7 +24,8 @@ public sealed partial class Lowering
             && (_patternOwnerAggregateDuplicatesByFunction.ContainsKey(_tempOwnershipFacts)
                 || _releasedPatternOwnerDuplicatesByFunction.ContainsKey(_tempOwnershipFacts)
                 || _patternOwnerDuplicateHolderSlotsByFunction.ContainsKey(_tempOwnershipFacts)
-                || BodyNotedSlotOwnedHeads(_tempOwnershipFacts)))
+                || BodyNotedSlotOwnedHeads(_tempOwnershipFacts)
+                || BodyNotedDemotedCountedJoinArms(_tempOwnershipFacts)))
         {
             _patternOwnerDuplicateScopeByLabel[label] = _tempOwnershipFacts;
         }

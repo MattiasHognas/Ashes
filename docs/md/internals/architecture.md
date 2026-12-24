@@ -1743,7 +1743,10 @@ owned slot (`GRC_NO_ASYNCBODYCLOSURERULES=1` declines the request there again).
 
 The looping coroutine of an async `let recursive` helper follows the contract as
 an ordinary loop does (`GRC_NO_ASYNCLOOPCONTRACT=1`). Its loop context is built
-from the helper's own parameter facts; its parameters are placed, normalized in
+from the helper's own parameter facts and the types of the parameters it binds
+(`GRC_NO_ASYNCLOOPPARAMETERTYPES=1` leaves the types unrecorded, as they were:
+a cell consed onto a list parameter in one arm only then kept a reference the
+back edge's copy took again); its parameters are placed, normalized in
 front of the restart label, replaced at the back edge and released at the exit
 by the code an ordinary loop uses, and the back edge's arena reset and reclaim
 carry the coroutine-loop flag, so a task interleaved with others skips them. A
@@ -1768,7 +1771,11 @@ whole). A round receives earlier rounds' values through the loop's parameters
 only, so the bound is the longest path of flows between parameters, a flow being
 a successor that names another parameter or a name bound from it; a flow that
 returns to a parameter, a coroutine body, or a body with a handler or an
-operation gives no bound and the list is kept. With a bound, a counted closure an
+operation gives no bound and the list is kept. A parameter a back edge hands on
+by its own name holds what it held: that is no flow, and such an edge is not
+counted, so the bound is in back edges that hand no holding parameter on and the
+lists are cut at those (`GRC_NO_HANDEDONPARAMETERSTAYS=1` takes it for a flow
+again). With a bound, a counted closure an
 arena closure of the round captures is kept by a reference on such a list
 instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`).
 
@@ -1815,9 +1822,13 @@ only as the operand of an `await` of the same body or not at all, keeps the
 task in an owned slot of its own kind, released like every owned slot (at the
 scope's end, at a back edge leaving the scope, at the function's exit) by
 running the task's teardown unless the task has completed
-(`GRC_NO_UNSTARTEDTASKSLOT=1`, one cell a task). A task bound and used in any
-other way (handed to a combinator, to `spawn`, to a call, chosen by an `if`,
-captured) may be pending in the scheduler and is left alone: never started, it
+(`GRC_NO_UNSTARTEDTASKSLOT=1`, one cell a task). The operand of an `await`
+may also choose the task: the name as the whole result of a branch of an `if`
+or of an arm of a `match` that is the operand counts as awaited there, and the
+task of the branch not taken is torn down by its binding
+(`GRC_NO_UNSTARTEDTASKCHOSEN=1`). A task bound and used in any
+other way (handed to a combinator, to `spawn`, to a call, chosen by an `if`
+outside an `await`'s operand, captured) may be pending in the scheduler and is left alone: never started, it
 keeps its text. With the first
 switch set, an operation written as the operand of the `await` itself still has
 its text released behind the `await` (`GRC_NO_AWAITEDOPERATIONTEXT=1` turns
@@ -3431,7 +3442,7 @@ must add cycle handling or be explicitly excluded from RC admission.
 
 | Value | Payload addressed by the value pointer |
 |---|---|
-| Rune | Inline `i64` Unicode scalar value; no allocation |
+| String / Bytes | `[length_and_view_flag:i64][bytes...]`, or for a view `[length_and_view_flag:i64][pointer_to_bytes:i64]`: every reader of a text the program supplies finds the bytes through the flag, the socket send and the file write included |
 | String / Bytes | `[length_and_view_flag:i64][bytes...]` |
 | BigInt | `[sign_and_limb_count:i64][limb0:i64]...` |
 | List cons | `[head:i64][tail:i64]`; nil is zero |

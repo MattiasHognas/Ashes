@@ -2622,13 +2622,19 @@ in size(opened) + size(opened)
   out of scope.
 - An arm that closes the resource, returns it, stores it, or lets a function capture it **consumes**
   the value: the resource leaves with what took it (§16.6 for a function), the owner of the value
-  does not close it, and a later use of the value's binding is an `ASH008` as for a resource binding.
-  A function whose arm consumes its parameter consumes the argument it is called with.
+  does not close it, and a later use of the value's binding in the same function is an `ASH008` as for
+  a resource binding.
+- A value passed to a function that is not proven to only read the resources inside it moves to that
+  function. Unlike for a resource passed by itself, using the value again afterwards is **not** an
+  error: whether the function closed the resource cannot always be known, and a program that only
+  reads must not be rejected. The caller does not close the resource then. If the function closed it,
+  a later read answers `Error`; if it did not, the resource stays open until the program ends.
 - An arm over a value nothing else owns or uses again (the result of a call matched where it is
   made, a binding matched as its last use) owns the resource and closes it at its end, as before.
-- A value handed to a function the compiler cannot name moves to it; whether that function closes
-  the resource is unknown, so it stays open until the program ends unless something closes it
-  explicitly. A resource is never closed twice, and never while a value holding it can still be read.
+- The same holds for a value handed to a function the compiler cannot name: the resource stays open
+  until the program ends unless something closes it explicitly. Leaving a resource open is always
+  preferred to closing it too early: a resource is never closed twice, and never while a value holding
+  it can still be read. A program that opens many resources this way closes them explicitly.
 
 A closure that captures a resource uses it each time the closure is applied, so the same rule holds
 whether the later use is written directly or inside a pipeline stage. Both spellings below agree: when

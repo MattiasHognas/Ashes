@@ -133,7 +133,9 @@ public sealed partial class Lowering
             && !_stageClosureResultCopies.Contains(definition)
             && !_admittedClosureResultCopies.Contains(definition))
         {
+            int emitted = _inst.Count;
             AnswerCallerWithRetainedJoinArm(resultTemp, answersCaller: true);
+            _madeArmAnswerBody = _inst.Count != emitted ? _inst : null;
         }
     }
 

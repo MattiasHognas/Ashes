@@ -2863,6 +2863,30 @@ public sealed class LinuxBackendCoverageTests
     }
 
     [Test]
+    public async Task Linux_backend_loop_handing_its_state_on_in_one_arm_and_replacing_it_in_another_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // The state is a list of closures over a part of the round's matched value, so the loop parks
+        // the matched value. One arm replaces the state, the other hands it on by its name: handing
+        // on was taken for a flow of the state to itself, and every round's value stayed parked.
+        int[] roundCounts = [20_000, 40_000, 80_000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgram(BuildLoopHandingStateOnOrReplacingItProgram(rounds));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe("9\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("loop handing its state on or replacing it", samples, maxRssKb: 16_000);
+    }
+
+    [Test]
     public async Task Linux_backend_empty_list_field_under_cons_pattern_handed_to_curried_call_should_run()
     {
         if (!OperatingSystem.IsLinux())
@@ -14920,6 +14944,48 @@ public sealed class LinuxBackendCoverageTests
                 else rounds(n - 1)(total + lowerCall([1, 2, 3, 4, 5])(State(instructions = [n], counter = n)) + countArguments([1, 2, 3])(State(instructions = [n], counter = n)))
 
             Ashes.IO.print(rounds({{rounds}})(0))
+            """;
+
+    private static string BuildLoopHandingStateOnOrReplacingItProgram(int rounds)
+        => $$"""
+            let tx i = "t" + Ashes.Text.fromInt(i)
+
+            let cl s = given (u: Unit) -> s
+
+            let mk i =
+                if i % 4 == 3
+                then []
+                else [cl(tx(i)), cl(tx(i + 9))]
+
+            let recursive show (v: List(Unit -> Str)) =
+                match v with
+                    | [] -> ""
+                    | f :: rest -> f(Unit) + ";" + show(rest)
+
+            let recursive showAll vs =
+                match vs with
+                    | [] -> ""
+                    | v :: rest -> show(v) + "#" + showAll(rest)
+
+            let mks i =
+                if i % 4 == 3
+                then []
+                else [mk(i), mk(i + 100), mk(i + 200)]
+
+            let part (x: List(Unit -> Str)) =
+                match x with
+                    | f :: _ -> [given (u: Unit) -> f(Unit) + "."]
+                    | [] -> []
+
+            let recursive loop i n st =
+                if i == n
+                then [st]
+                else
+                    match mks(i) with
+                        | _ :: x :: _ -> loop(i + 1)(n)(part(x))
+                        | _ -> loop(i + 1)(n)(st)
+
+            Ashes.IO.print(Ashes.Text.fromInt(Ashes.Text.byteLength(showAll(loop(0)({{rounds}})(mk(900))))))
             """;
 
     private static string BuildLoopRotatingClosuresUnderWrappingClosureProgram(int rounds)
