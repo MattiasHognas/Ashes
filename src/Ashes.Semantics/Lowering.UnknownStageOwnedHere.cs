@@ -15,7 +15,8 @@ public sealed partial class Lowering
     private static bool UnknownStageOwnedHereEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_UNKNOWNSTAGEOWNEDHERE") is null;
 
-    private readonly record struct StageOwnedHere(int RequestTemp, int Slot);
+    // `Push` is the store handing the stage to the caller's list, taken when the caller asked instead.
+    private readonly record struct StageOwnedHere(int RequestTemp, int Slot, int StageTemp = -1, IrInst? Push = null);
 
     private static readonly TypeRef StageOwnedHereType = new TypeRef.TFun(new TypeRef.TInt(), new TypeRef.TInt());
 
@@ -35,16 +36,57 @@ public sealed partial class Lowering
 
         int requestTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(requestTemp, 0));
-        StageOwnedHere stage = new(requestTemp, NewLocal());
+        return new StageOwnedHere(requestTemp, NewLocal());
+    }
+
+    private void NoteStageOwnedHere(StageOwnedHere? reserved, int stageTemp)
+    {
+        if (reserved is not { } stage)
+        {
+            return;
+        }
+
         if (!_stagesOwnedHere.TryGetValue(_inst, out List<StageOwnedHere>? stages))
         {
             stages = [];
             _stagesOwnedHere[_inst] = stages;
         }
 
-        stages.Add(stage);
-        return stage;
+        stages.Add(stage with
+        {
+            StageTemp = stageTemp,
+            Push = _inst.FindLast(instruction => instruction is IrInst.StoreMemOffset store && store.Source == stageTemp),
+        });
     }
+
+    // The stages this function applies and does nothing else with. Where the callee's stages are known
+    // to be counted the call settles them itself, released or kept behind an arena result that reads
+    // what they own (KeepOwningStagesBehindArenaResult): owned here as well, they were released twice.
+    private List<StageOwnedHere> StagesOnlyApplied(List<StageOwnedHere> stages)
+    {
+        Dictionary<int, StageOwnedHere> byTemp = stages.ToDictionary(stage => stage.StageTemp);
+        foreach (IrInst instruction in _inst)
+        {
+            foreach (int used in StateMachineTransform.GetUsedTemps(instruction))
+            {
+                if (byTemp.TryGetValue(used, out StageOwnedHere stage) && !OnlyApplies(instruction, stage))
+                {
+                    _ = byTemp.Remove(used);
+                }
+            }
+        }
+
+        return [.. byTemp.Values];
+    }
+
+    private static bool OnlyApplies(IrInst instruction, StageOwnedHere stage)
+        => instruction switch
+        {
+            IrInst.CallClosure call => call.ClosureTemp == stage.StageTemp && call.ArgTemp != stage.StageTemp,
+            IrInst.LoadMemOffset or IrInst.IsReferenceCounted or IrInst.CmpIntNe or IrInst.CmpIntEq => true,
+            IrInst.StoreLocal store => store.Slot == stage.Slot,
+            _ => ReferenceEquals(instruction, stage.Push),
+        };
 
     // The function's result is settled and nothing more is read before the return. A result that
     // holds references of its own holds nothing of a stage; any other leaves the requests off.
@@ -53,6 +95,12 @@ public sealed partial class Lowering
         if (!_stagesOwnedHere.Remove(_inst, out List<StageOwnedHere>? stages)
             || inLoop
             || !(resultIndependent || CanArenaReset(resultType) || IsRuntimeManagedResultTemp(resultTemp)))
+        {
+            return;
+        }
+
+        stages = StagesOnlyApplied(stages);
+        if (stages.Count == 0)
         {
             return;
         }

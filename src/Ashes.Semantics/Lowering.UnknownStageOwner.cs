@@ -501,6 +501,7 @@ public sealed partial class Lowering
         }
 
         EmitUnknownOwnerPush(stageTemp);
+        NoteStageOwnedHere(ownedHere, stageTemp);
         Emit(new IrInst.Label(doneLabel));
     }
 
