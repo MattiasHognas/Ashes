@@ -3693,7 +3693,7 @@ public sealed partial class Lowering
             Expr.BoolLit b => LowerBool(b),
             Expr.Var v when Lookup(v.Name) is { CoroutineHelperArity: > 0 } helper =>
                 LowerCoroutineHelperReference(v, helper.CoroutineHelperArity, request),
-            Expr.Var v => LowerVar(v, request),
+            Expr.Var v => MovingReturnedResource(v, LowerVar(v, request)),
             Expr.QualifiedVar qv => LowerQualifiedVar(qv, request),
             Expr.Add add => LowerAdd(add, request),
             Expr.Subtract sub => LowerSubtract(sub),
