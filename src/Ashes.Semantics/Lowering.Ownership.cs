@@ -583,13 +583,14 @@ public sealed partial class Lowering
     /// first as a transferred runtime-managed owned binding, otherwise as a runtime-managed loop
     /// parameter, which is not an ownership-scope entry (the loop's back edge and exit release it) and
     /// so never enters <see cref="DuplicateRuntimeManagedOwnedValueForTransfer"/>.
+    /// An element is strictly held by a tuple or as a list's head; a cell's tail is a list itself.
     /// </summary>
-    private int RetainRuntimeManagedAggregateChild(Expr element, int elementTemp, TypeRef elementType)
+    private int RetainRuntimeManagedAggregateChild(Expr element, int elementTemp, TypeRef elementType, bool strictlyHeld = false)
     {
         int retainedTemp = DuplicateRuntimeManagedOwnedValueForTransfer(element, elementTemp, elementType);
         return retainedTemp != elementTemp
             ? retainedTemp
-            : DuplicateRuntimeManagedTcoParameterForAggregate(element, elementTemp, elementType);
+            : DuplicateRuntimeManagedTcoParameterForAggregate(element, elementTemp, elementType, strictlyHeld);
     }
 
     /// <summary>
@@ -648,11 +649,11 @@ public sealed partial class Lowering
     // included: the back edge copies the successor's children and releases the dying successor's
     // references to them, and then releases the old parameter's own children through its
     // structural walk, so a borrowed child would be freed twice.
-    private int DuplicateRuntimeManagedTcoParameterForAggregate(Expr element, int elementTemp, TypeRef elementType)
+    private int DuplicateRuntimeManagedTcoParameterForAggregate(Expr element, int elementTemp, TypeRef elementType, bool strictlyHeld)
     {
         bool isFieldRead = false;
         if ((RenamedClosureLoopParameter(element, elementType) ?? TryResolveTcoParameterRead(element, elementType, out isFieldRead, throughLetChain: true)) is not { } local
-            || !isFieldRead && _loweringTcoBackEdgeArguments && local.Slot == _loweringTcoBackEdgeArgumentSlot
+            || !isFieldRead && _loweringTcoBackEdgeArguments && local.Slot == _loweringTcoBackEdgeArgumentSlot && !HoldsOwnParameterOutsideSuccessor(elementType, strictlyHeld)
             || IsParameterReadNormalizationCopy(elementTemp))
         {
             return elementTemp;
@@ -660,6 +661,31 @@ public sealed partial class Lowering
 
         return DuplicateTcoParameterReadForAggregate(local, elementTemp, elementType);
     }
+
+    // `loop(i + 1)(use((st, i)))`: the pair is built for a call inside `st`'s successor and is no part
+    // of the successor, whether the call is made or its body written out in its place. The back edge
+    // moves nothing into the pair and releases the old `st` itself, and whoever releases the pair
+    // releases its parts: without a reference of its own the text was released twice. An aggregate
+    // holding a value is part of a value of the same type only when that type is recursive; for
+    // such a type the aggregate must be a call's argument (GRC_NO_OWNPARAMETERINNESTEDAGGREGATE).
+    private bool HoldsOwnParameterOutsideSuccessor(TypeRef elementType, bool strictlyHeld)
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNPARAMETERINNESTEDAGGREGATE") is null
+            && (InArgumentOfCallInsideLoop
+                || strictlyHeld && !MayHoldValueOfItself(elementType, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance)));
+
+    // Whether a named type is met twice among the types a value of the type is made of. Answers true
+    // for a type merely used twice as well.
+    private bool MayHoldValueOfItself(TypeRef type, HashSet<TypeSymbol> met)
+        => Prune(type) switch
+        {
+            TypeRef.TList list => MayHoldValueOfItself(list.Element, met),
+            TypeRef.TTuple tuple => tuple.Elements.Any(element => MayHoldValueOfItself(element, met)),
+            TypeRef.TNamedType named => !met.Add(named.Symbol)
+                || named.Symbol.Constructors.Any(constructor => Enumerable.Range(0, constructor.Arity)
+                    .Any(index => MayHoldValueOfItself(InstantiateConstructorParameterType(constructor, index, named), met))),
+            TypeRef.TVar => true,
+            _ => false,
+        };
 
     private static bool NormalizedParameterCopyKeptRuleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDPARAMETERCOPYKEPT") is null;
@@ -736,6 +762,7 @@ public sealed partial class Lowering
 
         int retainedTemp = DuplicateTcoParameterReadForAggregate(targetParameter, loadedTemp, fieldType);
         bool collected = RecordCallArgumentArenaRetain(loadedTemp, retainedTemp, fieldType, targetParameter.Slot);
+        collected = collected || KeepCallCellUpdateFieldRetain(loadedTemp, retainedTemp, fieldType);
         KeepLoopResultUpdateFieldDuplicateOwned(loadedTemp, retainedTemp, fieldType);
         KeepIterationUpdateFieldDuplicateOwned(loadedTemp, retainedTemp, fieldType, collected);
         return retainedTemp;

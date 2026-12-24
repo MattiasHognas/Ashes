@@ -20315,7 +20315,8 @@ public sealed partial class Lowering
             int retainedTemp = RetainRuntimeManagedAggregateChild(
                 tuple.Elements[i],
                 elements[i].Temp,
-                elements[i].Type);
+                elements[i].Type,
+                strictlyHeld: true);
             if (runtimeManaged && retainedTemp == elements[i].Temp && Prune(elements[i].Type) is TypeRef.TFun)
             {
                 // The counted tuple takes a call's closure result as it is: the reference the

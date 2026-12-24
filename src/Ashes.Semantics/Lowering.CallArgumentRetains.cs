@@ -552,7 +552,7 @@ public sealed partial class Lowering
     // recorded for the call it is an argument of.
     private LoweredValue RetainListLiteralElement(Expr element, LoweredValue lowered, bool runtimeManagedList)
     {
-        int retainedTemp = RetainRuntimeManagedAggregateChild(element, lowered.Temp, lowered.Type);
+        int retainedTemp = RetainRuntimeManagedAggregateChild(element, lowered.Temp, lowered.Type, strictlyHeld: true);
         if (!runtimeManagedList)
         {
             NoteArenaListHeadRetain(lowered.Temp, retainedTemp, lowered.Type);

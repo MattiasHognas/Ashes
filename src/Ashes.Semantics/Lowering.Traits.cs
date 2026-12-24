@@ -753,7 +753,7 @@ public sealed partial class Lowering
                     DiagnosticCodes.TypeMismatch);
                 return null;
             }
-            (int argumentTemp, TypeRef argumentType) = LowerExpr(argument);
+            (int argumentTemp, TypeRef argumentType) = LowerConstrainedCallArgument(argument, LoweredValueRequest.None).AsPair();
             argumentTemps.Add(argumentTemp);
             Unify(function.Arg, argumentType);
             SubsumeCalleeRow(function.Row, span);
