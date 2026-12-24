@@ -415,6 +415,14 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         int askedTemp = NewTemp();
         Emit(new IrInst.CmpIntNe(askedTemp, requestedTemp, zeroTemp));
+        int askedByCallerTemp = askedTemp;
+        StageOwnedHere? ownedHere = ReserveStageOwnedHere();
+        if (ownedHere is { } reserved)
+        {
+            askedTemp = NewTemp();
+            Emit(new IrInst.OrInt(askedTemp, askedByCallerTemp, reserved.RequestTemp));
+        }
+
         int maskCellTemp = NewTemp();
         Emit(new IrInst.Alloc(maskCellTemp, 8));
         Emit(new IrInst.StoreMemOffset(maskCellTemp, 0, zeroTemp));
@@ -436,7 +444,7 @@ public sealed partial class Lowering
         }
 
         EmitClosureCall(target, closureTemp, argumentTemp, borrowsArgument, wordTemp);
-        EmitUnknownStagePush(target, maskCellTemp);
+        EmitUnknownStagePush(target, maskCellTemp, askedByCallerTemp, ownedHere);
         return true;
     }
 
@@ -463,12 +471,26 @@ public sealed partial class Lowering
     }
 
     // A stage handed over, pushed onto the list in the caller's cell: the caller owns it. It is
-    // handed over only when it was asked for whole, so the caller's word holds the cell.
-    private void EmitUnknownStagePush(int stageTemp, int maskCellTemp)
+    // handed over only when it was asked for whole, so the caller's word holds the cell, or this
+    // function asked for itself and keeps the stage in its slot.
+    private void EmitUnknownStagePush(int stageTemp, int maskCellTemp, int askedByCallerTemp, StageOwnedHere? ownedHere)
     {
         string doneLabel = NewLabel("unknown_stage_owner_none");
         EmitJumpUnlessMaskBit(EmitHandOverMaskLoad(maskCellTemp), WholeResultHandedOverBit, doneLabel);
         EmitSkipUnlessReferenceCounted(stageTemp, doneLabel);
+        if (ownedHere is { } owned)
+        {
+            string callersLabel = NewLabel("unknown_stage_owner_caller");
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            int unaskedTemp = NewTemp();
+            Emit(new IrInst.CmpIntEq(unaskedTemp, askedByCallerTemp, zeroTemp));
+            Emit(new IrInst.JumpIfFalse(unaskedTemp, callersLabel));
+            Emit(new IrInst.StoreLocal(owned.Slot, stageTemp));
+            Emit(new IrInst.Jump(doneLabel));
+            Emit(new IrInst.Label(callersLabel));
+        }
+
         EmitUnknownOwnerPush(stageTemp);
         Emit(new IrInst.Label(doneLabel));
     }
