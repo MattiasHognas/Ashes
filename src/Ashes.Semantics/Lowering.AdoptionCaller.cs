@@ -134,9 +134,14 @@ public sealed partial class Lowering
     private static bool LocalClosureAliasRouteEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_LOCALCLOSUREALIASROUTE") is null;
 
+    // A choice between top-level functions reads them from the environment of the function that chooses,
+    // where no closure construction stands to end at: the index of a known function names its label.
+    private static bool CapturedFunctionRouteEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDFUNCTIONROUTE") is null;
+
     // The code labels of the closures a `let` in the function being lowered can hold: every store of
-    // its slot, followed through locals and borrows, must end at a closure construction, so every read
-    // of it is one of those closures.
+    // its slot, followed through locals and borrows, must end at a closure construction or at a known
+    // function of the environment, so every read of it is one of those closures.
     private bool TryResolveLocalClosureLabels(Expr root, List<string> labels)
     {
         int? slot = !LocalClosureRouteEnabled || root is not Expr.Var variable
@@ -184,6 +189,10 @@ public sealed partial class Lowering
                 return CollectTempClosureLabels(borrow.SourceTemp, labels, depth - 1);
             case IrInst.LoadLocal load when depth > 0:
                 return CollectSlotClosureLabels(load.Slot, labels, depth - 1, allowManyStores: true);
+            case IrInst.LoadEnv load when CapturedFunctionRouteEnabled
+                && _knownFunctionLabelsByEnvIndex.TryGetValue(load.Index, out string? captured):
+                labels.Add(captured);
+                return true;
             default:
                 return false;
         }

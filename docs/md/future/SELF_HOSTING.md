@@ -1285,6 +1285,7 @@ stage 0, named in the third column.
 | `GRC_NO_ESCAPINGCELLNAMEDCLOSURE` | Leak. The reference an arena list cell inside another holder takes to a `let`'s counted closure of an admitted type (`let f = mk(n) in Some([f])`) is kept in an owned slot | `Lowering.LetReferenceHeadOfCell.cs` |
 | `GRC_NO_ESCAPINGCELLNAMEDHEAD` | Leak. The reference an escaping arena cell takes to a counted `let` it heads (`Name("q") :: x :: acc` at a function's result) goes to an owned slot, as the one to its tail does | The list cell of `Lowering.cs`; a successor's cell is settled by the back edge |
 | `GRC_NO_JOINEDARENACELLRETAINS` | Leak. Where a `let`'s result joins several arena cells, the reference each cell took is kept in a slot of its own, empty on the other arms, and released behind the counted copy | `Lowering.CopiedArenaCellRetains.cs` |
+| `GRC_NO_CAPTUREDFUNCTIONROUTE` | Leak, every map a fold replaces (main leaks). `let step = if c then keep else drop in Map.foldLeft(step)(Map.empty)(m)` with `keep` and `drop` at the top level, or lifted there: the step was followed to closures built in the function alone, and these are read from its environment, so the start map was lent and not handed over. A known function of the environment ends the search by its label | `Lowering.AdoptionCaller.cs`: with the search `GRC_NO_LOCALCLOSUREALIASROUTE` turns off |
 
 ### Batch 15: no port needed
 
