@@ -694,7 +694,7 @@ public sealed partial class Lowering
     // as a successor, when every other read of it is the argument of a call whose result is kept in
     // an owned slot; null when it is read any other way. Those parameters are the only names that
     // can hold it, or a part of it, without a reference of their own.
-    private HashSet<int>? UnnamedPredecessorParameterPositions(PendingTcoReset info, GeneralRcOwnedSlot predecessor)
+    private HashSet<int>? UnnamedPredecessorParameterPositions(PendingTcoReset info, GeneralRcOwnedSlot predecessor, bool successorsNormalized)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_UNNAMEDPREDECESSORFLOW") is not null
             || predecessor.Origin < 0
@@ -713,6 +713,7 @@ public sealed partial class Lowering
 
         AddCallResultSuccessorPositions(predecessor.Origin, callTargets, info.ParamSlots, positions);
         AddKeptResultSuccessorPositions(predecessor, predecessor.Origin, info, positions);
+        AddPositionsMadeFromSlot(info, predecessor.Origin, successorsNormalized, positions);
         return positions;
     }
 
@@ -2450,7 +2451,7 @@ public sealed partial class Lowering
             holders = CollectSelfCallPositionsMentioning(info.Tco.SelfName, parameters, body, named, policy);
             holders.ExceptWith(ownReferences);
         }
-        else if (UnnamedPredecessorParameterPositions(info, predecessor) is { } handedTo)
+        else if (UnnamedPredecessorParameterPositions(info, predecessor, successorsNormalized) is { } handedTo)
         {
             named = [];
             holders = handedTo;

@@ -585,12 +585,12 @@ public sealed partial class Lowering
     /// so never enters <see cref="DuplicateRuntimeManagedOwnedValueForTransfer"/>.
     /// An element is strictly held by a tuple or as a list's head; a cell's tail is a list itself.
     /// </summary>
-    private int RetainRuntimeManagedAggregateChild(Expr element, int elementTemp, TypeRef elementType, bool strictlyHeld = false)
+    private int RetainRuntimeManagedAggregateChild(Expr element, int elementTemp, TypeRef elementType, bool strictlyHeld = false, bool inCountedTuple = false)
     {
         int retainedTemp = DuplicateRuntimeManagedOwnedValueForTransfer(element, elementTemp, elementType);
         return retainedTemp != elementTemp
             ? retainedTemp
-            : DuplicateRuntimeManagedTcoParameterForAggregate(element, elementTemp, elementType, strictlyHeld);
+            : DuplicateRuntimeManagedTcoParameterForAggregate(element, elementTemp, elementType, strictlyHeld, inCountedTuple);
     }
 
     /// <summary>
@@ -649,11 +649,13 @@ public sealed partial class Lowering
     // included: the back edge copies the successor's children and releases the dying successor's
     // references to them, and then releases the old parameter's own children through its
     // structural walk, so a borrowed child would be freed twice.
-    private int DuplicateRuntimeManagedTcoParameterForAggregate(Expr element, int elementTemp, TypeRef elementType, bool strictlyHeld)
+    private int DuplicateRuntimeManagedTcoParameterForAggregate(Expr element, int elementTemp, TypeRef elementType, bool strictlyHeld, bool inCountedTuple)
     {
         bool isFieldRead = false;
         if ((RenamedClosureLoopParameter(element, elementType) ?? TryResolveTcoParameterRead(element, elementType, out isFieldRead, throughLetChain: true)) is not { } local
-            || !isFieldRead && _loweringTcoBackEdgeArguments && local.Slot == _loweringTcoBackEdgeArgumentSlot && !HoldsOwnParameterOutsideSuccessor(elementType, strictlyHeld)
+            || !isFieldRead && _loweringTcoBackEdgeArguments && local.Slot == _loweringTcoBackEdgeArgumentSlot
+                && !HoldsOwnParameterOutsideSuccessor(elementType, strictlyHeld)
+                && !(inCountedTuple && OwnParameterInCountedTupleRuleEnabled)
             || IsParameterReadNormalizationCopy(elementTemp))
         {
             return elementTemp;
@@ -672,6 +674,14 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_OWNPARAMETERINNESTEDAGGREGATE") is null
             && (InArgumentOfCallInsideLoop
                 || strictlyHeld && !MayHoldValueOfItself(elementType, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance)));
+
+    // `type P = Z(Str) | P((Str, P))`, `loop(i - 1)(P((t, s)))`: a counted tuple holding the loop's own
+    // parameter is never the successor, whose type no tuple of it can be, but a part of the cell
+    // that is. The cell is built in the arena, and its copy at the back edge takes a reference to the
+    // tuple while the round releases its own, so the tuple releases `s` some day although the back
+    // edge has released the parameter: it takes a reference (GRC_NO_OWNPARAMETERINCOUNTEDTUPLE).
+    private static bool OwnParameterInCountedTupleRuleEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_OWNPARAMETERINCOUNTEDTUPLE") is null;
 
     // Whether a named type is met twice among the types a value of the type is made of. Answers true
     // for a type merely used twice as well.

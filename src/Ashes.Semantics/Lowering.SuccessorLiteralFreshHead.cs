@@ -149,8 +149,14 @@ public sealed partial class Lowering
         => _successorPartLiterals.TryGetValue(list, out SuccessorPlace place)
             && !((place == SuccessorPlace.Part || CopiedByHelperForItsType())
                 && Prune(elementType) is TypeRef.TFun
-                && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORPARTLITERALCLOSUREHEAD") is null);
+                && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORPARTLITERALCLOSUREHEAD") is null)
+            && !(Environment.GetEnvironmentVariable("GRC_NO_HELPERCOPIEDSUCCESSORHEAD") is null
+                && CopiedByHelperForItsType());
 
+    // Such a helper passes every other counted head by as well: it takes references of its own and
+    // the text of `loop(P([name(i)])(Some(s)))`, with a field of the type `P` itself, or the pair of
+    // `loop(P([(name(i), s)]))` was nobody's (GRC_NO_HELPERCOPIEDSUCCESSORHEAD).
+    //
     // The copy of a value of a type inside itself (`Maybe(Maybe(List(Int -> Int)))`, a constructor with
     // a field of its own type) is a helper's, which walks the value by its type and knows nothing of
     // the literal it came from: it passes the closures of `loop(Some(Some([made(i)])))` by, though the
