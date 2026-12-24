@@ -1047,6 +1047,7 @@ public sealed partial class Lowering
     private IrProgram LowerProgramOnce(Program program)
     {
         program = DesugarShortCircuitOperators(program, RewriteInferredTraitBindingItem);
+        program = Ashes.Frontend.CompilePhaseTiming.Measure("lower.literal-element-order", () => OrderLiteralElements(program));
         if (_enableInferredTraitElaboration)
         {
             program = ElaborateInferredTraitBindings(program);
@@ -1265,7 +1266,7 @@ public sealed partial class Lowering
     /// </summary>
     public IrProgram Lower(Expr expr)
     {
-        expr = DesugarShortCircuitExpression(expr);
+        expr = OrderLiteralElements(DesugarShortCircuitExpression(expr));
         IrFunctionOrigin entryOrigin = PrepareFunctionOrigins(expr);
 
         // Async syntax may occur after a pure helper in source order. Establish the program-wide
@@ -9050,6 +9051,14 @@ public sealed partial class Lowering
             _ => false,
         };
 
+    private void NoteOwnedParameterResult(string label, int argumentSlot, int bodyTemp)
+    {
+        if (OwnedParameterResultRuleEnabled && ReturnsNormalizedAlwaysReturnedParameter(label, argumentSlot, bodyTemp))
+        {
+            _generalRcOwnedParameterResultTemp = bodyTemp;
+        }
+    }
+
     // A function whose entry normalizes its always-returned parameter owns that parameter, and a
     // result other than the parameter itself only borrows what it reaches of it: a record update
     // shares the parameter's unchanged children, a cons shares its list. Nothing else releases the
@@ -9067,12 +9076,10 @@ public sealed partial class Lowering
         bool plainFunction)
     {
         TypeRef resultType = Prune(bodyType);
-        if (plainFunction
-            && !_inCoroutineBody
-            && OwnedParameterResultRuleEnabled
-            && ReturnsNormalizedAlwaysReturnedParameter(label, argumentSlot, bodyTemp))
+        if (plainFunction && !_inCoroutineBody)
         {
-            _generalRcOwnedParameterResultTemp = bodyTemp;
+            ReturnParameterInsteadOfScopeCopy(lambda, label, argumentSlot, parameterType, bodyTemp);
+            NoteOwnedParameterResult(label, argumentSlot, bodyTemp);
         }
 
         if (!plainFunction

@@ -38,6 +38,10 @@ internal static partial class LlvmCodegen
     /// The walk uses the verbatim form of the full path, in which every name means the entry the
     /// listing gave: in an ordinary path Windows drops dots and spaces at the end of a name, so an
     /// entry called <c>...</c> would name the directory holding it.
+    ///
+    /// A symbolic link made on the Unix side of Wine is not covered, for no Windows call shows it:
+    /// a link to a file has no reparse attribute, and Wine's own DeleteFileW deletes its target; a
+    /// link to a directory has the attribute, but Wine refuses to delete it.
     /// </summary>
     private static LlvmValueHandle EmitWindowsDirectoryRemoveTreeCore(LlvmCodegenState state, LlvmValueHandle pathRef)
     {
