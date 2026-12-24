@@ -84,7 +84,7 @@ public sealed partial class Lowering
 
         if (argumentCount == ValueReadSiteCount && !HoldsStandIn(proven, _shownVariables.ContainsKey))
         {
-            return false;
+            return IsOpenResultCopySite(_typeCopyPinScope);
         }
 
         if (!HoldsStandIn(proven, _shownVariables.ContainsKey))

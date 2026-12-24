@@ -507,6 +507,7 @@ public sealed partial class Lowering
         TypeRef type,
         IReadOnlyList<TraitConstraint> constraints)
     {
+        NoteVariablesLeftOpen(type);
         TypeScheme generalized = Generalize(ReopenResultStandIns(type), constraints);
         HashSet<int> quantified = generalized.Quantified.Select(variable => variable.Id).ToHashSet();
         List<TraitConstraint> retained = [];
