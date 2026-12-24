@@ -2634,10 +2634,12 @@ only the one it is; the other is still closed by its own binding. Using, closing
 of one of them. When it is the same resource after all, the name stands for a closed one: reading it and
 closing it answer `Error` (a line read answers `None`), nothing is closed twice, and an aggregate storing
 it holds a closed resource. It is refused when every resource `chosen` may be was closed or stored. Behind a
-close of `chosen`, `first` and `second` stay refused inside a function literal that captures them, and for a
-type with a declared destructor (§16.1). Handing `chosen`
-to a function that is not proven to read it counts as a move for `first` and `second` both. The same holds
-between a binding chosen among parameters and those parameters.
+close of `chosen`, `first` and `second` stay refused inside a function literal that captures them. A
+resource of a type with a declared destructor (§16.1) has no closed form an external function could be
+given: its destructor is not called a second time, but reading it through another external function is an
+error of the program that nothing reports. Handing `chosen` to a function that is not proven to read it
+counts as a move for `first` and `second` both. The same holds between a binding chosen among parameters
+and those parameters.
 
 The same holds for a call of a function that answers a resource from outside itself (`let pick n = first`,
 then `let chosen = pick(1)`): `chosen` is another name for `first`, which its own binding closes. When the

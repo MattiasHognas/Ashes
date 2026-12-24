@@ -19344,7 +19344,10 @@ public sealed partial class Lowering
             LowerExternalArguments(externalFunction, sourceFunctionType, args);
 
         int nativeResult = NewTemp();
-        Emit(new IrInst.CallExternal(nativeResult, externalFunction.SymbolName, externalFunction.LibraryName, loweredArgTemps, externalFunction.ParameterTypes, externalFunction.ReturnType));
+        Emit(new IrInst.CallExternal(nativeResult, externalFunction.SymbolName, externalFunction.LibraryName, loweredArgTemps, externalFunction.ParameterTypes, externalFunction.ReturnType)
+        {
+            DestroysResource = externalFunction.DestructorForResource is not null,
+        });
         int target = MaterializeExternalOutResult(
             nativeResult,
             externalFunction.ReturnType,
@@ -19716,7 +19719,10 @@ public sealed partial class Lowering
         }
 
         int callResultTemp = NewTemp();
-        Emit(new IrInst.CallExternal(callResultTemp, externalFunc.SymbolName, externalFunc.LibraryName, callArgTemps, externalFunc.ParameterTypes, externalFunc.ReturnType));
+        Emit(new IrInst.CallExternal(callResultTemp, externalFunc.SymbolName, externalFunc.LibraryName, callArgTemps, externalFunc.ParameterTypes, externalFunc.ReturnType)
+        {
+            DestroysResource = externalFunc.DestructorForResource is not null,
+        });
 
         int retTemp;
         if (externalFunc.ReturnType is FfiType.Void)
