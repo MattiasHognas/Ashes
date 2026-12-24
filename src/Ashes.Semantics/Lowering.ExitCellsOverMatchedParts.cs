@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ExitCellsOverMatchedPartsEnabled =>
-        System.Environment.GetEnvironmentVariable("GRC_NO_EXITCELLSOVERMATCHEDPARTS") is null;
+        Environment.GetEnvironmentVariable("GRC_NO_EXITCELLSOVERMATCHEDPARTS") is null;
 
     // Whether an arena cell the result is, or holds at any depth, stores a part of one of the
     // counted parameters without a reference of its own. The constructor cells found are named to

@@ -5030,12 +5030,14 @@ public sealed partial class Lowering
     // token segment contains, so a prefix up to a '/' boundary is a genuine containment relation.
     private static bool HasPathAncestorPair(Dictionary<string, int> counts)
     {
-        foreach (var outer in counts.Keys)
+        // Asked from the descendant's side: a path has few ancestors, a sum may hold thousands of paths.
+        Dictionary<string, int>.AlternateLookup<ReadOnlySpan<char>> paths = counts.GetAlternateLookup<ReadOnlySpan<char>>();
+        foreach (string inner in counts.Keys)
         {
-            string prefix = outer + "/";
-            foreach (var inner in counts.Keys)
+            // A boundary with nothing behind it names no sub-cell.
+            for (int i = inner.IndexOf('/'); i >= 0 && i < inner.Length - 1; i = inner.IndexOf('/', i + 1))
             {
-                if (inner.Length > prefix.Length && inner.StartsWith(prefix, StringComparison.Ordinal))
+                if (paths.ContainsKey(inner.AsSpan(0, i)))
                 {
                     return true;
                 }
