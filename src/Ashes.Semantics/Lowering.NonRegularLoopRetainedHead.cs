@@ -143,6 +143,15 @@ public sealed partial class Lowering
 
     private void KeepReferencesInArenaFields(int cellTemp, IReadOnlyList<TypeRef> fieldTypes, bool inLiteral = false)
     {
+        foreach ((int source, int index) in FieldsStoredInto(cellTemp).Where(field => field.Index < fieldTypes.Count))
+        {
+            KeepReferenceHeldByArenaValue(source, Prune(fieldTypes[index]), inLiteral);
+        }
+    }
+
+    // What each field of a cell built in this function was stored from.
+    private List<(int Source, int Index)> FieldsStoredInto(int cellTemp)
+    {
         List<(int Source, int Index)> fields = [];
         foreach (IrInst instruction in _inst)
         {
@@ -157,10 +166,7 @@ public sealed partial class Lowering
             }
         }
 
-        foreach ((int source, int index) in fields.Where(field => field.Index < fieldTypes.Count))
-        {
-            KeepReferenceHeldByArenaValue(source, Prune(fieldTypes[index]), inLiteral);
-        }
+        return fields;
     }
 
     // Pushes an owner onto a list of its own that an owned slot keeps until this function returns,
