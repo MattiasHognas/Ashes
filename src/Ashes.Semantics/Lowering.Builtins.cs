@@ -1587,11 +1587,9 @@ public sealed partial class Lowering
         // After the split a suspend returns to the scheduler and its resume state is entered by a
         // later invocation, so the state-dispatch form has no edge from suspend to resume and
         // control-flow-precise placement would be reading a CFG the coroutine does not have.
-        LifetimePlacementResult placementResult = PerceusLifetimePlacement.Place(
-            _inst, _nextTempSlot, coroutineLabel, _borrowedArgumentCalls, resultIndependentCalls: _resultIndependentArgumentCalls);
-        _nextTempSlot = placementResult.TempCount;
+        List<IrInst> placedBody = PlaceCoroutineBody(coroutineLabel);
 
-        var transformResult = StateMachineTransform.Transform(placementResult.Instructions, captureTemps.Count);
+        var transformResult = StateMachineTransform.Transform(placedBody, captureTemps.Count);
         var coroutineFunc = new IrFunction(
             Label: coroutineLabel,
             Instructions: new List<IrInst>(transformResult.Instructions),
@@ -1621,15 +1619,15 @@ public sealed partial class Lowering
 
         List<CoroutineFrameSlot> frameSlots = OwnContractSlotsOfFrame(
             BuildCoroutineFrameSlots(
-                transformResult, captureTemps, enclosingTempFacts, placementResult.Instructions, resultType, capturesSharedWithResult),
-            placementResult.Instructions,
+                transformResult, captureTemps, enclosingTempFacts, placedBody, resultType, capturesSharedWithResult),
+            placedBody,
             _generalRcOwnedSlots);
         RecordCoroutineFrameRepresentation(coroutineLabel, coroutineOrigin, frameSlots);
         string? frameDropperLabel = SynthesizeCoroutineFrameDropper(coroutineLabel, frameSlots, coroutineOrigin);
         return new CoroutineEmission(
             transformResult.StateStructSize,
             frameDropperLabel,
-            placementResult.Instructions.Any(instruction => instruction is IrInst.ForkScopedTask));
+            placedBody.Any(instruction => instruction is IrInst.ForkScopedTask));
     }
 
     private void LowerCapturedStringTaskRestoreState(CapturedStringTaskSavedState saved)
