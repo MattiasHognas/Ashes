@@ -1,4 +1,4 @@
-// expect: t0 t1,t2 z # p,t4,t4 # 4453
+// expect: t0 t1,t2 z # p,t4,t4 t4,t4,t4,t4,t4,t4 two:t2,t2,p,t2,t2,t2,t2 # 10227
 type R =
     | Name(Str)
     | Jobs(List(Str))
@@ -60,14 +60,28 @@ let recursive longer i n st =
                     | o -> o)
             | Hollow -> longer(i + 1)(n)(st)
 
+let recursive longest i n st =
+    if i == n
+    then st
+    else
+        match bx(i) with
+            | Box(x, _) ->
+                longest(i + 1)(n)(match x with
+                    | Name(s) -> Jobs([s, s, s, s, s, s])
+                    | Two(s, js) -> Two("two")([s, s, "p", s, s, s, s])
+                    | o -> o)
+            | Hollow -> longest(i + 1)(n)(st)
+
 let recursive rounds i total =
     if i == 0
     then total
     else
         rounds(i - 1)(total + Ashes.Text.byteLength(show(i
         |> mk
+        |> longest(0)(i % 11)) + show(i
+        |> mk
         |> walk(0)(i % 11)) + show(i
         |> mk
         |> longer(0)(i % 11))))
 
-Ashes.IO.print(show(walk(0)(1)(Zero)) + " " + show(walk(0)(2)(Zero)) + " " + show(walk(7)(8)(Zero)) + " # " + show(longer(4)(5)(Zero)) + " # " + Ashes.Text.fromInt(rounds(500)(0)))
+Ashes.IO.print(show(walk(0)(1)(Zero)) + " " + show(walk(0)(2)(Zero)) + " " + show(walk(7)(8)(Zero)) + " # " + show(longer(4)(5)(Zero)) + " " + show(longest(4)(5)(Zero)) + " " + show(longest(2)(3)(Zero)) + " # " + Ashes.Text.fromInt(rounds(500)(0)))

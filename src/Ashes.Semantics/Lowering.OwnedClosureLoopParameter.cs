@@ -188,8 +188,15 @@ public sealed partial class Lowering
             {
                 IrInst.RcDup { RuntimeManaged: true } => true,
                 IrInst.CallKnown or IrInst.CallClosure => !_handedOverClosureResultSlots.Keys.Any(key => key.Temp == successorTemp),
+                IrInst.MakeClosure { RuntimeManaged: true } => SuccessorMadeClosureReferenceEnabled && !StoredIntoOwnedSlot(successorTemp),
                 _ => false,
             };
+
+    // A counted closure made where it is handed on (`pong(i + 1)(n)(let a = size(st(Unit)) in given
+    // (u) -> x(Unit) + a)`) has the reference it was made with, and no slot holds it
+    // (GRC_NO_SUCCESSORMADECLOSUREREFERENCE).
+    private static bool SuccessorMadeClosureReferenceEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORMADECLOSUREREFERENCE") is null;
 
     private static bool BackEdgeHasCountedClosureSlot(PendingTcoReset info, int index)
         => info.RuntimeManagedClosureActiveSlots[index] >= 0
