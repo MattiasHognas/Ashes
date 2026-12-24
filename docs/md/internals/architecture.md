@@ -2209,7 +2209,7 @@ closure over its argument) has no such normalizer and keeps its type out, which 
 decline: no loop accumulator is ever promoted to the reference-counted heap and then met by a
 closure it cannot own. A local function that reads nothing of the functions around it is lowered
 as a top-level one, declared in front of the item that holds it (`GRC_NO_CLOSEDLOCALFUNCTIONLIFT`;
-the compiler's own tables call it `name$localN`, reports and debug information by its name). What
+the compiler's own tables call it `name$localN`, reports and debug information by its name); those of the standard library stay where they are. What
 follows concerns the others, and among the lifted ones those with a trait requirement or a closure
 result of an open type. A local function without annotations (`let f n = given (acc) -> acc + n`
 inside a function) would be such a generic function by generalization alone; when every read of
@@ -3188,6 +3188,15 @@ count in its handle, and only the thread that succeeds calls the system. The pip
 the same way; its id is a bare number. Every operation that takes a `FileHandle` or a pipe decodes it
 (`EmitOpenFileNumber`), and an external function cannot take one, as neither type is allowed in an
 external declaration.
+
+A `Socket` is the same word over the same table, since a socket's number and a file's come from one place
+(`GRC_NO_SOCKETNUMBERCOUNT`): made where a socket is connected, accepted or listened on, decoded where a send,
+a receive, an accept or a close starts. A task waits with the bare number, which is what epoll and the Windows
+calls take; a cancelled operation closes its socket through the handle again. On Windows a `SOCKET` of the
+system's own provider is a kernel handle like a file's: at most 32 significant bits and a multiple of four. A
+number that is not a multiple of four (a layered provider's) has no count and is closed as it is. A TLS session
+holds its socket's handle, which the Mbed TLS callbacks decode at each read and write, and forgets its
+connection where the close frees it, so a second close neither frees the connection nor reaches the socket.
 
 ### Resource keepers
 

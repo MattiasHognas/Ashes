@@ -707,7 +707,7 @@ public sealed partial class Lowering
         }
 
         AddCallResultSuccessorPositions(predecessor.Origin, callTargets, info.ParamSlots, positions);
-        AddKeptResultSuccessorPositions(predecessor, predecessor.Origin, info.ParamSlots, positions);
+        AddKeptResultSuccessorPositions(predecessor, predecessor.Origin, info, positions);
         return positions;
     }
 
