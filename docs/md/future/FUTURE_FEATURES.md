@@ -89,6 +89,25 @@ should gate any future attempt so it is not re-derived:
 
 ---
 
+## Server Runtime Follow-Ups
+
+- **Timers run late on a busy server.** A sleeping task holds the milliseconds it has left, and only the
+  time the scheduler spent waiting is taken off, not the time the tasks ran: `sleep(500)` took 800 ms
+  beside 50 busy connections. A deadline on the monotonic clock in the task, compared at each wait,
+  would cure it; the wait then lasts until the earliest deadline.
+- **A full descriptor table ends a server.** `accept` answers `EMFILE` or `ENFILE` with an error, which ends
+  the accept loop and with it every open connection. The listener stays readable meanwhile, so parking on
+  it would spin: the accept step has to leave the listener alone until a connection is closed or a short
+  timer has run.
+- **Started processes inherit sockets.** Sockets are opened without close-on-exec, so a process the
+  program starts keeps its connections open, and the peer sees no end while that process runs.
+  `SOCK_CLOEXEC` at `socket` and `accept4`, and on Windows a socket that is not inheritable, except for the
+  listener the workers share.
+- **One stop for all later servers.** The shutdown flag of a process is never taken back, so a second
+  `serve` after a graceful stop returns at once.
+
+---
+
 ## Memory-Model Follow-Ups
 
 Fixes that are correct today but pay a cost a better design would not, and the cases a fix left

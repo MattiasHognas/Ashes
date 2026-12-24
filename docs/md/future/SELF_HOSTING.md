@@ -1192,6 +1192,45 @@ unable to outlive the iteration, so the back edge releases the cell's retains.
 | `GRC_NO_STRINGPARAMETERLISTHANDED` | Leak, two cells a call (main three). `let trimmedPair h = Pair2(first = "p", inner = trimmed(h), again = h)` called through a function a loop received: the list holding the function's own text parameter behind the record was not among the owners a result of a closure and counted fields hands over | With `GRC_NO_ARGUMENTRETAINLISTHANDED`: the list `KeepStringParameterBehindClosureRecord` makes is handed to the caller that asks (`Lowering.OwnersBehindClosureRecord.cs`) |
 | `GRC_NO_PARKEDBORROWBEHINDCLOSURERESULT` | Leak, the last two rounds' lists for each call of the loop (main every round's). `last(i - 1)(wrapped(given (u) -> joined("")(xs)))`, `joined` a local function with a trait requirement, the loop returning its closure: the list of the owners the self calls parked is tied to the owner's slot and was not among what a returned bare closure hands over | With `GRC_NO_PARKEDBORROWREACHEDBYSLOT` and `GRC_NO_LITERALARGUMENTBORROWREACHEDBYSLOT`: that list goes to the caller that asks (`IsParkedBorrowList` in `Lowering.CallClosureBorrowBesideCopiedSuccessor.cs`) |
 
+### Batch 15: sockets, pipes and servers
+
+Backend fixes without a switch. The names are those of `LlvmCodegenBuiltins.Async.cs`, `.Net.cs` and
+`.Process.cs`; stage 1's counterparts belong into `IrCodegen.Tasks.ash`. `lib/` is shared, so what a
+library change needs of the backend is all there is to port.
+
+- **Sends.** Every send on a socket, the TCP one and the write callback of Mbed TLS, is `sendto` with
+  `MSG_NOSIGNAL` (`EmitLinuxSocketSend`), not `write`: the second `write` to a connection the peer reset
+  raises SIGPIPE and ends the program.
+- **Writes to a pipe or a file.** `Process.writeStdin`, `File.writeText` and `File.writeBytes` write
+  through `EmitLinuxPipeWrite`: `rt_sigprocmask` blocks SIGPIPE for the thread, `write`,
+  `rt_sigtimedwait` of no length takes the pending signal whenever the write took less than it was given
+  (a reader that leaves in the middle raises the signal beside a partial count), `rt_sigprocmask` puts
+  the mask back.
+- **Standard output and standard error.** One runtime function writes all bytes
+  (`EmitLinuxWriteAll`): a partial write goes on behind what was taken, `EINTR` repeats, `EAGAIN` waits
+  in `ppoll` for room, any other error drops the rest.
+- **Accept errors.** An error that concerns the connection and not the listener (`EPROTO`, `ENONET`,
+  `ENOPROTOOPT`, `EOPNOTSUPP`, `ENETDOWN`, `ENETUNREACH`, `ECONNABORTED`, `EHOSTDOWN`, `EHOSTUNREACH`)
+  parks on the listener like `EWOULDBLOCK`.
+- **The epoll set.** One byte per descriptor holds the registered directions and, for each, whether a
+  task asked for it in the current wait, whose number modulo 16 is in the high half. A registration is
+  kept between waits. An event nobody asked for takes the socket out of the set
+  (`EPOLL_CTL_DEL`), or a peer that hung up ends every later wait at once and keeps a core busy; a
+  closed number forgets its byte.
+- **A cancelled task that waits.** `EmitUnlinkParkedLeaf`: cancelling a task that awaits none takes it out
+  of the list of parked leaves, which the end of the outermost run walks after the frame's memory was
+  given back.
+- **Ports.** The step of `connect` answers an error for a port outside 1 to 65535, `listen` and
+  `forkWorkers` outside 0 to 65535, before anything else (`EmitRefusePortOutsideRange`).
+- **`forkWorkers`.** The parent binds and listens before the first fork, answers the error if it cannot,
+  flushes buffered output, and leaves the socket to its own `listen` in a global word. A worker closes
+  the inherited socket and binds its own; one that cannot ends with `exit_group(1)`. A worker ends where
+  its server does: `accept` on the socket the worker serves flushes and ends the process instead of
+  answering the shutdown or an error, so the program behind `serve` runs in the parent alone.
+- **The result of `serve`.** `lib/Ashes/Net.Tcp.Server.ash` ends a server's task with an error by forking a
+  failed child nobody joins (`endingAs`). It needs what the group of an `async` body does at its end: the
+  first failed child in fork order replaces an `Ok` result.
+
 ### Batch 15: no port needed
 
 - `GRC_NO_HANDOVERMASKSTACKCELL` (`Lowering.HandOverMaskCell.cs`): a call asking its callee to
