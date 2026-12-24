@@ -86,6 +86,7 @@ public sealed partial class Lowering
             if (discovery.TypeHoldsResource(valueType, 0))
             {
                 _resourceMatchSitesOfUnownedValues.Add(key);
+                CopyUnownedResourceMatchType(key, discovery.PruneConstraintType(valueType));
             }
         }
     }

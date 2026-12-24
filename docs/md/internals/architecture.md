@@ -3149,8 +3149,13 @@ its function has no owner for, a parameter, gives the resources it takes out no 
 belongs to the caller (`GRC_NO_UNOWNEDRESOURCEVALUEARM`). And when the walk cannot tell what the
 arms do and the binding is named more than once in its scope, the binders get no owner and the
 binding is marked moved, so the resource stays open instead of being closed by one match and read by
-the next (`GRC_NO_REUSEDRESOURCEVALUEARM`). In both, a binder a function of the arm captures keeps
-its owner, because the keeper is what closes it. A binding named once keeps the hand-over to the arm.
+the next (`GRC_NO_REUSEDRESOURCEVALUEARM`). A binder a function of the arm captures keeps its owner,
+because the keeper is what closes it; over a parameter only when the call census proves that every
+call of the function hands over, as its last argument, a value just opened or a `let` of one named
+nowhere else, since two calls with one value would bind two keepers of one resource
+(`Lowering.HandedOverResourceValue.cs`, `GRC_NO_HANDEDOVERRESOURCEVALUE`). For such a match the
+discovery pass also hands over the scrutinee's type, which is given to the parameter before the arms
+are lowered. A binding named once keeps the hand-over to the arm.
 
 Across a call the same borrow needs a fact about the callee (`Lowering.ResourceReadingParameter.cs`,
 `GRC_NO_RESOURCEREADINGPARAMETER`). The ownership summaries are computed before types are known, so

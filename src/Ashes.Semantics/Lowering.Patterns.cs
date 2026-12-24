@@ -80,6 +80,7 @@ public sealed partial class Lowering
     /// </summary>
     private void MarkDestructuredResourceScrutineeMoved(Expr.Match match, TypeRef valueType)
     {
+        SettleHandedOverScrutineeType(match, valueType);
         Expr scrutinee = match.Value;
         ReportMatchOfConsumedResourceValue(scrutinee);
         if (ArmsBorrowOwnedResourceValue(match, valueType))
