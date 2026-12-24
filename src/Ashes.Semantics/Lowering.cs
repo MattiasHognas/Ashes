@@ -4001,7 +4001,7 @@ public sealed partial class Lowering
                 break;
             case Binding.EnvScheme envSch:
                 Emit(new IrInst.LoadEnv(temp, envSch.Index));
-                result = (temp, Instantiate(envSch.S));
+                result = (temp, InstantiateValueRead(v, envSch.S));
                 break;
             case Binding.Self self:
                 int envTemp = NewTemp();
@@ -4031,7 +4031,7 @@ public sealed partial class Lowering
                 break;
 
             case Binding.Scheme sch:
-                result = (temp, Instantiate(sch.S));
+                result = (temp, InstantiateValueRead(v, sch.S));
                 LoadLocalWithBytesProvenance(temp, sch.Slot, result.Type, v, recordPlainBorrow: false);
                 break;
 
@@ -19763,8 +19763,7 @@ public sealed partial class Lowering
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
         TypeRef elemType = ExpectedListLiteralElementType(request);
-        var (tailTemp, tailType) = LowerEmptyList();
-        Unify(tailType, new TypeRef.TList(elemType));
+        var (tailTemp, tailType) = LowerListLiteralEnd(list, elemType);
         LoweredValueRequest elementRequest = savedTailPos && _tcoCtx is not null
             ? request with { TransfersRuntimeManagedChildren = true }
             : request;
