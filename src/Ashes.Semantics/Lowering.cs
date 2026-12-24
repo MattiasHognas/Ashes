@@ -2265,6 +2265,7 @@ public sealed partial class Lowering
         }
 
         _sourceChildReleaseNeedsRetain = saved;
+        ReleaseJoinedElementsOfCopiedTuple(sourceTemp, tuple, literal);
         return copiedTemp;
     }
 
@@ -5910,9 +5911,9 @@ public sealed partial class Lowering
     {
         ForgetParameterArenaCopy(lambda, capture);
         ParkArenaCellRetainsForClosureCapture(LookupOwnedValue(capture));
-        if (LookupOwnedValue(capture) is { Type: { } outerType } outerOwner && RetainsOuterFrameCapture(outerOwner, request))
+        if (TryStoreOuterFrameCapture(capture, captureTemp, request, out int outerTemp))
         {
-            return RetainOuterFrameCapture(captureTemp, outerType);
+            return outerTemp;
         }
 
         if (TakesOverMovedCapture(capture, request) && LookupOwnedValue(capture) is { } movedOwner)
@@ -9256,6 +9257,12 @@ public sealed partial class Lowering
             return;
         }
 
+        if (IsRecordParameterBehindAdmittedClosureData(parameterType, resultType))
+        {
+            RegisterGeneralRcOwnedSlot(argumentSlot, Prune(parameterType));
+            return;
+        }
+
         if (!IsGeneralRcValueType(resultType))
         {
             KeepStringParameterBehindClosureRecord(argumentSlot, parameterType, bodyTemp, resultType);
@@ -9269,6 +9276,18 @@ public sealed partial class Lowering
             RegisterGeneralRcOwnedSlot(argumentSlot, Prune(parameterType));
         }
     }
+
+    // A record holding a closure the function updates and returns (`step i st = .. st with call = f`):
+    // with the closure's type admitted to counted data the result leaves as a counted copy, or with a
+    // reference of its own where it is counted already (OwnAdmittedClosureResult), so the parameter
+    // the entry made its own is released behind it (GRC_NO_CLOSUREHOLDERPARAMRESULT).
+    private bool IsRecordParameterBehindAdmittedClosureData(TypeRef parameterType, TypeRef resultType)
+        => GeneralRcEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERPARAMRESULT") is null
+            && AdmittedClosureResultCopyEnabled
+            && Prune(parameterType) is TypeRef.TNamedType
+            && resultType is TypeRef.TNamedType
+            && IsAdmittedClosureResultType(resultType);
 
     // A string parameter the result reaches only through tuple elements and list literals
     // (`Payload([(value, Borrowed)])`): those arena aggregates hold the read borrowed and the
@@ -9548,7 +9567,8 @@ public sealed partial class Lowering
     // its reference-counted form.
     private int LowerLambdaCoreNormalizeRequestedArenaResult(int bodyTemp, TypeRef bodyType, bool bodyRuntimeManaged)
     {
-        TypeRef resultType = Prune(bodyType);
+        TypeRef? withEmptyLists = RequestedTupleWithEmptyOpenLists(bodyType);
+        TypeRef resultType = withEmptyLists ?? Prune(bodyType);
         if (!bodyRuntimeManaged
             || _inCoroutineBody
             || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
@@ -9574,6 +9594,11 @@ public sealed partial class Lowering
         string ownedLabel = NewLabel("rc_result_owned");
         string doneLabel = NewLabel("rc_result_done");
         Emit(new IrInst.JumpIfFalse(requestedTemp, ownedLabel));
+        if (withEmptyLists is not null)
+        {
+            EmitSkipUnlessOpenListsEmpty(bodyTemp, bodyType, ownedLabel);
+        }
+
         int arenaCopyTemp = EmitDeepCopyBehindRelease(bodyTemp, resultType, IrInst.CopyOutPurpose.ArenaResultBoundary);
         EmitRuntimeManagedResultDrop(bodyTemp, resultType);
         Emit(new IrInst.StoreLocal(resultSlot, arenaCopyTemp));
@@ -12785,8 +12810,7 @@ public sealed partial class Lowering
             }
             else if (runtimeManagedClosure && owned is { RuntimeManaged: true, Type: not null })
             {
-                TakeOverOrRetainOwnedCapture(owned, ci * 8, request);
-                runtimeManagedCaptures.Add((ci * 8, owned.Type));
+                ClassifyCountedOwnerCapture(captures[ci], owned, ci * 8, request, runtimeManagedCaptures);
             }
             else if (SuccessorClosureParameterCaptureType(captures[ci], request) is { } parameterClosureType)
             {
@@ -12959,7 +12983,7 @@ public sealed partial class Lowering
             return fusedResult;
         }
 
-        if ((TryLowerResourceKeeper(rootExpr, collectedArgs) ?? LowerCallTryDirectForms(call, rootExpr, collectedArgs, request)) is { } directResult)
+        if ((TryLowerResourceKeeper(rootExpr, collectedArgs) ?? TryLowerUnreadValue(rootExpr) ?? LowerCallTryDirectForms(call, rootExpr, collectedArgs, request)) is { } directResult)
         {
             return directResult;
         }
@@ -13861,6 +13885,7 @@ public sealed partial class Lowering
         KeepTextsOfTuplesCapturedByArenaSuccessorClosures(collectedArgs, successors.Temps);
         KeepConsedTextsOfArenaSuccessorCells(tco, successors);
         KeepMatchedPartsOfArenaSuccessorLetCells(tco, successors);
+        KeepCapturedClosuresOfArenaSuccessors(tco, successors);
         SettleParkedHeadsAtTailSelfCall(tco, collectedArgs);
         return drops;
     }
@@ -15905,7 +15930,7 @@ public sealed partial class Lowering
         bool generalRcResult = Environment.GetEnvironmentVariable("GRC_NO_CALL") is null && !stableReuseResult && IsGeneralRcValueType(callResultType);
         // Only a function known to normalize its result under the contract hands it over owned.
         bool calleeReturnsOwned = generalRcResult && CalleeReturnsGeneralRcOwned(rootExpr, collectedArgs.Count, Prune(currentType));
-        runtimeManagedResult = runtimeManagedResult && !generalRcResult;
+        runtimeManagedResult = WithdrawArenaRequestOfCountedResult(currentTemp, runtimeManagedResult && !generalRcResult);
         bool normalizesRuntimeManagedResult = !runtimeManagedResult && runtimeManagedResultFlagTemp >= 0 && callResultCopyKind is CopyOutKind.Shallow or CopyOutKind.List;
         bool resultCopyCopiesElements = ResultCopyCopiesElements(
             callResultType, callResultCopyKind, callResultHeadCopy, runtimeManagedResult, stableReuseResult);
@@ -19805,6 +19830,7 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
+        KeepLiteralHeadLeftToSuccessor(ownedSlot, Prune(head.Type), head.Temp);
         Emit(new IrInst.StoreLocal(ownedSlot, head.Temp));
         NotePendingLiteralHeadOwner(RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type)));
     }
@@ -20772,7 +20798,7 @@ public sealed partial class Lowering
             };
         }
 
-        head = KeepRetainedHeadOfNonRegularLoopCell(cons, CopyFreshStringHeadIntoArenaCell(cons, head, request, lateHeadDuplicate >= 0), request, lateHeadDuplicate >= 0);
+        head = KeepCapturedClosuresOfLoopCell(cons, KeepRetainedHeadOfNonRegularLoopCell(cons, CopyFreshStringHeadIntoArenaCell(cons, head, request, lateHeadDuplicate >= 0), request, lateHeadDuplicate >= 0), request, lateHeadDuplicate >= 0);
         (int cellTemp, TypeRef cellType) = LowerConsCell(
             head.Temp,
             tailTemp,
@@ -20905,8 +20931,9 @@ public sealed partial class Lowering
         if (retainedTemp == tailTemp
             || !GeneralRcEnabled
             || _inst.Count == 0
-            || _inst[^1] is not IrInst.RcDup { RuntimeManaged: true } retain
+            || _inst[^1] is not IrInst.RcDup retain
             || retain.Target != retainedTemp
+            || !(retain.RuntimeManaged || IsPendingRetainOfUnplacedTail(retainedTemp))
             || Prune(tailType) is not TypeRef.TList
             || ContainsUnresolvedLayoutType(Prune(tailType), []))
         {
@@ -20919,10 +20946,24 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
+        KeepOverwrittenCellTail(ownedSlot, Prune(tailType));
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         NotePendingCellTailOwner(RegisterGeneralRcOwnedSlot(ownedSlot, Prune(tailType)));
+        if (!retain.RuntimeManaged)
+        {
+            _markerIterationUpdateFieldOwners.Add((TempNoteScopeKey, retainedTemp, ownedSlot));
+        }
+
         return true;
     }
+
+    // The tail is a loop parameter whose placement waits for the end of the body (`if n % 3 == 0 then
+    // ("w" :: known) :: grown(n - 1)(made) else grown(n - 1)("z" :: made)`, the last arm only looping):
+    // the retain is a marker made real there. Its slot is stored all the same, and the store goes when
+    // the parameter stays in the arena and the marker with it (GRC_NO_UNPLACEDCELLTAILSLOT).
+    private bool IsPendingRetainOfUnplacedTail(int retainedTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_UNPLACEDCELLTAILSLOT") is null
+            && IsPendingTcoParameterAggregateRetain(retainedTemp);
 
     // An arena cell that escapes (a call's argument the callee's result may reach) holding a value
     // produced right there (a fresh reference-counted tuple consed onto an accumulator passed to a
@@ -21376,6 +21417,7 @@ public sealed partial class Lowering
         int referenceCountedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, resultTemp));
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, copyLabel));
+        EmitSkipUnlessClosureHandsOver(resultTemp, copyLabel);
         Emit(new IrInst.StoreLocal(resultSlot, resultTemp));
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));

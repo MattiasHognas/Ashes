@@ -1795,7 +1795,8 @@ arena closure of the round captures is kept by a reference on such a list
 instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`). A counted
 closure the function itself captured is the same in every round, so a call's
 arena answer that may hold it needs one reference on such a list however often it
-is handed out (`GRC_NO_CAPTUREDCLOSUREKEPTONCE=1`).
+is handed out (`GRC_NO_CAPTUREDCLOSUREKEPTONCE=1`), and so do all the arena cells
+the loop builds over it (`GRC_NO_CAPTUREDCLOSUREOFLOOPCELL=1`).
 
 An arena closure handed to the next round that may name a part of a counted
 parameter the same back edge replaces is copied onto the counted heap before the
@@ -3208,13 +3209,16 @@ are lowered. A binding named once keeps the hand-over to the arm.
 A function literal that captures a keeper has to be a counted closure, which is decided from the
 types of its captures before its body is lowered. A parameter captured beside the resource whose
 type only that body settles takes the type the discovery pass found for it when the arm binds the
-keeper (`Lowering.ResourceHolderCaptureTypes.cs`, `GRC_NO_RESOURCEHOLDERCAPTURETYPES`). A member of a
+keeper (`Lowering.ResourceHolderCaptureTypes.cs`, `GRC_NO_RESOURCEHOLDERCAPTURETYPES`). A parameter
+whose type is a variable the function's own type names nowhere else can be read by no one, and is not
+captured at all (`Lowering.UnreadCapturedValue.cs`, `GRC_NO_UNREADCAPTUREDVALUE`). A member of a
 recursive group that calls such a function before it is lowered asks for the closure the way a call
 of an unknown callee does (`Lowering.CallBeforeHolderFunction.cs`, `GRC_NO_CALLBEFOREHOLDERFUNCTION`).
 Such a literal has an owner in its caller only when its function type is admitted to counted data. The
 curry stage of a reader it calls, which captures the resource itself, does not count against the type
 when it is proven to be only called (`Lowering.ResourceStageLabels.cs`, `GRC_NO_CALLEEHELDBYVALUE`),
-and the name of its own function or group is a captured closure like any other
+nor do the stages of a curried function the literal names (`GRC_NO_CALLEEHELDSTAGE`), and the name of
+its own function or group is a captured closure like any other
 (`Lowering.KeeperBesideOwnName.cs`, `GRC_NO_KEEPERBESIDEOWNNAME`).
 
 Across a call the same borrow needs a fact about the callee (`Lowering.ResourceReadingParameter.cs`,
@@ -3373,7 +3377,8 @@ A closure never crosses a fork. A `both` whose thunks yield a function value, ba
 constructor or a tuple, is lowered sequentially: both thunks run on the forking thread and in its
 arena, and no thread is created (measured as `clone` calls of a program running
 `Ashes.Task.Parallel.map` over 60 and then 40 elements: 0 when the mapped function returns a
-closure, 73 when it returns an `Int`). Closures a worker
+closure, 73 when it returns an `Int`). The same holds for a list or tuple without an arena copy, such as
+a list of lists of strings, on either side: the pair owns both counted results. Closures a worker
 builds, keeps and applies stay inside the worker and end with its arena and RC region. A closure
 copied onto the counted heap may therefore keep pointing into the arena it was made in.
 

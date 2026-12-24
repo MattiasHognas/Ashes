@@ -66,10 +66,6 @@ public sealed partial class Lowering
         owner.ReleaseKind = ResourceReleaseKind.Moved;
     }
 
-    // The closures a loop's iteration applied, by the owned slot keeping each: the value the
-    // application yielded, and the slot of the list that keeps the closures a successor borrows from.
-    private readonly Dictionary<int, (int ClosureSlot, int KeptSlot)> _appliedClosureIterationSlots = [];
-
     // In a loop the closure sits in an owned slot of the iteration, which each back edge empties,
     // beside a list that is released when the function returns unless the function's result reaches
     // the application's value.
@@ -88,17 +84,17 @@ public sealed partial class Lowering
     {
         RegisterGeneralRcOwnedSlot(ownedSlot, function);
         int keptSlot = NewLocal();
+        _generalRcOwnedSlots[^1] = _generalRcOwnedSlots[^1] with { AppliedClosure = new IterationClosureSlots(closureSlot, keptSlot) };
         _generalRcOwnedSlots.Add(new GeneralRcOwnedSlot(
             keptSlot,
             new TypeRef.TList(function),
             Loop: null,
             Branches: [],
             HandedOwnersOf: resultTemp));
-        _appliedClosureIterationSlots[ownedSlot] = (closureSlot, keptSlot);
     }
 
-    private bool IsAppliedClosureIterationSlot(GeneralRcOwnedSlot owned)
-        => !owned.Predecessor && _appliedClosureIterationSlots.ContainsKey(owned.Slot);
+    private static bool IsAppliedClosureIterationSlot(GeneralRcOwnedSlot owned)
+        => !owned.Predecessor && owned.AppliedClosure is not null;
 
     // At a back edge: an iteration's applied closure is released where no successor can hold a part
     // of what the application yielded, since nothing else of the iteration outlives the edge. A
@@ -129,7 +125,7 @@ public sealed partial class Lowering
         HashSet<int> reached = holders.Count == 0 ? [] : LocalSlotsReachingTemps(holders);
         foreach (GeneralRcOwnedSlot owned in appliedSlots)
         {
-            (int closureSlot, int keptSlot) = _appliedClosureIterationSlots[owned.Slot];
+            (int closureSlot, int keptSlot) = owned.AppliedClosure!;
             if (!reached.Contains(owned.Slot) && !reached.Contains(closureSlot))
             {
                 EmitGeneralRcOwnedSlotDrops([owned]);

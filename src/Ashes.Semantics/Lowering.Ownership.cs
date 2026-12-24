@@ -3276,7 +3276,7 @@ public sealed partial class Lowering
         return pruned switch
         {
             TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt => true,
-            TypeRef.TList list => CanEmitRuntimeManagedListElementDeepCopy(list.Element),
+            TypeRef.TList list => CanEmitRuntimeManagedListElementDeepCopy(list.Element) || IsCopiedClosureListElement(list.Element),
             TypeRef.TTuple tuple => tuple.Elements.All(CanEmitRuntimeManagedListElementDeepCopy),
             TypeRef.TNamedType named => CanCopyOutAdt(named, out _) || CanRuntimeManageTcoAdt(named),
             _ => false,
@@ -4383,8 +4383,7 @@ public sealed partial class Lowering
         if (!capturesSelf
             && CapturedClosureNormalizeEnabled
             && (type is TypeRef.TFun
-                ? IsClosureTypeAdmitted(type)
-                    || (!_refusesOpenCaptures && Environment.GetEnvironmentVariable("GRC_NO_OPENCAPTUREDCLOSURENORMALIZE") is null && IsCapturedClosureTypeAdmitted(type))
+                ? IsClosureTypeAdmitted(type) || IsOpenCapturedClosureTypeAdmitted(type)
                 : IsListOfOpenAdmittedClosures(type)))
         {
             return ClosureNormalizerCapture.NewlyNormalizedClosure;
@@ -4406,6 +4405,11 @@ public sealed partial class Lowering
             ? ClosureNormalizerCapture.Shared
             : ClosureNormalizerCapture.Rejected;
     }
+
+    private bool IsOpenCapturedClosureTypeAdmitted(TypeRef type)
+        => !_refusesOpenCaptures
+            && Environment.GetEnvironmentVariable("GRC_NO_OPENCAPTUREDCLOSURENORMALIZE") is null
+            && IsCapturedClosureTypeAdmitted(type);
 
     // A label covers every capture when each is normalized into a value the copy owns; a captured
     // closure only when its function type is admitted to reference-counted data, decided once the

@@ -272,6 +272,13 @@ public sealed partial class Lowering
             case IrInst.Borrow borrow:
                 state.Pending.Push((value.Function, borrow.Target));
                 return true;
+            // The counted copy a closure that is a value takes of a function's own name: a closure of
+            // the same label, whose uses are followed as the original's are. Its environment is
+            // copied with it, so the label is held by value (GRC_NO_CALLEEHELDSTAGE).
+            case IrInst.CopyOutClosure copy when state.Index.FollowsValueHolders && copy.SrcTemp == temp && copy.DestTemp != temp && CalleeHeldStageEnabled:
+                state.HeldByValue = true;
+                state.Pending.Push((value.Function, copy.DestTemp));
+                return true;
             case IrInst.StoreLocal store:
                 return FollowCalleeOnlySlot(state, (value.Function, store.Slot));
             case IrInst.StoreMemOffset store when store.Source == temp && store.BasePtr != temp:

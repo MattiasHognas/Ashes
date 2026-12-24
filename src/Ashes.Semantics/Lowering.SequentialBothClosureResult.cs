@@ -53,6 +53,24 @@ public sealed partial class Lowering
             && SequentialBothClosureResultEnabled
             && GeneralRcEnabled
             && Prune(resultType) is TypeRef.TVar;
+
+    // A list of lists of texts (`map(n -> [text, ..])(xs)`), or a tuple holding one, has no arena
+    // copy, so its thunk is called without a request, and it is no general value type either: each
+    // half of a divide-and-conquer map came back as a counted list, went into the arena pair and
+    // was released by nobody. Such a `both` is lowered as the tuple literal of the two applications
+    // as well, which owns both results (GRC_NO_SEQUENTIALBOTHUNCOPIABLERESULT).
+    private bool ThunkUncopiableResultEscapesArenaPair(TypeRef resultType)
+    {
+        TypeRef pruned = Prune(resultType);
+        return Environment.GetEnvironmentVariable("GRC_NO_SEQUENTIALBOTHUNCOPIABLERESULT") is null
+            && GeneralRcEnabled
+            && pruned is TypeRef.TList or TypeRef.TTuple
+            && !CanArenaReset(pruned)
+            && !ContainsUnresolvedLayoutType(pruned, [])
+            && !HasFreeTypeVariables(pruned)
+            && !IsResourceBearing(pruned)
+            && !ParallelThunkRequestsArenaResult(pruned);
+    }
 }
 
 public sealed partial class Lowering

@@ -32,6 +32,18 @@ public sealed partial class Lowering
         KeepOwnerBehindArenaValue(heldTemp, fieldType, valueTemp);
     }
 
+    // A fresh value written as an element of an arena list literal (<c>match [Name(tx(i)), Other(i)]
+    // with | x :: _ -> let a = x in pong(i + 1)(n)(a)(acc)</c>) waits in an owned slot the same way,
+    // and the next turn stored over the element a successor was still reading
+    // (<c>GRC_NO_LITERALHEADLEFTTOSUCCESSOR</c>).
+    private void KeepLiteralHeadLeftToSuccessor(int ownedSlot, TypeRef headType, int headTemp)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LITERALHEADLEFTTOSUCCESSOR") is null)
+        {
+            KeepFreshFieldLeftToSuccessor(ownedSlot, -1, headType, headTemp);
+        }
+    }
+
     // A name matched out of the loop's parameter and written into the cell that replaces it
     // (<c>| Jobs(h :: t) -> loop(i + 1)(n)(Name(h))</c>) is retained for the arena cell, and that
     // reference waits in an owned slot the same way. No back edge releases it, since the successor
