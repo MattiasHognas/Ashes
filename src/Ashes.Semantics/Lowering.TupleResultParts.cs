@@ -577,7 +577,7 @@ public sealed partial class Lowering
         if ((SoleCallThroughLocals(resultTemp) ?? CallThroughScratchAggregate(resultTemp)) is not { } call)
         {
             ForwardCallerArenaRequestIntoJoinedCalls(resultTemp);
-            if (!inLoop)
+            if (!inLoop || (JoinedGenericRequestEnabled && Prune(resultType) is TypeRef.TVar))
             {
                 ForwardClosureHolderRequestIntoJoinedCalls(label, resultTemp, resultType);
             }
