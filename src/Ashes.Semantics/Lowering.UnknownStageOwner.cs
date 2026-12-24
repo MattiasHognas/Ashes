@@ -66,7 +66,7 @@ public sealed partial class Lowering
     private bool HandsNoStageOver(Expr rootExpr, List<Expr> arguments)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_SILENTSTAGESUNASKED") is not null
-            || !TryResolveKnownFunctionLabel(rootExpr, out string callee)
+            || !TryResolveStageApplyingLabel(rootExpr, out string callee)
             || _keptOwnerPushingLabels.Contains(callee)
             || SchemeResultType(rootExpr, 0) is not { Type: var calleeType })
         {
@@ -234,9 +234,18 @@ public sealed partial class Lowering
     private bool IsListALoopCopiesOut(TypeRef resultType)
         => Prune(resultType) is TypeRef.TList && GetCallCopyOutKind(resultType, out _, out _) == CopyOutKind.List;
 
+    // A library function called by its qualified name (`Ashes.Collection.List.map(make)(xs)`) hands
+    // its caller's list on as it does called through an import (GRC_NO_LIBRARYSTAGEOWNERS).
+    private bool TryResolveStageApplyingLabel(Expr rootExpr, out string label)
+        => TryResolveKnownFunctionLabel(rootExpr, out label)
+            || (rootExpr is Expr.QualifiedVar qualified
+                && Environment.GetEnvironmentVariable("GRC_NO_LIBRARYSTAGEOWNERS") is null
+                && TryGetLibraryBindingName(qualified, out string bindingName)
+                && TryResolveKnownFunctionLabel(bindingName, out label));
+
     private bool CalleeMayApplyUnknownStages(Expr rootExpr, int argumentCount)
     {
-        if (!TryResolveKnownFunctionLabel(rootExpr, out string label))
+        if (!TryResolveStageApplyingLabel(rootExpr, out string label))
         {
             return false;
         }
