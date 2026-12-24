@@ -1097,7 +1097,8 @@ internal static partial class LlvmCodegen
         return LlvmApi.BuildLoad2(builder, state.I64, resultSlot, "fs_exists_win_result_value");
     }
 
-    // FileHandle resource value is the OS fd (Linux) / HANDLE (Windows), carried as i64.
+    // A FileHandle resource value is an i64 made of the OS fd (Linux) / HANDLE (Windows) and the count
+    // of its closes (LlvmCodegenBuiltins.FileNumber.cs).
 
     private static LlvmValueHandle EmitFileOpenForReading(LlvmCodegenState state, LlvmValueHandle pathRef, string name)
     {
@@ -1136,6 +1137,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, failed, errBlock, okBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, okBlock);
+        handle = EmitFileHandleOfNumber(state, handle);
         EmitForgetLinesOfClosedFile(state, handle);
         LlvmApi.BuildStore(builder, EmitResultOk(state, handle), resultSlot);
         LlvmApi.BuildBr(builder, contBlock);
@@ -1168,6 +1170,7 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle resultSlot = LlvmApi.BuildAlloca(builder, state.I64, "fchunk_result");
+        handleVal = EmitOpenFileNumber(state, handleVal);
 
         // Allocate a string with room for `count` bytes; the actual length is set after the read.
         LlvmValueHandle stringRef = EmitArenaValueAllocDynamic(state, LlvmApi.BuildAdd(builder, countVal, LlvmApi.ConstInt(state.I64, 8, 0), "fchunk_total"));
@@ -1238,6 +1241,9 @@ internal static partial class LlvmCodegen
         LlvmValueHandle flenSlot = ReadLineScratchGlobal(state, "__ashes_file_rlen", state.I64);
         LlvmValueHandle ffdSlot = ReadLineScratchGlobal(state, "__ashes_file_rfd", state.I64);
 
+        // A closed file has no lines, though some of them may still be in the buffer.
+        LlvmValueHandle isClosed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, EmitOpenFileNumber(state, handleVal), LlvmApi.ConstInt(state.I64, 0, 0), "fline_is_closed");
+        handleVal = LlvmApi.BuildSelect(builder, isClosed, LlvmApi.ConstInt(state.I64, ulong.MaxValue, 1), handleVal, "fline_handle");
         EmitFileReadLineFdGuard(state, handleVal, ffdSlot, fposSlot, flenSlot);
 
         LlvmValueHandle bytesReadSlot = default;
@@ -1315,6 +1321,7 @@ internal static partial class LlvmCodegen
         // refill: one block read into the shared buffer from the handle's fd. n <= 0 means EOF/error.
         LlvmApi.PositionBuilderAtEnd(builder, refillBlock);
         LlvmValueHandle refilled;
+        handleVal = EmitOpenFileNumber(state, handleVal);
         if (IsLinuxFlavor(state.Flavor))
         {
             refilled = EmitLinuxSyscall(
@@ -1423,9 +1430,9 @@ internal static partial class LlvmCodegen
 
     private static LlvmValueHandle EmitFileClose(LlvmCodegenState state, LlvmValueHandle handleVal)
     {
-        // An invalid handle stands for a file that was closed or given away already.
-        LlvmValueHandle isOpen = LlvmApi.BuildICmp(state.Target.Builder, LlvmIntPredicate.Sge, handleVal, LlvmApi.ConstInt(state.I64, 0, 0), "fclose_is_open");
-        EmitFileHandleClose(state, handleVal);
+        // A file that was closed or given away already has no number.
+        LlvmValueHandle number = EmitFileHandleClose(state, handleVal);
+        LlvmValueHandle isOpen = LlvmApi.BuildICmp(state.Target.Builder, LlvmIntPredicate.Sge, number, LlvmApi.ConstInt(state.I64, 0, 0), "fclose_is_open");
         return LlvmApi.BuildSelect(
             state.Target.Builder,
             isOpen,
@@ -1434,9 +1441,8 @@ internal static partial class LlvmCodegen
             "fclose_result");
     }
 
-    // Fire-and-forget close of the underlying fd/HANDLE. Used by both Ashes.IO.File.close and the
-    // automatic resource Drop at scope exit.
-    private static void EmitFileHandleClose(LlvmCodegenState state, LlvmValueHandle handleVal)
+    // Fire-and-forget close of an fd/HANDLE.
+    private static void EmitFileNumberClose(LlvmCodegenState state, LlvmValueHandle handleVal)
     {
         if (IsLinuxFlavor(state.Flavor))
         {
