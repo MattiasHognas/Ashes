@@ -13542,6 +13542,7 @@ public sealed partial class Lowering
             // a loop.
             if (_inlinableFunctions.TryGetValue(reference, out var nested)
                 && InlinesHelperCallHere(new Expr.Var(reference))
+                && InlinesEveryUseOf(reference, body)
                 && (!visited.Add(reference)
                     || InlinedBodyReferencesResolveHere(reference, nested.Params, nested.Body, visited)))
             {
