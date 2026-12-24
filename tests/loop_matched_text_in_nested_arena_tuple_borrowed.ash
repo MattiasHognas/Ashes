@@ -1,4 +1,4 @@
-// expect: x
+// expect: used!|t1:t1,t2/t1:t1/t1:t1,t2|t4:t4,t5/t2.:w,t2/t2:t2,t3|t2:t2,t3/t2:t2,t2,t3/t2:t2,t3|t1:t1,t2/t1:t1/t1:t1,t2
 // A loop keeping both parameters in the arena stores a text matched out of one in a tuple written
 // inside the tuple the other becomes. The inner tuple borrows the text, as a tuple that is the whole
 // parameter does.

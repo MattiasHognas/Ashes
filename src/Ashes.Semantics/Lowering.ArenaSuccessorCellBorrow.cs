@@ -133,15 +133,60 @@ public sealed partial class Lowering
 
         if (_tcoArgumentExpression is { } argument
             && _tcoArgumentDestination is { } destination
-            && HoldsPart(argument, part, behindBranch: false))
+            && PartsWrittenInto(argument).Contains(part))
         {
             return destination;
         }
 
-        return _successorLetCells is { } bound && HoldsPart(bound.Value, part, behindBranch: false)
+        return _successorLetCells is { } bound && PartsWrittenInto(bound.Value).Contains(part)
             ? (bound.Loop, bound.Slot)
             : null;
     }
+
+    private readonly Dictionary<Expr, HashSet<Expr>> _partsWrittenInto = new(ReferenceEqualityComparer.Instance);
+
+    // Every expression the successor's value is built of, outside a call's arguments, collected once: a
+    // large literal asks for each of its parts.
+    private HashSet<Expr> PartsWrittenInto(Expr successor)
+    {
+        if (_partsWrittenInto.TryGetValue(successor, out HashSet<Expr>? parts))
+        {
+            return parts;
+        }
+
+        parts = new HashSet<Expr>(ReferenceEqualityComparer.Instance);
+        Stack<Expr> pending = new();
+        pending.Push(successor);
+        while (pending.Count > 0)
+        {
+            Expr current = StripOrSelf(pending.Pop());
+            if (!parts.Add(current))
+            {
+                continue;
+            }
+
+            foreach (Expr inner in PartsHandedOn(current))
+            {
+                pending.Push(inner);
+            }
+        }
+
+        _partsWrittenInto[successor] = parts;
+        return parts;
+    }
+
+    private IEnumerable<Expr> PartsHandedOn(Expr expression)
+        => expression switch
+        {
+            Expr.If conditional => [conditional.Then, conditional.Else],
+            Expr.Match match => match.Cases.Select(matchCase => matchCase.Body),
+            Expr.Let let => [let.Value, let.Body],
+            Expr.Cons cell => [cell.Head, cell.Tail],
+            Expr.TupleLit tuple => tuple.Elements,
+            Expr.ListLit list => list.Elements,
+            Expr.Call call when IsConstructorExpression(call) => ConstructorArgumentsOf(call),
+            _ => [],
+        };
 
     // The same for a constructor's field.
     private void RecordArenaSuccessorFieldDuplicate(Expr argument, int duplicateTemp)

@@ -132,6 +132,15 @@ public sealed partial class Lowering
             && IsRuntimeManagedResultTemp(tailTemp)
             && (IsNormalizedJoinTemp(tailTemp) || EveryArmStoresItsOwnReference(tailTemp));
 
+    // A read of the slot a normalization settled: a retain where the value was counted, a counted copy
+    // where it was not.
+    private bool IsNormalizationResult(int temp)
+        => DefinitionOf(temp) is IrInst.LoadLocal { Slot: int slot }
+            && _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot).Select(store => DefinitionOf(store.Source)).ToList() is { Count: 2 } sources
+            && sources.TrueForAll(source => source is IrInst.RcDup { RuntimeManaged: true }
+                or IrInst.CopyOutList { RuntimeManaged: true }
+                or IrInst.CopyOutArena { RuntimeManaged: true });
+
     // Beside a call's result, an arm answering a matched name (`else rest`) stores the reference
     // taken for it, so the join needed no normalization.
     private bool EveryArmStoresItsOwnReference(int joinTemp, bool settledRetains = false)
@@ -141,7 +150,7 @@ public sealed partial class Lowering
                 || IsOwnedScopeJoinTemp(source)
                 || IsNewlyProducedRcTemp(source)
                 || IsRuntimeRetainTemp(source)
-                || (settledRetains && IsOwnedWordRetain(source))
+                || (settledRetains && (IsOwnedWordRetain(source) || IsNormalizationResult(source)))
                 || IsNotedFunctionTemp(_deepCopiedOwnedListResults, source)
                 || (_retainedPatternOwnerArmTempsByBody.TryGetValue(_inst, out HashSet<int>? retained) && retained.Contains(source))
                 || DefinitionOf(source) is IrInst.LoadConstInt { Value: 0 });

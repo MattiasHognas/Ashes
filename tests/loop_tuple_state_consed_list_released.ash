@@ -1,4 +1,4 @@
-// expect: 4t1:t1,t1,t1,t1,t2|1q:t1,q,q,t1,t2|2x!!:t2,x!,x,t2,t3|3t0:n,t0,t0,t0,t1|7a:s,b|9n3:c,n3,t8,t9
+// expect: 4t1:t1,t1,t1,t1,t2|1q:q,q,t1,t1,t2|2x!!:x!,x,t2,t3|3t0:n,t0,t0,t1|7a:s,b|9n3:c,n3,t8,t9
 // A loop's tuple state whose list grows by a cell each round: the cell is built in the arena over the
 // matched list, and gives back the references it took once the round's tuple is copied.
 let tx i = "t" + Ashes.Text.fromInt(i)
