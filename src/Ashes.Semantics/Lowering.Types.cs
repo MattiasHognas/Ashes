@@ -960,6 +960,13 @@ public sealed partial class Lowering
         public List<OwnershipInfo>? BorrowedRuntimeOwners { get; set; }
 
         /// <summary>
+        /// The runtime-managed owner this pattern binding is a part of a field of
+        /// (<c>match r.tags with | _ :: t -> ..</c>): the owner's release takes the part with it, so a
+        /// transfer of the binding retains it as a transfer of the field would.
+        /// </summary>
+        public OwnershipInfo? PartOfOwner { get; set; }
+
+        /// <summary>
         /// The references an arena cell bound here retained of loop parameters, which
         /// the drop of this binding releases (a move hands them on with the cell).
         /// </summary>

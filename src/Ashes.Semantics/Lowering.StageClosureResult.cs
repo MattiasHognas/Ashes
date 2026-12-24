@@ -165,6 +165,11 @@ public sealed partial class Lowering
     // the list the closure still borrowed. The copy takes its own reference first.
     private (int Temp, TypeRef Type) OwnStageClosureLetResult(string name, (int Temp, TypeRef Type) result)
     {
+        if (OwnPartOfLetOwner(name, result) is { } ownPart)
+        {
+            return ownPart;
+        }
+
         if (Prune(result.Type) is TypeRef.TTuple && IsAdmittedClosureLetResult(name, result))
         {
             return (EmitAdmittedLetResultCopy(result.Temp, Prune(result.Type)), result.Type);

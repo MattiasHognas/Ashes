@@ -2257,6 +2257,12 @@ A curry stage's arena closure that a function or `let` returns over an owned val
 reference-counted heap through its environment normalizer when it has one, so the copy holds a
 reference of its own, the owner is released behind it, and the caller owns the closure
 (`GRC_NO_STAGECLOSURERESULTOWNS`).
+A field read out of a counted value a `let` or a match arm releases at its end (`let r = rec(i) in
+r.tags`, a record with a closure among its fields) is a part of that value: as the scope's result it
+takes a reference of its own ahead of the release (`GRC_NO_LETOWNERPARTRESULT`). A counted closure an
+unknown callee answers without handing it over, and without its header saying that its results are its
+caller's, is borrowed, and is retained where the function returns it
+(`GRC_NO_UNANSWEREDCLOSURERESULT`).
 A closure capturing a value of a named type only the general contract's normalizer copies (a
 recursive syntax tree whose graph holds no closure) gets an environment normalizer that copies the
 capture as a call result of the type is normalized, and a dropper that releases it through the
