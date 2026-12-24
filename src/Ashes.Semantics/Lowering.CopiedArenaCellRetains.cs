@@ -54,9 +54,20 @@ public sealed partial class Lowering
     }
 
     // A reference a copied cell took: in a slot of its own, empty where the cell was not built, or,
-    // where the copy is made on the arm that builds the cell, the temp itself, which with WalksList is
-    // an arena list each head of which took one.
-    private readonly record struct CopiedCellRetain(int Slot, TypeRef Type, int ArmTemp = -1, bool WalksList = false);
+    // where the copy is made on the arm that builds the cell, the temp itself.
+    private readonly record struct CopiedCellRetain(int Slot, TypeRef Type, int ArmTemp = -1, CopiedCellPart Part = CopiedCellPart.Reference, IReadOnlyList<ReferenceField>? Fields = null);
+
+    private enum CopiedCellPart
+    {
+        // A reference the cell took, or a counted value only it holds.
+        Reference,
+
+        // A pattern owner's duplicate, which is a reference once its owner is placed.
+        Marker,
+
+        // An arena list each head of which is a reference, or a constructor whose Fields are.
+        ListOfReferences,
+    }
 
     // The slots keeping the references the cells among the joined values took. One read from a loop's
     // parameter is the loop's to withdraw.
@@ -98,17 +109,11 @@ public sealed partial class Lowering
 
     private void EmitReleaseOfKeptRetains(List<CopiedCellRetain> retains)
     {
-        foreach ((int slot, TypeRef type, int armTemp, bool walksList) in retains)
+        foreach ((int slot, TypeRef type, int armTemp, CopiedCellPart part, IReadOnlyList<ReferenceField>? fields) in retains)
         {
-            if (walksList)
-            {
-                EmitReleaseOfArenaListHeads(armTemp, type);
-                continue;
-            }
-
             if (armTemp >= 0)
             {
-                EmitRuntimeManagedChildDrop(armTemp, type);
+                EmitReleaseOfPartBuiltOnTheArm(armTemp, type, part, fields);
                 continue;
             }
 
@@ -121,6 +126,22 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadConstInt(zeroTemp, 0));
             Emit(new IrInst.StoreLocal(slot, zeroTemp));
             Emit(new IrInst.Label(absentLabel));
+        }
+    }
+
+    private void EmitReleaseOfPartBuiltOnTheArm(int temp, TypeRef type, CopiedCellPart part, IReadOnlyList<ReferenceField>? fields)
+    {
+        switch (part)
+        {
+            case CopiedCellPart.ListOfReferences:
+                EmitReleaseOfArenaListHeads(temp, type, fields);
+                break;
+            case CopiedCellPart.Marker:
+                ReleaseNormalizedPatternOwnerDuplicate(temp, type);
+                break;
+            default:
+                EmitRuntimeManagedChildDrop(temp, type);
+                break;
         }
     }
 
