@@ -213,12 +213,13 @@ public sealed partial class Lowering
         CopyCapturedResources(discovery);
         CopyHolderCaptureTypes(discovery);
         CopyResourceHolderMatches(discovery);
-        CopySingleInstanceLocalFunctions(discovery);
+        CopySingleInstanceLocalFunctions(discovery, recursions: false);
         foreach ((string key, TypeRef type) in discovery.ResolveProvenCallResultTypes())
         {
             _provenCallResultTypes[key] = type;
         }
 
+        CopySingleInstanceLocalFunctions(discovery, recursions: true);
         foreach ((string key, List<TypeRef> types) in discovery.ResolveProvenDispatchSlotTypes())
         {
             _provenDispatchSlotTypes[key] = types;

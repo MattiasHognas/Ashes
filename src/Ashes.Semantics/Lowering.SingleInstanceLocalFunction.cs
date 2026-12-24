@@ -89,6 +89,79 @@ public sealed partial class Lowering
         }
     }
 
+    // A local loop is such a function too: `let recursive keep i acc = .. keep(i - 1)(find(lists)(i)
+    // :: acc)`, whose list's type says nothing of the `Ok` no round makes, was lowered at the open
+    // type, where its list has no layout: every counted result a round put into it was released by
+    // nobody. Its self calls are at its own type, so only the reads outside it count
+    // (GRC_NO_SINGLEINSTANCELOCALRECURSION). One with a trait requirement keeps its dictionaries, and
+    // the coroutine helper of an async body its task.
+    private string? LocalRecursionKey(Expr.LetRecursive binding)
+    {
+        if (!SingleInstanceLocalFunctionEnabled
+            || Environment.GetEnvironmentVariable("GRC_NO_SINGLEINSTANCELOCALRECURSION") is not null
+            || _lambdaDepth == 0
+            || binding.Value is not Expr.Lambda
+            || binding.TypeAnnotation is not null
+            || IsInferredTraitBinding(binding)
+            || Lookup(binding.Name) is { CoroutineHelperArity: > 0 })
+        {
+            return null;
+        }
+
+        TextSpan span = AstSpans.GetOrDefault(binding);
+        return span.Length == 0 || _derivedSpans.Contains(span) ? null : $"{LocalRecursionMark}{span.Start}:{span.End}";
+    }
+
+    private void NoteGeneralizedLocalRecursion(Expr.LetRecursive binding, TypeScheme scheme)
+    {
+        if (_collectInferredTraitElaboration
+            && scheme.Quantified.Count > 0
+            && scheme.Constraints.Count == 0
+            && CollectsPartlyOpenValues(scheme.Body, CountSourceLambdaParameters(binding.Value))
+            && LocalRecursionKey(binding) is { } key)
+        {
+            _generalizedLocalFunctionKeys[scheme] = key;
+            _localFunctionTraitKeys[key] = TraitBindingKey(binding);
+        }
+    }
+
+    // Whether a parameter is a list of values with an open part (`List(Result(Err, a))`), and no
+    // other parameter is such a value itself: a loop handing one tuple with an open part round
+    // answers it as it was handed in, which its callers have rules of their own for.
+    private bool CollectsPartlyOpenValues(TypeRef type, int arity)
+    {
+        bool collects = false;
+        for (TypeRef stage = Prune(type); arity > 0 && stage is TypeRef.TFun function; arity--, stage = Prune(function.Ret))
+        {
+            TypeRef parameter = Prune(function.Arg);
+            if (parameter is TypeRef.TList list)
+            {
+                collects |= Prune(list.Element) is TypeRef.TTuple or TypeRef.TNamedType && ContainsUnresolvedLayoutType(list.Element, []);
+            }
+            else if (parameter is TypeRef.TTuple or TypeRef.TNamedType && ContainsUnresolvedLayoutType(parameter, []))
+            {
+                return false;
+            }
+        }
+
+        return collects;
+    }
+
+    private TypeRef? SettledLocalRecursiveType(Expr.LetRecursive binding, bool usesTraitDictionary)
+    {
+        if (_collectInferredTraitElaboration
+            || usesTraitDictionary
+            || _singleInstanceLocalFunctionTypes.Count == 0
+            || LocalRecursionKey(binding) is not { } key
+            || !_singleInstanceLocalFunctionTypes.TryGetValue(key, out TypeRef? discovered))
+        {
+            return null;
+        }
+
+        _settledLocalFunctionNames.Add(binding.Name);
+        return OpenInferredTraitHintFunctionRows(TranslateProvenType(discovered) ?? discovered);
+    }
+
     private void NoteLocalFunctionInstance(TypeScheme scheme, TypeRef instance)
     {
         // A closure's environment takes the function with its scheme, and each read inside the closure
@@ -152,7 +225,10 @@ public sealed partial class Lowering
     // lowered more than once with differing reads, is left out. A settled function is no longer
     // elaborated with the dictionaries its generalized scheme asked for: at one closed type its
     // operations resolve where they stand.
-    private void CopySingleInstanceLocalFunctions(Lowering discovery)
+    // The loops come behind the call sites' types, once the variables nothing settles have their
+    // stand-ins (Lowering.NeverFixedTypeVariables.cs): `let kept = keep(100)([])` holds errors alone,
+    // and what `keep` is read at still has the variable of the `Ok` side.
+    private void CopySingleInstanceLocalFunctions(Lowering discovery, bool recursions)
     {
         if (_settlesNoLocalFunctions)
         {
@@ -163,7 +239,17 @@ public sealed partial class Lowering
         Dictionary<string, TypeRef> settled = new(StringComparer.Ordinal);
         foreach ((string key, TypeRef instance) in discovery._pendingLocalFunctionInstances)
         {
+            if (IsLocalRecursionKey(key) != recursions)
+            {
+                continue;
+            }
+
             TypeRef resolved = discovery.ResolveTypeDeep(instance);
+            if (recursions)
+            {
+                resolved = discovery.FixStagesOfLocalRecursion(resolved);
+            }
+
             if (resolved is not TypeRef.TFun
                 || discovery.HasFreeTypeVariables(resolved)
                 || discovery.ContainsUnresolvedLayoutType(resolved, [])
@@ -191,8 +277,22 @@ public sealed partial class Lowering
             }
         }
 
-        SettleRecordedVariablesOfLocalFunctions(discovery, rejected);
+        if (!recursions)
+        {
+            SettleRecordedVariablesOfLocalFunctions(discovery, rejected);
+        }
     }
+
+    private const string LocalRecursionMark = "recursive ";
+
+    private static bool IsLocalRecursionKey(string key) => key.StartsWith(LocalRecursionMark, StringComparison.Ordinal);
+
+    private TypeRef FixStagesOfLocalRecursion(TypeRef type)
+        => !ValueTypeVariablePinEnabled
+            ? type
+            : type is TypeRef.TFun function
+                ? function with { Arg = FixStagesOfLocalRecursion(function.Arg), Ret = FixStagesOfLocalRecursion(function.Ret) }
+                : FixNeverFixedVariables(type, _functionGeneralizedVariables);
 
     // What the discovery pass recorded inside such a function (`let two x = let p = (given (z) ->
     // z + z, x) in match p with | (g, d) -> g(d)`) names the function's generalized variables, for

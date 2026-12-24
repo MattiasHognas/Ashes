@@ -350,6 +350,7 @@ public sealed partial class Lowering
     {
         int copiedTemp = EmitRuntimeManagedTcoParamCopy(sourceTemp, type);
         MarkRuntimeManagedTemp(copiedTemp, LoweredTempOwnershipReason.CopyOutNormalization, type: type);
+        NoteRetainedResultTemp(copiedTemp);
         return copiedTemp;
     }
 

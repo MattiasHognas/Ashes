@@ -2744,6 +2744,7 @@ public sealed partial class Lowering
         if (releaseSourceChildren)
         {
             NoteBorrowedLetSuccessorCopy(sourceTemp, named, sourceExpression);
+            NoteBorrowedLetNamedSuccessorCopy(sourceTemp, named, sourceExpression);
         }
 
         return copiedTemp;
@@ -7707,7 +7708,8 @@ public sealed partial class Lowering
         TypeRef recursiveType)
     {
         TypeRef? seedType = signature.Type
-            ?? ResolveInferredTraitBindingTypeHint(binding.Name, binding.Value);
+            ?? ResolveInferredTraitBindingTypeHint(binding.Name, binding.Value)
+            ?? SettledLocalRecursiveType(binding, usesTraitDictionary);
         if (seedType is not null && !usesTraitDictionary)
         {
             int helperArity = Lookup(binding.Name)?.CoroutineHelperArity ?? 0;
@@ -15989,8 +15991,8 @@ public sealed partial class Lowering
         bool calleeReturnsOwned = generalRcResult && CalleeReturnsGeneralRcOwned(rootExpr, collectedArgs.Count, Prune(currentType));
         runtimeManagedResult = WithdrawArenaRequestOfCountedResult(currentTemp, runtimeManagedResult && !generalRcResult);
         bool normalizesRuntimeManagedResult = !runtimeManagedResult && runtimeManagedResultFlagTemp >= 0 && callResultCopyKind is CopyOutKind.Shallow or CopyOutKind.List;
-        bool resultCopyCopiesElements = ResultCopyCopiesElements(
-            callResultType, callResultCopyKind, callResultHeadCopy, runtimeManagedResult, stableReuseResult);
+        bool resultCopyCopiesElements = ResultCopyCopiesElements(callResultType, callResultCopyKind, callResultHeadCopy, runtimeManagedResult, stableReuseResult);
+        int retainedResultFlagTemp = EmitRetainedResultFlag(currentTemp, callResultType, consumedRuntimeArguments);
         bool calleeCompiledResultVerifiedRuntimeManaged = !RequestsArenaResultInOlderRuleBody(callResultType) && CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count);
         (bool resultCopySeversArgumentReferences, int resultCopyFlagTemp) = ResolveHandedOverReleaseGuard(
             callResultType,
@@ -16008,7 +16010,7 @@ public sealed partial class Lowering
         // An owned result of the general contract holds its own reference to every part it keeps.
         (resultCopySeversArgumentReferences, resultCopyFlagTemp) = DeepCopiedResultSevers(
             resultDeepCopied, generalRcResult ? -1 : runtimeManagedResultFlagTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);
-        (resultCopySeversArgumentReferences, resultCopyFlagTemp, int normalizedOwnedResultTemp) = NormalizedOwnedResultSevers(currentTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);
+        (resultCopySeversArgumentReferences, resultCopyFlagTemp, int normalizedOwnedResultTemp) = NormalizedOwnedResultSevers(retainedResultFlagTemp, currentTemp, resultCopySeversArgumentReferences, resultCopyFlagTemp);
         ReleaseConsumedArgumentsTheResultCannotHold(callResultType, consumedRuntimeArguments);
         (currentTemp, runtimeManagedResult) = OwnResultBeforeArgumentRelease(currentTemp, callResultType, consumedRuntimeArguments, runtimeManagedResult, runtimeManagedResult || stableReuseResult || resultNormalized || resultDeepCopied || resultCopyCopiesElements || calleeCompiledResultVerifiedRuntimeManaged);
         // The consumed runtime arguments are released only once the result is normalized: an
@@ -16252,6 +16254,7 @@ public sealed partial class Lowering
     // A result normalized into an owned value on both of its branches holds a handed-over argument
     // only as itself, so it severs every other reference, and the release is guarded by the result.
     private (bool Severs, int FlagTemp, int NormalizedOwnedResultTemp) NormalizedOwnedResultSevers(
+        int retainedResultFlagTemp,
         int currentTemp,
         bool severs,
         int flagTemp)
@@ -16259,7 +16262,9 @@ public sealed partial class Lowering
         bool normalizedOwned = currentTemp == _normalizedOwnedCallResult.Temp
             && ReferenceEquals(_normalizedOwnedCallResult.Function, TempNoteScopeKey);
         _normalizedOwnedCallResult = (null, -1);
-        return normalizedOwned ? (true, -1, _normalizedResultComparedWithArguments) : (severs, flagTemp, -1);
+        return normalizedOwned
+            ? (true, -1, ResultHoldingArgumentReference(_normalizedResultComparedWithArguments, retainedResultFlagTemp))
+            : (severs, flagTemp, -1);
     }
 
     private static (bool Severs, int FlagTemp) DeepCopiedResultSevers(
@@ -18884,8 +18889,9 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(runtimeManagedResultFlagTemp, copyLabel));
         Emit(new IrInst.Jump(ownedLabel));
         Emit(new IrInst.Label(copyLabel));
-        EmitJumpIfNormalizedResultHandedOver(ownedLabel, comparedSlot);
-        TupleResultPartsRequest? handedParts = TakePendingClosureTupleExitParts(currentTemp);
+        TupleResultPartsRequest? askedForWhole = EmitJumpIfNormalizedResultHandedOver(ownedLabel, comparedSlot);
+        TupleResultPartsRequest? handedParts = TakePendingClosureTupleExitParts(currentTemp)
+            ?? (_closurePartsCopyRequest is null ? HandedOverPartsBehindNormalization(askedForWhole, callResultType) : null);
         (int MaskTemp, int[] PartTemps) handedPartTemps = LoadHandedOverTupleParts(currentTemp, handedParts);
         int copiedTemp = CopyReleasingHandedOverClosureParts(currentTemp, callResultType, () => EmitRuntimeManagedTcoParamCopyByCopy(currentTemp, Prune(callResultType)));
         Emit(new IrInst.StoreLocal(resultSlot, copiedTemp));

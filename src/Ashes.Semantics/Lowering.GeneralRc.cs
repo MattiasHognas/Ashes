@@ -502,9 +502,9 @@ public sealed partial class Lowering
             {
                 instructions[i] = MarkStageTakeOver(MarkClosureAdoption(instructions[i] switch
                 {
-                    IrInst.MakeClosure closure when _generalRcOwnedResultLabels.Contains(closure.FuncLabel) =>
+                    IrInst.MakeClosure closure when _generalRcOwnedResultLabels.Contains(closure.FuncLabel) || _retainedResultLabels.Contains(closure.FuncLabel) =>
                         closure with { ReturnsGeneralRcOwned = true },
-                    IrInst.MakeClosureStack closure when _generalRcOwnedResultLabels.Contains(closure.FuncLabel) =>
+                    IrInst.MakeClosureStack closure when _generalRcOwnedResultLabels.Contains(closure.FuncLabel) || _retainedResultLabels.Contains(closure.FuncLabel) =>
                         closure with { ReturnsGeneralRcOwned = true },
                     IrInst other => other,
                 }));
@@ -1216,9 +1216,18 @@ public sealed partial class Lowering
             callIndex--;
         }
 
-        if (callIndex < 0 || _inst[callIndex] is not IrInst.CallClosure call || call.Target != resultTemp || !_arenaResultRequestingCalls.Contains(call))
+        if (callIndex >= 0)
         {
-            return;
+            _ = CancelArenaResultRequestOfCall(callIndex, resultTemp);
+        }
+    }
+
+    // The request of the call at this index, cleared; false where that call is not known to make one.
+    private bool CancelArenaResultRequestOfCall(int callIndex, int resultTemp)
+    {
+        if (_inst[callIndex] is not IrInst.CallClosure call || call.Target != resultTemp || !_arenaResultRequestingCalls.Contains(call))
+        {
+            return false;
         }
 
         int requestTemp = call.RuntimeManagedArgumentFlagTemp;
@@ -1235,9 +1244,11 @@ public sealed partial class Lowering
                 case IrInst.LoadConstInt request when request.Target == requestTemp:
                     _inst[i] = request with { Value = 0 };
                     _arenaResultRequestingCalls.Remove(call);
-                    return;
+                    return true;
             }
         }
+
+        return false;
     }
 
     /// <summary>
@@ -1444,6 +1455,7 @@ public sealed partial class Lowering
         else if (contractResult || (normalizesOwnedResult && !IsRuntimeManagedResultTemp(bodyTemp)))
         {
             resultTemp = EmitGeneralRcOwnedFunctionResult(bodyTemp, pruned, contractResult, closesProducerChain || bodyTemp == ownedParameterTemp, loopTco);
+            NoteRetainedResultTemp(resultTemp);
             _generalRcIndependentResultTemp = resultTemp;
         }
         else if (!handsStringTuple && OwnedCopyOfReachingResult(bodyTemp, pruned, loopTco) is int ownedCopyTemp and >= 0)

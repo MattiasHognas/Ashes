@@ -181,7 +181,7 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitCallKnownWithSite(LlvmCodegenState state, IrInst.CallKnown callKnown, LlvmTailCallKind tailCallKind)
     {
         LlvmValueHandle EmitCall() => EmitCallKnown(state, callKnown.FuncLabel, LoadTemp(state, callKnown.EnvTemp), LoadTemp(state, callKnown.ArgTemp),
-            LoadRuntimeManagedArgumentFlag(state, callKnown.RuntimeManagedArgumentFlagTemp),
+            LoadKnownCallThirdArgument(state, callKnown),
             tailCallKind: tailCallKind);
 
         return tailCallKind is not (LlvmTailCallKind.Tail or LlvmTailCallKind.MustTail)

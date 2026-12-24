@@ -656,6 +656,7 @@ public sealed partial class Lowering
     private void RegisterRecursiveBindingSchemes(Expr.LetRecursive letRecursive, TypeScheme recursiveScheme, TypeRef schemeType)
     {
         RegisterRecursiveDemandScheme(letRecursive.Value, recursiveScheme);
+        NoteGeneralizedLocalRecursion(letRecursive, recursiveScheme);
         RecordGenericAdoptionBindingType(GetRegisteredFunctionKey(letRecursive), schemeType);
     }
 

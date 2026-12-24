@@ -2191,6 +2191,11 @@ RC copy of a closure (`CopyOutClosure`) runs the closure's environment
 normalizer, which copies each capture into an owned value and attaches the
 dropper to the copy; an arena copy of a reference-counted closure shares the
 captures the original still owns and carries no dropper.
+Within one outermost copy each source environment is copied once: a normalizer that can copy
+several closures keeps a table from environments to copies, handed down through the third argument
+of `$env_normalize` and `__rcnorm_*`, and an environment met again gives a reference to its copy. So
+a captured closure of a fresh copy may have a count above 1; only the closure the copy answers is
+solely owned (`GRC_NO_SHAREDCLOSURECOPIES`).
 A closure that outlives the scope of a reference-counted `let` owner it captures (the result of
 its function or `let` chain, or an operation arm's post) is an RC closure whatever its body returns:
 its environment takes the owner over and an arena-owned capture beside it is copied in, both released
@@ -2209,14 +2214,17 @@ closure over its argument) has no such normalizer and keeps its type out, which 
 decline: no loop accumulator is ever promoted to the reference-counted heap and then met by a
 closure it cannot own. A local function that reads nothing of the functions around it is lowered
 as a top-level one, declared in front of the item that holds it (`GRC_NO_CLOSEDLOCALFUNCTIONLIFT`;
-the compiler's own tables call it `name$localN`, reports and debug information by its name). What
+the compiler's own tables call it `name$localN`, reports and debug information by its name); those of the standard library stay where they are. What
 follows concerns the others, and among the lifted ones those with a trait requirement or a closure
 result of an open type. A local function without annotations (`let f n = given (acc) -> acc + n`
 inside a function) would be such a generic function by generalization alone; when every read of
 it settles on one closed type it is lowered at that type instead, with no dictionary parameter,
 and its closures decline nothing (`GRC_NO_SINGLEINSTANCELOCALFUNCTION`; the first pass over the
 program records the reads, and a function read at two types, at an open type or handed on
-uninstantiated stays generalized). The labels are known only after lowering, so a program whose lowering asked
+uninstantiated stays generalized). A local loop is settled the same way
+(`GRC_NO_SINGLEINSTANCELOCALRECURSION`), a variable no read fixes taken as any other such variable
+is, so the list of partly open values it collects has a layout and is counted.
+The labels are known only after lowering, so a program whose lowering asked
 about a function type for data is lowered a second time with the admissions its labels allow; the
 second lowering checks its own labels against what it admitted and the first lowering's program is
 kept when they differ (`GRC_NO_CLOSUREDATA` admits nothing; `ASHES_CLOSURE_DATA_TRACE=1` prints the
@@ -3570,7 +3578,9 @@ loads a tag or field.
 
 The closure packed word reserves bit 63 for runtime-managed result ownership,
 bit 62 for RC-argument adoption, bit 61 for a reference-counted closure, bit 60
-for a result owned under the general contract, bit 59 for a curried stage whose
+for a result owned under the general contract, or one of another type the function
+always retains or copies at its return, so that it holds a reference of its own
+even where it is the argument (`GRC_NO_RETAINEDRESULTBESIDEARGUMENT`), bit 59 for a curried stage whose
 call returns a fresh closure holding a take-over record (below), bit 58 for a
 closure whose environment is owned when copied, and the low 58 bits for
 environment size. Bit 58 is set when the environment is empty or when the
