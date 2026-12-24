@@ -131,6 +131,15 @@ analysis is not repeated.
   of its result into the awaiter's arena; the copy-out contract is the missing piece, the same one an
   awaited spawn already lacks. An await inside a nested plain lambda lowers to a blocking run and has
   not been probed for the same hazard.
+- **What a forked or spawned task reads of the code that started it.** A child forked in an async loop
+  outlives the round, so a counted parameter or round binding the forked expression names is copied into
+  the arena per fork (`GRC_NO_LOOPFORKSCOPE`): one pass over the value each time, where a reference would
+  do. Left out: a task bound to a name before it is forked, a value of a type the deep copy does not
+  copy whole (a closure, a big integer), and a name the loop captured from a scope that ends before the
+  activation. `spawn` has no such rule at all: the detached task copies its frame, not the values the
+  frame points to, so `let name = .. in spawn(greet(name))` reads the text after its scope gave it back.
+  The remedy for all of them is a reference held by the join node or the detached root, released with the
+  group or the root; the results and errors handed out of the group have to be made independent first.
 - **A tuple beside a recursive variant read from the arena.** A tuple holding such a variant and a
   counted sibling is built counted, and the variant is deep-copied per element. When the arena variants
   share subtrees that grow with the input, the copy is quadratic (985 MB at 8,000 elements where the

@@ -4623,7 +4623,7 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
-        LlvmValueHandle composite = LoadMemory(state, ownerTask, TaskStructLayout.Waiter, "fork_composite");
+        LlvmValueHandle composite = EmitForkScopeComposite(state, ownerTask);
         LlvmValueHandle scope = EmitSelectForkScope(state, composite);
         LlvmValueHandle node = EmitAlloc(state, 24);
         StoreMemory(state, node, 0, childTask, "fork_child");
@@ -4635,13 +4635,45 @@ internal static partial class LlvmCodegen
             LoadMemory(state, composite, TaskStructLayout.ArenaOwner, "fork_owner"), "fork_child_owner");
         // The forked task and the task that forked it run interleaved on one arena from here on.
         EmitMarkTaskInterleaved(state, childTask, "fork_child");
-        EmitMarkTaskInterleaved(state, ownerTask, "fork_owner_task");
         StoreMemory(state, childTask, TaskStructLayout.LoopResetOk,
             LlvmApi.BuildOr(builder, LoadMemory(state, childTask, TaskStructLayout.LoopResetOk, "fork_child_flags"),
                 LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagForked, 0), "fork_child_flags_forked"),
             "fork_child_mark_forked");
         _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [childTask], "fork_enqueue");
         return EmitCreateCompletedTask(state, EmitResultOk(state, node));
+    }
+
+    /// <summary>
+    /// The composite of the `async` activation a task forks in. An async loop is a task without a
+    /// composite of its own, awaited by the activation or by another of its loops, so the composite is the
+    /// first one along the waiters. The child lives as long as the activation, beside every task passed
+    /// on the way, so each of them is marked as interleaved: none gives back the memory it shares with
+    /// the child.
+    /// </summary>
+    private static LlvmValueHandle EmitForkScopeComposite(LlvmCodegenState state, LlvmValueHandle ownerTask)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle taskSlot = EmitEntryScratchSlot(state, state.I64, "fork_activation_cursor");
+        LlvmBasicBlockHandle walkBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "fork_activation_walk");
+        LlvmBasicBlockHandle foundBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "fork_activation_found");
+        LlvmApi.BuildStore(builder, ownerTask, taskSlot);
+        LlvmApi.BuildBr(builder, walkBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, walkBlock);
+        LlvmValueHandle task = LlvmApi.BuildLoad2(builder, state.I64, taskSlot, "fork_activation_task");
+        EmitMarkTaskInterleaved(state, task, "fork_owner_task");
+        LlvmValueHandle waiter = LoadMemory(state, task, TaskStructLayout.Waiter, "fork_composite");
+        LlvmApi.BuildStore(builder, waiter, taskSlot);
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq,
+                LoadMemory(state, waiter, TaskStructLayout.StateIndex, "fork_waiter_state"),
+                LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateScopeComposite), 1),
+                "fork_waiter_is_scope"),
+            foundBlock,
+            walkBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, foundBlock);
+        return waiter;
     }
 
     private static LlvmValueHandle EmitSelectForkScope(LlvmCodegenState state, LlvmValueHandle composite)

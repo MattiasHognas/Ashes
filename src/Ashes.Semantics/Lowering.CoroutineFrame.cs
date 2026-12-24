@@ -46,10 +46,10 @@ public sealed partial class Lowering
 
     // The binding a captured name has inside the coroutine body: its frame slot, generalized when the
     // captured binding was.
-    private static Binding CoroutineCaptureBinding(int slot, TypeRef type, int helperArity, TypeScheme? scheme)
+    private static Binding CoroutineCaptureBinding(int slot, TypeRef type, CoroutineHelperShape helper, TypeScheme? scheme)
         => scheme is null
-            ? new Binding.Local(slot, type) { CoroutineHelperArity = helperArity }
-            : new Binding.Scheme(slot, scheme) { CoroutineHelperArity = helperArity };
+            ? new Binding.Local(slot, type) { CoroutineHelper = helper }
+            : new Binding.Scheme(slot, scheme) { CoroutineHelper = helper };
 
     /// <summary>
     /// Takes the task frame's own reference to a captured runtime-managed value. The frame outlives
