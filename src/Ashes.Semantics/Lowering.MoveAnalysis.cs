@@ -632,7 +632,7 @@ public sealed partial class Lowering
         TextSpan nameSpan,
         SourceFunctionOrigin? enclosingSource)
     {
-        string sourceName = compilerName;
+        string sourceName = SourceNameOfLiftedFunction(compilerName);
         string? qualifiedName = null;
         if (enclosingSource is null
             && _functionSourceNames is not null

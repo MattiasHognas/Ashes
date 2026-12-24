@@ -1018,6 +1018,16 @@ public sealed partial class Lowering
     public IrProgram Lower(Program program)
     {
         int errorsBefore = _diag.StructuredErrors.Count;
+        Program lifted = Ashes.Frontend.CompilePhaseTiming.Measure("lower.closed-local-functions", () => LiftClosedLocalFunctions(program));
+        IrProgram lowered = LowerResettled(lifted);
+        return !ReferenceEquals(lifted, program) && _diag.StructuredErrors.Count > errorsBefore
+            ? LowerAgainWithoutLiftedFunctions(program, errorsBefore)
+            : lowered;
+    }
+
+    private IrProgram LowerResettled(Program program)
+    {
+        int errorsBefore = _diag.StructuredErrors.Count;
         IrProgram lowered = LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, CreateRelowering), CreateRelowering);
         if (SettledLocalFunctionsFailed(errorsBefore))
         {
@@ -21859,7 +21869,7 @@ public sealed partial class Lowering
 
     private void RecordLocalDebugInfo(int slot, string name, TypeRef type)
     {
-        _localNames[slot] = name;
+        _localNames[slot] = SourceNameOfLiftedFunction(name);
         _localTypes[slot] = type;
     }
 
