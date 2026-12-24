@@ -3561,7 +3561,9 @@ loads a tag or field.
 
 The closure packed word reserves bit 63 for runtime-managed result ownership,
 bit 62 for RC-argument adoption, bit 61 for a reference-counted closure, bit 60
-for a result owned under the general contract, bit 59 for a curried stage whose
+for a result owned under the general contract, or one of another type the function
+always retains or copies at its return, so that it holds a reference of its own
+even where it is the argument (`GRC_NO_RETAINEDRESULTBESIDEARGUMENT`), bit 59 for a curried stage whose
 call returns a fresh closure holding a take-over record (below), bit 58 for a
 closure whose environment is owned when copied, and the low 58 bits for
 environment size. Bit 58 is set when the environment is empty or when the
