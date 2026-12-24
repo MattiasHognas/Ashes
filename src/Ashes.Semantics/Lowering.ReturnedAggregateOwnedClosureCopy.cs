@@ -69,7 +69,7 @@ public sealed partial class Lowering
         if (copiesClosures)
         {
             EmitSkipUnlessAnyOwnedClosure(plain, doneLabel);
-            Emit(new IrInst.StoreLocal(resultSlot, EmitReturnedAggregateCopy(resultTemp, result, slots.Count, doneLabel)));
+            Emit(new IrInst.StoreLocal(resultSlot, EmitReturnedResultCopy(resultTemp, result, slots.Count, doneLabel)));
             EmitGeneralRcOwnedSlotDrops([.. plain, .. CopiedStringSlots(kept)]);
         }
 
@@ -135,9 +135,23 @@ public sealed partial class Lowering
             TypeRef.TList list => HoldsClosurePart(list, depth) && HasReturnedAggregateCopy(list.Element, depth + 1),
             TypeRef.TNamedType named => !named.Symbol.IsZeroCost
                 && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
-                && ConstructorFieldTypes(named).All(field => HasReturnedAggregateCopy(field, depth + 1)),
+                && (ConstructorFieldTypes(named).All(field => HasReturnedAggregateCopy(field, depth + 1))
+                    || HasCopyBesideOpenConstructors(named, depth)),
             _ => false,
         };
+
+    // A type parameter nothing has settled where the function returns: the error of a function that
+    // builds `Ok` cells only (`Ok((b, f))`), whose result had no copy at all while `Some((b, f))` had
+    // one. The constructors without such a field are copied, and a value built by one with it, whose
+    // layout is unknown, is returned as it was (GRC_NO_COPYBESIDEOPENCONSTRUCTOR).
+    private bool HasCopyBesideOpenConstructors(TypeRef.TNamedType named, int depth)
+        => Environment.GetEnvironmentVariable("GRC_NO_COPYBESIDEOPENCONSTRUCTOR") is null
+            && named.Symbol.Constructors.Any(constructor => constructor.Arity > 0 && !HasOpenField(constructor, named))
+            && named.Symbol.Constructors.All(constructor => HasOpenField(constructor, named)
+                || Enumerable.Range(0, constructor.Arity).All(index => HasReturnedAggregateCopy(InstantiateConstructorParameterType(constructor, index, named), depth + 1)));
+
+    private bool HasOpenField(ConstructorSymbol constructor, TypeRef.TNamedType named)
+        => Enumerable.Range(0, constructor.Arity).Any(index => Prune(InstantiateConstructorParameterType(constructor, index, named)) is TypeRef.TVar);
 
     // Nothing is copied when no slot holds a counted closure on this path.
     private void EmitSkipUnlessAnyOwnedClosure(List<GeneralRcOwnedSlot> slots, string doneLabel)
@@ -185,9 +199,37 @@ public sealed partial class Lowering
         }
     }
 
+    // While set, a counted cell met inside the returned value is read like an arena one: every part of it
+    // is copied, and whoever owns the cell keeps it.
+    private bool _readsCountedParts;
+
+    // The result's copy. A tuple stored in an arena cell may be a counted one a slot of the function
+    // owns (`let b = .. in Ok((b, f))`): it stopped the copy, and the slot kept it with every closure
+    // in it. Only the result itself being counted still does, since its reference is the caller's
+    // (GRC_NO_COPYOFCOUNTEDPARTS).
+    private int EmitReturnedResultCopy(int resultTemp, TypeRef result, int listLimit, string keptLabel)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_COPYOFCOUNTEDPARTS") is not null)
+        {
+            return EmitReturnedAggregateCopy(resultTemp, result, listLimit, keptLabel);
+        }
+
+        bool saved = _readsCountedParts;
+        EmitJumpIfReferenceCounted(resultTemp, keptLabel);
+        _readsCountedParts = true;
+        int copyTemp = EmitReturnedAggregateCopy(resultTemp, result, listLimit, keptLabel);
+        _readsCountedParts = saved;
+        // Lifetime placement releases here what the arena cells of the function retained.
+        Emit(new IrInst.Label(NewLabel(ReturnedResultCopiedLabel)));
+        return copyTemp;
+    }
+
+    // Starts the label reached once a returned result has been replaced by a copy sharing nothing.
+    internal const string ReturnedResultCopiedLabel = "returned_result_copied";
+
     private void EmitJumpIfReferenceCounted(int valueTemp, string label)
     {
-        if (_copiesCountedCells)
+        if (_copiesCountedCells || _readsCountedParts)
         {
             return;
         }
@@ -333,7 +375,9 @@ public sealed partial class Lowering
             Emit(new IrInst.GetAdtTag(tagTemp, valueTemp));
         }
 
-        foreach (ConstructorSymbol constructor in named.Symbol.Constructors.Where(constructor => constructor.Arity > 0))
+        // A constructor without fields is one cell for all where it is in the arena; a counted one is
+        // released with the cell holding it.
+        foreach (ConstructorSymbol constructor in named.Symbol.Constructors.Where(constructor => constructor.Arity > 0 || _readsCountedParts))
         {
             string nextLabel = NewLabel("returned_aggregate_constructor_next");
             if (!tagless)
@@ -345,8 +389,16 @@ public sealed partial class Lowering
                 Emit(new IrInst.JumpIfFalse(matchesTemp, nextLabel));
             }
 
-            Emit(new IrInst.StoreLocal(copySlot, EmitReturnedConstructorCellCopy(valueTemp, constructor, named, tagless, listLimit, keptLabel)));
-            Emit(new IrInst.Jump(doneLabel));
+            if (HasOpenField(constructor, named))
+            {
+                Emit(new IrInst.Jump(keptLabel));
+            }
+            else
+            {
+                Emit(new IrInst.StoreLocal(copySlot, EmitReturnedConstructorCellCopy(valueTemp, constructor, named, tagless, listLimit, keptLabel)));
+                Emit(new IrInst.Jump(doneLabel));
+            }
+
             Emit(new IrInst.Label(nextLabel));
         }
 
