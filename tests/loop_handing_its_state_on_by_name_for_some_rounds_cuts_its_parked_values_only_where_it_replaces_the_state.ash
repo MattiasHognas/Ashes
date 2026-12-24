@@ -1,9 +1,4 @@
-// expect: 301129 t396.
-// expect: 301425 t396!
-// expect: 302999 t405;t405+
-// expect: 302329 t390. t396!
-// expect: 301809 t396. 
-// expect: 301129 t396. t346.#t296.#t246.#t196.#t146.#t900;t909
+// expect: 301129 t396. | 301425 t396! | 302999 t405;t405+ | 302329 t390. t396! | 301809 t396.  | 301129 t396. t346.#t296.#t246.#t196.#t146.#t900;t909
 let tx i = "t" + Ashes.Text.fromInt(i)
 
 let cl s =
@@ -104,4 +99,4 @@ let recursive kept (i: Int) (n: Int) (sum: Int) st acc =
                 else kept(i + 1)(n)(sum + churn(1000) + Ashes.Text.byteLength(show(st)))(part(x))(acc)
             | _ -> kept(i + 1)(n)(sum + churn(1000) + Ashes.Text.byteLength(show(st)))(st)(acc)
 
-Ashes.IO.print(Ashes.Text.join("\n")([state(0)(300)(0)(mk(900)), capture(0)(300)(0)(cl("first")), inner(0)(300)(0)(mk(900)), both(0)(300)(0)(mk(900))(cl("first")), moved(0)(300)(0)(mk(900))(cl("first")), kept(0)(300)(0)(mk(900))([])]))
+Ashes.IO.print(Ashes.Text.join(" | ")([state(0)(300)(0)(mk(900)), capture(0)(300)(0)(cl("first")), inner(0)(300)(0)(mk(900)), both(0)(300)(0)(mk(900))(cl("first")), moved(0)(300)(0)(mk(900))(cl("first")), kept(0)(300)(0)(mk(900))([])]))
