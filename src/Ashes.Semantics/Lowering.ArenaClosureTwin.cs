@@ -47,7 +47,26 @@ public sealed partial class Lowering
             && _pendingHelperCoroutine is null
             && lambda.Body is not Expr.Lambda
                 ? selfName
+                : RecursiveBinderOfTwin(lambda, selfName, selfAliases)?.Name;
+
+    // A recursive function of several parameters, or one whose calls of itself are a loop, is lowered
+    // again as its `let recursive` is, with a loop of its own (`Ashes.Text.trim` drops the white space
+    // with one). Without a twin, no closure over a function using it had an arena copy: a task answering a
+    // value with such a closure left the whole value counted. Only the closure of the function itself
+    // has a twin, not one it answers for its first arguments. A program without a task has none:
+    // ordinary code keeps a closure it cannot copy with an owner (GRC_NO_RECURSIVELOOPARENATWIN).
+    private Expr.LetRecursive? RecursiveBinderOfTwin(Expr.Lambda lambda, string? selfName, IReadOnlyList<string>? selfAliases)
+        => _usesAsync
+            && _recursiveBinders.TryGetValue(lambda, out Expr.LetRecursive? binder)
+            && string.Equals(binder.Name, selfName, StringComparison.Ordinal)
+            && selfAliases is not { Count: > 0 }
+            && _pendingHelperCoroutine is null
+            && Environment.GetEnvironmentVariable("GRC_NO_RECURSIVELOOPARENATWIN") is null
+                ? binder
                 : null;
+
+    // The `let recursive` each function lowered as one is bound by.
+    private readonly Dictionary<Expr.Lambda, Expr.LetRecursive> _recursiveBinders = new(ReferenceEqualityComparer.Instance);
 
     private readonly Dictionary<string, ArenaClosureTwinSource> _arenaClosureTwinSources = new(StringComparer.Ordinal);
 
@@ -212,13 +231,39 @@ public sealed partial class Lowering
         }
     }
 
+    // The labels in the order the dispatchers name them, for as long as none is added: a program has
+    // thousands of labels and dispatchers, and labels are only ever added.
+    private (int Counted, int Normalized, List<string> Labels) _labelsMetCounted = (0, 0, []);
+
+    private (int Count, List<string> Labels) _arenaClosureTwinSourceLabels = (0, []);
+
+    private List<string> LabelsMetCounted()
+    {
+        if (_labelsMetCounted.Counted != _countedClosureLabels.Count || _labelsMetCounted.Normalized != _runtimeManagedClosureNormalizerLabels.Count)
+        {
+            _labelsMetCounted = (_countedClosureLabels.Count, _runtimeManagedClosureNormalizerLabels.Count,
+                [.. _countedClosureLabels.Union(_runtimeManagedClosureNormalizerLabels.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal)]);
+        }
+
+        return _labelsMetCounted.Labels;
+    }
+
+    private List<string> ArenaClosureTwinSourceLabels()
+    {
+        if (_arenaClosureTwinSourceLabels.Count != _arenaClosureTwinSources.Count)
+        {
+            _arenaClosureTwinSourceLabels = (_arenaClosureTwinSources.Count, [.. _arenaClosureTwinSources.Keys.Order(StringComparer.Ordinal)]);
+        }
+
+        return _arenaClosureTwinSourceLabels.Labels;
+    }
+
     private void SynthesizeArenaClosureCopyDispatcher(string label, TypeRef type)
     {
         List<(string ClosureLabel, string Copier)> candidates = [];
         // A label is met counted when one of its closures is built counted or copied onto the
         // counted heap through its environment normalizer.
-        foreach (string closureLabel in _countedClosureLabels.Union(_runtimeManagedClosureNormalizerLabels.Keys, StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal).ToList())
+        foreach (string closureLabel in LabelsMetCounted())
         {
             if (_closureLabelTypes.TryGetValue(closureLabel, out TypeRef? closureType)
                 && (TypesStructurallyEqual(ResolveTypeDeep(closureType), type) || EvidenceBodyLabelAnswersType(closureLabel, closureType, type) || EvidenceCaptureTypeAnswersLabel(type, closureType) || DictionaryEntryLabelAnswersType(closureLabel, closureType, type) || OpenStageLabelAnswersType(closureLabel, closureType, type))
@@ -540,7 +585,8 @@ public sealed partial class Lowering
 
         string twin = closureLabel + "$arena_twin";
         int diagnosticsBefore = _diag.StructuredErrors.Count;
-        Dictionary<Expr.Lambda, string> appliedLabels = new(_appliedLambdaLabels, ReferenceEqualityComparer.Instance);
+        Dictionary<Expr.Lambda, string> appliedLabels = _appliedLambdaLabels;
+        _appliedLambdaLabels = new(appliedLabels, ReferenceEqualityComparer.Instance);
         ElementSpecializationSavedContext saved = EnterElementSpecializationContext([]);
         SpecializationOwnershipSnapshot? ownership = SpecializationOwnershipScopeEnabled ? null : EnterTwinOwnershipScope();
         EnterTwinScopes(source);
@@ -552,13 +598,8 @@ public sealed partial class Lowering
         SeedEvidenceTwinParameterTypes(closureLabel, source.Lambda, functionType);
         try
         {
-            LowerLambdaCore(
-                source.Lambda,
-                selfName: source.SelfName,
-                selfType: source.SelfName is null ? null : functionType,
-                stackAllocateClosure: false,
-                forcedLabel: twin,
-                request: LoweredValueRequest.None with { ExpectedType = functionType });
+            LowerTwinLambda(source, functionType, twin);
+
             bool sameLayout = _closureLayoutsByLabel.TryGetValue(twin, out (IReadOnlyList<string> Captures, int Records) twinLayout)
                 && twinLayout.Records == 0
                 && twinLayout.Captures.SequenceEqual(layout.Captures, StringComparer.Ordinal);
@@ -578,12 +619,26 @@ public sealed partial class Lowering
             LeaveEvidenceBodyTwinDictionaries(savedDictionaries);
             LeaveSpecializationOwnershipScope(ownership);
             LeaveElementSpecializationContext(saved);
-            _appliedLambdaLabels.Clear();
-            foreach ((Expr.Lambda lambda, string label) in appliedLabels)
-            {
-                _appliedLambdaLabels[lambda] = label;
-            }
+            _appliedLambdaLabels = appliedLabels;
         }
+    }
+
+    private void LowerTwinLambda(ArenaClosureTwinSource source, TypeRef.TFun functionType, string twin)
+    {
+        LoweredValueRequest request = LoweredValueRequest.None with { ExpectedType = functionType };
+        if (RecursiveBinderOfTwin(source.Lambda, source.SelfName, null) is { } binder)
+        {
+            LowerLetRecursiveLambdaValue(binder, source.Lambda, functionType, request, forcedLabel: twin);
+            return;
+        }
+
+        LowerLambdaCore(
+            source.Lambda,
+            selfName: source.SelfName,
+            selfType: source.SelfName is null ? null : functionType,
+            stackAllocateClosure: false,
+            forcedLabel: twin,
+            request: request);
     }
 
     private void EnterTwinScopes(ArenaClosureTwinSource source)

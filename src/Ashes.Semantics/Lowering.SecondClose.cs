@@ -281,6 +281,10 @@ public sealed partial class Lowering
         };
     }
 
+    private bool IsDeclaredDestructor(string name)
+        => Environment.GetEnvironmentVariable("GRC_NO_RELEASEDDECLAREDRESOURCE") is null
+            && _externalResourceDestructors.Values.Any(destructor => string.Equals(destructor.Name, name, StringComparison.Ordinal));
+
     private bool CallCloses(Expr.Call call, ClosedParameter parameter, int depth)
     {
         string name = parameter.Name;
@@ -291,8 +295,9 @@ public sealed partial class Lowering
 
         var arguments = new List<Expr>();
         Expr root = CollectCallArgs(call, arguments);
-        bool closingOperation = root is Expr.QualifiedVar operation
-            && $"{ResolveModuleAlias(operation.Module)}.{operation.Name}" is "Ashes.IO.File.close" or "Ashes.Net.Tcp.close" or "Ashes.Net.Tls.close"
+        bool closingOperation = ((root is Expr.QualifiedVar operation
+                && $"{ResolveModuleAlias(operation.Module)}.{operation.Name}" is "Ashes.IO.File.close" or "Ashes.Net.Tcp.close" or "Ashes.Net.Tls.close")
+                || (root is Expr.Var declared && parameter.OuterNames.Contains(declared.Name) && IsDeclaredDestructor(declared.Name)))
             && arguments is [Expr.Var closed]
             && string.Equals(closed.Name, name, StringComparison.Ordinal);
         bool passedToClosingParameter = root is Expr.Var callee

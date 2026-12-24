@@ -56,5 +56,13 @@ public sealed partial class Lowering
         => !((_resolvingBackEdgeLoop ?? _emittingSuccessorLetCellRelease?.Tco ?? _tcoCtx) is { } loop && IsHeldByOwnedSlot(stored, loop))
             && (IsDefinedByRealizedRetain(stored)
                 || IsPendingRetainOfExitRelease(stored)
-                || DefinitionOf(stored) is IrInst.LoadConstInt or IrInst.Alloc { RuntimeManaged: false } or IrInst.AllocAdt { RuntimeManaged: false });
+                || DefinitionOf(stored) is IrInst.LoadConstInt or IrInst.Alloc { RuntimeManaged: false } or IrInst.AllocAdt { RuntimeManaged: false }
+                || IsArenaClosureElement(stored));
+
+    // A closure made in the arena beside one another arm hands on (`if c then ((s, []), f) else ((s,
+    // js), given (j) -> show(q))`): the release passes the new one by, and must not keep the
+    // reference taken to `f` (GRC_NO_ARENACLOSURETUPLEELEMENT).
+    private bool IsArenaClosureElement(int stored)
+        => DefinitionOf(stored) is IrInst.MakeClosure { RuntimeManaged: false }
+            && Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSURETUPLEELEMENT") is null;
 }

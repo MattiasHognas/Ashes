@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopLetBehindEscapingClosureEnabled =>
-        System.Environment.GetEnvironmentVariable("GRC_NO_LOOPLETBEHINDESCAPINGCLOSURE") is null;
+        Environment.GetEnvironmentVariable("GRC_NO_LOOPLETBEHINDESCAPINGCLOSURE") is null;
 
     private bool KeepsLoopLetBehindEscapingClosure(OwnershipInfo owner)
         => LoopLetBehindEscapingClosureEnabled
@@ -47,6 +47,19 @@ public sealed partial class Lowering
         int valueTemp = NewTemp();
         Emit(new IrInst.LoadLocal(valueTemp, owner.Slot));
         KeepOwnerBehindArenaValue(valueTemp, Prune(owner.Type!), resultTemp);
+        HandLoopLetListOnBehindMixedResult(owner.Type!);
+    }
+
+    // A loop answering a value of a closure and counted fields (`let a = (let s = tx(i) in part(Run(
+    // name = s, go = given (u) -> s))) in pong(i + 1)(n)(if c then a else st)`) hands on only the
+    // lists known to hold no such value, and this one was left out: nobody got the lets' values. A
+    // let's text or list of texts is none (GRC_NO_LOOPLETLISTHANDED).
+    private void HandLoopLetListOnBehindMixedResult(TypeRef ownerType)
+    {
+        if (System.Environment.GetEnvironmentVariable("GRC_NO_LOOPLETLISTHANDED") is null && !HoldsMixedHolder(ownerType, 0))
+        {
+            _ = _parkedSuccessorLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
+        }
     }
 
     // An arm of a match on the let's value names the same owner (`| x :: rest -> (Some(mk(x)), x,

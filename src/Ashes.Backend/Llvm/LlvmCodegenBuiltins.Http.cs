@@ -15,11 +15,11 @@ internal static partial class LlvmCodegen
     {
         if (destructor is not null)
         {
-            _ = EmitCallExternalValues(
+            _ = EmitCallResourceDestructor(
                 state,
                 destructor.SymbolName,
                 destructor.LibraryName,
-                [value],
+                value,
                 destructor.ParameterTypes,
                 destructor.ReturnType);
             return false;
@@ -28,8 +28,8 @@ internal static partial class LlvmCodegen
         switch (typeName)
         {
             case "FileHandle":
-                // Auto-close the fd/HANDLE when the resource leaves scope. Fire-and-forget; a
-                // double-close (after an explicit Ashes.IO.File.close) is harmless (EBADF ignored).
+                // Auto-close the fd/HANDLE when the resource leaves scope. Fire-and-forget; a close of
+                // a file that was closed already does nothing.
                 EmitFileHandleClose(state, value);
                 return false;
 

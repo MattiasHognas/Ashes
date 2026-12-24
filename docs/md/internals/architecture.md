@@ -3175,6 +3175,20 @@ A cell built as a call's argument inside a successor (`loop(wrap(Call(current, x
 the successor's cells, the call's result is: the retain it takes of a loop parameter read is
 released after the call with the other call-argument retains (`GRC_NO_CTORARGRETAIN`).
 
+### File handles
+
+A `FileHandle` is one word: the number the operating system gave the file (a descriptor, or a Windows
+`HANDLE`) in the lower half, and in the upper half how often that number had been closed when the file was
+opened. The counts are a table the program maps with its first file
+(`LlvmCodegenBuiltins.FileNumber.cs`, `GRC_NO_FILENUMBERCOUNT`). Reads and closes compare the two: behind a
+close they differ, the handle stands for no file, a read answers an error and a close does nothing and
+answers `Error`. A close the compiler could not prove to be the second one therefore never reaches the file
+that got the same number in between. A close moves the count on with one compare-and-exchange from the
+count in its handle, and only the thread that succeeds calls the system. The pipes of a `Process` are kept
+the same way; its id is a bare number. Every operation that takes a `FileHandle` or a pipe decodes it
+(`EmitOpenFileNumber`), and an external function cannot take one, as neither type is allowed in an
+external declaration.
+
 ### Resource keepers
 
 A resource a match arm binds and a function literal of the arm reads is closed with the function's

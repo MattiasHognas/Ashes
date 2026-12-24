@@ -99,5 +99,6 @@ public sealed partial class Lowering
             literal.Elements,
             ownerDuplicates,
             (runtimeManaged, placement.TailPosition, placement.CopiedSuccessor));
+        KeepMatchedClosuresOfLoopResultTuple(duplicates, runtimeManaged, placement.TailPosition, placement.CopiedSuccessor);
     }
 }

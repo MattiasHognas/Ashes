@@ -3,11 +3,12 @@ using System.Runtime.CompilerServices;
 namespace Ashes.Frontend;
 
 /// <summary>
-/// A side table mapping AST nodes to their originating source spans. Spans are kept out of the AST
-/// records (so structural equality stays value-based) and stored here in
+/// Maps AST nodes to their originating source spans. Spans take no part in the AST records'
+/// structural equality: an expression or pattern carries its own in <see cref="NodeSpans"/>, and those
+/// of the rarer nodes are stored here in
 /// <see cref="System.Runtime.CompilerServices.ConditionalWeakTable{TKey, TValue}"/> instances keyed by
-/// node identity; a lookup for an unregistered node returns the default span. The parser populates the
-/// table; consumers such as diagnostics and the formatter read it back.
+/// node identity. A lookup for a node without a recorded span returns the default span. The parser
+/// records the spans; consumers such as diagnostics and the formatter read them back.
 /// </summary>
 public static class AstSpans
 {
@@ -21,12 +22,6 @@ public static class AstSpans
         public IReadOnlyList<TextSpan> Spans { get; } = spans;
     }
 
-    private static readonly ConditionalWeakTable<Expr, SpanBox> ExprSpans = new();
-    private static readonly ConditionalWeakTable<Expr.Let, SpanBox> LetNameSpans = new();
-    private static readonly ConditionalWeakTable<Expr.LetResult, SpanBox> LetResultNameSpans = new();
-    private static readonly ConditionalWeakTable<Expr.LetRecursive, SpanBox> LetRecursiveNameSpans = new();
-    private static readonly ConditionalWeakTable<Expr.Lambda, SpanBox> LambdaParameterSpans = new();
-    private static readonly ConditionalWeakTable<Pattern, SpanBox> PatternSpans = new();
     private static readonly ConditionalWeakTable<Pattern.As, SpanBox> AsPatternNameSpans = new();
     private static readonly ConditionalWeakTable<TypeDecl, SpanBox> TypeDeclSpans = new();
     private static readonly ConditionalWeakTable<TypeAliasDecl, SpanBox> TypeAliasDeclSpans = new();
@@ -51,15 +46,13 @@ public static class AstSpans
     /// <summary>Records the source span of an expression node.</summary>
     public static void Set(Expr expr, TextSpan span)
     {
-        ExprSpans.Remove(expr);
-        ExprSpans.Add(expr, new SpanBox(span));
+        expr.Spans.Node = span;
     }
 
     /// <summary>Records the source span of a pattern node.</summary>
     public static void Set(Pattern pattern, TextSpan span)
     {
-        PatternSpans.Remove(pattern);
-        PatternSpans.Add(pattern, new SpanBox(span));
+        pattern.Spans.Node = span;
     }
 
     /// <summary>Records the span of the alias name in an as-pattern.</summary>
@@ -73,29 +66,25 @@ public static class AstSpans
     /// not the whole binding).</summary>
     public static void SetLetName(Expr.Let letExpr, TextSpan span)
     {
-        LetNameSpans.Remove(letExpr);
-        LetNameSpans.Add(letExpr, new SpanBox(span));
+        letExpr.Spans.Name = span;
     }
 
     /// <summary>Records the span of the bound name in a <see cref="Expr.LetResult"/> binding.</summary>
     public static void SetLetResultName(Expr.LetResult letResultExpr, TextSpan span)
     {
-        LetResultNameSpans.Remove(letResultExpr);
-        LetResultNameSpans.Add(letResultExpr, new SpanBox(span));
+        letResultExpr.Spans.Name = span;
     }
 
     /// <summary>Records the span of the bound name in a <see cref="Expr.LetRecursive"/> binding.</summary>
     public static void SetLetRecursiveName(Expr.LetRecursive letRecursiveExpr, TextSpan span)
     {
-        LetRecursiveNameSpans.Remove(letRecursiveExpr);
-        LetRecursiveNameSpans.Add(letRecursiveExpr, new SpanBox(span));
+        letRecursiveExpr.Spans.Name = span;
     }
 
     /// <summary>Records the span of the parameter name in a <see cref="Expr.Lambda"/>.</summary>
     public static void SetLambdaParameter(Expr.Lambda lambdaExpr, TextSpan span)
     {
-        LambdaParameterSpans.Remove(lambdaExpr);
-        LambdaParameterSpans.Add(lambdaExpr, new SpanBox(span));
+        lambdaExpr.Spans.Name = span;
     }
 
     /// <summary>Records the source span of a <c>type</c> declaration.</summary>
@@ -197,13 +186,13 @@ public static class AstSpans
     /// <summary>Returns the recorded span of an expression node, or the default span if none was set.</summary>
     public static TextSpan GetOrDefault(Expr expr)
     {
-        return ExprSpans.TryGetValue(expr, out var spanBox) ? spanBox.Span : default;
+        return expr.Spans.Node;
     }
 
     /// <summary>Returns the recorded span of a pattern node, or the default span if none was set.</summary>
     public static TextSpan GetOrDefault(Pattern pattern)
     {
-        return PatternSpans.TryGetValue(pattern, out var spanBox) ? spanBox.Span : default;
+        return pattern.Spans.Node;
     }
 
     /// <summary>Returns the alias-name span of an as-pattern, or the whole pattern span if unset.</summary>
@@ -217,25 +206,25 @@ public static class AstSpans
     /// <summary>Returns the recorded name span of a <see cref="Expr.Let"/>, or the default if unset.</summary>
     public static TextSpan GetLetNameOrDefault(Expr.Let letExpr)
     {
-        return LetNameSpans.TryGetValue(letExpr, out var spanBox) ? spanBox.Span : default;
+        return letExpr.Spans.Name;
     }
 
     /// <summary>Returns the recorded name span of a <see cref="Expr.LetResult"/>, or the default if unset.</summary>
     public static TextSpan GetLetResultNameOrDefault(Expr.LetResult letResultExpr)
     {
-        return LetResultNameSpans.TryGetValue(letResultExpr, out var spanBox) ? spanBox.Span : default;
+        return letResultExpr.Spans.Name;
     }
 
     /// <summary>Returns the recorded name span of a <see cref="Expr.LetRecursive"/>, or the default if unset.</summary>
     public static TextSpan GetLetRecursiveNameOrDefault(Expr.LetRecursive letRecursiveExpr)
     {
-        return LetRecursiveNameSpans.TryGetValue(letRecursiveExpr, out var spanBox) ? spanBox.Span : default;
+        return letRecursiveExpr.Spans.Name;
     }
 
     /// <summary>Returns the recorded parameter span of a <see cref="Expr.Lambda"/>, or the default if unset.</summary>
     public static TextSpan GetLambdaParameterOrDefault(Expr.Lambda lambdaExpr)
     {
-        return LambdaParameterSpans.TryGetValue(lambdaExpr, out var spanBox) ? spanBox.Span : default;
+        return lambdaExpr.Spans.Name;
     }
 
     /// <summary>Returns the recorded identifier span of a top-level <c>let</c> declaration.</summary>

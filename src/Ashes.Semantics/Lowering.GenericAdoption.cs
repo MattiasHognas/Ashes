@@ -356,7 +356,7 @@ public sealed partial class Lowering
         ImmutableHashSet<string> locals,
         AdoptionWalk walk)
     {
-        var groupScope = new Dictionary<string, FuncKey>(scope, StringComparer.Ordinal);
+        ImmutableDictionary<string, FuncKey> groupScope = ExtensibleFuncScope(scope);
         ImmutableHashSet<string> groupLocals = locals;
         bool shadows = false;
         for (int i = 0; i < group.Bindings.Count; i++)
@@ -368,15 +368,7 @@ public sealed partial class Lowering
             }
 
             FuncKey key = GetRecursiveGroupMemberKey(group, i);
-            if (_maFuncs.ContainsKey(key))
-            {
-                groupScope[name] = key;
-            }
-            else
-            {
-                groupScope.Remove(name);
-            }
-
+            groupScope = _maFuncs.ContainsKey(key) ? groupScope.SetItem(name, key) : groupScope.Remove(name);
             groupLocals = groupLocals.Add(name);
             shadows |= string.Equals(name, target, StringComparison.Ordinal);
         }

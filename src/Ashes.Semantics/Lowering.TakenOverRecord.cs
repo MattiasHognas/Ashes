@@ -325,15 +325,16 @@ public sealed partial class Lowering
 
     private void SettleHeldTakenOverResultsConsumedBy(Expr.Call outer, TypeRef outerType)
     {
-        if (!CanArenaReset(Prune(outerType)))
+        if (_takenOverHeldResults.Count == 0 || !CanArenaReset(Prune(outerType)))
         {
             return;
         }
 
+        Expr argument = StripOrSelf(outer.Arg);
         for (int index = _takenOverHeldResults.Count - 1; index >= 0; index--)
         {
             (Expr.Call call, int temp, TypeRef heldType, object function) = _takenOverHeldResults[index];
-            if (!ReferenceEquals(StripOrSelf(outer.Arg), call) || !ReferenceEquals(function, TempNoteScopeKey))
+            if (!ReferenceEquals(argument, call) || !ReferenceEquals(function, TempNoteScopeKey))
             {
                 continue;
             }

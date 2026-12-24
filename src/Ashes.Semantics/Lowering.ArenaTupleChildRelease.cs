@@ -182,11 +182,21 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLELITERALELEMENT") is null
             && FindLastInstruction(instruction => instruction is IrInst.LoadConstStr literal && literal.Target == stored) >= 0;
 
+    // An arm that builds its pair on the counted heap, for a closure in it over the state, beside one
+    // that builds an arena pair of the state's parts (`let next = if c then (tx(i), given (j) -> s +
+    // tx(j)) else (s, f) in loop(i + 1)(n)(next)`). Every release of an arena tuple's elements asks
+    // whether the tuple is counted first, so the counted arm is passed by and does not keep the
+    // references of the other (GRC_NO_COUNTEDTUPLEBESIDEARENATUPLE).
+    private bool IsCountedTupleArm(int temp)
+        => DefinitionOf(temp) is IrInst.Alloc { RuntimeManaged: true }
+            && Environment.GetEnvironmentVariable("GRC_NO_COUNTEDTUPLEBESIDEARENATUPLE") is null;
+
     // Every value reaching the temp through borrows, local slots and joins, when each is an arena
     // cell this function built; false when any other value (a parameter, a call result) reaches it.
     // With `parameterReads` given, a read of a parameter is noted there by its slot and passed by.
     // With `countedCallResults` given, a call's counted result is passed by as well.
-    private bool TryCollectSuccessorCells(int valueTemp, HashSet<int> parameterSlots, out List<int> cells, HashSet<int>? parameterReads = null, bool countedCallResults = false)
+    // With `countedTuples` given, so is a tuple built on the counted heap.
+    private bool TryCollectSuccessorCells(int valueTemp, HashSet<int> parameterSlots, out List<int> cells, HashSet<int>? parameterReads = null, bool countedCallResults = false, bool countedTuples = false)
     {
         cells = [];
         var visited = new HashSet<int>();
@@ -234,7 +244,7 @@ public sealed partial class Lowering
                     break;
                 case null when FindLastInstruction(instruction => instruction is IrInst.LoadConstInt { Value: 0 } zero && zero.Target == temp) >= 0:
                     break;
-                case null when countedCallResults && IsRetainedPartArm(temp):
+                case null when (countedTuples && IsCountedTupleArm(temp)) || (countedCallResults && IsRetainedPartArm(temp)):
                     break;
                 case null when RetainedSuccessorArmSource(temp) is int retained:
                     pending.Push(retained);

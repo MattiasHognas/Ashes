@@ -31,6 +31,11 @@ public sealed partial class Lowering
             }
         }
 
+        if (!SuccessorsAreStillDefined(borrowing))
+        {
+            return false;
+        }
+
         HashSet<int> parameters = [.. info.ParamSlots];
         HashSet<int> held = [];
         if (LocalSlotsReachingTemps(borrowing, independentSlots: parameters, visitedTemps: held).Contains(owned.Slot))
@@ -44,5 +49,27 @@ public sealed partial class Lowering
             independentSlots: parameters,
             visitedTemps: origin);
         return origin.Count > 0 && !origin.Overlaps(held);
+    }
+
+    // Whether every successor the back edge was recorded with is still a value of the function. A
+    // call's copy taken out once its result's type is settled leaves the call's own result in its
+    // place, under another temp than the recorded one: the flow read back from the recorded one is
+    // empty, which was taken for a proof that the successor holds nothing of the round, and the
+    // value it is was released (`older(i - 1)(failed(i))(last)`,
+    // GRC_NO_REPLACEDSUCCESSORHOLDSVALUE).
+    private bool SuccessorsAreStillDefined(List<int> successors)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_REPLACEDSUCCESSORHOLDSVALUE") is not null)
+        {
+            return true;
+        }
+
+        HashSet<int> undefined = [.. successors];
+        foreach (IrInst instruction in _inst)
+        {
+            undefined.ExceptWith(StateMachineTransform.GetDefinedTemps(instruction));
+        }
+
+        return undefined.Count == 0;
     }
 }

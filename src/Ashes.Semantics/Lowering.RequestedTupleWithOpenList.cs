@@ -14,7 +14,7 @@ public sealed partial class Lowering
     // The tuple's type with each open list taken for a list of scalars, which is what an empty list
     // copies and releases like; null for a type without such a part.
     private TypeRef? RequestedTupleWithEmptyOpenLists(TypeRef resultType)
-        => System.Environment.GetEnvironmentVariable("GRC_NO_REQUESTEDTUPLEWITHOPENLIST") is null
+        => Environment.GetEnvironmentVariable("GRC_NO_REQUESTEDTUPLEWITHOPENLIST") is null
             && Prune(resultType) is TypeRef.TTuple tuple
             && tuple.Elements.Any(IsListOfOpenElement)
                 ? new TypeRef.TTuple([.. tuple.Elements.Select(element => IsListOfOpenElement(element) ? new TypeRef.TList(new TypeRef.TInt()) : element)])

@@ -472,6 +472,12 @@ public sealed partial class Lowering
     }
 
     private bool CanDropOrdinaryValueGraph(TypeRef type, HashSet<TypeSymbol> path)
+        => path.Count == 0
+            ? RememberedTypeAnswer(TypeQuestion.CanDropValueGraph, type, static (lowering, asked) =>
+                lowering.WalkCanDropOrdinaryValueGraph(asked, []))
+            : WalkCanDropOrdinaryValueGraph(type, path);
+
+    private bool WalkCanDropOrdinaryValueGraph(TypeRef type, HashSet<TypeSymbol> path)
     {
         TypeRef valueType = Prune(type);
         if (CanArenaReset(valueType))

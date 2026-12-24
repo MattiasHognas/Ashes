@@ -61,12 +61,28 @@ let total f =
     |> rounds(f)(0)
     |> Ashes.Text.fromInt
 
-Ashes.IO.print(shown(0)(3)(cl(tx(5)))(given (j: Int) -> "k0") + " " + counted(0)(3)(cl(tx(5)))(given (j: Int) -> j) + " " + wrapped(0)(3)(cl(tx(5)))(given (j: Int) -> "k0") + " " + named(0)(3)(cl(tx(5)))(given (j: Int) -> "k0") + " " + total(given (n) ->
+Ashes.IO.print(shown(0)(3)(5
+|> tx
+|> cl)(given (j: Int) -> "k0") + " " + counted(0)(3)(5
+|> tx
+|> cl)(given (j: Int) -> j) + " " + wrapped(0)(3)(5
+|> tx
+|> cl)(given (j: Int) -> "k0") + " " + named(0)(3)(5
+|> tx
+|> cl)(given (j: Int) -> "k0") + " " + total(given (n) ->
     given (i) ->
-        shown(0)(n)(cl(tx(i)))(given (j: Int) -> "k0")) + " " + total(given (n) ->
+        shown(0)(n)(i
+        |> tx
+        |> cl)(given (j: Int) -> "k0")) + " " + total(given (n) ->
     given (i) ->
-        counted(0)(n)(cl(tx(i)))(given (j: Int) -> j)) + " " + total(given (n) ->
+        counted(0)(n)(i
+        |> tx
+        |> cl)(given (j: Int) -> j)) + " " + total(given (n) ->
     given (i) ->
-        wrapped(0)(n)(cl(tx(i)))(given (j: Int) -> "k0")) + " " + total(given (n) ->
+        wrapped(0)(n)(i
+        |> tx
+        |> cl)(given (j: Int) -> "k0")) + " " + total(given (n) ->
     given (i) ->
-        named(0)(n)(cl(tx(i)))(given (j: Int) -> "k0")))
+        named(0)(n)(i
+        |> tx
+        |> cl)(given (j: Int) -> "k0")))

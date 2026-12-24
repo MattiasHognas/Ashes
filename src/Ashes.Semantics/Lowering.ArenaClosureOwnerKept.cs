@@ -122,6 +122,12 @@ public sealed partial class Lowering
     // closure, so a handle (or an aggregate of handles and closure-free values) never holds one that
     // read the owner (GRC_NO_OPAQUEHANDLEHOLDSNOCLOSURE).
     private bool HoldsNoArenaClosure(TypeRef type, HashSet<string> visiting)
+        => visiting.Count == 0
+            ? RememberedTypeAnswer(TypeQuestion.HoldsNoArenaClosure, type, static (lowering, asked) =>
+                lowering.WalkHoldsNoArenaClosure(asked, new HashSet<string>(StringComparer.Ordinal)))
+            : WalkHoldsNoArenaClosure(type, visiting);
+
+    private bool WalkHoldsNoArenaClosure(TypeRef type, HashSet<string> visiting)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_OPAQUEHANDLEHOLDSNOCLOSURE") is not null)
         {

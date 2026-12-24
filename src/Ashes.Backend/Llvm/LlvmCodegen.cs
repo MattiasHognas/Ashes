@@ -2657,6 +2657,7 @@ internal static partial class LlvmCodegen
                 state,
                 copyBytes.Target,
                 EmitCopyFfiBytes(state, LoadTemp(state, copyBytes.PointerTemp), LoadTemp(state, copyBytes.LengthTemp))),
+            IrInst.CallExternal { DestroysResource: true } destroys => StoreTemp(state, destroys.Target, EmitCallResourceDestructor(state, destroys.SymbolName, destroys.LibraryName, LoadTemp(state, destroys.ArgTemps[0]), destroys.ParameterTypes, destroys.ReturnType)),
             IrInst.CallExternal callExternal => StoreTemp(state, callExternal.Target, EmitCallExternal(state, callExternal.SymbolName, callExternal.LibraryName, callExternal.ArgTemps, callExternal.ParameterTypes, callExternal.ReturnType)),
             IrInst.LoadMemOffset loadMemOffset => StoreTemp(state, loadMemOffset.Target, EmitCheckedRegionLoad(state, LoadMemory(state, LoadTemp(state, loadMemOffset.BasePtr), loadMemOffset.OffsetBytes, $"load_mem_{loadMemOffset.Target}"), $"load_mem_{loadMemOffset.Target}")),
             IrInst.StoreMemOffset storeMemOffset => StoreLoweredMemory(state, LoadTemp(state, storeMemOffset.BasePtr), storeMemOffset.OffsetBytes, LoadTemp(state, storeMemOffset.Source), $"store_mem_{storeMemOffset.OffsetBytes}"),

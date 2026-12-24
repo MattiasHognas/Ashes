@@ -2652,7 +2652,7 @@ public sealed partial class Lowering
             }
             (int argumentTemp, TypeRef argumentType) =
                 TryLowerTraitDictionaryFunctionValue(argument, function.Arg)
-                ?? LowerExpr(
+                ?? LowerConstrainedCallArgument(
                     argument,
                     LoweredValueRequest.None.WithCallerReportedExpectedType(function.Arg)).AsPair();
             argumentTemp = CopyArgumentOfConstrainedStageIntoArena(

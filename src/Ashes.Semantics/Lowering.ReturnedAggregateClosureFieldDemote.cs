@@ -41,19 +41,30 @@ public sealed partial class Lowering
             && Prune(owned.Type) is TypeRef.TFun function
             && ((!HasFreeTypeVariables(function) && !ContainsUnresolvedLayoutType(function, [])) || IsDemotableEvidenceResultSlot(owned.Slot, function)))];
         List<ArenaLiteralField> fields = [];
+        int? resultLiteral = closureSlots.Count == 0 ? null : ArenaLiteralTemp(bodyTemp, 0);
         if (closureSlots.Count == 0
-            || ArenaLiteralTemp(bodyTemp, 0) is not int literalTemp
-            || !CollectArenaLiteralFields(literalTemp, fields, 0))
+            || (resultLiteral is int collected && !CollectArenaLiteralFields(collected, fields, 0)))
         {
             return;
         }
 
-        List<ArenaLiteralField> strings = TakeScalarAndStringFields(literalTemp, resultType, fields);
-        if (DropEvidenceSlotIndependentFields(fields, closureSlots) == 0)
+        List<ArenaLiteralField> strings = resultLiteral is int literalTemp ? TakeScalarAndStringFields(literalTemp, resultType, fields) : [];
+        List<JoinedCellField> joined = ReturnedAggregateJoinedCellsEnabled ? TakeJoinedCellFields(bodyTemp, resultLiteral, resultType, fields) : [];
+        if (DropEvidenceSlotIndependentFields(fields, closureSlots) == 0 && !joined.Exists(field => !field.Text))
         {
             return;
         }
 
+        EmitDemoteOwnedClosures(bodyTemp, closureSlots, fields, strings, joined);
+    }
+
+    private void EmitDemoteOwnedClosures(
+        int bodyTemp,
+        List<GeneralRcOwnedSlot> closureSlots,
+        List<ArenaLiteralField> fields,
+        List<ArenaLiteralField> strings,
+        List<JoinedCellField> joined)
+    {
         string doneLabel = NewLabel("rc_aggregate_closure_field_demote_done");
         EmitSkipIfOwnedClosuresShareValue(closureSlots, doneLabel);
         List<int> fieldValues = [.. fields.Select(EmitLoadArenaLiteralField)];
@@ -62,7 +73,16 @@ public sealed partial class Lowering
             EmitSkipUnlessOwnedClosure(fieldTemp, closureSlots, doneLabel);
         }
 
-        List<int> copySlots = [.. closureSlots.Select(owned => EmitOwnedClosureFieldCopy(owned, fieldValues, doneLabel))];
+        List<LoadedJoinedField> joinedFields = [.. joined.Select(field => EmitLoadJoinedCellField(field, bodyTemp))];
+        List<LoadedJoinedField> joinedClosures = joinedFields.FindAll(field => !field.Text);
+        List<int> joinedValues = [.. joinedClosures.Select(EmitJoinedFieldValue)];
+        foreach (int valueTemp in joinedValues)
+        {
+            EmitSkipUnlessJoinedFieldOwned(valueTemp, closureSlots, doneLabel);
+        }
+
+        List<int> storedValues = [.. fieldValues, .. joinedValues];
+        List<int> copySlots = [.. closureSlots.Select(owned => EmitOwnedClosureFieldCopy(owned, storedValues, doneLabel))];
         for (int index = 0; index < fields.Count; index++)
         {
             for (int slot = 0; slot < closureSlots.Count; slot++)
@@ -71,13 +91,23 @@ public sealed partial class Lowering
             }
         }
 
+        EmitStoreJoinedCopies(joinedClosures, joinedValues, closureSlots, copySlots);
         CopyArenaLiteralStringFields(strings);
+        List<LoadedJoinedField> joinedTexts = joinedFields.FindAll(field => field.Text);
+        joinedTexts.ForEach(EmitCopyJoinedText);
         for (int slot = 0; slot < closureSlots.Count; slot++)
         {
             EmitReleaseCopiedOwnedClosure(closureSlots[slot], copySlots[slot]);
         }
 
-        if (strings.Count > 0)
+        if (joinedFields.Count > 0)
+        {
+            // Every closure the result holds is now a copy of its own, and nothing else in it can hold
+            // one: an owned closure it does not hold (the branch storing it did not run) goes too.
+            EmitGeneralRcOwnedSlotDrops(closureSlots);
+        }
+
+        if (strings.Count > 0 || joinedTexts.Count > 0)
         {
             EmitGeneralRcOwnedSlotDrops(CopiedStringSlots(_generalRcOwnedSlots));
         }
