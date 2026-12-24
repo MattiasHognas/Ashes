@@ -788,7 +788,7 @@ public sealed partial class Lowering
                 Unify(activeMethod.Constraint.TypeArgs[index], prunedConstraint.TypeArgs[index]);
             }
             (int activeMethodTemp, _) = LowerExpr(new Expr.Var(activeMethod.BindingName)).AsPair();
-            return (ApplyTraitMethodArguments(activeMethodTemp, argumentTemps, Prune(current)), Prune(current));
+            return (ApplyTraitMethodArguments(activeMethodTemp, arguments, argumentTemps, signature, Prune(current)), Prune(current));
         }
         TraitEvidencePlan? plan = ResolveTraitEvidence(prunedConstraint, span, [], 0);
         if (plan is null)
@@ -819,14 +819,14 @@ public sealed partial class Lowering
             }
             else
             {
-                return (ApplyTraitMethodArguments(active.Value.Temp, argumentTemps, Prune(current)), Prune(current));
+                return (ApplyTraitMethodArguments(active.Value.Temp, arguments, argumentTemps, signature, Prune(current)), Prune(current));
             }
         }
         (int methodTemp, _) = SelectTraitDictionaryMethod(
             BuildTraitDictionary(plan, span),
             trait,
             method);
-        return (ApplyTraitMethodArguments(methodTemp, argumentTemps, Prune(current)), Prune(current));
+        return (ApplyTraitMethodArguments(methodTemp, arguments, argumentTemps, signature, Prune(current)), Prune(current));
     }
 
     private ActiveTraitImplementationMethod? FindActiveTraitImplementationMethod(
@@ -856,10 +856,11 @@ public sealed partial class Lowering
     // caller, reading the call as an arena value, released it nowhere: one string per call. The
     // last application asks for the result in the arena (bit 1), as a post call does, so a
     // reference-counted result is copied out and its original released by the method itself.
-    private int ApplyTraitMethodArguments(int methodTemp, IEnumerable<int> argumentTemps, TypeRef resultType)
+    private int ApplyTraitMethodArguments(int methodTemp, IReadOnlyList<Expr> argumentExpressions, List<int> arguments, TypeRef signature, TypeRef resultType)
     {
-        List<int> arguments = [.. argumentTemps];
+        List<FreshTraitMethodArgument> freshArguments = FreshArgumentsOfTraitMethod(argumentExpressions, arguments, signature);
         int applied = methodTemp;
+        int appliedClosure = methodTemp;
         bool requestsArena = RequestsArenaTraitMethodResult(resultType);
         DictionaryCallWindow window = !requestsArena && TraitMethodOwnedResultEnabled && arguments.Count > 0
             ? OpenDictionaryCallWindow(resultType)
@@ -871,6 +872,7 @@ public sealed partial class Lowering
                 ? EmitArenaResultRequestWord(-1)
                 : -1;
             Emit(new IrInst.CallClosure(next, applied, arguments[i], ownershipWordTemp));
+            appliedClosure = applied;
             applied = next;
         }
 
@@ -878,8 +880,13 @@ public sealed partial class Lowering
         {
             applied = LowerGeneralRcCallResult(window.CursorSlot, window.EndSlot, applied, resultType, calleeReturnsOwned: false);
         }
+        else if (!requestsArena && arguments.Count > 0 && TakesCountedTraitMethodResult(resultType))
+        {
+            KeepCountedTraitMethodResult(applied, appliedClosure, Prune(resultType));
+        }
 
         ReleaseFreshStringArgumentsOfTraitMethod(arguments, applied, resultType);
+        ReleaseFreshArgumentsBehindTraitMethod(freshArguments, applied, Prune(resultType));
         return applied;
     }
 
