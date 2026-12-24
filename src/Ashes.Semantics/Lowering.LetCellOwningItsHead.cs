@@ -13,9 +13,12 @@ public sealed partial class Lowering
     // a binding borrows are those of its tail (GRC_NO_LETCELLOWNSHEAD).
     private List<OwnershipInfo>? CollectBorrowedRuntimeOwnersOfLetValue(Expr.Let let, int valueTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LETCELLOWNSHEAD") is not null
-            || !GeneralRcEnabled
-            || _tcoCtx is null)
+        if (GeneralRcEnabled && _tcoCtx is null)
+        {
+            return CollectBorrowedOwnersOfBranches(let.Value);
+        }
+
+        if (Environment.GetEnvironmentVariable("GRC_NO_LETCELLOWNSHEAD") is not null || !GeneralRcEnabled)
         {
             return CollectBorrowedRuntimeOwners(let.Value);
         }
@@ -33,5 +36,53 @@ public sealed partial class Lowering
         }
 
         return CollectBorrowedRuntimeOwners(value);
+    }
+
+    // `let f = mk(i) in let b = if c then No else Bx(f) in Ok(b)`: `b` borrows what the cell of either
+    // branch does. Taken for a value that borrows nothing, it was stored into the result without a
+    // reference to `f`, whose let released the closure under the result (use after free,
+    // GRC_NO_LETBRANCHBORROWS). A name bound inside the value that hides an owner counts as the
+    // owner: the reference taken for it has a slot that releases it.
+    private List<OwnershipInfo>? CollectBorrowedOwnersOfBranches(Expr value)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LETBRANCHBORROWS") is not null)
+        {
+            return CollectBorrowedRuntimeOwners(value);
+        }
+
+        List<OwnershipInfo>? owners = null;
+        Stack<Expr> pending = new([value]);
+        while (pending.TryPop(out Expr? expression))
+        {
+            switch (expression)
+            {
+                case Expr.If conditional:
+                    pending.Push(conditional.Then);
+                    pending.Push(conditional.Else);
+                    break;
+                case Expr.Match match:
+                    foreach (MatchCase matchCase in match.Cases)
+                    {
+                        pending.Push(matchCase.Body);
+                    }
+
+                    break;
+                case Expr.Let let:
+                    pending.Push(let.Body);
+                    break;
+                default:
+                    foreach (OwnershipInfo owner in CollectBorrowedRuntimeOwners(expression) ?? [])
+                    {
+                        if (owners?.Contains(owner) != true)
+                        {
+                            (owners ??= []).Add(owner);
+                        }
+                    }
+
+                    break;
+            }
+        }
+
+        return owners;
     }
 }
