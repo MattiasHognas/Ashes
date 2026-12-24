@@ -67,14 +67,17 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildUnreachable(builder);
     }
 
+    // Not `cold`: LLVM moves such a function to a section the image linker does not map as code.
     private static LlvmValueHandle AddExitingFunction(LlvmCodegenState state, string name, LlvmTypeHandle type, Action<LlvmCodegenState> emitBody)
+        => AddRuntimeFunction(state, name, type, ["noinline", "nounwind", "noreturn"], emitBody);
+
+    private static LlvmValueHandle AddRuntimeFunction(LlvmCodegenState state, string name, LlvmTypeHandle type, string[] attributes, Action<LlvmCodegenState> emitBody)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmBasicBlockHandle savedBlock = LlvmApi.GetInsertBlock(builder);
         LlvmValueHandle function = LlvmApi.AddFunction(state.Target.Module, name, type);
         LlvmApi.SetLinkage(function, LlvmLinkage.Internal);
-        // Not `cold`: LLVM moves such a function to a section the image linker does not map as code.
-        foreach (string attribute in (string[])["noinline", "nounwind", "noreturn"])
+        foreach (string attribute in attributes)
         {
             LlvmApi.AddAttributeAtIndex(
                 function,

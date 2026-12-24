@@ -120,8 +120,9 @@ ASCII means the same file whatever the system's code page is.
   shared read-only across worker threads. The mapping is program-lifetime, so slices/views into it stay
   valid. On Windows this falls back to the capped `readAllBytes` read. Preferred over `readAllBytes` for
   random-access / chunked processing (e.g. `challenges/1brc/brc.ash`).
-- `writeText(path, text)` returning `Result(Str, Unit)`
-- `writeBytes(path, bytes)` returning `Result(Str, Unit)`
+- `writeText(path, text)` returning `Result(Str, Unit)` — a path that names a pipe whose reader has left
+  answers an `Error`; it does not end the program with a signal
+- `writeBytes(path, bytes)` returning `Result(Str, Unit)` — the same for a pipe
 - `exists(path)` returning `Result(Str, Bool)`
 - `open(path)` returning `Result(Str, FileHandle)` — open a file for reading; the handle is a
   resource type, automatically closed when it goes out of scope.

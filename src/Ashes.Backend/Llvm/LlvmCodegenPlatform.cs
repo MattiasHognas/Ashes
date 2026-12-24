@@ -865,13 +865,7 @@ internal static partial class LlvmCodegen
     {
         if (IsLinuxFlavor(state.Flavor))
         {
-            EmitLinuxSyscall(
-                state,
-                SyscallWrite,
-                LlvmApi.ConstInt(state.I64, 1, 0),
-                LlvmApi.BuildPtrToInt(state.Target.Builder, bytePtr, state.I64, "write_ptr_i64"),
-                len,
-                "sys_write");
+            EmitLinuxWriteAll(state, 1, bytePtr, len);
             return;
         }
 
@@ -888,13 +882,7 @@ internal static partial class LlvmCodegen
 
         if (IsLinuxFlavor(state.Flavor))
         {
-            EmitLinuxSyscall(
-                state,
-                SyscallWrite,
-                LlvmApi.ConstInt(state.I64, 2, 0),
-                LlvmApi.BuildPtrToInt(state.Target.Builder, bytePtr, state.I64, "stderr_write_ptr_i64"),
-                len,
-                "sys_stderr_write");
+            EmitLinuxWriteAll(state, 2, bytePtr, len);
         }
         else
         {

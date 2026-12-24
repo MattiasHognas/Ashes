@@ -474,6 +474,97 @@ match Ashes.IO.Process.spawn("/bin/sh")(["-c", "exit 7"]) with
     }
 
     /// <summary>
+    /// The reader of a named pipe leaves after ten bytes, while the write still waits for room: the write
+    /// answers what the pipe took and raises SIGPIPE nevertheless. The next one fails, which is the
+    /// error writeText and writeBytes promise.
+    /// </summary>
+    [Test]
+    public async Task File_writes_to_a_pipe_whose_reader_leaves_should_answer_an_error()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        string pipe = Path.Combine(Path.GetTempPath(), "ashes-tests", Guid.NewGuid().ToString("N") + ".pipe");
+        string source = $$"""
+let recursive grow count text =
+    if count == 0
+    then text
+    else grow(count - 1)(text + text)
+
+let afterReader write =
+    match Ashes.IO.Process.spawn("/bin/sh")(["-c", "rm -f '{{pipe}}'; mkfifo '{{pipe}}' && echo ready && head -c 10 '{{pipe}}' >/dev/null"]) with
+        | Error(err) -> Ashes.IO.print(err)
+        | Ok(child) ->
+            let _ = Ashes.IO.Process.readStdoutLine(child)
+            in
+                match write(Unit) with
+                    | Ok(_) -> Ashes.IO.print("written")
+                    | Error(err) -> Ashes.IO.print("Error " + err)
+
+let text = grow(17)("abcdefgh")
+
+let _first = afterReader(given (_) -> Ashes.IO.File.writeText("{{pipe}}")(text))
+let _second = afterReader(given (_) -> Ashes.IO.File.writeBytes("{{pipe}}")(Ashes.Byte.fromText(text)))
+Ashes.IO.print("went on")
+""";
+
+        try
+        {
+            (int exitCode, string stdout, string stderr) = await CompileAndRunWithDefaultSignalsAsync(source, static _ => { }).ConfigureAwait(false);
+            exitCode.ShouldBe(0, stderr);
+            stdout.ShouldBe("Error Ashes.IO.File.writeText() failed\nError Ashes.IO.File.writeText() failed\nwent on\n", stderr);
+        }
+        finally
+        {
+            TryDeleteFile(pipe);
+        }
+    }
+
+    /// <summary>
+    /// Standard output is a pipe made non-blocking, and its reader starts late: a write takes what fits
+    /// and the next one is refused. The rest of the text was lost.
+    /// </summary>
+    [Test]
+    public async Task Standard_output_that_takes_a_part_of_a_write_should_get_the_rest()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        const string source = """
+let recursive grow count text =
+    if count == 0
+    then text
+    else grow(count - 1)(text + text)
+
+let recursive lines count =
+    if count == 0
+    then Unit
+    else
+        let _ = Ashes.IO.writeLine("a line")
+        in lines(count - 1)
+
+let _ = lines(20000)
+Ashes.IO.write(grow(17)("abcdefgh"))
+""";
+
+        (int exitCode, string stdout, string stderr) = await CompileAndRunWithDefaultSignalsAsync(source, static run =>
+        {
+            string program = run.ArgumentList[^1];
+            run.ArgumentList.Clear();
+            foreach (string argument in (string[])["/bin/sh", "-c", "{ dd oflag=nonblock if=/dev/null status=none; \"$0\"; } | { sleep 1; wc -c; }", program])
+            {
+                run.ArgumentList.Add(argument);
+            }
+        }).ConfigureAwait(false);
+        exitCode.ShouldBe(0, stderr);
+        stdout.Trim().ShouldBe("1188576", stderr);
+    }
+
+    /// <summary>
     /// Another process holds the port, so the bind fails: the server's task ends with that error. It
     /// ended with Ok, the error inside it.
     /// </summary>
