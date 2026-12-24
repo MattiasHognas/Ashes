@@ -106,6 +106,9 @@ Supported on Linux x64, Linux arm64, and Windows x64.
 
 ### `Ashes.IO.File`
 
+A path is a `Str` in UTF-8 on every platform; on Windows it is converted to UTF-16, so a name outside
+ASCII means the same file whatever the system's code page is.
+
 - `readText(path)` returning `Result(Str, Str)` — UTF-8-validated; caps at 1 MiB.
 - `readAllBytes(path)` returning `Result(Str, Bytes)` — read a whole file into a `Bytes` with no UTF-8
   validation. Uncapped on Linux (the buffer is a standalone `mmap`, so it can exceed one managed chunk);
