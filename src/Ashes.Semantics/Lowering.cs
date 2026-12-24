@@ -1415,6 +1415,8 @@ public sealed partial class Lowering
         // on: true for one parked at the self call (Lowering.CallClosureBorrowBesideCopiedSuccessor.cs).
         public Dictionary<OwnershipInfo, bool> BorrowedByCallClosureHandedOn { get; init; } = [];
 
+        public IReadOnlyList<OwnershipInfo> OwnersKeptForSuccessorClosures { get; init; } = [];
+
         // Per parameter with a kept-owner slot, per successor: whether the successor names a value
         // derived from the parameter; and the owners a closure borrows that no successor handing on
         // an arena closure reaches (Lowering.LoopKeptStageClosureOwnerSlot.cs).
@@ -1774,17 +1776,21 @@ public sealed partial class Lowering
 
             if (KeptForHandedOnArenaClosure(info, owned))
             {
+                EmitScopeOwnerDropBehindSuccessorClosures(info, owned, successorsNormalized);
                 continue;
             }
 
             if (!IsParkedBehindHandedOnCallClosure(info, owned) && ArenaSuccessorMayHoldPartOf(info, owned, successorsNormalized, ref reachedSlots))
             {
                 EmitScopeOwnerDropBehindCountedAnswers(info, owned);
+                EmitScopeOwnerDropBehindSuccessorClosures(info, owned, successorsNormalized);
                 continue;
             }
 
             EmitIterationOwnedDropBesideKeepingBackEdge(info, owned);
         }
+
+        EmitCapturedOwnerDropsBehindSuccessorClosures(info, successorsNormalized);
     }
 
     private bool ArenaSuccessorMayHoldPartOf(PendingTcoReset info, OwnershipInfo owned, bool successorsNormalized, ref HashSet<int>? reachedSlots)
@@ -13591,6 +13597,7 @@ public sealed partial class Lowering
         IReadOnlyList<OwnershipInfo> iterationOwnedDrops)
     {
         NoteBackEdgeJump(tco);
+        KeepCountedTuplesOfArenaKeptPositions(tco, newArgTemps, newArgTypes);
         if (tco.ArenaCursorSlot >= 0)
         {
             var facts = LowerCallTcoGatherResetFacts(tco, collectedArgs, newArgTypes);
@@ -13820,6 +13827,7 @@ public sealed partial class Lowering
 
     private List<OwnershipInfo> LowerCallTcoPrepareOwnedDrops(TcoContext tco, List<Expr> collectedArgs, (int[] Temps, TypeRef[] Types) successors)
     {
+        _ownersKeptForSuccessorClosures.Clear();
         PlaceOwnedClosureLoopParameters(tco, successors.Types);
         LowerCallTcoMarkMovedArgs(tco, collectedArgs);
         List<OwnershipInfo> drops = CollectTcoBackEdgeOwnedDrops(tco);
@@ -15002,7 +15010,7 @@ public sealed partial class Lowering
         // more parameters to runtime RC, and an earlier emit would freeze an incomplete ownership set across its reset.
         _transferredRootDrops.Clear();
         int pendingId = _nextTcoResetId++;
-        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes), OwnedCopyOfCallResultArgs = newArgTemps.Select(IsOwnedCopyOfCallResult).ToArray() };
+        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { OwnersKeptForSuccessorClosures = TakeOwnersKeptForSuccessorClosures(), SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes), OwnedCopyOfCallResultArgs = newArgTemps.Select(IsOwnedCopyOfCallResult).ToArray() };
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps, newArgTypes);
         PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);

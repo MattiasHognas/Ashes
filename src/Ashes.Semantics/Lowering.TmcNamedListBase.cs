@@ -26,7 +26,7 @@ public sealed partial class Lowering
     {
         TypeRef pruned = Prune(element);
         if (Environment.GetEnvironmentVariable("GRC_NO_TMCCLOSURELISTBASE") is not null
-            || pruned is not (TypeRef.TFun or TypeRef.TTuple)
+            || !(pruned is TypeRef.TFun or TypeRef.TTuple || IsTmcNestedListBaseElement(pruned))
             || ContainsUnresolvedLayoutType(pruned, [])
             || !HoldsClosurePart(pruned, 0))
         {
@@ -37,4 +37,10 @@ public sealed partial class Lowering
         AddFunctionPartTypes(pruned, functions, new HashSet<string>(StringComparer.Ordinal));
         return functions.TrueForAll(IsClosureTypeAdmitted) && CanRuntimeManageTcoListElement(pruned);
     }
+
+    // The same for a list of lists of closures (`st :: loop(i + 1)(n)(mk(i))`, whose last arm
+    // answers `[st]`) (GRC_NO_TMCNESTEDCLOSURELISTBASE).
+    private static bool IsTmcNestedListBaseElement(TypeRef element)
+        => element is TypeRef.TList
+            && Environment.GetEnvironmentVariable("GRC_NO_TMCNESTEDCLOSURELISTBASE") is null;
 }
