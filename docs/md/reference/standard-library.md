@@ -140,7 +140,9 @@ ASCII means the same file whatever the system's code page is.
   `destination` on the same filesystem. An existing destination file or symlink is replaced; a
   source or destination directory is an error. A missing source, cross-filesystem move, or other
   collision is an error. The source entry itself is moved: if it is a symlink, the link is moved
-  without following its target. Carries `FileWrite`.
+  without following its target. On Windows a destination that is a link to a directory (a symbolic
+  link or a junction) is an error and stays as it is: the system replaces no directory entry
+  atomically. Carries `FileWrite`.
 - `makeExecutable(path)` returning `Result(Str, Unit)` — prepare an existing regular file for direct
   process execution. On Linux its mode becomes `0755` (`rwxr-xr-x`). On Windows the operation
   validates the path and succeeds without changing metadata. A missing path, directory, or symlink
