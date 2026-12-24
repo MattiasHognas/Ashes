@@ -46,13 +46,75 @@ public sealed partial class Lowering
         return readTemp;
     }
 
+    // A suspending body follows the ownership contract, but the rules keeping a list, tuple or
+    // constructor over a closure of a declined type as the caller's own value do not run in a task
+    // body: `async(let _w = await sleep(0) in match pr(i) with | (f, s) -> f)` with `pr i = (mk(i),
+    // tx(i))` got a counted pair nobody owned. The call takes the arena copy there too, unless the
+    // body already owns the result. The references handed along as arguments have their owners in
+    // such a body. Not in a loop, whose rounds own what they build
+    // (GRC_NO_CONTRACTTASKBODYCLOSURERESULTCOPY).
+    private bool IsUnownedClosureHolderInContractBody(int resultTemp, TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_CONTRACTTASKBODYCLOSURERESULTCOPY") is null
+            && _tcoCtx is null
+            && type is not TypeRef.TFun
+            && HoldsDeclinedClosure(type)
+            && !IsRuntimeManagedResultTemp(resultTemp)
+            && !_generalRcOwnedSlots.Exists(owned => _inst.Exists(instruction => instruction is IrInst.StoreLocal store
+                && store.Slot == owned.Slot
+                && store.Source == resultTemp));
+
+    // A closure the callee handed over sits in an owned slot of a suspending body, which cannot
+    // settle it once the closure went into an aggregate the task answers (`[mk(i), st]`), through a
+    // call answering its argument (`let r = same(q)`), or beside an arm answering an arena closure:
+    // the slot stayed kept for a result that might read it. The arena copy is made at the call, the
+    // closure released there and the slot emptied; with no copy the slot keeps it as before.
+    private int CopyHandedOverClosureInContractBody(int closureTemp, TypeRef type)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CONTRACTTASKBODYCLOSURERESULTCOPY") is not null
+            || !_inCoroutineBody
+            || !_asyncBodyContract
+            || _tcoCtx is not null
+            || type is not TypeRef.TFun
+            || !CanTestRepresentation
+            || !ArenaClosureTwinEnabled
+            || _collectInferredTraitElaboration
+            || ContainsUnresolvedLayoutType(type, [])
+            || HasFreeTypeVariables(type)
+            || !HoldsDeclinedClosure(type)
+            || !_handedOverClosureResultSlots.TryGetValue((_inst, closureTemp), out int ownedSlot)
+            || !WithCountedCells(() => HasReturnedAggregateCopy(type, 0)))
+        {
+            return closureTemp;
+        }
+
+        int resultSlot = NewLocal();
+        Emit(new IrInst.StoreLocal(resultSlot, closureTemp));
+        string doneLabel = NewLabel("task_body_handed_closure_done");
+        int heldTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(heldTemp, ownedSlot));
+        EmitSkipUnlessReferenceCounted(heldTemp, doneLabel);
+        int copyTemp = WithCountedCells(() => EmitReturnedAggregateCopy(heldTemp, type, 0, doneLabel));
+        Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+        EmitRuntimeManagedChildDrop(heldTemp, type);
+        EmitClearSlot(ownedSlot);
+        Emit(new IrInst.Label(doneLabel));
+        int storedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(storedTemp, resultSlot));
+        return storedTemp;
+    }
+
     private (int Temp, TypeRef Type) CopyClosureResultIntoTaskBodyArena((int Temp, TypeRef Type) result, bool verifiedOwned, IReadOnlyList<ConsumedRuntimeArgument> arguments)
     {
         TypeRef type = Prune(result.Type);
+        if (CopyHandedOverClosureInContractBody(result.Temp, type) is int handedTemp && handedTemp != result.Temp)
+        {
+            return (handedTemp, result.Type);
+        }
+
         if (!OlderRuleBodyArenaResultEnabled
             || !AsyncCalleeContractEnabled
             || !_inCoroutineBody
-            || _asyncBodyContract
+            || (_asyncBodyContract && !IsUnownedClosureHolderInContractBody(result.Temp, type))
             || !CanTestRepresentation
             || !ArenaClosureTwinEnabled
             || _collectInferredTraitElaboration
@@ -74,7 +136,11 @@ public sealed partial class Lowering
         EmitSkipUnlessReferenceCounted(result.Temp, doneLabel);
         int copyTemp = WithCountedCells(() => EmitReturnedAggregateCopy(result.Temp, type, 0, keptLabel));
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
-        ReleaseArgumentsBehindClosureResultCopy(type, verifiedOwned, arguments);
+        if (!_asyncBodyContract)
+        {
+            ReleaseArgumentsBehindClosureResultCopy(type, verifiedOwned, arguments);
+        }
+
         if (ownedFlagTemp >= 0)
         {
             Emit(new IrInst.JumpIfFalse(ownedFlagTemp, doneLabel));
