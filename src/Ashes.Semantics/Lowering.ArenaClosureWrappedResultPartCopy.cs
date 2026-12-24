@@ -21,8 +21,7 @@ public sealed partial class Lowering
     private bool TryCopyArenaParameterOrResultPartCapture(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request, out int copyTemp)
         => TryCopyArenaSuccessorClosureParameterCapture(lambda, capture, captureTemp, request, out copyTemp)
             || TryCopyArenaSuccessorLetClosureCapture(lambda, capture, captureTemp, request, out copyTemp)
-            || TryCopyRequestedPartCapture(capture, captureTemp, request, out copyTemp)
-            || TryCopyArenaElementViewCapture(lambda, capture, captureTemp, request, out copyTemp);
+            || TryCopyRequestedPartCapture(capture, captureTemp, request, out copyTemp);
 
     private bool TryCopyRequestedPartCapture(string capture, int captureTemp, LoweredValueRequest request, out int copyTemp)
     {

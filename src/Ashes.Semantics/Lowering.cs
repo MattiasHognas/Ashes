@@ -6127,7 +6127,7 @@ public sealed partial class Lowering
                 CollectArenaElementClosures(child, closures);
             }
         }
-        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element) || CapturesViewOfCountedOwners(element))
+        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element))
         {
             CollectTerminalLambdas(element, closures);
         }
