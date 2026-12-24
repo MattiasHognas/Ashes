@@ -9238,6 +9238,12 @@ public sealed partial class Lowering
             return;
         }
 
+        if (IsRecordParameterBehindAdmittedClosureData(parameterType, resultType))
+        {
+            RegisterGeneralRcOwnedSlot(argumentSlot, Prune(parameterType));
+            return;
+        }
+
         if (!IsGeneralRcValueType(resultType))
         {
             KeepStringParameterBehindClosureRecord(argumentSlot, parameterType, bodyTemp, resultType);
@@ -9251,6 +9257,18 @@ public sealed partial class Lowering
             RegisterGeneralRcOwnedSlot(argumentSlot, Prune(parameterType));
         }
     }
+
+    // A record holding a closure the function updates and returns (`step i st = .. st with call = f`):
+    // with the closure's type admitted to counted data the result leaves as a counted copy, or with a
+    // reference of its own where it is counted already (OwnAdmittedClosureResult), so the parameter
+    // the entry made its own is released behind it (GRC_NO_CLOSUREHOLDERPARAMRESULT).
+    private bool IsRecordParameterBehindAdmittedClosureData(TypeRef parameterType, TypeRef resultType)
+        => GeneralRcEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_CLOSUREHOLDERPARAMRESULT") is null
+            && AdmittedClosureResultCopyEnabled
+            && Prune(parameterType) is TypeRef.TNamedType
+            && resultType is TypeRef.TNamedType
+            && IsAdmittedClosureResultType(resultType);
 
     // A string parameter the result reaches only through tuple elements and list literals
     // (`Payload([(value, Borrowed)])`): those arena aggregates hold the read borrowed and the
