@@ -277,7 +277,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(doneLabel));
         List<IrInst> release = _inst.GetRange(emitted, _inst.Count - emitted);
         _inst.RemoveRange(emitted, release.Count);
-        _inst.InsertRange(definitionIndex + 1, release);
+        InsertBehindRecorded(definitionIndex, release);
     }
 
     // The reference and its keep stand right behind the word's own instruction, in the arm that
@@ -298,6 +298,6 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(doneLabel));
         List<IrInst> keep = _inst.GetRange(emitted, _inst.Count - emitted);
         _inst.RemoveRange(emitted, keep.Count);
-        _inst.InsertRange(definitionIndex + 1, keep);
+        InsertBehindRecorded(definitionIndex, keep);
     }
 }
