@@ -473,6 +473,37 @@ match Ashes.IO.Process.spawn("/bin/sh")(["-c", "exit 7"]) with
         stdout.ShouldBe("7\nwent on\n", stderr);
     }
 
+    /// <summary>
+    /// Another process holds the port, so the bind fails: the server's task ends with that error. It
+    /// ended with Ok, the error inside it.
+    /// </summary>
+    [Test]
+    public async Task Server_whose_port_is_taken_should_end_with_the_error()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        using TcpListener listener = LoopbackPortLease.StartListener();
+        string port = ((IPEndPoint)listener.LocalEndpoint).Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string source = $"""
+let ended name result =
+    match result with
+        | Ok(_) -> Ashes.IO.print(name + " stopped")
+        | Error(err) -> Ashes.IO.print(name + " " + err)
+
+let page _request = async(Ashes.Net.Http.Server.text(200)("ok"))
+
+let _ = ended("tcp")(Ashes.Task.run(Ashes.Net.Tcp.Server.serveParallel({port})(1)(given (client) -> Ashes.Net.Tcp.close(client))))
+ended("http")(Ashes.Task.run(Ashes.Net.Http.Server.serveParallel({port})(1)(page)))
+""";
+
+        (int exitCode, string stdout, string stderr) = await CompileAndRunWithDefaultSignalsAsync(source, static _ => { }).ConfigureAwait(false);
+        exitCode.ShouldBe(0, stderr);
+        stdout.ShouldBe("tcp Ashes.Net.Tcp.Server.listen() failed\nhttp Ashes.Net.Tcp.Server.listen() failed\n", stderr);
+    }
+
     private static async Task<(int ExitCode, string Stdout, string Stderr)> CompileAndRunWithDefaultSignalsAsync(string source, Action<ProcessStartInfo> beforeRun)
     {
         string sourcePath = Path.Combine(Path.GetTempPath(), "ashes-tests", Guid.NewGuid().ToString("N") + ".ash");
