@@ -2698,9 +2698,11 @@ public sealed partial class Lowering
 
     /// <summary>
     /// The owned slot a pattern owner's marker goes to: it holds zero until the marker turns out to
-    /// be a real retain.
+    /// be a real retain. One taken for the cell that replaces a loop parameter names the parameter: a
+    /// parameter that became reference counted has the cell copied at the back edge, which settles
+    /// the retain itself, so the slot keeps its zero.
     /// </summary>
-    private sealed record HandedOverMarkerSlot(List<IrInst> Body, int MarkerTemp, int Slot, int ZeroTemp);
+    private sealed record HandedOverMarkerSlot(List<IrInst> Body, int MarkerTemp, int Slot, int ZeroTemp, (TcoContext Loop, int Slot)? ArenaParameter = null);
 
     private readonly List<HandedOverMarkerSlot> _handedOverMarkerSlots = [];
 
@@ -2783,7 +2785,8 @@ public sealed partial class Lowering
             }
 
             _handedOverMarkerSlots.RemoveAt(index);
-            bool retained = _inst.Exists(instruction =>
+            bool settledByBackEdge = entry.ArenaParameter is { } parameter && parameter.Loop.IsRuntimeManagedSlot(parameter.Slot);
+            bool retained = !settledByBackEdge && _inst.Exists(instruction =>
                 instruction is IrInst.RcDup { RuntimeManaged: true } duplicate && duplicate.Target == entry.MarkerTemp);
             int storeIndex = _inst.FindIndex(instruction => instruction is IrInst.StoreLocal store && store.Slot == entry.Slot && store.Source == entry.ZeroTemp);
             if (retained && storeIndex >= 0)
