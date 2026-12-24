@@ -80,7 +80,8 @@ public sealed partial class Lowering
             || Environment.GetEnvironmentVariable("GRC_NO_BORROWEDLETNAMEDSUCCESSORCOPY") is not null
             || (sourceExpression is not null && TryDescribeConstructorExpression(sourceExpression, out _, out _, out _))
             || _successorCopyParameterSlots is not { } parameterSlots
-            || !TryCollectSuccessorCells(sourceTemp, parameterSlots, out List<int> cells, countedCallResults: true))
+            || (!TryCollectSuccessorCells(sourceTemp, parameterSlots, out List<int> cells, countedCallResults: true)
+                && !TryCollectBorrowedLetCellsBesideParameter(sourceTemp, parameterSlots, out cells)))
         {
             return;
         }
@@ -103,6 +104,16 @@ public sealed partial class Lowering
                 NameCellCopiedWithoutRelease(cell);
             }
         }
+    }
+
+    // The named cell chosen beside the loop's own parameter (`let q = if i % 3 == 0 then st else r in
+    // loop(i - 1)(q)`): the parameter's value is counted, so the back edge retains it and copies only
+    // the cells beside it (GRC_NO_BORROWEDLETSUCCESSORBESIDEPARAMETER).
+    private bool TryCollectBorrowedLetCellsBesideParameter(int sourceTemp, HashSet<int> parameterSlots, out List<int> cells)
+    {
+        cells = [];
+        return Environment.GetEnvironmentVariable("GRC_NO_BORROWEDLETSUCCESSORBESIDEPARAMETER") is null
+            && TryCollectCellsBesideParameterArms(sourceTemp, parameterSlots, out cells, out _);
     }
 
     // The releases are noted by the field alone, and each constructor of the type has its own.

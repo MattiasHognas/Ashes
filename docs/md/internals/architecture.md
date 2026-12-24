@@ -1297,7 +1297,8 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   which the tuple copies the same way, borrows them too (`GRC_NO_COUNTEDTUPLECELLBORROW`). In an
   arena tuple a loop's `let` only takes apart again, the constructor borrows its pattern owners and
   an owned slot holds a reference of each until the next turn's tuple replaces it
-  (`GRC_NO_MATCHEDLETTUPLECELL`).
+  (`GRC_NO_MATCHEDLETTUPLECELL`). An arena cell only closures hold borrows its bindings whatever is
+  copied beside it: a copied closure takes references of its own (`GRC_NO_CLOSUREHELDCELLBORROWS`).
 - A reference-counted cell owns a reference of its tail, whatever names the tail
   (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
   (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
