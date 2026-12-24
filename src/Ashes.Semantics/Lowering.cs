@@ -19781,6 +19781,7 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
+        KeepLiteralHeadLeftToSuccessor(ownedSlot, Prune(head.Type), head.Temp);
         Emit(new IrInst.StoreLocal(ownedSlot, head.Temp));
         NotePendingLiteralHeadOwner(RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type)));
     }

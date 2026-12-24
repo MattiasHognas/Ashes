@@ -273,6 +273,7 @@ public sealed partial class Lowering
         string doneLabel = NewLabel("owned_head_slot_earlier_round_none");
         EmitSkipUnlessReferenceCounted(earlierTemp, doneLabel);
         EmitRuntimeManagedTcoSourceChildDrop(earlierTemp, Prune(type));
+        EmitStoreZero(owned.Slot);
         Emit(new IrInst.Label(doneLabel));
         List<IrInst> release = _inst.GetRange(emitted, _inst.Count - emitted);
         _inst.RemoveRange(emitted, release.Count);
