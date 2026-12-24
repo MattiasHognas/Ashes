@@ -13588,7 +13588,7 @@ public sealed partial class Lowering
         List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)> releaseSnapshot =
             SnapshotOwnershipReleaseKinds();
         (int[] newArgTemps, TypeRef[] newArgTypes) =
-            LowerCallTcoEvalBackEdgeArgs(tco, rootExpression, StoringChosenResources(collectedArgs, collectedArgs));
+            LowerCallTcoEvalBackEdgeArgs(tco, rootExpression, StoringChosenResources(collectedArgs, collectedArgs, certainly: false));
         LowerCallTcoPromoteResolvedRuntimeParams(tco, newArgTypes);
         LowerCallTcoTransferPatternBindings(tco, collectedArgs, newArgTemps);
         int[] oldRuntimeParamTemps = LowerCallTcoLoadOldRuntimeParams(tco);
@@ -16707,7 +16707,7 @@ public sealed partial class Lowering
     {
         SettleArgumentOfClosingParameter(rootExpr, collectedArgs, i);
         NoteResourceListOfReadingCallee(rootExpr, collectedArgs[i], i);
-        HandOverChoiceToConsumingCallee(rootExpr, collectedArgs[i], i);
+        HandOverChoiceToConsumingCallee(rootExpr, collectedArgs, i);
         LoweredValueRequest argumentRequest =
             LoweredValueRequest.None.WithCallerReportedExpectedType(funType.Arg);
         if (CalleeResultMayReachArgument(rootExpr, SummaryParameterIndex(collectedArgs, i)))

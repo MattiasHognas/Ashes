@@ -206,8 +206,11 @@ public sealed partial class Lowering
     // The same for a value stored into an aggregate, whose owner closes the resource from then on.
     private void MarkResourceStored(Expr stored)
     {
-        if (stored is Expr.Var variable && Lookup(variable.Name) is { } binding && GetResourceTypeName(Prune(binding.Type)) is not null)
+        if (stored is Expr.Var variable
+            && Lookup(variable.Name) is { } binding
+            && (GetResourceTypeName(Prune(binding.Type)) is not null || (SecondStoreEnabled && HoldsResource(binding.Type))))
         {
+            CheckSecondStore(variable);
             NoteCertainRelease(variable.Name, ResourceReleaseKind.Moved);
         }
 
@@ -5680,8 +5683,11 @@ public sealed partial class Lowering
     /// <c>ASH006</c> when it was closed.
     /// </summary>
     private void ReportResourceUseAfterRelease(TextSpan span, string name, OwnershipInfo info)
+        => ReportReleasedResource(span, name, info.ReleaseKind);
+
+    private void ReportReleasedResource(TextSpan span, string name, ResourceReleaseKind releaseKind)
     {
-        if (info.ReleaseKind == ResourceReleaseKind.Moved)
+        if (releaseKind == ResourceReleaseKind.Moved)
         {
             ReportDiagnostic(span,
                 $"Resource '{name}' has been moved and can no longer be used here. Passing a resource to a function or storing it in a data structure transfers ownership.",

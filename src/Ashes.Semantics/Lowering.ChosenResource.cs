@@ -43,11 +43,17 @@ public sealed partial class Lowering
     }
 
     // Called in front of the lowering of a value that something takes over for good.
-    private void HandOverChosenResource(Expr value)
+    // The taker certainly closes it when it is an aggregate or a close, and may not when it is a call.
+    private void HandOverChosenResource(Expr value, bool certainly = true)
     {
         if (ResourcesChosenBy(value) is not { } choice)
         {
             return;
+        }
+
+        if (certainly && SecondStoreEnabled && choice.Reached is not null && choice.Owners.Find(owner => CertainReleaseOf(owner) is not null) is { } released)
+        {
+            ReportReleasedResource(GetSpan(value), choice.Reached.OuterNames.Order(StringComparer.Ordinal).FirstOrDefault("the result"), released.ReleaseKind);
         }
 
         if (choice.TakesThem)
@@ -57,9 +63,13 @@ public sealed partial class Lowering
         }
 
         ReportReadsOfReleasedResources(choice.Reads, choice.Owners);
-        foreach (OwnershipInfo owner in choice.Owners.Where(owner => !owner.IsDropped))
+        foreach (OwnershipInfo owner in choice.Owners)
         {
-            owner.ReleaseKind = ResourceReleaseKind.Moved;
+            owner.ReleaseKind = owner.IsDropped ? owner.ReleaseKind : ResourceReleaseKind.Moved;
+            if (certainly && SecondStoreEnabled)
+            {
+                owner.CertainlyReleasedIn = TempNoteScopeKey;
+            }
         }
     }
 
@@ -77,11 +87,11 @@ public sealed partial class Lowering
         }
     }
 
-    private T StoringChosenResources<T>(T aggregate, IReadOnlyList<Expr> parts)
+    private T StoringChosenResources<T>(T aggregate, IReadOnlyList<Expr> parts, bool certainly = true)
     {
         foreach (Expr part in parts)
         {
-            HandOverChosenResource(part);
+            HandOverChosenResource(part, certainly);
         }
 
         return aggregate;
@@ -90,11 +100,11 @@ public sealed partial class Lowering
     private Expr.ListLit StoringListedChoices(Expr.ListLit list)
         => _readResourceLists.Contains(list) ? list : StoringChosenResources(list, list.Elements);
 
-    private void HandOverChoiceToConsumingCallee(Expr rootExpr, Expr argument, int argumentIndex)
+    private void HandOverChoiceToConsumingCallee(Expr rootExpr, List<Expr> arguments, int argumentIndex)
     {
         if (!CalleeParamBorrowsOnly(rootExpr, argumentIndex) && !CalleeOnlyReadsResourcesInside(rootExpr, argumentIndex))
         {
-            HandOverChosenResource(argument);
+            HandOverChosenResource(arguments[argumentIndex], certainly: PassesResourceToClosingParameter(rootExpr, arguments, argumentIndex));
         }
     }
 

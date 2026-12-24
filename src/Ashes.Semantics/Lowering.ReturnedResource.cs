@@ -38,6 +38,9 @@ public sealed partial class Lowering
 
                 owners.Add(owner);
                 break;
+            case Expr.Lambda or Expr.TupleLit or Expr.ListLit or Expr.Cons:
+                NoteKeptLiterals(expression);
+                break;
             case Expr.Let let:
                 NoteResourceScopeResults(owner, let.Body);
                 break;
