@@ -517,7 +517,10 @@ public sealed partial class Lowering
             return existing;
         }
 
+        bool savedInTwin = _inArenaClosureTwin;
+        _inArenaClosureTwin = true;
         string? twin = LowerArenaClosureTwinOfLabel(closureLabel);
+        _inArenaClosureTwin = savedInTwin;
         _arenaClosureTwinLabels.Add(closureLabel, twin);
         return twin;
     }

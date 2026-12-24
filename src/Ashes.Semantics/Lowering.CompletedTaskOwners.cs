@@ -1,0 +1,125 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+/// <summary>
+/// The counted values a task body without an await is handed. Such a body owns nothing: its calls
+/// ask for the arena form of what they answer, and the body's value is copied into the arena for the
+/// task. A closure, and any value holding one, has no such form and comes back counted. A closure
+/// that is the body's value (<c>async(mk(i))</c>) went into the task as it was, and a value a match
+/// took apart (<c>async(match pair(i) with | (f, _) -> f(Unit))</c>) had no owner either, so both were
+/// left with everything they capture. The task stores the closure's arena copy and the reference
+/// the body produced is released (<c>GRC_NO_COMPLETEDTASKCLOSURECOPY</c>). A matched value waits in a
+/// slot, cleared where the body starts, and is released behind the copy of the body's value, which
+/// holds no part of it (<c>GRC_NO_COMPLETEDTASKMATCHEDOWNER</c>).
+/// </summary>
+public sealed partial class Lowering
+{
+    private sealed record CompletedTaskOwners(List<IrInst> Body, List<(int Slot, TypeRef Type)> Slots);
+
+    // The matched values of the completed task's body being lowered; null outside one.
+    private CompletedTaskOwners? _completedTaskOwners;
+
+    private CompletedTaskOwners? BeginCompletedTaskOwners()
+        => GeneralRcEnabled && Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKMATCHEDOWNER") is null
+            ? new CompletedTaskOwners(_inst, [])
+            : null;
+
+    private void KeepMatchedOwnerOfCompletedTask(Expr matchValue, int valueTemp, TypeRef valueType)
+    {
+        TypeRef type = Prune(valueType);
+        if (_completedTaskOwners is not { } owners
+            || !ReferenceEquals(owners.Body, _inst)
+            || AllowsAsyncIndependentRcPlacement
+            || matchValue is Expr.Var
+            || !IsOwnedValueOfCompletedTask(valueTemp)
+            || CanArenaReset(type)
+            || ContainsUnresolvedLayoutType(type, [])
+            || HasFreeTypeVariables(type)
+            || TypeHoldsResource(type, 0))
+        {
+            return;
+        }
+
+        int slot = NewLocal();
+        int clearedTemp = NewTemp();
+        InsertBehindRecorded(TaskJoinFlagClearingIndex(), [new IrInst.LoadConstInt(clearedTemp, 0), new IrInst.StoreLocal(slot, clearedTemp)]);
+        Emit(new IrInst.StoreLocal(slot, valueTemp));
+        owners.Slots.Add((slot, type));
+    }
+
+    // Behind a body value that shares nothing with the matched values. `closureTemp` is the body's
+    // closure as it was before its copy: a closure the body built in the arena borrows what it
+    // captures, so the matched values stay under it.
+    private void ReleaseMatchedOwnersOfCompletedTask(CompletedTaskOwners? owners, int closureTemp = -1)
+    {
+        if (owners is not { Slots.Count: > 0 })
+        {
+            return;
+        }
+
+        string borrowedLabel = NewLabel("task_matched_owners_borrowed");
+        if (closureTemp >= 0)
+        {
+            int countedTemp = NewTemp();
+            Emit(new IrInst.IsReferenceCounted(countedTemp, closureTemp));
+            Emit(new IrInst.JumpIfFalse(countedTemp, borrowedLabel));
+        }
+
+        foreach ((int slot, TypeRef type) in owners.Slots)
+        {
+            int ownerTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(ownerTemp, slot));
+            string doneLabel = NewLabel("task_matched_owner_none");
+            EmitSkipUnlessReferenceCounted(ownerTemp, doneLabel);
+            EmitRuntimeManagedChildDrop(ownerTemp, type);
+            Emit(new IrInst.Label(doneLabel));
+        }
+
+        Emit(new IrInst.Label(borrowedLabel));
+    }
+
+    // A call answers a counted value the caller owns. The body records no such fact about the results
+    // it has no arena form for, so the call itself is looked at; each release tests the header.
+    private bool IsOwnedValueOfCompletedTask(int temp)
+        => IsNewlyProducedRcTemp(temp) || DefinitionOf(temp) is IrInst.CallKnown or IrInst.CallClosure;
+
+    private bool IsOwnedClosureArmOfCompletedTask(int temp, TypeRef resultType)
+        => _completedTaskOwners is not null && IsCompletedTaskClosure(resultType) && IsOwnedValueOfCompletedTask(temp);
+
+    private bool IsCompletedTaskClosure(TypeRef resultType)
+        => resultType is TypeRef.TFun
+            && ArenaClosureTwinEnabled
+            && !ContainsUnresolvedLayoutType(resultType, [])
+            && !HasFreeTypeVariables(resultType)
+            && Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKCLOSURECOPY") is null;
+
+    // The closure a completed task stores: its arena copy when it is counted, or, for a closure whose
+    // label has no copy, the closure with a reference of its own. A closure the body only read (a
+    // `let` around the task, a parameter) is copied as well: its owner is released under the task.
+    // The matched values go before the body's own reference to the closure, whose header says
+    // whether they may.
+    private int CopyCompletedTaskClosureIntoArena(int closureTemp, TypeRef resultType, CompletedTaskOwners? owners)
+    {
+        int? flagSlot = TaskResultOwnedFlagSlot(closureTemp);
+        int copyTemp = EmitDemotedClosureArenaCopy(closureTemp, resultType, DemotedClosureIsItsOwnHolder);
+        ReleaseMatchedOwnersOfCompletedTask(owners, closureTemp);
+        if (flagSlot is null && !IsOwnedValueOfCompletedTask(closureTemp))
+        {
+            return copyTemp;
+        }
+
+        string keptLabel = NewLabel("task_closure_release_done");
+        if (flagSlot is int slot)
+        {
+            int flagTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(flagTemp, slot));
+            Emit(new IrInst.JumpIfFalse(flagTemp, keptLabel));
+        }
+
+        EmitSkipUnlessReferenceCounted(closureTemp, keptLabel);
+        Emit(new IrInst.RcDrop(closureTemp, "Function", RuntimeManaged: true));
+        Emit(new IrInst.Label(keptLabel));
+        return copyTemp;
+    }
+}
