@@ -300,6 +300,7 @@ internal static class RuleSwitches
     internal static readonly bool CAPTUREDDICTIONARYARENACOPY = IsOn("GRC_NO_CAPTUREDDICTIONARYARENACOPY");
     internal static readonly bool CAPTUREDECLARINGFRAME = IsOn("GRC_NO_CAPTUREDECLARINGFRAME");
     internal static readonly bool CAPTUREDEVIDENCECLOSURETYPE = IsOn("GRC_NO_CAPTUREDEVIDENCECLOSURETYPE");
+    internal static readonly bool CAPTUREDFUNCTIONROUTE = IsOn("GRC_NO_CAPTUREDFUNCTIONROUTE");
     internal static readonly bool CAPTUREDLETBOUNDLITERAL = IsOn("GRC_NO_CAPTUREDLETBOUNDLITERAL");
     internal static readonly bool CAPTUREDLISTHEADBINDER = IsOn("GRC_NO_CAPTUREDLISTHEADBINDER");
     internal static readonly bool CAPTUREDSELFRESULT = IsOn("GRC_NO_CAPTUREDSELFRESULT");

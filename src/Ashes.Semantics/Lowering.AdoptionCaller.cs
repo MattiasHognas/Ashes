@@ -137,7 +137,7 @@ public sealed partial class Lowering
     // A choice between top-level functions reads them from the environment of the function that chooses,
     // where no closure construction stands to end at: the index of a known function names its label.
     private static bool CapturedFunctionRouteEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDFUNCTIONROUTE") is null;
+        RuleSwitches.CAPTUREDFUNCTIONROUTE;
 
     // The code labels of the closures a `let` in the function being lowered can hold: every store of
     // its slot, followed through locals and borrows, must end at a closure construction or at a known
