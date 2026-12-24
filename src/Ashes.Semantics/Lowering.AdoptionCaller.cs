@@ -166,14 +166,28 @@ public sealed partial class Lowering
 
         foreach (IrInst.StoreLocal store in stores)
         {
+            if (allowManyStores && stores.Count > 1 && StoresNoValueOfUnmatched(store))
+            {
+                continue;
+            }
+
             if (!CollectTempClosureLabels(store.Source, labels, depth))
             {
                 return false;
             }
         }
 
-        return true;
+        return labels.Count > 0;
     }
+
+    private static bool MatchedClosureRouteEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_MATCHEDCLOSUREROUTE") is null;
+
+    // Behind its last arm a match stores 0 into the slot its arms join in. The checker lets no value
+    // through to there, so the store stands for no closure.
+    private bool StoresNoValueOfUnmatched(IrInst.StoreLocal store)
+        => MatchedClosureRouteEnabled
+            && _inst.Exists(instruction => instruction is IrInst.LoadConstInt { Value: 0 } none && none.Target == store.Source);
 
     private bool CollectTempClosureLabels(int temp, List<string> labels, int depth)
     {
@@ -193,9 +207,34 @@ public sealed partial class Lowering
                 && _knownFunctionLabelsByEnvIndex.TryGetValue(load.Index, out string? captured):
                 labels.Add(captured);
                 return true;
+            case IrInst.CallClosure call when BoundPartialApplicationRouteEnabled && depth > 0:
+                List<string> applied = [];
+                return CollectTempClosureLabels(call.ClosureTemp, applied, depth - 1) && AddReturnedClosureLabels(applied, labels);
+            case IrInst.CallKnown call when BoundPartialApplicationRouteEnabled:
+                return AddReturnedClosureLabels([call.FuncLabel], labels);
             default:
                 return false;
         }
+    }
+
+    // A partial application a `let` binds (`let step = mark(prefix)`) is the closure the applied
+    // function returns.
+    private static bool BoundPartialApplicationRouteEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_BOUNDPARTIALAPPLICATIONROUTE") is null;
+
+    private bool AddReturnedClosureLabels(List<string> applied, List<string> labels)
+    {
+        foreach (string label in applied)
+        {
+            if (!_functionReturnedClosureLabels.TryGetValue(label, out string? returned))
+            {
+                return false;
+            }
+
+            labels.Add(returned);
+        }
+
+        return true;
     }
 
     // The mode word gating the final application's arena request, or -1.
