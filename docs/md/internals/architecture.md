@@ -2209,7 +2209,7 @@ closure over its argument) has no such normalizer and keeps its type out, which 
 decline: no loop accumulator is ever promoted to the reference-counted heap and then met by a
 closure it cannot own. A local function that reads nothing of the functions around it is lowered
 as a top-level one, declared in front of the item that holds it (`GRC_NO_CLOSEDLOCALFUNCTIONLIFT`;
-the compiler's own tables call it `name$localN`, reports and debug information by its name). What
+the compiler's own tables call it `name$localN`, reports and debug information by its name); those of the standard library stay where they are. What
 follows concerns the others, and among the lifted ones those with a trait requirement or a closure
 result of an open type. A local function without annotations (`let f n = given (acc) -> acc + n`
 inside a function) would be such a generic function by generalization alone; when every read of
