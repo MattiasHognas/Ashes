@@ -487,23 +487,14 @@ public sealed partial class Lowering
     /// at any depth, of one: a value that parameter keeps alive. A provisional copy of a tuple
     /// element whose type was unresolved when the tuple was built is a plain read once that type
     /// turns out not to be a string (ResolveDeferredTupleMaterializations makes it one at the end).
+    /// With <paramref name="definitionOf"/> the instructions are asked instead of searched.
     /// </summary>
-    private bool ReadsLoopParameter(int temp, HashSet<int> parameterSlots)
+    private bool ReadsLoopParameter(int temp, HashSet<int> parameterSlots, Func<int, IrInst?>? definitionOf = null)
     {
         for (int hops = 0; hops < 16; hops++)
         {
             int current = temp;
-            int index = FindLastInstruction(instruction => instruction switch
-            {
-                IrInst.Borrow borrow => borrow.Target == current,
-                IrInst.LoadLocal load => load.Target == current,
-                IrInst.GetAdtField field => field.Target == current,
-                IrInst.CopyOutArena { DeferredElementType: { } deferred } copy => copy.DestTemp == current
-                    && Prune(deferred) is not TypeRef.TStr
-                    && Environment.GetEnvironmentVariable("GRC_NO_DEFERREDCOPYREAD") is null,
-                _ => false,
-            });
-            switch (index >= 0 ? _inst[index] : null)
+            switch (definitionOf is null ? LastReadInto(current) : definitionOf(current) is { } read && ReadsInto(read, current) ? read : null)
             {
                 case IrInst.LoadLocal load:
                     return parameterSlots.Contains(load.Slot);
@@ -523,6 +514,24 @@ public sealed partial class Lowering
 
         return false;
     }
+
+    private IrInst? LastReadInto(int temp)
+    {
+        int index = FindLastInstruction(instruction => ReadsInto(instruction, temp));
+        return index >= 0 ? _inst[index] : null;
+    }
+
+    private bool ReadsInto(IrInst instruction, int temp)
+        => instruction switch
+        {
+            IrInst.Borrow borrow => borrow.Target == temp,
+            IrInst.LoadLocal load => load.Target == temp,
+            IrInst.GetAdtField field => field.Target == temp,
+            IrInst.CopyOutArena { DeferredElementType: { } deferred } copy => copy.DestTemp == temp
+                && Prune(deferred) is not TypeRef.TStr
+                && Environment.GetEnvironmentVariable("GRC_NO_DEFERREDCOPYREAD") is null,
+            _ => false,
+        };
 
     // A pending field retain in the head of a cons successor the back edge copies
     // (`loop(rest)(next)(Slot(annotation = fixed, ..) :: reversed)`, `fixed` a parameter placed on the
