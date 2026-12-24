@@ -212,6 +212,18 @@ internal static partial class LlvmCodegen
         return LlvmApi.BuildSelect(builder, EmitTlsIoResultIsWouldBlock(state, systemError, name + "_would_block"), Code(want), error, name + "_result");
     }
 
+    /// <summary>
+    /// Sends bytes on a Linux socket: the number of bytes taken, or the negated error number. A plain
+    /// write to a connection the peer has reset raises SIGPIPE from the second one on, which ends the
+    /// program; the flag asks for the error only. Windows has no such signal: its send answers
+    /// SOCKET_ERROR.
+    /// </summary>
+    private static LlvmValueHandle EmitLinuxSocketSend(LlvmCodegenState state, LlvmValueHandle socket, LlvmValueHandle bytesAddress, LlvmValueHandle length, string name)
+    {
+        LlvmValueHandle none = LlvmApi.ConstInt(state.I64, 0, 0);
+        return EmitLinuxSyscall6(state, SyscallSendto, socket, bytesAddress, length, LlvmApi.ConstInt(state.I64, LinuxMessageNoSignal, 0), none, none, name);
+    }
+
     private static LlvmValueHandle EmitMbedTlsSocketWriteCallbackBody(LlvmCodegenState state, LlvmValueHandle fn)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
@@ -221,10 +233,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle bufferPtr = LlvmApi.BuildPtrToInt(builder, LlvmApi.GetParam(fn, 1), state.I64, "tls_mbed_write_buffer_ptr");
         LlvmValueHandle requestedBytes = LlvmApi.GetParam(fn, 2);
         LlvmValueHandle writeCount = IsLinuxFlavor(state.Flavor)
-            // The second write to a connection the peer reset (the notice that the session closes, after
-            // a failed send) would raise SIGPIPE and end the program; this flag asks for the error only.
-            ? EmitLinuxSyscall6(state, SyscallSendto, socket, bufferPtr, requestedBytes, LlvmApi.ConstInt(state.I64, LinuxMessageNoSignal, 0),
-                LlvmApi.ConstInt(state.I64, 0, 0), LlvmApi.ConstInt(state.I64, 0, 0), "tls_mbed_write_syscall")
+            ? EmitLinuxSocketSend(state, socket, bufferPtr, requestedBytes, "tls_mbed_write_syscall")
             : LlvmApi.BuildSExt(builder,
                 EmitWindowsSend(state, socket, LlvmApi.GetParam(fn, 1), LlvmApi.BuildTrunc(builder, requestedBytes, state.I32, "tls_mbed_write_requested_i32"), "tls_mbed_write_send"),
                 state.I64,
@@ -1055,7 +1064,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, done, doneBlock, loopBodyBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, loopBodyBlock);
-        LlvmValueHandle sent = EmitLinuxSyscall(state, SyscallWrite, socket, LlvmApi.BuildLoad2(builder, state.I64, cursorSlot, "tcp_send_cursor_value"), remaining, "tcp_send_syscall");
+        LlvmValueHandle sent = EmitLinuxSocketSend(state, socket, LlvmApi.BuildLoad2(builder, state.I64, cursorSlot, "tcp_send_cursor_value"), remaining, "tcp_send_syscall");
         LlvmValueHandle sendFailed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sle, sent, LlvmApi.ConstInt(state.I64, 0, 0), "tcp_send_failed");
         LlvmApi.BuildCondBr(builder, sendFailed, failBlock, updateBlock);
 
