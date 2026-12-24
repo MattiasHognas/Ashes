@@ -149,6 +149,7 @@ public sealed partial class Lowering
             Emit(new IrInst.CmpIntNe(presentTemp, temp, zeroTemp));
             string skipLabel = NewLabel(labelPrefix);
             Emit(new IrInst.JumpIfFalse(presentTemp, skipLabel));
+            EmitSkipRetainOfChosenCell(temp, skipLabel);
             EmitRuntimeManagedChildDrop(temp, type);
             Emit(new IrInst.Label(skipLabel));
         }

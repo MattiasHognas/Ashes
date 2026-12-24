@@ -88,7 +88,7 @@ public sealed partial class Lowering
             || _ownersKeptAtBackEdge.Contains(owned);
         bool resultMayView = owned.ResultMayViewValue;
         owned.ResultMayViewValue |= keptElsewhere;
-        EmitIterationOwnedDrop(owned);
+        EmitWithBackEdgeCellOwner(info, owned, () => EmitIterationOwnedDrop(owned));
         owned.ResultMayViewValue = resultMayView;
     }
 
