@@ -1899,6 +1899,11 @@ public sealed partial class Lowering
     /// </summary>
     private (int, TypeRef) LowerMatchOrPerformScrutineeBinding(Expr.Match match, LoweredValueRequest request)
     {
+        if (ResourceChoiceLet(match) is { } boundChoice)
+        {
+            return LowerExpr(boundChoice, request).AsPair();
+        }
+
         if (!PerformScrutineeOwnerRuleEnabled
             || match.Value is not Expr.Perform
             || !AllowsAsyncIndependentRcPlacement

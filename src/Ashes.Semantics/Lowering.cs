@@ -3743,9 +3743,9 @@ public sealed partial class Lowering
             Expr.If iff => LowerIf(iff, request),
             Expr.Lambda lam => LowerLambdaOrCountedExitLiteral(lam, request),
             Expr.Call call => NoteTakenOverCallResult(call, LowerCallOrRunTimeCountedArmCall(call, request)),
-            Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(tuple, request)),
-            Expr.ListLit list => SettleEvidenceThunkLiteral(list, MovingListedResources(list, LowerListLit(list, request))),
-            Expr.Cons cons => LowerCons(cons, request),
+            Expr.TupleLit tuple => SettleEvidenceThunkLiteral(tuple, LowerTupleLit(StoringChosenResources(tuple, tuple.Elements), request)),
+            Expr.ListLit list => SettleEvidenceThunkLiteral(list, MovingListedResources(list, LowerListLit(StoringListedChoices(list), request))),
+            Expr.Cons cons => LowerCons(StoringChosenResources(cons, [cons.Head, cons.Tail]), request),
             Expr.Match match => LowerMatchOrPerformScrutineeBinding(match, request),
             Expr.Await awaitExpr => LowerAwait(awaitExpr),
             Expr.RecordLit rl => LowerRecordLit(rl, request),
@@ -4299,7 +4299,7 @@ public sealed partial class Lowering
             if (current is Expr.Let binding)
             {
                 frames.Add(PushChainLet(binding, request) with { Binding = binding });
-                current = binding.Body;
+                current = BodyKeepingChosenResource(binding);
             }
             else if (current is Expr.LetRecursive recursive)
             {
@@ -5028,9 +5028,12 @@ public sealed partial class Lowering
     private (int Temp, TypeRef Type) LowerLetValue(
         Expr.Let let,
         LoweredValueRequest request)
-        => SingleInstanceLocalFunctionType(let) is { } type
+    {
+        BindChosenResources(let);
+        return SingleInstanceLocalFunctionType(let) is { } type
             ? LowerSingleInstanceLocalFunction(let, request, type)
             : LowerGeneralizableLetValue(let, request);
+    }
 
     private (int Temp, TypeRef Type) LowerGeneralizableLetValue(
         Expr.Let let,
@@ -7181,7 +7184,7 @@ public sealed partial class Lowering
             {
                 TrackLetOwnershipAlias(let.Name, aliasSource.Name, aliasedOwner);
             }
-            else if (!TakesResourceFieldLeavingItOpen(let.Value) && !NoteClosureParameterRename(let, slot, prunedValueType))
+            else if (!BorrowsChosenResource(let, slot, prunedValueType) && !TakesResourceFieldLeavingItOpen(let.Value) && !NoteClosureParameterRename(let, slot, prunedValueType))
             {
                 var isResource = GetResourceTypeName(prunedValueType) is not null;
                 bool runtimeManaged = IsRuntimeManagedResultTemp(valueTemp) && !IsBorrowedOwnershipTemp(valueTemp);
@@ -8565,6 +8568,15 @@ public sealed partial class Lowering
         {
             Unify(thenType, elseType);
         }
+        else if (!_elseBranchReportedError && Environment.GetEnvironmentVariable("GRC_NO_IFBRANCHTYPESUNIFIED") is null)
+        {
+            // An else branch that is a call of a built-in operation is not lowered against the then
+            // branch's type: `if n == 7 then Error("x") else Ashes.IO.File.open(path)` left the file's
+            // type out of the result, where it then passed for any other type. A mismatch the branch's
+            // own lowering reported is not reported again.
+            using var diagnosticContext = PushDiagnosticContext("in if branches");
+            Unify(thenType, elseType);
+        }
 
         return thenType;
     }
@@ -8576,8 +8588,14 @@ public sealed partial class Lowering
         bool normalizeStaticString)
     {
         using var diagnosticContext = PushDiagnosticContext("in if branches");
-        return LowerIfBranch(expression, request.WithExpectedType(expectedType), normalizeStaticString);
+        int errorsBefore = _diag.StructuredErrors.Count;
+        (int Temp, TypeRef Type) lowered = LowerIfBranch(expression, request.WithExpectedType(expectedType), normalizeStaticString);
+        _elseBranchReportedError = _diag.StructuredErrors.Count > errorsBefore;
+        return lowered;
     }
+
+    // Whether lowering the else branch that ended last reported an error.
+    private bool _elseBranchReportedError;
 
     private (int Temp, TypeRef Type) LowerIfBranch(
         Expr branch,
@@ -13569,7 +13587,7 @@ public sealed partial class Lowering
         List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)> releaseSnapshot =
             SnapshotOwnershipReleaseKinds();
         (int[] newArgTemps, TypeRef[] newArgTypes) =
-            LowerCallTcoEvalBackEdgeArgs(tco, rootExpression, collectedArgs);
+            LowerCallTcoEvalBackEdgeArgs(tco, rootExpression, StoringChosenResources(collectedArgs, collectedArgs));
         LowerCallTcoPromoteResolvedRuntimeParams(tco, newArgTypes);
         LowerCallTcoTransferPatternBindings(tco, collectedArgs, newArgTemps);
         int[] oldRuntimeParamTemps = LowerCallTcoLoadOldRuntimeParams(tco);
@@ -16688,6 +16706,7 @@ public sealed partial class Lowering
     {
         SettleArgumentOfClosingParameter(rootExpr, collectedArgs, i);
         NoteResourceListOfReadingCallee(rootExpr, collectedArgs[i], i);
+        HandOverChoiceToConsumingCallee(rootExpr, collectedArgs[i], i);
         LoweredValueRequest argumentRequest =
             LoweredValueRequest.None.WithCallerReportedExpectedType(funType.Arg);
         if (CalleeResultMayReachArgument(rootExpr, SummaryParameterIndex(collectedArgs, i)))
