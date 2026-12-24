@@ -29,7 +29,7 @@ public sealed partial class Lowering
             || _successorCopyParameterSlots is not { } parameterSlots
             || !ReferenceEquals(_successorCopyBody, _inst)
             || Prune(childType) is not TypeRef.TTuple tuple
-            || !TryCollectSuccessorCells(successorTemp, parameterSlots, out List<int> cells))
+            || !TryCollectSuccessorCells(successorTemp, parameterSlots, out List<int> cells, countedCallResults: true))
         {
             return false;
         }
@@ -171,7 +171,8 @@ public sealed partial class Lowering
     // Every value reaching the temp through borrows, local slots and joins, when each is an arena
     // cell this function built; false when any other value (a parameter, a call result) reaches it.
     // With `parameterReads` given, a read of a parameter is noted there by its slot and passed by.
-    private bool TryCollectSuccessorCells(int valueTemp, HashSet<int> parameterSlots, out List<int> cells, HashSet<int>? parameterReads = null)
+    // With `countedCallResults` given, a call's counted result is passed by as well.
+    private bool TryCollectSuccessorCells(int valueTemp, HashSet<int> parameterSlots, out List<int> cells, HashSet<int>? parameterReads = null, bool countedCallResults = false)
     {
         cells = [];
         var visited = new HashSet<int>();
@@ -221,6 +222,8 @@ public sealed partial class Lowering
                     break;
                 case null when RetainedSuccessorArmSource(temp) is int retained:
                     pending.Push(retained);
+                    break;
+                case null when countedCallResults && IsCountedCallResultArm(temp):
                     break;
                 default:
                     return false;

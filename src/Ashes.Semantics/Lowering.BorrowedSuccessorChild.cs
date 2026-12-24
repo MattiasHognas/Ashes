@@ -29,7 +29,7 @@ public sealed partial class Lowering
             return false;
         }
 
-        if (!TryCollectSuccessorCells(successorTemp, parameterSlots, out List<int> cells)
+        if (!TryCollectSuccessorCells(successorTemp, parameterSlots, out List<int> cells, countedCallResults: true)
             && !TryCollectCellsBesideParameterArms(successorTemp, parameterSlots, out cells, out _))
         {
             return ForeignSuccessorBorrowsChildrenEnabled;
