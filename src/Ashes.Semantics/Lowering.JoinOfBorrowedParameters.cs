@@ -35,15 +35,29 @@ public sealed partial class Lowering
         }
     }
 
+    // A match of one arm answering the parameter (`let a = match pr(i) with | (_, x) -> st in ..`) is
+    // such a join too: the let took its value for its own and released the parameter's reference.
+    private static bool OneArmParameterJoinEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_ONEARMPARAMETERJOIN") is null;
+
     private bool JoinsOnlyBorrowedParameters(IReadOnlyList<JoinArm> arms)
         => Environment.GetEnvironmentVariable("GRC_NO_JOINOFBORROWEDPARAMETERS") is null
             && GeneralRcEnabled
             && !_joinIsLoopAnswer
-            && arms.Count >= 2
+            && arms.Count >= (OneArmParameterJoinEnabled ? 1 : 2)
             && arms.All(arm => !IsOwnershipNeutralArm(arm)
                 && arm.Store is { } store
                 && (IsSlotRead(store.Source) || !ValueIsBorrowedParameterEnabled)
+                && !JoinsArenaValueBesideParameter(store.Source)
                 && BorrowsLoopParameter(arm));
+
+    // An arm that is a join itself, of the parameter beside an arena cell (`match x with | Fn(s, _)
+    // -> Plain(s) | Plain(_) -> st`), borrows from the parameter on some paths only: retained as a
+    // counted value, the arena cell was handed to the next round with a count it does not have
+    // (GRC_NO_NESTEDMIXEDJOINNOTRETAINED).
+    private bool JoinsArenaValueBesideParameter(int temp)
+        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDMIXEDJOINNOTRETAINED") is null
+            && IsMixedParameterJoin(temp);
 
     // The same join where its type gives no copy to normalize an arm with, or is not yet known: a
     // counted parameter's value is counted whatever its type, so each arm is retained as it is.
@@ -59,7 +73,8 @@ public sealed partial class Lowering
             ReplaceJoinArmStore(arm.Store!, source =>
             {
                 int retainedTemp = NewTemp();
-                Emit(new IrInst.RcDup(retainedTemp, source, RuntimeManaged: true));
+                bool mayBeEmpty = Prune(arm.Type) is TypeRef.TVar || MayUseEmptyListRepresentation(Prune(arm.Type));
+                Emit(new IrInst.RcDup(retainedTemp, source, RuntimeManaged: true, MayBeEmpty: mayBeEmpty));
                 return retainedTemp;
             });
         }

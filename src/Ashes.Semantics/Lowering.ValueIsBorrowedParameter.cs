@@ -28,7 +28,7 @@ public sealed partial class Lowering
     // The variable, bound outside the expression, that the expression's value is; null when the
     // value is one of its own. A chain that ends in a name one of its own lets bound is such a
     // value: the scope that closes over the alias copies its result out.
-    private static Expr.Var? VariableTheValueIs(Expr expression)
+    private Expr.Var? VariableTheValueIs(Expr expression)
     {
         Expr result = expression;
         HashSet<string>? bound = null;
@@ -38,19 +38,19 @@ public sealed partial class Lowering
             result = let.Body;
         }
 
-        return result is Expr.Var variable && bound?.Contains(variable.Name) != true ? variable : null;
+        return ThroughTextReadAsBytes(result) is Expr.Var variable && bound?.Contains(variable.Name) != true ? variable : null;
     }
 
     // Whether the temp is a read of a slot, not a value some instruction made.
     private bool IsSlotRead(int temp)
         => DefinitionOf(temp) is IrInst.LoadLocal or IrInst.Borrow;
 
-    // The name of the variable a let chain's value is; null for any other expression, a plain name
-    // included.
+    // The name of the variable a let chain's value is, or a text read as bytes; null for any other
+    // expression, a plain name included.
     private string? VariableBehindLetChain(Expr expression)
         => ValueIsBorrowedParameterEnabled
             && GeneralRcEnabled
-            && expression is Expr.Let
+            && expression is (Expr.Let or Expr.Call)
             && VariableTheValueIs(expression) is { } variable
             && Lookup(variable.Name) is not null
                 ? variable.Name

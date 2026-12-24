@@ -1069,8 +1069,8 @@ polymorphically.
 Self-recursive calls in tail position are guaranteed not to consume additional stack
 frames. Tail-position arguments are still evaluated strictly before the recursive jump is
 performed. Cross-member tail calls in a `let recursive ... and ...` group are also
-constant-stack, including across members whose arities or parameter types differ, as long
-as every differing parameter type has a constructible default value; non-tail recursive
+constant-stack, including across members whose arities or parameter types differ, as long as
+every parameter that not all members take has a constructible default value; non-tail recursive
 calls consume one stack frame per active call. See §18.3 for the exact conditions and
 stack-depth limits.
 
@@ -2618,6 +2618,14 @@ branch closes or moves is accepted, in whatever order they do it. After the `if`
 that any branch closed or moved counts as closed or moved. Where a branch that did neither ran, the
 resource is still closed when its binding goes out of scope.
 
+A binding whose value is chosen by a branch (`let chosen = if c then first else second`, or a `match`
+answering one of them) takes over the resource it was given: `chosen` closes that one, and the other is
+closed by its own binding. When `first` or `second` is named again behind the binding, was captured by a
+function, or belongs to somebody else, nothing is taken over: `chosen` is another name for one of them,
+all may be read, and each is closed by its own binding. Closing `chosen`, or handing it on, then counts
+for `first` and `second` as it does for the file behind `let chosen = first`; the one that was not
+chosen is still closed by its own binding.
+
 **Resources inside values.** A value that holds a resource (the `Result` an `open` returns, a tuple,
 a list, a constructor) is owned like a resource: by the binding of the value, or, for a value written
 as a call's argument without a name, by the caller for the length of the call. The owner closes the
@@ -2683,7 +2691,8 @@ The compiler enforces resource safety with three rules:
 
 1. **No use-after-close.** Using a resource after it has been closed
    (passing it to `send` or `receive`) is a compile-time error
-   (diagnostic `ASH006`).
+   (diagnostic `ASH006`), also when the binding is a function's parameter that
+   the function closed.
 
 2. **No double-close.** Calling `close` on an already-closed resource
    is a compile-time error (diagnostic `ASH007`).
@@ -2916,23 +2925,27 @@ to constant-stack loops when all of the following hold:
 
 - every member of the group is a function of at least one parameter,
 - at least one member makes a genuine cross-member call in tail position, and
-- at every parameter position where the members' parameter types differ (or
-  where only some members have a parameter at all), each distinct type is one
-  that has a constructible default value: `Int`, `Bool`, `Float`, `Str`, a
-  character, a fixed-width unsigned integer, or a list.
+- every parameter that not all members take is of a type that has a
+  constructible default value: `Int`, `Bool`, `Float`, `Str`, a character, a
+  fixed-width unsigned integer, or a list.
 
-Members do not need to share an arity or identical parameter types. When these
+Members do not need to share an arity or identical parameter types, and a
+parameter all of them take may stand at a different position in each, as long as
+such parameters come in the same order. Its type can be any type, a type variable
+included, so leaving out annotations does not cost the loop. When these
 conditions hold, the compiler merges the group into a single dispatch function
-with one parameter slot per position where all members agree and one slot per
-distinct parameter type where they do not; in-group tail calls become back-edge
+with one parameter slot for each parameter the members have in common and one for
+each of the others; in-group tail calls become back-edge
 jumps that fill the callee's slots with its arguments and every other slot with
 that slot type's default value, so a mutually tail-recursive pair such as
 `isEven`/`isOdd` — or a parser whose members carry accumulators of different
-types — runs in constant stack space. A parameter position whose types differ
-and include a type with no constructible default (a user-declared type, a tuple,
+types — runs in constant stack space. A parameter only some members take whose
+type has no constructible default (a user-declared type, a tuple,
 a function, or an unresolved type variable) keeps the whole group on the closure
 path: cross-member calls are then ordinary closure calls and each one consumes a
-stack frame. Non-tail in-group calls always consume stack frames, exactly like
+stack frame. So does a member whose type carries a trait constraint (`acc + acc`
+over a parameter whose type stays open); annotating the parameter restores the
+loop. Non-tail in-group calls always consume stack frames, exactly like
 non-tail self-calls.
 
 #### 18.3.2 Stack Depth and Non-Tail Recursion

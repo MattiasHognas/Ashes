@@ -44,7 +44,8 @@ public sealed partial class Lowering
         {
             if (_tupleResultPartsRequests.ContainsKey(call)
                 || _withdrawnTupleResultPartsRequests.ContainsKey(call)
-                || (JoinedOwnerRequestKeptEnabled && AsksKeptOwnersInItsOwnCell(call, resultType)))
+                || (JoinedOwnerRequestKeptEnabled && AsksKeptOwnersInItsOwnCell(call, resultType))
+                || (JoinedCallReturnedOnEveryPathEnabled && !IsReturnedOnEveryPath(call, resultTemp)))
             {
                 continue;
             }

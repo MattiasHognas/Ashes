@@ -21,8 +21,11 @@ public sealed partial class Lowering
             && captures.Any(capture => IsResourceKeeperCapture(capture) && IsCaptureCoveredByKeeper(capture, captures));
 
     // Whether a normalizer copies the group members the closure captures as it does any other
-    // captured closure of an admitted type.
+    // captured closure of an admitted type. The name of a function generic in a parameter it only
+    // hands on is judged by its open type, as a captured closure of an open type is.
     private bool OwnsCapturedOwnNames(IReadOnlyList<string> captures, List<Binding> bindings)
         => bindings.TrueForAll(binding => binding is not Binding.Self
-            || (IsOwnNameBesideKeeper(binding, captures) && IsClosureTypeAdmitted(binding.Type)));
+            || (IsOwnNameBesideKeeper(binding, captures)
+                && (IsClosureTypeAdmitted(binding.Type)
+                    || (UnreadCapturedValueEnabled && IsOpenCapturedClosureTypeAdmitted(binding.Type)))));
 }

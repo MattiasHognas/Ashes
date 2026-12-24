@@ -177,10 +177,18 @@ public sealed partial class Lowering
     /// </summary>
     private void MarkResourceArgMoved(Expr arg)
     {
-        if (MarkResourceFieldMoved(arg)
-            || arg is not Expr.Var v
-            || LookupOwnedValue(v.Name) is not { } info
-            || !(info.IsResource || info.IsResourceBearing))
+        if (MarkResourceFieldMoved(arg) || arg is not Expr.Var v)
+        {
+            return;
+        }
+
+        if (LookupOwnedValue(v.Name) is not { } info)
+        {
+            ReleaseOwnersBehindChoice(v.Name);
+            return;
+        }
+
+        if (!(info.IsResource || info.IsResourceBearing))
         {
             return;
         }
@@ -404,6 +412,9 @@ public sealed partial class Lowering
                 break;
             case Expr.Var or Expr.QualifiedVar:
                 CollectBorrowedRuntimeOwnersOfRead(expression, ref owners);
+                break;
+            case Expr.Call when ThroughTextReadAsBytes(expression) is Expr.Var text:
+                CollectBorrowedRuntimeOwnersOfRead(text, ref owners);
                 break;
             default:
                 if (TryDescribeConstructorExpression(expression, out _, out List<Expr>? arguments, out _)
@@ -1205,6 +1216,7 @@ public sealed partial class Lowering
         var info = LookupOwnedValue(name); // already resolves aliases
         if (info is null)
         {
+            ReleaseOwnersBehindChoice(name);
             return true; // not a tracked owned value — no action needed, returns true to indicate no error
         }
 
@@ -2727,6 +2739,7 @@ public sealed partial class Lowering
                 continue;
             }
 
+            NoteCellRetainsReleasedAtScopeEnd(info);
             EmitOwnedValueDrop(info);
             info.ReleaseKind = ResourceReleaseKind.AutoDropped;
         }
@@ -4374,8 +4387,7 @@ public sealed partial class Lowering
         if (!capturesSelf
             && CapturedClosureNormalizeEnabled
             && (type is TypeRef.TFun
-                ? IsClosureTypeAdmitted(type)
-                    || (!_refusesOpenCaptures && Environment.GetEnvironmentVariable("GRC_NO_OPENCAPTUREDCLOSURENORMALIZE") is null && IsCapturedClosureTypeAdmitted(type))
+                ? IsClosureTypeAdmitted(type) || IsOpenCapturedClosureTypeAdmitted(type)
                 : IsListOfOpenAdmittedClosures(type)))
         {
             return ClosureNormalizerCapture.NewlyNormalizedClosure;
@@ -4397,6 +4409,11 @@ public sealed partial class Lowering
             ? ClosureNormalizerCapture.Shared
             : ClosureNormalizerCapture.Rejected;
     }
+
+    private bool IsOpenCapturedClosureTypeAdmitted(TypeRef type)
+        => !_refusesOpenCaptures
+            && Environment.GetEnvironmentVariable("GRC_NO_OPENCAPTUREDCLOSURENORMALIZE") is null
+            && IsCapturedClosureTypeAdmitted(type);
 
     // A label covers every capture when each is normalized into a value the copy owns; a captured
     // closure only when its function type is admitted to reference-counted data, decided once the
@@ -5626,7 +5643,7 @@ public sealed partial class Lowering
             }
             var prunedType = Prune(type);
             var ownedTypeName = GetOwnedTypeName(prunedType);
-            if (ownedTypeName is not null && !IsBorrowedResourceBinder(matchValue, name, prunedType, armBody))
+            if (ownedTypeName is not null && !NotesBorrowedResourceBinder(name, IsBorrowedResourceBinder(matchValue, name, prunedType, armBody)))
             {
                 // Look up the slot from the current scope
                 if (Lookup(name) is Binding.Local local)
@@ -5651,9 +5668,13 @@ public sealed partial class Lowering
         if (expr is Expr.Var v)
         {
             var info = LookupOwnedValue(v.Name);
-            if (info is not null && info.IsResource && info.IsDropped)
+            if (info is not null && info.IsResource && info.IsDropped && !MayStillBeRead(info))
             {
                 ReportResourceUseAfterRelease(GetSpan(expr), v.Name, info);
+            }
+            else if (info is null && IsUnownedResourceClosed(v.Name))
+            {
+                ReportUseOfClosedResource(GetSpan(expr), v.Name);
             }
         }
     }
@@ -5672,11 +5693,14 @@ public sealed partial class Lowering
         }
         else
         {
-            ReportDiagnostic(span,
-                $"Resource '{name}' has already been closed. Using a resource after it has been closed is not allowed.",
-                DiagnosticCodes.UseAfterDrop);
+            ReportUseOfClosedResource(span, name);
         }
     }
+
+    private void ReportUseOfClosedResource(TextSpan span, string name)
+        => ReportDiagnostic(span,
+            $"Resource '{name}' has already been closed. Using a resource after it has been closed is not allowed.",
+            DiagnosticCodes.UseAfterDrop);
 
     /// <summary>
     /// A closure literal applied in place (<c>x |> (given (_) -> body)</c>) has its body lowered

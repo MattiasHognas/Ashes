@@ -142,11 +142,13 @@ public sealed partial class Lowering
         return branches;
     }
 
-    private void EmitOwnedFlag(OwnershipInfo info, int owned)
+    private void EmitOwnedFlag(OwnershipInfo info, int owned) => EmitFlag(info.OwnedFlagSlot, owned);
+
+    private void EmitFlag(int slot, int value)
     {
         int flagTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(flagTemp, owned));
-        Emit(new IrInst.StoreLocal(info.OwnedFlagSlot, flagTemp));
+        Emit(new IrInst.LoadConstInt(flagTemp, value));
+        Emit(new IrInst.StoreLocal(slot, flagTemp));
     }
 
     // A release of a value that earlier branches released on some paths only: nothing is left to

@@ -71,7 +71,7 @@ public sealed partial class Lowering
             if (!ReferenceEquals(body, matchCase.Body))
             {
                 SettleHolderCaptureTypes(match, matchCase.Body, binders);
-                (cases ??= [.. match.Cases])[index] = matchCase with { Body = body };
+                (cases ??= [.. match.Cases])[index] = matchCase with { Body = DropUnreadCaptures(match, matchCase.Body, binders, body) };
             }
         }
 
@@ -155,7 +155,13 @@ public sealed partial class Lowering
         }
 
         int keeperTemp = NewTemp();
-        if (Lookup(resource.Name) is not Binding.Local local
+        int resourceSlot = Lookup(resource.Name) switch
+        {
+            Binding.Local local => local.Slot,
+            Binding.Scheme bound => bound.Slot,
+            _ => -1,
+        };
+        if (resourceSlot < 0
             || !_ownershipScopes.Peek().TryGetValue(resource.Name, out OwnershipInfo? info)
             || info is not { IsResource: true, IsDropped: false, KeeperName: null })
         {
@@ -164,7 +170,7 @@ public sealed partial class Lowering
         }
 
         int resourceTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(resourceTemp, local.Slot));
+        Emit(new IrInst.LoadLocal(resourceTemp, resourceSlot));
         Emit(new IrInst.Alloc(keeperTemp, 16, RuntimeManaged: true));
         Emit(new IrInst.StoreMemOffset(keeperTemp, 0, resourceTemp));
         int armedTemp = NewTemp();
@@ -346,6 +352,23 @@ public sealed partial class Lowering
             && !captures.Any(capture => _borrowedTraitDictionaryBindings.Contains(capture)
                 || _traitDictionaryParameterMetadata.ContainsKey(capture)
                 || _selectedTraitMethodBindings.Contains(capture));
+
+    // A counted closure over a kept resource owns all it captures: a reference to the keeper, and the
+    // resource through it. A function answering such a closure from one branch
+    // (`if n < 5 then given (u) -> read(file) else given (u) -> ""`) beside an arena closure from
+    // another was not seen to have made it, so the caller copied the closure and the made one, with
+    // the file, was released by nobody. A top-level function read beside them lives as long as the
+    // program, also where its arena closure has an owner in the entry function
+    // (GRC_NO_KEPTCAPTUREOWNED).
+    private bool IsKeptCaptureOwned(string name, IReadOnlyList<string> captures)
+        => Environment.GetEnvironmentVariable("GRC_NO_KEPTCAPTUREOWNED") is null
+            && (IsCaptureCoveredByKeeper(name, captures)
+                || (captures.Any(IsResourceKeeperCapture)
+                    && LookupOwnedValue(name) is { RuntimeManaged: false } owner
+                    && IsFunctionOwnership(owner)
+                    && Lookup(name)?.DefinitionSpan is { } definition
+                    && definition != default
+                    && _topLevelFunctionDefinitionSpans.Contains(definition)));
 
     // A kept resource in an environment is a word that is only read: the keeper captured beside it
     // owns the resource. The keeper's reference is the environment's own, which only a counted

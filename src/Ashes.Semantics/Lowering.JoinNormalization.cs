@@ -28,13 +28,13 @@ public sealed partial class Lowering
         TypeRef pruned = ResolveJoinPhantomLayout(Prune(resultType));
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
         if (!GeneralRcEnabled
-            || (reaching.Count < 2 && !IsSoleConsBesideTailCalls(arms, reaching, pruned))
+            || (reaching.Count < 2 && !IsSoleConsBesideTailCalls(arms, reaching, pruned) && !JoinsOnlyBorrowedParameters(arms))
             || !reaching.Any(arm => IsReferenceCountedJoinArm(arm) || ConsesOntoOwnedSelfResult(arm, pruned))
             || reaching.All(IsReferenceCountedJoinArm) && !OwnedArmBesideBorrowedParameter(reaching) && !JoinsOnlyBorrowedParameters(arms)
             || reaching.Any(arm => arm.Store is null)
             || CanArenaReset(pruned)
             || ContainsUnresolvedLayoutType(pruned, [])
-            || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsProducerChainJoin(reaching, pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned) || IsNormalizableBytesJoin(pruned)))
+            || !(CanNormalizeIntoOwnedRuntimeValue(pruned) || IsProducerChainJoin(reaching, pruned) || IsGeneralRcValueType(pruned) || IsNormalizableJoinTuple(pruned) || IsPassthroughScalarJoinTuple(pruned) || IsPassthroughClosureHolderJoin(pruned) || IsNormalizableBytesJoin(pruned)))
         {
             if ((GeneralRcEnabled
                     ? RetainBorrowedArmsOfCountedJoin(reaching, pruned)
@@ -116,6 +116,19 @@ public sealed partial class Lowering
             && _passthroughParameter is { } parameter
             && Prune(parameter.Type) is TypeRef.TTuple
             && IsPassthroughNormalizableParameterType(tuple);
+
+    // A record holding a closure in such a function (`match ls(i) with | s :: _ -> Fn(call = ..) |
+    // [] -> st`) is the same: the arm answering the parameter owns the copy made for it, the other
+    // arm's record lies in the arena, and the return retained the join once more
+    // (GRC_NO_PASSTHROUGHCLOSUREHOLDERJOIN).
+    private bool IsPassthroughClosureHolderJoin(TypeRef type)
+        => Environment.GetEnvironmentVariable("GRC_NO_PASSTHROUGHCLOSUREHOLDERJOIN") is null
+            && type is TypeRef.TNamedType named
+            && _passthroughParameter is { } parameter
+            && Prune(parameter.Type) is TypeRef.TNamedType passed
+            && ReferenceEquals(passed.Symbol, named.Symbol)
+            && RequestsClosureHolderResult(named)
+            && IsPassthroughNormalizableParameterType(named);
 
     private static bool PassthroughScalarJoinTupleEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_PASSTHROUGHSCALARJOIN") is null;

@@ -179,6 +179,7 @@ public sealed partial class Lowering
     // arena one is copied, a closure by its normalizer.
     private int EmitAdmittedLetResultCopy(int bodyTemp, TypeRef resultType)
     {
+        int madeSlot = resultType is TypeRef.TFun ? RecordClosuresMadeInBranches(bodyTemp) : -1;
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, bodyTemp));
         string copyLabel = NewLabel("rc_admitted_let_result_copy");
@@ -191,6 +192,7 @@ public sealed partial class Lowering
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, bodyTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
+        EmitJumpIfMadeInBranch(madeSlot, bodyTemp, doneLabel);
         int retainedTemp = NewTemp();
         Emit(new IrInst.RcDup(retainedTemp, bodyTemp, RuntimeManaged: true));
         Emit(new IrInst.Jump(doneLabel));

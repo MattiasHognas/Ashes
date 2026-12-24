@@ -26,6 +26,7 @@ public sealed partial class Lowering
         string doneLabel = NewLabel("part_result_behind_bag_done");
         EmitSkipUnlessPresent(resultTemp, doneLabel);
         EmitSkipUnlessReferenceCounted(resultTemp, doneLabel);
+        EmitSkipCallResultsOwnedBySlots(resultTemp, kept, doneLabel);
         foreach (ConstructorSymbol constructor in named.Symbol.Constructors.Where(constructor => HasCompleteArenaCopy(constructor, named)))
         {
             string otherLabel = NewLabel("part_result_behind_bag_other_constructor");
@@ -104,8 +105,37 @@ public sealed partial class Lowering
                 }
 
                 return false;
+            case IrInst.CallClosure call:
+                return PartResultThroughCallEnabled && !IsRuntimeManagedResultTemp(call.Target);
             default:
                 return false;
+        }
+    }
+
+    // A callee may answer with the part it was handed or captured (`let recursive inner j a = if j == 2
+    // then a else inner(j + 1)(if j == 0 then q else a) in inner(0)(st)`, `q` the matched head, or
+    // `pick(mks(i))` returning the head). Where it hands a counted result over, an owned slot holds the
+    // result and is left to the rules for it; a counted result no slot holds has no reference of its
+    // own (GRC_NO_PARTRESULTTHROUGHCALL).
+    private static bool PartResultThroughCallEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_PARTRESULTTHROUGHCALL") is null;
+
+    private void EmitSkipCallResultsOwnedBySlots(int resultTemp, List<GeneralRcOwnedSlot> kept, string doneLabel)
+    {
+        if (!PartResultThroughCallEnabled)
+        {
+            return;
+        }
+
+        HashSet<int> callTargets = [.. _inst.OfType<IrInst.CallClosure>().Select(call => call.Target)];
+        HashSet<int> callResultSlots = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => callTargets.Contains(store.Source)).Select(store => store.Slot)];
+        foreach (GeneralRcOwnedSlot owned in kept.Where(owned => callResultSlots.Contains(owned.Slot)))
+        {
+            int ownedTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(ownedTemp, owned.Slot));
+            int otherTemp = NewTemp();
+            Emit(new IrInst.CmpIntNe(otherTemp, ownedTemp, resultTemp));
+            Emit(new IrInst.JumpIfFalse(otherTemp, doneLabel));
         }
     }
 }

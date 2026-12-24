@@ -18,8 +18,19 @@ public sealed partial class Lowering
             && GeneralRcEnabled
             && request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             && LookupOwnedValue(capture) is null
-            && Lookup(capture) is Binding.Self self
-            && Prune(self.Type) is TypeRef.TFun selfType
+            && Lookup(capture) is { } binding
+            && (binding is Binding.Self || IsStageHeldTopLevelSelf(capture, binding))
+            && Prune(binding.Type) is TypeRef.TFun selfType
                 ? selfType
                 : null;
+
+    // A later stage of a curried function (`let recursive opened a b = .. given (x) -> .. opened(a)(b) ..`)
+    // reads the function's name out of its own environment, where the stage before it stored the same
+    // rebuilt closure. Being the name of a top-level function it was taken to live as long as the
+    // program, and the caller reset the arena it lies in behind the counted closure the stage
+    // returned (GRC_NO_STAGEHELDSELFCAPTURE).
+    private bool IsStageHeldTopLevelSelf(string capture, Binding binding)
+        => Environment.GetEnvironmentVariable("GRC_NO_STAGEHELDSELFCAPTURE") is null
+            && _selfCaptureLabels.ContainsKey(binding)
+            && IsTopLevelFunctionCapture(capture);
 }
