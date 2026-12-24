@@ -7,9 +7,10 @@ namespace Ashes.Semantics;
 // caller hands over can become such an element, so every value the function answers is without one:
 // an empty list, an error without its other side. A function answering a call of `ans` held a result
 // whose type still had the variable, a type without a known layout, so it could neither copy the
-// result nor release its argument whole. The variable is taken to be Int inside the function, as one
-// only a binding of a value generalizes is (Lowering.ValueTypeVariables.cs), and the function's
-// binding generalizes it again (GRC_NO_FUNCTIONRESULTVARIABLEPIN). A variable of a parameter, of a
+// result nor release its argument whole. The variable is taken to be the type its uses settle on
+// (Lowering.ResultVariableUses.cs), or Int where none does, inside the function, as one only a
+// binding of a value generalizes is (Lowering.ValueTypeVariables.cs), and the function's binding
+// generalizes it again (GRC_NO_FUNCTIONRESULTVARIABLEPIN). A variable of a parameter, of a
 // parameter of a function in the result, of a type with a function in its fields, of a capability or
 // of a trait goal stays open, and so does a result that is a bare variable.
 public sealed partial class Lowering
@@ -42,6 +43,19 @@ public sealed partial class Lowering
     {
         TypeRef type = Instantiate(scheme);
         RecordOrPinValueType(reference, type);
+        return type;
+    }
+
+    // A constructor's type where it is written: `None`, `Error(e)` and `Held(texts = ts, open = None)`
+    // leave a variable open as an empty list does.
+    private TypeRef.TNamedType InstantiateWrittenAdtType(ConstructorSymbol constructor, Expr? written)
+    {
+        TypeRef.TNamedType type = InstantiateAdtType(constructor);
+        if (written is not null)
+        {
+            RecordOrPinValueType(written, type);
+        }
+
         return type;
     }
 
@@ -90,17 +104,80 @@ public sealed partial class Lowering
 
     // A site is lowered once for the function and again for each copy of it: the discovery pass met
     // `None :: initial(n - 1)` with the variable `initial` generalizes and, in a copy, with one
-    // nothing generalizes. Of two Ints the stand-in the binding generalizes again is the one to keep:
-    // with the other the function's own type was closed, and its callers could not use it at theirs.
-    private TypeRef PreferValueStandIns(TypeRef first, TypeRef second)
-        => (first, second) switch
+    // nothing generalizes. The stand-in the binding generalizes again is the one to keep: with the
+    // other the function's own type was closed, and its callers could not use it at theirs. Null for
+    // two types that are apart.
+    private TypeRef? CommonProvenType(TypeRef first, TypeRef second)
+    {
+        if (_valueStandIns.Contains(first))
         {
-            (TypeRef.TInt, TypeRef.TInt) => _valueStandIns.Contains(first) ? first : second,
-            (TypeRef.TList left, TypeRef.TList right) => new TypeRef.TList(PreferValueStandIns(left.Element, right.Element)),
-            (TypeRef.TTuple left, TypeRef.TTuple right) => new TypeRef.TTuple([.. left.Elements.Zip(right.Elements, PreferValueStandIns)]),
-            (TypeRef.TNamedType left, TypeRef.TNamedType right) => new TypeRef.TNamedType(right.Symbol, [.. left.TypeArgs.Zip(right.TypeArgs, PreferValueStandIns)]),
-            _ => second,
+            return _standIns.Contains(second) || TypesStructurallyEqual(first, second) ? first : null;
+        }
+
+        if (_valueStandIns.Contains(second))
+        {
+            return _standIns.Contains(first) || TypesStructurallyEqual(first, second) ? second : null;
+        }
+
+        return (first, second) switch
+        {
+            (TypeRef.TList left, TypeRef.TList right) => CommonProvenType(left.Element, right.Element) is { } element ? new TypeRef.TList(element) : null,
+            (TypeRef.TTuple left, TypeRef.TTuple right) => CommonProvenParts(left.Elements, right.Elements) is { } elements ? new TypeRef.TTuple(elements) : null,
+            (TypeRef.TNamedType left, TypeRef.TNamedType right) when string.Equals(left.Symbol.Name, right.Symbol.Name, StringComparison.Ordinal)
+                => CommonProvenParts(left.TypeArgs, right.TypeArgs) is { } arguments ? new TypeRef.TNamedType(right.Symbol, arguments) : null,
+            _ => TypesStructurallyEqual(first, second) ? second : null,
         };
+    }
+
+    private TypeRef[]? CommonProvenParts(IReadOnlyList<TypeRef> first, IReadOnlyList<TypeRef> second)
+    {
+        if (first.Count != second.Count)
+        {
+            return null;
+        }
+
+        TypeRef[] parts = new TypeRef[first.Count];
+        for (int index = 0; index < parts.Length; index++)
+        {
+            if (CommonProvenType(first[index], second[index]) is not { } common)
+            {
+                return null;
+            }
+
+            parts[index] = common;
+        }
+
+        return parts;
+    }
+
+    // Every stand-in of the discovery pass, by reference.
+    private readonly HashSet<TypeRef> _standIns = new(ReferenceEqualityComparer.Instance);
+
+    // The discovery pass's stand-ins in this pass's own types: one for each, since a stand-in is told
+    // from another value of its type by reference.
+    private readonly Dictionary<TypeRef, TypeRef> _translatedStandIns = new(ReferenceEqualityComparer.Instance);
+
+    private TypeRef? TranslateStandIn(TypeRef standIn)
+    {
+        if (_translatedStandIns.TryGetValue(standIn, out TypeRef? known))
+        {
+            return known;
+        }
+
+        if (TranslateProvenParts(standIn) is not { } translated)
+        {
+            return null;
+        }
+
+        _translatedStandIns[standIn] = translated;
+        _shownVariables[translated] = _shownVariables[standIn];
+        if (_valueStandIns.Contains(standIn))
+        {
+            _ = _valueStandIns.Add(translated);
+        }
+
+        return translated;
+    }
 
     // The sites that took a stand-in for a variable, and whether this lowering takes none.
     private readonly HashSet<string> _sitesTakingStandIns = new(StringComparer.Ordinal);
@@ -132,12 +209,9 @@ public sealed partial class Lowering
         return lowered;
     }
 
-    // Notes a function's quantified variables
-
     private static bool HoldsStandIn(TypeRef type, Func<TypeRef, bool> isStandIn)
-        => type switch
+        => isStandIn(type) || type switch
         {
-            TypeRef.TInt => isStandIn(type),
             TypeRef.TList list => HoldsStandIn(list.Element, isStandIn),
             TypeRef.TTuple tuple => tuple.Elements.Any(element => HoldsStandIn(element, isStandIn)),
             TypeRef.TNamedType named => named.TypeArgs.Any(argument => HoldsStandIn(argument, isStandIn)),
@@ -155,8 +229,13 @@ public sealed partial class Lowering
         }
 
         _valueQuantifiedVariables.UnionWith(variables);
+        _resultQuantifiedVariables.UnionWith(variables);
+        NoteVariablesOutsideLists(scheme.Body);
         NoteFunctionVariablesOfValue(scheme.Body);
     }
+
+    // The variables functions generalize, in the discovery pass.
+    private readonly HashSet<int> _resultQuantifiedVariables = [];
 
     private void NoteFunctionParameterVariables(TypeRef.TFun function)
     {

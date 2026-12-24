@@ -65,23 +65,26 @@ public sealed partial class Lowering
             }
         }
 
+        generalized.UnionWith(SettleResultVariables(generalized));
         _functionGeneralizedVariables = generalized;
         return generalized;
     }
 
-    // The Int standing for each never-fixed variable, by the discovery pass's variable. One instance
-    // per variable, told from every other Int by reference: only code generation takes it for Int.
-    private readonly Dictionary<int, TypeRef.TInt> _neverFixedStandIns = [];
+    // The Int standing for each never-fixed variable, or the type its uses settle on
+    // (Lowering.ResultVariableUses.cs), by the discovery pass's variable. One instance per variable,
+    // told from every other such type by reference: only code generation takes it for what it is.
+    private readonly Dictionary<int, TypeRef> _neverFixedStandIns = [];
 
     // The open variable a stand-in is shown as, in the pass whose types are shown.
     private readonly Dictionary<TypeRef, TypeRef> _shownVariables = new(ReferenceEqualityComparer.Instance);
 
-    private TypeRef.TInt NeverFixedStandIn(int variable)
+    private TypeRef NeverFixedStandIn(int variable)
     {
-        if (!_neverFixedStandIns.TryGetValue(variable, out TypeRef.TInt? standIn))
+        if (!_neverFixedStandIns.TryGetValue(variable, out TypeRef? standIn))
         {
-            standIn = new TypeRef.TInt();
+            standIn = _typesOfResultVariables.TryGetValue(variable, out TypeRef? used) ? used with { } : new TypeRef.TInt();
             _neverFixedStandIns[variable] = standIn;
+            _ = _standIns.Add(standIn);
             NoteValueStandIn(variable, standIn);
         }
 
@@ -90,7 +93,7 @@ public sealed partial class Lowering
 
     private void CopyNeverFixedStandIns(Lowering discovery)
     {
-        foreach (TypeRef.TInt standIn in discovery._neverFixedStandIns.Values)
+        foreach (TypeRef standIn in discovery._neverFixedStandIns.Values)
         {
             _shownVariables[standIn] = NewTypeVar();
         }
@@ -109,9 +112,13 @@ public sealed partial class Lowering
         }
 
         TypeRef pruned = Prune(type);
+        if (_shownVariables.TryGetValue(pruned, out TypeRef? variable))
+        {
+            return variable;
+        }
+
         return pruned switch
         {
-            TypeRef.TInt => _shownVariables.GetValueOrDefault(pruned, pruned),
             TypeRef.TList list => new TypeRef.TList(ShownType(list.Element)),
             TypeRef.TTuple tuple => new TypeRef.TTuple([.. tuple.Elements.Select(ShownType)]),
             TypeRef.TNamedType named => new TypeRef.TNamedType(named.Symbol, [.. named.TypeArgs.Select(ShownType)]),

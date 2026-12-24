@@ -77,14 +77,13 @@ public sealed partial class Lowering
 
             if (proven.TryGetValue(key, out TypeRef? earlier))
             {
-                if (!TypesStructurallyEqual(earlier, resolved))
+                if (CommonProvenType(earlier, resolved) is not { } common)
                 {
                     conflicting.Add(key);
+                    continue;
                 }
-                else
-                {
-                    resolved = PreferValueStandIns(earlier, resolved);
-                }
+
+                resolved = common;
             }
 
             proven[key] = resolved;
@@ -297,6 +296,9 @@ public sealed partial class Lowering
     // The discovery pass's type rebuilt over this pass's own type symbols, or null when one of its
     // named types is unknown here.
     private TypeRef? TranslateProvenType(TypeRef type)
+        => _shownVariables.ContainsKey(type) ? TranslateStandIn(type) : TranslateProvenParts(type);
+
+    private TypeRef? TranslateProvenParts(TypeRef type)
     {
         switch (type)
         {
