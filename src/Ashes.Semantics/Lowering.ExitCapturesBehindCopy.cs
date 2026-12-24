@@ -35,6 +35,19 @@ public sealed partial class Lowering
         }
     }
 
+    // The same for a closure that is the result itself, read back out of a pair or a constructor the
+    // exit built (`let w = ((given (u) -> st(u) + "."), i) in match w with | (a, _) -> a`): its copy
+    // holds a reference of its own to the captured parameter, and one more for the arena closure had
+    // no owner (GRC_NO_EXITCAPTUREOFCOPIEDCLOSURE).
+    private void NoteCopiedClosureResult(int bodyTemp, TypeRef resultType, TcoContext? tco)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_EXITCAPTUREOFCOPIEDCLOSURE") is null
+            && Prune(resultType) is TypeRef.TFun)
+        {
+            NoteCopiedClosureEnvironments(bodyTemp, resultType, tco);
+        }
+    }
+
     // Whether every closure storing the capture was copied so.
     private bool IsRetainedByCopiedClosure(LoopExitClosureCapture capture)
     {
