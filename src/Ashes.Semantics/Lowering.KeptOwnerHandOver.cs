@@ -209,6 +209,7 @@ public sealed partial class Lowering
             || IsReplacedCellOwner(owned)
             || IsParkedSuccessorList(owned)
             || IsArgumentRetainList(owned)
+            || IsClosureListBehindHolder(owned)
             || IsViewedOwnerBehindMixedHolder(owned)
             || (Prune(owned.Type) is TypeRef.TFun && IsPlainSlotBehindArenaResult(owned));
 
